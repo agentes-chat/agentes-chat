@@ -891,16 +891,6 @@
   "onboarding": {
     "deleteLink": "Borrar este espacio de trabajo",
     "stepDone": "(hecho)",
-    "stepNames": {
-      "workspace": "Espacio de trabajo",
-      "context": "Contexto",
-      "import": "Trae tus agentes",
-      "agents": "Agentes",
-      "computer": "Computadora",
-      "ai": "IA",
-      "team": "Equipo",
-      "done": "Listo"
-    },
     "hosts": {
       "ada": "Hola, soy Ada. Voy a configurar todo contigo.",
       "lia": "Hola, soy Lia. Me dedico a investigar.",
@@ -10600,27 +10590,9 @@
     "pausedToast": "Rutina en pausa. No se ejecutará hasta que la vuelvas a activar.",
     "resumedToast": "Rutina reanudada.",
     "horizon": {
-      "title": "Próximas {{count}} horas",
-      "lanes_one": "{{count}} rutina programada",
-      "lanes_many": "{{count}} rutinas programadas",
-      "lanes_other": "{{count}} rutinas programadas",
-      "later_one": "{{count}} después",
-      "later_many": "{{count}} después",
-      "later_other": "{{count}} después",
-      "now": "ahora",
-      "lane": "{{name}}: próxima {{when}}",
-      "laneNone": "{{name}}: nada en las próximas horas",
       "agentRoutines_one": "{{count}} rutina",
       "agentRoutines_many": "{{count}} rutinas",
-      "agentRoutines_other": "{{count}} rutinas",
-      "andMore": "{{name}} y {{count}} más",
-      "restLater_one": "{{count}} agente más se ejecuta más tarde",
-      "restLater_many": "{{count}} agentes más se ejecutan más tarde",
-      "restLater_other": "{{count}} agentes más se ejecutan más tarde",
-      "restIdle_one": "{{count}} sin nada en las próximas {{hours}} horas",
-      "restIdle_many": "{{count}} sin nada en las próximas {{hours}} horas",
-      "restIdle_other": "{{count}} sin nada en las próximas {{hours}} horas",
-      "showAll": "Mostrar todos"
+      "agentRoutines_other": "{{count}} rutinas"
     },
     "panel": {
       "label": "Detalles: {{name}}",
@@ -21845,13 +21817,7 @@
           "ask": "¿Cuántas faltan?",
           "answer": "Faltan 14. ¿Aviso?",
           "go": "Puedes avisar.",
-          "send": "Envíalo a las 14 clínicas.",
-          "sent": "Enviado a las 14.",
-          "new1": "9 ya confirmaron.",
-          "new2": "3 más hace un momento.",
-          "new3": "Faltan 2, llamo mañana.",
-          "new4": "Informe actualizado en el Drive.",
-          "newCount": "4 nuevos"
+          "send": "Envíalo a las 14 clínicas."
         },
         "wallpaper": {
           "title": "Fondo",
@@ -25645,13 +25611,6 @@
       "lineAny": "Alertar cuando algo ande mal",
       "where": "En “Te esperan”",
       "none": "Sin alertas"
-    },
-    "cost": {
-      "day": "≈ {{amount}} al día del presupuesto de {{name}}",
-      "week": "≈ {{amount}} a la semana del presupuesto de {{name}}",
-      "manual": "Solo gasta cuando pides una actualización",
-      "plan": "Usa el plan de {{name}}",
-      "unknown": "Cada actualización usa el presupuesto de {{name}}"
     },
     "exposure": "Quien ve el panel ve lo que trajeron los agentes, aunque no tenga acceso a las cuentas de donde salió. Los agentes también crean paneles. Para mostrar uno a más personas que quien lo pidió, primero preguntan, en “Te esperan”.",
     "exposureShort": "Quien ve el panel ve estos datos.",

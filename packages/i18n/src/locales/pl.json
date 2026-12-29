@@ -908,16 +908,6 @@
   "onboarding": {
     "deleteLink": "Usuń tę przestrzeń roboczą",
     "stepDone": "(gotowe)",
-    "stepNames": {
-      "workspace": "Przestrzeń robocza",
-      "context": "Kontekst",
-      "import": "Przenieś swoich agentów",
-      "agents": "Agenci",
-      "computer": "Komputer",
-      "ai": "AI",
-      "team": "Zespół",
-      "done": "Gotowe"
-    },
     "hosts": {
       "ada": "Cześć, jestem Ada. Skonfiguruję wszystko razem z tobą.",
       "lia": "Cześć, jestem Lia. Zajmuję się researchem.",
@@ -11007,32 +10997,10 @@
     "pausedToast": "Rutyna wstrzymana. Nie uruchomi się, dopóki jej znowu nie włączysz.",
     "resumedToast": "Rutyna wznowiona.",
     "horizon": {
-      "title": "Najbliższe {{count}} godz.",
-      "lanes_one": "{{count}} zaplanowana rutyna",
-      "lanes_few": "{{count}} zaplanowane rutyny",
-      "lanes_many": "{{count}} zaplanowanych rutyn",
-      "lanes_other": "{{count}} zaplanowanej rutyny",
-      "later_one": "później: {{count}}",
-      "later_few": "później: {{count}}",
-      "later_many": "później: {{count}}",
-      "later_other": "później: {{count}}",
-      "now": "teraz",
-      "lane": "{{name}}: następne {{when}}",
-      "laneNone": "{{name}}: nic w najbliższych godzinach",
       "agentRoutines_one": "{{count}} rutyna",
       "agentRoutines_few": "{{count}} rutyny",
       "agentRoutines_many": "{{count}} rutyn",
-      "agentRoutines_other": "{{count}} rutyny",
-      "andMore": "{{name}} i jeszcze {{count}}",
-      "restLater_one": "jeszcze {{count}} agent uruchomi się później",
-      "restLater_few": "jeszcze {{count}} agentów uruchomi się później",
-      "restLater_many": "jeszcze {{count}} agentów uruchomi się później",
-      "restLater_other": "jeszcze {{count}} agenta uruchomi się później",
-      "restIdle_one": "{{count}} bez niczego w najbliższych {{hours}} godz.",
-      "restIdle_few": "{{count}} bez niczego w najbliższych {{hours}} godz.",
-      "restIdle_many": "{{count}} bez niczego w najbliższych {{hours}} godz.",
-      "restIdle_other": "{{count}} bez niczego w najbliższych {{hours}} godz.",
-      "showAll": "Pokaż wszystkich"
+      "agentRoutines_other": "{{count}} rutyny"
     },
     "panel": {
       "label": "Szczegóły: {{name}}",
@@ -22627,13 +22595,7 @@
           "ask": "Ile jeszcze zostało?",
           "answer": "Zostało 14. Dać znać?",
           "go": "Możesz dać znać.",
-          "send": "Wyślij do 14 klinik.",
-          "sent": "Wysłano do wszystkich 14.",
-          "new1": "9 już potwierdziło.",
-          "new2": "Przed chwilą jeszcze 3.",
-          "new3": "Zostały 2, zadzwonię jutro.",
-          "new4": "Raport zaktualizowany na Drive.",
-          "newCount": "4 nowe"
+          "send": "Wyślij do 14 klinik."
         },
         "wallpaper": {
           "title": "Tło",
@@ -26531,13 +26493,6 @@
       "lineAny": "Alert, gdy coś jest nie tak",
       "where": "W „Czeka na ciebie”",
       "none": "Bez alertów"
-    },
-    "cost": {
-      "day": "≈ {{amount}} dziennie z budżetu agenta {{name}}",
-      "week": "≈ {{amount}} tygodniowo z budżetu agenta {{name}}",
-      "manual": "Kosztuje tylko wtedy, gdy prosisz o aktualizację",
-      "plan": "Korzysta z planu agenta {{name}}",
-      "unknown": "Każda aktualizacja korzysta z budżetu agenta {{name}}"
     },
     "exposure": "Kto widzi dashboard, widzi to, co przynieśli agenci, nawet bez dostępu do kont, z których to pochodzi. Agenci też tworzą dashboardy. Zanim pokażą któryś większej liczbie osób niż ta, która o niego prosiła, najpierw pytają w „Czeka na ciebie”.",
     "exposureShort": "Kto widzi dashboard, widzi te dane.",

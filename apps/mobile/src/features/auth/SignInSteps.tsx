@@ -1,8 +1,8 @@
 import { useAuthConfig } from "@agenteschat/client";
+import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/errors";
 import { type HumanAction, humanCheckHeaders, withHumanCheck } from "@agenteschat/client/lib/human-check";
 import { CODE_LENGTH, CODE_RESEND_MS, typedCode } from "@agenteschat/client/lib/join-requests";
 import { emailTypoFix, isEmail, webmailOf } from "@agenteschat/client/lib/text";
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

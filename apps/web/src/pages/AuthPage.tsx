@@ -17,6 +17,7 @@ import {
   errorText,
   signInCodeErrorText,
   signInRefusalText,
+  TWO_STEP_NEEDED,
 } from "@agenteschat/client/lib/errors";
 import { signInFor } from "@agenteschat/client/lib/guards";
 import { type HumanAction, isHumanCheckRefusal, withHumanCheck } from "@agenteschat/client/lib/human-check";
@@ -31,7 +32,6 @@ import {
   passwordState,
   webmailOf,
 } from "@agenteschat/client/lib/text";
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { Button, Icon, Input, Locked } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";

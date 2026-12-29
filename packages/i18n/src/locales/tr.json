@@ -874,16 +874,6 @@
   "onboarding": {
     "deleteLink": "Bu çalışma alanını sil",
     "stepDone": "(tamamlandı)",
-    "stepNames": {
-      "workspace": "Çalışma alanı",
-      "context": "Bağlam",
-      "import": "Ajanlarınızı getirin",
-      "agents": "Ajanlar",
-      "computer": "Bilgisayar",
-      "ai": "Yapay zeka",
-      "team": "Ekip",
-      "done": "Bitti"
-    },
     "hosts": {
       "ada": "Merhaba, ben Ada. Her şeyi sizinle birlikte kuracağım.",
       "lia": "Merhaba, ben Lia. Araştırma yaparım.",
@@ -10239,22 +10229,8 @@
     "pausedToast": "Rutin duraklatıldı. Siz yeniden açana kadar çalışmaz.",
     "resumedToast": "Rutin sürdürüldü.",
     "horizon": {
-      "title": "Sonraki {{count}} saat",
-      "lanes_one": "Zamanlanmış {{count}} rutin",
-      "lanes_other": "Zamanlanmış {{count}} rutin",
-      "later_one": "Sonrasında {{count}}",
-      "later_other": "Sonrasında {{count}}",
-      "now": "şimdi",
-      "lane": "{{name}}: sonraki {{when}}",
-      "laneNone": "{{name}}: sonraki saatlerde bir şey yok",
       "agentRoutines_one": "{{count}} rutin",
-      "agentRoutines_other": "{{count}} rutin",
-      "andMore": "{{name}} ve {{count}} tane daha",
-      "restLater_one": "{{count}} ajan daha sonra çalışacak",
-      "restLater_other": "{{count}} ajan daha sonra çalışacak",
-      "restIdle_one": "{{count}} ajanın sonraki {{hours}} saatte işi yok",
-      "restIdle_other": "{{count}} ajanın sonraki {{hours}} saatte işi yok",
-      "showAll": "Tümünü göster"
+      "agentRoutines_other": "{{count}} rutin"
     },
     "panel": {
       "label": "Ayrıntılar: {{name}}",
@@ -21177,13 +21153,7 @@
           "ask": "Kaç tane kaldı?",
           "answer": "14 kaldı. Haber vereyim mi?",
           "go": "Haber verebilirsiniz.",
-          "send": "14 kliniğe gönderin.",
-          "sent": "14'üne de gönderildi.",
-          "new1": "9'u zaten onayladı.",
-          "new2": "Az önce 3 tane daha.",
-          "new3": "2 kaldı, yarın ararım.",
-          "new4": "Rapor Drive'da güncellendi.",
-          "newCount": "4 yeni"
+          "send": "14 kliniğe gönderin."
         },
         "wallpaper": {
           "title": "Arka plan",
@@ -24858,13 +24828,6 @@
       "lineAny": "Bir şeyler ters gidince uyar",
       "where": "“Sizi bekleyenler” bölümünde",
       "none": "Uyarı yok"
-    },
-    "cost": {
-      "day": "{{name}} bütçesinden günde ≈ {{amount}}",
-      "week": "{{name}} bütçesinden haftada ≈ {{amount}}",
-      "manual": "Yalnızca güncelleme istediğinizde harcar",
-      "plan": "{{name}} adlı ajanın planını kullanır",
-      "unknown": "Her güncelleme {{name}} bütçesini kullanır"
     },
     "exposure": "Panoyu gören kişi, verinin geldiği hesaplara erişimi olmasa bile ajanların getirdiklerini görür. Ajanlar da pano oluşturur. Bir panoyu isteyen kişiden daha fazla kişiye göstermek için önce “Sizi bekleyenler” bölümünde sorarlar.",
     "exposureShort": "Panoyu gören kişi bu verileri görür.",

@@ -961,16 +961,6 @@ export const en = {
   onboarding: {
     deleteLink: "Delete this workspace",
     stepDone: "(done)",
-    stepNames: {
-      workspace: "Workspace",
-      context: "Context",
-      import: "Bring your agents",
-      agents: "Agents",
-      computer: "Computer",
-      ai: "AI",
-      team: "Team",
-      done: "Done",
-    },
     hosts: {
       ada: "Hi, I'm Ada. I'll set everything up with you.",
       lia: "Hi, I'm Lia. I do research.",
@@ -11545,22 +11535,8 @@ export const en = {
     pausedToast: "Routine paused. It won't run until you turn it back on.",
     resumedToast: "Routine resumed.",
     horizon: {
-      title: "Next {{count}} hours",
-      lanes_one: "{{count}} scheduled routine",
-      lanes_other: "{{count}} scheduled routines",
-      later_one: "{{count}} after that",
-      later_other: "{{count}} after that",
-      now: "now",
-      lane: "{{name}}: next {{when}}",
-      laneNone: "{{name}}: nothing in the next hours",
       agentRoutines_one: "{{count}} routine",
       agentRoutines_other: "{{count}} routines",
-      andMore: "{{name}} and {{count}} more",
-      restLater_one: "{{count}} more agent runs later",
-      restLater_other: "{{count}} more agents run later",
-      restIdle_one: "{{count}} with nothing in the next {{hours}} hours",
-      restIdle_other: "{{count}} with nothing in the next {{hours}} hours",
-      showAll: "Show all",
     },
     panel: {
       label: "Details: {{name}}",
@@ -23083,12 +23059,6 @@ export const en = {
           answer: "14 left. Shall I tell them?",
           go: "Go ahead.",
           send: "Send it to the 14 clinics.",
-          sent: "Sent to all 14.",
-          new1: "9 have confirmed already.",
-          new2: "3 more just now.",
-          new3: "2 left, I'll call tomorrow.",
-          new4: "Report updated in the Drive.",
-          newCount: "4 new",
         },
         /** A conversation's background, mine alone. */
         wallpaper: {
@@ -27331,13 +27301,6 @@ export const en = {
       lineAny: "Alert when something is off",
       where: "In Waiting for you",
       none: "No alerts",
-    },
-    cost: {
-      day: "≈ {{amount}} a day of {{name}}'s budget",
-      week: "≈ {{amount}} a week of {{name}}'s budget",
-      manual: "Only spends when you ask for an update",
-      plan: "Uses {{name}}'s plan",
-      unknown: "Each update uses {{name}}'s budget",
     },
     exposure:
       "Whoever sees the dashboard sees what the agents brought, even without access to the accounts it came from. Agents create dashboards too. To show one to more people than whoever asked, they ask first, in Waiting for you.",

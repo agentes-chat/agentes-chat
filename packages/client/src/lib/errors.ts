@@ -1355,6 +1355,13 @@ const FIELD_ISSUES = {
 /** The app has its own line for this server code. */
 export const hasWordsFor = (code: string) => Object.hasOwn(KNOWN, code);
 
+/** A password (or an emailed code) that was right, on an account with two-step sign-in (ADR 0352): nobody is in yet. */
+export const TWO_STEP_NEEDED = "TWO_STEP_NEEDED";
+
+/** Better Auth's answer to a sign-in that waits for its second step. */
+export const waitsForCode = (data: unknown) =>
+  (data as { twoFactorRedirect?: unknown } | null | undefined)?.twoFactorRedirect === true;
+
 /** The server knows no session for this request (401): only signing in again helps. */
 export const sessionEnded = (error: unknown) => error instanceof ApiError && error.status === 401;
 

@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError, type SignInOptions } from "@agenteschat/client";
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
+import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/errors";
 import { act, cleanup, fireEvent } from "@testing-library/react";
 import { createFakeApi, ORG_ID, RECOVERY_CODES, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";

@@ -1,8 +1,7 @@
 import { type InvitationPreview, useAuthConfig } from "@agenteschat/client";
-import { deviceFailure, networkThrow } from "@agenteschat/client/lib/errors";
+import { deviceFailure, networkThrow, TWO_STEP_NEEDED } from "@agenteschat/client/lib/errors";
 import { INVITATION_MAIL_PARAM } from "@agenteschat/client/lib/guards";
 import { humanCheckHeaders, withHumanCheck } from "@agenteschat/client/lib/human-check";
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useIsFocused } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";

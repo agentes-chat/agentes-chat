@@ -857,16 +857,6 @@
   "onboarding": {
     "deleteLink": "删除此工作区",
     "stepDone": "（已完成）",
-    "stepNames": {
-      "workspace": "工作区",
-      "context": "背景信息",
-      "import": "带上你的智能体",
-      "agents": "智能体",
-      "computer": "电脑",
-      "ai": "AI",
-      "team": "团队",
-      "done": "完成"
-    },
     "hosts": {
       "ada": "你好，我是 Ada。我会和你一起把一切设置好。",
       "lia": "你好，我是 Lia。我负责做研究。",
@@ -9946,17 +9936,7 @@
     "pausedToast": "例行工作已暂停。在你重新开启之前它不会运行。",
     "resumedToast": "例行工作已恢复。",
     "horizon": {
-      "title": "接下来 {{count}} 小时",
-      "lanes_other": "{{count}} 个定时例行工作",
-      "later_other": "之后 {{count}} 个",
-      "now": "现在",
-      "lane": "{{name}}：下次 {{when}}",
-      "laneNone": "{{name}}：接下来几小时没有安排",
-      "agentRoutines_other": "{{count}} 个例行工作",
-      "andMore": "{{name}} 等另外 {{count}} 个",
-      "restLater_other": "另有 {{count}} 个智能体稍后运行",
-      "restIdle_other": "{{count}} 个在接下来 {{hours}} 小时内没有安排",
-      "showAll": "全部显示"
+      "agentRoutines_other": "{{count}} 个例行工作"
     },
     "panel": {
       "label": "详情：{{name}}",
@@ -20590,13 +20570,7 @@
           "ask": "还剩多少？",
           "answer": "还剩 14 个。要通知吗？",
           "go": "可以通知。",
-          "send": "发给那 14 家诊所。",
-          "sent": "已发给全部 14 家。",
-          "new1": "9 家已确认。",
-          "new2": "刚刚又有 3 家。",
-          "new3": "还剩 2 家，我明天打电话。",
-          "new4": "Drive 中的报告已更新。",
-          "newCount": "4 条新消息"
+          "send": "发给那 14 家诊所。"
         },
         "wallpaper": {
           "title": "背景",
@@ -24321,13 +24295,6 @@
       "lineAny": "出现异常时提醒",
       "where": "在“等你处理”中",
       "none": "无提醒"
-    },
-    "cost": {
-      "day": "每天约 {{amount}}，来自 {{name}} 的预算",
-      "week": "每周约 {{amount}}，来自 {{name}} 的预算",
-      "manual": "只在你要求更新时产生费用",
-      "plan": "使用 {{name}} 的套餐",
-      "unknown": "每次更新都使用 {{name}} 的预算"
     },
     "exposure": "能看到仪表盘的人，就能看到智能体带来的内容，即使没有数据来源账号的权限。智能体也会创建仪表盘。要给比提出请求的人更多的人看时，它们会先在“等你处理”中征求同意。",
     "exposureShort": "能看到仪表盘的人，就能看到这些数据。",

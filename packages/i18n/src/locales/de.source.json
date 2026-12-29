@@ -2153,30 +2153,6 @@
   "onboarding.stepDone": {
     "value": "(done)"
   },
-  "onboarding.stepNames.workspace": {
-    "value": "Workspace"
-  },
-  "onboarding.stepNames.context": {
-    "value": "Context"
-  },
-  "onboarding.stepNames.import": {
-    "value": "Bring your agents"
-  },
-  "onboarding.stepNames.agents": {
-    "value": "Agents"
-  },
-  "onboarding.stepNames.computer": {
-    "value": "Computer"
-  },
-  "onboarding.stepNames.ai": {
-    "value": "AI"
-  },
-  "onboarding.stepNames.team": {
-    "value": "Team"
-  },
-  "onboarding.stepNames.done": {
-    "value": "Done"
-  },
   "onboarding.hosts.ada": {
     "value": "Hi, I'm Ada. I'll set everything up with you."
   },
@@ -25027,53 +25003,11 @@
   "routines.resumedToast": {
     "value": "Routine resumed."
   },
-  "routines.horizon.title": {
-    "value": "Next {{count}} hours"
-  },
-  "routines.horizon.lanes": {
-    "value": {
-      "one": "{{count}} scheduled routine",
-      "other": "{{count}} scheduled routines"
-    }
-  },
-  "routines.horizon.later": {
-    "value": {
-      "one": "{{count}} after that",
-      "other": "{{count}} after that"
-    }
-  },
-  "routines.horizon.now": {
-    "value": "now"
-  },
-  "routines.horizon.lane": {
-    "value": "{{name}}: next {{when}}"
-  },
-  "routines.horizon.laneNone": {
-    "value": "{{name}}: nothing in the next hours"
-  },
   "routines.horizon.agentRoutines": {
     "value": {
       "one": "{{count}} routine",
       "other": "{{count}} routines"
     }
-  },
-  "routines.horizon.andMore": {
-    "value": "{{name}} and {{count}} more"
-  },
-  "routines.horizon.restLater": {
-    "value": {
-      "one": "{{count}} more agent runs later",
-      "other": "{{count}} more agents run later"
-    }
-  },
-  "routines.horizon.restIdle": {
-    "value": {
-      "one": "{{count}} with nothing in the next {{hours}} hours",
-      "other": "{{count}} with nothing in the next {{hours}} hours"
-    }
-  },
-  "routines.horizon.showAll": {
-    "value": "Show all"
   },
   "routines.panel.label": {
     "value": "Details: {{name}}"
@@ -51872,24 +51806,6 @@
   "settings.account.chat.sample.send": {
     "value": "Send it to the 14 clinics."
   },
-  "settings.account.chat.sample.sent": {
-    "value": "Sent to all 14."
-  },
-  "settings.account.chat.sample.new1": {
-    "value": "9 have confirmed already."
-  },
-  "settings.account.chat.sample.new2": {
-    "value": "3 more just now."
-  },
-  "settings.account.chat.sample.new3": {
-    "value": "2 left, I'll call tomorrow."
-  },
-  "settings.account.chat.sample.new4": {
-    "value": "Report updated in the Drive."
-  },
-  "settings.account.chat.sample.newCount": {
-    "value": "4 new"
-  },
   "settings.account.chat.wallpaper.title": {
     "value": "Background"
   },
@@ -60529,21 +60445,6 @@
   },
   "widgets.alert.none": {
     "value": "No alerts"
-  },
-  "widgets.cost.day": {
-    "value": "≈ {{amount}} a day of {{name}}'s budget"
-  },
-  "widgets.cost.week": {
-    "value": "≈ {{amount}} a week of {{name}}'s budget"
-  },
-  "widgets.cost.manual": {
-    "value": "Only spends when you ask for an update"
-  },
-  "widgets.cost.plan": {
-    "value": "Uses {{name}}'s plan"
-  },
-  "widgets.cost.unknown": {
-    "value": "Each update uses {{name}}'s budget"
   },
   "widgets.exposure": {
     "value": "Whoever sees the dashboard sees what the agents brought, even without access to the accounts it came from. Agents create dashboards too. To show one to more people than whoever asked, they ask first, in Waiting for you."

@@ -857,16 +857,6 @@
   "onboarding": {
     "deleteLink": "Hapus ruang kerja ini",
     "stepDone": "(selesai)",
-    "stepNames": {
-      "workspace": "Ruang kerja",
-      "context": "Konteks",
-      "import": "Bawa agenmu",
-      "agents": "Agen",
-      "computer": "Komputer",
-      "ai": "AI",
-      "team": "Tim",
-      "done": "Selesai"
-    },
     "hosts": {
       "ada": "Hai, aku Ada. Aku akan menyiapkan semuanya bersamamu.",
       "lia": "Hai, aku Lia. Aku melakukan riset.",
@@ -9944,17 +9934,7 @@
     "pausedToast": "Rutinitas dijeda. Tidak akan jalan sampai kamu mengaktifkannya lagi.",
     "resumedToast": "Rutinitas dilanjutkan.",
     "horizon": {
-      "title": "{{count}} jam ke depan",
-      "lanes_other": "{{count}} rutinitas terjadwal",
-      "later_other": "{{count}} setelahnya",
-      "now": "sekarang",
-      "lane": "{{name}}: berikutnya {{when}}",
-      "laneNone": "{{name}}: tidak ada dalam beberapa jam ke depan",
-      "agentRoutines_other": "{{count}} rutinitas",
-      "andMore": "{{name}} dan {{count}} lainnya",
-      "restLater_other": "{{count}} agen lagi berjalan nanti",
-      "restIdle_other": "{{count}} tanpa jadwal dalam {{hours}} jam ke depan",
-      "showAll": "Tampilkan semua"
+      "agentRoutines_other": "{{count}} rutinitas"
     },
     "panel": {
       "label": "Detail: {{name}}",
@@ -20578,13 +20558,7 @@
           "ask": "Berapa yang tersisa?",
           "answer": "Tersisa 14. Perlu kuberi tahu?",
           "go": "Silakan beri tahu.",
-          "send": "Kirim ke 14 klinik.",
-          "sent": "Terkirim ke 14.",
-          "new1": "9 sudah konfirmasi.",
-          "new2": "3 lagi barusan.",
-          "new3": "Tersisa 2, kutelepon besok.",
-          "new4": "Laporan diperbarui di Drive.",
-          "newCount": "4 baru"
+          "send": "Kirim ke 14 klinik."
         },
         "wallpaper": {
           "title": "Latar",
@@ -24240,13 +24214,6 @@
       "lineAny": "Peringatkan kalau ada yang tidak beres",
       "where": "Di “Menunggumu”",
       "none": "Tanpa peringatan"
-    },
-    "cost": {
-      "day": "≈ {{amount}} per hari dari anggaran {{name}}",
-      "week": "≈ {{amount}} per minggu dari anggaran {{name}}",
-      "manual": "Hanya memakai biaya saat kamu meminta pembaruan",
-      "plan": "Memakai paket {{name}}",
-      "unknown": "Setiap pembaruan memakai anggaran {{name}}"
     },
     "exposure": "Siapa pun yang melihat dasbor bisa melihat apa yang dibawa para agen, meski tanpa akses ke akun asalnya. Agen juga membuat dasbor. Untuk menampilkannya ke lebih banyak orang daripada yang meminta, mereka bertanya dulu di “Menunggumu”.",
     "exposureShort": "Siapa pun yang melihat dasbor bisa melihat data ini.",

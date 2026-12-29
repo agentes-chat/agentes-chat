@@ -891,16 +891,6 @@
   "onboarding": {
     "deleteLink": "Supprimer cet espace de travail",
     "stepDone": "(fait)",
-    "stepNames": {
-      "workspace": "Espace de travail",
-      "context": "Contexte",
-      "import": "Amenez vos agents",
-      "agents": "Agents",
-      "computer": "Ordinateur",
-      "ai": "IA",
-      "team": "Équipe",
-      "done": "Terminé"
-    },
     "hosts": {
       "ada": "Bonjour, je suis Ada. Je vais tout configurer avec vous.",
       "lia": "Bonjour, je suis Lia. Je fais de la recherche.",
@@ -10648,27 +10638,9 @@
     "pausedToast": "Routine en pause. Elle ne s'exécutera pas tant que vous ne la réactivez pas.",
     "resumedToast": "Routine reprise.",
     "horizon": {
-      "title": "Prochaines {{count}} heures",
-      "lanes_one": "{{count}} routine programmée",
-      "lanes_many": "{{count}} routines programmées",
-      "lanes_other": "{{count}} routines programmées",
-      "later_one": "{{count}} ensuite",
-      "later_many": "{{count}} ensuite",
-      "later_other": "{{count}} ensuite",
-      "now": "maintenant",
-      "lane": "{{name}} : prochaine {{when}}",
-      "laneNone": "{{name}} : rien dans les prochaines heures",
       "agentRoutines_one": "{{count}} routine",
       "agentRoutines_many": "{{count}} routines",
-      "agentRoutines_other": "{{count}} routines",
-      "andMore": "{{name}} et {{count}} de plus",
-      "restLater_one": "{{count}} autre agent s’exécute plus tard",
-      "restLater_many": "{{count}} autres agents s’exécutent plus tard",
-      "restLater_other": "{{count}} autres agents s’exécutent plus tard",
-      "restIdle_one": "{{count}} sans rien dans les {{hours}} prochaines heures",
-      "restIdle_many": "{{count}} sans rien dans les {{hours}} prochaines heures",
-      "restIdle_other": "{{count}} sans rien dans les {{hours}} prochaines heures",
-      "showAll": "Tout afficher"
+      "agentRoutines_other": "{{count}} routines"
     },
     "panel": {
       "label": "Détails : {{name}}",
@@ -21919,13 +21891,7 @@
           "ask": "Combien en reste-t-il ?",
           "answer": "Il en reste 14. Je préviens ?",
           "go": "Vous pouvez prévenir.",
-          "send": "Envoyez aux 14 cliniques.",
-          "sent": "Envoyé aux 14.",
-          "new1": "9 ont déjà confirmé.",
-          "new2": "3 de plus à l'instant.",
-          "new3": "Il en reste 2, j'appelle demain.",
-          "new4": "Rapport mis à jour dans le Drive.",
-          "newCount": "4 nouveaux"
+          "send": "Envoyez aux 14 cliniques."
         },
         "wallpaper": {
           "title": "Fond",
@@ -25793,13 +25759,6 @@
       "lineAny": "Alerter quand quelque chose cloche",
       "where": "Dans « Vous attend »",
       "none": "Aucune alerte"
-    },
-    "cost": {
-      "day": "≈ {{amount}} par jour du budget de {{name}}",
-      "week": "≈ {{amount}} par semaine du budget de {{name}}",
-      "manual": "Ne dépense que quand vous demandez une mise à jour",
-      "plan": "Utilise l'abonnement de {{name}}",
-      "unknown": "Chaque mise à jour utilise le budget de {{name}}"
     },
     "exposure": "Qui voit le tableau de bord voit ce que les agents ont apporté, même sans accès aux comptes d'où cela vient. Les agents créent aussi des tableaux de bord. Pour en montrer un à plus de personnes que celle qui l'a demandé, ils demandent d'abord, dans « Vous attend ».",
     "exposureShort": "Qui voit le tableau de bord voit ces données.",

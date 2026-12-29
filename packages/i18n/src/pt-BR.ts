@@ -929,16 +929,6 @@ export const ptBR = {
   onboarding: {
     deleteLink: "Apagar este workspace",
     stepDone: "(concluído)",
-    stepNames: {
-      workspace: "Workspace",
-      context: "Contexto",
-      import: "Trazer seus agentes",
-      agents: "Agentes",
-      computer: "Computador",
-      ai: "IA",
-      team: "Time",
-      done: "Pronto",
-    },
     hosts: {
       ada: "Oi, eu sou a Ada. Vou montar tudo com você.",
       lia: "Oi, eu sou a Lia. Cuido de pesquisa.",
@@ -11115,22 +11105,8 @@ export const ptBR = {
     pausedToast: "Rotina pausada. Ela não roda até você ligar de novo.",
     resumedToast: "Rotina retomada.",
     horizon: {
-      title: "Próximas {{count}} horas",
-      lanes_one: "{{count}} rotina agendada",
-      lanes_other: "{{count}} rotinas agendadas",
-      later_one: "{{count}} depois disso",
-      later_other: "{{count}} depois disso",
-      now: "agora",
-      lane: "{{name}}: próxima {{when}}",
-      laneNone: "{{name}}: nada nas próximas horas",
       agentRoutines_one: "{{count}} rotina",
       agentRoutines_other: "{{count}} rotinas",
-      andMore: "{{name}} e mais {{count}}",
-      restLater_one: "mais {{count}} agente roda depois",
-      restLater_other: "mais {{count}} agentes rodam depois",
-      restIdle_one: "{{count}} sem nada nas próximas {{hours}} horas",
-      restIdle_other: "{{count}} sem nada nas próximas {{hours}} horas",
-      showAll: "Mostrar todos",
     },
     panel: {
       label: "Detalhes: {{name}}",
@@ -22281,12 +22257,6 @@ export const ptBR = {
           answer: "Faltam 14. Aviso?",
           go: "Pode avisar.",
           send: "Manda para as 14 clínicas.",
-          sent: "Enviado para as 14.",
-          new1: "9 já confirmaram a agenda.",
-          new2: "Mais 3 agora há pouco.",
-          new3: "Faltam 2, ligo amanhã cedo.",
-          new4: "Relatório atualizado no Drive.",
-          newCount: "4 novas",
         },
         /** A conversation's background (Fundo), mine alone. */
         wallpaper: {
@@ -26436,13 +26406,6 @@ export const ptBR = {
       lineAny: "Avisar quando algo fugir do normal",
       where: "Em Esperando você",
       none: "Sem avisos",
-    },
-    cost: {
-      day: "≈ {{amount}} por dia do orçamento de {{name}}",
-      week: "≈ {{amount}} por semana do orçamento de {{name}}",
-      manual: "Só gasta quando você pede para atualizar",
-      plan: "Usa o plano de {{name}}",
-      unknown: "Cada atualização usa o orçamento de {{name}}",
     },
     exposure:
       "Quem vê o painel vê o que os agentes trouxeram, mesmo sem acesso às contas de onde veio. Agentes também criam painéis. Para mostrar a mais gente do que quem pediu, eles pedem antes, em Esperando você.",

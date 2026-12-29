@@ -3,13 +3,6 @@ import type { Me, TwoStep } from "../api/types";
 import { formatShortDate } from "./format";
 import { normalizeUserCode } from "./machines";
 
-/** A password (or an emailed code) that was right, on an account with two-step sign-in (ADR 0352): nobody is in yet. */
-export const TWO_STEP_NEEDED = "TWO_STEP_NEEDED";
-
-/** Better Auth's answer to a sign-in that waits for its second step. */
-export const waitsForCode = (data: unknown) =>
-  (data as { twoFactorRedirect?: unknown } | null | undefined)?.twoFactorRedirect === true;
-
 /** The sign-in that waited ran out (10 minutes, 5 wrong codes): it starts over from the password. */
 export const twoStepOver = (code: string | null | undefined) =>
   code === "INVALID_TWO_FACTOR_COOKIE" || code === "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE";

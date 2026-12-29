@@ -874,16 +874,6 @@
   "onboarding": {
     "deleteLink": "Diesen Workspace löschen",
     "stepDone": "(erledigt)",
-    "stepNames": {
-      "workspace": "Workspace",
-      "context": "Kontext",
-      "import": "Deine Agenten mitbringen",
-      "agents": "Agenten",
-      "computer": "Computer",
-      "ai": "KI",
-      "team": "Team",
-      "done": "Fertig"
-    },
     "hosts": {
       "ada": "Hallo, ich bin Ada. Ich richte alles mit dir ein.",
       "lia": "Hallo, ich bin Lia. Ich recherchiere.",
@@ -10293,22 +10283,8 @@
     "pausedToast": "Routine pausiert. Sie läuft erst wieder, wenn du sie einschaltest.",
     "resumedToast": "Routine fortgesetzt.",
     "horizon": {
-      "title": "Nächste {{count}} Stunden",
-      "lanes_one": "{{count}} geplante Routine",
-      "lanes_other": "{{count}} geplante Routinen",
-      "later_one": "{{count}} danach",
-      "later_other": "{{count}} danach",
-      "now": "jetzt",
-      "lane": "{{name}}: nächste {{when}}",
-      "laneNone": "{{name}}: nichts in den nächsten Stunden",
       "agentRoutines_one": "{{count}} Routine",
-      "agentRoutines_other": "{{count}} Routinen",
-      "andMore": "{{name}} und {{count}} weitere",
-      "restLater_one": "{{count}} weiterer Agent läuft später",
-      "restLater_other": "{{count}} weitere Agenten laufen später",
-      "restIdle_one": "{{count}} ohne Lauf in den nächsten {{hours}} Stunden",
-      "restIdle_other": "{{count}} ohne Lauf in den nächsten {{hours}} Stunden",
-      "showAll": "Alle anzeigen"
+      "agentRoutines_other": "{{count}} Routinen"
     },
     "panel": {
       "label": "Details: {{name}}",
@@ -21252,13 +21228,7 @@
           "ask": "Wie viele fehlen noch?",
           "answer": "Noch 14. Soll ich Bescheid geben?",
           "go": "Gib Bescheid.",
-          "send": "Schick es an die 14 Praxen.",
-          "sent": "An alle 14 gesendet.",
-          "new1": "9 haben schon bestätigt.",
-          "new2": "Gerade noch 3.",
-          "new3": "Noch 2, ich rufe morgen an.",
-          "new4": "Bericht im Drive aktualisiert.",
-          "newCount": "4 neu"
+          "send": "Schick es an die 14 Praxen."
         },
         "wallpaper": {
           "title": "Hintergrund",
@@ -24938,13 +24908,6 @@
       "lineAny": "Alarm, wenn etwas nicht stimmt",
       "where": "In „Wartet auf dich“",
       "none": "Keine Alarme"
-    },
-    "cost": {
-      "day": "≈ {{amount}} pro Tag aus dem Budget von {{name}}",
-      "week": "≈ {{amount}} pro Woche aus dem Budget von {{name}}",
-      "manual": "Kostet nur, wenn du eine Aktualisierung anforderst",
-      "plan": "Nutzt das Abo von {{name}}",
-      "unknown": "Jede Aktualisierung nutzt das Budget von {{name}}"
     },
     "exposure": "Wer das Dashboard sieht, sieht, was die Agenten geholt haben, auch ohne Zugriff auf die Konten, aus denen es stammt. Agenten erstellen auch Dashboards. Um eines mehr Personen zu zeigen als der Person, die es angefragt hat, fragen sie zuerst, in „Wartet auf dich“.",
     "exposureShort": "Wer das Dashboard sieht, sieht diese Daten.",

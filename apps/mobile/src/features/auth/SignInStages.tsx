@@ -1,8 +1,7 @@
 import { useAuthConfig } from "@agenteschat/client";
-import { deviceFailure, emailCodeRefusalText, networkThrow } from "@agenteschat/client/lib/errors";
+import { deviceFailure, emailCodeRefusalText, networkThrow, TWO_STEP_NEEDED } from "@agenteschat/client/lib/errors";
 import { type HumanCheck, humanCheckHeaders, withHumanCheck } from "@agenteschat/client/lib/human-check";
 import { nameIsPassword, passwordState } from "@agenteschat/client/lib/text";
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import type { Expression } from "@agenteschat/ui/agent/engine";
 import type { TFunction } from "i18next";
 import { type ComponentRef, type RefObject, useRef, useState } from "react";

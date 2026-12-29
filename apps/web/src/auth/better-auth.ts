@@ -1,3 +1,4 @@
+import { TWO_STEP_NEEDED, waitsForCode } from "@agenteschat/client/lib/errors";
 import {
   earlyAccessHeaders,
   earlyAccessState,
@@ -5,7 +6,6 @@ import {
   INVITATION_TOKEN_HEADER,
 } from "@agenteschat/client/lib/guards";
 import { humanCheckHeaders } from "@agenteschat/client/lib/human-check";
-import { TWO_STEP_NEEDED, waitsForCode } from "@agenteschat/client/lib/two-step";
 import { createAuthClient } from "better-auth/client";
 import { announceAccountChange, leaveFor, loadAs } from "@/lib/accounts";
 import { DESKTOP_CLIENT_HEADERS, inDesktopApp } from "@/lib/desktop";

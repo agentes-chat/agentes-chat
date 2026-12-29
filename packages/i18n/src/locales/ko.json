@@ -857,16 +857,6 @@
   "onboarding": {
     "deleteLink": "이 워크스페이스 삭제",
     "stepDone": "(완료)",
-    "stepNames": {
-      "workspace": "워크스페이스",
-      "context": "컨텍스트",
-      "import": "에이전트 가져오기",
-      "agents": "에이전트",
-      "computer": "컴퓨터",
-      "ai": "AI",
-      "team": "팀",
-      "done": "완료"
-    },
     "hosts": {
       "ada": "안녕하세요, 저는 Ada예요. 함께 모든 걸 설정해 볼게요.",
       "lia": "안녕하세요, 저는 Lia예요. 리서치를 맡고 있어요.",
@@ -9901,17 +9891,7 @@
     "pausedToast": "루틴을 일시 중지했어요. 다시 켤 때까지 실행되지 않아요.",
     "resumedToast": "루틴을 재개했어요.",
     "horizon": {
-      "title": "다음 {{count}}시간",
-      "lanes_other": "예약된 루틴 {{count}}개",
-      "later_other": "그 후 {{count}}개",
-      "now": "지금",
-      "lane": "{{name}}: 다음 실행 {{when}}",
-      "laneNone": "{{name}}: 다음 몇 시간 동안 일정 없음",
-      "agentRoutines_other": "루틴 {{count}}개",
-      "andMore": "{{name}} 외 {{count}}개",
-      "restLater_other": "에이전트 {{count}}개는 나중에 실행",
-      "restIdle_other": "{{count}}개는 다음 {{hours}}시간 동안 일정 없음",
-      "showAll": "모두 보기"
+      "agentRoutines_other": "루틴 {{count}}개"
     },
     "panel": {
       "label": "세부 정보: {{name}}",
@@ -20515,13 +20495,7 @@
           "ask": "몇 개 남았어요?",
           "answer": "14개 남았어요. 알릴까요?",
           "go": "알려 주세요.",
-          "send": "14개 병원에 보내 주세요.",
-          "sent": "14곳에 보냈어요.",
-          "new1": "9곳이 이미 확인했어요.",
-          "new2": "방금 3곳 더요.",
-          "new3": "2곳 남았어요, 내일 전화할게요.",
-          "new4": "Drive의 보고서를 업데이트했어요.",
-          "newCount": "새 메시지 4개"
+          "send": "14개 병원에 보내 주세요."
         },
         "wallpaper": {
           "title": "배경",
@@ -24131,13 +24105,6 @@
       "lineAny": "뭔가 이상하면 알림",
       "where": "“내 확인 대기”에서",
       "none": "알림 없음"
-    },
-    "cost": {
-      "day": "{{name}}의 예산에서 하루 약 {{amount}}",
-      "week": "{{name}}의 예산에서 주당 약 {{amount}}",
-      "manual": "업데이트를 요청할 때만 비용이 들어요",
-      "plan": "{{name}}의 요금제를 사용해요",
-      "unknown": "업데이트할 때마다 {{name}}의 예산을 사용해요"
     },
     "exposure": "대시보드를 보는 사람은 데이터가 나온 계정에 접근 권한이 없어도 에이전트가 가져온 내용을 볼 수 있어요. 에이전트도 대시보드를 만들어요. 요청한 사람보다 더 많은 사람에게 보여 주려면 먼저 “내 확인 대기”에서 물어봐요.",
     "exposureShort": "대시보드를 보는 사람은 이 데이터를 볼 수 있어요.",

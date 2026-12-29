@@ -874,16 +874,6 @@
   "onboarding": {
     "deleteLink": "Deze werkruimte verwijderen",
     "stepDone": "(klaar)",
-    "stepNames": {
-      "workspace": "Werkruimte",
-      "context": "Context",
-      "import": "Breng je agents mee",
-      "agents": "Agents",
-      "computer": "Computer",
-      "ai": "AI",
-      "team": "Team",
-      "done": "Klaar"
-    },
     "hosts": {
       "ada": "Hoi, ik ben Ada. Ik regel alles samen met jou.",
       "lia": "Hoi, ik ben Lia. Ik doe onderzoek.",
@@ -10333,22 +10323,8 @@
     "pausedToast": "Routine gepauzeerd. Hij draait niet tot je hem weer aanzet.",
     "resumedToast": "Routine hervat.",
     "horizon": {
-      "title": "Komende {{count}} uur",
-      "lanes_one": "{{count}} geplande routine",
-      "lanes_other": "{{count}} geplande routines",
-      "later_one": "{{count}} daarna",
-      "later_other": "{{count}} daarna",
-      "now": "nu",
-      "lane": "{{name}}: volgende {{when}}",
-      "laneNone": "{{name}}: niets in de komende uren",
       "agentRoutines_one": "{{count}} routine",
-      "agentRoutines_other": "{{count}} routines",
-      "andMore": "{{name}} en nog {{count}}",
-      "restLater_one": "nog {{count}} agent draait later",
-      "restLater_other": "nog {{count}} agents draaien later",
-      "restIdle_one": "{{count}} zonder iets in de komende {{hours}} uur",
-      "restIdle_other": "{{count}} zonder iets in de komende {{hours}} uur",
-      "showAll": "Alles tonen"
+      "agentRoutines_other": "{{count}} routines"
     },
     "panel": {
       "label": "Details: {{name}}",
@@ -21315,13 +21291,7 @@
           "ask": "Hoeveel nog?",
           "answer": "Nog 14. Zal ik het laten weten?",
           "go": "Laat het maar weten.",
-          "send": "Stuur het naar de 14 klinieken.",
-          "sent": "Naar alle 14 gestuurd.",
-          "new1": "9 hebben al bevestigd.",
-          "new2": "Net nog 3.",
-          "new3": "Nog 2, ik bel morgen.",
-          "new4": "Rapport bijgewerkt in de Drive.",
-          "newCount": "4 nieuwe"
+          "send": "Stuur het naar de 14 klinieken."
         },
         "wallpaper": {
           "title": "Achtergrond",
@@ -25116,13 +25086,6 @@
       "lineAny": "Melden als er iets mis is",
       "where": "In “Wacht op jou”",
       "none": "Geen meldingen"
-    },
-    "cost": {
-      "day": "≈ {{amount}} per dag van het budget van {{name}}",
-      "week": "≈ {{amount}} per week van het budget van {{name}}",
-      "manual": "Kost alleen iets als je om een update vraagt",
-      "plan": "Gebruikt het abonnement van {{name}}",
-      "unknown": "Elke update gebruikt het budget van {{name}}"
     },
     "exposure": "Wie het dashboard ziet, ziet wat de agents hebben opgehaald, ook zonder toegang tot de accounts waar het vandaan komt. Agents maken ook dashboards. Om er een aan meer mensen te tonen dan wie erom vroeg, vragen ze het eerst, in “Wacht op jou”.",
     "exposureShort": "Wie het dashboard ziet, ziet deze gegevens.",

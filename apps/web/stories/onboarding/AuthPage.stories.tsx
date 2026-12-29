@@ -1,4 +1,4 @@
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
+import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/errors";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { screen } from "../app";

@@ -8,6 +8,8 @@ import {
   type RestrictionFacts,
   restrictionLine,
   signInRefusalText,
+  TWO_STEP_NEEDED,
+  waitsForCode,
 } from "@agenteschat/client/lib/errors";
 import { earlyAccessHeaders, earlyAccessState } from "@agenteschat/client/lib/guards";
 import {
@@ -17,7 +19,6 @@ import {
   isHumanCheckRefusal,
 } from "@agenteschat/client/lib/human-check";
 import { originOf } from "@agenteschat/client/lib/server";
-import { TWO_STEP_NEEDED, waitsForCode } from "@agenteschat/client/lib/two-step";
 import type { TFunction } from "i18next";
 import type { SignInStep } from "./sign-in-flow";
 

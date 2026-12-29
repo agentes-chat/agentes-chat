@@ -8,7 +8,14 @@ import {
   useMe,
   useTellInviter,
 } from "@agenteschat/client";
-import { authErrorText, errorCode, errorText, invitedErrorText, knownErrorText } from "@agenteschat/client/lib/errors";
+import {
+  authErrorText,
+  errorCode,
+  errorText,
+  invitedErrorText,
+  knownErrorText,
+  TWO_STEP_NEEDED,
+} from "@agenteschat/client/lib/errors";
 import { formatShortDate, joinNames } from "@agenteschat/client/lib/format";
 import { INVITATION_MAIL_PARAM, signInPath } from "@agenteschat/client/lib/guards";
 import { type HumanAction, type HumanCheck, withHumanCheck } from "@agenteschat/client/lib/human-check";
@@ -30,7 +37,6 @@ import {
   passwordState,
   webmailOf,
 } from "@agenteschat/client/lib/text";
-import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AvatarStack,
