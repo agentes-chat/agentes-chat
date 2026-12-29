@@ -792,7 +792,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   tool: a.tool,
   scope: a.scope,
   title: a.title,
-  detail: shownDetail(a.detail),
+  detail: isOwnMail({ ...a, name: a.tool }) ? shownDetail(a.detail) : a.detail,
   params: shownInput(a.tool, a.params),
   kind: a.tool,
   titleParams: scalarParams(shownInput(a.tool, a.params)),
