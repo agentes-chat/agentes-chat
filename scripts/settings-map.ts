@@ -99,6 +99,7 @@ const NOT_SETTINGS = new Set([
   "components/MailConnect.tsx",
   "components/MemoryFields.tsx",
   "components/NewChannelDialog.tsx",
+  "components/NoticeFromDialog.tsx",
   "components/PeopleUsage.tsx",
   "components/ReportProblem.tsx",
   "components/UsageQueue.tsx",

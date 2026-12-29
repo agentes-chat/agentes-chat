@@ -37,7 +37,7 @@ export const Selected: StoryObj = {
   tags: ["long-text"],
 };
 
-const opened = async (context: { globals: Record<string, unknown> }) => {
+const opened = async (context: { loaded: Record<string, unknown> }) => {
   const { t } = storyI18n(context);
   await press(t("profile.audienceEdit"));
   await dialogOpen();
