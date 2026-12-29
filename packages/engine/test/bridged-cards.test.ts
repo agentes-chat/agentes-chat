@@ -13,6 +13,7 @@ import {
   executeToolForRun,
   grantScopes,
   openDm,
+  postCardsHeldHere,
   postPersonMessage,
 } from "../src";
 import { suspendRunForTool } from "../src/run-tools";
@@ -46,6 +47,12 @@ const CARD: Record<Ask, string> = {
   question: "question.asked",
   approval: "approval.created",
   secret: "secret.requested",
+};
+
+const rowsOf = {
+  question: () => f.db.select().from(schema.agentQuestions),
+  approval: () => f.db.select().from(schema.approvals),
+  secret: () => f.db.select().from(schema.secretRequests),
 };
 
 /** What the people in the conversation hear, as it happens: the agent's words, its cards and that it waits. */
@@ -180,6 +187,44 @@ describe.each(["question", "approval", "secret"] as const)("a %s asked mid-turn"
     await w.drain();
 
     expect(await posted()).toEqual(["card"]);
+    expect((await runNow())?.status).toBe(waiting);
+  });
+
+  test("waits in its own row from the moment it is asked, as any version of the server reads it", async () => {
+    let row: unknown;
+    const w = await world(async function* (turn) {
+      yield await w.ask(turn, what);
+      [row] = await rowsOf[what]();
+      yield { type: "text_delta", text: DRAFT };
+      yield { type: "done", text: DRAFT };
+    });
+    await post(f, "@dev write the notice");
+    await w.drain();
+
+    const open = what === "question" ? "open" : "pending";
+    expect(row).toMatchObject({ status: open, messageId: null });
+    expect(await rowsOf[what]()).toMatchObject([{ status: open, messageId: expect.any(String) }]);
+  });
+
+  test("goes up when the server that holds it stops, and once though its mark is written back", async () => {
+    let meanwhile: string[] = [];
+    let asked: Awaited<ReturnType<typeof runNow>>;
+    const w = await world(async function* (turn) {
+      yield await w.ask(turn, what);
+      asked = await runNow();
+      await postCardsHeldHere();
+      meanwhile = await posted();
+      yield { type: "text_delta", text: DRAFT };
+      yield { type: "done", text: DRAFT };
+    });
+    await post(f, "@dev write the notice");
+    await w.drain();
+    // A version that knows no held cards ends a turn with the pending calls it read before the card went up.
+    await f.db.update(schema.agentRuns).set({ transcript: asked?.transcript });
+    await w.drain(new Date(Date.now() + 60_000));
+
+    expect(meanwhile).toEqual(["card"]);
+    expect(await posted()).toEqual([DRAFT, "card"]);
     expect((await runNow())?.status).toBe(waiting);
   });
 

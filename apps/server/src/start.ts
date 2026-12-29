@@ -99,6 +99,7 @@ import {
   moveIssueComments,
   noticeLendingComputers,
   poolNeededFor,
+  postCardsHeldHere,
   publicHostAddress,
   publicHttpsFetch,
   queueEmbeddingBackfill,
@@ -1077,7 +1078,7 @@ async function boot(
         });
         return 0;
       }),
-      engine.machineHub.drain(MCP_DRAIN_MS),
+      engine.machineHub.drain(MCP_DRAIN_MS).finally(postCardsHeldHere),
       appsGone,
     ]);
     if (interrupted.length > 0) log.info("runs handed back for the next instance", { runs: interrupted });
