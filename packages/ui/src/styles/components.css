@@ -7168,6 +7168,9 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
       opacity var(--dur-base) var(--out),
       transform var(--dur-base) var(--out);
   }
+  .ac-toasts {
+    transition: translate var(--dur-base) var(--out);
+  }
   @starting-style {
     .ac-toast {
       opacity: 0;
@@ -14966,6 +14969,10 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
     right: 12px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto;
+  }
+  /* A sheet whose one button closes it saves each change as it is made: the toast stands over the button, never on it. */
+  body:has(> .ac-dialog[data-state="open"] > .ac-dialog__foot > .ac-btn:only-child) .ac-toasts {
+    translate: 0 calc(-1 * (var(--control-h-md) + var(--space-3)));
   }
   .ac-toast {
     left: 0;
