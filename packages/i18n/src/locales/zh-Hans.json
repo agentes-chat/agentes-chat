@@ -18437,6 +18437,7 @@
       "githubNoNotes": "此链接中没有 Markdown 笔记。",
       "githubTooLarge": "笔记太多，无法通过链接读取。请将代码库下载为 .zip，然后在“文件”中导入。",
       "replacedByItself": "请选择其他页面。页面不能取代自己。",
+      "replacedByLimited": "并非所有能阅读此页面的人都能打开另一个页面。请为两者设置相同的访问权限后重试。",
       "noAccess": "你无权访问此页面。",
       "audienceForbidden": "只有能编辑 Wiki 并管理角色的成员才能选择谁可以看到页面。",
       "audienceExcludesYou": "请把你自己（你的某个角色或你的名字）包括在内，才能继续看到此页面。",

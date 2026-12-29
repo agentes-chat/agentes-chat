@@ -122,6 +122,19 @@ describe("two pages that disagree", () => {
     expect(named).toContain("30 dias");
   });
 
+  test("a page some of its readers can't open never holds over it, so its title isn't told to them", async () => {
+    await twoMinutes();
+    const only = (ref: string) =>
+      setWikiPageAudience(deps(), f.owner.id, f.org.id, ref, { roleIds: [], userIds: [f.owner.id] });
+    await only("Ata de 12/12");
+    expect(await replace("Ata de 05/12", "Ata de 12/12").then(() => null, code)).toBe("wiki.replaced_by_limited");
+    const said = await getWikiPage(f.db, person(f.owner.id), f.org.id, "Ata de 05/12");
+    expect(said.body).not.toContain("[!replaced]");
+    // The same people on both: nobody is told of what they can't open.
+    await only("Ata de 05/12");
+    expect((await replace("Ata de 05/12", "Ata de 12/12")).body).toContain("[!replaced]");
+  });
+
   test("the other way round, and back in force: never two pages that replaced each other", async () => {
     await twoMinutes();
     await replace("Ata de 05/12", "Ata de 12/12");

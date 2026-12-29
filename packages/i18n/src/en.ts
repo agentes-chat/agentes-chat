@@ -20526,6 +20526,8 @@ export const en = {
       githubNoNotes: "No Markdown notes in this link.",
       githubTooLarge: "Too many notes to read from a link. Download the repository as a .zip and import it in Files.",
       replacedByItself: "Choose another page. A page can't replace itself.",
+      replacedByLimited:
+        "Not everyone who reads this page can open the other one. Give both the same access and try again.",
       noAccess: "You don't have access to this page.",
       audienceForbidden: "Only people who edit the wiki and manage roles choose who sees a page.",
       audienceExcludesYou: "Include yourself (one of your roles, or your name) to keep seeing the page.",

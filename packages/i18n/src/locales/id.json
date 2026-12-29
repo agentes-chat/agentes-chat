@@ -18425,6 +18425,7 @@
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",
       "githubTooLarge": "Catatannya terlalu banyak untuk dibaca dari tautan. Unduh repositori sebagai .zip lalu impor di File.",
       "replacedByItself": "Pilih halaman lain. Halaman tidak bisa menggantikan dirinya sendiri.",
+      "replacedByLimited": "Tidak semua yang membaca halaman ini bisa membuka halaman lainnya. Samakan akses keduanya, lalu coba lagi.",
       "noAccess": "Kamu tidak punya akses ke halaman ini.",
       "audienceForbidden": "Hanya orang yang mengedit Wiki dan mengelola peran yang bisa memilih siapa yang melihat halaman.",
       "audienceExcludesYou": "Sertakan dirimu (salah satu peranmu, atau namamu) supaya tetap bisa melihat halaman ini.",

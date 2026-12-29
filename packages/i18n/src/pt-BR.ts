@@ -19965,6 +19965,8 @@ export const ptBR = {
       githubNoNotes: "Nenhuma nota em Markdown neste link.",
       githubTooLarge: "São notas demais para ler por link. Baixe o repositório em .zip e importe em Arquivos.",
       replacedByItself: "Escolha outra página. Uma página não substitui ela mesma.",
+      replacedByLimited:
+        "Nem todos que leem esta página podem abrir a outra. Dê às duas o mesmo acesso e tente de novo.",
       noAccess: "Você não tem acesso a esta página.",
       audienceForbidden: "Só quem edita a wiki e gerencia cargos escolhe quem vê uma página.",
       audienceExcludesYou: "Inclua você (um cargo seu ou o seu nome) para continuar vendo a página.",

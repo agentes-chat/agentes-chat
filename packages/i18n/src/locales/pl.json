@@ -20434,6 +20434,7 @@
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",
       "githubTooLarge": "Za dużo notatek, żeby wczytać je z linku. Pobierz repozytorium jako .zip i zaimportuj je w Plikach.",
       "replacedByItself": "Wybierz inną stronę. Strona nie może zastąpić samej siebie.",
+      "replacedByLimited": "Nie wszyscy, którzy czytają tę stronę, mogą otworzyć drugą. Ustaw obu ten sam dostęp i spróbuj ponownie.",
       "noAccess": "Nie masz dostępu do tej strony.",
       "audienceForbidden": "Tylko osoby, które edytują wiki i zarządzają rolami, decydują, kto widzi stronę.",
       "audienceExcludesYou": "Uwzględnij siebie (jedną ze swoich ról albo swoje imię), żeby nadal widzieć tę stronę.",

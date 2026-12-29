@@ -19086,6 +19086,7 @@
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",
       "githubTooLarge": "Zu viele Notizen, um sie über einen Link zu lesen. Lade das Repository als .zip herunter und importiere es unter Dateien.",
       "replacedByItself": "Wähle eine andere Seite. Eine Seite kann sich nicht selbst ersetzen.",
+      "replacedByLimited": "Nicht alle, die diese Seite lesen, können die andere öffnen. Gib beiden denselben Zugriff und versuche es erneut.",
       "noAccess": "Du hast keinen Zugriff auf diese Seite.",
       "audienceForbidden": "Nur Personen, die das Wiki bearbeiten und Rollen verwalten, legen fest, wer eine Seite sieht.",
       "audienceExcludesYou": "Schließ dich selbst ein (eine deiner Rollen oder deinen Namen), um die Seite weiter zu sehen.",

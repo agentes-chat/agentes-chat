@@ -19149,6 +19149,7 @@
       "githubNoNotes": "Geen Markdown-notities in deze link.",
       "githubTooLarge": "Te veel notities om via een link te lezen. Download de repository als .zip en importeer die bij Bestanden.",
       "replacedByItself": "Kies een andere pagina. Een pagina kan zichzelf niet vervangen.",
+      "replacedByLimited": "Niet iedereen die deze pagina leest, kan de andere openen. Geef beide dezelfde toegang en probeer het opnieuw.",
       "noAccess": "Je hebt geen toegang tot deze pagina.",
       "audienceForbidden": "Alleen mensen die de wiki bewerken en rollen beheren, kiezen wie een pagina ziet.",
       "audienceExcludesYou": "Neem jezelf op (een van je rollen, of je naam) om de pagina te blijven zien.",

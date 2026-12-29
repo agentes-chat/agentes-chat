@@ -46712,6 +46712,9 @@
   "errors.wiki.replacedByItself": {
     "value": "Choose another page. A page can't replace itself."
   },
+  "errors.wiki.replacedByLimited": {
+    "value": "Not everyone who reads this page can open the other one. Give both the same access and try again."
+  },
   "errors.wiki.noAccess": {
     "value": "You don't have access to this page."
   },

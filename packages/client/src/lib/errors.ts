@@ -407,6 +407,7 @@ const KNOWN = {
   "wiki.no_access": "errors.wiki.noAccess",
   "wiki.wider_audience": "wiki.widerText",
   "wiki.replaced_by_itself": "errors.wiki.replacedByItself",
+  "wiki.replaced_by_limited": "errors.wiki.replacedByLimited",
   "wiki.audience_forbidden": "errors.wiki.audienceForbidden",
   "wiki.audience_excludes_you": "errors.wiki.audienceExcludesYou",
   "wiki.audience_wider_than_folder": "errors.wiki.audienceWiderThanFolder",

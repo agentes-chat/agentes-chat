@@ -19741,6 +19741,7 @@
       "githubNoNotes": "Aucune note Markdown dans ce lien.",
       "githubTooLarge": "Trop de notes pour les lire depuis un lien. Téléchargez le dépôt en .zip et importez-le dans Fichiers.",
       "replacedByItself": "Choisissez une autre page. Une page ne peut pas se remplacer elle-même.",
+      "replacedByLimited": "Certaines personnes qui lisent cette page ne peuvent pas ouvrir l'autre. Donnez le même accès aux deux et réessayez.",
       "noAccess": "Vous n'avez pas accès à cette page.",
       "audienceForbidden": "Seules les personnes qui modifient le wiki et gèrent les rôles choisissent qui voit une page.",
       "audienceExcludesYou": "Incluez-vous (l'un de vos rôles, ou votre nom) pour continuer à voir la page.",

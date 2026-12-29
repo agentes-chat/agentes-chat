@@ -1539,12 +1539,26 @@ export function withReplaced(body: string, note: Replaced) {
   return `${[before, replacedCallout(note), after].filter(Boolean).join("\n\n")}${after ? "" : "\n"}`;
 }
 
+/** Whether everyone who reads `page`, people and agents, opens `other` too: what one says may name the other. */
+async function readersOpen(db: Executor, page: PageRow, other: PageRow) {
+  const seen = ({ restricted, audienceRoleIds, audienceUserIds, agentsLimited, audienceAgentIds }: PageRow) => ({
+    ...OPEN,
+    restricted,
+    audienceRoleIds,
+    audienceUserIds,
+    agentsLimited,
+    audienceAgentIds,
+  });
+  const [here, there] = [seen(page), seen(other)];
+  return sameAudience(clampTo(here, there, await heldOf(db, page.orgId, there)), here);
+}
+
 /** At most this much names a part of a page. */
 const PART_MAX = 120;
 
 /**
  * Two pages said different things and a person told which one holds: the other says so, in whole or for the part named,
- * and whoever reads it is sent to the one in force. With no `by`, it holds again.
+ * and whoever reads it is sent to the one in force, which they may all open. With no `by`, it holds again.
  */
 export async function setWikiPageReplaced(
   deps: WikiDeps,
@@ -1572,6 +1586,11 @@ export async function setWikiPageReplaced(
   }
   const holds = await findPage(db, actor, orgId, input.by);
   if (holds.id === page.id) throw new ValidationError("A page can't replace itself", "wiki.replaced_by_itself");
+  if (!(await readersOpen(db, page, holds)))
+    throw new ValidationError(
+      "Not everyone who reads this page may open the one that holds, and the note would name it to them. Its access, or this page's, has to change first",
+      "wiki.replaced_by_limited",
+    );
   const person = actor.type === "person" ? actor.userId : actor.requestedByUserId;
   const [who] = person ? await db.select({ name: users.name }).from(users).where(eq(users.id, person)) : [];
   const body = withReplaced(page.body, {

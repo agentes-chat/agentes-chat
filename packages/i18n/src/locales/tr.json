@@ -19011,6 +19011,7 @@
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",
       "githubTooLarge": "Bağlantıdan okunamayacak kadar çok not var. Depoyu .zip olarak indirip Dosyalar'dan içe aktarın.",
       "replacedByItself": "Başka bir sayfa seçin. Bir sayfa kendi yerine geçemez.",
+      "replacedByLimited": "Bu sayfayı okuyan herkes diğerini açamıyor. İkisine de aynı erişimi verip tekrar deneyin.",
       "noAccess": "Bu sayfaya erişiminiz yok.",
       "audienceForbidden": "Bir sayfayı kimin göreceğini yalnızca wiki'yi düzenleyen ve rolleri yöneten kişiler seçer.",
       "audienceExcludesYou": "Sayfayı görmeye devam etmek için kendinizi de ekleyin (rollerinizden biri ya da adınız).",
