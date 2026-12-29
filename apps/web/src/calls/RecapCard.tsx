@@ -1,14 +1,7 @@
-import {
-  type CallRecapCard,
-  type CallRecapItem,
-  type Message,
-  useAiStatus,
-  useCallTranscript,
-} from "@agenteschat/client";
+import { type CallRecapCard, type CallRecapItem, type Message, useAiStatus } from "@agenteschat/client";
 import { recapWhy } from "@agenteschat/client/lib/call-ai";
 import {
   agentCallOf,
-  parseCallIdentity,
   recapJoined,
   recapPeople,
   recapRowsShown,
@@ -16,36 +9,18 @@ import {
   recapSteps,
   recapStepsLeft,
   recordingLength,
-  transcriptCsv,
-  transcriptFileName,
-  transcriptShown,
-  transcriptText,
-  transcriptTurns,
 } from "@agenteschat/client/lib/call-card";
 import { dueLabel } from "@agenteschat/client/lib/format";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
-import { taskClock } from "@agenteschat/client/lib/task-manager";
-import {
-  AvatarStack,
-  Button,
-  Card,
-  CardHeader,
-  DetailsDialog,
-  Notice,
-  PixelSpinner,
-  TabPanel,
-  Tabs,
-} from "@agenteschat/ui";
+import { AvatarStack, Button, Card, CardHeader, PixelSpinner } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, ActorWho } from "@/components/AgentAvatar";
-import { fileSaver } from "@/components/artifacts/fileSaver";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { useInPlace } from "@/components/InPlace";
-import { ErrorState, LoadingList } from "@/components/Loading";
 import { MeetingGoogleOffer } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { RequestMore } from "@/components/RequestCard";
@@ -54,6 +29,7 @@ import { lazyDialog } from "@/lib/lazy-dialog";
 import { inPlaceClick } from "@/lib/navigate";
 import { DontCall } from "./MissedCall";
 
+const RecapDialog = lazyDialog(() => import("./RecapDialog").then((m) => m.RecapDialog));
 const RecapTasksDialog = lazyDialog(() => import("./RecapTasksDialog").then((m) => m.RecapTasksDialog));
 
 const minutesOf = (card: CallRecapCard) => Math.max(1, Math.round(card.durationMs / 60_000));
@@ -207,113 +183,6 @@ function RecapBody({ card, whole = false }: { card: CallRecapCard; whole?: boole
   );
 }
 
-/** Recap and Transcript, read whole (no audio is kept). */
-function RecapDialog({
-  card,
-  open,
-  onOpenChange,
-  first = "recap",
-}: {
-  card: CallRecapCard;
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  /** The tab it opens on: the transcript when the recap couldn't be written. */
-  first?: "recap" | "transcript";
-}) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const [tab, setTab] = useState<"recap" | "transcript">(first);
-  const transcript = useCallTranscript(org.id, card.callId, open && tab === "transcript");
-  const nameOf = (line: { speaker: string; name?: string }) => {
-    const who = parseCallIdentity(line.speaker);
-    const seated = who && card.participants.find((p) => p.kind === who.kind && p.id === who.id)?.name;
-    return line.name ?? seated ?? (card.outside ? t("threads.someone") : "");
-  };
-  const turns = transcriptTurns(
-    transcriptShown(transcript.data?.items ?? [], { handUp: t("callRecap.handUp"), handDown: t("callRecap.handDown") }),
-  );
-  const title = card.title || t("callRecap.titleDm");
-  // The transcript to keep, made here from what the tab shows: plain text, or a CSV a spreadsheet opens.
-  const download = (ext: "txt" | "csv") => {
-    const body =
-      ext === "txt"
-        ? transcriptText(title, turns, nameOf)
-        : // The byte-order mark tells a spreadsheet the file is UTF-8 (accents and names stay whole).
-          `\uFEFF${transcriptCsv([t("callRecap.csvTime"), t("callRecap.csvSpeaker"), t("callRecap.csvText")], turns, nameOf)}`;
-    const type = ext === "txt" ? "text/plain" : "text/csv";
-    fileSaver.save(
-      `data:${type};charset=utf-8,${encodeURIComponent(body)}`,
-      transcriptFileName(title, card.startedAt, ext),
-    );
-  };
-  return (
-    <DetailsDialog open={open} onOpenChange={onOpenChange} title={title} size="lg">
-      <Tabs
-        value={tab}
-        onValueChange={setTab}
-        label={t("callRecap.open")}
-        items={[
-          { value: "recap", label: t("callRecap.recap") },
-          { value: "transcript", label: t("callRecap.transcript") },
-        ]}
-      >
-        <TabPanel value="recap">
-          {card.outsiders && card.outsiders.length > 0 && (
-            <p className="call-recap__state">
-              {t("callRecap.outsiders", { names: card.outsiders.map((p) => p.name).join(", ") })}
-            </p>
-          )}
-          <RecapBody card={card} whole />
-          {card.sections.length > 0 && (
-            <section className="call-recap__sec">
-              <h3 className="ac-grouphead">{t("callRecap.summary")}</h3>
-              <ul className="ac-itemlist">
-                {card.sections.map((s) => (
-                  <li key={`${s.title}:${s.atMs ?? ""}`} className="ac-itemrow">
-                    <div className="ac-itemrow__text call-recap__part">
-                      <h4>
-                        {s.atMs !== null && <time>{taskClock(s.atMs)}</time>} {s.title}
-                      </h4>
-                      <p>{s.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </TabPanel>
-        <TabPanel value="transcript">
-          {transcript.isPending ? (
-            <LoadingList />
-          ) : transcript.isError && !transcript.data ? (
-            <ErrorState error={transcript.error} onRetry={() => void transcript.refetch()} />
-          ) : turns.length === 0 ? (
-            <Notice>{t("callRecap.noTranscript")}</Notice>
-          ) : (
-            <div className="call-recap__lines">
-              <div className="ac-acts">
-                <Button size="sm" icon="download" onClick={() => download("txt")}>
-                  {t("callRecap.downloadText")}
-                </Button>
-                <Button size="sm" icon="download" onClick={() => download("csv")}>
-                  {t("callRecap.downloadCsv")}
-                </Button>
-              </div>
-              {turns.map((line) => (
-                <p key={`${line.speaker}:${line.startMs}`} className="call-recap__line">
-                  <time>{taskClock(line.startMs)}</time>
-                  <b>{nameOf(line)}</b>
-                  <span>{line.text}</span>
-                </p>
-              ))}
-            </div>
-          )}
-        </TabPanel>
-      </Tabs>
-    </DetailsDialog>
-  );
-}
-
 /**
  * A call's recap in its conversation (ADR 0297): there the moment the call ends, writing, then the first action items
  * with their owners, then the first decisions; Create tasks opens the choice of which become tasks, for who may write
@@ -397,12 +266,16 @@ export function RecapCard({
         </Suspense>
       )}
       {open && (
-        <RecapDialog
-          card={card}
-          open={open}
-          onOpenChange={setOpen}
-          first={state === "failed" ? "transcript" : "recap"}
-        />
+        <Suspense fallback={null}>
+          <RecapDialog
+            card={card}
+            open={open}
+            onOpenChange={setOpen}
+            first={state === "failed" ? "transcript" : "recap"}
+          >
+            <RecapBody card={card} whole />
+          </RecapDialog>
+        </Suspense>
       )}
     </Card>
   );
