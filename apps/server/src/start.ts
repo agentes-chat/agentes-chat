@@ -1078,9 +1078,11 @@ async function boot(
         });
         return 0;
       }),
-      engine.machineHub.drain(MCP_DRAIN_MS).finally(postCardsHeldHere),
+      engine.machineHub.drain(MCP_DRAIN_MS),
       appsGone,
     ]);
+    // After the last run and call that could hold one, and after the turns that ended here posted theirs.
+    await postCardsHeldHere();
     if (interrupted.length > 0) log.info("runs handed back for the next instance", { runs: interrupted });
     if (handed > 0) log.info("jobs handed back for the next instance", { jobs: handed });
     // What live files hold that isn't stored yet is stored, now that no run here changes them (ADR 0196 §4).

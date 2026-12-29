@@ -1468,7 +1468,9 @@ const questionValues = (run: RunRow, ask: PauseRequests["questions"][number]) =>
  * The row of a question whose card is held. It is open from the moment it is asked, like an approval's and a secret's:
  * whether a run still waits is read from these rows alone, also by a process of another version that takes the run
  * during a release, and one it didn't find would read as a question nobody answered. No person has seen it, so it is
- * for none of them (the agent's own id), and nothing they write is taken as its answer.
+ * for none of them (the agent's own id), and nothing they write is taken as its answer. Its day to be answered
+ * starts with its card (`postPauseCards`): one still waiting for it a day later, with only a version that can't post it
+ * at work, must not close as a question nobody answered.
  */
 const heldQuestion = (run: RunRow, ask: PauseRequests["questions"][number]) => ({
   ...questionValues(run, ask),
@@ -1477,6 +1479,7 @@ const heldQuestion = (run: RunRow, ask: PauseRequests["questions"][number]) => (
   text: ask.text,
   choices: ask.choices,
   requestedForUserId: run.agentId,
+  expiresAt: new Date(Date.now() + 30 * QUESTION_TTL_MS),
 });
 
 /** The cards this process holds: each posts itself after `CARD_HOLD_MS`, unless the end of its turn did. */

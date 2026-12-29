@@ -11,10 +11,12 @@ import {
   drainLocalRuns,
   drainOutbox,
   executeToolForRun,
+  expireQuestions,
   grantScopes,
   openDm,
   postCardsHeldHere,
   postPersonMessage,
+  QUESTION_TTL_MS,
 } from "../src";
 import { suspendRunForTool } from "../src/run-tools";
 import { computerAgent, post, scriptedComputerBrain, statusOf, timeline } from "./engine-brains-fixtures";
@@ -459,6 +461,28 @@ test("what a person writes before they see the question is no answer to it", asy
     .from(schema.agentRuns)
     .where(and(eq(schema.agentRuns.orgId, f.org.id), eq(schema.agentRuns.id, question?.runId ?? "")));
   expect(first?.status).toBe("waiting_input");
+});
+
+test("a question nobody was shown never runs out of time: its day starts when its card goes up", async () => {
+  const nextDay = () => new Date(Date.now() + QUESTION_TTL_MS + 60_000);
+  const question = async () => (await f.db.select().from(schema.agentQuestions))[0];
+  let unseen: Awaited<ReturnType<typeof question>>;
+  const w = await world(async function* (turn, n) {
+    if (n > 0) return;
+    yield await w.ask(turn, "question");
+    await expireQuestions({ db: f.db, pubsub: f.pubsub }, nextDay());
+    unseen = await question();
+    yield { type: "text_delta", text: DRAFT };
+    yield { type: "done", text: DRAFT };
+  });
+  await post(f, "@dev write the notice");
+  await w.drain();
+
+  expect(unseen).toMatchObject({ status: "open", messageId: null });
+  expect(await posted()).toEqual([DRAFT, "card"]);
+  expect((await question())?.expiresAt.getTime()).toBeLessThan(nextDay().getTime());
+  await expireQuestions({ db: f.db, pubsub: f.pubsub }, nextDay());
+  expect((await question())?.status).toBe("expired");
 });
 
 describe("an answer written before the turn went on to another call", () => {
