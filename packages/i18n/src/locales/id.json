@@ -3894,7 +3894,7 @@
       }
     },
     "billing": "Paket masuk di komputer workspace, dan komputer itu datang dengan paket agentes.chat yang aktif.",
-    "billingWeb": "Pilih satu di web, di agentes.chat.",
+    "billingWeb": "Pilih satu di Pengaturan › Paket dan tagihan.",
     "offSystem": "Belum berjalan di {{system}}",
     "offSystemSome_other": "{{names}} belum berjalan di {{system}}",
     "pick": {
@@ -23169,7 +23169,7 @@
     "moving": "Paketmu sedang dipindahkan ke {{name}}. Sampai dalam sekitar satu menit."
   },
   "billing": {
-    "open": "Buka paket dan tagihan",
+    "open": "Buka halaman penagihan",
     "opening": "Membuka…",
     "failed": "Tidak bisa membukanya sekarang. Coba lagi sebentar lagi.",
     "adminsOnly": "Hanya pemilik dan admin ruang kerja yang mengelola paket agentes.chat-nya.",

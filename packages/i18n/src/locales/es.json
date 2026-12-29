@@ -4202,7 +4202,7 @@
       }
     },
     "billing": "Un plan inicia sesión en el ordenador del workspace, y el ordenador viene con un plan activo de agentes.chat.",
-    "billingWeb": "Elige uno en la web, en agentes.chat.",
+    "billingWeb": "Elige uno en Configuración › Plan y facturación.",
     "offSystem": "Aún no funciona en {{system}}",
     "offSystemSome_one": "{{names}} aún no funciona en {{system}}",
     "offSystemSome_many": "{{names}} aún no funcionan en {{system}}",
@@ -24497,7 +24497,7 @@
     "moving": "Tu plan se está moviendo a {{name}}. Llega en un minuto aproximadamente."
   },
   "billing": {
-    "open": "Abrir plan y facturación",
+    "open": "Abrir la página de facturación",
     "opening": "Abriendo…",
     "failed": "No se pudo abrir ahora. Inténtalo de nuevo en un momento.",
     "adminsOnly": "Solo los propietarios y admins del espacio de trabajo administran su plan de agentes.chat.",

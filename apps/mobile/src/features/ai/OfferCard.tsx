@@ -41,6 +41,7 @@ import { connectorName } from "@agenteschat/client/lib/scopes";
 import { skillTitle } from "@agenteschat/client/lib/skills";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { webPathOpensHere } from "@/lib/store";
 import { useOrg } from "@/providers/org";
 import { Button, EventPillAction, EventPillText, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -345,8 +346,8 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
       : card.page === "channel"
         ? (channels.data?.find((c) => c.id === card.channelId)?.name ?? "")
         : t(page.label as never);
-  const here = appPagePath(page.phone, card);
   const web = appPagePath(page.web, card);
+  const here = webPathOpensHere(web ?? "") ? appPagePath(page.phone, card) : null;
   const allowed = Boolean(here || web) && (!page.may || can(org, page.may));
   const agentId = message.author.id ?? "";
   const { lead, button } = openPageWords(t, card, message, {

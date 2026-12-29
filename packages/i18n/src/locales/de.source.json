@@ -9960,7 +9960,7 @@
     "value": "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan."
   },
   "connectAi.billingWeb": {
-    "value": "Choose one on the web, at agentes.chat."
+    "value": "Choose one in Settings › Plan and billing."
   },
   "connectAi.offSystem": {
     "value": "Doesn't run on {{system}} yet"
@@ -57981,7 +57981,7 @@
     "value": "Your plan is moving to {{name}}. It's there in about a minute."
   },
   "billing.open": {
-    "value": "Open plan and billing"
+    "value": "Open billing page"
   },
   "billing.opening": {
     "value": "Opening…"

@@ -4036,7 +4036,7 @@
       }
     },
     "billing": "Plan, çalışma alanının bilgisayarında oturum açar ve bilgisayar etkin bir agentes.chat planıyla gelir.",
-    "billingWeb": "Web'de, agentes.chat'te bir plan seç.",
+    "billingWeb": "Ayarlar › Plan ve faturalandırma bölümünden birini seç.",
     "offSystem": "Henüz {{system}} üzerinde çalışmıyor",
     "offSystemSome_one": "{{names}} henüz {{system}} üzerinde çalışmıyor",
     "offSystemSome_other": "{{names}} henüz {{system}} üzerinde çalışmıyor",
@@ -23794,7 +23794,7 @@
     "moving": "Planın {{name}} alanına taşınıyor. Yaklaşık bir dakika içinde orada olur."
   },
   "billing": {
-    "open": "Plan ve faturalandırmayı aç",
+    "open": "Faturalandırma sayfasını aç",
     "opening": "Açılıyor…",
     "failed": "Şu anda açılamadı. Birazdan tekrar deneyin.",
     "adminsOnly": "Çalışma alanının agentes.chat planını yalnızca sahipleri ve yöneticileri yönetir.",

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type { OrgStanding } from "@agenteschat/client";
+import { focusManager } from "@tanstack/react-query";
 import { fakeBillingService } from "../../../web/test/billing-service";
-import { asked, controls, type FakeState, meWithRole, phone, press, seedState, show, words } from "../render";
+import { asked, controls, type FakeState, meWithRole, on, phone, press, seedState, show, words } from "../render";
 
 const { Platform } = await import("react-native");
 const { BillingScreen } = await import("../../src/features/settings/BillingScreen");
@@ -13,6 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   Platform.OS = os;
+  focusManager.setFocused(undefined);
   restore();
 });
 
@@ -49,7 +52,7 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     await show(<BillingScreen />, { state });
     for (const said of ["Team, monthly", "Next charge", "$49 on Jan 12, 2027", "6 of 10"])
       expect(words()).toContain(said);
-    await press("Open plan and billing");
+    await press("Open billing page");
     expect(asked(state, "orgs.billingLink").length).toBe(1);
   });
 
@@ -64,11 +67,46 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     expect(words()).toContain("6 of 10");
   });
 
+  test("held for its plan, the page says the hold, with its button for whoever pays; anyone else reads who can", async () => {
+    const held = (reason: string, payer: { you: boolean; name: string | null } | null) => {
+      const state = billed({ name: "Team", late: {} });
+      const org = state.me?.organizations[0];
+      if (org) org.standing = { state: "hold", reason } as OrgStanding;
+      if (state.limits) state.limits.members.payer = payer;
+      return state;
+    };
+    const unpaid = held("unpaid", { you: true, name: null });
+    await show(<BillingScreen />, { state: unpaid });
+    expect(words()).toContain("payment didn't go through, and its agents stopped.");
+    expect(words()).not.toContain("The last payment");
+    await press("Update payment");
+    expect(asked(unpaid, "orgs.billingLink").length).toBe(1);
+    await show(<BillingScreen />, { state: held("unpaid", { you: false, name: "Ana" }) });
+    expect(words()).toContain("Ana pays for this workspace and can update it.");
+    expect(controls()).not.toContain("Update payment");
+    // Nobody pays any more: whoever manages billing may.
+    await show(<BillingScreen />, { state: held("ended", null) });
+    expect(controls()).toContain("Subscribe again");
+  });
+
+  test("paid on the billing page, the late payment is gone once the app is in front again", async () => {
+    await show(<BillingScreen />, { state: billed({ name: "Team", late: {} }) });
+    await press("Update payment");
+    restore();
+    restore = fakeBillingService({ name: "Team", next: { on: "2027-02-12" } });
+    // The app behind the browser, then back (`bindFocusToAppState`).
+    focusManager.setFocused(false);
+    expect(words()).toContain("The last payment");
+    focusManager.setFocused(true);
+    await on().findByText("Next charge");
+    expect(words()).not.toContain("The last payment");
+  });
+
   test("opened by its address on the iPhone, it says nothing of a plan", async () => {
     Platform.OS = "ios";
     await show(<BillingScreen />, { state: billed({ name: "Team" }) });
     expect(words()).not.toContain("Team");
-    expect(controls()).not.toContain("Open plan and billing");
+    expect(controls()).not.toContain("Open billing page");
     expect(phone.opened).toEqual([]);
   });
 });

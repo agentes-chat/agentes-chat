@@ -42,5 +42,6 @@ export function useBillingAnswer(orgId: string | null, locale: string, enabled: 
     retry: 0,
     staleTime: 10 * 60_000,
   });
-  return { answer: offer.data ?? null, loading: offer.isLoading };
+  // Read again after no answer came, what is drawn without it stays.
+  return { answer: offer.data ?? null, loading: offer.isLoading && !offer.isFetchedAfterMount };
 }

@@ -6,6 +6,7 @@ import type { AppNotification, OrgSummary } from "../src/api/types";
 import {
   BILLING_HOLDS,
   billingHoldOf,
+  heldPlan,
   latePayment,
   nextChargeText,
   openingOfferOf,
@@ -302,6 +303,23 @@ describe("a paid return (the billing service's `?paid=1`)", () => {
     expect(late({ you: false, name: null })).toEqual({ title, text: "billing.lateAsk", mine: false });
     expect(latePayment(words, "en", { name: "Team" }, null)).toBeNull();
     expect(latePayment(words, "en", null, null)).toBeNull();
+  });
+
+  test("held for its plan: the hold's words, who can pay for anyone else, and what still works", () => {
+    const words = ((key: string, o?: Record<string, string>) =>
+      key === "common.joinSentences" ? `${o?.a} ${o?.b}` : o ? `${key}:${Object.values(o)}` : key) as never;
+    const sub = "standing.billing.sub";
+    expect(heldPlan(words, "unpaid", { you: true, name: null })).toEqual({
+      title: "standing.billing.unpaid",
+      text: sub,
+      mine: true,
+    });
+    expect(heldPlan(words, "unpaid", { you: false, name: "Ana" })).toEqual({
+      title: "standing.billing.unpaid",
+      text: `billing.latePayer:Ana ${sub}`,
+      mine: false,
+    });
+    expect(heldPlan(words, "payment", null)).toEqual({ title: "standing.billing.payment", text: "", mine: true });
   });
 
   test("what the plan gives, from its limits: seats and files, a bucket of its own counting against none", () => {

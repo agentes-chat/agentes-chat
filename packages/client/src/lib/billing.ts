@@ -201,6 +201,9 @@ export function nextChargeText(t: TFunction, locale: string, plan: PlanFacts | n
 /** The day a plan that stops renewing ends, or null while it renews. */
 export const planEndText = (locale: string, plan: PlanFacts | null) => (plan?.ends ? planDay(locale, plan.ends) : null);
 
+/** Who pays for the plan (`limits.members.payer`), where the server names one. */
+type PlanPayer = { you: boolean; name: string | null } | null | undefined;
+
 /**
  * A late payment, before the workspace is held for it (the hold says its own words): what happened, until when the
  * agents work, and for anyone but whoever pays (`limits.members.payer`), who can update it; `mine`: this person can.
@@ -210,17 +213,33 @@ export function latePayment(
   t: TFunction,
   locale: string,
   plan: PlanFacts | null,
-  payer: { you: boolean; name: string | null } | null | undefined,
+  payer: PlanPayer,
 ): { title: string; text: string; mine: boolean } | null {
   if (!plan?.late) return null;
-  const mine = payer?.you !== false;
+  const { mine, who } = whoPays(t, payer);
   const { until } = plan.late;
-  const text = joinSentences(
-    t,
-    until && t("billing.lateUntil", { date: planDay(locale, until) }),
-    !mine && (payer?.name ? t("billing.latePayer", { payer: payer.name }) : t("billing.lateAsk")),
-  );
+  const text = joinSentences(t, until && t("billing.lateUntil", { date: planDay(locale, until) }), who);
   return { title: t("billing.late"), text, mine };
+}
+
+/** Whether this person can update the payment, and for anyone else who can. */
+const whoPays = (t: TFunction, payer: PlanPayer) => ({
+  mine: payer?.you !== false,
+  who: payer?.you === false && (payer.name ? t("billing.latePayer", { payer: payer.name }) : t("billing.lateAsk")),
+});
+
+/**
+ * The workspace held for its plan (`billingHoldOf`), first on Plan and billing where no banner says it (the phone): the
+ * hold's words, who can update the payment for anyone else (as `latePayment`), and what still works meanwhile.
+ */
+export function heldPlan(t: TFunction, hold: BillingHold, payer: PlanPayer) {
+  const { mine, who } = whoPays(t, payer);
+  return {
+    title: t(`standing.billing.${hold}`),
+    // Waiting for its first plan, nothing had started: its line says it all.
+    text: joinSentences(t, who, hold !== "payment" && t("standing.billing.sub")),
+    mine,
+  };
 }
 
 const PLAN_KEY = /^[a-z][a-z0-9_]{0,31}$/;

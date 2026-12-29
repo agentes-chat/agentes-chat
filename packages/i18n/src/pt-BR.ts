@@ -4432,7 +4432,7 @@ export const ptBR = {
       },
     },
     billing: "Um plano entra no computador do workspace, e o computador vem com um plano ativo do agentes.chat.",
-    billingWeb: "Escolha um na web, em agentes.chat.",
+    billingWeb: "Escolha um em Configurações › Plano e cobrança.",
     /**
      * A plan's line in the pickers when it doesn't run on the computer's system (`planOffSystem`), in place of its
      * tiers: `system` is "Windows", "macOS"…
@@ -25231,7 +25231,7 @@ export const ptBR = {
   },
   /** The billing service (ADR 0079): this server shows no plan, price or currency, only the way there. */
   billing: {
-    open: "Abrir plano e cobrança",
+    open: "Abrir página de cobrança",
     opening: "Abrindo…",
     failed: "Não deu para abrir agora. Tente de novo em instantes.",
     adminsOnly: "Só quem é dono ou admin do workspace cuida do plano do agentes.chat.",

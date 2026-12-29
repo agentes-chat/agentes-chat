@@ -3879,7 +3879,7 @@
       }
     },
     "billing": "套餐登录在工作区的电脑上，而这台电脑需要有效的 agentes.chat 套餐才会提供。",
-    "billingWeb": "请在网页上的 agentes.chat 选择一个。",
+    "billingWeb": "请在 设置 › 套餐和账单 中选择一个。",
     "offSystem": "暂不支持 {{system}}",
     "offSystemSome_other": "{{names}} 暂不支持 {{system}}",
     "pick": {
@@ -23236,7 +23236,7 @@
     "moving": "你的套餐正在移到 {{name}}，大约一分钟后生效。"
   },
   "billing": {
-    "open": "打开套餐和账单",
+    "open": "打开账单页面",
     "opening": "正在打开…",
     "failed": "暂时无法打开，请稍后再试。",
     "adminsOnly": "只有工作区的所有者和管理员可以管理 agentes.chat 套餐。",

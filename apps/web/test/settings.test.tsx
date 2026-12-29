@@ -730,7 +730,7 @@ describe("Configurações do workspace", () => {
     expect(screen().getByRole("heading", { level: 2, name: "Plano e cobrança" })).toBeTruthy();
     // In sight, not behind an ⓘ: where to change the card or cancel.
     expect(screen().getByText("Troque o cartão, baixe faturas ou cancele na nossa página de cobrança.")).toBeTruthy();
-    await click(screen().getByRole("button", { name: "Abrir plano e cobrança" }));
+    await click(screen().getByRole("button", { name: "Abrir página de cobrança" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "settings"]);
     // The app's theme rides along, outside the signed token, for the billing service's pages to open in.

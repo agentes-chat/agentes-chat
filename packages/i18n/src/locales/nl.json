@@ -4057,7 +4057,7 @@
       }
     },
     "billing": "Een abonnement meldt zich aan op de computer van de workspace, en die computer hoort bij een actief agentes.chat-abonnement.",
-    "billingWeb": "Kies er een op het web, op agentes.chat.",
+    "billingWeb": "Kies er een in Instellingen › Abonnement en facturatie.",
     "offSystem": "Werkt nog niet op {{system}}",
     "offSystemSome_one": "{{names}} werkt nog niet op {{system}}",
     "offSystemSome_other": "{{names}} werken nog niet op {{system}}",
@@ -23992,7 +23992,7 @@
     "moving": "Je abonnement gaat naar {{name}}. Het is er over ongeveer een minuut."
   },
   "billing": {
-    "open": "Abonnement en facturatie openen",
+    "open": "Factureringspagina openen",
     "opening": "Openen…",
     "failed": "Kon het nu niet openen. Probeer het zo opnieuw.",
     "adminsOnly": "Alleen de eigenaren en beheerders van de werkruimte beheren het agentes.chat-abonnement.",

@@ -1,6 +1,7 @@
 import { keys, useApi, useAuthConfig, useBillingAnswer, useMachines, useWorkspaceLimits } from "@agenteschat/client";
 import {
   billingHoldOf,
+  heldPlan,
   latePayment,
   nextChargeText,
   planEndText,
@@ -45,7 +46,8 @@ export function useBillingShown(): boolean {
 /**
  * Settings › Plan and billing (ADR 0079), as the web's: the plan and its next charge (or the day it ends) as the billing
  * service answers them, people and storage against the plan's limits, and the way to that service, where the card, the
- * invoices and cancelling are. A late payment leads the page with its one button, for whoever pays.
+ * invoices and cancelling are. A late payment, or the workspace held for its plan, leads the page with its one button,
+ * for whoever pays.
  */
 export function BillingScreen() {
   const { t, i18n } = useTranslation();
@@ -63,7 +65,7 @@ export function BillingScreen() {
     onError: () => toast({ title: t("billing.failed"), icon: "x" }),
     meta: { silent: true },
   });
-  // The billing service's answer is under the limits' key: both are read again, back from its page too.
+  // The billing service's answer is under the limits' key: both are read again, back from its page (paid by then) too.
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: keys.limits(orgId) }), [qc, orgId]);
   useRefetchOnReturn(refresh);
   const title = t("settings.section.billing");
@@ -82,27 +84,34 @@ export function BillingScreen() {
   const plan = planFactsOf(answer);
   const charge = nextChargeText(t, i18n.language, plan);
   const ends = planEndText(i18n.language, plan);
-  const late = billingHoldOf(org?.standing) ? null : latePayment(t, i18n.language, plan, limits.data?.members.payer);
+  // The phone has no banner over the app: a hold is said here.
+  const hold = billingHoldOf(org?.standing);
+  const payer = limits.data?.members.payer;
+  const notice = hold ? heldPlan(t, hold, payer) : latePayment(t, i18n.language, plan, payer);
   const meters = limits.data ? billingMeters(t, i18n.language, limits.data, computer?.usedGb ?? null) : [];
   return (
     <SettingsPage title={title} onRefresh={refresh}>
       <Gap />
-      {late ? (
+      {notice ? (
         <Notice
           icon="alert"
-          style={styles.late}
+          style={styles.notice}
           action={
-            late.mine
-              ? { label: t("standing.billing.cta.unpaid"), onPress: () => open.mutate(), loading: open.isPending }
+            notice.mine
+              ? {
+                  label: t(`standing.billing.cta.${hold ?? "unpaid"}`),
+                  onPress: () => open.mutate(),
+                  loading: open.isPending,
+                }
               : undefined
           }
         >
           <Text variant="small" tone="ink" style={styles.title}>
-            {late.title}
+            {notice.title}
           </Text>
-          {late.text ? (
+          {notice.text ? (
             <Text variant="small" tone="ink2">
-              {late.text}
+              {notice.text}
             </Text>
           ) : null}
         </Notice>
@@ -152,6 +161,6 @@ const styles = StyleSheet.create({
   meter: { gap: SPACE[2], paddingHorizontal: GROUPED_ROW.padX, paddingVertical: SPACE[3] },
   words: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE[4] },
   value: { flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
-  late: { marginBottom: SPACE[4] },
+  notice: { marginBottom: SPACE[4] },
   title: { fontWeight: weights.semibold },
 });

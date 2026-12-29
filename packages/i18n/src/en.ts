@@ -4700,8 +4700,8 @@ export const en = {
     },
     /** The Cloud's workspace on a billing hold, where a plan would sign in. */
     billing: "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan.",
-    /** After `billing`, on the phone, where paying isn't offered. */
-    billingWeb: "Choose one on the web, at agentes.chat.",
+    /** After `billing`, on Android, to whoever may pay: where the plan is chosen. "Plan and billing" is the section. */
+    billingWeb: "Choose one in Settings › Plan and billing.",
     /**
      * A plan's line in the pickers when it doesn't run on the computer's system (`planOffSystem`), in place of its
      * tiers: `system` is "Windows", "macOS"…
@@ -26029,7 +26029,7 @@ export const en = {
   },
   /** The billing service (ADR 0079): this server shows no plan, price or currency, only the way there. */
   billing: {
-    open: "Open plan and billing",
+    open: "Open billing page",
     opening: "Opening…",
     failed: "Couldn't open it now. Try again in a moment.",
     adminsOnly: "Only the workspace's owners and admins manage its agentes.chat plan.",

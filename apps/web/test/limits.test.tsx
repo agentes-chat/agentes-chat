@@ -113,8 +113,22 @@ describe("a workspace's limits (ADR 0079)", () => {
       await go("settings/billing", { members: { used: 3, limit: 10 } });
       expect(billingCard().textContent).toContain("Pessoas3 de 10");
       expect(billingCard().textContent).not.toContain("Próxima cobrança");
-      expect(within(billingCard()).getByRole("button", { name: "Abrir plano e cobrança" })).toBeTruthy();
+      expect(within(billingCard()).getByRole("button", { name: "Abrir página de cobrança" })).toBeTruthy();
     }
+  });
+
+  test("read again after the billing service couldn't be reached, the page stays as drawn", async () => {
+    let asked = 0;
+    // The first read finds nobody; the next one is still on its way.
+    globalThis.fetch = (() =>
+      asked++ === 0 ? Promise.reject(new Error("unreachable")) : new Promise(() => {})) as unknown as typeof fetch;
+    const { sockets } = await go("settings/billing", { members: { used: 3, limit: 10 } });
+    const open = () => within(billingCard()).getByRole("button", { name: "Abrir página de cobrança" });
+    expect(open()).toBeTruthy();
+    await act(async () => sockets.last().open());
+    await settle(6);
+    expect(asked).toBe(2);
+    expect(open()).toBeTruthy();
   });
 
   test("a late payment leads Plano e cobrança: whoever pays has its button, anyone else reads who can; on hold the banner says it", async () => {

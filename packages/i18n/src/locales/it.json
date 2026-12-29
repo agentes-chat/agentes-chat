@@ -4216,7 +4216,7 @@
       }
     },
     "billing": "Un piano accede sul computer del workspace, e il computer arriva con un piano agentes.chat attivo.",
-    "billingWeb": "Scegline uno sul web, su agentes.chat.",
+    "billingWeb": "Scegline uno in Impostazioni › Piano e fatturazione.",
     "offSystem": "Non funziona ancora su {{system}}",
     "offSystemSome_one": "{{names}} non funziona ancora su {{system}}",
     "offSystemSome_many": "{{names}} non funzionano ancora su {{system}}",
@@ -24650,7 +24650,7 @@
     "moving": "Il tuo piano si sta spostando in {{name}}. Arriva in circa un minuto."
   },
   "billing": {
-    "open": "Apri piano e fatturazione",
+    "open": "Apri la pagina di fatturazione",
     "opening": "Apertura…",
     "failed": "Impossibile aprirlo ora. Riprova tra un attimo.",
     "adminsOnly": "Solo i proprietari e gli admin dello spazio di lavoro gestiscono il suo piano agentes.chat.",

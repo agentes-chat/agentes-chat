@@ -169,7 +169,7 @@ describe("every old address opens its new home", () => {
   test("Plano e cobrança is an entry of its own: its address opens it, and IA e uso no longer holds it", async () => {
     const state = seedState({ authConfig: { cloud: true, billingUrl: "https://billing.example.com" } });
     await go("settings/usage", state);
-    expect(screen().queryByRole("button", { name: "Abrir plano e cobrança" })).toBeNull();
+    expect(screen().queryByRole("button", { name: "Abrir página de cobrança" })).toBeNull();
     cleanup();
     await go("settings/billing", state);
     expect(marked()).toBe("Plano e cobrança");

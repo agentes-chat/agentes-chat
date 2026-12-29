@@ -4369,7 +4369,7 @@
       }
     },
     "billing": "Plan loguje się na komputerze workspace'u, a komputer jest dostępny z aktywnym planem agentes.chat.",
-    "billingWeb": "Wybierz plan w przeglądarce, na agentes.chat.",
+    "billingWeb": "Wybierz plan w Ustawienia › Plan i płatności.",
     "offSystem": "Jeszcze nie działa w systemie {{system}}",
     "offSystemSome_one": "{{names}} jeszcze nie działa w systemie {{system}}",
     "offSystemSome_few": "{{names}} jeszcze nie działają w systemie {{system}}",
@@ -25367,7 +25367,7 @@
     "moving": "Twój plan jest przenoszony do {{name}}. Będzie tam za około minutę."
   },
   "billing": {
-    "open": "Otwórz plan i płatności",
+    "open": "Otwórz stronę płatności",
     "opening": "Otwieranie…",
     "failed": "Nie udało się teraz otworzyć. Spróbuj ponownie za chwilę.",
     "adminsOnly": "Planem agentes.chat zarządzają tylko właściciele i administratorzy przestrzeni roboczej.",

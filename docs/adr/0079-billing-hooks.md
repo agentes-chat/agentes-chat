@@ -76,7 +76,7 @@ An unpaid workspace runs no agent and makes no model call, with or without a key
 - **The banner.** On `payment`: none while the workspace has only its right hand, then one line with the plan's button. `unpaid` and `ended` keep theirs.
 - **Also closed.** Invitations (the form gives way to a line), Rodar agora and a routine's webhook Testar (refused at once, since a slot on hold passes silently), embeddings (`gateway.embed` answers null, so search falls back to full text).
 - **Coming back.** `queuePlanWaiting`, on the first team or kept message (a channel's included), queues `plan.waiting` an hour and three days later, deduped per workspace and step. The job checks at send: still on `payment`, to whoever may `manage_billing`, at a confirmed address. Its link is `/org/<id>/settings/billing`, not an app link, so a phone opens the website, the one place it can pay.
-- **The phone** shows the same cards, in words only: "Choose one on the web" for whoever pays, who can for anyone else (§6).
+- **The phone** shows the same cards, in words only: where to choose one for whoever pays (on Android, Settings › Plan and billing), who can for anyone else (§6).
 
 The words name no price (§6). A self-hosted server never gets any of it: holds don't exist without `BILLING_URL`, and the screens go through `planHoldOf`.
 
@@ -302,8 +302,10 @@ mails send people to "Settings › Plan and billing", which the list didn't have
   payment failed and the agents still work, with the last day they do. A part that doesn't read is left out
   (`planFactsOf`), and without `plan` the page shows the rest.
 - **A late payment** leads the page: what happened, until when the agents work, and one button, for whoever pays. Anyone
-  else who manages billing reads who can update it. Once the workspace is held for it, the hold's banner says it alone.
+  else who manages billing reads who can update it. Once the workspace is held for it, the web's banner says it alone.
 - **The phone** has the same page on Android, where the words may say where the plan is paid. The iPhone has neither the
   line nor the page (`saysWhereToPay`, App Store 3.1.3(f)). This amends §6: the page's button is the phone's only one
-  that opens the billing service.
+  that opens the billing service. With no banner over the phone's screens, the page says a hold too, with its button. A
+  link, a notice or the right hand's card to `/settings/billing` opens this page from inside the app; the system never
+  opens the app at that address, where the billing service sends the browser back.
 - Deploy order: either. An older app ignores `plan`.

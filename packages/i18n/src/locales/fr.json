@@ -4207,7 +4207,7 @@
       }
     },
     "billing": "Un forfait se connecte sur l'ordinateur du workspace, et l'ordinateur vient avec un forfait agentes.chat actif.",
-    "billingWeb": "Choisissez-en un sur le web, sur agentes.chat.",
+    "billingWeb": "Choisissez-en un dans Paramètres › Abonnement et facturation.",
     "offSystem": "Ne fonctionne pas encore sous {{system}}",
     "offSystemSome_one": "{{names}} ne fonctionne pas encore sous {{system}}",
     "offSystemSome_many": "{{names}} ne fonctionnent pas encore sous {{system}}",
@@ -24631,7 +24631,7 @@
     "moving": "Ton abonnement est en route vers {{name}}. Il y sera dans une minute environ."
   },
   "billing": {
-    "open": "Ouvrir l'abonnement et la facturation",
+    "open": "Ouvrir la page de facturation",
     "opening": "Ouverture…",
     "failed": "Impossible de l'ouvrir pour le moment. Réessayez dans un instant.",
     "adminsOnly": "Seuls les propriétaires et admins de l'espace de travail gèrent son abonnement agentes.chat.",
