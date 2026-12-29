@@ -377,6 +377,33 @@ describe("what the workspace is for, first (ADR 0159)", () => {
     expect(eyebrow()).toBe("Passo 2 de 3");
   });
 
+  const costLine = () => box().querySelector(".onb__answer .onbx__lead")?.textContent;
+  test("on agentes.chat Cloud, what a month costs for each answer, from the billing service's list, before Continue", async () => {
+    plans(PLANS);
+    await open(newcomer(true), "/onboarding", 10);
+    expect(costLine()).toBe(
+      "A partir de $49 por mês. Os agentes pensam com o plano do Claude ou do ChatGPT que você já tem.",
+    );
+    await click(answer(/^Para mim(?!ha)/), 4);
+    expect(costLine()).toContain("A partir de $29 por mês.");
+    // Asked once, on the first step.
+    await click(answer(/Para meu time/), 4);
+    await click(button(/^Continuar/), 8);
+    expect(heading()).toBe(NAME);
+    expect(costLine()).toBeUndefined();
+  });
+
+  test("the cost with no figure where the price list can't be read, and none on a self-hosted server", async () => {
+    plans(null);
+    await open(newcomer(true), "/onboarding", 10);
+    expect(costLine()).toBe(
+      "O agentes.chat é pago por mês. Os agentes pensam com o plano do Claude ou do ChatGPT que você já tem.",
+    );
+    cleanup();
+    await open(newcomer(false), "/onboarding", 10);
+    expect(costLine()).toBeUndefined();
+  });
+
   test("Enter on an answer presses the step's button, and the focus goes to the new step's title", async () => {
     const state = newcomer(false);
     await open(state, "/onboarding", 10);
@@ -1995,6 +2022,7 @@ describe("the worst case, measured by CI's geometry in German and Russian too", 
   };
 
   test("the first question, a team's name, the work, its agent and Other, with the longest names", async () => {
+    plans(PLANS);
     const first = await open(newcomer(true, { name: PERSON }), "/onboarding", 10);
     expect(heading()).toBe(PURPOSE);
     await languages(first.services);

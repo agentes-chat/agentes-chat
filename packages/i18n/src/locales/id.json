@@ -944,6 +944,8 @@
       "teamExamples": "Layanan pelanggan · Keuangan · Laporan",
       "personalLine": "Tampilan yang lebih sederhana, dengan semua fitur.",
       "teamLine": "Tampilan lengkap, dengan kanal dan orang.",
+      "cost": "Mulai {{price}} per bulan. Agen berpikir dengan paket Claude atau ChatGPT yang sudah kamu punya.",
+      "costAny": "agentes.chat dibayar per bulan. Agen berpikir dengan paket Claude atau ChatGPT yang sudah kamu punya.",
       "activities": {
         "agenda": "Agenda harian",
         "home": "Rumah",

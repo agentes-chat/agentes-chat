@@ -1071,6 +1071,13 @@ export const en = {
       /** The web's answers (ADR 0162): what each view is, under its title (the simpler keeps every feature). */
       personalLine: "A simpler view, with every feature.",
       teamLine: "The full view, with channels and people.",
+      /**
+       * Under the web's answers, only where a billing service runs: what a month costs from, for the answer picked
+       * (`{{price}}` as the billing service writes it, "$49"), and the AI each person brings.
+       */
+      cost: "From {{price}} a month. Agents think with the Claude or ChatGPT plan you already have.",
+      /** The same while the price list can't be read: no figure. */
+      costAny: "agentes.chat is paid by the month. Agents think with the Claude or ChatGPT plan you already have.",
       /** What each agent of a card's drawing does, on its pill: a few words. */
       activities: {
         agenda: "Daily agenda",

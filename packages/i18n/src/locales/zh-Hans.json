@@ -944,6 +944,8 @@
       "teamExamples": "客户支持 · 财务 · 报告",
       "personalLine": "更简洁的视图，功能一个不少。",
       "teamLine": "完整视图，包含频道和成员。",
+      "cost": "每月 {{price}} 起。智能体用你已有的 Claude 或 ChatGPT 套餐来思考。",
+      "costAny": "agentes.chat 按月付费。智能体用你已有的 Claude 或 ChatGPT 套餐来思考。",
       "activities": {
         "agenda": "今日日程",
         "home": "家务",

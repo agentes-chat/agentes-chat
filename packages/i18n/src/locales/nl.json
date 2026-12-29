@@ -963,6 +963,8 @@
       "teamExamples": "Klantenservice · Financiën · Rapporten",
       "personalLine": "Een eenvoudigere weergave, met alle functies.",
       "teamLine": "De volledige weergave, met kanalen en mensen.",
+      "cost": "Vanaf {{price}} per maand. Agents denken met het Claude- of ChatGPT-abonnement dat je al hebt.",
+      "costAny": "agentes.chat betaal je per maand. Agents denken met het Claude- of ChatGPT-abonnement dat je al hebt.",
       "activities": {
         "agenda": "Dagplanning",
         "home": "Thuis",

@@ -982,6 +982,8 @@
       "teamExamples": "Assistenza clienti · Finanze · Report",
       "personalLine": "Una vista più semplice, con tutte le funzioni.",
       "teamLine": "La vista completa, con canali e persone.",
+      "cost": "Da {{price}} al mese. Gli agenti pensano con il piano di Claude o di ChatGPT che hai già.",
+      "costAny": "agentes.chat si paga al mese. Gli agenti pensano con il piano di Claude o di ChatGPT che hai già.",
       "activities": {
         "agenda": "Agenda del giorno",
         "home": "Casa",

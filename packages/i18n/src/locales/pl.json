@@ -1001,6 +1001,8 @@
       "teamExamples": "Obsługa klienta · Finanse · Raporty",
       "personalLine": "Prostszy widok, ze wszystkimi funkcjami.",
       "teamLine": "Pełny widok, z kanałami i ludźmi.",
+      "cost": "Od {{price}} miesięcznie. Agenci myślą z planem Claude lub ChatGPT, który już masz.",
+      "costAny": "agentes.chat jest płatny co miesiąc. Agenci myślą z planem Claude lub ChatGPT, który już masz.",
       "activities": {
         "agenda": "Plan dnia",
         "home": "Dom",

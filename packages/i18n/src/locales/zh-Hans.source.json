@@ -2345,6 +2345,12 @@
   "onboarding.purpose.teamLine": {
     "value": "The full view, with channels and people."
   },
+  "onboarding.purpose.cost": {
+    "value": "From {{price}} a month. Agents think with the Claude or ChatGPT plan you already have."
+  },
+  "onboarding.purpose.costAny": {
+    "value": "agentes.chat is paid by the month. Agents think with the Claude or ChatGPT plan you already have."
+  },
   "onboarding.purpose.activities.agenda": {
     "value": "Daily agenda"
   },
