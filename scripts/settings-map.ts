@@ -40,6 +40,7 @@ const DATA_ROWS = new Set([
   "components/AgentFields.tsx ModelSelect <SearchSelect>",
   "components/AgentSwitches.tsx AgentSwitches <Switch>",
   'components/ApprovalCover.tsx {dir.memberById.get(c.userId)?.name ?? ""}',
+  "components/AppAudience.tsx AppAudienceDialog <OptionList>",
   "components/ApprovalsLevelDialog.tsx ApprovalsLevelDialog <OptionList>",
   "components/ConnectorDialog.tsx {name}",
   "components/ConnectorDialog.tsx {view.title}",

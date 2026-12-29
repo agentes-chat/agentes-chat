@@ -102,7 +102,7 @@
 .wiki-git-control {
   width: 240px;
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .wiki-git-card--rows > * > :first-child {
     flex-basis: 100%;
   }
