@@ -2098,6 +2098,7 @@
       "appShows": "Er erscheint hier von selbst, nur für dich, bis du ihn teilst.",
       "appWaiting": "Warte auf einen deiner Computer…",
       "appConnected": "Verbunden: {{name}}",
+      "asServer": "{{name}} läuft als Server, und ein Handy braucht einen Computer, der mit der App verbunden ist.",
       "appLine": "Kannst du die App dort nicht installieren? Nutze eine Terminal-Zeile",
       "unix": "Linux und macOS",
       "windows": "Windows",

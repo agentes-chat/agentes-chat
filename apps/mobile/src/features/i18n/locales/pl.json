@@ -2327,6 +2327,7 @@
       "appShows": "Pojawi się tu sam, widoczny tylko dla ciebie, dopóki go nie udostępnisz.",
       "appWaiting": "Czekam na twój komputer…",
       "appConnected": "Połączono: {{name}}",
+      "asServer": "{{name}} działa jako serwer, a telefon potrzebuje komputera podłączonego przez aplikację.",
       "appLine": "Nie możesz zainstalować na nim aplikacji? Użyj polecenia w terminalu",
       "unix": "Linux i macOS",
       "windows": "Windows",

@@ -1984,6 +1984,7 @@
       "appShows": "Komputer itu muncul di sini dengan sendirinya, hanya untuk Anda sampai Anda membagikannya.",
       "appWaiting": "Menunggu komputer Anda…",
       "appConnected": "Terhubung: {{name}}",
+      "asServer": "{{name}} berjalan sebagai server, sedangkan ponsel butuh komputer yang terhubung lewat aplikasi.",
       "appLine": "Tidak bisa memasang aplikasinya di sana? Pakai satu baris di terminal",
       "unix": "Linux dan macOS",
       "windows": "Windows",

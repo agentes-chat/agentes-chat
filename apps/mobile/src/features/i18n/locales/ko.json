@@ -1984,6 +1984,7 @@
       "appShows": "여기에 자동으로 나타나요. 공유하기 전까지는 나만 쓸 수 있어요.",
       "appWaiting": "내 컴퓨터를 기다리는 중…",
       "appConnected": "연결됨: {{name}}",
+      "asServer": "{{name}}은(는) 서버로 작동해요. 휴대폰에는 앱으로 연결한 컴퓨터가 필요해요.",
       "appLine": "앱을 설치할 수 없나요? 터미널 한 줄을 사용하세요",
       "unix": "Linux 및 macOS",
       "windows": "Windows",

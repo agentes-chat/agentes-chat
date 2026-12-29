@@ -57,7 +57,9 @@ else, while the app already pairs this computer in one click behind the system's
    (`downloadLink`, the server's `/download`) and shares that address, to open on the other computer. A phone's guide
    with no computer to work through opens those steps itself (`openComputerForThisPhone`), never the chooser, whose
    first line is that guide, and goes on by itself once a computer that can take the phone is in. With one or more there
-   already, the guide starts on one (`guideHost`) and never asks for another.
+   already, the guide starts on one that is on (`guideHost`) and stays on it when it drops for a moment, until the
+   person picks another. Only when all of them are off does it offer to connect one more. A computer that can't take the
+   phone (an iPhone on anything but a Mac, a server install) says so while the guide waits (`notForPhone`).
 7. **Open defaults, shown before Allow.** A computer paired from the app starts with commands on, the browser on, and
    Claude Code and Codex on, found here or not (one installed later then works, where the site would otherwise say it
    is turned off on this computer); folders none, added later in Preferences › Folders. This overrides

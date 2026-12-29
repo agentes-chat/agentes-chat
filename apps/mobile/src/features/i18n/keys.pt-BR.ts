@@ -2200,6 +2200,7 @@ export const featureKeysPtBR = {
       appShows: "Ele aparece aqui sozinho, só para você até você compartilhar.",
       appWaiting: "Esperando um computador seu…",
       appConnected: "Conectado: {{name}}",
+      asServer: "{{name}} funciona como servidor, e um celular precisa de um computador conectado pelo app.",
       appLine: "Não dá para instalar o app nele? Use uma linha no terminal",
       unix: "Linux e macOS",
       windows: "Windows",

@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { type DevicesList, keys } from "@agenteschat/client";
+import { type ComputerDevice, type DevicesList, keys } from "@agenteschat/client";
 import { fakeDevicesOf } from "../../../web/test/fake-api";
 import { acmeDevices, acmeState, IMAC, MAC } from "../../../web/test/fixtures/devices";
 import { ORG_ID, phone, press, pressable, Stacked, show, tell, until, words } from "../render";
 
+const { guideHost } = await import("../../src/features/devices/logic");
 const { IphoneSetupScreen } = await import("../../src/features/devices/IphoneSetupScreen");
 const { default: ConnectRoute } = await import("../../app/(app)/(main)/settings/devices/connect");
 
@@ -13,6 +14,9 @@ const only = (os?: string) => {
   const devices = os ? list.devices.filter((d) => d.id === MAC).map((d) => ({ ...d, os, phones: [] })) : [];
   return { ...list, devices };
 };
+
+/** What the server lists from now on, on the screens `guide` opened. */
+let now: (list: DevicesList) => Promise<unknown>;
 
 /** The iPhone's guide with no computer connected; what it gives connects this person's one, of that system. */
 async function guide(list: DevicesList = only()) {
@@ -24,6 +28,11 @@ async function guide(list: DevicesList = only()) {
     />,
     { state: acmeState(), server: (api) => fakeDevicesOf.get(api)?.set(list) },
   );
+  now = (list) =>
+    tell(() => {
+      fakeDevicesOf.get(api)?.set(list);
+      void client.invalidateQueries({ queryKey: keys.devices(ORG_ID) });
+    });
   return (os: string) =>
     tell(() => {
       fakeDevicesOf.get(api)?.set(only(os));
@@ -89,6 +98,52 @@ test("with several Macs the guide starts on one that is on, never by asking to c
   // The other is one touch away.
   await press("Computer");
   expect(words()).toContain("Old Mac mini");
+});
+
+const named = (name: string, on = true, over = {}) => ({
+  ...(only("darwin").devices[0] as ComputerDevice),
+  ...{ id: name, name, status: on ? { kind: "ready" as const } : { kind: "offline" as const, lastSeenAt: null } },
+  ...over,
+});
+
+test("a Mac that is off is said to be off, and another can be connected, which the guide then goes on with", async () => {
+  await guide({ ...only(), devices: [named("Old Mac mini", false)] });
+  expect(words()).toContain("Old Mac mini is offline.");
+  expect(words()).not.toContain("Waiting for Old Mac mini");
+  await press("Connect a Mac");
+  expect(words()).toContain("Get the agentes.chat app on it");
+  await now({ ...only(), devices: [named("Old Mac mini", false), named("New Mac")] });
+  await until(() => expect(words()).toContain("Plug into New Mac"));
+  expect(words()).not.toContain("offline");
+});
+
+test("the Mac the guide started on stays when it drops for a moment, the cable already in it", async () => {
+  await guide({ ...only(), devices: [named("Mac A"), named("Mac B")] });
+  await now({ ...only(), devices: [named("Mac A", false), named("Mac B")] });
+  await until(() => expect(words()).toContain("Mac A is offline."));
+  expect(words()).toContain("Plug into Mac A");
+  // Another one is on: the picker has it, with nothing to connect.
+  expect(pressable("Connect a Mac")).toBeNull();
+});
+
+test("a Mac that is on and sees this iPhone comes before the one found first, and one picked before both", () => {
+  const phones = acmeDevices()
+    .devices.flatMap((d) => d.phones.filter((p) => p.platform === "ios"))
+    .slice(0, 1);
+  const [a, b] = [named("Mac A"), named("Mac B", true, { phones })];
+  const at = (hosts: ComputerDevice[], picked: string | null = null) =>
+    guideHost(hosts, hosts, { picked, found: "Mac A" }, "ios", phones[0]?.model)?.name;
+  expect([at([a, b]), at([a, b], "Mac A")]).toEqual(["Mac B", "Mac A"]);
+  // One that is off may have seen it long ago: it says nothing of where the cable is now.
+  expect(at([a, named("Mac B", false, { phones })])).toBe("Mac A");
+});
+
+test("a Mac connected for the whole machine says why the iPhone still waits", async () => {
+  await guide();
+  await press("Connect a Mac");
+  await now({ ...only(), devices: [named("Rack Mac", true, { systemMode: true })] });
+  await until(() => expect(words()).toContain("Rack Mac runs as a server"));
+  expect(words()).not.toContain("An iPhone connects through a Mac of yours");
 });
 
 test("a colleague's Mac with their iPhone is not where mine connects", async () => {

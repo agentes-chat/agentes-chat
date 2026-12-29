@@ -1,4 +1,4 @@
-import { type ConnectLink, codingApps, useMachines } from "@agenteschat/client";
+import { type ComputerDevice, type ConnectLink, codingApps, useMachines } from "@agenteschat/client";
 import { orcaNeedText, orcaSetup } from "@agenteschat/client/lib/coding-store";
 import { newComputerOf } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -29,7 +29,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { BrowserScreen } from "./BrowserScreen";
 import { backToThisPhone, openComputer, openThisPhone } from "./DevicesScreen";
-import { type ConnectKind, joinFacts, phoneHosts } from "./logic";
+import { type ConnectKind, isOff, joinFacts, notForPhone, phoneHosts } from "./logic";
 import { ConnectedHero, DevicePortrait, JoinRequestCard } from "./parts";
 import { useConnectLink, useDeviceMutation, useDevices } from "./queries";
 import { MachineToolButton } from "./ToolOneClick";
@@ -38,6 +38,7 @@ import { MachineToolButton } from "./ToolOneClick";
 const ORCA_POLL_MS = 2000;
 
 const ios = Platform.OS === "ios";
+const PHONE = ios ? "ios" : "android";
 
 const openConnect = (kind: ConnectKind, forPhone = false) =>
   router.push({ pathname: "/settings/devices/connect", params: { kind, ...(forPhone ? { phone: "1" } : {}) } });
@@ -59,14 +60,14 @@ const computerTitle = (t: TFunction, forPhone: boolean) =>
 /** How often the list is read again while this phone's guide waits for its computer. */
 const PHONE_POLL_MS = 4000;
 
-/** Opened from this phone's guide (`forPhone`): as soon as a computer that can take the phone is in, back to it. */
+/** Opened from this phone's guide (`forPhone`): as soon as a computer that can take the phone is on, back to it. */
 function useBackToGuide(forPhone: boolean) {
   const { t } = useTranslation();
   const toast = useToast();
   const meId = useMeId();
   const onTop = useIsFocused();
   const devices = useDevices(forPhone && PHONE_POLL_MS).data?.devices ?? [];
-  const host = forPhone && onTop ? phoneHosts(devices, meId, ios ? "ios" : "android")[0]?.name : null;
+  const host = forPhone && onTop ? phoneHosts(devices, meId, PHONE).find((d) => !isOff(d))?.name : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the computer comes
   useEffect(() => {
     if (!host) return;
@@ -272,7 +273,7 @@ function AppFlow({ codingApp, forPhone }: { codingApp?: string; forPhone: boolea
             {found ? (
               <>
                 <Note icon="check">{t("mobile.devices.connect.appConnected", { name: found.name })}</Note>
-                {forPhone && ios ? <Note icon="info">{t("mobile.devices.iphone.noHost")}</Note> : null}
+                {forPhone ? <NotForPhone computer={found} /> : null}
               </>
             ) : list.isError ? (
               <LoadFailed size="inline" error={list.error} onRetry={() => void list.refetch()} />
@@ -297,6 +298,20 @@ function AppFlow({ codingApp, forPhone }: { codingApp?: string; forPhone: boolea
   );
 }
 
+/** Why the phone's guide still waits, with this computer in. Nothing for one that takes the phone. */
+function NotForPhone({ computer }: { computer: ComputerDevice }) {
+  const { t } = useTranslation();
+  const why = notForPhone(computer, PHONE);
+  if (!why) return null;
+  return (
+    <Note icon="info">
+      {why === "server"
+        ? t("mobile.devices.connect.asServer", { name: computer.name })
+        : t("mobile.devices.iphone.noHost")}
+    </Note>
+  );
+}
+
 /** One link: its line to paste (Linux and macOS, or Windows), then the computer asking to join, then joined. */
 function LinkFlow({ kind, forPhone }: { kind: "server" | "computer"; forPhone: boolean }) {
   const { t } = useTranslation();
@@ -304,6 +319,8 @@ function LinkFlow({ kind, forPhone }: { kind: "server" | "computer"; forPhone: b
   const [shell, setShell] = useState<"unix" | "windows">("unix");
   const make = useDeviceMutation((api, orgId, k: "server" | "computer") => api.devices.createLink(orgId, k));
   const state = useConnectLink(link?.id ?? null).data;
+  const devices = useDevices().data?.devices;
+  const joined = forPhone && devices?.find((d) => d.id === state?.machineId);
   const again = () => make.mutate(kind, { onSuccess: setLink });
   // biome-ignore lint/correctness/useExhaustiveDependencies: one link per visit; "Make a new link" asks again
   useEffect(again, []);
@@ -340,6 +357,11 @@ function LinkFlow({ kind, forPhone }: { kind: "server" | "computer"; forPhone: b
             title={t("mobile.devices.connect.joined", { name })}
             line={state?.request ? joinFacts(t, state.request) : ""}
           />
+          {joined ? (
+            <View style={styles.live}>
+              <NotForPhone computer={joined} />
+            </View>
+          ) : null}
         </>
       ) : status === "asking" && state?.request ? (
         <>

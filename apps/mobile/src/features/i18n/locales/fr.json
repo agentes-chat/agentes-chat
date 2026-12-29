@@ -2208,6 +2208,7 @@
       "appShows": "Il apparaît ici tout seul, pour vous seul jusqu'à ce que vous le partagiez.",
       "appWaiting": "En attente d'un de vos ordinateurs…",
       "appConnected": "Connecté : {{name}}",
+      "asServer": "{{name}} fonctionne comme serveur, et un téléphone a besoin d'un ordinateur connecté avec l'app.",
       "appLine": "Impossible d'y installer l'app ? Utilisez une ligne de terminal",
       "unix": "Linux et macOS",
       "windows": "Windows",

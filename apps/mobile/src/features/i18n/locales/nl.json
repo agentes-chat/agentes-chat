@@ -2098,6 +2098,7 @@
       "appShows": "Hij verschijnt hier vanzelf, alleen voor jou tot je hem deelt.",
       "appWaiting": "Wachten op een computer van jou…",
       "appConnected": "Gekoppeld: {{name}}",
+      "asServer": "{{name}} werkt als server, en een telefoon heeft een computer nodig die met de app is gekoppeld.",
       "appLine": "Kun je de app er niet op zetten? Gebruik een regel in de terminal",
       "unix": "Linux en macOS",
       "windows": "Windows",

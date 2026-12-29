@@ -2364,6 +2364,7 @@ export const featureKeysEn = {
       appShows: "It shows up here by itself, only for you until you share it.",
       appWaiting: "Waiting for a computer of yours…",
       appConnected: "Connected: {{name}}",
+      asServer: "{{name}} runs as a server, and a phone needs a computer connected with the app.",
       appLine: "Can't install the app on it? Use a terminal line",
       unix: "Linux and macOS",
       windows: "Windows",
