@@ -167,11 +167,19 @@ describe("a file longer than one read", () => {
     );
 
     // Codex drops the middle of a result past 48,000 bytes: in Japanese that is 16,000 characters.
-    const japanese = "[議事録] 次の会議で合計を確認する。\n".repeat(2000);
+    const japanese = Array.from({ length: 2000 }, (_, i) => `[${i}] 次の会議で合計を確認する。\n`).join("");
     runner.files.set(key, new TextEncoder().encode(japanese));
-    const bridged = await readAll({ ...ctx, bridge: { machineId: "m1" } }, "reuniao.txt");
+    const onComputer = { ...ctx, bridge: { machineId: "m1" } };
+    const bridged = await readAll(onComputer, "reuniao.txt");
     for (const part of bridged) expect(Buffer.byteLength(part)).toBeLessThan(40_000);
     expect(bridged.map(wordsOf).join("")).toBe(japanese);
+
+    // Claude asks for the rest all at once, counting the offsets by the first part's length: nothing is skipped.
+    const size = wordsOf(bridged[0] as string).length;
+    const ahead = await Promise.all(
+      bridged.map((_, i) => call(onComputer, "read_file", { path: "reuniao.txt", offset: i * size })),
+    );
+    expect(ahead.map((part) => wordsOf(part.content)).join("")).toBe(japanese);
   });
 });
 
