@@ -52,23 +52,26 @@ const UPLOAD_FIELD = /^(?:upload(?:s|ing|url)?|put|(?:pre)?signed)$/;
 
 /**
  * The addresses an answer's own fields hold, each a field's whole value: never one inside other words, which may be a
- * stranger's. Where a field says it is for an upload, only those count, and only the ones nearest the top: what lies
- * deeper belongs to something the answer tells of.
+ * stranger's. A field is for an upload by its own name (`upload_url`), or as the plain address of what is
+ * (`uploads[].url`). Where one is, only those count, and only the ones nearest the top: what lies deeper belongs to
+ * something the answer tells of. `anyField`: with none, any address nearest the top.
  */
-function fieldAddresses(answer: unknown): URL[] {
+function fieldAddresses(answer: unknown, anyField: boolean): URL[] {
   const found: { address: URL; upload: boolean; depth: number }[] = [];
   const walk = (value: unknown, path: string[]) => {
     if (Array.isArray(value)) for (const item of value) walk(item, path);
     else if (value && typeof value === "object")
       for (const [key, inner] of Object.entries(value)) walk(inner, [...path, key]);
-    else if (typeof value === "string" && nameWords(path.at(-1) ?? "").some((w) => ADDRESS_FIELD.test(w))) {
+    else if (typeof value === "string") {
+      const field = nameWords(path.at(-1) ?? "");
+      if (!field.some((w) => ADDRESS_FIELD.test(w))) return;
       const address = httpsAddress(value.replaceAll("&amp;", "&"));
-      const upload = path.flatMap(nameWords).some((w) => UPLOAD_FIELD.test(w));
+      const upload = (field.length > 1 ? field : path.flatMap(nameWords)).some((w) => UPLOAD_FIELD.test(w));
       if (address) found.push({ address, upload, depth: path.length });
     }
   };
   walk(answer, []);
-  const those = found.some((f) => f.upload) ? found.filter((f) => f.upload) : found;
+  const those = found.some((f) => f.upload) ? found.filter((f) => f.upload) : anyField ? found : [];
   const top = Math.min(...those.map((f) => f.depth));
   return those.filter((f) => f.depth === top).map((f) => f.address);
 }
@@ -96,24 +99,58 @@ function namedBy(said: string, { hostname }: URL): boolean {
   });
 }
 
-/**
- * The addresses to upload to that a tool for it (`handsOutUploadAddress`) answered with, by `addressKey`. From an answer
- * in fields, the fields that hold them. From one in words, its only address: with two, which is the app's can't be told.
- */
-export function uploadAddressesOf(
-  answer: Pick<McpCallResult, "content" | "isError" | "structuredContent" | "parts">,
-  input: Record<string, unknown>,
-): string[] {
-  if (answer.isError) return [];
-  // A file inside the answer is not the app's word.
+type Answer = Pick<McpCallResult, "content" | "isError" | "structuredContent" | "parts">;
+
+/** An answer's own texts, and those that are fields. A file inside it is not the app's word. */
+function saidBy(answer: Answer): { texts: string[]; data: unknown[] } {
   const texts = answer.parts?.flatMap((p) => (p.file ? [] : p.text)) ?? [answer.content];
-  const data = [answer.structuredContent, ...texts.map(parsed)].filter((d) => d && typeof d === "object");
-  let addresses = data.flatMap(fieldAddresses);
+  return { texts, data: [answer.structuredContent, ...texts.map(parsed)].filter((d) => d && typeof d === "object") };
+}
+
+/** The key of each address on a host the call didn't name. */
+function keysOf(addresses: URL[], input: Record<string, unknown>): string[] {
+  const asked = plainInput(input);
+  return [...new Set(addresses.filter((a) => !namedBy(asked, a)).map(addressKey))];
+}
+
+/**
+ * The addresses to upload to that a tool for it (`handsOutUploadAddress`, `by`) answered with, by `addressKey`: the
+ * answer's fields for an upload. Where the tool's name itself says it hands out one, its only address counts too: of
+ * its other fields, or of an answer in words. With two in words, which is the app's can't be told.
+ */
+export function uploadAddressesOf(answer: Answer, input: Record<string, unknown>, by: "name" | "field"): string[] {
+  if (answer.isError) return [];
+  const { texts, data } = saidBy(answer);
+  let addresses = data.flatMap((d) => fieldAddresses(d, by === "name"));
   // One that opens like fields and isn't whole gives none.
-  if (!data.length && !texts.some((t) => /^\s*[[{]/.test(t))) {
+  if (by === "name" && !data.length && !texts.some((t) => /^\s*[[{]/.test(t))) {
     const [first = [], ...others] = texts.flatMap((t) => linksIn(t.replaceAll("&amp;", "&")));
     addresses = first.filter((a) => others.every((link) => link.some((o) => o.href === a.href)));
   }
-  const asked = plainInput(input);
-  return [...new Set(addresses.filter((a) => !namedBy(asked, a)).map(addressKey))];
+  return keysOf(addresses, input);
+}
+
+/**
+ * Where Composio keeps a session's files. Its docs don't give the host: read from its own answers, 2026-12-29. Whole,
+ * since anyone may have a bucket of the same name in a storage account of their own.
+ */
+const COMPOSIO_FILES = "temp.4d4f16c61d89ec64e760039c4ec50717.r2.cloudflarestorage.com";
+
+/**
+ * The upload addresses that code run in Composio's own workbench printed, by `addressKey`: each alone on its line, for
+ * a session's file on Composio's store. All else the code prints may be anyone's words.
+ */
+export function composioFileAddresses(answer: Answer, input: Record<string, unknown>): string[] {
+  if (answer.isError) return [];
+  const printed = saidBy(answer).data.flatMap((d) => {
+    const { stdout } = ((d as { data?: unknown }).data ?? {}) as { stdout?: unknown };
+    return typeof stdout === "string" ? stdout.split("\n") : [];
+  });
+  const addresses = printed.flatMap((line) => httpsAddress(line.trim()) ?? []);
+  return keysOf(
+    addresses.filter(
+      (a) => a.origin === `https://${COMPOSIO_FILES}` && /^\/session_scope\/.+\/files\/./.test(a.pathname),
+    ),
+    input,
+  );
 }

@@ -167,70 +167,67 @@ export function verbIndex(words: string[], known: (w: string) => boolean = isVer
   return words.findIndex(known);
 }
 
-/** Verbs of a tool that makes what it names. */
-const MAKES = new Set(
-  "create make request start begin init initiate initialize prepare generate presign sign".split(" "),
-);
-/** Verbs that read and that a level doesn't need to know: "retrieve_request_upload" makes no request. */
-const ALSO_READS = new Set(["retrieve", "load", "inspect", "review"]);
-/** What an upload is of, in a name or right before the word in a sentence ("a URL for media uploads"). */
-const UPLOADED = "file|files|media|image|images|photo|video|videos|audio|asset|assets|document|attachment";
-const ADDRESS = "(?:url|uri|link|address|endpoint)(?:s|es)?";
-const TO_UPLOAD = `(?:upload ${ADDRESS}|(?:${ADDRESS}|(?:pre)?signed post) (?:for|to) (?:(?:${UPLOADED}|direct|directly) )*upload(?:s|ing)?)`;
+const ADDRESS = "(?:url|uri|link|address)(?:s|es)?";
+const SIGNED = "(?:pre ?)?signed";
 /** The words between the verb and what it hands out: "get a file from an upload link" hands out a file. */
 const NO_TURN = "(?:(?!(?:and|at|by|for|from|in|of|on|or|to|with)\\b)\\w+ )*";
 const LAST = "(?: (?:by|for)(?: \\w+)+)?$";
-const FOR_ADDRESS = new RegExp(`^${NO_TURN}${TO_UPLOAD}${LAST}`);
-const FOR_SIGNED = new RegExp(`^${NO_TURN}(?:pre)?signed (?:\\w+ )?(?:${ADDRESS}|post)${LAST}`);
-const FOR_UPLOAD = new RegExp(`^${NO_TURN}uploads?${LAST}`);
-const ONLY_UPLOAD = new RegExp(`^(?:(?:${UPLOADED}) )+upload$`);
-const SAYS_ADDRESS = new RegExp(`\\b${TO_UPLOAD}\\b`);
-const OPENS_WITH_ADDRESS = new RegExp(`^${NO_TURN}${TO_UPLOAD}\\b`);
-/** Enough where the name already says that it makes an upload. */
-const SAYS_SIGNED = new RegExp(`\\b(?:(?:pre ?)?signed(?: \\w+){0,2} ${ADDRESS}|${ADDRESS} to put)\\b`);
+const AN_ADDRESS = `(?:upload ${ADDRESS}|${SIGNED} (?:\\w+ )?(?:${ADDRESS}|post))${LAST}`;
+const GETS_ADDRESS = new RegExp(`^.*\\bget (?=${NO_TURN}${AN_ADDRESS})`);
+const MAKES = "(?:create|make|request|start|begin|init|initiate|initialize|prepare|generate)";
+const MAKES_BY_NAME = new RegExp(`(?:get|${MAKES})[_-]`, "i");
+/** A name whose verb makes an upload or its address. With any other, "scrape_upload_url", only its fields can tell. */
+const MAKES_ADDRESS = new RegExp(
+  `\\b${MAKES} ${NO_TURN}(?:${AN_ADDRESS}|uploads?${LAST})|^issue ${AN_ADDRESS}|\\bpresign\\b`,
+);
+/** An address to upload to, in a sentence or a field's name ("upload_url", "a link to upload an image"). */
+const SAYS_UPLOAD = new RegExp(
+  `\\b(?:uploads? (?:(?:page|post|put|request) )?${ADDRESS}|${ADDRESS} (?:for|to) (?:(?:file|media|image|video|direct|directly) )*(?:upload(?:s|ing)?|put))\\b`,
+);
+const SAYS_SIGNED = new RegExp(`\\b${SIGNED} (?:\\w+ ){0,3}(?:${ADDRESS}|post)\\b`);
+/** Words of a tool that reads, follows, changes or runs something: what it answers may hold what anyone wrote. */
+const TELLS = new Set([
+  ...READ_VERBS,
+  ...SENSITIVE_VERBS,
+  ..."retrieve load inspect review open visit extract analyze parse browse summary detail history status".split(" "),
+  ..."comment report confirm complete finish finalize commit update edit sync from data".split(" "),
+  ..."run execute exec call use sandbox workbench shell bash command script".split(" "),
+]);
+const tells = (w: string) => [w, w.replace(/s$/, ""), w.replace(/es$/, "")].some((form) => TELLS.has(form));
 
 /**
- * Whether a connected app's tool exists to hand out an address to upload a file to, by what it says of itself: its own
- * name, its description and its answer's field names. Never by an answer, which may hold what a stranger wrote.
+ * Whether a connected app's tool hands out an address to upload a file to, by what it says of itself: its name, its
+ * description and its answer's field names, never an answer, which may hold what a stranger wrote. One whose name reads,
+ * follows, changes or runs something is none, whatever it says ("get" aside, when the address is what it gets). A tool
+ * of many actions is read as the action the call asks for, where its own schema names it.
  *
- * The name decides first, by its verb: one that makes something, and what it makes is an upload or a signed address, or
- * one that gets, and what it gets is an address to upload to: what it gets may have been there before. Any other verb
- * reads, changes or follows an upload. Where the name doesn't say "upload URL" itself, one sentence or field must.
+ * "name": the name itself says so. "field": only the rest does, so of its answer only a field for an upload counts.
  */
-export function handsOutUploadAddress(tool: {
-  name: string;
-  description?: string | null;
-  outputFields?: readonly string[];
-}): boolean {
-  const name = nameWords(tool.name);
-  const sentences = (tool.description ?? "").split(/[.;:!?]\s|\n/).map(nameWords);
-  const said = [...sentences, ...(tool.outputFields ?? []).map(nameWords)].map((words) => words.join(" "));
-  const saysAddress = said.some((s) => SAYS_ADDRESS.test(s));
-  const saysUpload = saysAddress || said.some((s) => SAYS_SIGNED.test(s));
-  // "issue" is a verb only at the start of a name with no other: "issue_upload_url", not "issue_create_upload".
-  const at = Math.max(
-    name.findIndex((w) => MAKES.has(w) || w === "get"),
-    name[0] === "issue" ? 0 : -1,
-  );
-  if (at < 0) {
-    // "media_upload": the description's first word is the verb.
-    const [verb = "", ...rest] = sentences[0] ?? [];
-    const does = verb.replace(/s$/, "");
-    return (
-      ONLY_UPLOAD.test(name.join(" ")) &&
-      saysUpload &&
-      (does === "upload" ||
-        MAKES.has(does) ||
-        (/^(?:get|return)$/.test(does) && OPENS_WITH_ADDRESS.test(rest.join(" "))))
-    );
-  }
-  const verb = name[at] ?? "";
-  // "list_request_uploads": the uploads of a request.
-  if (verb === "request" && name.slice(0, at).some((w) => isVerb(w) || ALSO_READS.has(w))) return false;
-  const what = name.slice(at + 1).join(" ");
-  if (FOR_ADDRESS.test(what)) return true;
-  if (FOR_SIGNED.test(what)) return saysAddress;
-  return MAKES.has(verb) && FOR_UPLOAD.test(what) && saysUpload;
+export function handsOutUploadAddress(
+  tool: { name: string; description?: string | null; inputSchema?: unknown; outputFields?: readonly string[] },
+  input: Record<string, unknown> = {},
+): "name" | "field" | null {
+  const plain = (text: string) => nameWords(text).join(" ");
+  const action = typeof input.action === "string" ? plain(input.action) : "";
+  const byAction =
+    SAYS_UPLOAD.test(action) && ` ${plain(JSON.stringify(tool.inputSchema) ?? "")} `.includes(` ${action} `);
+  const name = byAction ? action : plain(tool.name);
+  // Another tool's name in the description ("first call create_upload_url") says nothing of this one.
+  const described = (tool.description ?? "").replace(/[\w-]+/g, (word) => (MAKES_BY_NAME.test(word) ? "" : word));
+  const about = byAction ? [] : described.split(/[.;:!?]\s|[\n/,]/).map(plain);
+  const said = [name, ...about, ...(tool.outputFields ?? []).map(plain)];
+  if (
+    !said.some(
+      (s) => SAYS_UPLOAD.test(s) || (SAYS_SIGNED.test(s) && /\b(?:upload|put (?:or|the|url)\b)/.test(`${name} ${s}`)),
+    )
+  )
+    return null;
+  const own = name.replace(GETS_ADDRESS, "");
+  if (own.split(" ").some(tells)) return null;
+  if (own !== name || MAKES_ADDRESS.test(own)) return "name";
+  // "asset_upload" may list what people uploaded: the description's first word is the verb.
+  const [does = ""] = (about[0] ?? "").split(" ");
+  return (tells(does) && !/^gets?$/.test(does)) || /\buploads$/.test(own) ? null : "field";
 }
 
 const ruleVerb = (w: string) => READ_VERBS.has(w) || WRITE_VERBS.has(w) || SENSITIVE_VERBS.has(w);

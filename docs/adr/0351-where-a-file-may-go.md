@@ -22,20 +22,23 @@ connected app answers isn't enough for that: most answers hold what people outsi
    what they wrote instead of picking counts; an option they picked doesn't, since the agent wrote it, maybe from what
    it read. The address is compared as a browser reads it, so bold, capitals in the host or a missing last `/` change
    nothing.
-3. **A tool's job is read from what it says of itself**, as it is called: its own name, its description and the names of
-   its answer's fields. The name's verb decides first: one that makes an upload or a signed address, or one that gets an
-   "upload URL". Any other verb reads, changes, runs or follows something, and is never one, whatever the description
-   says: a list of the verbs that do, never of the ones that don't. Where the name doesn't say "upload URL" itself, one
-   sentence or field must.
-4. **Of its answer, only the address it hands out counts**: the whole value of a field for an address, the one for an
-   upload where a field says so, nearest the top. An answer in words counts when it gives a single address. Neither
-   counts on a host, or a site, that the call itself named, since the answer may only repeat it. The connector keeps a
-   fingerprint of each on its answer's step (`uploadTo`), never the address, which carries its signature.
-5. **Any other address is a person's decision.** The card says the file's name and the whole host, as the server reads
+3. **A tool for uploads says so of itself**: its name, its description or the names of its answer's fields speak of an
+   address to upload to. One whose name reads, searches, follows, changes, confirms or runs something is none, whatever
+   else it says; "get" is fine when the address itself is what it gets. Another tool's name in its description doesn't
+   count. A tool of many actions is read as the action the call asks for, where its own schema names that action.
+4. **Of its answer, only the address it hands out counts**: the whole value of a field for an upload (`upload_url`,
+   `uploads[].url`), the ones nearest the top. Where the tool's name itself says it makes or gets an upload address, its
+   only address counts too: in a plain `url` field, or in an answer in words. None counts on a host, or a site, that the
+   call itself named, since the answer may only repeat it. The connector keeps a fingerprint of each on its answer's
+   step (`uploadTo`), never the address, which carries its signature.
+5. **Composio's workbench** runs the agent's code, so what it prints may be anyone's words. One thing counts: an address
+   alone on its line, on the exact host of Composio's file store and among a session's files, printed by a server at
+   Composio's own address, when the call didn't name that host. A tool that runs any action by its path keeps asking.
+6. **Any other address is a person's decision.** The card says the file's name and the whole host, as the server reads
    it, never the rest of the address or the form's values (`shownInput`), and a yes is for that version of the file and
    that address. No "Always approve" covers such an address. In a routine or a run nobody is behind, the card goes where
    that run's other cards go.
-6. **"Never" stays absolute**: nothing is asked, so such an address is refused, and the answer says what to do: ask the
+7. **"Never" stays absolute**: nothing is asked, so such an address is refused, and the answer says what to do: ask the
    person to write the address, or give the file to the app through its own tool. "Always" asks for every address.
 
 ## What is trusted
@@ -43,5 +46,9 @@ connected app answers isn't enough for that: most answers hold what people outsi
 The description of a connected app's tool. For a server connected by address its owner writes it, and could describe a
 tool falsely, but whoever connected that server already chose to send it the workspace's data. Our own catalog's servers
 are their vendors'. A tool we don't recognise as one for uploads costs a card, or a refusal at "Never", and no more.
+
+Composio's file store is shared by all who use Composio: an address of someone else's session there, good for an hour,
+counts when the agent's own code prints it alone on a line. An agent that runs code there can already send what it holds
+from there.
 
 A person's own message is trusted whole: a stranger's text they paste without quoting it reads as theirs.

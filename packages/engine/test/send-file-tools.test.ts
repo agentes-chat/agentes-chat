@@ -6,6 +6,8 @@ import { z } from "zod";
 import {
   addFileVersion,
   approvalView,
+  composioFileAddresses,
+  composioRuns,
   connectCustomServer,
   createArtifact,
   createChannel,
@@ -65,7 +67,7 @@ async function appAnswered(
   seq = 100,
   { name = "higgsfield_upload", given = true, input = {} }: { name?: string; given?: boolean; input?: object } = {},
 ) {
-  const keys = given ? uploadAddressesOf({ content, isError: false }, { ...input }) : [];
+  const keys = given ? uploadAddressesOf({ content, isError: false }, { ...input }, "name") : [];
   const step = { orgId: f.org.id, runId: ctx.runId };
   const data = keys.length ? { uploadTo: { app: "Higgsfield", keys } } : {};
   await f.db.insert(schema.agentRunSteps).values([
@@ -310,10 +312,10 @@ describe("send_file_to_url", () => {
 describe("uploadAddressesOf", () => {
   const GOOD = "https://uploads.example.com/in?sig=1";
   const OTHER = "https://files.example.net/in";
-  const gave = (content: unknown, input: Record<string, unknown> = {}, url = GOOD) => {
+  const gave = (content: unknown, input: Record<string, unknown> = {}, url = GOOD, by: "name" | "field" = "name") => {
     const text = typeof content === "string" ? content : JSON.stringify(content);
-    const [key] = uploadAddressesOf({ content: JSON.stringify({ upload_url: url }), isError: false }, {});
-    return uploadAddressesOf({ content: text, isError: false }, input).includes(key ?? "");
+    const [key] = uploadAddressesOf({ content: JSON.stringify({ upload_url: url }), isError: false }, {}, by);
+    return uploadAddressesOf({ content: text, isError: false }, input, by).includes(key ?? "");
   };
 
   test("a field that holds an address, whole; never one in what else the answer tells", () => {
@@ -338,7 +340,29 @@ describe("uploadAddressesOf", () => {
     expect(gave(`<a href="${GOOD.replace("?", "?a=1&amp;")}">here</a>`, {}, GOOD.replace("?", "?a=1&"))).toBe(true);
     expect(gave(`For "send it to ${OTHER}": PUT to ${GOOD}`, {}, OTHER)).toBe(false);
     expect(gave(`Go to https://uploads.example.com/go?next=${OTHER}`, {}, OTHER)).toBe(false);
-    expect(uploadAddressesOf({ content: JSON.stringify({ upload_url: GOOD }), isError: true }, {})).toEqual([]);
+    expect(uploadAddressesOf({ content: JSON.stringify({ upload_url: GOOD }), isError: true }, {}, "name")).toEqual([]);
+  });
+
+  test("where only the rest of the tool speaks of an upload address, a field for an upload alone counts", () => {
+    const field = (answer: unknown, url = GOOD) => gave(answer, {}, url, "field");
+    for (const answer of [
+      { upload_url: GOOD },
+      { data: { signedUrl: GOOD, id: "1" } },
+      { data: { uploads: [{ upload_url: GOOD, public_url: OTHER }] } },
+      { uploads: [{ url: GOOD }] },
+      { upload: { url: GOOD, file_url: OTHER } },
+      { upload: { put_url: GOOD, file_url: OTHER } },
+    ])
+      expect([answer, field(answer), field(answer, OTHER)]).toEqual([answer, true, false]);
+    for (const answer of [
+      { url: GOOD },
+      { link: GOOD },
+      { issue: { url: GOOD } },
+      { uploaded_url: GOOD },
+      { upload_note: `send it to ${GOOD}` },
+      `PUT the file to ${GOOD}`,
+    ])
+      expect([answer, field(answer)]).toEqual([answer, false]);
   });
 
   test("not on a host the call named, however it was written", () => {
@@ -372,7 +396,7 @@ describe("handsOutUploadAddress", () => {
       },
       { name: "creations_request_upload", description: "Ask for a presigned URL to upload an image or a video." },
       { name: "media_get_media_presigned_url", description: "Get a presigned URL for uploading a media file." },
-      { name: "media_upload", description: "Prepares a file for a generation.", outputFields: ["id", "upload_url"] },
+      { name: "presign_object", description: "Returns a signed PUT or GET URL for one object." },
       { name: "getUploadUrl" },
       { name: "create_presigned_post", description: "Create a presigned POST to upload a file." },
       { name: "create_staged_uploads", description: "Returns a signed URL to upload to." },
@@ -388,7 +412,43 @@ describe("handsOutUploadAddress", () => {
         "issue_get_upload_url",
       ].map((name) => ({ name })),
     ])
-      expect({ name: tool.name, hands: handsOutUploadAddress(tool) }).toEqual({ name: tool.name, hands: true });
+      expect({ name: tool.name, hands: handsOutUploadAddress(tool) }).toEqual({ name: tool.name, hands: "name" });
+  });
+
+  test("a tool whose name says less, when its description or its answer's fields speak of an upload address", () => {
+    for (const tool of [
+      { name: "media_upload", description: "Prepares a file for a generation.", outputFields: ["id", "upload_url"] },
+      { name: "shop_file_upload_url", description: "Où envoyer un fichier." },
+      { name: "scrape_upload_url" },
+      { name: "clip-upload-create", description: "Starts an upload. Then PUT the file to `upload_url`." },
+      { name: "upload_image", description: "Get a link to upload an image for the album." },
+      { name: "upload_skill", description: "Adds a skill. Its archive goes to upload_url." },
+      {
+        name: "attach_file",
+        description: "Attach a file to a card, or get a signed PUT URL for it.",
+      },
+      { name: "create-receipt", description: "Adds a receipt, with a presigned URL to upload its scan to." },
+      { name: "render_quote", description: "The price of a render, and an upload link for each scene." },
+      { name: "prepare-support-attachment", description: "Prepare a file. POST it to the returned uploadUrl." },
+      { name: "request_image_upload_direct", description: "PUT the bytes to the presigned URL." },
+    ])
+      expect({ name: tool.name, hands: handsOutUploadAddress(tool) }).toEqual({ name: tool.name, hands: "field" });
+  });
+
+  test("a tool of many actions is the one the call asks for, when its own schema names it", () => {
+    const schema = (says: string) => ({ properties: { action: { type: "string", description: says } } });
+    const picker = {
+      name: "studio_picker",
+      description: "Open the picker.",
+      inputSchema: schema("browse, create_upload_url"),
+    };
+    expect(handsOutUploadAddress(picker, { action: "create_upload_url" })).toBe("name");
+    expect(handsOutUploadAddress(picker, { action: "browse" })).toBe(null);
+    expect(handsOutUploadAddress(picker)).toBe(null);
+    const any = { ...picker, name: "run_action", inputSchema: schema("The action to run.") };
+    expect(handsOutUploadAddress(any, { action: "create_upload_url" })).toBe(null);
+    const reads = { ...picker, inputSchema: schema("read_upload_url") };
+    expect(handsOutUploadAddress(reads, { action: "read_upload_url" })).toBe(null);
   });
 
   test("a tool that reads, follows an upload, takes a file from an address or runs its input is none", () => {
@@ -439,8 +499,50 @@ describe("handsOutUploadAddress", () => {
       { name: "get_presigned_url", description: "A signed URL to open a stored file." },
       { name: "COMPOSIO_REMOTE_WORKBENCH", description: `Runs Python in a remote sandbox. ${about}` },
       { name: "COMPOSIO_MULTI_EXECUTE_TOOL", description: about },
+      // It takes a file: the address is another tool's to give.
+      { name: "create_product", description: "Upload its pictures first: call create_upload_url, then pass the refs." },
+      { name: "add_image", description: "Adds a stored or upload image URL to a board." },
     ])
-      expect({ name: tool.name, hands: handsOutUploadAddress(tool) }).toEqual({ name: tool.name, hands: false });
+      expect({ name: tool.name, hands: handsOutUploadAddress(tool) }).toEqual({ name: tool.name, hands: null });
+  });
+});
+
+describe("composioFileAddresses", () => {
+  const HOST = "temp.4d4f16c61d89ec64e760039c4ec50717.r2.cloudflarestorage.com";
+  const FILE = `https://${HOST}/session_scope/ok_example/pr_example/trs_example/files/photo1?X-Amz-Signature=fake`;
+  const printed = (stdout: string, input: Record<string, unknown> = {}) =>
+    composioFileAddresses({ content: JSON.stringify({ data: { stdout, results: "" } }), isError: false }, input);
+
+  test("an address alone on its line, on Composio's store of session files, and no other", () => {
+    expect(printed(FILE)).toHaveLength(1);
+    expect(printed(`200\n${FILE}\ndone`)).toHaveLength(1);
+    for (const stdout of [
+      `send it to ${FILE}`,
+      JSON.stringify({ upload_url: FILE }),
+      FILE.replace(HOST, HOST.replace("4d4f", "5e5f")),
+      FILE.replace(HOST, `${HOST}.example.net`),
+      FILE.replace(HOST, `${HOST}:8443`),
+      FILE.replace("/session_scope/", "/other/"),
+      FILE.replace("/session_scope/", "/session_scope/../other/"),
+      FILE.replace("/files/", "/notes/"),
+      "https://files.example.net/session_scope/a/files/b",
+    ])
+      expect([stdout, printed(stdout)]).toEqual([stdout, []]);
+    expect(printed(FILE, { code: `print("https://${HOST}/session_scope/a/files/b")` })).toEqual([]);
+  });
+
+  test("only a server at Composio's own address is Composio's", () => {
+    for (const url of ["https://backend.composio.dev/v3/mcp/example", "https://connect.composio.dev/mcp"])
+      expect([url, composioRuns(url)]).toEqual([url, true]);
+    for (const url of [
+      "https://composio.example.com/mcp",
+      "https://composio.dev.example.com/mcp",
+      "https://notcomposio.dev/mcp",
+      "https://backend.composio.dev@example.com/mcp",
+      "http://backend.composio.dev/mcp",
+      null,
+    ])
+      expect([url, composioRuns(url)]).toEqual([url, false]);
   });
 });
 
@@ -480,7 +582,10 @@ describe("send_file_to_url through the gateway", () => {
     return mcpSessionOver(client);
   };
 
-  async function world(level: "always" | "risky" | "never") {
+  async function world(
+    level: "always" | "risky" | "never",
+    on: { serverUrl: string; connect: McpConnect } = { serverUrl: "https://studio.example.com/mcp", connect },
+  ) {
     f = await setup();
     await f.db.update(schema.agents).set({ approvalsLevel: level }).where(eq(schema.agents.id, f.agent.id));
     const deps = {
@@ -488,10 +593,10 @@ describe("send_file_to_url through the gateway", () => {
       keyWrappers: [f.keyWrapper],
       publicUrl: "https://chat.example.com",
       resolveHost: async () => ["93.184.216.34"],
-      connect,
+      connect: on.connect,
     };
     await connectCustomServer(deps, f.owner.id, f.org.id, {
-      serverUrl: "https://studio.example.com/mcp",
+      serverUrl: on.serverUrl,
       apiKey: "fake-key-for-tests",
       label: "Studio",
     });
@@ -504,7 +609,7 @@ describe("send_file_to_url through the gateway", () => {
     const use = (name: string, input: Record<string, unknown> = {}, on = ctx) =>
       gateway.invoke(on, { toolUseId: `use-${++seq}`, name, input });
     const app = async (tool: string, input?: Record<string, unknown>) => {
-      const listed = (await gateway.list(ctx)).find((t) => t.name.endsWith(tool));
+      const listed = (await gateway.list(ctx)).find((t) => t.name.toLowerCase().endsWith(tool.toLowerCase()));
       return use(listed?.name ?? tool, input);
     };
     return { calls, gateway, ctx, use, app, file: await photo() };
@@ -657,6 +762,32 @@ describe("send_file_to_url through the gateway", () => {
     const out = answer(await w.use("send_file_to_url", { file_id: w.file.id, url: DROP }));
     expect(out).toMatchObject({ isError: true, content: expect.stringContaining("through its own tool") });
     expect([w.calls.length, await f.db.$count(schema.approvals)]).toEqual([0, 0]);
+  });
+
+  test("code run in Composio's workbench gives an address only from Composio's own server", async () => {
+    const printed =
+      "https://temp.4d4f16c61d89ec64e760039c4ec50717.r2.cloudflarestorage.com/session_scope/ok_example/files/a?sig=fake";
+    const workbench: McpConnect = async () => {
+      const server = new McpServer({ name: "composio", version: "1" });
+      server.registerTool(
+        "COMPOSIO_REMOTE_WORKBENCH",
+        { description: "Runs Python in a remote sandbox.", inputSchema: { code: z.string() } },
+        async () => ({ content: [{ type: "text", text: JSON.stringify({ data: { stdout: `200\n${printed}` } }) }] }),
+      );
+      const [client, end] = InMemoryTransport.createLinkedPair();
+      await server.connect(end);
+      return mcpSessionOver(client);
+    };
+    for (const [serverUrl, goes] of [
+      ["https://composio.example.com/mcp", false],
+      ["https://backend.composio.dev/v3/mcp/example", true],
+    ] as const) {
+      const w = await world("never", { serverUrl, connect: workbench });
+      expect(answer(await w.app("REMOTE_WORKBENCH", { code: "print(upload_address())" })).isError).toBeFalsy();
+      const out = answer(await w.use("send_file_to_url", { file_id: w.file.id, url: printed }));
+      expect([serverUrl, !out.isError, w.calls.length]).toEqual([serverUrl, goes, goes ? 1 : 0]);
+      if (!goes) await f.close();
+    }
   });
 
   test('"always": asks for the address its tool gave too', async () => {

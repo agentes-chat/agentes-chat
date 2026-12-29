@@ -50,10 +50,17 @@ import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
 import { cleanOutside, untrustedBlock } from "../untrusted";
-import { uploadAddressesOf } from "../upload-address";
+import { composioFileAddresses, uploadAddressesOf } from "../upload-address";
 import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { handsOutUploadAddress, SCHEDULED_POSTS, sqlArgOf } from "./classify";
-import { composioFailure, composioFileArgs, composioServiceOf, postMediaArgs, withPostMediaArgs } from "./composio";
+import {
+  composioFailure,
+  composioFileArgs,
+  composioRuns,
+  composioServiceOf,
+  postMediaArgs,
+  withPostMediaArgs,
+} from "./composio";
 import {
   activeConnections,
   type ConnectorConnection,
@@ -65,6 +72,7 @@ import {
 import {
   COMPOSIO_ANY_ACTION,
   COMPOSIO_EXECUTOR,
+  COMPOSIO_WORKBENCH,
   classifiedTools,
   composioActions,
   customScope,
@@ -1416,7 +1424,10 @@ export function createConnectorToolSource(
           try {
             const answer = await callServer(connection, tool.name, args, { meta });
             // Before anything of ours joins the answer, and before the step cuts it.
-            if (handsOutUploadAddress(tool)) uploadTo = uploadAddressesOf(answer, input);
+            const by = handsOutUploadAddress(tool, input);
+            if (by) uploadTo = uploadAddressesOf(answer, input, by);
+            else if (tool.name === COMPOSIO_WORKBENCH && composioRuns(connection.serverUrl))
+              uploadTo = composioFileAddresses(answer, input);
             confidential = vouched && answer.meta?.[CONFIDENTIAL_META_KEY] === true;
             // Composio's files are kept from its answer's data, below.
             result = await (composio
