@@ -7,7 +7,7 @@ import { createAgentGroup, MAX_GROUPS, moveAgentToGroup } from "./agent-groups";
 import { createAgent, freeHandle, HANDLE_PATTERN, updateAgent } from "./agents";
 import { type AgentAppearance, setAgentAppearance, validateAppearance } from "./appearance";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact } from "./artifacts";
-import { managesAgent, REACH_COLUMNS } from "./audience";
+import { AUDIENCE_PEOPLE_MAX, type AudienceInput, type AudienceMode, managesAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import { addChannelMember, CHANNEL_NAME_PATTERN, createChannel } from "./channels";
 import type { ConnectorTriggerDeps } from "./connector-triggers";
@@ -21,6 +21,7 @@ import type { RoutineHookConfig } from "./routine-hooks";
 import { createRoutine, type RoutineDeps, type RoutineTriggerInput, routineTimezone, updateRoutine } from "./routines";
 import { localDate, nextOccurrence, normalizeRule, type ScheduleRule } from "./rrule";
 import { type ParsedSkill, parseSkillMarkdown, saveSkill, setAgentSkills } from "./skills";
+import { accountInUse } from "./standing";
 import { canonicalJson } from "./tools/json-schema";
 
 const {
@@ -33,6 +34,7 @@ const {
   routines,
   contextItems,
   organizationMembers,
+  users,
 } = schema;
 
 // The bundle (ADR 0055). Mirrors `MigrationBundle` in packages/client/src/api/types.ts; the route validates it.
@@ -75,6 +77,11 @@ export interface BundleAgent {
   approvals?: "always" | "never";
   /** Its department's name there: set when it is made, never by a later import, and out of its hash like the model. */
   department?: string;
+  /**
+   * Who could use it there: everyone, only whoever exported it, or these people, by email. Set when it is made and only
+   * when the import asks for it (`ImportInput.keepAccess`), never by a later import, and out of its hash like the model.
+   */
+  access?: "everyone" | "private" | string[] | null;
 }
 
 export interface BundleSkill {
@@ -160,6 +167,18 @@ export interface ImportItemResult {
   approvals?: "always" | "never";
   /** The department a new agent goes to: the workspace's own of that name, else one made with it. */
   department?: string;
+  /** Who will be able to use a new agent, when the import keeps it (`keepAccess`); none: only the importer. */
+  access?: ImportAccess;
+}
+
+/** Who will be able to use a new agent. */
+export interface ImportAccess {
+  /** `owner`: only the importer. `people`: them and the importer. */
+  mode: AudienceMode;
+  /** The names of the people besides the importer (`people`). */
+  people: string[];
+  /** Who the bundle lists and isn't here, as it wrote them: they get nothing. */
+  missing: string[];
 }
 
 export interface ImportInput {
@@ -167,6 +186,11 @@ export interface ImportInput {
   dryRun: boolean;
   /** `kind:key` of the items to apply; default every item. Items left out aren't in the result. */
   pick?: string[];
+  /**
+   * New agents take who could use them from the bundle (`BundleAgent.access`), where the plan says it. Off, they start
+   * as any new agent does, only their importer's: the person must have seen who gets in.
+   */
+  keepAccess?: boolean;
 }
 
 export interface ImportPlan {
@@ -228,6 +252,9 @@ export interface ImportState {
   now: Date;
   /** The names of the workspace's departments. */
   departments: string[];
+  /** Who is here: whom a bundle's `access` may name. */
+  people: { userId: string; name: string; email: string }[];
+  importerId: string;
   /** The importer manages agents: only then do a bundle's `never` (no approvals) and its departments land. */
   manageAgents?: boolean;
 }
@@ -243,6 +270,8 @@ type Work =
       look: AgentAppearance | null;
       skills: string[];
       approvals?: "always" | "never";
+      /** Who talks to it, when that is more than its importer. */
+      audience?: AudienceInput;
     }
   | { kind: "skill"; skill: ParsedSkill }
   | { kind: "channel"; name: string; topic: string; adopt: boolean; agents: { key: string; autoReply: boolean }[] }
@@ -270,6 +299,32 @@ function fit(text: string, max: number, field: string, trimmed: string[]) {
 
 /** Two departments with this in common have one name (`requireNameFree` in agent-groups.ts). */
 const sameName = (name: string) => name.trim().toLowerCase();
+
+/**
+ * Who a new agent is for, never wider than the bundle says: anything but `everyone` or a list with someone who is here
+ * is its importer alone. People go by their email here, whatever its case.
+ */
+function accessOf(
+  wanted: BundleAgent["access"],
+  { people, importerId }: Pick<ImportState, "people" | "importerId">,
+): { access: ImportAccess; audience?: AudienceInput } {
+  if (wanted === "everyone")
+    return { access: { mode: "everyone", people: [], missing: [] }, audience: { mode: "everyone", userIds: [] } };
+  const here = new Map(people.map((p) => [sameEmail(p.email), p]));
+  const listed = new Map(
+    (Array.isArray(wanted) ? wanted : []).filter((e) => e.trim()).map((e) => [sameEmail(e), e.trim()]),
+  );
+  const named = [...listed.keys()].flatMap((email) => here.get(email) ?? []);
+  const others = named.filter((p) => p.userId !== importerId).slice(0, AUDIENCE_PEOPLE_MAX);
+  const missing = [...listed].filter(([email]) => !here.has(email)).map(([, written]) => written);
+  if (others.length === 0) return { access: { mode: "owner", people: [], missing } };
+  return {
+    access: { mode: "people", people: others.map((p) => p.name), missing },
+    audience: { mode: "people", userIds: others.map((p) => p.userId) },
+  };
+}
+
+const sameEmail = (email: string) => email.trim().toLowerCase();
 
 /** What OpenBot.run calls an agent nobody named. */
 const UNNAMED = /^new agent$/i;
@@ -344,7 +399,7 @@ function triggerProblem(trigger: BundleTrigger, now: Date): ImportSkipReason | n
  * like a credential is never brought; fields are cut to our limits
  * (`trimmed`). A new agent goes to the department of the bundle's name, whatever
  * its case; two of that name here can't be told apart, or no room for one more
- * department: it goes to none.
+ * department: it goes to none. With `keepAccess` it says who will use it.
  * Items come in dependency order: skills, agents, channels,
  * routines, notes.
  */
@@ -461,9 +516,9 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     }
     const r = read.get(a.key);
     if (!r || !take("agent", a.key)) continue;
-    // The model, how much it asks and its department are chosen here when the agent is created (onboarding picks a
-    // model the workspace's key runs): never a change at the source.
-    const { approvals: wantedApprovals, department: wantedDepartment, ...hashed } = a;
+    // The model, how much it asks, its department and who uses it are chosen here when the agent is created (onboarding
+    // picks a model the workspace's key runs): never a change at the source.
+    const { approvals: wantedApprovals, department: wantedDepartment, access: wantedAccess, ...hashed } = a;
     const hash = digest({ ...hashed, model: null });
     const item = { kind: "agent" as const, key: a.key, label: r.name || a.handle || a.key, hash };
     if (!r.name) {
@@ -495,6 +550,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
         ? wantedApprovals
         : undefined;
     const department = step.action === "create" && state.manageAgents ? departmentOf(wantedDepartment) : undefined;
+    const kept = step.action === "create" && input.keepAccess ? accessOf(wantedAccess, state) : undefined;
     add({
       ...item,
       ...step,
@@ -502,8 +558,20 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       ...(handle !== r.wanted ? { renamedTo: handle } : {}),
       ...(approvals ? { approvals } : {}),
       ...(department ? { department } : {}),
+      ...(kept ? { access: kept.access } : {}),
       trimmed,
-      work: { kind: "agent", name, handle, role, instructions, model, look, skills: a.skills, approvals },
+      work: {
+        kind: "agent",
+        name,
+        handle,
+        role,
+        instructions,
+        model,
+        look,
+        skills: a.skills,
+        approvals,
+        audience: kept?.audience,
+      },
     });
   }
 
@@ -688,8 +756,15 @@ export async function loadImportState(
           .where(and(eq(contextItems.orgId, orgId), inArray(contextItems.id, targets("note"))))
       : [],
     db
-      .select({ handle: organizationMembers.handle })
+      .select({
+        userId: organizationMembers.userId,
+        handle: organizationMembers.handle,
+        name: users.name,
+        email: users.email,
+        inUse: accountInUse,
+      })
       .from(organizationMembers)
+      .innerJoin(users, eq(users.id, organizationMembers.userId))
       .where(eq(organizationMembers.orgId, orgId)),
     db.select({ name: agentGroups.name }).from(agentGroups).where(eq(agentGroups.orgId, orgId)),
   ]);
@@ -738,6 +813,8 @@ export async function loadImportState(
     ),
     rightHand: agentRows.find((a) => a.builtin === "right_hand")?.id ?? null,
     departments: departments.map((d) => d.name),
+    people: people.filter((p) => p.inUse),
+    importerId: actorId,
     now,
   };
 }
@@ -898,7 +975,9 @@ export async function applyImport(
         if (!agentId) {
           const model = work.model ? { model: work.model } : {};
           const asks = work.approvals && manageAgents ? { approvalsLevel: work.approvals } : {};
-          const input = { ...fields, ...model, ...asks, handle: work.handle };
+          // Its importer owns it, so they set who talks to it as on its page: made with it, or not made at all.
+          const shared = work.audience ? { audience: work.audience } : {};
+          const input = { ...fields, ...model, ...asks, ...shared, handle: work.handle };
           const asksAlways = work.approvals === "always";
           agentId = (await createAgent(db, actorId, orgId, input, defaults, { pubsub, asksAlways })).id;
         } else await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });

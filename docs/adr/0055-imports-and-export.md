@@ -6,6 +6,7 @@
 - Out of scope for now: chat history, a CLI, a scan of `~/.openclaw` / `~/.hermes` on a connected computer, the Manus API, rollback
 - Amended 2026-10-31: §8, the agents' own files into the Drive
 - Amended 2026-12-25: an agent's department comes with it
+- Amended 2026-12-29: who could use an agent comes with it, when the person keeps it
 
 ## Context
 
@@ -219,3 +220,14 @@ Supersedes "Hermes, Paperclip, OpenMausBot, OpenBot (CopilotKit) and our own exp
 
 No bundle says who talks to an agent, so each new one answers only who imports it (ADR 0085, addendum "a new agent
 starts private"), and the preview says so. Importing again leaves who talks to an agent as people set it here.
+
+## Addendum (2026-12-29): who could use an agent comes with it
+
+Supersedes "No bundle says who talks to an agent" above. A new agent still starts private unless the person importing keeps what the bundle says.
+
+1. **The bundle says it** (`BundleAgent.access`): `everyone`, `private`, or a list of people by email. The export request asks other apps for it and to write null when they can't tell. The request for an app that makes the agents here itself (MCP) asks for the same, through `create_agent`'s audience, and `list_people` finds a person by their whole email.
+2. **Never wider than the bundle.** Nothing said, or said in a way we don't read, is the importer alone, and never refuses the import. A list finds the workspace's people by email, whatever its case: they and the importer use the agent. Who isn't here gets nothing, now or when they join. A list with nobody who is here leaves the agent private.
+3. **Only when asked** (`keepAccess`, off by default). A file is written by anyone, so the plan says who each new agent will be for (`ImportItemResult.access`: `mode`, the `people` by name, who is `missing`) and an import that doesn't send the flag, as older apps don't, makes private agents.
+4. **The preview shows it before anything is made.** Each agent's line ends in "Only you", "Everyone here" or "You and 3 people", the names on hover and focus. Under the agents, a switch keeps it (on) or not, with who isn't here yet. A file that says nothing gets one line instead: the agents answer only the importer until each is shared.
+5. **Set when the agent is made, never by a later import**, and out of its hash, like the department. The audience goes in with the agent (`createAgent`'s `audience`), whose owner is the importer, so it takes what the agent's own page takes and an agent is never made without it.
+6. **Our export writes it**: the owner and the people picked, by email, or `private` when that is only who exports. A role has no equal in another workspace, and whoever imports an agent owns it, so both are listed in `leftOut` (kinds `role` and `owner`) and the preview names them. Whether other agents may consult it isn't carried: it starts off.

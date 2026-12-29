@@ -1,6 +1,7 @@
 import { connectorOAuthApps } from "@agenteschat/config";
 import {
   ARTIFACT_LIMITS,
+  AUDIENCE_MODES,
   applyImport,
   attachmentDisposition,
   copyImportedFile,
@@ -114,6 +115,15 @@ const Bundle = z
             description:
               "Its department's name. A new agent goes to the workspace's department of that name, else to one made with it, only for who manages agents.",
           }),
+          // Whatever can't be read as one of these is nobody but the importer, never a refused import.
+          access: z
+            .union([z.enum(["everyone", "private"]), z.array(z.string().max(500)).max(10_000)])
+            .nullish()
+            .catch(undefined)
+            .openapi({
+              description:
+                "Who could use it there: `everyone`, `private`, or the people's emails. Read only with `keepAccess`, for a new agent.",
+            }),
         }),
       )
       .max(IMPORT_LIMITS.agents),
@@ -212,6 +222,13 @@ const ImportPlan = z
           description:
             "The department a new agent goes to: the workspace's own of the bundle's name, else one made with it.",
         }),
+        access: z
+          .object({ mode: z.enum(AUDIENCE_MODES), people: z.array(z.string()), missing: z.array(z.string()) })
+          .optional()
+          .openapi({
+            description:
+              "With `keepAccess`, who will be able to use a new agent: `owner` is only the importer, `people` the ones named and the importer. `missing`: who the bundle lists and isn't here. None: only the importer.",
+          }),
       }),
     ),
   })
@@ -348,6 +365,10 @@ export function agentImportRoutes(deps: AppDeps) {
               .max(20_000)
               .optional()
               .openapi({ description: "`kind:key` of the items to apply; default every item." }),
+            keepAccess: z.boolean().optional().openapi({
+              description:
+                "New agents take who could use them from the bundle (`access`), as the plan says. Default false: only the importer uses them.",
+            }),
           }),
         ),
       },

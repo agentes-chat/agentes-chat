@@ -168,6 +168,8 @@ export type LeftOutKind =
   | "messaging"
   | "task"
   | "team"
+  | "owner"
+  | "role"
   | "secret"
   | "redacted"
   | "file"
@@ -667,6 +669,7 @@ export interface DraftAgent {
   approvals?: BundleAgent["approvals"];
   /** Its team or department there, by name. */
   department?: string;
+  access?: BundleAgent["access"];
 }
 
 export interface DraftNote {
@@ -778,6 +781,7 @@ export class Draft {
       skills: [...new Set(a.skills ?? [])],
       ...(a.approvals ? { approvals: a.approvals } : {}),
       ...(a.department?.trim() ? { department: a.department.trim() } : {}),
+      ...(a.access ? { access: a.access } : {}),
     });
     return key;
   }

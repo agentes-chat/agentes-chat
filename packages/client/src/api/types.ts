@@ -7601,6 +7601,8 @@ export interface BundleAgent {
   approvals?: "always" | "never";
   /** Its department's name there, when it is made: the plan says which one it goes to (`ImportItemResult.department`). */
   department?: string;
+  /** Who could use it there: everyone, only the person, or these people by email. None: the source doesn't say. */
+  access?: "everyone" | "private" | string[];
 }
 
 export interface BundleSkill {
@@ -7694,6 +7696,11 @@ export interface ImportItemResult {
   approvals?: "always" | "never";
   /** The department a new agent goes to: the workspace's own of that name (as it writes it), else one made with it. */
   department?: string;
+  /**
+   * With `keepAccess`, who will be able to use a new agent: `owner` is only the importer, `people` the ones named and
+   * the importer. `missing`: who the bundle lists and isn't here. None: only the importer.
+   */
+  access?: { mode: AudienceMode; people: string[]; missing: string[] };
 }
 
 export interface ImportInput {
@@ -7705,6 +7712,8 @@ export interface ImportInput {
    * in the plan's order (each call is safe to repeat).
    */
   pick?: string[];
+  /** New agents take who could use them from the bundle, as the plan says. Off: only the importer uses them. */
+  keepAccess?: boolean;
 }
 
 export interface ImportPlan {

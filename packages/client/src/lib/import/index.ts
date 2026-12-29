@@ -273,6 +273,7 @@ function finish(d: Draft, app: ImportSource, files: ImportFile[]): ParsedPackage
       role: clean(a.role, name),
       instructions: clean(a.instructions, name),
       ...(a.department ? { department: shortLabel(clean(a.department, name)) } : {}),
+      ...(Array.isArray(a.access) ? { access: a.access.map(shortLabel) } : {}),
       skills: a.skills.filter((k) => skillKeys.has(k)),
     };
   });
@@ -460,6 +461,8 @@ export const LEFT_OUT_ORDER: LeftOutKind[] = [
   "model",
   "task",
   "team",
+  "owner",
+  "role",
   "preset",
   "picture",
   "secret",

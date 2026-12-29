@@ -1397,6 +1397,19 @@ describe("agentes.chat bundle", () => {
     expect(twins.agents.map((a) => a.key)).toEqual(["writer", "writer-writer-b"]);
   });
 
+  test("who could use an agent comes only as it was asked for; any other answer says nothing", () => {
+    const [writer] = ourBundle.agents;
+    const read = (access: unknown) =>
+      parseImport([{ name: "pasted", text: JSON.stringify({ ...ourBundle, agents: [{ ...writer, access }] }) }])
+        .agents[0];
+    expect(read("everyone")?.access).toBe("everyone");
+    expect(read("private")?.access).toBe("private");
+    expect(read([" Ana@example.com ", "", { email: "bia@example.com" }])?.access).toEqual(["Ana@example.com"]);
+    for (const none of [null, undefined, "", "my team", {}, [], [{}]])
+      expect("access" in (read(none) ?? {})).toBe(false);
+    expect(EXPORT_PROMPT).toContain('"access"');
+  });
+
   test("an agent's department comes by its name, a key in it removed; none when it has none", () => {
     const [writer] = ourBundle.agents;
     const read = (department: unknown) =>

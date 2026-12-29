@@ -360,6 +360,21 @@ describe("imports and the export", () => {
     const asks = (await (await b(imports, { json: { bundle: asking("never"), dryRun: true } })).json()) as Plan;
     expect(asks.items.find((i) => i.kind === "agent")).toMatchObject({ action: "create", approvals: "never" });
 
+    // Who could use an agent: said in the plan only when asked, and an answer we can't read never refuses the import.
+    const shared = async (access: unknown, keepAccess?: boolean) => {
+      const source = { ...BUNDLE.source, ref: "pkg-shared" };
+      const bundle = { ...BUNDLE, source, agents: BUNDLE.agents.map((a) => ({ ...a, access })) };
+      const plan = (await (await b(imports, { json: { bundle, dryRun: true, keepAccess } })).json()) as Plan;
+      return plan.items.find((i) => i.kind === "agent");
+    };
+    expect(await shared("everyone", true)).toMatchObject({ access: { mode: "everyone", people: [], missing: [] } });
+    expect(await shared(["bia@example.com"], true)).toMatchObject({
+      access: { mode: "owner", people: [], missing: ["bia@example.com"] },
+    });
+    for (const unread of [{ mode: "everyone" }, "all", [1], null])
+      expect(await shared(unread, true)).toMatchObject({ access: { mode: "owner" } });
+    expect(await shared("everyone")).not.toHaveProperty("access");
+
     // A member where an admin took Criar agentes off Todos: refused, the import and the export.
     const member = await joinByInvitation(t as TestServer, b, orgId, "member@example.com");
     await b(`/api/app/organizations/${orgId}/permissions/create_agents`, {

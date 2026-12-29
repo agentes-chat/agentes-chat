@@ -2,10 +2,12 @@ import { afterEach, expect, test } from "bun:test";
 import { StorageError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  type AudienceInput,
   addChannelMember,
   addContextItemByPerson,
   applyImport,
   archiveChannel,
+  createAgent,
   createAgentGroup,
   createArtifact,
   createChannel,
@@ -155,6 +157,7 @@ test("export: what everyone may see, never keys; imported into another workspace
       appearance: { color: "teal", eyes: "happy", accessory: "cap" },
       skills: [skill.id],
       department: "Engenharia",
+      access: "everyone",
     },
   ]);
   expect(parseSkillMarkdown(bundle.skills[0]?.markdown ?? "")).toEqual(parseSkillMarkdown(SKILL_MD));
@@ -188,7 +191,7 @@ test("export: what everyone may see, never keys; imported into another workspace
       { bundle, dryRun: false, ...input },
       { model: "claude-haiku-5-5" },
     );
-  const applied = await into();
+  const applied = await into({ keepAccess: true });
   expect(applied.items.filter((i) => i.action !== "create").map((i) => [i.kind, i.label, i.action, i.reason])).toEqual([
     ["channel", "general", "update", "exists"],
   ]);
@@ -196,6 +199,42 @@ test("export: what everyone may see, never keys; imported into another workspace
   expect(shape(copy)).toEqual(shape(bundle));
   expect(copy.channels[0]?.key).not.toBe(general.id);
   expect((await into()).items.every((i) => i.action === "unchanged")).toBe(true);
+});
+
+test("export: who uses each agent, by email; another person's agent and a role are listed as left out", async () => {
+  f = await setup();
+  const { db, owner, org } = f;
+  const ana = await addMember(db, org.id, "member");
+  const gone = await addUser(db, "bia");
+  const finance = await createRole(db, owner.id, org.id, { name: "Finance", permissions: [] });
+  const make = (handle: string, audience: AudienceInput, actor = owner.id) =>
+    createAgent(
+      db,
+      actor,
+      org.id,
+      { name: handle, handle, instructions: "Work.", audience },
+      { model: "claude-haiku-5-5" },
+    );
+  await make("mine", { mode: "owner", userIds: [] });
+  await make("open", { mode: "everyone", userIds: [] });
+  await make("shared", { mode: "people", userIds: [ana.id, gone.id] });
+  await make("byrole", { mode: "people", userIds: [], roleIds: [finance.id] });
+  await make("hers", { mode: "owner", userIds: [] }, ana.id);
+
+  const bundle = await exportBundle(db, owner.id, org.id);
+  const access = Object.fromEntries(bundle.agents.map((a) => [a.handle, a.access]));
+  expect(access).toMatchObject({
+    mine: "private",
+    open: "everyone",
+    shared: [owner.email, ana.email],
+    byrole: "private",
+    hers: [ana.email],
+  });
+  expect(bundle.leftOut.filter((l) => l.kind === "owner" || l.kind === "role")).toEqual([
+    { kind: "role", label: "Finance (byrole)", reason: "agent_role" },
+    { kind: "owner", label: `${ana.name} (hers)`, reason: "agent_owner" },
+  ]);
+  expect(JSON.stringify(bundle).includes(gone.email)).toBe(false);
 });
 
 test("export: routines asked in a DM come, paused ones paused; the right hand comes marked and lands on the other's own", async () => {

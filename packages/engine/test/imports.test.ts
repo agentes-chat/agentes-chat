@@ -591,6 +591,149 @@ test("imported agents answer only who imports them; importing again leaves who t
   expect((await audience())[0]).toBe("everyone");
 });
 
+describe("who could use an agent there", () => {
+  type Access = MigrationBundle["agents"][number]["access"];
+  const saying = (...access: Access[]) =>
+    bundle({
+      agents: access.map((a, i) => agentNamed(`a${i}`, `Agent ${i}`, a)),
+      skills: [],
+      channels: [],
+      routines: [],
+      notes: [],
+    });
+  const agentNamed = (key: string, name: string, access: Access, department?: string) => ({
+    key,
+    name,
+    handle: name.toLowerCase().replace(/ /g, "-"),
+    role: "",
+    instructions: `Do the work of ${name}.`,
+    model: null,
+    appearance: {},
+    skills: [],
+    ...(department ? { department } : {}),
+    access,
+  });
+  const said = (plan: ImportPlan) => plan.items.filter((i) => i.kind === "agent").map((i) => i.access);
+  /** Each imported agent's audience, in the plan's order. */
+  const audiences = async (plan: ImportPlan) => {
+    const rows = await f.db.select().from(schema.agents).where(eq(schema.agents.orgId, f.org.id));
+    return plan.items
+      .filter((i) => i.kind === "agent")
+      .map((i) => rows.find((r) => r.id === i.targetId))
+      .map((a) => [a?.audienceMode, a?.audienceUserIds, a?.ownerUserId === f.owner.id]);
+  };
+  const nobody = { mode: "owner" as const, people: [], missing: [] };
+
+  test("everyone, the people of the list who are here whatever its case, or only the importer; who isn't here is named", async () => {
+    f = await setup();
+    const ana = await addPerson(f.db, f.org.id, "member");
+    const outsider = await addUser(f.db, "bia");
+    const upper = ` ${ana.email.toUpperCase()} `;
+    const b = saying("everyone", "private", [upper, ana.email, f.owner.email], [outsider.email], [f.owner.email]);
+    const dry = await run({ bundle: b, dryRun: true, keepAccess: true });
+    const expected: ReturnType<typeof said> = [
+      { mode: "everyone", people: [], missing: [] },
+      nobody,
+      { mode: "people", people: [ana.name], missing: [] },
+      { mode: "owner", people: [], missing: [outsider.email] },
+      nobody,
+    ];
+    expect(said(dry)).toEqual(expected);
+    const plan = await run({ bundle: b, keepAccess: true });
+    expect(said(plan)).toEqual(expected);
+    expect(await audiences(plan)).toEqual([
+      ["everyone", [], true],
+      ["owner", [], true],
+      ["people", [ana.id], true],
+      ["owner", [], true],
+      ["owner", [], true],
+    ]);
+  });
+
+  test("not said, or said in a way we don't know: only the importer", async () => {
+    f = await setup();
+    await addPerson(f.db, f.org.id, "member");
+    const b = saying(
+      null,
+      undefined,
+      "team" as unknown as Access,
+      { mode: "everyone" } as unknown as Access,
+      [],
+      ["  "],
+    );
+    const plan = await run({ bundle: b, keepAccess: true });
+    expect(said(plan)).toEqual(Array(6).fill(nobody));
+    expect(await audiences(plan)).toEqual(Array(6).fill(["owner", [], true]));
+  });
+
+  test("an import that doesn't ask for it leaves every agent its importer's, and the plan says nothing", async () => {
+    f = await setup();
+    const ana = await addPerson(f.db, f.org.id, "member");
+    const plan = await run({ bundle: saying("everyone", [ana.email]) });
+    expect(said(plan)).toEqual([undefined, undefined]);
+    expect(await audiences(plan)).toEqual(Array(2).fill(["owner", [], true]));
+  });
+
+  test("a blocked account isn't here", async () => {
+    f = await setup();
+    const ana = await addPerson(f.db, f.org.id, "member");
+    await f.db.update(schema.users).set({ blockedAt: new Date() }).where(eq(schema.users.id, ana.id));
+    const plan = await run({ bundle: saying([ana.email]), keepAccess: true });
+    expect(said(plan)).toEqual([{ mode: "owner", people: [], missing: [ana.email] }]);
+  });
+
+  test("a member shares the agents they import, as on each one's page; without creating agents, nobody imports", async () => {
+    f = await setup();
+    const ana = await addPerson(f.db, f.org.id, "member");
+    const plan = await run({ bundle: saying("everyone"), keepAccess: true }, ana.id);
+    const id = plan.items[0]?.targetId ?? "";
+    const [made] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, id));
+    expect([made?.audienceMode, made?.ownerUserId]).toEqual(["everyone", ana.id]);
+    await setAgentAudience(f.db, ana.id, f.org.id, id, { mode: "everyone", userIds: [] });
+    await everyoneWithout(f.db, f.org.id, "create_agents");
+    await expect(run({ bundle: saying("private", "everyone"), keepAccess: true }, ana.id)).rejects.toThrow(
+      ForbiddenError,
+    );
+  });
+
+  test("two departments with an agent of one name in each: a second import makes nothing and changes no access", async () => {
+    f = await setup();
+    const ana = await addPerson(f.db, f.org.id, "member");
+    const b = (access: Access) =>
+      bundle({
+        agents: [
+          agentNamed("sales-nina", "Nina", [ana.email], "Sales"),
+          agentNamed("care-nina", "Nina", access, "Care"),
+        ],
+        skills: [],
+        channels: [],
+        routines: [],
+        notes: [],
+      });
+    const now = async () => {
+      const rows = await f.db.select().from(schema.agents).where(eq(schema.agents.name, "Nina"));
+      const groups = await agentGroupViews(f.db, f.org.id);
+      return rows
+        .map((a) => [groups.find((g) => g.agentIds.includes(a.id))?.name, a.handle, a.audienceMode, a.audienceUserIds])
+        .sort();
+    };
+    await run({ bundle: b("private"), keepAccess: true });
+    const before = [
+      ["Care", "nina-2", "owner", []],
+      ["Sales", "nina", "people", [ana.id]],
+    ];
+    expect(await now()).toEqual(before);
+    const made = await counts();
+    // The file says more people the second time: nothing about the agent changed, so nothing opens it.
+    for (const access of ["private", "everyone"] as const) {
+      const again = await run({ bundle: b(access), keepAccess: true });
+      expect(again.items.map((i) => [i.action, i.access])).toEqual(Array(2).fill(["unchanged", undefined]));
+      expect(await now()).toEqual(before);
+    }
+    expect({ ...(await counts()), audit: 0 }).toEqual({ ...made, audit: 0 });
+  });
+});
+
 describe("the department an agent had", () => {
   type Agent = MigrationBundle["agents"][number];
   const inDepartments = (scout: string, closer: string) => {

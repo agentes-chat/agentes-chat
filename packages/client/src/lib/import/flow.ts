@@ -13,7 +13,7 @@ import type {
 import { IMPORT_APP_CLIENTS } from "../app-clients";
 import { forbiddenText } from "../errors";
 import { formatBytes } from "../files";
-import { joinNames } from "../format";
+import { joinNames, NAMES_SHOWN, namesText } from "../format";
 import { hiddenRepoOf, hiddenRepoText } from "../skills";
 import { type ComputerCard, computerChat } from "./computer";
 import {
@@ -69,6 +69,48 @@ export function asksOf(
   if (item.action !== "create" || !wanted) return null;
   return item.approvals ?? "dropped";
 }
+
+/** Names an agent's `accessWords` lists behind its words before "and N more". */
+const ACCESS_NAMES = 20;
+
+/** Whether the bundle says who could use its agents and the plan makes one: only then is there something to keep. */
+export const saysAccess = (bundle: MigrationBundle, items: readonly ImportItemResult[]) =>
+  items.some((i) => i.access) && bundle.agents.some((a) => a.access);
+
+/**
+ * Who will be able to use an agent the plan makes, in few words, and behind them (`more`) the people by name and who of
+ * the list isn't here. Null for one that isn't new. `keep`: the person keeps who could use each agent there; else each
+ * is only theirs.
+ */
+export function accessWords(
+  t: TFunction,
+  item: ImportItemResult,
+  keep: boolean,
+): { text: string; more: string[] } | null {
+  if (item.action !== "create" || !item.access) return null;
+  if (!keep) return { text: t("onboarding.import.access.onlyYou"), more: [] };
+  const { mode, people, missing } = item.access;
+  return {
+    text:
+      mode === "everyone"
+        ? t("onboarding.import.access.everyone")
+        : mode === "people"
+          ? t("onboarding.import.access.people", { count: people.length })
+          : t("onboarding.import.access.onlyYou"),
+    more: [
+      ...(people.length > 0 ? [namesText(t, people, ACCESS_NAMES)] : []),
+      ...(missing.length > 0 ? [notHereText(t, missing, ACCESS_NAMES)] : []),
+    ],
+  };
+}
+
+export const notHereText = (t: TFunction, missing: string[], max = NAMES_SHOWN) =>
+  t("onboarding.import.access.notHere", { names: namesText(t, missing, max) });
+
+/** Whom the bundle lets use the agents that come and isn't here, each once, as it wrote them. */
+export const notHere = (items: readonly ImportItemResult[], pick: ReadonlySet<string>) => [
+  ...new Set(items.flatMap((i) => (i.action === "create" && pick.has(itemId(i)) && i.access?.missing) || [])),
+];
 
 /** Apps that answer `EXPORT_PROMPT`: the brand, and the `source.app` the prompt suggests it writes. */
 export const EXPORT_PROMPT_APPS = [
@@ -293,7 +335,7 @@ export function sliceBundle(bundle: MigrationBundle, pick: ReadonlySet<string>):
 export async function applyInChunks(
   api: ApiClient,
   orgId: string,
-  input: { bundle: MigrationBundle; pick: string[] },
+  input: { bundle: MigrationBundle; pick: string[]; keepAccess?: boolean },
   done: Map<string, ImportItemResult>,
   onProgress?: (applied: number) => void,
 ): Promise<ImportItemResult[]> {
@@ -303,6 +345,7 @@ export async function applyInChunks(
       bundle: sliceBundle(input.bundle, new Set(pick)),
       dryRun: false,
       pick,
+      ...(input.keepAccess ? { keepAccess: true } : {}),
     });
     for (const item of items) {
       const before = done.get(itemId(item));
