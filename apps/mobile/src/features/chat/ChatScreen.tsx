@@ -981,7 +981,7 @@ function Chat({
                       channelId={channelId}
                       threadId={threadId}
                       list={list}
-                      here={Boolean(channel) && !dm && !gap && !thread.data?.mission && !thread.data?.context}
+                      here={channel?.isMember === true && !dm && !gap && !thread.data?.mission && !thread.data?.context}
                     >
                       <ChatList
                         openingLine={openingLine}

@@ -236,7 +236,7 @@ function RequestButtons({ agent, ask }: { agent: Agent; ask: TalkAsked }) {
 
 /**
  * Around the conversation's rows: where no agent answers me, my last message says so, as on the web. `here` is off where
- * that isn't asked (a DM, a mission, a handed task, an older page apart from the end).
+ * that isn't asked (a DM, a mission, a handed task, a channel I'm not in, an older page apart from the end).
  */
 export function TalkPlaceScope({
   channelId,
