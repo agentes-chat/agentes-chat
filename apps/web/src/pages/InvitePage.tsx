@@ -933,9 +933,7 @@ function NoRoom({
     >
       {emails ? (
         <>
-          <ErrorLine
-            error={tell.error ? (knownErrorText(t, tell.error, i18n.language) ?? t("invite.askNewFailed")) : null}
-          />
+          <ErrorLine error={tell.error ? errorText(t, tell.error, i18n.language) : null} />
           <Button
             variant="primary"
             size="lg"
@@ -1133,10 +1131,9 @@ function LinkInvitation({ token, preview }: { token: string; preview: Invitation
   const [asked, setAsked] = useState<Asked | null>(() => readAsked(token));
   // Waiting goes on while it signs in, so the page never flashes the account's own form on the way in.
   if (asked) return <Waiting token={token} preview={preview} asked={asked} />;
-  // A link that took all the people it may (ADR 0184): said before anyone asks, with whom to ask for another.
-  if (preview.full) return <FullLink token={token} preview={preview} />;
   if (user) return <AskAsAccount token={token} preview={preview} />;
   if (preview.closed) return <ClosedInvitation preview={preview} />;
+  if (preview.full) return <FullLink token={token} preview={preview} />;
   if (!emails) return <AskForm token={token} preview={preview} />;
   return (
     <AskSteps
@@ -1857,6 +1854,8 @@ function AskAsAccount({ token, preview }: { token: string; preview: InvitationPr
   switch (view.state) {
     case "closed":
       return <ClosedInvitation preview={preview} />;
+    case "full":
+      return <FullLink token={token} preview={preview} />;
     case "in": {
       const orgId = view.orgId;
       return (

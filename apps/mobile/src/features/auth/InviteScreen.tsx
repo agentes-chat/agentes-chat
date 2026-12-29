@@ -218,20 +218,8 @@ function LinkInvitation({
 }) {
   const session = useSession();
   const emails = sendsEmail(useAuthConfig().data);
-  const { t } = useTranslation();
-  // It took all the people it may (ADR 0184): said before anyone asks.
-  if (preview.full) {
-    const by = preview.invitedBy ? firstName(preview.invitedBy) : null;
-    return (
-      <InviteNoRoom
-        token={token}
-        by={preview.invitedBy}
-        title={t("invite.ask.fullTitle")}
-        lead={by ? t("invite.ask.fullLead", { name: by }) : t("invite.ask.fullLeadNoName")}
-      />
-    );
-  }
-  if (session.signedIn || preview.closed || !emails) return <AskToJoin token={token} preview={preview} />;
+  if (session.signedIn || preview.closed || preview.full || !emails)
+    return <AskToJoin token={token} preview={preview} />;
   return <LinkSteps token={token} preview={preview} onAsked={onAsked} />;
 }
 
@@ -317,6 +305,18 @@ function AskToJoin({ token, preview }: { token: string; preview: InvitationPrevi
       setAsking(false);
     }
   };
+
+  if (view.state === "full") {
+    const by = preview.invitedBy ? firstName(preview.invitedBy) : null;
+    return (
+      <InviteNoRoom
+        token={token}
+        by={preview.invitedBy}
+        title={t("invite.ask.fullTitle")}
+        lead={by ? t("invite.ask.fullLead", { name: by }) : t("invite.ask.fullLeadNoName")}
+      />
+    );
+  }
 
   let title: string;
   let subtitle: string | undefined;

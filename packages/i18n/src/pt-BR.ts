@@ -888,8 +888,8 @@ export const ptBR = {
       closedText: "Peça um novo a quem mandou.",
       // A link that took all the people it may (ADR 0184).
       fullTitle: "Este link já recebeu todas as pessoas que podia.",
-      fullLead: "Peça um link novo a {{name}}.",
-      fullLeadNoName: "Peça um link novo a quem mandou.",
+      fullLead: "Peça a {{name}} para aumentar o limite, e este mesmo link volta a funcionar.",
+      fullLeadNoName: "Peça a quem mandou para aumentar o limite, e este mesmo link volta a funcionar.",
       // Signed out where email goes out: one question per screen, then the page waits for the answer (ADR 0090).
       hello: "Oi. Este é o convite da {{org}}.",
       emailLead: "Qual é o seu e-mail?",

@@ -919,8 +919,8 @@ export const en = {
       closedText: "Ask whoever sent it for a new one.",
       // A link that took all the people it may (ADR 0184).
       fullTitle: "This link has reached its limit.",
-      fullLead: "Ask {{name}} for a new link.",
-      fullLeadNoName: "Ask whoever sent it for a new link.",
+      fullLead: "Ask {{name}} to raise it, and this same link works again.",
+      fullLeadNoName: "Ask whoever sent it to raise it, and this same link works again.",
       // Signed out where email goes out: one question per screen, then the page waits for the answer (ADR 0090).
       hello: "Hi. This is {{org}}'s invitation.",
       emailLead: "What's your email?",

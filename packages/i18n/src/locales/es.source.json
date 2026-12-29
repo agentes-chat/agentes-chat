@@ -2043,10 +2043,10 @@
     "value": "This link has reached its limit."
   },
   "invite.ask.fullLead": {
-    "value": "Ask {{name}} for a new link."
+    "value": "Ask {{name}} to raise it, and this same link works again."
   },
   "invite.ask.fullLeadNoName": {
-    "value": "Ask whoever sent it for a new link."
+    "value": "Ask whoever sent it to raise it, and this same link works again."
   },
   "invite.ask.hello": {
     "value": "Hi. This is {{org}}'s invitation."

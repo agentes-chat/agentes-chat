@@ -60,7 +60,9 @@ Someone new who pressed it made an account and landed in an empty workspace of t
    asks a new one with, now also emails that there is no seat left or that the link reached its limit
    (`requestNewInvitation`). To who invited while they still may, else to who may. Public as before, 10 an hour per
    address, and one email a day per invitation or link however often it is pressed. The page then says the same link
-   works once there is room. 409 for an invitation or a link that works.
+   works once there is room. 409 for an invitation or a link that works. A full link says so only to who has nothing of
+   their own there (`askView`): an approval takes a place, so who took the last one, a member, and whoever asked before
+   keep their own state.
 2. **Closed says whose doing it is.** The preview of a workspace paused or being deleted says `paused` beside `closed`:
    the page reads that the workspace takes nobody now, not that the link is wrong and a new one would help. It names
    nobody and never says why the workspace is closed, and nobody is emailed. A link turned off or run out reads as

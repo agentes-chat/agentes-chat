@@ -1,5 +1,5 @@
 import { invitationStateQuery, keys, useApi, useAuthConfig, useMe, useTellInviter } from "@agenteschat/client";
-import { knownErrorText } from "@agenteschat/client/lib/errors";
+import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
 import { formatShortDate } from "@agenteschat/client/lib/format";
 import { sendsEmail } from "@agenteschat/client/lib/join-requests";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,20 +39,19 @@ function TellInviter({
   tell,
   label,
   comes,
+  error,
 }: {
   tell: ReturnType<typeof useTellInviter>;
   label: string;
   comes: string;
+  error: string | null;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const emails = sendsEmail(useAuthConfig().data);
   const told = tell.isSuccess;
   return (
     <>
-      {/* A link replaced by a newer invitation, cancelled or already accepted has no one to ask. */}
-      <ErrorLine
-        error={tell.error ? (knownErrorText(t, tell.error, i18n.language) ?? t("invite.askNewFailed")) : null}
-      />
+      <ErrorLine error={error} />
       {/* The two buttons 8 apart, as the kit's plated buttons are. */}
       <View style={{ gap: 8 }}>
         {emails ? (
@@ -94,7 +93,7 @@ export function InviteNoRoom({
   title: string;
   lead: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tell = useTellInviter(token);
   const told = tell.isSuccess;
   const name = by ? firstName(by) : null;
@@ -110,6 +109,7 @@ export function InviteNoRoom({
         tell={tell}
         label={name ? t("invite.tell", { name }) : t("invite.tellNoName")}
         comes={t("invite.tellComes")}
+        error={tell.error ? errorText(t, tell.error, i18n.language) : null}
       />
     </AuthScaffold>
   );
@@ -193,6 +193,8 @@ export function InviteGone({ token }: { token: string }) {
         tell={tell}
         label={by ? t("mobile.invite.askNewOf", { name: by }) : t("invite.askNew")}
         comes={t("invite.expiredComes")}
+        // A link replaced by a newer invitation, cancelled or already accepted has no one to ask.
+        error={tell.error ? (knownErrorText(t, tell.error, i18n.language) ?? t("invite.askNewFailed")) : null}
       />
     </AuthScaffold>
   );
