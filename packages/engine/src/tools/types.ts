@@ -360,6 +360,11 @@ export interface ToolDefinition {
    */
   external?: boolean;
   /**
+   * A connected app's tool whose job is to hand out an address to upload a file to (`handsOutUploadAddress`): a file
+   * may go to an address it answered with (`send_file_to_url`). The gateway keeps it on the call's step.
+   */
+  givesUploadAddress?: true;
+  /**
    * The output is text from outside the org that the tool frames itself (a web page, an email, a desktop
    * screen, a routine's event): like `external`, its tool_result step is marked `outside`, so what the run
    * posts next carries `meta.readOutside` (ADR 0117). It changes nothing about the call itself.
@@ -437,7 +442,7 @@ export interface ToolDefinition {
   ): Promise<false | Pick<AskedAlready, "prepared">>;
   /**
    * Whether a saved yes (a rule, a routine's own actions) covers this call as far as its files go: each is `person`'s,
-   * who the run works for, or this agent's.
+   * who the run works for, or this agent's; for `send_file_to_url`, whether the address is one a file may go to.
    */
   ownFiles?(input: Record<string, unknown>, person: string): Promise<boolean>;
   /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */

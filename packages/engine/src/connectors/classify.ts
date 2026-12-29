@@ -167,6 +167,50 @@ export function verbIndex(words: string[], known: (w: string) => boolean = isVer
   return words.findIndex(known);
 }
 
+/**
+ * Words of a tool that reads what others wrote, takes its file from somewhere, runs what its input says, or follows an
+ * upload: none hands out an address, whatever else it says.
+ */
+const HANDS_OUT_NOTHING = new Set(
+  "search list read find fetch query view show describe lookup browse scrape crawl download export import from by check status wait confirm complete finish finalize commit cancel abort delete remove run exec execute eval shell bash script command code workbench proxy raw http webhook".split(
+    " ",
+  ),
+);
+const ADDRESS = "(?:url|uri|link|address|endpoint)(?:s|es)?";
+const UPLOAD = "(?:upload|uploads|uploading|put)";
+/** What a tool says when its answer is an address to upload to: "upload URL", "presigned URL for uploading". */
+const SAYS_UPLOAD_ADDRESS = [
+  new RegExp(`\\bupload ${ADDRESS}\\b`),
+  new RegExp(`\\b${ADDRESS}(?: \\w+){0,3} ${UPLOAD}\\b`),
+];
+const SAYS_SIGNED_ADDRESS = new RegExp(`\\b(?:pre ?)?signed(?: \\w+){0,2} ${ADDRESS}\\b`);
+
+/**
+ * Whether a connected app's tool exists to hand out an address to upload a file to, by what it says of itself: its own
+ * name, its description and its answer's field names. Never by an answer, which may hold what a stranger wrote. The
+ * name must speak of an upload or of a signed address and of nothing that reads, runs or follows, and the rest must say
+ * the answer is that address: a tool that only mentions uploads in its description isn't one.
+ */
+export function handsOutUploadAddress(tool: {
+  name: string;
+  description?: string | null;
+  outputFields?: readonly string[];
+}): boolean {
+  const name = nameWords(tool.name);
+  if (name.some((w) => HANDS_OUT_NOTHING.has(w))) return false;
+  const named = name.join(" ");
+  const signed = SAYS_SIGNED_ADDRESS.test(named);
+  // "get_upload" and "issue_uploads" look some up; "get_upload_url" and "get_presigned_url" hand one out.
+  const handsOut =
+    signed || SAYS_UPLOAD_ADDRESS.some((r) => r.test(named)) || (name.includes("upload") && !name.includes("get"));
+  if (!handsOut) return false;
+  const sentences = (tool.description ?? "").split(/[.;:!?]\s|\n/).map(nameWords);
+  if (HANDS_OUT_NOTHING.has(sentences[0]?.[0]?.replace(/s$/, "") ?? "")) return false;
+  const says = [name, ...sentences, ...(tool.outputFields ?? []).map(nameWords)].map((words) => words.join(" "));
+  if (says.some((s) => SAYS_UPLOAD_ADDRESS.some((r) => r.test(s)))) return true;
+  return says.some((s) => SAYS_SIGNED_ADDRESS.test(s)) && says.some((s) => new RegExp(`\\b${UPLOAD}\\b`).test(s));
+}
+
 const ruleVerb = (w: string) => READ_VERBS.has(w) || WRITE_VERBS.has(w) || SENSITIVE_VERBS.has(w);
 
 /** Whether a tool's own name says it changes something (`delete_row`, `create_issue`), whatever its hints say. */

@@ -51,7 +51,7 @@ import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
 import { cleanOutside, untrustedBlock } from "../untrusted";
 import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
-import { SCHEDULED_POSTS, sqlArgOf } from "./classify";
+import { handsOutUploadAddress, SCHEDULED_POSTS, sqlArgOf } from "./classify";
 import { composioFailure, composioFileArgs, composioServiceOf, postMediaArgs, withPostMediaArgs } from "./composio";
 import {
   activeConnections,
@@ -94,6 +94,8 @@ export interface McpTool {
   readOnlyHint?: boolean | null;
   /** The server's `destructiveHint` annotation, when it sends one. */
   destructiveHint?: boolean | null;
+  /** The names of its answer's fields, when it says them (`outputSchema`). */
+  outputFields?: string[];
   /** The tool's own `_meta`, when it sends one: what it says of itself to a client that knows the key. */
   meta?: Record<string, unknown> | undefined;
 }
@@ -497,6 +499,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
             destructiveHint: (t.annotations as { destructiveHint?: boolean } | undefined)?.destructiveHint ?? null,
+            ...(t.outputSchema?.properties ? { outputFields: Object.keys(t.outputSchema.properties) } : {}),
             ...(t._meta ? { meta: t._meta as Record<string, unknown> } : {}),
           });
         }
@@ -1327,6 +1330,7 @@ export function createConnectorToolSource(
             }
           : {}),
         external: true, // whatever the server returns is third-party text
+        ...(handsOutUploadAddress(tool) ? { givesUploadAddress: true as const } : {}),
         ...(vouched ? { server: "vouched" as const } : {}),
         ...(instructions ? { serverInstructions: instructions } : {}),
         // The executor names what each call does. A Composio action, and a custom server's own tool, is one action.
@@ -1557,6 +1561,7 @@ export function createConnectorToolSource(
         sensitive: mapped.sensitive === true,
         ahead: true,
         external: true, // whatever the server returns is third-party text
+        ...(handsOutUploadAddress(tool) ? { givesUploadAddress: true as const } : {}),
         server: "catalog",
         describe: (input) => ({
           title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${tool.name}`,
