@@ -85,6 +85,7 @@ export function NoticePrefsSection() {
           prefs.data.level !== undefined && (
             <SettingRows>
               <SettingRow
+                fit
                 id="notice-level"
                 title={t("noticePrefs.level.title")}
                 hint={t("noticePrefs.level.help")}

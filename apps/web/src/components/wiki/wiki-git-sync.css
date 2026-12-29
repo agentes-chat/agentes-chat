@@ -97,9 +97,15 @@
 .wiki-git-card--rows > * {
   padding: var(--space-3) var(--space-4);
 }
-/* The three at the ends of their rows share one width. */
+/* The three at the ends of their rows share one width, and on a phone all three go under their titles, not only the one
+   with the longest. */
 .wiki-git-control {
   width: 240px;
+}
+@media (max-width: 480px) {
+  .wiki-git-card--rows > * > :first-child {
+    flex-basis: 100%;
+  }
 }
 .wiki-mini__text .wiki-git-repo {
   display: flex;
