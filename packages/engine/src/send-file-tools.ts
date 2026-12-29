@@ -20,9 +20,10 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const hostOf = (url: string) => httpsAddress(url)?.host ?? null;
 
 /**
- * Where this address came from, or null when a file may go there only with a person's yes. Two places count: a tool
- * whose job is to hand out an upload address (`handsOutUploadAddress`) answered with it in this run, or a person wrote
- * it in this conversation. Any other answer may hold what a stranger wrote (an issue, a comment, a document, a page).
+ * Where this address came from, or null when a file may go there only with a person's yes. Three places count: in
+ * this run, a tool whose job is to hand out an upload address (`handsOutUploadAddress`) answered with it, or Composio's
+ * own workbench printed it (`composioFileAddresses`); or a person wrote it in this conversation. Any other answer may
+ * hold what a stranger wrote (an issue, a comment, a document, a page).
  */
 async function addressFrom(ctx: ToolContext, url: string): Promise<{ app: string | null } | null> {
   const address = httpsAddress(url);
@@ -76,7 +77,7 @@ const refused = (content: string): ToolOutput => ({ content, isError: true });
 
 const NOT_AN_ADDRESS = "Only an https:// upload address takes a file.";
 const NOT_GIVEN =
-  "Not sent: no person wrote this address in this conversation, and no app's tool that hands out upload addresses gave it in this run. Ask the person to write the address here, or give the file to the app through its own tool: one that takes the file, or one that answers with an upload address.";
+  "Not sent: no person wrote this address in this conversation, and no app's tool gave it in this run in a field we know to be for uploads. Calling the same tool again won't change that. Give the file to the app through its own tool: one that takes the file, or another that answers with an upload address. In Composio's workbench, print the upload address alone on its line. Or a person can write the address here, or set this agent to ask before acting (\"Only what is risky\"): then this asks them.";
 
 const reader = (ctx: ToolContext): ArtifactActor => ({
   type: "agent",

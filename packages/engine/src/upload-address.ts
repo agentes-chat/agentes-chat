@@ -46,34 +46,42 @@ const parsed = (text: string): unknown => {
   }
 };
 
-/** A field that holds an address, and one that says it is for an upload. */
+/** A field that holds an address, one that says it is for an upload, and one for another step of it than the bytes. */
 const ADDRESS_FIELD = /(?:url|uri|href|link|address|endpoint)(?:s|es)?$/;
 const UPLOAD_FIELD = /^(?:upload(?:s|ing|url)?|put|(?:pre)?signed)$/;
+const OTHER_STEP =
+  /^(?:page|get|read|view|download|status|complete|confirm|finali[sz]e|finish|callback|abort|cancel|delete)$/;
 
 /**
- * The addresses an answer's own fields hold, each a field's whole value: never one inside other words, which may be a
- * stranger's. A field is for an upload by its own name (`upload_url`), or as the plain address of what is
- * (`uploads[].url`). Where one is, only those count, and only the ones nearest the top: what lies deeper belongs to
- * something the answer tells of. `anyField`: with none, any address nearest the top.
+ * The addresses that an answer's own fields for an upload hold, each a field's whole value: never one inside other
+ * words, which may be a stranger's. A field is for an upload by its own name (`upload_url`), or as the plain address of
+ * what is (`uploads[].url`). Only the ones nearest the top count: what lies deeper belongs to something the answer tells
+ * of. `named`: with none, a plain address at the top (`url`), or the address that is the whole answer. On two hosts,
+ * which is the app's can't be told: none.
  */
-function fieldAddresses(answer: unknown, anyField: boolean): URL[] {
+function fieldAddresses(answer: unknown, named: boolean): URL[] {
   const found: { address: URL; upload: boolean; depth: number }[] = [];
   const walk = (value: unknown, path: string[]) => {
     if (Array.isArray(value)) for (const item of value) walk(item, path);
-    else if (value && typeof value === "object")
-      for (const [key, inner] of Object.entries(value)) walk(inner, [...path, key]);
-    else if (typeof value === "string") {
-      const field = nameWords(path.at(-1) ?? "");
-      if (!field.some((w) => ADDRESS_FIELD.test(w))) return;
+    else if (value && typeof value === "object") {
+      // A key with a space is a label somebody typed (a form's question, a custom field), not the app's own field.
+      for (const [key, inner] of Object.entries(value))
+        if (!/\s/.test(key)) walk(inner, !path.length && /^(?:data|result)$/.test(key) ? path : [...path, key]);
+    } else if (typeof value === "string") {
       const address = httpsAddress(value.replaceAll("&amp;", "&"));
-      const upload = (field.length > 1 ? field : path.flatMap(nameWords)).some((w) => UPLOAD_FIELD.test(w));
-      if (address) found.push({ address, upload, depth: path.length });
+      const field = nameWords(path.at(-1) ?? "url");
+      if (!address || !field.some((w) => ADDRESS_FIELD.test(w))) return;
+      const words = field.length > 1 ? field : path.slice(-2).flatMap(nameWords);
+      const upload = words.some((w) => UPLOAD_FIELD.test(w)) && !words.some((w) => OTHER_STEP.test(w));
+      if (upload || (named && field.length === 1 && path.length < 2))
+        found.push({ address, upload, depth: path.length });
     }
   };
   walk(answer, []);
-  const those = found.some((f) => f.upload) ? found.filter((f) => f.upload) : anyField ? found : [];
+  const those = found.some((f) => f.upload) ? found.filter((f) => f.upload) : found;
   const top = Math.min(...those.map((f) => f.depth));
-  return those.filter((f) => f.depth === top).map((f) => f.address);
+  const nearest = those.filter((f) => f.depth === top).map((f) => f.address);
+  return nearest.every((a) => a.host === nearest[0]?.host) ? nearest : [];
 }
 
 /** What a call said, with every way to write a host undone: escapes, percent-encoding, full-width letters, no-width ones. */
@@ -114,20 +122,13 @@ function keysOf(addresses: URL[], input: Record<string, unknown>): string[] {
 }
 
 /**
- * The addresses to upload to that a tool for it (`handsOutUploadAddress`, `by`) answered with, by `addressKey`: the
- * answer's fields for an upload. Where the tool's name itself says it hands out one, its only address counts too: of
- * its other fields, or of an answer in words. With two in words, which is the app's can't be told.
+ * The addresses to upload to that a tool for it (`handsOutUploadAddress`, `by`) answered with, by `addressKey`. Never
+ * one in an answer's words, even its only one: they may quote a stranger's title.
  */
 export function uploadAddressesOf(answer: Answer, input: Record<string, unknown>, by: "name" | "field"): string[] {
   if (answer.isError) return [];
   const { texts, data } = saidBy(answer);
-  let addresses = data.flatMap((d) => fieldAddresses(d, by === "name"));
-  // One that opens like fields and isn't whole gives none.
-  if (by === "name" && !data.length && !texts.some((t) => /^\s*[[{]/.test(t))) {
-    const [first = [], ...others] = texts.flatMap((t) => linksIn(t.replaceAll("&amp;", "&")));
-    addresses = first.filter((a) => others.every((link) => link.some((o) => o.href === a.href)));
-  }
-  return keysOf(addresses, input);
+  return keysOf(fieldAddresses([...data, ...texts.map((t) => t.trim())], by === "name"), input);
 }
 
 /**
