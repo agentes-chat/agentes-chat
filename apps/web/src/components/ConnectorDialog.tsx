@@ -946,7 +946,7 @@ export function ConnectedWho({
         <>
           <WhoChecks who={who} />
           {audiences.apps.some((a) => a.id === item.id) && (
-            <DialogBody className="conn-connected__access">
+            <DialogBody>
               <SettingRows dialog>
                 <AudienceRow id={item.id} />
               </SettingRows>
