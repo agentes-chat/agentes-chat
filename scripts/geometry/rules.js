@@ -2591,6 +2591,17 @@
               add(r.top, r.bottom);
               continue;
             }
+            // A name that opens the row, a button with no plate, counts by its words where it rises (`.ac-captop`):
+            // its box starts over the picture's top as its line does, and nothing of it shows there.
+            if (
+              n.matches("button") &&
+              n.closest(".ac-captop") &&
+              row.contains(n.closest(".ac-captop")) &&
+              !hasSurface(style(n))
+            ) {
+              walk(n);
+              continue;
+            }
             // A plate or a control as tall as the row (its whole row a button) holds the row's content: look inside.
             // So does the line of a row that opens under it (`.ac-foldrow__head`): the row's room is above what the
             // line holds and below what it unfolds.

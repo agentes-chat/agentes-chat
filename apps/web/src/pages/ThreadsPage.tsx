@@ -522,7 +522,7 @@ function ThreadRow({
         />
       </span>
       <div className="thread-row__title">
-        <span className="thread-row__head">
+        <span className="thread-row__head ac-captop">
           <button type="button" className="thread-row__name" onClick={onOpen}>
             {title}
           </button>
@@ -539,7 +539,7 @@ function ThreadRow({
           </span>
         )}
       </div>
-      <div className="thread-row__end">
+      <div className="thread-row__end ac-captop">
         <span className="thread-row__state">{tag}</span>
         <span className="thread-row__who">
           <AvatarStack aria-label={people.map((p) => actors.name(p)).join(", ")}>

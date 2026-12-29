@@ -152,6 +152,10 @@
   max-width: 55%;
   min-width: 0;
 }
+/* On one line with the last message it keeps to the row's middle: the name rises only over a second line. */
+.thread-row :is(.thread-row__head, .thread-row__end) {
+  margin-top: 0;
+}
 .thread-row__head .thread-row__name {
   flex: 0 1 auto;
   max-width: none;
@@ -298,17 +302,17 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
 @container threads (max-width: 1000px) {
   /* Two lines beside the 28px face: a face line. The face on the row's top, the name's capitals on its top edge (the
      kit's `.ac-captop` rise on the name's 20px line), and the state and time centred on the name's line (whose middle
-     the rise puts at the capitals' top), not on the row's. 3px more on top keeps a 32px "Resolved" inside the row. */
+     the rise puts at the capitals' top), not on the row's. 11 above and below keeps a 32px "Resolved" inside the row. */
   .thread-row {
     align-items: start;
-    padding-top: 11px;
+    padding-block: 11px;
   }
   .thread-row__title {
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
   }
-  .thread-row__head {
+  .thread-row .thread-row__head {
     max-width: 100%;
     margin-top: calc(var(--cap-top) - 10px);
   }
@@ -316,9 +320,17 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
     max-width: 100%;
     line-height: 20px;
   }
+  /* A state's pill fills the name's line: its top meets the face's, and the name centres on it instead of rising (the
+     kit's rule for a line that ends on one). */
+  .thread-row:has(.thread-row__state > .ac-chip) .thread-row__head {
+    margin-top: 1px;
+  }
   .thread-row__end {
     grid-template-columns: 192px 64px;
     translate: 0 calc(var(--cap-top) - 50%);
+  }
+  .thread-row__end:has(> .thread-row__state > .ac-chip) {
+    translate: none;
   }
   .thread-row__who {
     display: none;
@@ -339,6 +351,10 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
     justify-content: space-between;
     gap: 4px 8px;
     translate: none;
+  }
+  /* The pill is under the words now: the name rises beside its face again. */
+  .thread-row:has(.thread-row__state > .ac-chip) .thread-row__head {
+    margin-top: calc(var(--cap-top) - 10px);
   }
   .thread-row__state {
     justify-content: flex-start;

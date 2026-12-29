@@ -160,9 +160,11 @@ html:not([data-pointer]) .roles-row__open:focus-visible {
 .roles-row__open > .roles-reach {
   grid-area: reach;
 }
-/* An app's mark is a 20 tile, a cargo's 18: it stands on the same middle, and the names on one edge. */
+/* An app's mark is a tile as tall as the name's line, a cargo's 18: it fills that line, on the row's 12, and the names
+   stand on one edge. */
 .roles-apps .roles-row__mark {
   justify-self: center;
+  translate: none;
 }
 /* "Nenhum cargo ainda.": a line of the list, as tall as a row with one line. */
 .roles-row--note {
@@ -223,6 +225,10 @@ html:not([data-pointer]) .roles-row__open:focus-visible {
     grid-template-areas:
       "mark name name"
       "reach reach end";
+  }
+  /* An app has no count to put there: its line of words ends the row. */
+  .roles-apps .roles-row__end {
+    display: none;
   }
 }
 @media (pointer: coarse) {

@@ -13247,7 +13247,7 @@ export const ptBR = {
       agents: "Agentes",
       agentsText: "Agentes que usam {{name}}.",
       newAgents: "Agentes novos",
-      newAgentsText: "Recebem esta skill ao serem criados",
+      newAgentsText: "Incluída ao criar",
       agentsSaved: "Agentes salvos.",
       weekTimes_one: "{{count}} uso na semana",
       weekTimes_other: "{{count}} usos na semana",
