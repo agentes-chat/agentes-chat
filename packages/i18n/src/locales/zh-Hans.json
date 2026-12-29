@@ -1023,7 +1023,7 @@
         "leadDots": "MCP 让你的 dot 通过你在 ChatGPT 中添加的插件访问本工作区，它会自己在这里创建智能体。",
         "howTo": "逐个应用的连接方法",
         "paste": "把这段请求粘贴到应用中：",
-        "prompt": "使用你刚连接的 agentes.chat MCP 服务器（{{url}}），把你拥有的内容迁移到 agentes.chat。先调用 import_summary 查看那里已有的内容，避免重复。然后，对你拥有的每个智能体、指令、技能和例行工作，用 create_agent、create_skill 和 create_routine 创建对应的内容，并用 add_memory 保存每个智能体应记住的内容。",
+        "prompt": "使用你刚连接的 agentes.chat MCP 服务器（{{url}}），把你拥有的内容迁移到 agentes.chat。先调用 import_summary 查看那里已有的内容，避免重复。然后，对你拥有的每个智能体、指令、技能和例行工作，用 create_agent、create_skill 和 create_routine 创建对应的内容，并用 add_memory 保存每个智能体应记住的内容。用 create_agent 的 audience 保留每个智能体的可用人员：如果现在我的整个团队都能使用该智能体，就用 everyone。如果只有部分人能用，就用 people，并用完整的邮箱地址通过 list_people 找到每个人。如果只有我能用，或者你无法确定，就用 owner。绝不要猜测。如果两个智能体同名，请在名称中加上各自的部门，因为 create_agent 对每个名称只会创建一个智能体。最后告诉我，哪些智能体原本就已存在，以及哪些人原来可以使用某个智能体但还不在工作区里。",
         "promptLabel": "给你的 AI 应用的请求",
         "copy": "复制请求",
         "copied": "现在把它粘贴到你的 AI 应用中。",
@@ -1218,7 +1218,8 @@
         "channel_not_picked": "它的频道没有带上。",
         "invalid": "内容不完整，或者格式在这里无法使用。",
         "failed": "暂时无法创建。请重试。",
-        "too_many_routines": "以暂停状态导入：它的智能体已达到活跃例行工作的上限。"
+        "too_many_routines": "以暂停状态导入：它的智能体已达到活跃例行工作的上限。",
+        "wider_here": "文件未包含目前正在使用此智能体的部分人员。"
       },
       "whyExists": {
         "skill": "这里已有同名技能，会保持原样。",
@@ -1373,6 +1374,15 @@
       "systemFilesHelp": "依赖、缓存以及 node_modules 和 .git 等文件夹。我们只读取属于智能体的内容。",
       "never": "密钥、密码和聊天记录绝不会被带上。",
       "private": "新智能体只回复你，直到你在各自的页面上分享它们。",
+      "access": {
+        "keep": "保留每个智能体原来的可用人员",
+        "onlyYou": "仅你自己",
+        "everyone": "这里的所有人",
+        "people_other": "你和另外 {{count}} 人",
+        "notHere": "还不在这里：{{names}}",
+        "left": "不会一起迁移：{{names}}",
+        "asOwner": "{{name}}（负责人身份）"
+      },
       "go_other": "导入 {{count}} 项",
       "nothingNew": "这些内容这里都已经有了。",
       "nothingToBring": "这里没有可以带上的内容。每一项都说明了原因。",
@@ -4334,6 +4344,40 @@
       },
       "strangers": "给陌生人的回复可以使用 {{name}} 的指令和 {{org}} 的描述。{{name}} 还可以在它能读取的 Wiki、任务、共享文件、团队记忆和公开频道中查找信息。这种情况下，回复发出前会先由人审批。",
       "done": "完成"
+    },
+    "signature": {
+      "title": "签名",
+      "of": "{{name}} 的签名",
+      "everyones": "所有智能体的签名",
+      "made": "为 {{name}} 制作",
+      "madeOne": "为智能体制作",
+      "madeEach": "为每个智能体制作",
+      "picture": "你的图片",
+      "text": "仅文字",
+      "workspaces": "工作区的签名",
+      "locked": "工作区让所有智能体使用同一个签名",
+      "sample": "周四 10:00 可以。椅子会在前一天送到。",
+      "sky": {
+        "color": "智能体的颜色",
+        "light": "浅色",
+        "day": "白天",
+        "night": "夜晚"
+      },
+      "line": "你自己的一行字",
+      "example": "订单与配送",
+      "words": "你的文字",
+      "twoLines": "最多两行。",
+      "choose": "选择图片",
+      "change": "更换图片",
+      "remove": "移除",
+      "size": "宽图效果最好，例如 800×200 像素。",
+      "drag": "拖动图片，选择显示的部分",
+      "use": "使用这张图片",
+      "follow": "使用工作区的签名",
+      "follows": "{{name}} 现在使用工作区的签名",
+      "everyone": "所有智能体的签名使用",
+      "madeForIt": "为智能体制作的图片",
+      "ownAllowed": "智能体可以有自己的签名"
     },
     "addressStays": "{{name}} 的邮箱地址仍是 {{address}}。",
     "workspace": {
@@ -18422,7 +18466,15 @@
       "fileHeld": "这封邮件目前被拦截，无法打开其中的文件。",
       "fileVirus": "这封邮件带有病毒，无法打开其中的文件。",
       "fileTooLarge": "这个文件超过 {{maxMb}} MB，太大了，无法在这里打开。请向发件人要一个链接。",
-      "serviceDown": "邮件服务暂时没有响应。请一分钟后再试。"
+      "serviceDown": "邮件服务暂时没有响应。请一分钟后再试。",
+      "signature": {
+        "money": "这看起来像在索要钱款或密码，不能放进签名。请修改后保存。",
+        "poses": "这看起来像来自其他公司或个人，不能放进签名。请修改后保存。",
+        "link": "签名中不能有网址、邮箱地址、电话号码或二维码。请去掉后保存。",
+        "unsafe": "这可能冒犯或伤害他人，不能放进签名。请修改后保存。"
+      },
+      "signatureUnchecked": "暂时无法检查，所以没有任何改动。请一分钟后再试。",
+      "signatureLocked": "此工作区让所有智能体使用同一个签名。"
     },
     "emailDomain": {
       "invalid": "请输入你自己的域名，例如 example.com。",

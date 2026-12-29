@@ -16,9 +16,10 @@ export const BUDGET = {
    * the English words of the voice setup's choices, rebuilt with one way per option; 794: with the web's own settings
    * row gone, Notifications no longer shares a chunk with the web push code the shell loads, so the bundler splits that
    * code, the outside chat app's row and its QR code into chunks of their own, some preloaded; 796: the card an agent's
-   * question for the person's location or a choice shows in the chat).
+   * question for the person's location or a choice shows in the chat; 797: the calls for a change to a skill, a wiki
+   * folder's repository and who may use an app, and what each is refused for, on code that already filled 796).
    */
-  startJs: 796,
+  startJs: 797,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
    * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121: a
@@ -63,12 +64,13 @@ export const BUDGET = {
    * the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320; 403: the folders of an agent's
    * email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 410: the questions before a
    * run stops, who sees a new dashboard, and the choices the message box and the Vault gained, on words that already
-   * filled 403; 411: the wiki's folders, its one access, each folder's own Git repository and the page that holds, on
-   * words that already filled 410, ADR 0023 and 0319; 414: who sees and edits a skill, what its evaluation found and
-   * the way of a change to it, a sync's preview and what it can't settle by itself, and who may use each app, ADR 0348,
-   * 0319 and 0350; 415: whose notifications a person gets, by name, on words that already filled 414.
+   * filled 403; 412: the signature under an agent's emails, its kinds, backgrounds and what each is refused for, ADR
+   * 0333, on words that already filled 410; 413: the wiki's folders, its one access, each folder's own Git repository
+   * and the page that holds, ADR 0023 and 0319; 416: who sees and edits a skill, what its evaluation found and the way
+   * of a change to it, a sync's preview and what it can't settle by itself, and who may use each app, ADR 0348, 0319 and
+   * 0350; 417: whose notifications a person gets, by name, on words that already filled 416.
    */
-  locale: 415,
+  locale: 417,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

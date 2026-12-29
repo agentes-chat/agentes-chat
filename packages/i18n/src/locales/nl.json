@@ -1042,7 +1042,7 @@
         "leadDots": "Met MCP kan je dot via een plugin die je in ChatGPT toevoegt bij deze werkruimte, zodat hij de agents hier zelf aanmaakt.",
         "howTo": "Zo koppel je het, per app",
         "paste": "Plak dit verzoek in de app:",
-        "prompt": "Gebruik de MCP-server van agentes.chat die je net hebt gekoppeld ({{url}}) om wat je hebt naar agentes.chat over te zetten. Roep eerst import_summary aan om te zien wat er al is, zodat niets dubbel wordt. Maak daarna voor elke agent, instructie, skill en routine die je hebt het equivalent met create_agent, create_skill en create_routine, en sla met add_memory op wat elke agent moet onthouden.",
+        "prompt": "Gebruik de MCP-server van agentes.chat die je net hebt gekoppeld ({{url}}) om wat je hebt naar agentes.chat over te zetten. Roep eerst import_summary aan om te zien wat er al is, zodat niets dubbel wordt. Maak daarna voor elke agent, instructie, skill en routine die je hebt het equivalent met create_agent, create_skill en create_routine, en sla met add_memory op wat elke agent moet onthouden. Behoud wie elke agent kan gebruiken, met de audience van create_agent: everyone als mijn hele team de agent nu kan gebruiken, people voor de mensen die dat kunnen, elk gevonden op hun volledige e-mailadres met list_people, en owner als alleen ik het kan of als je het niet weet. Gok nooit. Als twee agents dezelfde naam hebben, voeg dan aan elke naam de afdeling toe, want create_agent maakt per naam maar één agent. Vertel me aan het eind welke agents er al waren en wie een agent kon gebruiken en nog niet in de workspace zit.",
         "promptLabel": "Verzoek voor je AI-app",
         "copy": "Het verzoek kopiëren",
         "copied": "Plak het nu in je AI-app.",
@@ -1250,7 +1250,8 @@
         "channel_not_picked": "Het kanaal ervan komt niet mee.",
         "invalid": "Het kwam onvolledig binnen, of in een vorm die we hier niet kunnen gebruiken.",
         "failed": "Kon nu niet worden gemaakt. Probeer het opnieuw.",
-        "too_many_routines": "Komt gepauzeerd binnen: de agent zit aan de limiet van actieve routines."
+        "too_many_routines": "Komt gepauzeerd binnen: de agent zit aan de limiet van actieve routines.",
+        "wider_here": "In het bestand ontbreken mensen die deze agent nu gebruiken."
       },
       "whyExists": {
         "skill": "Hier bestaat al een skill met deze naam. Die blijft zoals hij is.",
@@ -1426,6 +1427,16 @@
       "systemFilesHelp": "Afhankelijkheden, caches en mappen zoals node_modules en .git. We lezen alleen wat van de agents is.",
       "never": "Sleutels, wachtwoorden en chatgeschiedenis komen nooit mee.",
       "private": "Nieuwe agents antwoorden alleen jou, tot je ze elk op hun pagina deelt.",
+      "access": {
+        "keep": "Behouden wie elke agent kon gebruiken",
+        "onlyYou": "Alleen jij",
+        "everyone": "Iedereen hier",
+        "people_one": "Jij en {{count}} persoon",
+        "people_other": "Jij en {{count}} personen",
+        "notHere": "Nog niet hier: {{names}}",
+        "left": "Komt niet mee: {{names}}",
+        "asOwner": "{{name}} als verantwoordelijke"
+      },
       "go_one": "{{count}} item importeren",
       "go_other": "{{count}} items importeren",
       "nothingNew": "Dit staat hier allemaal al.",
@@ -4518,6 +4529,40 @@
       },
       "strangers": "Antwoorden aan onbekenden kunnen de instructies van {{name}} en de beschrijving van {{org}} gebruiken. {{name}} kan ook dingen opzoeken in de wiki, taken, gedeelde bestanden, het teamgeheugen en de openbare kanalen die toegankelijk zijn. Dan keurt een persoon het antwoord goed voordat het weggaat.",
       "done": "Klaar"
+    },
+    "signature": {
+      "title": "Handtekening",
+      "of": "Handtekening van {{name}}",
+      "everyones": "Handtekening van alle agents",
+      "made": "Gemaakt voor {{name}}",
+      "madeOne": "Gemaakt voor de agent",
+      "madeEach": "Gemaakt voor elke agent",
+      "picture": "Je eigen afbeelding",
+      "text": "Alleen tekst",
+      "workspaces": "Die van de werkruimte",
+      "locked": "De werkruimte gebruikt er één voor alle agents",
+      "sample": "Donderdag om 10:00 uur komt ons goed uit. De stoelen komen de dag ervoor.",
+      "sky": {
+        "color": "De kleur van de agent",
+        "light": "Licht",
+        "day": "Dag",
+        "night": "Nacht"
+      },
+      "line": "Je eigen regel",
+      "example": "Bestellingen en leveringen",
+      "words": "Je tekst",
+      "twoLines": "Er passen hooguit twee regels in.",
+      "choose": "Een afbeelding kiezen",
+      "change": "Afbeelding wijzigen",
+      "remove": "Verwijderen",
+      "size": "Een brede werkt het best, bijvoorbeeld 800 bij 200 pixels.",
+      "drag": "Sleep om te kiezen welk deel je ziet",
+      "use": "Deze afbeelding gebruiken",
+      "follow": "Die van de werkruimte gebruiken",
+      "follows": "{{name}} ondertekent zoals de werkruimte",
+      "everyone": "Alle agents ondertekenen met",
+      "madeForIt": "Een afbeelding voor de agent",
+      "ownAllowed": "Een agent mag een eigen hebben"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
     "workspace": {
@@ -19141,7 +19186,15 @@
       "fileHeld": "Deze e-mail wordt nu tegengehouden, dus de bestanden kunnen niet worden geopend.",
       "fileVirus": "Deze e-mail bevat een virus, dus de bestanden kunnen niet worden geopend.",
       "fileTooLarge": "Dit bestand is groter dan {{maxMb}} MB, te groot om hier te openen. Vraag de afzender om een link.",
-      "serviceDown": "De e-maildienst reageert nu niet. Probeer het over een minuut opnieuw."
+      "serviceDown": "De e-maildienst reageert nu niet. Probeer het over een minuut opnieuw.",
+      "signature": {
+        "money": "Dit leest als een verzoek om geld of een wachtwoord, dus het kan niet in een handtekening. Wijzig het om op te slaan.",
+        "poses": "Dit lijkt van een ander bedrijf of iemand anders te komen, dus het kan niet in een handtekening. Wijzig het om op te slaan.",
+        "link": "In een handtekening kan geen webadres, e-mailadres, telefoonnummer of QR-code. Haal het weg om op te slaan.",
+        "unsafe": "Dit kan iemand kwetsen of schaden, dus het kan niet in een handtekening. Wijzig het om op te slaan."
+      },
+      "signatureUnchecked": "We konden dit nu niet controleren, dus er is niets gewijzigd. Probeer het over een minuut opnieuw.",
+      "signatureLocked": "Deze werkruimte gebruikt één handtekening voor alle agents."
     },
     "emailDomain": {
       "invalid": "Typ een domein van jezelf, zoals example.com.",

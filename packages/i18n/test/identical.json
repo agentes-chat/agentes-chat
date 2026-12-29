@@ -1342,7 +1342,8 @@
       "skills.versions.title",
       "skills.versions.name",
       "noticePrefs.category.mentions.title",
-      "noticePrefs.group.agents"
+      "noticePrefs.group.agents",
+      "agentEmail.signature.title"
     ],
     "de": [
       "connectors.store.apps",

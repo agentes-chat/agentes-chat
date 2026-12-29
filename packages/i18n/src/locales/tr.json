@@ -1042,7 +1042,7 @@
         "leadDots": "MCP, dot'unuzun ChatGPT'de eklediğiniz bir eklenti üzerinden bu çalışma alanına erişmesini sağlar, böylece ajanları burada kendisi oluşturur.",
         "howTo": "Uygulama uygulama nasıl bağlanır",
         "paste": "Bu isteği uygulamaya yapıştırın:",
-        "prompt": "Az önce bağladığın agentes.chat MCP sunucusunu ({{url}}) kullanarak sahip olduklarını agentes.chat'e taşı. Önce orada zaten ne olduğunu görmek ve hiçbir şeyi çoğaltmamak için import_summary'yi çağır. Sonra sahip olduğun her ajan, talimat, beceri ve rutin için create_agent, create_skill ve create_routine ile karşılığını oluştur ve her ajanın hatırlaması gerekenleri add_memory ile kaydet.",
+        "prompt": "Az önce bağladığın agentes.chat MCP sunucusunu ({{url}}) kullanarak sahip olduklarını agentes.chat'e taşı. Önce orada zaten ne olduğunu görmek ve hiçbir şeyi çoğaltmamak için import_summary'yi çağır. Sonra sahip olduğun her ajan, talimat, beceri ve rutin için create_agent, create_skill ve create_routine ile karşılığını oluştur ve her ajanın hatırlaması gerekenleri add_memory ile kaydet. Her ajanı kimlerin kullanabildiğini create_agent'ın audience alanıyla koru: bugün tüm ekibim ajanı kullanabiliyorsa everyone, yalnızca bazı kişiler kullanabiliyorsa people (her birini tam e-posta adresiyle list_people üzerinden bul), yalnızca ben kullanabiliyorsam ya da bunu bilemiyorsan owner. Asla tahmin etme. İki ajanın adı aynıysa her birinin adına departmanını ekle, çünkü create_agent her addan yalnızca bir ajan oluşturur. Sonunda, hangi ajanların zaten orada olduğunu ve bir ajanı kullanabilen ama henüz çalışma alanında olmayan kişileri bana söyle.",
         "promptLabel": "Yapay zeka uygulamanız için istek",
         "copy": "İsteği kopyala",
         "copied": "Şimdi yapay zeka uygulamanıza yapıştırın.",
@@ -1250,7 +1250,8 @@
         "channel_not_picked": "Kanalı gelmiyor.",
         "invalid": "Eksik ya da burada kullanamayacağımız bir biçimde geldi.",
         "failed": "Şu an oluşturulamadı. Tekrar deneyin.",
-        "too_many_routines": "Duraklatılmış olarak gelir: ajanı etkin rutin sınırında."
+        "too_many_routines": "Duraklatılmış olarak gelir: ajanı etkin rutin sınırında.",
+        "wider_here": "Dosya, bu ajanı şu anda kullanan bazı kişileri içermiyor."
       },
       "whyExists": {
         "skill": "Burada bu adda bir beceri zaten var. Olduğu gibi kalır.",
@@ -1426,6 +1427,16 @@
       "systemFilesHelp": "Bağımlılıklar, önbellekler ve node_modules ile .git gibi klasörler. Yalnızca ajanlara ait olanı okuruz.",
       "never": "Anahtarlar, şifreler ve sohbet geçmişi asla gelmez.",
       "private": "Yeni ajanlar, siz her birini kendi sayfasından paylaşana kadar yalnızca size yanıt verir.",
+      "access": {
+        "keep": "Her ajanı kimlerin kullanabildiğini koru",
+        "onlyYou": "Yalnızca sen",
+        "everyone": "Buradaki herkes",
+        "people_one": "Sen ve {{count}} kişi",
+        "people_other": "Sen ve {{count}} kişi",
+        "notHere": "Henüz burada değil: {{names}}",
+        "left": "Gelmeyenler: {{names}}",
+        "asOwner": "sorumlu olarak {{name}}"
+      },
       "go_one": "{{count}} öğeyi içe aktar",
       "go_other": "{{count}} öğeyi içe aktar",
       "nothingNew": "Bunların hepsi zaten burada.",
@@ -4496,6 +4507,40 @@
       },
       "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergeleri ve {{org}} açıklaması kullanılabilir. {{name}} okuyabildiği wiki'ye, görevlere, paylaşılan dosyalara, ekip hafızasına ve herkese açık kanallara da bakabilir. O zaman yanıt gönderilmeden önce bir kişi onu onaylar.",
       "done": "Bitti"
+    },
+    "signature": {
+      "title": "İmza",
+      "of": "{{name}} imzası",
+      "everyones": "Tüm ajanların imzası",
+      "made": "{{name}} için",
+      "madeOne": "Ajan için",
+      "madeEach": "Her ajan için",
+      "picture": "Sizin resminiz",
+      "text": "Yalnızca metin",
+      "workspaces": "Çalışma alanınınki",
+      "locked": "Çalışma alanı tüm ajanlar için tek imza kullanıyor",
+      "sample": "Perşembe 10.00 bize uyar. Sandalyeler bir gün önce geliyor.",
+      "sky": {
+        "color": "Ajanın rengi",
+        "light": "Açık",
+        "day": "Gündüz",
+        "night": "Gece"
+      },
+      "line": "Kendi satırınız",
+      "example": "Siparişler ve teslimatlar",
+      "words": "Metniniz",
+      "twoLines": "En fazla iki satır olabilir.",
+      "choose": "Resim seçin",
+      "change": "Resmi değiştir",
+      "remove": "Kaldır",
+      "size": "800 x 200 piksel gibi geniş bir resim en iyisidir.",
+      "drag": "Görünen kısmı seçmek için sürükleyin",
+      "use": "Bu resmi kullan",
+      "follow": "Çalışma alanınınkini kullan",
+      "follows": "{{name}} artık çalışma alanının imzasını kullanıyor",
+      "everyone": "Tüm ajanların imzası",
+      "madeForIt": "Ajan için yapılmış bir resim",
+      "ownAllowed": "Bir ajanın kendi imzası olabilir"
     },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
     "workspace": {
@@ -19003,7 +19048,15 @@
       "fileHeld": "Bu e-posta şu anda bekletiliyor, bu yüzden dosyaları açılamıyor.",
       "fileVirus": "Bu e-postada virüs var, bu yüzden dosyaları açılamıyor.",
       "fileTooLarge": "Bu dosya {{maxMb}} MB'tan büyük, burada açılamıyor. Gönderenden bir bağlantı iste.",
-      "serviceDown": "E-posta hizmeti şu anda yanıt vermiyor. Bir dakika sonra yeniden dene."
+      "serviceDown": "E-posta hizmeti şu anda yanıt vermiyor. Bir dakika sonra yeniden dene.",
+      "signature": {
+        "money": "Bu, para veya parola isteği gibi görünüyor, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin.",
+        "poses": "Bu, başka bir şirkete veya kişiye ait gibi görünüyor, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin.",
+        "link": "İmzada web adresi, e-posta adresi, telefon numarası veya QR kodu olamaz. Kaydetmek için çıkarın.",
+        "unsafe": "Bu, birini kırabilir veya ona zarar verebilir, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin."
+      },
+      "signatureUnchecked": "Bunu şu anda denetleyemedik, bu yüzden hiçbir şey değişmedi. Bir dakika sonra yeniden deneyin.",
+      "signatureLocked": "Bu çalışma alanı tüm ajanlar için tek imza kullanıyor."
     },
     "emailDomain": {
       "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",

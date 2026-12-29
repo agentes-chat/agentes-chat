@@ -106,6 +106,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -623,6 +629,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2460,6 +2472,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "mail_signature": {
+          "name": "mail_signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mail_signature_own": {
+          "name": "mail_signature_own",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         }
       },
       "indexes": {},

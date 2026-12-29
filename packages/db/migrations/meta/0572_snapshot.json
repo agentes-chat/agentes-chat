@@ -1,6 +1,6 @@
 {
   "id": "4965d4fe-8f22-48b4-9677-e1ada015985c",
-  "prevId": "f8691ea2-1617-4faf-ac97-ad23a80be086",
+  "prevId": "5aebef1d-55a9-4152-a42e-051bdd3bebd6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -106,6 +106,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -623,6 +629,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2460,6 +2472,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "mail_signature": {
+          "name": "mail_signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mail_signature_own": {
+          "name": "mail_signature_own",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         }
       },
       "indexes": {},

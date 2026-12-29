@@ -3636,30 +3636,37 @@
       "breakpoints": true
     },
     {
+      "idx": 565,
+      "version": "7",
+      "when": 1798572791229,
+      "tag": "0565_agent_mail_signature",
+      "breakpoints": true
+    },
+    {
       "idx": 572,
       "version": "7",
-      "when": 1798572793371,
+      "when": 1798579721050,
       "tag": "0572_skill_access",
       "breakpoints": true
     },
     {
       "idx": 573,
       "version": "7",
-      "when": 1798572793372,
+      "when": 1798579721051,
       "tag": "0573_wiki_folders_git_and_channel",
       "breakpoints": true
     },
     {
       "idx": 574,
       "version": "7",
-      "when": 1798572793373,
+      "when": 1798579721052,
       "tag": "0574_connector_audience",
       "breakpoints": true
     },
     {
       "idx": 575,
       "version": "7",
-      "when": 1798572793374,
+      "when": 1798579721053,
       "tag": "0575_skill_approver_role",
       "breakpoints": true
     }

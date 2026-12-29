@@ -1061,7 +1061,7 @@
         "leadDots": "MCP permite que tu dot acceda a este espacio de trabajo con un plugin que añades en ChatGPT, así que crea los agentes aquí por sí solo.",
         "howTo": "Cómo conectar, app por app",
         "paste": "Pega este pedido en la app:",
-        "prompt": "Usa el servidor MCP de agentes.chat que acabas de conectar ({{url}}) para traer lo que tienes a agentes.chat. Primero llama a import_summary para ver lo que ya existe allí y no duplicar nada. Después, por cada agente, instrucción, habilidad y rutina que tengas, crea el equivalente con create_agent, create_skill y create_routine, y guarda lo que cada agente debe recordar con add_memory.",
+        "prompt": "Usa el servidor MCP de agentes.chat que acabas de conectar ({{url}}) para traer lo que tienes a agentes.chat. Primero llama a import_summary para ver lo que ya existe allí y no duplicar nada. Después, por cada agente, instrucción, habilidad y rutina que tengas, crea el equivalente con create_agent, create_skill y create_routine, y guarda lo que cada agente debe recordar con add_memory. Mantén quién puede usar cada agente, con el audience de create_agent: everyone si hoy todo mi equipo puede usar el agente, people para las personas que pueden, cada una encontrada por su correo completo con list_people, y owner si solo yo puedo o si no lo sabes. Nunca lo adivines. Si dos agentes tienen el mismo nombre, añade al nombre el departamento de cada uno, porque create_agent solo crea un agente con cada nombre. Al final, dime qué agentes ya existían allí y quién podía usar un agente y aún no está en el espacio de trabajo.",
         "promptLabel": "Pedido para tu app de IA",
         "copy": "Copiar el pedido",
         "copied": "Ahora pégalo en tu app de IA.",
@@ -1282,7 +1282,8 @@
         "channel_not_picked": "Su canal no viene.",
         "invalid": "Llegó incompleto, o en una forma que no podemos usar aquí.",
         "failed": "No se pudo crear ahora. Inténtalo de nuevo.",
-        "too_many_routines": "Llega en pausa: su agente está en el límite de rutinas activas."
+        "too_many_routines": "Llega en pausa: su agente está en el límite de rutinas activas.",
+        "wider_here": "El archivo deja fuera a personas que hoy usan este agente."
       },
       "whyExists": {
         "skill": "Ya existe aquí una habilidad con este nombre. Se queda como está.",
@@ -1478,6 +1479,16 @@
       "systemFilesHelp": "Dependencias, cachés y carpetas como node_modules y .git. Solo leemos lo que es de los agentes.",
       "never": "Las claves, las contraseñas y el historial de chat nunca se traen.",
       "private": "Los agentes nuevos solo te responden a ti hasta que compartas cada uno desde su página.",
+      "access": {
+        "keep": "Mantener quién podía usar cada agente",
+        "onlyYou": "Solo tú",
+        "everyone": "Todos aquí",
+        "people_one": "Tú y {{count}} persona",
+        "people_other": "Tú y {{count}} personas",
+        "notHere": "Aún no están aquí: {{names}}",
+        "left": "No viene: {{names}}",
+        "asOwner": "{{name}} como responsable"
+      },
       "go_one": "Importar {{count}} elemento",
       "go_many": "Importar {{count}} elementos",
       "go_other": "Importar {{count}} elementos",
@@ -4669,6 +4680,40 @@
       },
       "strangers": "Las respuestas a desconocidos pueden usar las instrucciones de {{name}} y la descripción de {{org}}. {{name}} también puede consultar la wiki, las tareas, los archivos compartidos, la memoria del equipo y los canales públicos que puede leer. En ese caso, una persona aprueba la respuesta antes de que salga.",
       "done": "Listo"
+    },
+    "signature": {
+      "title": "Firma",
+      "of": "Firma de {{name}}",
+      "everyones": "Firma de todos los agentes",
+      "made": "Hecha para {{name}}",
+      "madeOne": "Hecha para el agente",
+      "madeEach": "Hecha para cada agente",
+      "picture": "Tu imagen",
+      "text": "Solo texto",
+      "workspaces": "La del espacio de trabajo",
+      "locked": "El espacio de trabajo usa una sola para todos los agentes",
+      "sample": "El jueves a las 10:00 nos viene bien. Las sillas llegan el día anterior.",
+      "sky": {
+        "color": "El color del agente",
+        "light": "Claro",
+        "day": "Día",
+        "night": "Noche"
+      },
+      "line": "Tu propia línea",
+      "example": "Pedidos y entregas",
+      "words": "Tu texto",
+      "twoLines": "Puede tener dos líneas como máximo.",
+      "choose": "Elegir una imagen",
+      "change": "Cambiar imagen",
+      "remove": "Quitar",
+      "size": "Una imagen ancha queda mejor, como 800 por 200 píxeles.",
+      "drag": "Arrástrala para elegir la parte que se ve",
+      "use": "Usar esta imagen",
+      "follow": "Usar la del espacio de trabajo",
+      "follows": "{{name}} firma como el espacio de trabajo",
+      "everyone": "Todos los agentes firman con",
+      "madeForIt": "Una imagen hecha para el agente",
+      "ownAllowed": "Un agente puede tener la suya"
     },
     "addressStays": "La dirección de correo de {{name}} sigue siendo {{address}}.",
     "workspace": {
@@ -19666,7 +19711,15 @@
       "fileHeld": "Este correo está retenido ahora, así que sus archivos no se pueden abrir.",
       "fileVirus": "Este correo tiene un virus, así que sus archivos no se pueden abrir.",
       "fileTooLarge": "Este archivo pasa de {{maxMb}} MB y es demasiado grande para abrirlo aquí. Pide un enlace a quien lo envió.",
-      "serviceDown": "El servicio de correo no responde ahora. Inténtalo de nuevo en un minuto."
+      "serviceDown": "El servicio de correo no responde ahora. Inténtalo de nuevo en un minuto.",
+      "signature": {
+        "money": "Esto parece pedir dinero o una contraseña, así que no puede ir en una firma. Cámbialo para guardar.",
+        "poses": "Esto parece ser de otra empresa o persona, así que no puede ir en una firma. Cámbialo para guardar.",
+        "link": "Una firma no puede tener una dirección web, un correo, un teléfono ni un código QR. Quítalo para guardar.",
+        "unsafe": "Esto podría ofender o dañar a alguien, así que no puede ir en una firma. Cámbialo para guardar."
+      },
+      "signatureUnchecked": "No pudimos revisar esto ahora, así que nada cambió. Inténtalo de nuevo en un minuto.",
+      "signatureLocked": "Este espacio de trabajo usa una sola firma para todos los agentes."
     },
     "emailDomain": {
       "invalid": "Escribe un dominio tuyo, como example.com.",
