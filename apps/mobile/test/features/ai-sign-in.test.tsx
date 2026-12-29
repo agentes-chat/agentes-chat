@@ -473,7 +473,7 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
       await press("It's on");
       await press("Sign in with ChatGPT");
       await settle();
-      const line = "This sign-in still works. If ChatGPT doesn't let you finish, check that sign-in with a code is on.";
+      const line = "This sign-in still works. If ChatGPT doesn't let you finish, check that its sign-in with a code is on.";
       expect(words()).not.toContain(line);
       setSystemTime(new Date(Date.now() + CHATGPT_STALL_MS + 1000));
       stall?.();
@@ -508,7 +508,7 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
       setSystemTime(new Date(began + CHATGPT_STALL_MS + 1000));
       await readAgain();
       expect(words()).not.toContain("Reconnecting…");
-      expect(words()).not.toContain("check that sign-in with a code is on");
+      expect(words()).not.toContain("check that its sign-in with a code is on");
     } finally {
       setSystemTime();
     }
