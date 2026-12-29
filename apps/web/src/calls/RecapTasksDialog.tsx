@@ -362,7 +362,7 @@ export function RecapTasksDialog({
                             className="pick-row__end"
                             onClick={() => edited(step.id, false)}
                           >
-                            {t("agentPackage.done")}
+                            <span className="pick-row__word">{t("agentPackage.done")}</span>
                           </Button>
                         ) : (
                           step.taskNumber === null && (
@@ -380,7 +380,7 @@ export function RecapTasksDialog({
                                 edited(step.id, true);
                               }}
                             >
-                              {t("agentPackage.edit")}
+                              <span className="pick-row__word">{t("agentPackage.edit")}</span>
                             </Button>
                           )
                         )

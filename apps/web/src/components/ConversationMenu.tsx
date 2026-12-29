@@ -1,16 +1,17 @@
 import { type Agent, type Member, useBlockedPeople, useSetPersonBlock, useTakesBlocks } from "@agenteschat/client";
 import { Icon, Menu, MoreMenu } from "@agenteschat/ui";
-import { type ReactNode, type RefObject, useState } from "react";
+import { type ReactNode, type RefObject, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { useAgentMenu, usePersonMenu } from "@/components/entity-menus";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
-import { type WallpaperConversation, WallpaperDialog } from "@/components/WallpaperDialog";
+import type { WallpaperConversation } from "@/components/WallpaperDialog";
 import { useHeaderSearch } from "@/hooks/useWorkspaceSearch";
 import type { MenuEntry } from "@/lib/context-menu";
 import { lazyDialog } from "@/lib/lazy-dialog";
 
+const WallpaperDialog = lazyDialog(() => import("@/components/WallpaperDialog").then((m) => m.WallpaperDialog));
 const BlockDialog = lazyDialog(() => import("@/components/moderation/BlockDialog").then((m) => m.BlockDialog));
 
 /** In a DM's own header, what would only lead back to it: its DM, a mention of the one already here. */
@@ -26,15 +27,24 @@ export function useConversationWallpaperMenu(conversation: WallpaperConversation
 } {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // Its code comes with the first opening, and stays for its way out.
+  const [asked, setAsked] = useState(false);
   return {
     entry: {
       kind: "item",
       id: "wallpaper",
       label: t("settings.account.chat.wallpaper.menu"),
       icon: "image",
-      run: () => setOpen(true),
+      run: () => {
+        setAsked(true);
+        setOpen(true);
+      },
     },
-    dialog: <WallpaperDialog open={open} onOpenChange={setOpen} conversation={conversation} />,
+    dialog: asked && (
+      <Suspense fallback={null}>
+        <WallpaperDialog open={open} onOpenChange={setOpen} conversation={conversation} />
+      </Suspense>
+    ),
   };
 }
 

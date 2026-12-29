@@ -72,13 +72,14 @@
   margin-inline-start: auto;
   margin-block: calc((var(--pick-line) - var(--control-h-sm)) / 2);
 }
-/* On a phone its icon alone, its words for screen readers: beside whole sentences they would take a third of the line. */
+/* On a phone its icon alone, its word for screen readers: beside whole sentences it would take a third of the line. */
 @media (max-width: 640px) {
-  .pick-row__end.ac-btn:has(> .ac-icon) {
+  .pick-row__end:has(.pick-row__word) {
+    gap: 0;
     width: var(--control-h-sm);
     padding-inline: 0;
   }
-  .pick-row__end.ac-btn:has(> .ac-icon) > .ac-btn__label {
+  .pick-row__word {
     position: absolute;
     width: 1px;
     height: 1px;
