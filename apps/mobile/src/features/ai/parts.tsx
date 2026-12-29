@@ -417,6 +417,7 @@ export function OpenPage({
       size="sm"
       variant={primary ? "primary" : "secondary"}
       wide={wide}
+      wrap={wide}
       icon="out"
       label={label}
       onPress={() => {
