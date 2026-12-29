@@ -1222,6 +1222,8 @@ export async function createIssue(
     audience?: Audience;
     /** "Depois de": the task it waits on (`waitedOn`). */
     afterIssueId?: string | null;
+    /** First in the transaction that stores it: one that throws stores nothing. */
+    onlyIf?: (tx: Executor) => Promise<void>;
   },
 ): Promise<IssueView> {
   const { db } = deps;
@@ -1268,6 +1270,7 @@ export async function createIssue(
   // Before the transaction: on PGlite's one connection a query on `db` inside it would wait on it forever.
   const afterBy = after ? await orderedFor(db, actor, orgId) : null;
   const row = await db.transaction(async (tx) => {
+    await input.onlyIf?.(tx);
     const [counter] = await tx
       .insert(issueCounters)
       .values({ orgId, last: 1 })

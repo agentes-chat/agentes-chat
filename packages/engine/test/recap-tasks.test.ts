@@ -204,6 +204,35 @@ test("a press slower than its claim lasts, refused at last, leaves the card to t
   expect(await recap.tasks()).toHaveLength(1);
 });
 
+test("a press slower than its claim lasts makes no task when another has the step by then", async () => {
+  const recap = await recapped((await channel("late-insert")).id, [step("a1")]);
+  let transactions = 0;
+  let second: Awaited<ReturnType<typeof recap.make>> | undefined;
+  const slow = new Proxy(f.db, {
+    get(db, key) {
+      const value = Reflect.get(db, key);
+      if (key !== "transaction") return typeof value === "function" ? value.bind(db) : value;
+      return async (run: Parameters<Database["transaction"]>[0]) => {
+        // Its claim was the first, its task the second: in between, its minute is over and somebody else presses.
+        if (++transactions === 2) {
+          await f.db
+            .update(schema.messages)
+            .set({
+              meta: sql`jsonb_set(${schema.messages.meta}, '{callRecap,actionItems,0,making}', '"2020-01-01T00:00:00.000Z"')`,
+            })
+            .where(eq(schema.messages.id, recap.messageId));
+          second = await recap.make([{ id: "a1", title: "The second one's" }]);
+        }
+        return db.transaction(run);
+      };
+    },
+  });
+  const first = await recap.make([{ id: "a1", title: "The first one's" }], f.owner.id, { db: slow });
+  expect(second?.made).toHaveLength(1);
+  expect(first).toMatchObject({ state: "tasks_made", made: [], failed: [] });
+  expect((await recap.tasks()).map((t) => t.title)).toEqual(["The second one's"]);
+});
+
 test("a press with no choices keeps a long step's words, who took it on, and drops a day that doesn't exist", async () => {
   const text = "Count the boxes on every shelf ".repeat(20).trim();
   const recap = await recapped((await channel("as-the-card-has-it")).id, [

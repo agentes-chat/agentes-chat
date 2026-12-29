@@ -707,6 +707,8 @@ export type RecapTaskInput = Pick<IssueInput, "description" | "assignees" | "due
   title?: string;
 };
 
+class StepTaken extends Error {}
+
 /** The card as it is now, with what this press did: a step another press made or is making is in neither list. */
 export type RecapTasksMade = CallRecapCard & {
   made: { id: string; issueId: string; number: number }[];
@@ -752,6 +754,7 @@ export async function makeRecapTasks(
       continue;
     }
     const source = { type: "message" as const, channelId: call.channelId, messageId, itemId: step.id };
+    const claim = new Date().toISOString();
     const onStep = (change: (now: CallRecapItem, whole: CallRecapCard) => boolean) =>
       changeRecap(db, messageId, (whole) => {
         const now = whole.actionItems.find((i) => i.id === step.id);
@@ -773,8 +776,18 @@ export async function makeRecapTasks(
       projectId: pick.projectId,
       source,
       channelId: call.channelId,
+      // A press slower than its claim lasts makes no task: another may have the step by now. The message stays locked
+      // until the task is stored, so whoever takes the step over next finds it.
+      onlyIf: async (tx: Executor) => {
+        const [row] = await tx
+          .select({ meta: messages.meta })
+          .from(messages)
+          .where(eq(messages.id, messageId))
+          .for("update");
+        const now = callRecapOf(row?.meta as Record<string, unknown>)?.actionItems.find((i) => i.id === step.id);
+        if (now?.making !== claim) throw new StepTaken();
+      },
     };
-    const claim = new Date().toISOString();
     let leftHalfway = false;
     const claimed = await onStep((now) => {
       if (now.taskNumber || (now.making && Date.now() - Date.parse(now.making) < MAKING_MS)) return false;
@@ -802,6 +815,7 @@ export async function makeRecapTasks(
         return createIssue(deps, actor, orgId, { ...input, audience });
       });
     } catch (error) {
+      if (error instanceof StepTaken) continue;
       // The task is there when only what follows its making failed: never a second one.
       task = await taskOfStep(db, orgId, source);
       if (!task) {

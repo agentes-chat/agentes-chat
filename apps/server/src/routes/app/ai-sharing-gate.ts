@@ -79,6 +79,7 @@ export const HELD: Record<string, Held> = {
   "PATCH /issues/{issueId}": says("title", "description", "criteria"),
   "POST /issues/{issueId}/ask-agent": true,
   "POST /messages/{messageId}/issue": true,
+  "POST /calls/{callId}/recap/tasks": says("items"),
   "POST /missions": true,
   "POST /missions/{missionId}/messages": true,
   "POST /missions/{missionId}/close": says("note"),

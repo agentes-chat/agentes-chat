@@ -701,11 +701,13 @@ workspace's summary model where the switch leaves it out, and the right hand pos
 turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Create tasks" asks which items first, with what each will hold, and (`POST /calls/{id}/recap/tasks`) makes a task of each item
 sent (`items`, each with what the person changed), or of every one without a task, in that conversation. Each item is
 claimed on its own under the message's lock and its task's source names it (`itemId`), so two people never make one
-twice, what is left out can be made later, and a press that stopped halfway is taken over after a minute: one slower than that then
-changes nothing on the card, and a task it had made is linked, never said to be made by the second. The card is
+twice, what is left out can be made later, and a press that stopped halfway is taken over after a minute: one slower than that
+then makes no task (the claim is read again, under the same lock, in the transaction that stores it) and changes nothing on
+the card; a task it had made already is linked, never said to be made by the second. The card is
 `tasks_made` once every item has its task; a deleted task gives its item back. Someone assigned who can't read the
-conversation makes that task one for its people and them, or is refused where those are more than a list holds (200,
-`call.task_people`); a refusal comes back in `failed`. An item of an outside
+conversation makes that task one for its people of that moment and them (a task belongs to a conversation or to a list of
+people, so who joins later sees the other tasks and not this one), or is refused where those are more than a list holds
+(200, `call.task_people`); a refusal comes back in `failed`. An item of an outside
 meeting whose taker nothing proves to be a member has no `owner`, only the name the meeting showed (`ownerName`), which
 an app may propose a member by and a person confirms; with nobody proposed, the task's description says it. No audio is recorded.
 
