@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { en, ptBR } from "../src/index";
-import { type LegalKind, legalDocument, legalDocuments, legalInline } from "../src/legal";
+import { type LegalDocument, type LegalKind, legalDocument, legalDocuments, legalInline } from "../src/legal";
 import { leaves } from "./leaves";
 
 describe("legal pages", () => {
@@ -28,6 +28,16 @@ describe("the privacy policy says where Workspace Content passes through our net
     expect(section("agents")).toContain("our network provider");
     expect(section("transfers")).toContain("our network provider");
   });
+});
+
+test("the privacy policy says in every language that access records are kept for 6 months", () => {
+  const retention = (doc: LegalDocument) =>
+    (doc.sections.find((s) => s.id === "retention")?.blocks ?? []).flatMap((b) =>
+      typeof b === "string" ? [] : b.list,
+    );
+  // Every language has English's lines in English's order.
+  const logs = retention(legalDocuments.privacy.en).findIndex((line) => line.startsWith("**Logs:**"));
+  for (const doc of Object.values(legalDocuments.privacy)) expect(retention(doc)[logs]).toMatch(/90.+(?<!\d)6(?!\d)/);
 });
 
 describe("the privacy policy covers every model provider a workspace may choose, without naming one", () => {
