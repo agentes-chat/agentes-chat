@@ -107,6 +107,7 @@ import {
 } from "./runs";
 import { accountInUse, closedRefusal } from "./standing";
 import { afterSteered, othersRunsToStop, stopOthersRuns } from "./steering";
+import { metaForReaders } from "./surfaces/told-there";
 import type { Talker } from "./talker";
 import {
   admitTaskAgents,
@@ -133,8 +134,11 @@ const { messages, agents, channelMembers, channels, agentRuns, outbox, agentQues
 
 export type Message = typeof messages.$inferSelect;
 
-/** A message just written: an agent's text longer than one message also wrote `before` ahead of it (`insertLongAgentMessage`). */
-export type PostedMessage = Message & { before?: Message[] };
+/**
+ * A message just written: an agent's text longer than one message also wrote `before` ahead of it
+ * (`insertLongAgentMessage`), and an agent's reply `after`, the cards it offers (`releaseOffers`).
+ */
+export type PostedMessage = Message & { before?: Message[]; after?: Message[] };
 
 /**
  * The longest message, in characters. The whole text is indexed for search as one `tsvector`, which Postgres caps at
@@ -186,6 +190,8 @@ export interface MessageView {
   liveRef?: LiveRef;
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
+  /** Only as just written: the cards an agent's reply offers, posted right under it. */
+  after?: MessageView[];
   createdAt: string;
   /**
    * When its words last changed: its writer edited it (its earlier ones: `messageVersions`), or a routine's post of the
@@ -323,6 +329,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
   const liveRef = liveRefOf(m.meta);
   return {
     ...(stored.before?.length ? { before: stored.before.map(messageView) } : {}),
+    ...(stored.after?.length ? { after: stored.after.map(messageView) } : {}),
     id: m.id,
     channelId: m.channelId,
     threadId: m.threadId,
@@ -331,7 +338,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     mentionedAgentIds: m.mentionedAgentIds,
     mentionedUserIds: m.mentionedUserIds,
     agentRunId: m.agentRunId,
-    meta: m.meta,
+    meta: metaForReaders(m.meta),
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
     createdAt: m.createdAt.toISOString(),
