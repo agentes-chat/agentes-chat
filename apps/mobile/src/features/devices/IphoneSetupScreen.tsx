@@ -34,6 +34,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
+import { openComputerForThisPhone } from "./DevicesScreen";
 import {
   IPHONE_STEP_REASONS,
   IPHONE_STEPS,
@@ -136,9 +137,9 @@ export function IphoneSetupScreen({ machineId }: { machineId?: string }) {
           <Note icon="info">{t("mobile.devices.iphone.noHost")}</Note>
           <Button
             size="sm"
-            variant="secondary"
-            label={t("mobile.devices.connect.title")}
-            onPress={() => router.push("/settings/devices/connect")}
+            variant="primary"
+            label={t("mobile.devices.iphone.connectMac")}
+            onPress={openComputerForThisPhone}
           />
         </View>
       ) : null}

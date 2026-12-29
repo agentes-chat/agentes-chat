@@ -2037,6 +2037,7 @@
       "title": "Hubungkan iPhone ini",
       "with": "Dengan {{host}}",
       "noHost": "iPhone terhubung lewat salah satu Mac-mu. Hubungkan Mac dulu.",
+      "connectMac": "Hubungkan Mac",
       "step1": "Colokkan ke {{host}}",
       "step2": "Ketuk Percayai di iPhone ini",
       "step2Text": "Lalu masukkan kode sandimu.",

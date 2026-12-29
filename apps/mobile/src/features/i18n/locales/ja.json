@@ -2037,6 +2037,7 @@
       "title": "このiPhoneを接続",
       "with": "{{host}}で接続",
       "noHost": "iPhoneは、あなたのMac経由で接続します。先にMacを接続してください。",
+      "connectMac": "Macを接続",
       "step1": "{{host}}につなぐ",
       "step2": "このiPhoneで「信頼」をタップ",
       "step2Text": "続けてパスコードを入力します。",

@@ -2257,6 +2257,7 @@ export const featureKeysPtBR = {
       title: "Conectar este iPhone",
       with: "Com o {{host}}",
       noHost: "Um iPhone se conecta por um Mac seu. Conecte um primeiro.",
+      connectMac: "Conectar um Mac",
       step1: "Ligue no {{host}}",
       step2: "Toque em Confiar neste iPhone",
       step2Text: "Depois digite seu código.",

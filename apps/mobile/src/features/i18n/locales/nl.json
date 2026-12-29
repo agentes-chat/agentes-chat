@@ -2151,6 +2151,7 @@
       "title": "Deze iPhone koppelen",
       "with": "Met {{host}}",
       "noHost": "Een iPhone verbindt via een Mac van je. Koppel er eerst een.",
+      "connectMac": "Mac koppelen",
       "step1": "Sluit aan op {{host}}",
       "step2": "Tik op Vertrouw op deze iPhone",
       "step2Text": "Voer daarna je toegangscode in.",

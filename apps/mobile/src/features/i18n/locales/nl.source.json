@@ -5243,6 +5243,9 @@
   "devices.iphone.noHost": {
     "value": "An iPhone connects through a Mac of yours. Connect one first."
   },
+  "devices.iphone.connectMac": {
+    "value": "Connect a Mac"
+  },
   "devices.iphone.step1": {
     "value": "Plug into {{host}}"
   },

@@ -2037,6 +2037,7 @@
       "title": "连接这台 iPhone",
       "with": "通过 {{host}}",
       "noHost": "iPhone 需要通过你的一台 Mac 连接。请先连接一台 Mac。",
+      "connectMac": "连接 Mac",
       "step1": "插到 {{host}}",
       "step2": "在这台 iPhone 上点按“信任”",
       "step2Text": "然后输入你的密码。",

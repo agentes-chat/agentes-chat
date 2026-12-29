@@ -2380,6 +2380,7 @@
       "title": "Podłącz tego iPhone'a",
       "with": "Z {{host}}",
       "noHost": "iPhone łączy się przez twojego Maca. Najpierw podłącz Maca.",
+      "connectMac": "Podłącz Maca",
       "step1": "Podłącz do {{host}}",
       "step2": "Stuknij Zaufaj na tym iPhonie",
       "step2Text": "Potem wpisz kod.",

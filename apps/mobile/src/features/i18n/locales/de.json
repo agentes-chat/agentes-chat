@@ -2151,6 +2151,7 @@
       "title": "Dieses iPhone verbinden",
       "with": "Mit {{host}}",
       "noHost": "Ein iPhone verbindet sich über einen deiner Macs. Verbinde zuerst einen.",
+      "connectMac": "Mac verbinden",
       "step1": "An {{host}} anschließen",
       "step2": "Tippe auf diesem iPhone auf Vertrauen",
       "step2Text": "Gib dann deinen Code ein.",

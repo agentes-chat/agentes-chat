@@ -2151,6 +2151,7 @@
       "title": "Bu iPhone'u bağlayın",
       "with": "{{host}} ile",
       "noHost": "Bir iPhone, sizin bir Mac'iniz üzerinden bağlanır. Önce bir Mac bağlayın.",
+      "connectMac": "Mac bağla",
       "step1": "{{host}} bilgisayarına takın",
       "step2": "Bu iPhone'da Güven'e dokunun",
       "step2Text": "Ardından parolanızı girin.",

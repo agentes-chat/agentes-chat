@@ -2037,6 +2037,7 @@
       "title": "이 iPhone 연결",
       "with": "{{host}}로 연결",
       "noHost": "iPhone은 내 Mac을 통해 연결돼요. 먼저 Mac을 연결하세요.",
+      "connectMac": "Mac 연결",
       "step1": "{{host}}에 연결",
       "step2": "이 iPhone에서 신뢰 탭",
       "step2Text": "그런 다음 암호를 입력하세요.",

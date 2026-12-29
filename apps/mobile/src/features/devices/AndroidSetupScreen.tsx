@@ -43,6 +43,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
+import { openComputerForThisPhone } from "./DevicesScreen";
 import { androidStage, phoneFacts, phoneHosts, reasonText, thisPhoneOn } from "./logic";
 import { ConnectedHero, DevicePortrait, PhoneNameField, useAudienceText } from "./parts";
 import { useDevices, useWifiPairCode } from "./queries";
@@ -201,12 +202,7 @@ export function AndroidSetupScreen({ machineId }: { machineId?: string }) {
       {!host && list.isSuccess ? (
         <View style={styles.block}>
           <Note icon="info">{t("mobile.devices.android.noHost")}</Note>
-          <Button
-            size="sm"
-            variant="secondary"
-            label={t("mobile.devices.connect.title")}
-            onPress={() => router.push("/settings/devices/connect")}
-          />
+          <Button size="sm" variant="primary" label={t("devices.connectComputer")} onPress={openComputerForThisPhone} />
         </View>
       ) : null}
       {host && !wifi ? (

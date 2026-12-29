@@ -2423,6 +2423,7 @@ export const featureKeysEn = {
       title: "Connect this iPhone",
       with: "With {{host}}",
       noHost: "An iPhone connects through a Mac of yours. Connect one first.",
+      connectMac: "Connect a Mac",
       step1: "Plug into {{host}}",
       step2: "Tap Trust on this iPhone",
       step2Text: "Then enter your passcode.",

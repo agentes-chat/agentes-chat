@@ -2,9 +2,13 @@ import { type ConnectLink, codingApps, useMachines } from "@agenteschat/client";
 import { orcaNeedText, orcaSetup } from "@agenteschat/client/lib/coding-store";
 import { newComputerOf } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { downloadLink } from "@agenteschat/client/lib/server";
+import { useIsFocused } from "expo-router";
+import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, Share, StyleSheet, View } from "react-native";
+import { useServer } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -16,15 +20,16 @@ import {
   RowBones,
   Segmented,
   UnderGroup,
+  useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { Note, Step, StepsCard } from "../ai/parts";
+import { Note, Step, StepsCard, StepText } from "../ai/parts";
 import { CommandBlock, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { BrowserScreen } from "./BrowserScreen";
-import { openComputer, openThisPhone } from "./DevicesScreen";
-import { type ConnectKind, joinFacts } from "./logic";
+import { backToThisPhone, openComputer, openThisPhone } from "./DevicesScreen";
+import { type ConnectKind, joinFacts, phoneHosts } from "./logic";
 import { ConnectedHero, DevicePortrait, JoinRequestCard } from "./parts";
 import { useConnectLink, useDeviceMutation, useDevices } from "./queries";
 import { MachineToolButton } from "./ToolOneClick";
@@ -32,7 +37,10 @@ import { MachineToolButton } from "./ToolOneClick";
 /** How often the list is read again while Orca is being set up on a computer. */
 const ORCA_POLL_MS = 2000;
 
-const openConnect = (kind: ConnectKind) => router.push({ pathname: "/settings/devices/connect", params: { kind } });
+const ios = Platform.OS === "ios";
+
+const openConnect = (kind: ConnectKind, forPhone = false) =>
+  router.push({ pathname: "/settings/devices/connect", params: { kind, ...(forPhone ? { phone: "1" } : {}) } });
 
 /**
  * Done, once the computer is in: the whole flow goes (its steps never stay under the computer's page, for the back to
@@ -43,6 +51,30 @@ const finishOn = (machineId: string) => {
   openComputer(machineId);
 };
 
+const computerTitle = (t: TFunction, forPhone: boolean) =>
+  forPhone
+    ? t(ios ? "mobile.devices.iphone.connectMac" : "devices.connectComputer")
+    : t("mobile.devices.connect.computer");
+
+/** How often the list is read again while this phone's guide waits for its computer. */
+const PHONE_POLL_MS = 4000;
+
+/** Opened from this phone's guide (`forPhone`): as soon as a computer that can take the phone is in, back to it. */
+function useBackToGuide(forPhone: boolean) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const meId = useMeId();
+  const onTop = useIsFocused();
+  const devices = useDevices(forPhone && PHONE_POLL_MS).data?.devices ?? [];
+  const host = forPhone && onTop ? phoneHosts(devices, meId, ios ? "ios" : "android")[0]?.name : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the computer comes
+  useEffect(() => {
+    if (!host) return;
+    toast({ title: t("mobile.devices.connect.appConnected", { name: host }), icon: "check" });
+    backToThisPhone();
+  }, [host]);
+}
+
 /**
  * "Conectar um dispositivo": this phone (its own guide), another computer through the desktop app on it, or a server
  * (or a computer without the app) with a one-line link, which works once for 10 minutes and grants nothing by itself:
@@ -52,17 +84,20 @@ export function ConnectScreen({
   kind,
   profile,
   codingApp,
+  forPhone = false,
 }: {
   kind: ConnectKind | null;
   profile?: string;
   codingApp?: string;
+  /** This phone's guide asked for a computer to work through: once it is in, the guide goes on. */
+  forPhone?: boolean;
 }) {
   const { t } = useTranslation();
   const browsers = useDevices().data?.browsers;
+  useBackToGuide(forPhone);
   if (kind === "browser") return <BrowserScreen profile={profile} />;
-  if (kind === "app") return <AppFlow codingApp={codingApp} />;
-  if (kind) return <LinkFlow kind={kind} />;
-  const ios = Platform.OS === "ios";
+  if (kind === "app") return <AppFlow codingApp={codingApp} forPhone={forPhone} />;
+  if (kind) return <LinkFlow kind={kind} forPhone={forPhone} />;
   return (
     <SettingsPage title={t("mobile.devices.connect.title")}>
       <GroupedHeader>{t("mobile.devices.connect.thisPhone")}</GroupedHeader>
@@ -110,9 +145,10 @@ export function ConnectScreen({
 /**
  * Another computer: the desktop app on it, signed in as the person, asks before it connects, and it shows up here by
  * itself (the devices list stays live). A phone can't open the app for another computer, so there's no button for
- * it: the steps say what to do there, and a computer without the app gets one line instead.
+ * it: the steps say what to do there, with the address of the app to send to that computer, and one that can't install
+ * it gets one line instead.
  */
-function AppFlow({ codingApp }: { codingApp?: string }) {
+function AppFlow({ codingApp, forPhone }: { codingApp?: string; forPhone: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const meId = useMeId();
@@ -132,7 +168,9 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
   // From a list read now, not the cache: a computer that joined while nothing watched isn't the new one.
   if (!known.current && list.data && !list.isFetching) known.current = new Set(list.data.devices.map((d) => d.id));
   const found = known.current ? newComputerOf(list.data?.devices, known.current, meId ?? undefined) : undefined;
-  const state = found ? "done" : "now";
+  // One that can't take this phone (an iPhone needs a Mac) doesn't end the wait of the phone's guide.
+  const state = found && !forPhone ? "done" : "now";
+  const link = downloadLink(useServer());
   if (orcaOn)
     return (
       <SettingsPage
@@ -150,9 +188,9 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
       title={
         orca.waiting.length > 0 && !other
           ? t("connectors.connectName", { name: codingApps.orca.label })
-          : t("mobile.devices.connect.computer")
+          : computerTitle(t, forPhone)
       }
-      {...(found && !forOrca
+      {...(found && !forOrca && !forPhone
         ? {
             bottom: (
               <Button variant="primary" wide label={t("mobile.common.done")} onPress={() => finishOn(found.id)} />
@@ -203,7 +241,23 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
         <>
           <View style={styles.steps}>
             <StepsCard>
-              <Step n={1} title={t("mobile.devices.connect.appStep1")} state={state} />
+              <Step
+                n={1}
+                title={t("mobile.devices.connect.appStep1")}
+                state={state}
+                side={
+                  state === "done" ? undefined : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      label={t("mobile.joinRequests.share")}
+                      onPress={() => void Share.share({ message: link }).catch(() => undefined)}
+                    />
+                  )
+                }
+              >
+                <StepText>{link.replace(/^https?:\/\//, "")}</StepText>
+              </Step>
               <Step n={2} divider title={t("mobile.devices.connect.appStep2")} state={state} />
               <Step
                 n={3}
@@ -216,7 +270,10 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
           <GroupedFooter>{t("mobile.devices.connect.appShows")}</GroupedFooter>
           <View style={styles.live}>
             {found ? (
-              <Note icon="check">{t("mobile.devices.connect.appConnected", { name: found.name })}</Note>
+              <>
+                <Note icon="check">{t("mobile.devices.connect.appConnected", { name: found.name })}</Note>
+                {forPhone && ios ? <Note icon="info">{t("mobile.devices.iphone.noHost")}</Note> : null}
+              </>
             ) : list.isError ? (
               <LoadFailed size="inline" error={list.error} onRetry={() => void list.refetch()} />
             ) : (
@@ -227,9 +284,10 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
             <View style={styles.inset}>
               <Button
                 size="sm"
-                variant="secondary"
+                variant="text"
+                wrap
                 label={t("mobile.devices.connect.appLine")}
-                onPress={() => openConnect("computer")}
+                onPress={() => openConnect("computer", forPhone)}
               />
             </View>
           </View>
@@ -240,7 +298,7 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
 }
 
 /** One link: its line to paste (Linux and macOS, or Windows), then the computer asking to join, then joined. */
-function LinkFlow({ kind }: { kind: "server" | "computer" }) {
+function LinkFlow({ kind, forPhone }: { kind: "server" | "computer"; forPhone: boolean }) {
   const { t } = useTranslation();
   const [link, setLink] = useState<ConnectLink | null>(null);
   const [shell, setShell] = useState<"unix" | "windows">("unix");
@@ -249,7 +307,7 @@ function LinkFlow({ kind }: { kind: "server" | "computer" }) {
   const again = () => make.mutate(kind, { onSuccess: setLink });
   // biome-ignore lint/correctness/useExhaustiveDependencies: one link per visit; "Make a new link" asks again
   useEffect(again, []);
-  const title = kind === "server" ? t("mobile.devices.connect.server") : t("mobile.devices.connect.computer");
+  const title = kind === "server" ? t("mobile.devices.connect.server") : computerTitle(t, forPhone);
   const status = state?.status ?? "waiting";
   const name = state?.request ? state.request.name || state.request.hostname : "";
   const ended = status === "denied" || status === "expired";
