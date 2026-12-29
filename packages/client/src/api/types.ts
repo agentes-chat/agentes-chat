@@ -6325,6 +6325,13 @@ export interface AgentAccess {
   }[];
 }
 
+/** One agent after `PUT …/connectors/{id}/agents`: the connection as its access has it now, null when it lists it no more. */
+export interface ConnectionLevelSaved {
+  agentId: string;
+  all: boolean;
+  connection: AgentAccess["connectors"][number] | null;
+}
+
 export interface ToolRef {
   connectionId: string | null;
   name: string;

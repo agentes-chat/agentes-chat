@@ -2100,6 +2100,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: input,
         }),
+      setConnection: (orgId, connectionId, agents) =>
+        request(`${org(orgId)}/connectors/${enc(connectionId)}/agents`, { method: "PUT", json: { agents } }),
     },
     invites: {
       createLink: (orgId, choices) => request<InviteLinkMade>(`${org(orgId)}/invite-links`, { json: choices ?? {} }),

@@ -176,6 +176,7 @@ import type {
   ComputerTarget,
   Connection,
   ConnectionAudience,
+  ConnectionLevelSaved,
   ConnectLink,
   ConnectLinkState,
   ConnectOutcome,
@@ -1975,6 +1976,15 @@ export interface ApiClient {
     get(orgId: string, agentId: string, options?: { others?: boolean }): Promise<AgentAccess>;
     /** Someone else's personal connection keeps what the agent holds unless `connectors[id]` is `false`. */
     set(orgId: string, agentId: string, input: AccessInput, options?: { others?: boolean }): Promise<AgentAccess>;
+    /**
+     * One connection's level on many agents, up to 500, each keeping the rest of its access. The ones it is refused on
+     * come in `failed`; refused on all of them, it throws. 404 on a server from before it (`saveConnectionLevels`).
+     */
+    setConnection(
+      orgId: string,
+      connectionId: string,
+      agents: { agentId: string; level: "none" | "read" | "write" }[],
+    ): Promise<{ agents: ConnectionLevelSaved[]; failed: { agentId: string; code: string; message: string }[] }>;
   };
   /** The GitHub repositories an agent may use, in order (`owner/name` or `owner/*`); empty = every repository. */
   repositories: {
