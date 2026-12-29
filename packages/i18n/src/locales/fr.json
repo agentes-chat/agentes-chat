@@ -4206,7 +4206,7 @@
         "unshare": "Moi seulement"
       }
     },
-    "billing": "Un forfait se connecte sur l'ordinateur du workspace, et l'ordinateur vient avec un forfait agentes.chat actif.",
+    "billing": "Un forfait se connecte sur l'ordinateur du workspace, et l'ordinateur vient avec un abonnement agentes.chat actif.",
     "billingWeb": "Choisissez-en un sur le web, sur agentes.chat.",
     "billingEmail": "Les détails de l'abonnement arrivent par e-mail.",
     "offSystem": "Ne fonctionne pas encore sous {{system}}",
