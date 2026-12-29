@@ -484,3 +484,22 @@ An offer to open a screen says one short step, and its button stood alone on a r
 
 Code: web `components/RequestCard.tsx` (`RequestNote`), `request-card.css` (`.rq__line`); phone
 `features/chat/asks.tsx` (`AskNote`), `ui/ActLine.ts` (`LONE_LINE`).
+
+## Addendum 2026-12-29: the phone's cards show the first lines of what goes out
+
+The phone's card said to whom an email goes and named its files, and none of its words: they were one touch on the
+card's own words away, with nothing saying so.
+
+1. **Where a request that writes a text is decided on the phone, its first lines show**: an email's subject and how it
+   starts, a connector's message, a post, a comment, a file's text, or what the agent says it will do. Three lines,
+   then "Read all", which opens the request's tray. A short text shows whole, with no such button. A request in a card
+   of several shows two lines, its row being what opens it.
+2. **A strip of the inbox that hasn't the room for them opens the request** instead of approving it, as it does for a
+   long reason.
+3. **One to read first shows none of its words on a card**: they show only where all of them do. An action that writes
+   no text shows nothing more.
+
+Web: its card has "See details" in sight, which opens the whole text in place, and a post already shows on it.
+
+Code: phone `features/approvals/logic.ts` (`writtenWords`), `RequestLines.tsx`, `RequestCard.tsx`,
+`features/chat/cards.tsx`, `features/task-manager/TaskScreen.tsx`; test `test/features/approval-first-lines.test.tsx`.
