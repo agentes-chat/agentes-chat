@@ -1,6 +1,6 @@
 import { type AgentGroup, useAgentGroups, useApps, useMe, useNewAgentsStartPrivate } from "@agenteschat/client";
 import { aiAppImport } from "@agenteschat/client/lib/apps";
-import { joinNames, namesText, stripCodeTags } from "@agenteschat/client/lib/format";
+import { joinNames, namesText, stripCodeTags, upperFirst } from "@agenteschat/client/lib/format";
 import {
   accessShown,
   bundleOrigin,
@@ -581,7 +581,7 @@ function KeepAccess({ imp, planned }: { imp: AgentImport; planned: NonNullable<A
  * stays behind, as the lists' own rows. Another file or reply is the system's back away; the bar's button imports.
  */
 export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { solo } = usePersonalView();
   const startPrivate = useNewAgentsStartPrivate();
   const departments = useAgentGroups(orgId).data;
@@ -625,7 +625,7 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
           const who = item ? accessShown(t, planned, item, imp.keepAccess) : null;
           // A new agent says nothing: it's what every row would say. One that waits for a yes says why instead.
           const status = a.status === "create" || who?.why ? "" : t(`onboarding.import.status.${a.status}`);
-          const note = [status, who?.why, why, renamed, asks].filter(Boolean).join(" · ");
+          const note = upperFirst([status, who?.why, why, renamed, asks].filter(Boolean).join(" · "), i18n.language);
           const group = departments?.find((d) => d.name === a.department);
           const sub = [a.role, !a.wanted && a.handle && `@${a.handle}`].filter(Boolean).join(" · ");
           return (
@@ -646,7 +646,7 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
                       ...(a.department ? [`${t("agentGroups.group")}: ${a.department}`] : []),
                     ].join(", "),
                     below: (
-                      <View style={styles.facts}>
+                      <View style={[styles.facts, note ? styles.noted : null]}>
                         {who ? <WhoUses who={who} /> : null}
                         {a.department ? <GoesTo name={a.department} group={group} /> : null}
                       </View>
@@ -755,6 +755,8 @@ function ErrorText({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   facts: { gap: SPACE[1], paddingTop: SPACE[1] },
+  // As far from the line that says why as from each other.
+  noted: { paddingBottom: SPACE[1] },
   fact: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },

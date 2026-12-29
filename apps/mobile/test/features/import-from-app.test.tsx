@@ -192,7 +192,7 @@ test("an agent more people use here than the file says starts unticked and says 
   expect(rows()).toEqual([
     `Who can talk: Everyone here, Lodi, Sales · @lodi, ${WHY}`,
     `Who can talk: You and 1 person. João, Tess, Sales · @tess, ${WHY}`,
-    "Who can talk: You and 1 person. João, Otis, Sales · @otis, will update",
+    "Who can talk: You and 1 person. João, Otis, Sales · @otis, Will update",
     "Who can talk: Only you, Mira, Sales · @mira",
   ]);
   // The switch of all the memories brings those of the agents that come, never of a marked one.
@@ -247,9 +247,9 @@ test("an agent more people use here than the file says starts unticked and says 
   });
   expect(ticks()).toEqual(["true", "true", "true", "true"]);
   expect(rows()).toEqual([
-    "Lodi, Sales · @lodi, will update",
-    "Tess, Sales · @tess, will update",
-    "Otis, Sales · @otis, will update",
+    "Lodi, Sales · @lodi, Will update",
+    "Tess, Sales · @tess, Will update",
+    "Otis, Sales · @otis, Will update",
     "Mira, Sales · @mira",
   ]);
   // Opened to more people since the preview: who stayed out and why, with no promise that another import brings them.
