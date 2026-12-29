@@ -692,11 +692,15 @@ it there, now or when it happens. Nothing in the schema changes.
 - When it can't go it stays in the app, and the routine's next message ends with why and the way back, once until one
   goes out again (`toldThereNote`). A routine whose link ended says so once and forgets the wish. What has no next one (a
   reminder, a follow-up, handed work) ends with it itself (`stayedHere`). The service gives no reason for a refusal, so
-  the line gives both ways back: a message there, or START, which a service with a stop word opens again on.
+  the line gives both ways back: a message there, or START, which a service with a stop word opens again on. Only the
+  person's own DM with an agent says it in the message. Where others read it too, the message says nothing of it: the
+  line goes to the person alone, as an item of their inbox that opens the message (`notifyAside`).
 - The person says so and it stops: a routine or a reminder by `update_routine` with `outside_chat: false`, everything
   else still to come by `stop_outside_chat`, which takes the wish off their messages. `outside_chat: false` on `follow_up`
   or `tell_agent` takes nothing off, as a model leaves it false by default, and its result names the tool that does.
-- Only its person is told of the wish: the routine's view, the calendar and a message's view leave it out.
+  `update_routine` says so in its result when false did turn one off, and leaves another person's alone.
+- Only its person is told of the wish: the routine's view, the calendar and a message's view leave it out. A message's
+  view also leaves out that it went to its person's own chat, or why it didn't (`metaForReaders`).
 - The routine's page, on the web and the phone, says it beside where it reports, to its person alone, and turns it off
   (`PATCH … { toldThere: false }`, with Undo). `true` only takes that back: a wish starts in the person's own words.
 - Not covered: a value the person's browser watches (ADR 0341 §6) and an action prepared ahead (`schedule_action`).

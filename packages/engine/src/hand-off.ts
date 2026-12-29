@@ -196,17 +196,18 @@ export async function deliverRoutineReport(
       run.orgId,
       await filesOfRun(tx, run.orgId, run.id, brief.deliverTo.channelId),
     );
-    const there = await toldThereNote(tx, run.orgId, brief.routineId);
+    const there = await toldThereNote(tx, run.orgId, brief.routineId, brief.deliverTo.channelId);
     const body = there.line ? `${text.trim()}\n\n${there.line}` : text;
     // Said again in the same place the same day: added to its post of today, which notifies nobody and counts as
     // nothing unread (a routine's repeats were most of a busy channel's noise). One that mentions someone is meant to
     // reach them: a message of its own. So is the answer of a run started by hand: who asked is waiting for it, and one
-    // that also goes to its person's outside chat, where each is a message.
+    // that also goes to its person's outside chat, where each is a message, or whose own job tells them why it didn't.
     const today =
       input.gif ||
       input.card ||
       input.ends ||
       there.asked ||
+      there.said ||
       brief.trigger === "manual" ||
       parseMentionHandles(fold(text)).length > 0
         ? null

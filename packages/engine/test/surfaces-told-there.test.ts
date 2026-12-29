@@ -15,6 +15,7 @@ import {
   FOLLOW_UP_TOOL,
   getAgent,
   insertMessage,
+  listMessages,
   listOrgRoutines,
   listSurfaceDeliveries,
   lodiFor,
@@ -105,20 +106,24 @@ async function linkBeside(userId: string, externalId = `sender-${userId}`) {
   return made.id;
 }
 
-/** The right hand's turn on `userId`'s message in their DM with it, or another agent's. */
+/** The right hand's turn on `userId`'s message in their DM with it, or another agent's, or in a channel. */
 async function turn(
   body = "tell me on Example Chat when the Verona file arrives",
   {
     userId = f.owner.id,
     agentId,
+    channelId: place,
     ...message
-  }: { userId?: string; agentId?: string } & Pick<Parameters<typeof insertMessage>[1], "meta" | "origin"> = {},
+  }: { userId?: string; agentId?: string; channelId?: string } & Pick<
+    Parameters<typeof insertMessage>[1],
+    "meta" | "origin"
+  > = {},
 ): Promise<ToolContext> {
   const agent = agentId ?? (await lodi()).id;
-  const dm = await openPersonAgentDm(f.db, f.org.id, userId, agent);
+  const channelId = place ?? (await openPersonAgentDm(f.db, f.org.id, userId, agent)).id;
   const asked = await insertMessage(f.db, {
     orgId: f.org.id,
-    channelId: dm.id,
+    channelId,
     author: { type: "person", userId },
     body,
     ...message,
@@ -128,10 +133,10 @@ async function turn(
     .values({
       orgId: f.org.id,
       agentId: agent,
-      channelId: dm.id,
+      channelId,
       threadRootId: asked.id,
       triggerMessageId: asked.id,
-      trigger: "dm",
+      trigger: place ? "mention" : "dm",
       hop: 1,
       status: "running",
     })
@@ -142,7 +147,7 @@ async function turn(
     orgId: f.org.id,
     agentId: agent,
     runId: run.id,
-    channelId: dm.id,
+    channelId,
     threadRootId: asked.id,
     triggerMessageId: asked.id,
   };
@@ -606,8 +611,25 @@ describe("later: a routine", () => {
     const on = await call(await turn("tell me on Example Chat too"), "update_routine", { id, outside_chat: true });
     expect(on.content).toContain("and on their own Example Chat");
     expect(await wishes(id)).toMatchObject({ userId: f.owner.id });
-    await call(await turn("not on Example Chat any more"), "update_routine", { id, outside_chat: false });
+    const off = await call(await turn("at ten instead"), "update_routine", { id, outside_chat: false });
+    expect(off.content).toContain("It no longer goes to their Example Chat: say so too.");
     expect(await wishes(id)).toMatchObject({ off: true });
+    const again = await call(await turn("at eleven"), "update_routine", { id, outside_chat: false });
+    expect(again.content).not.toContain("Example Chat");
+  });
+
+  test("someone else changing the routine neither stops it nor hears of it", async () => {
+    await link(f.owner.id);
+    const { id } = await routine();
+    const bia = await addMember(f.db, f.org.id, "admin", "Bia Souza");
+    const out = await call(await turn("at ten instead", { userId: bia.id }), "update_routine", {
+      id,
+      schedule: "0 10 * * *",
+      outside_chat: false,
+    });
+    expect(out.content).toStartWith("Updated routine");
+    expect(out.content).not.toContain("Example Chat");
+    expect((await wishes(id))?.off).toBeUndefined();
   });
 });
 
@@ -693,18 +715,65 @@ describe("quiet hours", () => {
   });
 });
 
-test("in a channel the report is told there as always and also goes to the chat of who asked, once", async () => {
-  await link(f.owner.id);
-  await f.db
+const lodiInGeneral = async () =>
+  f.db
     .insert(schema.channelMembers)
     .values({ orgId: f.org.id, channelId: f.general.id, agentId: (await lodi()).id })
     .onConflictDoNothing();
+
+test("in a channel the report is told there as always and also goes to the chat of who asked, once", async () => {
+  await link(f.owner.id);
+  await lodiInGeneral();
   const { id } = await routine(undefined, { channel: "general" });
   const [listed] = await runs(id);
   expect(listed?.text).toBe(report);
   const before = (await f.db.select().from(schema.notifications)).length;
   await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(listed?.id)] });
   expect(await f.db.select().from(schema.notifications)).toHaveLength(before);
+});
+
+test("in a channel nobody else learns whose outside chat a message goes to, nor why it didn't: its person alone is told", async () => {
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+  const linked = await link(f.owner.id);
+  await lodiInGeneral();
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+  const asides = async (userId: string) => (await notificationsOf(f, "agent_reply")).filter((n) => n.userId === userId);
+  const { id } = await routine(undefined, { channel: "general" });
+  const { id: once } = (
+    (
+      await call(await turn("remind me on Example Chat in an hour", { channelId: f.general.id }), "schedule_reminder", {
+        when: new Date(Date.now() + 3600_000).toISOString(),
+        message: "Call Verona",
+        outside_chat: true,
+      })
+    ).data as { reminder: { id: string } }
+  ).reminder;
+
+  expect(await runs(id)).toHaveLength(1);
+  await f.db.update(surfaceLinks).set({ lastSeenAt: new Date(Date.now() - NUDGE_RECENT_MS - 1000) });
+  await runs(id, "Second report.");
+  expect(await asides(f.owner.id)).toHaveLength(0);
+  await runs(id, "Third report.");
+  await runs(id, "Fourth report.");
+  await removeLink({ db: f.db }, f.owner.id, linked);
+  await runs(once);
+  await runs(id, "Fifth report.");
+  await runs(id, "Sixth report.");
+
+  const view = JSON.stringify(await listMessages(f.db, bia.id, f.org.id, f.general.id));
+  for (const said of ["Third report.", "Call Verona", "Sixth report."]) expect(view).toContain(said);
+  expect(view).not.toMatch(/surfaceRelay|toldThere|stays? here|stayed here|no longer linked/);
+  const told = await asides(f.owner.id);
+  expect(told.map((n) => String(n.latest.text).split(":")[0]).sort()).toEqual([
+    "The last one stayed here",
+    "This one stays here",
+    "This one stays here",
+  ]);
+  const posted = await messagesIn(f, f.general.id);
+  const about = told.map((n) => posted.find((m) => m.id === n.source.messageId)?.body ?? "");
+  for (const said of ["Third report.", "Call Verona", "Fifth report."])
+    expect(about.filter((b) => b.includes(said))).toHaveLength(1);
+  expect(await asides(bia.id)).toHaveLength(0);
 });
 
 test("work handed to another agent, and a routine another one does, are told there under that agent's name", async () => {

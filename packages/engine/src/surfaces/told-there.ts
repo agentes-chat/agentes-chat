@@ -6,12 +6,13 @@ import { rootMessageId } from "../authority";
 import { requireChannelAccess } from "../channels";
 import { zoneOf } from "../context";
 import { zonedParts } from "../cron";
+import { dmPeople } from "../dms";
 import { publishMessageCreated } from "../events";
 import { isMediaAfterReply } from "../media";
 import { asksAsPerson, cardReplyOf, wordsOf } from "../message-origin";
 import { inMillisecondOf, readMarkFor } from "../message-place";
 import { messageView } from "../messages";
-import { quietForPeople } from "../notification-producers";
+import { notifyAside, quietForPeople } from "../notification-producers";
 import { enqueue } from "../outbox";
 import { personBehindCall, personLocale } from "../requester";
 import { isRightHand, isRightHandId } from "../right-hand";
@@ -36,7 +37,6 @@ const {
   channelReads,
   channels,
   messages,
-  organizationMembers,
   routineRuns,
   routines,
 } = schema;
@@ -64,6 +64,15 @@ export function toldThereIn(holder: unknown): ToldThere | null {
 export function withToldThere(target: object, wish: ToldThere | null): Record<string, unknown> {
   const { [KEY]: _dropped, ...rest } = target as Record<string, unknown>;
   return wish ? { ...rest, [KEY]: wish } : rest;
+}
+
+/**
+ * A message's `meta` as its readers get it. Whose outside chat it or what comes of it also goes to, and whether it got
+ * there, is that person's own matter: only a relay to someone else (§13) stays.
+ */
+export function metaForReaders(meta: Record<string, unknown>): Record<string, unknown> {
+  const own = (meta.surfaceRelay as { own?: unknown } | undefined)?.own === true;
+  return Object.fromEntries(Object.entries(meta).filter(([k]) => !k.startsWith(KEY) && !(own && k === "surfaceRelay")));
 }
 
 const LINK_WAY =
@@ -329,6 +338,7 @@ type Posted = {
   createdAt: Date;
   channelId: string;
   threadId: string | null;
+  authorAgentId: string | null;
   runId: string | null;
   meta: Record<string, unknown>;
 };
@@ -381,46 +391,50 @@ function quietUntil(at: Date, zone: string, { quietFrom, quietTo }: NudgeSetting
 
 type Missed = "silent" | "unlinked" | "unsent";
 
-/** `line` as a conversation's message says it to `userId`: among others, to the one it is for. */
-async function sayTo(
+/** On a message others read too: the line for its person alone, which its job tells them (`notifyAside`). */
+const ASIDE = `${KEY}Aside`;
+
+/**
+ * `line` in `userId`'s language. `alone`: the conversation is their own DM with an agent, so a message there may say it.
+ * Anywhere else others read it, and how their outside chat stands is told to them alone.
+ */
+async function lineTo(
   db: Executor,
-  channelId: unknown,
+  channelId: string,
   userId: string,
   line: "Unlinked" | "Unsent" | "UnsentNow",
-): Promise<string> {
-  const [place] =
-    typeof channelId === "string"
-      ? await db
-          .select({ kind: channels.kind, handle: organizationMembers.handle })
-          .from(channels)
-          .innerJoin(
-            organizationMembers,
-            and(eq(organizationMembers.orgId, channels.orgId), eq(organizationMembers.userId, userId)),
-          )
-          .where(eq(channels.id, channelId))
-      : [];
-  const said = serverText(await personLocale(db, userId), `chat.body.toldThere${line}`, {
-    surface: surfaceOn()?.name ?? "",
-  });
-  return place && place.kind !== "dm" && place.handle ? `@${place.handle} ${said}` : said;
+): Promise<{ text: string; alone: boolean }> {
+  const [place] = await db
+    .select({ kind: channels.kind, dmKey: channels.dmKey })
+    .from(channels)
+    .where(eq(channels.id, channelId));
+  return {
+    text: serverText(await personLocale(db, userId), `chat.body.toldThere${line}`, {
+      surface: surfaceOn()?.name ?? "",
+    }),
+    alone: place?.kind === "dm" && dmPeople(place.dmKey).length === 1,
+  };
 }
 
 /**
  * Notes on a message why it stayed in the app: the routine's next report says it (`toldThereNote`). With no next one (a
- * reminder, a follow-up, work handed over), the message itself ends with it, once.
+ * reminder, a follow-up, work handed over), the message itself ends with it, once, or its person alone is told where
+ * others read it too.
  */
 async function stayedHere(
   deps: { db: Database; pubsub?: PubSub },
   orgId: string,
-  m: Pick<Posted, "id" | "createdAt" | "channelId" | "meta">,
+  m: Posted,
   found: { wish: ToldThere; next: boolean },
   why: Missed,
 ): Promise<void> {
-  // A sealed message's body holds none of its words.
-  const line =
-    found.next || m.meta.sealedBody !== undefined
+  const told =
+    found.next || m.meta.toldThereMissed
       ? null
-      : await sayTo(deps.db, m.channelId, found.wish.userId, why === "unlinked" ? "Unlinked" : "UnsentNow");
+      : await lineTo(deps.db, m.channelId, found.wish.userId, why === "unlinked" ? "Unlinked" : "UnsentNow");
+  if (told && !told.alone) await notifyAside(deps, { ...m, orgId }, found.wish.userId, told.text);
+  // A sealed message's body holds none of its words.
+  const line = told?.alone && m.meta.sealedBody === undefined ? told.text : null;
   const [said] = await deps.db
     .update(messages)
     .set({
@@ -469,6 +483,7 @@ export async function queueToldThere(
       createdAt: messages.createdAt,
       channelId: messages.channelId,
       threadId: messages.threadId,
+      authorAgentId: messages.authorAgentId,
       runId: messages.agentRunId,
       meta: messages.meta,
       kind: channels.kind,
@@ -486,6 +501,8 @@ export async function queueToldThere(
         isNull(messages.deletedAt),
       ),
     );
+  const aside = m?.meta[ASIDE] as { userId: string; text: string } | undefined;
+  if (m && aside && !held) await notifyAside(deps, { ...m, orgId }, aside.userId, aside.text);
   if (!m || m.meta.doneOnSurface === true || quietForPeople(m.meta) || isMediaAfterReply(m.meta)) return false;
   // Its buttons are the app's: it keeps its own notice there.
   if (waitsOnPerson(m.meta) || m.meta.actionCard || m.meta.noAi) return false;
@@ -560,13 +577,15 @@ export async function queueToldThere(
 /**
  * What a routine's report says besides its own words about the chat its person asked to be told on (`line`): that the
  * one before stayed in the app and why, once until one goes out again, or that the chat is no longer linked, which
- * ends the wish. `asked`: it still goes there, so it is a message of its own. `said`: `meta` that keeps it to once.
+ * ends the wish. `asked`: it still goes there, so it is a message of its own. `said`: `meta` that keeps it to once, and
+ * the line itself where others read the report (`channelId`): its person alone is told, and `line` is null.
  */
 export async function toldThereNote(
   tx: Executor,
   orgId: string,
   routineId: string,
-): Promise<{ asked: boolean; line: string | null; said?: { toldThereSaid: true } }> {
+  channelId: string,
+): Promise<{ asked: boolean; line: string | null; said?: Record<string, unknown> }> {
   const nothing = { asked: false, line: null };
   const surface = surfaceOn();
   if (!surface) return nothing;
@@ -576,13 +595,16 @@ export async function toldThereNote(
     .where(and(eq(routines.orgId, orgId), eq(routines.id, routineId)));
   const wish = toldThereIn(routine?.target);
   if (!routine || !wish || wish.off || routine.creator !== wish.userId) return nothing;
-  const say = (line: Parameters<typeof sayTo>[3]) => sayTo(tx, routine.target.channelId, wish.userId, line);
+  const say = async (which: Parameters<typeof lineTo>[3]) => {
+    const { text, alone } = await lineTo(tx, channelId, wish.userId, which);
+    return alone ? { line: text } : { line: null, said: { [ASIDE]: { userId: wish.userId, text } } };
+  };
   if ((await activeLinkOf(tx, wish.userId))?.id !== wish.linkId) {
     await tx
       .update(routines)
       .set({ target: withToldThere(routine.target, null) })
       .where(and(eq(routines.orgId, orgId), eq(routines.id, routineId)));
-    return { asked: false, line: await say("Unlinked") };
+    return { asked: false, ...(await say("Unlinked")) };
   }
   const [last] = await tx
     .select({ meta: messages.meta, outcome: surfaceDeliveries.outcome })
@@ -594,6 +616,7 @@ export async function toldThereNote(
     .limit(1);
   const missed = last?.meta.toldThereMissed ?? (last?.outcome === "unsent" || last?.outcome === "fallback");
   if (!last || !missed) return { asked: true, line: null };
-  const line = last.meta.toldThereSaid === true ? null : await say("Unsent");
-  return { asked: true, line, said: { toldThereSaid: true } };
+  if (last.meta.toldThereSaid === true) return { asked: true, line: null, said: { toldThereSaid: true } };
+  const told = await say("Unsent");
+  return { asked: true, ...told, said: { ...told.said, toldThereSaid: true } };
 }

@@ -55,7 +55,9 @@ import { timezoneName } from "./rrule";
 import { replyThreadOf } from "./runs";
 import { describeWhen, parseWhen } from "./schedule";
 import { localDateTimeOf } from "./schedule-reader";
-import { ownChatOffered, takeToldThere, withOwnChatFlag } from "./surfaces/told-there";
+import { surfaceOn } from "./surfaces/config";
+import { promptName } from "./surfaces/outside-posts";
+import { ownChatOffered, takeToldThere, toldThereIn, withOwnChatFlag } from "./surfaces/told-there";
 import { noAgentText } from "./team";
 import { RUN_APPROVED_ACTION } from "./tools/gateway";
 import { approvalsLevelOf, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
@@ -154,6 +156,11 @@ async function toldThereOf(
     };
   return takeToldThere(ctx, requester, { onTime });
 }
+
+const stoppedNote = (surface: string) => {
+  const name = promptName(surface);
+  return ` It no longer goes to their ${name}: say so too. If they didn't ask for that, it goes there again once they write that they want it on ${name}.`;
+};
 
 const sameText = (a: string, b: string) =>
   a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
@@ -1205,7 +1212,12 @@ export function createScheduleToolSource(
           }
           const channel =
             !toDm && str(input.channel).trim() ? await channelTarget(ctx, requester, str(input.channel)) : null;
-          const there = await toldThereOf(ctx, input, requester, { other: own.row.createdByUserId !== requester });
+          const mine = own.row.createdByUserId === requester;
+          const there = await toldThereOf(ctx, input, requester, { other: !mine });
+          // False is said by default as often as on purpose: it stops only what is the person's own, and the answer
+          // says so. Someone else's is left alone, as nobody but them is told of it.
+          const wish = mine && input.outside_chat === false ? toldThereIn(own.row.target) : null;
+          const stopped = wish && !wish.off ? surfaceOn() : null;
           const owner = own.row.agentId;
           const hookOf = async () => (await routineHookKeys(ctx.db, [id])).get(id) ?? null;
           const hookBefore = await hookOf();
@@ -1220,7 +1232,7 @@ export function createScheduleToolSource(
               ...(trigger ? { trigger } : {}),
               ...(input.report !== undefined ? { report: routineReportOf(input.report) } : {}),
               ...(typeof input.active === "boolean" ? { active: input.active } : {}),
-              ...(there.wish ? { toldThere: there.wish } : input.outside_chat === false ? { toldThere: false } : {}),
+              ...(there.wish ? { toldThere: there.wish } : stopped ? { toldThere: false } : {}),
               ...(Array.isArray(input.own_actions) || Array.isArray(input.keys)
                 ? { ownActions: ownActionsOf(input, ownActions) }
                 : {}),
@@ -1318,7 +1330,7 @@ export function createScheduleToolSource(
             }
           }
           return {
-            content: `Updated routine ${routine.id} ${await summaryOf(ctx, routine)}. Tell the person what changed.${there.note}${
+            content: `Updated routine ${routine.id} ${await summaryOf(ctx, routine)}. Tell the person what changed.${there.note}${stopped ? stoppedNote(stopped.name) : ""}${
               Array.isArray(input.own_actions) || Array.isArray(input.keys) ? await ownActionsText(ctx, routine) : ""
             }${deps.askedMeansApproved ? await postsLeftOut(ctx, input, routine) : ""}${str(input.model) ? modelSetText(routine) : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
             data: { routine: { id: routine.id } },
