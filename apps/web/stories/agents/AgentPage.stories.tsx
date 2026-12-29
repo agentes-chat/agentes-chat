@@ -93,14 +93,15 @@ export const AppDialog: StoryObj = {
   ...screen(page("?tab=access"), { prepare: apps("normal"), play: async () => openRow("Slack") }),
   tags: ["narrow"],
 };
+const alwaysAsks = (state: FakeState) => {
+  const ada = state.agents.find((a) => a.id === ADA_ID);
+  if (ada) ada.approvalsLevel = "always";
+  return state;
+};
 /** She always asks: every action is under "Asks for approval", and the one kept says when it would run without. */
 export const AppDialogAlwaysAsks: StoryObj = {
   ...screen(page("?tab=access"), {
-    state: (state) => {
-      const ada = state.agents.find((a) => a.id === ADA_ID);
-      if (ada) ada.approvalsLevel = "always";
-      return state;
-    },
+    state: alwaysAsks,
     prepare: apps("normal"),
     play: async () => openRow("Slack"),
   }),
@@ -175,6 +176,32 @@ export const AppDialogWorstCase: StoryObj = {
     play: async () => openRow("Financial reporting and quarterly consolidation, Southern Europe"),
   }),
   tags: ["narrow"],
+};
+/** She always asks, with a rule kept for a branch whose name has no end: its × stays on the words' first line. */
+export const AppDialogAlwaysAsksWorstCase: StoryObj = {
+  ...screen(page("?tab=access"), {
+    state: (state) => {
+      state.approvalRules = {
+        [ADA_ID]: [
+          {
+            id: "rule-branch",
+            connectionId: "srv-slack",
+            server: "Slack",
+            tool: "request_branch_push",
+            toolLabel: "",
+            action:
+              "northwind-industries-holdings/checkout-and-payments:release/2027-01-quarterly-consolidation-southern-europe",
+            createdByUserId: "u-walter",
+            createdAt: "2026-10-01T12:00:00.000Z",
+          },
+        ],
+      };
+      return alwaysAsks(state);
+    },
+    prepare: apps("normal"),
+    play: async () => openRow("Slack"),
+  }),
+  tags: ["long-text", "narrow"],
 };
 /** Drive at Read and write: its ⓘ says what that gives her, deleting files included. */
 export const ToolsAndAccessDrive: StoryObj = screen(page("?tab=access"), {
