@@ -15,6 +15,7 @@ import {
   aiChoiceOf,
   aiChoiceRows,
   aiChoiceSetup,
+  reasonText,
 } from "../src/lib/ai-choice";
 
 const t = ((key: string) => key) as TFunction;
@@ -72,6 +73,39 @@ const ctx = (over: Partial<AiChoiceContext> = {}): AiChoiceContext => ({
 });
 
 describe("aiChoiceRows: one list for every picker", () => {
+  test("an agent without a computer: every plan says it needs one, not that it isn't open to the agent", () => {
+    const h = hub(
+      [
+        account("w1"),
+        // The account's own state is the truer reason: signed out and on hold read as before.
+        account("gone", { status: "signed_out" }),
+        account("held", { hold: { at: "2026-12-16T00:00:00Z", appealUrl: null } }),
+        // The viewer's own account: still no computer for it to run on.
+        account("mine", { ownerId: "u_ana", ownerName: "Ana", mine: true }),
+      ],
+      [key("k1", { isDefault: true })],
+    );
+    // As the agent's brain view sends it without a computer: `usable` is empty, and `noComputer` says why.
+    const rows = aiChoiceRows(h, ctx({ usable: new Set(), noComputer: true }));
+    const reasons = Object.fromEntries(rows.map((r) => [r.key, r.reason]));
+    expect(reasons).toEqual({
+      mine: "no_computer",
+      w1: "no_computer",
+      gone: "signed_out",
+      held: "held",
+      "key:k1": undefined,
+    });
+    expect(rows.filter((r) => r.type === "plan" && r.usable)).toEqual([]);
+    // A key doesn't think on a computer: it stays pickable.
+    expect(rows.find((r) => r.key === "key:k1")?.usable).toBe(true);
+    const row = rows.find((r) => r.key === "w1");
+    if (!row) throw new Error("row");
+    expect(reasonText(t, row)).toBe("aiAccounts.useReason.no_computer");
+    // With a computer, the same empty `usable` is the server saying no account may: unchanged.
+    const withComputer = aiChoiceRows(h, ctx({ usable: new Set() }));
+    expect(withComputer.find((r) => r.key === "w1")?.reason).toBe("not_allowed");
+  });
+
   test("the viewer's own first, then others', then keys; by maker, then the order of use", () => {
     const h = hub(
       [
@@ -176,8 +210,11 @@ describe("an account's two lines", () => {
     const theirs = account("w1", { label: "Trabalho", named: true, ownerName: "Walter Silva" });
     expect(lines(theirs)).toEqual(["Trabalho", "Max · de Walter"]);
     expect(lines(theirs, true)).toEqual(["Trabalho", "Claude · Max · de Walter"]);
+    // The computer it signed in on goes last: an account thinks only there.
+    expect(accountFacts(pt, theirs, true, "Notebook")).toBe("Claude · Max · de Walter · Notebook");
     const mine = account("a1", { label: "Claude 2", named: false, mine: true, email: "ana@example.com" });
     expect(lines(mine)).toEqual(["ana@example.com", "Max"]);
+    expect(accountFacts(pt, mine, undefined, "Notebook")).toBe("Max · Notebook");
     // ChatGPT's sign-in never says an email: two unnamed accounts are told apart by their maker, in words.
     const unnamed = account("a2", { label: "ChatGPT", named: false, mine: true, kind: "codex", plan: "plus" });
     expect(lines(unnamed)).toEqual(["Conta sem nome", "ChatGPT · Plus"]);

@@ -29,7 +29,7 @@ import { hydrateSavedChat } from "@/lib/snapshot";
 import { useOrg } from "@/providers/org";
 import { usePush } from "@/providers/push";
 import { EmptyState, TextCap, useToast } from "@/ui";
-import { BarFade } from "@/ui/BarFade";
+import { BarFade, BarHold } from "@/ui/BarFade";
 import { BAR_FADE, barFade } from "@/ui/bar-fade";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
 import { ChatEdgeScope, EdgeBlur } from "@/ui/EdgeBlur";
@@ -391,7 +391,7 @@ function Chat({
     captionBack,
     channelAgents,
     composerAttachments,
-    composerBanner,
+    composerNotes,
     composerQuote,
     composerMedia,
     cancelEdit,
@@ -866,6 +866,7 @@ function Chat({
             band={topBand}
             solid={topHold}
           />
+          <BarHold bar={headerHeight} />
         </>
       ) : (
         <BarFade color={c.bg} bar={headerHeight} />
@@ -1245,16 +1246,8 @@ function Chat({
                   captionBack={captionBack}
                   quoteInsert={quoteInsert}
                   replyAt={replyAt}
-                  composerBanner={
-                    callStrip ? (
-                      <>
-                        {callStrip}
-                        {composerBanner}
-                      </>
-                    ) : (
-                      composerBanner
-                    )
-                  }
+                  callStrip={callStrip}
+                  composerNotes={composerNotes}
                   composerQuote={composerQuote}
                   composerAttachments={composerAttachments}
                   pending={pending}

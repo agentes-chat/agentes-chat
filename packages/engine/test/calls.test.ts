@@ -36,6 +36,7 @@ import {
   inviteAgent,
   invitePerson,
   JOIN_GRACE_MS,
+  type JudgeAnswer,
   leaveCall,
   liveCalls,
   makeRecapTasks,
@@ -562,10 +563,12 @@ test("an sfu call: a person's newer device takes the seat, and the older one is 
  * In a call with bia on her laptop, which then goes silent: the media server let it go (`unheard`) and said so. Her
  * phone, the laptop's next step, and what core answers it.
  */
-async function sleeping(name: string) {
-  const room = await channel(name);
+async function sleeping(name: string, direct = false) {
   const bia = await addMember(f.db, f.org.id, "member", `bia-${name}`);
-  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: bia.id });
+  const room = direct
+    ? await openDm(f.db, f.owner.id, f.org.id, { userId: bia.id }, { pubsub: f.pubsub })
+    : await channel(name);
+  if (!direct) await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: bia.id });
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
   const step = (userId: string, request: Parameters<typeof callMediaStep>[4]) =>
     callMediaStep(calls, userId, f.org.id, call.id, request);
@@ -646,6 +649,41 @@ test("taken out while their device was silent: it is out, whatever the media ser
   expect(await at.beat(back)).toBe("call.not_in");
   await expect(at.step(at.bia.id, { op: "open", sessionId: back })).rejects.toMatchObject({ code: "call.not_in" });
   await endCall(calls, at.call.id, "empty");
+});
+
+/** What a heartbeat of theirs hears when `happens` while it is on its way, the media server's session gone by then. */
+async function beatDuring(at: Awaited<ReturnType<typeof sleeping>>, happens: () => Promise<unknown>) {
+  const media = voice.media;
+  voice.media = async (orgId, callId, input) => {
+    voice.media = media;
+    await happens();
+    await media(orgId, callId, { ...input, request: { op: "close" } }).catch(() => {});
+    return media(orgId, callId, input);
+  };
+  return at.beat(at.laptop);
+}
+
+test("taken out while a step of their device is on its way: it is out, never told to join again", async () => {
+  const at = await sleeping("step-removed");
+  const out = () => removePerson(calls, f.owner.id, f.org.id, at.call.id, at.bia.id);
+  expect(await beatDuring(at, out)).toBe("call.not_in");
+  // Rung again in the same moment: it is theirs to answer.
+  const again = await sleeping("step-rung");
+  const rung = async () => {
+    await removePerson(calls, f.owner.id, f.org.id, again.call.id, again.bia.id);
+    await invitePerson(calls, f.owner.id, f.org.id, again.call.id, again.bia.id);
+  };
+  expect(await beatDuring(again, rung)).toBe("call.not_in");
+  for (const { call } of [at, again]) await endCall(calls, call.id, "empty");
+});
+
+test("a call that ends while a step is on its way has ended, for everyone in it: nobody was taken out", async () => {
+  const at = await sleeping("step-ended");
+  expect(await beatDuring(at, () => endCall(calls, at.call.id, "empty"))).toBe("call.ended");
+  // The other person of a direct call hangs up.
+  const direct = await sleeping("step-hung-up", true);
+  const hangUp = () => leaveCall(calls, f.owner.id, f.org.id, direct.call.id);
+  expect(await beatDuring(direct, hangUp)).toBe("call.ended");
 });
 
 test("a silent device whose person joined on another one never takes the call from it, nor brings back who then left", async () => {
@@ -2575,8 +2613,12 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
   const { call } = await startOrJoinCall(deps, f.owner.id, f.org.id, room.id);
   await inviteAgent(deps, f.owner.id, f.org.id, call.id, f.agent.id);
   const max = crypto.randomUUID();
-  const ask = (turn: string, more: Partial<Parameters<typeof voiceWho>[1]> = {}) =>
-    voiceWho(deps, {
+  const ask = (
+    turn: string,
+    more: Partial<Parameters<typeof voiceWho>[1]> = {},
+    on: Parameters<typeof voiceWho>[0] = deps,
+  ) =>
+    voiceWho(on, {
       callId: call.id,
       agentId: f.agent.id,
       speaker: "Walter Demo",
@@ -2616,11 +2658,19 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
   whoReply = () => ({ chunks: ['{"answer": []}'] });
   expect((await ask("kkk")).answer).toEqual([]);
 
-  // A failing or slow model: a conflict, and the service has nobody answer.
-  whoReply = () => new Error("provider down");
-  await expect(ask("max o site caiu")).rejects.toMatchObject({ code: "call.who_failed" });
-  whoReply = () => ({ chunks: ['{"answer": ', '["a2"]}'], hold: Bun.sleep(WHO_TIMEOUT_MS + 300) });
-  await expect(ask("max o site caiu")).rejects.toMatchObject({ code: "call.who_failed" });
+  // A failing or slow model, or one that says no list: the agent the line names answers. None named: a conflict, and the
+  // service has nobody answer.
+  const replies: [string | RegExp, typeof whoReply][] = [
+    [/^(?!late)/, () => new Error("provider down")],
+    [/^unreadable 18/, () => ({ chunks: ["Max should answer."] })],
+    ["late", () => ({ chunks: ['{"answer": ', '["a1"]}'], hold: Bun.sleep(WHO_TIMEOUT_MS + 300) })],
+  ];
+  for (const [failed, reply] of replies) {
+    whoReply = reply;
+    const [named, unnamed] = await Promise.allSettled([ask("max o site caiu"), ask("o site caiu")]);
+    expect(named).toMatchObject({ value: { answer: [max], reason: "named", failed: expect.stringMatching(failed) } });
+    expect(unnamed).toMatchObject({ reason: { code: "call.who_failed" } });
+  }
   // The service hung up: the model call is aborted with it, though its answer would have come in time.
   whoReply = () => ({ chunks: ['{"answer": ', '["a2"]}'], hold: Bun.sleep(200) });
   expect((await ask("max o site caiu")).answer).toEqual([max]);
@@ -2642,6 +2692,16 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
   await expect(voiceWho({ ...deps, whoModel: "router" }, { ...(await whoInput(call.id)) })).rejects.toMatchObject({
     code: "call.who_off",
   });
+  // One that gives no pick decided nothing, and one past its time is told apart from one that is down.
+  const judged = (answer: () => Promise<Record<string, JudgeAnswer>>) =>
+    ask("max o site caiu", {}, { ...deps, whoModel: "router", judge: { ask: answer } });
+  expect(await judged(async () => ({ to: { choice: "Max" } }))).toMatchObject({ answer: [max], reason: "agent 0.00" });
+  expect(await judged(async () => ({}))).toEqual({ answer: [max], reason: "named", failed: "unreadable" });
+  const down = async () => {
+    throw new Error("The judge didn't answer");
+  };
+  expect((await judged(down)).failed).toBe("Error");
+  expect((await judged(() => Bun.sleep(WHO_TIMEOUT_MS + 50).then(down))).failed).toBe("late");
   await endCall(deps, call.id, "empty");
 });
 

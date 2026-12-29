@@ -33,8 +33,9 @@ import {
   useHeaderSlot,
   useScrollUnderPushedOptions,
   useTheme,
+  useToast,
 } from "@/ui";
-import { BAR_SUBTITLE, BAR_TITLE } from "@/ui/cover";
+import { BAR_MAX_SCALE, BAR_SUBTITLE, BAR_TITLE } from "@/ui/cover";
 import { ROW_ICON, ROW_SMALL, useRowPlace } from "@/ui/Grouped";
 import { usePane, usePaneHeader } from "@/ui/pane";
 import { usePaneBack } from "@/ui/pane-back";
@@ -612,7 +613,12 @@ function HeaderTitle({
   return (
     <View style={[styles.headerTitle, IOS ? { maxWidth: width - 2 * side } : styles.titleEnd]}>
       {text ? (
-        <Text variant={BAR_TITLE.variant} numberOfLines={1} style={BAR_TITLE.style}>
+        <Text
+          variant={BAR_TITLE.variant}
+          numberOfLines={1}
+          maxFontSizeMultiplier={BAR_MAX_SCALE}
+          style={BAR_TITLE.style}
+        >
           {text}
         </Text>
       ) : (
@@ -625,6 +631,7 @@ function HeaderTitle({
         <Text
           variant={BAR_SUBTITLE.variant}
           numberOfLines={1}
+          maxFontSizeMultiplier={BAR_MAX_SCALE}
           style={[BAR_SUBTITLE.style, { color: lineColor ?? c.muted }]}
         >
           {line}
@@ -679,6 +686,21 @@ export function copyText(
     },
     () => false,
   );
+}
+
+/**
+ * Copies in the open a text and says it went (`said`, where the system says nothing of its own), or that it couldn't.
+ * Whoever asks for it calls it `copyText` too: `test/copy.test.tsx` lists what every call by that name copies.
+ */
+export function useCopyText(): (text: string, said: string) => void {
+  const { t } = useTranslation();
+  const toast = useToast();
+  return useLatest((text: string, said: string) => {
+    void copyText(text, { confirm: () => toast({ title: said, icon: "copy" }) }).then((went) => {
+      if (went) successHaptic();
+      else toast({ title: t("mobile.app.failed"), icon: "x" });
+    });
+  });
 }
 
 /** Code only (branches, commands). */

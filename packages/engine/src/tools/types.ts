@@ -252,6 +252,11 @@ export interface ToolDefinition {
   /** Name shown to the model: `^[a-zA-Z0-9_-]{1,64}$`, unique within a run. */
   name: string;
   description: string;
+  /**
+   * Its description points to the conversation's Claude Code session id in `# This turn` (`run_code` on a connected
+   * computer with commands allowed and no managed sign-in): the turn gets the id when the tool is offered.
+   */
+  claudeCodeSession?: true;
   inputSchema: JsonSchema;
   /**
    * What is listed instead where the description or the input names a thing of the workspace beyond the connection it
@@ -519,6 +524,11 @@ export interface ListedFor {
    * doesn't apply now and what to do instead.
    */
   calling?: true;
+  /**
+   * Read to run a call of a tool this source `serves`, and no other source is asked: nobody reads a description, so one
+   * that takes reads of its own may go without. A call of `find_tools` reads them all, and is never this.
+   */
+  alone?: boolean;
   /** `missionOfRun`, `getSandboxSettings` and `browserProfilesFor`, read when a source first asks, once for all. */
   mission?(): Promise<RunMission | null>;
   sandbox?(): Promise<SandboxSettings>;

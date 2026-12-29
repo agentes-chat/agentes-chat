@@ -3580,6 +3580,7 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
 }
 /* Its items set the menu's width, never its heading: a long name over them (a channel's, 80 characters) wraps there. */
 .ac-menu__heading {
+  flex: none;
   contain: inline-size;
   overflow-wrap: anywhere;
   padding: 6px var(--menu-item-px) 2px;
@@ -4093,6 +4094,11 @@ html:not([data-pointer]) .ac-tab:focus-visible {
    lines, whatever the actions under them). */
 .ac-dialog__titles + .ac-dialog__acts {
   align-self: center;
+}
+/* A lone icon button (a ⋯) always fits beside the title: a long line under the title wraps, and the button never goes to
+   a row of its own. */
+.ac-dialog__titles:has(+ .ac-dialog__acts > .ac-btn--icon:only-child) {
+  flex: 1 1 0%;
 }
 .ac-actline:has(> .ac-dialog__titles > .ac-dialog__sub:not(:empty)) + .ac-dialog__close {
   height: 42px;
