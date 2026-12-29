@@ -1130,7 +1130,9 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
   if (migrate) {
     log.info("applying database migrations");
     try {
-      await database.migrate();
+      await database.migrate((blockedBy) =>
+        log.warn("a migration waited too long for a lock: rolled back, tried again shortly", { blockedBy }),
+      );
     } catch (error) {
       if (error instanceof MigrationMismatchError) {
         // Never re-run or skip a changed migration against a real database.

@@ -2552,8 +2552,9 @@ To lose less than a day with dumps, dump more often:
 hours of your choice instead, such as the quiet hours of your users, `BACKUP_HOURS` lists them in UTC
 (`BACKUP_HOURS=2,8` dumps at 02:00 and 08:00 UTC) and replaces `BACKUP_INTERVAL_HOURS`. Each dump is
 the whole database, so with hourly dumps a shorter `BACKUP_RETENTION_DAYS` keeps the bucket small. While
-a dump runs, an upgrade's migration that changes a table waits for it to end, and the app's requests to
-that table wait behind the migration: once a dump takes minutes, upgrade between dumps.
+a dump runs, an upgrade's migration that changes a table can't have it: it asks for 5 seconds at a time,
+with 10 seconds between tries for the app's requests to that table, and logs `a migration waited too long
+for a lock` with what holds it. After 5 minutes it fails: once a dump takes minutes, upgrade between dumps.
 Create a private bucket for the dumps alone, since they hold every message, and a key that can read,
 write and delete in it. Then add to `.env`:
 
