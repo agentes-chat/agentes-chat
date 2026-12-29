@@ -160,6 +160,10 @@ html:not([data-pointer]) .roles-row__open:focus-visible {
 .roles-row__open > .roles-reach {
   grid-area: reach;
 }
+/* An app's mark is a 20 tile, a cargo's 18: it stands on the same middle, and the names on one edge. */
+.roles-apps .roles-row__mark {
+  justify-self: center;
+}
 /* "Nenhum cargo ainda.": a line of the list, as tall as a row with one line. */
 .roles-row--note {
   padding: var(--space-3) var(--space-4);

@@ -33,6 +33,7 @@ import type {
   ChannelOverride,
   ComposioUsage,
   Connection,
+  ConnectionAudience,
   ConnectorCatalog,
   ConnectorDef,
   ConsultationConversation,
@@ -725,6 +726,8 @@ export interface FakeState {
   /** What each agent runs without asking ("Aprovar sempre"), by agent id; unset = none. */
   approvalRules?: Record<string, ApprovalRule[]>;
   connections: Connection[];
+  /** Who each team connection is for, by its id (`connectors.setAudience`); one that isn't here is everyone's. */
+  audiences: Record<string, ConnectionAudience>;
   /**
    * GitHub App installations bound to the org and the server's app (`githubApp.info`); undefined = none, app not
    * installable. `uninstallRefused`: GitHub doesn't confirm a removal's uninstall. `callbackMissing`: this server's
@@ -1458,6 +1461,7 @@ export function seedState(overrides: Partial<FakeState> = {}): FakeState {
         canDecide: false,
       },
     ],
+    audiences: {},
     connections: [
       {
         id: "conn-gh",
@@ -5233,6 +5237,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return {
           authorizeUrl: `https://github.com/login/oauth/authorize?state=s&return=${encodeURIComponent(input.returnTo)}`,
         };
+      },
+      // The team's own connections, each for everyone until its audience is set.
+      audiences: async () =>
+        state.connections
+          .filter((c) => !c.ownerUserId && !c.revokedAt)
+          .map((c) => ({
+            id: c.id,
+            connector: c.connector,
+            label: c.label,
+            accountLabel: c.accountLabel,
+            serverUrl: c.serverUrl,
+            icon: null,
+            audience: state.audiences[c.id] ?? { everyone: true, roleIds: [], userIds: [] },
+          })),
+      setAudience: async (orgId, connectionId, audience) => {
+        log("connectors.setAudience", orgId, connectionId, audience);
+        state.audiences[connectionId] = audience;
+        return audience;
       },
       relayReady: async (input) => {
         log("connectors.relayReady", input);

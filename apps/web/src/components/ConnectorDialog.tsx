@@ -3,6 +3,7 @@ import {
   keys,
   refreshConnectionUsers,
   useAgents,
+  useAppAudiences,
   useCatalog,
   useConnections,
   useCustomServerAction,
@@ -10,7 +11,9 @@ import {
   useDisconnect,
   useGitHubApp,
   useMoveConnectionToTeam,
+  usePeople,
   useRenameConnection,
+  useRoles,
   useRoutines,
 } from "@agenteschat/client";
 import {
@@ -99,6 +102,7 @@ import { FlowTitle } from "@/components/FlowTitle";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { KindTag } from "@/components/plugins/plugin-store";
+import { AppAudienceDialog, AppWho } from "@/components/roles/RoleApps";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useMyRoleIds } from "@/hooks/useMyRoleIds";
 import { Trans } from "@/i18n/Trans";
@@ -338,6 +342,7 @@ export function ConnectorDialog({
                 value={t("connectors.toolsCount", { count: item.tools })}
                 onOpen={() => setPage("tools")}
               />
+              {!item.ownerUserId && admin && <AudienceRow id={item.id} />}
               {item.server && <CodingModeRow server={item.server} name={name} editable={acts.change} />}
               {routine && acts.change && <RoutineRow app={item.def?.id ?? null} />}
             </SettingRows>
@@ -365,6 +370,27 @@ export function ConnectorDialog({
         onDone={onClose}
       />
     </Dialog>
+  );
+}
+
+/** "Quem pode usar" (ADR 0349): everyone or some cargos and people, the same choice Settings › Cargos lists. */
+function AudienceRow({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const app = useAppAudiences(org.id).data?.find((a) => a.id === id);
+  const roles = useRoles(org.id).data?.roles;
+  const people = usePeople(org.id).data;
+  const [open, setOpen] = useState(false);
+  if (!app || !roles || !people) return null;
+  return (
+    <>
+      <SettingRow
+        title={t("rolesPage.apps.row")}
+        value={<AppWho audience={app.audience} roles={roles} people={people} />}
+        onOpen={() => setOpen(true)}
+      />
+      {open && <AppAudienceDialog app={app} roles={roles} people={people} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

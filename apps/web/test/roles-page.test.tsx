@@ -123,7 +123,9 @@ const row = (name: string) =>
   [...document.querySelectorAll<HTMLElement>(".roles-row")].find(
     (r) => r.querySelector(".roles-row__name")?.textContent === name,
   ) as HTMLElement;
-const names = () => [...document.querySelectorAll(".roles-row__name")].map((n) => n.textContent);
+/** The cargos' rows, without the apps under them. */
+const names = () =>
+  [...document.querySelectorAll(".roles-list:not(.roles-apps) .roles-row__name")].map((n) => n.textContent);
 const grip = (name: string) => row(name).querySelector<HTMLButtonElement>(".roles-row__grip") as HTMLButtonElement;
 const reach = (name: string) => [...row(name).querySelectorAll(".roles-reach__item")].map((i) => i.textContent?.trim());
 const permRow = (title: string) =>
@@ -302,13 +304,7 @@ describe("Settings › Cargos, the list (W1)", () => {
     expect(within(nav).getByRole("link", { name: "Cargos" }).getAttribute("aria-current")).toBe("page");
     expect(screen().queryByRole("tab", { name: "Cargos" })).toBeNull();
     expect(screen().getByRole("heading", { level: 2, name: "Cargos" })).toBeTruthy();
-    expect([...document.querySelectorAll(".roles-row__name")].map((n) => n.textContent)).toEqual([
-      "Todos",
-      "Dono",
-      "Admin",
-      "Suporte",
-      "Financeiro",
-    ]);
+    expect(names()).toEqual(["Todos", "Dono", "Admin", "Suporte", "Financeiro"]);
     // Todos says what everyone has; a cargo what it adds, its channels and agents counted.
     expect(reach("Todos")).toEqual(["10 permissões", "2 canais", "1 agente"]);
     expect(reach("Dono")).toEqual(["Pode tudo, sempre"]);
@@ -319,6 +315,34 @@ describe("Settings › Cargos, the list (W1)", () => {
     expect(row("Suporte").querySelector(".ac-rolemark")?.getAttribute("style")).toContain("width: 18px");
     expect(row("Dono").querySelector(".roles-row__grip")).toBeNull();
     expect(row("Suporte").querySelector(".roles-row__grip")).toBeTruthy();
+  });
+
+  test("the team's apps under the cargos: each says who may use it, and its dialog opens one to a cargo and a person", async () => {
+    const state = acme((s) => {
+      const [github] = s.connections;
+      if (!github) throw new Error("no connection seeded");
+      s.connections.push({ ...github, id: "conn-linear", connector: "linear", label: "Linear" });
+      // Nina's cargo is gone since: it is no longer on the list, and saving leaves it out.
+      s.audiences["conn-linear"] = { everyone: false, roleIds: ["role-gone"], userIds: [] };
+    });
+    await open("roles", state);
+    expect(reach("GitHub")).toEqual(["Todos"]);
+    expect(reach("Linear")).toEqual(["Ninguém"]);
+    await click(within(row("Linear")).getByRole("button"));
+    const dialog = screen().getByRole("dialog", { name: "Quem pode usar Linear" });
+    const add = async (name: RegExp) => {
+      await click(within(dialog).getByRole("combobox", { name: "Adicionar pessoa ou cargo" }));
+      await click(screen().getByRole("option", { name }));
+    };
+    await add(/^Suporte/);
+    await add(/^Fabio/);
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    expect(last(state, "connectors.setAudience")).toEqual([
+      ORG_ID,
+      "conn-linear",
+      { everyone: false, roleIds: [SUPORTE], userIds: ["u-fabio"] },
+    ]);
+    expect(reach("Linear")).toEqual(["Só Suporte e Fabio"]);
   });
 
   test("a grip's menu moves a cargo, never above one the viewer can't change", async () => {
