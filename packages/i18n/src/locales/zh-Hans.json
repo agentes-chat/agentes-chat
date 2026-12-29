@@ -18074,6 +18074,8 @@
       "headersTooMany": "一个服务器最多可设置 {{max}} 个标头。请先移除一个再添加。",
       "headersWithSignIn": "此服务器要求登录，而登录暂时无法携带标头。请移除标头后登录，或用 API 密钥连接。",
       "headersUnreadable": "无法读取已保存的标头。请重新输入，或将其移除。",
+      "keyRefused": "此密钥未被接受。请重新复制，或创建新密钥。",
+      "keyUnchecked": "服务没有响应，因此无法验证密钥。请稍后再试。",
       "noOAuth": "该 MCP 服务器不通过 OAuth 登录，所以不接受你自己的应用。请用 API 密钥连接。",
       "oauthDiscovery": "该 MCP 服务器通过 OAuth 登录，但无法读取它在 {{host}} 上的登录信息。请几分钟后再试。",
       "ownClientInUse": "仍有账号在用之前保存的应用登录。请先断开它们，再进行更改。",

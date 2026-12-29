@@ -18695,6 +18695,8 @@
       "headersTooMany": "Ein Server nimmt höchstens {{max}} Header. Entferne einen, um einen weiteren hinzuzufügen.",
       "headersWithSignIn": "Dieser Server verlangt eine Anmeldung, und eine Anmeldung kann noch keine Header mitsenden. Entferne die Header, um dich anzumelden, oder verbinde ihn mit einem API-Schlüssel.",
       "headersUnreadable": "Die gespeicherten Header konnten nicht gelesen werden. Gib sie neu ein oder entferne sie.",
+      "keyRefused": "Dieser Schlüssel wurde nicht akzeptiert. Kopiere ihn noch einmal oder erstelle einen neuen.",
+      "keyUnchecked": "Der Dienst hat nicht geantwortet, daher ließ sich der Schlüssel nicht prüfen. Versuche es gleich noch einmal.",
       "noOAuth": "Der MCP-Server meldet sich nicht per OAuth an und nimmt daher keine eigene App. Verbinde ihn mit einem API-Schlüssel.",
       "oauthDiscovery": "Der MCP-Server meldet sich per OAuth an, aber seine Anmeldedaten bei {{host}} ließen sich nicht lesen. Versuche es in ein paar Minuten noch einmal.",
       "ownClientInUse": "Es melden sich noch Konten mit der zuvor gespeicherten App an. Trenne sie zuerst und ändere sie dann.",

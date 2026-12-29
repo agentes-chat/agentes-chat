@@ -45431,6 +45431,12 @@
   "errors.connector.headersUnreadable": {
     "value": "The saved headers couldn't be read. Type them again, or remove them."
   },
+  "errors.connector.keyRefused": {
+    "value": "This key wasn't accepted. Copy it again, or make a new one."
+  },
+  "errors.connector.keyUnchecked": {
+    "value": "The service didn't answer, so this key couldn't be checked. Try again in a moment."
+  },
   "errors.connector.noOAuth": {
     "value": "The MCP server doesn't sign in with OAuth, so it takes no app of yours. Connect it with an API key."
   },

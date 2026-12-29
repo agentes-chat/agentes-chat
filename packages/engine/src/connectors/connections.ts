@@ -16,6 +16,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { McpError } from "@modelcontextprotocol/sdk/types.js";
 import { reachableFromInternet } from "../apps/urls";
 import { type AuditEntry, recordAudit } from "../audit";
 import { caches } from "../cache";
@@ -555,9 +556,48 @@ async function storeConnection(
   return stored;
 }
 
+/** How a server that answers a wrong key with a 400, or with a JSON-RPC error of its own, says that is what it is. */
+const SAYS_KEY = /\b(api[ _-]?key|token|credentials?|unauthori[sz]ed|unauthenticated|access denied)\b/i;
+
+/** Whether an MCP server's failure is its no to the key or headers sent, not a server that doesn't work now. */
+function refusesKey(error: unknown): boolean {
+  if (error instanceof McpError) return SAYS_KEY.test(error.message);
+  if (!(error instanceof StreamableHTTPError)) return false;
+  return error.code === 401 || error.code === 403 || (error.code === 400 && SAYS_KEY.test(error.message));
+}
+
+/**
+ * Asks an MCP server something with a key (or headers) not stored yet, so one that doesn't work connects nothing: a
+ * refusal is `connector.key_refused`; a server that couldn't say is `connector.busy`, or at an address a person typed
+ * (`typed`), which may be what is wrong, what `probeMcpServer` says there. The server's own words stay out of the
+ * error and the log: they may repeat the key.
+ */
+export async function tryKey<T>(
+  deps: Pick<ConnectorDeps, "log">,
+  to: { orgId: string; serverUrl: string; typed: boolean },
+  ask: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await ask();
+  } catch (error) {
+    if (error instanceof ValidationError) throw error;
+    if (refusesKey(error)) throw new ValidationError("The server refused this key", "connector.key_refused");
+    const status = error instanceof StreamableHTTPError && (error.code ?? 0) > 0 ? error.code : undefined;
+    deps.log?.warn("connector key not checked", {
+      orgId: to.orgId,
+      host: new URL(to.serverUrl).host,
+      reason: status ?? (error instanceof Error ? error.name : "failed"),
+    });
+    if (!to.typed) throw new ValidationError("The service isn't responding, try again in a moment", "connector.busy");
+    throw status
+      ? new ValidationError(`The MCP server answered ${status}`, "connector.mcp_status", { status })
+      : new ValidationError("Couldn't connect to the MCP server", "connector.mcp_unreachable");
+  }
+}
+
 /**
  * Connects with an API key (or a server that needs no auth): the team's (who manages connectors), or with `personal`
- * the actor's own, which any member adds.
+ * the actor's own, which any member adds. The key is tried first: one that doesn't work connects nothing.
  */
 export async function createApiKeyConnection(
   deps: ConnectorDeps,
@@ -582,6 +622,13 @@ export async function createApiKeyConnection(
     ? ((await nativeAccount(deps, input.connector, secret)) ??
       (await gitAccount(deps, input.connector, serverUrl, secret, input.personal === true)))
     : null;
+  const { connect } = deps;
+  if (secret && !account && !def.native && connect) {
+    await tryKey(deps, { orgId, serverUrl, typed: false }, async () => {
+      const session = await connect({ orgId, serverUrl }, secretHeaders(secret, serverUrl));
+      await session.listTools().finally(() => session.close().catch(() => {}));
+    });
+  }
   const { connection } = await storeConnection(deps, {
     orgId,
     actorId,

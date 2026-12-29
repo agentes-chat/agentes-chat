@@ -19576,6 +19576,8 @@ export const ptBR = {
       headersWithSignIn:
         "Este servidor pede login, e o login ainda não leva cabeçalhos. Remova os cabeçalhos para entrar, ou conecte com uma chave de API.",
       headersUnreadable: "Não deu para ler os cabeçalhos salvos. Digite de novo, ou remova.",
+      keyRefused: "Esta chave não foi aceita. Copie de novo ou crie outra.",
+      keyUnchecked: "O serviço não respondeu, então não deu para conferir a chave. Tente de novo daqui a pouco.",
       noOAuth: "O servidor MCP não entra por OAuth, então não usa um app seu. Conecte com uma chave de API.",
       oauthDiscovery:
         "O servidor MCP entra por OAuth, mas não deu para ler os dados de login dele em {{host}}. Tente de novo daqui a alguns minutos.",

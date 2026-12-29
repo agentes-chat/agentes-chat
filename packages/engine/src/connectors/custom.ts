@@ -48,6 +48,7 @@ import {
   secretHeaders,
   toolPrefixOf,
   toolPrefixOfConnection,
+  tryKey,
   withConnectionHeaders,
 } from "./connections";
 import type { McpCallResult, McpConnect, McpSession } from "./mcp";
@@ -807,25 +808,29 @@ async function keepAccount(db: Database, c: ConnectorConnection, account: Provid
 }
 
 /** What a server says of itself: its tools, name and instructions, and the account its sign-in reaches. */
-async function readServer(deps: CustomDeps, c: ConnectorConnection) {
-  const { connect } = deps;
-  if (!connect) throw new Error("no MCP connect configured");
+async function askServer(
+  deps: CustomDeps,
+  c: Parameters<McpConnect>[0] & { preset?: string | null },
+  headers: Record<string, string>,
+) {
+  if (!deps.connect) throw new Error("no MCP connect configured");
   const spec = presetOf(c)?.account;
-  return withConnectionHeaders(deps, c, async (headers) => {
-    const session = await connect(c, headers);
-    try {
-      const listed = await session.listTools();
-      return {
-        listed,
-        info: session.serverInfo?.() ?? null,
-        instructions: instructionsOf(session),
-        account: listed.some((t) => t.name === spec?.tool) ? await askAccount(session, spec).catch(() => null) : null,
-      };
-    } finally {
-      await session.close().catch(() => {});
-    }
-  });
+  const session = await deps.connect(c, headers);
+  try {
+    const listed = await session.listTools();
+    return {
+      listed,
+      info: session.serverInfo?.() ?? null,
+      instructions: instructionsOf(session),
+      account: listed.some((t) => t.name === spec?.tool) ? await askAccount(session, spec).catch(() => null) : null,
+    };
+  } finally {
+    await session.close().catch(() => {});
+  }
 }
+
+const readServer = (deps: CustomDeps, c: ConnectorConnection) =>
+  withConnectionHeaders(deps, c, (headers) => askServer(deps, c, headers));
 
 /** The server couldn't be reached or its tools couldn't be listed; the reason is kept as the server's `toolsError`. */
 export class ToolsUnreadable extends Error {}
@@ -858,13 +863,21 @@ export async function levelsBehind(db: Database, connection: { id: string; orgId
  * sensitive can't stay free: its read/write decision becomes approval. A level
  * nobody set by hand follows a stricter suggestion (a read that became a write);
  * no level ever gets looser here, whichever of two listings ends last: each writes over the rows as they are once it
- * has the lock (`lockLevels`), not as they were before it asked the server and the judge.
+ * has the lock (`lockLevels`), not as they were before it asked the server and the judge. `answered`: what the server
+ * answered as its key was tried, just before it was stored; it isn't asked again.
  */
-export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) {
+export async function syncCustomTools(
+  deps: CustomDeps,
+  c: ConnectorConnection,
+  answered?: Awaited<ReturnType<typeof askServer>>,
+) {
   const preset = presetOf(c);
   // Read before the server is asked: a tool that comes in meanwhile isn't one this listing says is gone.
   const existing = await deps.db.select().from(customTools).where(eq(customTools.connectionId, c.id));
-  const { listed, info, instructions, account } = await readServer(deps, c).catch(async (error: unknown) => {
+  const { listed, info, instructions, account } = await (answered
+    ? Promise.resolve(answered)
+    : readServer(deps, c)
+  ).catch(async (error: unknown) => {
     const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
     deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
     // A connection marked to reconnect keeps its own reason, and one signed in again meanwhile has none: a Reconnect
@@ -1022,7 +1035,8 @@ async function savedHeaders(deps: CustomDeps, c: ConnectorConnection) {
 
 /**
  * Connects an https MCP server by URL (admins): a new account, or with `connectionId` a new sign-in for that one
- * ("Reconectar", same address only). With an API key: stored and connected. Without: if it answers openly,
+ * ("Reconectar", same address only). With an API key: tried first (`tryKey`: one that doesn't work stores nothing and
+ * an account keeps the one it has), then stored and connected. Without: if it answers openly,
  * connected; if it speaks MCP OAuth with dynamic registration, the authorize URL comes back; otherwise `needs_key`.
  * `headers` (ADR 0186) go with every request to the server, the key's `Authorization` on top; without a key the
  * server is asked with them, and one that answers is connected by them alone. Reconectar keeps the ones the account
@@ -1085,6 +1099,12 @@ export async function connectCustomServer(
   const checked = checkRequestHeaders(typed, Boolean(apiKey));
   const headers = Object.keys(checked).length > 0 ? checked : undefined;
   const stored = async (authType: "api_key" | "none", secret: ConnectionSecret | null) => {
+    const answered =
+      secret && deps.connect
+        ? await tryKey(deps, { orgId, serverUrl, typed: !presetForServer(serverUrl) }, () =>
+            askServer(deps, { serverUrl, orgId, ownerUserId: owner, preset: kept }, secretHeaders(secret, serverUrl)),
+          )
+        : undefined;
     const { connection, outcome } = await storeCustomConnection(deps, {
       orgId,
       actorId,
@@ -1097,7 +1117,7 @@ export async function connectCustomServer(
       owner,
       preset: kept,
     });
-    await syncCustomTools(deps, connection).catch(() => {});
+    await syncCustomTools(deps, connection, answered).catch(() => {});
     return {
       status: "connected" as const,
       server: await serverView(deps.db, connection.orgId, connection.id),
@@ -1113,7 +1133,14 @@ export async function connectCustomServer(
   if (apiKey) return stored("api_key", { apiKey, ...(headers ? { headers } : {}) });
   const probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
   // Headers a person typed are a secret of theirs, as a key is.
-  if (probe.kind === "open") return headers ? stored("api_key", { headers }) : stored("none", null);
+  if (probe.kind === "open") {
+    if (!headers) return stored("none", null);
+    // Some servers let anyone in and check who asks only at their tools: refused there is what the probe says of it.
+    return stored("api_key", { headers }).catch((error) => {
+      if (error instanceof ValidationError && error.code === "connector.key_refused") return { status: "needs_key" };
+      throw error;
+    });
+  }
   if (probe.kind === "needs_key") return { status: "needs_key" };
   if (headers) {
     // A sign-in's token would replace them without a word.

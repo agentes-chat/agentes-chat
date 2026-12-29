@@ -20088,6 +20088,9 @@ export const en = {
         "This server asks for a sign-in, and a sign-in can't carry headers yet. Remove the headers to sign in, or connect with an API key.",
       /** Reconnecting an account whose saved headers, kept encrypted, could no longer be opened. */
       headersUnreadable: "The saved headers couldn't be read. Type them again, or remove them.",
+      /** A key typed to connect a service, tried before it is kept: refused, or its server didn't say. */
+      keyRefused: "This key wasn't accepted. Copy it again, or make a new one.",
+      keyUnchecked: "The service didn't answer, so this key couldn't be checked. Try again in a moment.",
       noOAuth: "The MCP server doesn't sign in with OAuth, so it takes no app of yours. Connect it with an API key.",
       oauthDiscovery:
         "The MCP server signs in with OAuth, but its sign-in details at {{host}} couldn't be read. Try again in a few minutes.",

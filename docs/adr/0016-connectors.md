@@ -190,3 +190,16 @@ Several processes list the same server, and each took its time (the server, then
 - **A save names only what was decided.** A tool that a request sends along undecided (`confirmed: false`) goes on asking when its server marked it destructive: the screen may have been read before.
 
 What remains: a tool that turns destructive while its server announces nothing goes on at its old level until a listing finds it. A listing is kept for 60 s and renewed behind the turn that finds it old, so that is about two minutes while agents use the connection, and after an idle spell the first turn still has the old one.
+
+## Addendum (2026-12-29): a key is tried before it is kept
+
+A key was stored as typed and its server asked for tools after, with a refusal swallowed: a wrong or half-copied key ended on "connected", and no agent could use it. Reconectar with a wrong key also replaced the one that worked.
+
+- **Tried first** (`tryKey`, `connectors/connections.ts`), with the listing the connect makes anyway: `connectCustomServer` stores what the server answered (`syncCustomTools`), so it is asked once. A catalog service with an MCP server (GitHub, Sentry, Linear) is asked for its tools the same way. Our own connectors and git hosts already asked for the account.
+- **Refused** is `connector.key_refused`: an HTTP 401 or 403, or a 400 or a JSON-RPC error whose words are about a key or a token. Nothing is stored, and an account keeps the key it had.
+- **Not checked** is another answer: `connector.busy` for a service we know, `connector.mcp_unreachable` or `connector.mcp_status` at an address a person typed, which may be what is wrong. It isn't stored either.
+- **The server's own words stay out** of the error and the log, since they may repeat the key. The log has the host and the status.
+- **Request headers with no key** (ADR 0186) are tried too: refused, the server asks for a key, as when its door refuses them.
+- **On the web and the phone** the form stays with the key in it and says which it was under the key's field, over the link to where that service makes keys. An address that leads to no server is said under the address on the web.
+
+What remains: some servers list their tools to anyone and check the key only when a tool is called (about one in ten of the one-click ones). A wrong key still connects there, and the agent's first call says so.

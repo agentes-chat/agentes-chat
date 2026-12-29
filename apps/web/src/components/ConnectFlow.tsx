@@ -56,6 +56,7 @@ import { ownerScopeOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   BLANK_HEADER,
+  connectProblemField,
   connectsWithoutKey,
   HEADER_NAME_EXAMPLE,
   type HeaderRefused,
@@ -459,6 +460,10 @@ function ConnectStep({
   const [refused, setRefused] = useState<HeaderRefused | null>(null);
   // The saved headers couldn't be read: kept until the form closes, so nothing brings "they stay" back.
   const [unreadable, setUnreadable] = useState<HeaderRefused | null>(null);
+  /** Why what was typed didn't connect, under the field it is about, until anything is typed anew. */
+  const [problem, setProblem] = useState<{ at: "key" | "url"; typed: string; text: string } | null>(null);
+  const typed = [url, address, apiKey].join("\n");
+  const problemAt = (at: "key" | "url") => (problem?.at === at && problem.typed === typed ? problem.text : undefined);
 
   // An account of a server by address: its own address, whatever the catalog says.
   const fixed = item?.server?.serverUrl ?? (initialAgentIds ? initialUrl : undefined) ?? null;
@@ -549,9 +554,9 @@ function ConnectStep({
     if (ready && asks) setShown(true);
   }, [ready, asks]);
 
-  const urlError = touched && askUrl && !isServerUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
-  const ownAddressError = touched && ownAddress && !ownUrl ? t("connectors.serverUrlInvalid") : undefined;
-  const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : undefined;
+  const urlError = touched && askUrl && !isServerUrl(url) ? t("connectors.serverUrlInvalid") : problemAt("url");
+  const ownAddressError = touched && ownAddress && !ownUrl ? t("connectors.serverUrlInvalid") : problemAt("url");
+  const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : problemAt("key");
 
   const done = (next: ConnectedItem, outcome: ConnectOutcome) => {
     // A new account ends in its notice with Ajustar; any other ending is a plain one.
@@ -620,11 +625,17 @@ function ConnectStep({
     } else done(fromServer(result.server, catalog.data?.connectors ?? []), result.outcome ?? "connected");
   };
   const failed = (error: unknown) => {
+    setProblem(null);
     const refusal = headerRefused(headerRows, headers, error);
     if (!refusal) {
       // In the open dialog it stays said where the ways to sign in were: none of them can work there.
       if (open && errorCode(error) === "connector.closed_to_gateways") {
         setClosed(errorText(t, error, i18n.language));
+        return;
+      }
+      const at = open ? connectProblemField(error) : null;
+      if (at && (at === "key" ? keyWay : askUrl || ownAddress)) {
+        setProblem({ at, typed, text: errorText(t, error, i18n.language) });
         return;
       }
       toast.show(errorText(t, error, i18n.language), "error");
@@ -713,6 +724,7 @@ function ConnectStep({
         {
           onSuccess: (c) =>
             done(fromConnection(c, catalog.data?.connectors ?? []), again ? "reconnected" : "connected"),
+          onError: failed,
         },
       );
     }
