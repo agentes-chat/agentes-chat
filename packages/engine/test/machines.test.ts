@@ -2026,12 +2026,23 @@ describe("hub", () => {
   async function onDeafReplica(count: number, options: { rpcPollMs: number; rpcLivenessMs: number }) {
     f = await setup({ machines: true });
     let failing = false;
+    let hanging = 0;
+    let reads = 0;
     const db = new Proxy(f.db, {
       get(target, prop) {
         const value = Reflect.get(target, prop, target);
         if (prop !== "select") return typeof value === "function" ? value.bind(target) : value;
         const down = { from: () => ({ where: () => Promise.reject(new Error("read ECONNRESET")) }) };
-        return (...args: unknown[]) => (failing ? down : value.apply(target, args));
+        const hung = { from: () => ({ where: () => new Promise(() => {}) }) };
+        return (...args: unknown[]) => {
+          reads++;
+          // Only the shared reads: the one of a request's own takes the reply.
+          if (hanging > 0 && !("reply" in Object(args[0]))) {
+            hanging--;
+            return hung;
+          }
+          return failing ? down : value.apply(target, args);
+        };
       },
     });
     const hub = createMachineHub({ db, pubsub: f.pubsub, replicaId: "replica-b", ...options });
@@ -2050,8 +2061,8 @@ describe("hub", () => {
       })),
     );
     /** The request, once its row is there. */
-    const ask = async (i: number) => {
-      const call = hub.call(ids[i] ?? "", { op: "read", path: "notes.txt", maxBytes: 100 });
+    const ask = async (i: number, timeoutMs?: number) => {
+      const call = hub.call(ids[i] ?? "", { op: "read", path: "notes.txt", maxBytes: 100 }, { timeoutMs });
       call.catch(() => {});
       const mine = eq(schema.machineRpc.machineId, ids[i] ?? "");
       await until(async () => (await f.db.select().from(schema.machineRpc).where(mine)).length === 1, "the request");
@@ -2074,6 +2085,11 @@ describe("hub", () => {
       readsFail: (on: boolean) => {
         failing = on;
       },
+      /** The next `count` shared reads never come back. */
+      readsHang: (count: number) => {
+        hanging = count;
+      },
+      reads: () => reads,
     };
   }
 
@@ -2111,6 +2127,37 @@ describe("hub", () => {
     expect(await ended(3, 2_000)).toBeInstanceOf(MachineDroppedError);
     expect(await ended(4, 2_000)).toBeInstanceOf(MachineOfflineError);
     expect(await ended(5, 100)).toBe("pending");
+  });
+
+  test("a shared read that never comes back holds nobody: it is asked again at the same pace", async () => {
+    const { askAll, row, rpc, readsHang } = await onDeafReplica(3, { rpcPollMs: 50, rpcLivenessMs: 50 });
+    const calls = await askAll();
+    readsHang(2);
+    await rpc(0, { status: "done", reply: { ok: true, data: { base64: "aGk=", size: 2 } } });
+    await row(1, { connectedReplica: "replica-c" });
+    expect(await within(calls[0] as Promise<unknown>, 3_000)).toBe("resolved");
+    expect(await within(calls[1] as Promise<unknown>, 3_000)).toBeInstanceOf(MachineOfflineError);
+    expect(await within(calls[2] as Promise<unknown>, 20)).toBe("pending");
+  });
+
+  test("a request ends at its deadline while a read shared with others never comes back", async () => {
+    const { ask, readsHang } = await onDeafReplica(1, { rpcPollMs: 2_000, rpcLivenessMs: 2_000 });
+    // 10 s are added to what a request is given. Its first look, 2 s from now, hangs until it is asked again at 4 s.
+    const { call } = await ask(0, -7_500);
+    readsHang(2);
+    expect(await within(call, 3_500)).toMatchObject({ code: "timeout" });
+  });
+
+  test("the looks that fell due while the database was slow are not made up for once it is back", async () => {
+    const { ask, reads, readsHang } = await onDeafReplica(1, { rpcPollMs: 100, rpcLivenessMs: 100 });
+    await ask(0);
+    readsHang(Number.POSITIVE_INFINITY);
+    await Bun.sleep(2_000);
+    readsHang(0);
+    const before = reads();
+    await Bun.sleep(500);
+    // Two for each of at most 6 looks. Those missed were 19 more.
+    expect(reads() - before).toBeLessThanOrEqual(14);
   });
 
   test("a request whose computer leaves right after it was sent still gets its replica's answer, whoever else waits", async () => {

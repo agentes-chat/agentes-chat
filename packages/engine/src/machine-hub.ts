@@ -1011,7 +1011,7 @@ export const helloRetryAfterSeconds = (random = Math.random) => 2 + Math.floor(r
 
 /** How often a cross-replica caller reads its request's row while the pub/sub delivers (its signal wakes it first). */
 export const RPC_QUIET_POLL_MS = 5_000;
-/** A read shared by all of a process's waiting requests that takes longer than this counts as failed. */
+/** A look shared by a process's waiting requests that got none of its reads back for this long counts as failed. */
 const RPC_LOOK_MAX_MS = 30_000;
 /** For how long after the pub/sub missed events (`listenResumedTopic`) callers read it every `rpcPollMs` instead. */
 const RPC_TROUBLED_MS = 60_000;
@@ -2603,33 +2603,42 @@ export function createMachineHub(deps: MachineHubDeps) {
 
   /** One statement for the status of all these requests, one for the computers of those that ask for theirs. */
   async function readTogether(waiting: Set<RpcWaiter>) {
-    const asked = [...waiting];
-    const rpcIds = asked.map((w) => w.rpcId);
-    const machineIds = [...new Set(asked.flatMap((w) => w.machineId ?? []))];
-    const read = Promise.all([
-      // Never the replies: one can be megabytes, and whoever is answered reads its own.
-      db
-        .select({ id: machineRpc.id, status: machineRpc.status })
-        .from(machineRpc)
-        .where(inArray(machineRpc.id, rpcIds))
-        .catch(() => []),
-      machineIds.length
-        ? db
-            .select({
-              id: machines.id,
-              online: machines.online,
-              connectedReplica: machines.connectedReplica,
-              lastSeenAt: machines.lastSeenAt,
-              deletedAt: machines.deletedAt,
-              protocol: machines.protocol,
-            })
-            .from(machines)
-            .where(inArray(machines.id, machineIds))
-            .catch(() => null)
-        : null,
-    ]);
-    // A connection that hangs is a read that failed: it must not hold every request of this process.
-    const [rows, computers] = (await within(read, RPC_LOOK_MAX_MS)) ?? [[], null];
+    const read = () => {
+      const asked = [...waiting];
+      const rpcIds = asked.map((w) => w.rpcId);
+      const machineIds = [...new Set(asked.flatMap((w) => w.machineId ?? []))];
+      return Promise.all([
+        // Never the replies: one can be megabytes, and whoever is answered reads its own.
+        db
+          .select({ id: machineRpc.id, status: machineRpc.status })
+          .from(machineRpc)
+          .where(inArray(machineRpc.id, rpcIds))
+          .catch(() => []),
+        machineIds.length
+          ? db
+              .select({
+                id: machines.id,
+                online: machines.online,
+                connectedReplica: machines.connectedReplica,
+                lastSeenAt: machines.lastSeenAt,
+                deletedAt: machines.deletedAt,
+                protocol: machines.protocol,
+              })
+              .from(machines)
+              .where(inArray(machines.id, machineIds))
+              .catch(() => null)
+          : null,
+      ]);
+    };
+    // A read can hang for good (a dead connection) and must not hold every request of this process: it is asked again
+    // at the usual pace, and the first one back counts, so a database that is only slow is still heard.
+    const reads: ReturnType<typeof read>[] = [];
+    let back: Awaited<ReturnType<typeof read>> | null = null;
+    for (const until = performance.now() + RPC_LOOK_MAX_MS; !back && waiting.size && performance.now() < until; ) {
+      reads.push(read());
+      back = await within(Promise.race(reads), rpcQuietPollMs);
+    }
+    const [rows, computers] = back ?? [[], null];
     const statuses = new Map(rows.map((row) => [row.id, row.status]));
     const holders = computers && new Map(computers.map((row) => [row.id, row]));
     // Whoever left meanwhile (its answer's signal came) is no longer in `waiting`.
@@ -2798,24 +2807,38 @@ export function createMachineHub(deps: MachineHubDeps) {
           const every = Math.min(troubled ? rpcPollMs : rpcQuietPollMs, rpcLivenessMs);
           // A timer may fire a little before its instant: the look after it is still the next one.
           const next = troubled || lookedAt ? shared(every, Math.max(now, lookedAt)) : now + every;
-          const at = Math.min(next, checkAt, now + Math.max(0, deadline - Date.now()));
+          const at = Math.min(next, checkAt);
           const checks = at >= checkAt;
           const done = (seen: RpcSeen | null) => {
             leave();
+            clearTimeout(over);
             wake = null;
             rpcWaiting.delete(woken);
             resolve(seen);
           };
           const woken = () => done(null);
-          const leave = lookAt(at, {
+          const waiter: RpcWaiter = {
             rpcId: rpc.id,
             machineId: checks ? machine.id : null,
             tell: (seen) => {
               lookedAt = at;
-              if (checks) checkAt = shared(rpcLivenessMs, at);
+              // From now when the read was slow: the looks that fell due meanwhile are not made up for.
+              if (checks) checkAt = shared(rpcLivenessMs, Math.max(at, performance.now()));
               done(seen);
             },
-          });
+          };
+          let leave = lookAt(at, waiter);
+          // Its deadline is its own: it is looked at then too, even while a read shared with others is late.
+          const over = setTimeout(
+            () => {
+              const end = performance.now();
+              const leaves = [leave, lookAt(end, { ...waiter, machineId: end < checkAt ? null : machine.id })];
+              leave = () => {
+                for (const each of leaves) each();
+              };
+            },
+            Math.max(0, deadline - Date.now()),
+          );
           wake = woken;
           rpcWaiting.add(woken);
         });
