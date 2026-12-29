@@ -27,12 +27,13 @@ export const diskHabit = (asks: boolean) =>
     : "Check the free space before putting more than 1 GB there, and when a task is over delete the copies, builds and downloads you made only to do it, never anything unsaved, unpushed or not yours.";
 
 /**
- * Prints each copy of a repository whose every commit its server has now and whose files can all be made again, and says
- * nothing of the others; a failed step keeps the copy. What the server has is asked once an address (`sent`: the
+ * Prints each copy of a repository whose every commit its server has now and whose files can all be made again, and
+ * says nothing of the others; a failed step keeps the copy. What the server has is asked once an address (`sent`: the
  * commits of all its refs, without their files), never read from the copy's own `refs/remotes`, which may be another
  * server's or a folder's, or name branches since deleted; `ulimit` stops one that sends everything all the same, so the
- * asking never fills the disk. `$lent`: the object folders other copies in this home borrow
- * from. `/proc`: a copy a running program works in stays; only Linux computers measure each agent's home.
+ * asking never fills the disk. `$lent`: the object folders other copies in this home borrow from. `/proc`: a copy a
+ * running program works in stays; only Linux computers measure each agent's home. One `readlink` a program: given them
+ * all, some stop at the first they may not read.
  */
 export const SPARE_COPIES = String.raw`export GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0
 h=$(cd ~ && pwd -P); t=$(mktemp -d)
@@ -47,11 +48,11 @@ spare() (
   case $d in */.worktrees/*) exit 1;; "$h"/*) ;; *) exit 1;; esac
   if [ -d "$d/.git" ]; then set -- --all --reflog; else set -- $(git -C "$d" log -g --format=%H HEAD); fi
   none find "$d" -mtime -3 -print -quit && none find "$d" -name '*.git' ! -path "$d/.git" -print -quit &&
-  ! readlink /proc/[0-9]*/cwd 2>/dev/null | sed 's|$|/|' | grep -qF "$d/" &&
   none git -C "$d" status --porcelain -unormal && ! git -C "$d" ls-files -v | grep -q '^[[:lower:]S]' &&
   ignored=$(git -C "$d" ls-files -oi --exclude-standard --directory) &&
   ! printf '%s\n' "$ignored" | grep -qvE '^$|(^|/)(node_modules|dist|build|target|coverage|\.next|\.turbo|\.venv|venv|__pycache__|\.gradle|\.cache)/$' &&
   { [ -f "$d/.git" ] || [ "$(git -C "$d" worktree list | wc -l)" -eq 1 ]; } && [ ! -d "$d/.git/modules" ] &&
+  ! for p in /proc/[0-9]*/cwd; do readlink "$p"; done 2>/dev/null | sed 's|$|/|' | grep -qF "$d/" &&
   ! printf '%s\n' "$lent" | grep -qF "$d/.git/objects" &&
   url=$(git -C "$d" remote get-url origin) && printf '%s\n' "$url" | grep -qE '^(https?|ssh)://|^[^/]+@[^/]+:' &&
   s=$t/$(printf '%s' "$url" | cksum | tr -d ' ') && { [ -e "$s" ] || sent "$url" "$s"; } && [ -s "$s" ] &&
