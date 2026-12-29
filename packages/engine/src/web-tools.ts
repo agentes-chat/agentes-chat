@@ -1113,7 +1113,7 @@ const absolute = (v: unknown, base?: string) => {
 // `<` left open or each digit of a long number takes quadratic time in its length.
 
 /** HTML with each tag (from a `<` to the first `>` after it) as a space; a `<` left open stays. */
-function tagsAsSpaces(html: string): string {
+export function tagsAsSpaces(html: string): string {
   let out = "";
   let from = 0;
   for (let at = html.indexOf("<"); at >= 0; at = html.indexOf("<", from)) {

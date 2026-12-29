@@ -4,7 +4,7 @@ import { decodeEntities, normalizeUrl, TextPrints, urlsIn } from "@agenteschat/a
 import { and, asc, eq, lt, schema } from "@agenteschat/db";
 import { isJsonObject, stringsIn } from "./format";
 import type { ToolContext } from "./tools/types";
-import { WEB_FETCH_TOOL } from "./web-tools";
+import { tagsAsSpaces, WEB_FETCH_TOOL } from "./web-tools";
 
 const { agentRunSteps } = schema;
 const PRINT_BYTES = 4 * 1024 * 1024;
@@ -29,7 +29,7 @@ const decodePercents = (text: string) =>
 function readings(text: string): string[] {
   const unescaped = text.replace(/\\u([0-9a-f]{4})/gi, (_, code) => String.fromCharCode(Number.parseInt(code, 16)));
   const decoded = decodeEntities(decodePercents(unescaped));
-  return [...new Set([text, decoded, decoded.replace(/<[^<>]*>/g, "")].map(bare))];
+  return [...new Set([text, decoded, tagsAsSpaces(decoded)].map(bare))];
 }
 
 /**
