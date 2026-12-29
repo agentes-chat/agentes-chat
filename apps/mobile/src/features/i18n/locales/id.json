@@ -1067,6 +1067,7 @@
       "members": "anggota, orang, tim",
       "invites": "undang, undangan, tautan",
       "roles": "izin, peran",
+      "billing": "faktur, kartu, batalkan, pembayaran, langganan, tagihan",
       "usage": "biaya, pengeluaran, paket, token, anggaran, grafik penggunaan AI, konsumsi, model",
       "connectors": "integrasi, MCP, layanan, konektor, toko aplikasi",
       "skills": "keterampilan",

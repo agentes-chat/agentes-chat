@@ -2783,6 +2783,9 @@
   "settingsSearch.words.roles": {
     "value": "permissions"
   },
+  "settingsSearch.words.billing": {
+    "value": "invoice, card, cancel, payment, subscription, charge"
+  },
   "settingsSearch.words.usage": {
     "value": "costs, spend, plan, tokens, budget, AI usage charts, consumption, models"
   },

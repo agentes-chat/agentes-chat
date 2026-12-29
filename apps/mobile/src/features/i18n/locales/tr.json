@@ -1152,6 +1152,7 @@
       "members": "üyeler, kişiler, ekip",
       "invites": "davet et, davet, bağlantı",
       "roles": "izinler, roller",
+      "billing": "fatura, kart, iptal, ödeme, abonelik",
       "usage": "maliyet, harcama, plan, token, bütçe, yapay zekâ kullanım grafikleri, tüketim, modeller",
       "connectors": "entegrasyonlar, MCP, hizmetler, bağlayıcılar, uygulama mağazası",
       "skills": "beceriler",

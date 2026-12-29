@@ -58010,6 +58010,27 @@
   "billing.planYear": {
     "value": "{{plan}}, yearly"
   },
+  "billing.nextCharge": {
+    "value": "Next charge"
+  },
+  "billing.chargeOn": {
+    "value": "{{amount}} on {{date}}"
+  },
+  "billing.ends": {
+    "value": "Plan ends"
+  },
+  "billing.late": {
+    "value": "The last payment didn't go through."
+  },
+  "billing.lateUntil": {
+    "value": "The agents keep working until {{date}}."
+  },
+  "billing.latePayer": {
+    "value": "{{payer}} pays for this workspace and can update it."
+  },
+  "billing.lateAsk": {
+    "value": "Whoever pays for this workspace can update it."
+  },
   "billing.people": {
     "value": "People"
   },

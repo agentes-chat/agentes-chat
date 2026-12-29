@@ -1229,6 +1229,7 @@ export const featureKeysPtBR = {
       members: "membros, pessoas, equipe, time",
       invites: "convidar, convite, link",
       roles: "permissões, cargos",
+      billing: "fatura, cartão, cancelar, pagamento, assinatura, cobrança",
       usage: "custos, gastos, plano, tokens, orçamento, gráficos de uso de IA, consumo, modelos",
       connectors: "integrações, MCP, serviços, conectores, loja de apps",
       skills: "habilidades",

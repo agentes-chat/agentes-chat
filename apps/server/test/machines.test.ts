@@ -130,7 +130,7 @@ test("where each workspace gets its own computer the agents read so, and one wit
   const request = asked.at(-1);
   if (!request) throw new Error("no model call");
   expect(systemText(request.system)).toContain(
-    "a bigger plan may bring a bigger one (Settings › AI and usage › Plan and billing)",
+    "a bigger plan may bring a bigger one (Settings › Plan and billing)",
   );
   // Paid, nothing reported by the provisioner yet: never "connect one".
   const runCode = request.tools?.find((tool) => tool.name === "run_code");

@@ -26050,6 +26050,18 @@ export const en = {
     plan: "Plan",
     planMonth: "{{plan}}, monthly",
     planYear: "{{plan}}, yearly",
+    /** When the plan is charged next, beside it: the label, and its value where the person sees the amount ("$39"). */
+    nextCharge: "Next charge",
+    chargeOn: "{{amount}} on {{date}}",
+    /** In its place once the plan stops renewing: the label of the day it ends. */
+    ends: "Plan ends",
+    /** A late payment, first on Plan and billing while the agents still work, then how long they do. */
+    late: "The last payment didn't go through.",
+    lateUntil: "The agents keep working until {{date}}.",
+    /** To whoever else manages billing: only the payer updates the payment. `{{payer}}`: a person's name. */
+    latePayer: "{{payer}} pays for this workspace and can update it.",
+    /** The same when the payer's name can't be shown. */
+    lateAsk: "Whoever pays for this workspace can update it.",
     people: "People",
     /** The plan's one storage number: Drive's files and the workspace computer together. */
     storage: "Storage",

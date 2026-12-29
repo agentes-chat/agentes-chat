@@ -43,6 +43,7 @@ const DATA_ROWS = new Set([
   "components/ApprovalsLevelDialog.tsx ApprovalsLevelDialog <OptionList>",
   "components/ConnectorDialog.tsx {name}",
   "components/ConnectorDialog.tsx {view.title}",
+  "components/Limits.tsx {m.name}",
   "components/Limits.tsx {membersFullText(t, full.members, full.limit)}",
   'components/MediaSettings.tsx { <> {agent.name} {agent.role && <span className="ac-mediaro',
   "components/MeetingGoogle.tsx {name}",

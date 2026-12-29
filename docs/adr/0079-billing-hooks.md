@@ -61,9 +61,9 @@ Bytes count in GiB (1024³), the unit the apps print. The storage check takes no
 
 ### 6. What people see
 
-- The server's words name no plan, price or currency. A billing hold says its code's words, and owners and admins get the button that fixes it on the billing service; other members read that whoever runs the workspace can. Settings gets "Plan and billing" for owners and admins only where `billingUrl` is set.
+- The server's words name no plan, price or currency. A billing hold says its code's words, and owners and admins get the button that fixes it on the billing service; other members read that whoever runs the workspace can. Settings gets "Plan and billing" for owners and admins only where `billingUrl` is set (a page of its own since the amendment of 2026-12-29).
 - A plan a hold stops says so where it would sign in, on every plan and every screen that offers one (`planGate`'s `billing`, `PlanHold`): owners and admins get the button, others read that whoever runs the workspace can. *Amended 2026-11-06:* no screen offers an API key on a hold, since a hold stops the Model Gateway, keys included: Connect shows `PlanHold` in place of its picker, wherever it was opened from, and Settings › keys says keys open with the plan (`connectAi.key.closed`). `createCredential` and `rotateCredential` refuse too (`credentials.plan_hold`, 403). A key saved before the hold stays listed, and can only be removed. A self-hosted server never gets this (`planHoldOf`, which counts a hold until the edition is known, so no moment of Connect shows first).
-- The phone app shows the words and never a button or a link to pay: the stores allow paying only through their own purchase flow. The desktop app loads the site and gets the site's buttons. A full workspace's note on the phone never names Plan and billing, a seat to add or a plan to change (App Store 3.1.1): on a server with a billing service it says only that every paid seat is taken and, to anyone but the payer, to talk to whoever pays (`membersFullWhoPhone`); without one, the words of every app.
+- The phone app shows the words and never a button or a link to pay: the stores allow paying only through their own purchase flow. *Amended 2026-12-29:* Android has the Plan and billing page and its button. The desktop app loads the site and gets the site's buttons. A full workspace's note on the phone never names Plan and billing, a seat to add or a plan to change (App Store 3.1.1): on a server with a billing service it says only that every paid seat is taken and, to anyone but the payer, to talk to whoever pays (`membersFullWhoPhone`); without one, the words of every app.
 
 ### 7. The wall (2026-11-06)
 
@@ -284,3 +284,26 @@ its own, says when it ends, and names it in the answer the plan step already rea
 - Without a billing service nothing is asked, so a self-hosted server changes nothing. The desktop app's window never
   holds the billing service's cookie, so it shows the recommended plan. The phone app shows no plan (§6).
 - Deploy order: the billing service first, then this server. An older app ignores `choice`.
+
+## Amendment (2026-12-29): Plan and billing on its own page (§3, §6)
+
+Plan and billing stood under the list of AI accounts, on AI and usage's page, while the billing service's pages and
+mails send people to "Settings › Plan and billing", which the list didn't have.
+
+- **Its own line** in Settings, after AI and usage, for owners and admins where `billingUrl` is set, in a team's and a
+  personal workspace's list. `/org/{orgId}/settings/billing` opens it, as every link and mail already said.
+- **The page** shows the plan, its next charge (or the day it ends), people and storage against the limits, and the way
+  to the billing service, where the card, the invoices and cancelling stay. This server still names no plan nor price:
+  the browser reads them where the plan step reads its discount (`billing-offer`, amendment of 2026-12-03).
+- **The answer** may add `"plan": { "name", "period", "next": { "on", "amount" }, "ends", "late": { "until" } }`: the
+  plan in force, in the billing service's words and the app's language, its days as `YYYY-MM-DD` on the calendar its own
+  pages use. `period` is `month` or `year`. `next` is the next charge, after its discounts and credits, with `amount`
+  only to whoever pays. `ends`, in its place, is the day a plan that stops renewing ends. `late` comes while the last
+  payment failed and the agents still work, with the last day they do. A part that doesn't read is left out
+  (`planFactsOf`), and without `plan` the page shows the rest.
+- **A late payment** leads the page: what happened, until when the agents work, and one button, for whoever pays. Anyone
+  else who manages billing reads who can update it. Once the workspace is held for it, the hold's banner says it alone.
+- **The phone** has the same page on Android, where the words may say where the plan is paid. The iPhone has neither the
+  line nor the page (`saysWhereToPay`, App Store 3.1.3(f)). This amends §6: the page's button is the phone's only one
+  that opens the billing service.
+- Deploy order: either. An older app ignores `plan`.
