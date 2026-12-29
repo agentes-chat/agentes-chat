@@ -191,7 +191,7 @@ async function world(
     gateway: fx.gateway,
     replyModel: async () => fx.agent.model,
     recapModel: async () => fx.agent.model,
-    voiceDeadlines: { open: 150, first: 300, each: 600, gap: 100, back: 60, write: 1_000 },
+    voiceDeadlines: { open: 150, first: 300, each: 600, gap: 100, back: 60, whole: 5_000, write: 1_000 },
   };
   const room = await createChannel(
     fx.db,
@@ -854,12 +854,52 @@ test("no word in time: stopped, said, and shown only after two in a row, until i
 
 test("a process that has to open first has longer to its first word, an open one no longer", async () => {
   const w = await world();
-  w.run(async (turn, io, n) => {
+  const slow: Script = async (turn, io, n) => {
     await Bun.sleep(400);
     return answers(turn, io, n);
-  });
+  };
+  // Its computer says it is open as it starts it, long before it can speak.
+  await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." });
+  await w.until(() => w.warms.length > 0);
+  await Bun.sleep(20);
+  w.run(slow);
   expect(await w.ask()).toMatchObject({ said: "On it." });
   expect(await w.ask()).toMatchObject({ ai: "failing" });
+  w.run(answers);
+  await w.ask();
+  // Its computer closed it by itself meanwhile, or slept and came back: it opens again.
+  setSystemTime(Date.now() + 11 * 60_000);
+  w.run(slow);
+  expect(await w.ask()).toMatchObject({ said: "On it." });
+  setSystemTime(Date.now() + 60_000);
+  w.status.online = false;
+  w.status.standby = true;
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, back: 3000 };
+  setTimeout(() => {
+    w.status.online = true;
+    w.status.standby = false;
+  }, 100);
+  expect(await w.ask()).toMatchObject({ said: "On it." });
+});
+
+test("all its waits together end before the voice service gives up on the answer", async () => {
+  const w = await world();
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, each: 2_000, back: 1_000, whole: 700 };
+  w.run(async (_t, io, n) => {
+    if (n > 0) return canceled(io.signal);
+    // Gone late in its first try, and back soon after.
+    await Bun.sleep(400);
+    w.status.online = false;
+    w.status.standby = true;
+    setTimeout(() => {
+      w.status.online = true;
+      w.status.standby = false;
+    }, 100);
+    throw new MachineOfflineError("MacBook", "paired");
+  });
+  const at = performance.now();
+  expect(await w.ask()).toHaveProperty("ai");
+  expect(performance.now() - at).toBeLessThan(1_500);
 });
 
 test("a CLI that starts at each answer has longer to its first word", async () => {

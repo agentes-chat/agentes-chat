@@ -83,6 +83,8 @@ const DEADLINES = {
   gap: 3_000,
   /** For a computer that is coming back, before the agent says so. */
   back: 5_000,
+  /** All the waits of one answer together: the voice service gives up on it at 25 s, and would hear no refusal. */
+  whole: 22_000,
   /** For what is written after the call: nobody waits for it, but its job holds a worker. */
   write: 5 * 60_000,
   /** For who answers next, whatever the AI that decides. */
@@ -150,7 +152,7 @@ interface Seen {
   misses: number;
   /** Since when its computer has been getting ready. */
   readyingAt?: number;
-  /** The processes that speak for it, by session: whether each has answered or said it is open, and what closes it. */
+  /** The processes that speak for it, by session: whether each has answered, and what closes it. */
   open: Map<
     string,
     { ready: boolean; usedAt: number; close: () => Promise<unknown>; standing?: VoiceStanding | undefined }
@@ -784,6 +786,7 @@ export async function ownVoiceReply(deps: VoiceAiDeps, input: OwnVoiceInput, onD
   let ai = await voiceAi(deps, call, agentId, asker);
   let waited = false;
   let startedAt = Date.now();
+  const by = startedAt + deadlines.whole;
   for (let again = true; ; again = false) {
     if (!waited && !ai.on && ai.cannot.code === "getting_ready" && ai.cannot.machineId) {
       waited = true;
@@ -799,11 +802,12 @@ export async function ownVoiceReply(deps: VoiceAiDeps, input: OwnVoiceInput, onD
     }
     if (input.signal?.aborted) throw left();
     if (!ai.on) return refuse(deps, input, ai.cannot);
-    const warm = ai.on === "computer" && s.open.get(sessionOf(call, agentId, ai.plan, input.standing).id)?.ready;
-    // A computer that just woke may need longer than 8 s to open its first process.
+    const process = ai.on === "computer" ? s.open.get(sessionOf(call, agentId, ai.plan, input.standing).id) : undefined;
+    // Only an answer proves it open: its computer says so as it starts one, and one that just woke needs a while to.
+    const warm = !waited && process?.ready && Date.now() - process.usedAt < PROCESS_IDLE_MS;
     const starting = ai.on === "computer" && !warm;
     const a = listen({
-      until: startedAt + (starting ? deadlines.each : warm ? deadlines.open : deadlines.first),
+      until: Math.min(by, startedAt + (starting ? deadlines.each : warm ? deadlines.open : deadlines.first)),
       gapMs: deadlines.gap,
       ...(input.signal ? { signal: input.signal } : {}),
       say: onDelta,
@@ -1559,7 +1563,7 @@ async function openProcess(
   // It left meanwhile: nothing would close what opens now.
   if (seen.get(`${call.id}:${agentId}`) !== s) return;
   starts(deps, s, call.id, agentId, ai, request, standing);
-  const reply = await deps.hub.call<"brain.warm">(
+  await deps.hub.call<"brain.warm">(
     ai.machineId,
     {
       op: "brain.warm",
@@ -1568,8 +1572,6 @@ async function openProcess(
     },
     { timeoutMs: WARM_CALL_MS },
   );
-  const process = s.open.get(request.session.id);
-  if (process && reply.open) process.ready = true;
 }
 
 /**
