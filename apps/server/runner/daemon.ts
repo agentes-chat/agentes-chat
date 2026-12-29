@@ -716,6 +716,11 @@ export class RunnerDaemon implements RequestObserver {
   private sharedLoginSince = 0;
   /** Deleted agents cleared from the sign-ins by this process: each frame lists them all again. */
   private readonly swept = new Set<string>();
+  /**
+   * System mode: the agents the server asked something for here that its list doesn't name, until one leaves or is
+   * deleted. The list holds the agents pointed at this computer; one pointed at another still runs commands on it.
+   */
+  private readonly asked = new Map<string, AgentScope>();
   /** The agents' desktops (ADR 0058): they outlive sessions and this process. */
   readonly desktops: DesktopSessions;
   /** Terminals people open as an agent (ADR 0058 §6). */
@@ -1942,11 +1947,16 @@ export class RunnerDaemon implements RequestObserver {
       const userOf = (agent: AgentScope) => this.opts.workers?.user(agent) ?? users.ensure(agent);
       // What starts from the kept list (recent agents, tasks to watch, another try) may find its user not made here yet.
       const makeUser = (user: AgentUser) => {
-        const agent = this.agents.find((a) => a.id === user.id);
+        const agent = this.agents.find((a) => a.id === user.id) ?? this.asked.get(user.id);
         if (agent) userOf(agent);
       };
+      const here = (agentId: string) => this.agents.some((a) => a.id === agentId) || this.asked.has(agentId);
       // All root children and the worker use one effective UID context, including while a desktop starts.
       agentUser = (agent) => {
+        if (!here(agent.id)) {
+          this.asked.set(agent.id, agent);
+          supervisor?.agentsChanged();
+        }
         try {
           const user = userOf(agent);
           const effective = resolveNetwork(user);
@@ -2041,7 +2051,7 @@ export class RunnerDaemon implements RequestObserver {
         account: (agentId) => this.agentAccount(agentId),
         accounts: (agentId) => this.agentAccounts(agentId),
         locale: (agentId) => this.agents.find((a) => a.id === agentId)?.locale,
-        here: (agentId) => this.agents.some((a) => a.id === agentId),
+        here,
         ...(this.opts.workers ? { start: this.opts.workers.start } : { gitCache: rootGitCache() }),
         ...(guard ? { guard } : {}),
         token: config.token,
@@ -3051,6 +3061,8 @@ export class RunnerDaemon implements RequestObserver {
       const here = new Set(list.map((a) => a.id));
       const gone = this.agents.filter((a) => !here.has(a.id)).map((a) => a.id);
       const deleted = new Set(Array.isArray(deletedIds) ? deletedIds : []);
+      const left = [...gone, ...deleted].filter((id) => !here.has(id) && this.asked.delete(id));
+      if (left.length > 0) this.session?.supervisor?.agentsChanged();
       const hosted = this.session?.accountBrains;
       this.keepHosted(list);
       for (const id of gone) hosted?.keepAccount(null, [], id);

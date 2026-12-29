@@ -479,7 +479,10 @@ export interface SupervisorOptions {
   accounts?: (agentId: string) => string[];
   /** The language of the agent's person (`MachineAgent.locale`). */
   locale?: (agentId: string) => string | undefined;
-  /** Is the agent on this computer now? `agents.json` keeps the users of the deleted, archived and moved ones. */
+  /**
+   * Does the server name the agent here now, in its list or by asking something for it? `agents.json` keeps the users
+   * of the deleted, archived and moved ones.
+   */
   here?: (agentId: string) => boolean;
   /** Root's shared git cache (`systemGitCache`); without it a worker's clones get none. */
   gitCache?: (input: { connection: string; repo: string; github: string; uid: number }) => Promise<string | null>;
@@ -1514,7 +1517,10 @@ export class Supervisor {
     return [...this.failing.values()].filter((f) => this.here(f.agentId)).slice(0, WORKER_FAILURES_MAX);
   }
 
-  /** The server's list of the agents here changed: one that left is no longer told, one that came is. */
+  /**
+   * The agents the server names here changed: one that left is no longer told, one that came is. The next look
+   * (`recheck`) forgets one that left: back after it, it is told again once it is asked for.
+   */
   agentsChanged() {
     if (this.failing.size > 0) this.sayFailing();
   }

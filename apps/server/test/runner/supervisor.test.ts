@@ -3782,6 +3782,50 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a system-mode runner tells a real failure of an agent its list never named, once asked for it, until that agent leaves",
+  async () => {
+    const broken = (user: AgentUser) => {
+      throw new Error(`Agent ${user.uid}'s isolation doesn't hold`);
+    };
+    const { agents, daemon, s, workers } = await systemDaemon(2, { background: async (u) => broken(u), now: broken });
+    const [listed, visitor] = agents as [(typeof agents)[0], (typeof agents)[0]];
+    const told = () => s.of("workers.changed").map((f) => (f.failed as WorkerFailure[]).map((w) => w.agentId));
+    const ask = async (id: string) => {
+      s.frame({ type: "request", id, ...exec(visitor) });
+      await waitFor(() => s.sent.some((f) => f.id === id));
+      expect(s.sent.find((f) => f.id === id)).toMatchObject({ ok: false });
+      expect(workers).toHaveLength(0);
+    };
+    try {
+      s.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+      s.frame({ type: "agents", agents: [listed] });
+      await waitFor(() => told().at(-1)?.length === 1);
+      expect(told().at(-1)).toEqual([listed.id]);
+
+      // Pointed at another computer, it runs a command here: the failure its check at the start had is told now.
+      await ask("r1");
+      expect(told().at(-1)).toEqual([listed.id, visitor.id]);
+      // The list changing without it says nothing about it.
+      s.frame({ type: "agents", agents: [] });
+      await waitFor(() => told().at(-1)?.length === 1);
+      expect(told().at(-1)).toEqual([visitor.id]);
+      s.frame({ type: "agents", agents: [], deleted: [visitor.id] });
+      await waitFor(() => told().at(-1)?.length === 0);
+
+      // Named in the list for a while, it leaves with it.
+      await ask("r2");
+      expect(told().at(-1)).toEqual([visitor.id]);
+      s.frame({ type: "agents", agents: [visitor] });
+      s.frame({ type: "agents", agents: [] });
+      await waitFor(() => told().at(-1)?.length === 0);
+      expect(workers).toHaveLength(0);
+    } finally {
+      await daemon.stop();
+    }
+  },
+);
+
+test.if(posix)(
   "a system-mode runner: Browser clicked on an agent's desktop goes to that agent's worker, unless the computer is paused",
   async () => {
     const home = newHome();
