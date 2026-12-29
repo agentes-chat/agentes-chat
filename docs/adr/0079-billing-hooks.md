@@ -300,3 +300,6 @@ nothing to press and nobody to wait for.
   `plan.waiting` emails and makes the first due now (`queuePlanEmailNow`), or brings forward the hour's one already
   queued. Their keys stay the same, so it goes once, and the second keeps its third day. An owner whose address isn't
   confirmed keeps the hour. An older server ignores the field and sends the first after the hour, as before.
+- **Known limit.** The app knows the hold, not the emails. The line also stands for an owner who ended the setup on the
+  web and hasn't written to an agent or made a team yet, where nothing is queued until they do, and after both emails
+  went, when no third follows.
