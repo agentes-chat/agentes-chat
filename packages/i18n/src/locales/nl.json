@@ -7659,6 +7659,7 @@
         "by": "Goedgekeurd door {{name}} · {{when}}",
         "byNobody": "Goedgekeurd · {{when}}",
         "remove": "Weer vragen: {{what}}",
+        "kept": "Wordt uitgevoerd zonder te vragen bij \"{{level}}\"",
         "added": "{{name}} vraagt hier niet meer om.",
         "removed": "{{name}} vraagt hier weer om."
       }

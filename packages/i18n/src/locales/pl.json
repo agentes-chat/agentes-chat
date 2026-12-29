@@ -8208,6 +8208,7 @@
         "by": "Zatwierdził(a) {{name}} · {{when}}",
         "byNobody": "Zatwierdzono · {{when}}",
         "remove": "Znowu pytaj: {{what}}",
+        "kept": "Działa bez pytania przy „{{level}}”",
         "added": "{{name}} już nie będzie o to pytać.",
         "removed": "{{name}} znowu będzie o to pytać."
       }

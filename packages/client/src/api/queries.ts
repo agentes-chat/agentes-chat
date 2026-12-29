@@ -4573,22 +4573,28 @@ export function useApprovalRuleSwitch(orgId: string, agentId: string) {
   const qc = useQueryClient();
   const add = useAddApprovalRule(orgId, agentId);
   const remove = useRemoveApprovalRule(orgId, agentId);
+  const onSettled = () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) });
   const restore = useMutation({
     mutationFn: (ruleId: string) => api.approvals.restoreRule(orgId, agentId, ruleId),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) }),
+    onSettled,
+  });
+  // The rule is found by what it covers, inside the mutation: a failed read is a failed Undo, said as any other.
+  const unkeep = useMutation({
+    mutationFn: async ({ connectionId, tool }: { connectionId: string; tool: string }) => {
+      const kept = (await api.approvals.rules(orgId, agentId)).find(
+        (r) => r.connectionId === connectionId && r.tool === tool && r.action === "",
+      );
+      if (kept) await api.approvals.removeRule(orgId, agentId, kept.id);
+    },
+    onSettled,
   });
   return {
-    saving: add.isPending || remove.isPending || restore.isPending,
+    saving: add.isPending || remove.isPending || restore.isPending || unkeep.isPending,
     /** The tool on its way to being kept. */
     keeping: add.isPending ? add.variables.tool : undefined,
     keep: async (input: { connectionId: string; tool: string }) => {
       await add.mutateAsync(input);
-      return async () => {
-        const kept = (await api.approvals.rules(orgId, agentId)).find(
-          (r) => r.connectionId === input.connectionId && r.tool === input.tool && r.action === "",
-        );
-        if (kept) await remove.mutateAsync(kept.id);
-      };
+      return () => unkeep.mutateAsync(input);
     },
     takeOff: async (ruleId: string) => {
       await remove.mutateAsync(ruleId);

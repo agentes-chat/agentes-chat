@@ -8719,13 +8719,16 @@ export const en = {
       setAll: "Change all",
       connectorsPersonal: "Your apps",
       builtin: "Built-in tools",
-      /** `title`: a heading over the actions the agent does without asking first, and the word beside one of them. */
+      /** `title`: a heading over the actions the agent does without asking first. */
       always: {
         title: "Does without asking",
         help: "Runs without asking, with any values.",
         by: "Approved by {{name}} · {{when}}",
         byNobody: "Approved · {{when}}",
         remove: "Ask again: {{what}}",
+        /** A rule the agent holds while it is set to Always ask. `level`: `approvalsLevel.risky.title`, the one that reads it. */
+        kept: 'Runs without asking at "{{level}}"',
+        /** Over the action's own name, in a toast. */
         added: "{{name}} won't ask for this again.",
         removed: "{{name}} will ask for this again.",
       },

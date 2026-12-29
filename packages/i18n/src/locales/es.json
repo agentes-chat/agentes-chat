@@ -7873,6 +7873,7 @@
         "by": "Aprobado por {{name}} · {{when}}",
         "byNobody": "Aprobado · {{when}}",
         "remove": "Volver a preguntar: {{what}}",
+        "kept": "Se ejecuta sin preguntar en «{{level}}»",
         "added": "{{name}} ya no preguntará por esto.",
         "removed": "{{name}} volverá a preguntar por esto."
       }

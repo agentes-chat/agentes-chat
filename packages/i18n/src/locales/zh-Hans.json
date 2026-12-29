@@ -7358,6 +7358,7 @@
         "by": "由 {{name}} 批准 · {{when}}",
         "byNobody": "已批准 · {{when}}",
         "remove": "重新询问：{{what}}",
+        "kept": "在“{{level}}”下无需询问直接运行",
         "added": "{{name}} 不会再询问这项操作。",
         "removed": "{{name}} 会再次询问这项操作。"
       }

@@ -7601,6 +7601,7 @@
         "by": "{{name}} onayladı · {{when}}",
         "byNobody": "Onaylandı · {{when}}",
         "remove": "Yeniden sor: {{what}}",
+        "kept": "\"{{level}}\" seçiliyken sormadan çalışır",
         "added": "{{name}} bunu bir daha sormayacak.",
         "removed": "{{name}} bunu yeniden soracak."
       }

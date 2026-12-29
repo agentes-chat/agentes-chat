@@ -7349,6 +7349,7 @@
         "by": "Disetujui oleh {{name}} · {{when}}",
         "byNobody": "Disetujui · {{when}}",
         "remove": "Tanya lagi: {{what}}",
+        "kept": "Berjalan tanpa bertanya di \"{{level}}\"",
         "added": "{{name}} tidak akan meminta ini lagi.",
         "removed": "{{name}} akan meminta ini lagi."
       }

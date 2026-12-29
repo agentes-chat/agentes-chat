@@ -7632,6 +7632,7 @@
         "by": "Freigegeben von {{name}} · {{when}}",
         "byNobody": "Freigegeben · {{when}}",
         "remove": "Wieder fragen: {{what}}",
+        "kept": "Läuft ohne Nachfrage bei „{{level}}“",
         "added": "{{name}} fragt dafür nicht mehr nach.",
         "removed": "{{name}} fragt dafür wieder nach."
       }

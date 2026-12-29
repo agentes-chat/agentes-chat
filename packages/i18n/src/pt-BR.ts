@@ -8331,6 +8331,7 @@ export const ptBR = {
         by: "Aprovado por {{name}} · {{when}}",
         byNobody: "Aprovado · {{when}}",
         remove: "Voltar a pedir: {{what}}",
+        kept: 'Roda sem pedir em "{{level}}"',
         added: "{{name}} não pede mais para isso.",
         removed: "{{name}} volta a pedir para isso.",
       },

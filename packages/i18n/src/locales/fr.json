@@ -7908,6 +7908,7 @@
         "by": "Approuvé par {{name}} · {{when}}",
         "byNobody": "Approuvé · {{when}}",
         "remove": "Redemander : {{what}}",
+        "kept": "S'exécute sans demander avec « {{level}} »",
         "added": "{{name}} ne demandera plus pour ceci.",
         "removed": "{{name}} demandera de nouveau pour ceci."
       }

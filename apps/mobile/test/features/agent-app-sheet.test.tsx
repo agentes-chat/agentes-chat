@@ -63,6 +63,7 @@ test("a switch says what it did, and Undo takes it back once the sheet is gone",
     await settle();
     // The last toast leaves before the next one shows.
     await until(() => expect(words()).toContain(said));
+    expect(words()).toMatch(new RegExp(`${said}\\W*${action}`));
     expect(await tools(state)).toEqual([...after]);
     await press("Close");
     await press("Undo");
@@ -131,10 +132,12 @@ test("an agent that always asks has the actions named with no switch, and a rule
   await show(page, { state, server });
   expect(rowOf("Slack")).toBe("Slack, Asks before 3 actions, Read and write");
   await press(/^Slack/);
-  expect(controls().slice(3)).toEqual([
-    "Send message, Asks for approval",
-    "Archive channel, Asks for approval (off)",
-    "Delete message, Asks for approval (off)",
+  expect(words()).toContain("Asks for approval");
+  expect(words()).not.toContain("Does without asking");
+  expect(controls().slice(2)).toEqual([
+    'Send message, Runs without asking at "Only what is risky"',
+    "Archive channel (off)",
+    "Delete message (off)",
   ]);
 });
 
@@ -148,10 +151,15 @@ test("who decides nothing of an agent reads the sheet", async () => {
   expect(controls().slice(1)).toEqual([
     "Access, Read and write (off)",
     "About Does without asking",
-    "Send message, Does without asking (off)",
-    "Archive channel, Asks for approval (off)",
-    "Delete message, Asks for approval (off)",
+    "Send message (off)",
+    "Archive channel (off)",
+    "Delete message (off)",
   ]);
+  const said = words();
+  const at = (word: string) => said.indexOf(word);
+  expect(at("Does without asking")).toBeLessThan(at("Send message"));
+  expect(at("Send message")).toBeLessThan(at("Asks for approval"));
+  expect(at("Asks for approval")).toBeLessThan(at("Archive channel"));
 });
 
 test("what an agent runs in an app they use is in its sheet alone, and what is left of one they stopped using is listed", async () => {

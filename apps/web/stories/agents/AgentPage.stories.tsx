@@ -93,6 +93,25 @@ export const AppDialog: StoryObj = {
   ...screen(page("?tab=access"), { prepare: apps("normal"), play: async () => openRow("Slack") }),
   tags: ["narrow"],
 };
+/** She always asks: every action is under "Asks for approval", and the one kept says when it would run without. */
+export const AppDialogAlwaysAsks: StoryObj = {
+  ...screen(page("?tab=access"), {
+    state: (state) => {
+      const ada = state.agents.find((a) => a.id === ADA_ID);
+      if (ada) ada.approvalsLevel = "always";
+      return state;
+    },
+    prepare: apps("normal"),
+    play: async () => openRow("Slack"),
+  }),
+  tags: ["narrow"],
+};
+/** A member who may not change it: what she does without asking, then what she asks for. */
+export const AppDialogMember: StoryObj = screen(page("?tab=access"), {
+  state: asMember,
+  prepare: apps("normal"),
+  play: async () => openRow("Slack"),
+});
 /** One of its switches turned on, saved at once: the toast says it, with Undo, over the open dialog. */
 export const AppDialogSwitched: StoryObj = {
   ...screen(page("?tab=access"), {

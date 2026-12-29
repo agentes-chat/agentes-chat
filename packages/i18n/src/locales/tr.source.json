@@ -18796,6 +18796,9 @@
   "agentPage.access.always.remove": {
     "value": "Ask again: {{what}}"
   },
+  "agentPage.access.always.kept": {
+    "value": "Runs without asking at \"{{level}}\""
+  },
   "agentPage.access.always.added": {
     "value": "{{name}} won't ask for this again."
   },
