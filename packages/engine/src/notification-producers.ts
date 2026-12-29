@@ -235,6 +235,9 @@ async function notifyOf(
   // inbox and the push quote it as it is.
   const unasked = message.authorType === "agent" && !message.agentRunId && typeof meta.forUserId === "string";
   const latest = { text, ...(media ? { media } : {}), ...(written && !unasked ? { meta: written } : {}) };
+  // A routine's report: its own choice among what notifies. A reminder isn't one: the person asked for it.
+  const reported = !meta.reminder && (meta.routine ?? meta.viaRoutine);
+  const byRoutine = reported ? { routine: true as const } : {};
   // A live file's conversation (ADR 0199): named by its file, and the apps open the file with it at this message.
   const file = channel.kind === "file" ? await fileOfConversation(db, orgId, message.channelId) : null;
   if (channel.kind === "file" && !file) return;
@@ -316,7 +319,7 @@ async function notifyOf(
       groupKey: unasked ? `${unaskedGroup(message.channelId)}${message.id}` : `dm:${message.id}`,
       actor,
       source: where,
-      latest: by?.name ? { ...latest, onBehalfOf: by.name } : latest,
+      latest: { ...latest, ...byRoutine, ...(by?.name ? { onBehalfOf: by.name } : {}) },
     });
     return;
   }
@@ -339,7 +342,7 @@ async function notifyOf(
       groupKey: `mention:${message.id}`,
       actor,
       source: { ...where, label: thread?.label ?? label },
-      latest,
+      latest: { ...latest, ...byRoutine },
     });
     for (const u of mentioned) done.add(u);
   }

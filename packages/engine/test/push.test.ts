@@ -42,6 +42,9 @@ import {
   markChannelRead,
   markNotificationDone,
   markNotificationRead,
+  type NoticePrefs,
+  type NotificationActor,
+  type NotificationKind,
   notePhoneJoinsCalls,
   noticeCategoryOf,
   noticeOn,
@@ -68,6 +71,7 @@ import {
   ringTimedOut,
   sealSecret,
   setApprovalWording,
+  setNoticeLevel,
   setNoticePref,
   snoozeNotification,
   startOrJoinCall,
@@ -528,7 +532,10 @@ describe("push delivery", () => {
       "waitingEmail",
       "replies",
       "mentions",
+      "directMessages",
       "agentMentions",
+      "agentMessages",
+      "routineReports",
       "agentCalls",
       "routines",
       "computers",
@@ -576,10 +583,10 @@ describe("push delivery", () => {
     await mention(agent);
     await drain();
     expect(push.sent).toHaveLength(3);
-    expect(noticeCategoryOf("dm", false, [agent, person])).toBe("agentMentions");
-    expect(noticeCategoryOf("dm", false, [person])).toBe("mentions");
+    expect(noticeCategoryOf("dm", false, [agent, person])).toBe("agentMessages");
+    expect(noticeCategoryOf("dm", false, [person])).toBe("directMessages");
     // Sent for a person through their agent: it is that person's message.
-    expect(noticeCategoryOf("dm", false, [agent], { onBehalfOf: "Ana" })).toBe("mentions");
+    expect(noticeCategoryOf("dm", false, [agent], { onBehalfOf: "Ana" })).toBe("directMessages");
     expect(
       noticeOn(
         { agentMentions: false },
@@ -598,6 +605,57 @@ describe("push delivery", () => {
       { id: "mentions", on: false },
       { id: "agentMentions", on: true },
     ]);
+    // Direct messages, never chosen, stay as they were too.
+    expect(after.categories.find((c) => c.id === "directMessages")?.on).toBe(true);
+  });
+
+  test("a mention and a DM are apart, for people and for agents, and older choices hold for both until changed", () => {
+    const agent = [{ type: "agent", id: "a" }] as const;
+    const person = [{ type: "user", id: "p" }] as const;
+    const on = (prefs: NoticePrefs, kind: string, actors: readonly NotificationActor[]) =>
+      noticeOn(prefs, { kind, waiting: false, actors });
+    expect(on({ directMessages: false }, "mention", person)).toBe(true);
+    expect(on({ directMessages: false }, "dm", person)).toBe(false);
+    expect(on({ agentMessages: false }, "mention", agent)).toBe(true);
+    expect(on({ agentMessages: false }, "dm", agent)).toBe(false);
+    // Chosen while one switch held both.
+    expect(on({ mentions: false }, "dm", person)).toBe(false);
+    expect(on({ mentions: true, agentMentions: false }, "dm", agent)).toBe(false);
+  });
+
+  test("only people: what a person says and what waits on me push; an agent's word, its answer and a routine's report don't", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    expect((await noticePrefsView(f.db, f.org.id, bia.id)).level).toBe("agents");
+    const people = await setNoticeLevel(f.db, f.org.id, bia.id, "people");
+    expect(people.level).toBe("people");
+    expect(people.categories.find((c) => c.id === "agentCalls")?.on).toBe(false);
+    const agent = { type: "agent", id: f.agent.id } as const;
+    const tell = (kind: NotificationKind, actor: NotificationActor, waiting = false, routine?: true) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind,
+        groupKey: `${kind}:${crypto.randomUUID()}`,
+        waiting,
+        actor,
+        source: { channelId: f.general.id },
+        latest: { text: kind, ...(routine ? { routine } : {}) },
+      });
+    const all = async () => {
+      await tell("mention", { type: "user", id: f.owner.id });
+      await tell("approval", agent, true);
+      await tell("dm", agent);
+      await tell("agent_reply", agent);
+      await tell("dm", agent, false, true);
+      await drain();
+      return push.sent.splice(0).map((m) => m.data?.kind);
+    };
+    expect((await all()).sort()).toEqual(["approval", "mention"]);
+    // A routine's report alone, quieted: what the agents say themselves still notifies.
+    expect((await setNoticeLevel(f.db, f.org.id, bia.id, "agents")).level).toBe("agents");
+    expect((await setNoticePref(f.db, f.org.id, bia.id, "routineReports", false)).level).toBeNull();
+    expect((await all()).sort()).toEqual(["agent_reply", "approval", "dm", "mention"]);
   });
 
   test("categories: anything waiting is `waiting`; unknown kinds and stored junk notify nothing", () => {

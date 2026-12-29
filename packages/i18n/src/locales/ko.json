@@ -2124,6 +2124,19 @@
     "macHelp": "앱이 열려 있는 동안, 백그라운드에서도",
     "failed": "저장하지 못했어요. 다시 시도하세요.",
     "loadFailed": "지금은 설정을 불러올 수 없어요.",
+    "level": {
+      "title": "알림 범위",
+      "help": "나를 기다리는 일은 무엇을 선택해도 알려요",
+      "custom": "아래 선택으로 직접 맞춤",
+      "people": "사람만",
+      "agents": "사람과 에이전트",
+      "all": "모두"
+    },
+    "group": {
+      "people": "사람",
+      "agents": "에이전트",
+      "work": "작업"
+    },
     "category": {
       "waiting": {
         "title": "내 확인 대기",
@@ -2138,10 +2151,30 @@
         "help": "내가 물어본 것에 에이전트가 답할 때"
       },
       "mentions": {
+        "title": "멘션",
+        "help": "사람이 나를 멘션할 때"
+      },
+      "directMessages": {
+        "title": "다이렉트 메시지",
+        "help": "사람이 메시지를 보냈을 때 또는 부재중 통화"
+      },
+      "agentMentions": {
+        "title": "에이전트의 멘션",
+        "help": "에이전트가 나를 멘션할 때"
+      },
+      "agentMessages": {
+        "title": "에이전트의 다이렉트 메시지",
+        "help": "에이전트가 먼저 메시지를 보낼 때, 리마인더 포함"
+      },
+      "routineReports": {
+        "title": "루틴이 전달하는 것",
+        "help": "루틴의 결과가 다이렉트 메시지나 멘션으로 올 때"
+      },
+      "mentionsWhole": {
         "title": "멘션과 다이렉트 메시지",
         "help": "누군가 나를 부르거나 메시지를 보낼 때"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "에이전트의 멘션과 메시지",
         "help": "에이전트가 나를 멘션하거나 먼저 메시지를 보낼 때, 알림 메시지 포함"
       },
@@ -2158,8 +2191,8 @@
         "help": "나에게 배정된 작업, 댓글, 작업 단계가 바뀔 때"
       },
       "routines": {
-        "title": "루틴",
-        "help": "멈추거나, 실패하거나, 컴퓨터를 기다릴 때, 그리고 위젯 알림"
+        "title": "멈추거나 실패한 루틴",
+        "help": "컴퓨터를 기다릴 때와 위젯 알림도"
       },
       "computers": {
         "title": "컴퓨터",
@@ -13630,8 +13663,6 @@
       "createFolder": "{{folder}} 폴더 만들기",
       "newFolder": "새 폴더",
       "folderNew": "새 폴더, 첫 동기화 때 만들어짐",
-      "branchMissing": "이 브랜치가 저장소에 없어요. 다른 브랜치를 선택하거나 새로 만드세요.",
-      "repositoryUnavailable": "이 저장소를 열 수 없어요. 경로와 Git 계정의 접근 권한을 확인하세요.",
       "interval": "자동 동기화",
       "minutes": "{{count}}분마다",
       "connectGit": "Git에 연결",
@@ -13651,6 +13682,8 @@
       "pending": "전송 대기 중({{count}})",
       "disconnectHint": "페이지는 여기에, 파일은 저장소에 그대로 남아요.",
       "branchError": "브랜치 이름과 존재 여부를 확인하세요.",
+      "branchMissing": "이 브랜치가 저장소에 없어요. 다른 브랜치를 선택하거나 새로 만드세요.",
+      "repositoryUnavailable": "이 저장소를 열 수 없어요. 경로와 Git 계정의 접근 권한을 확인하세요.",
       "folderError": "폴더와 파일 이름을 확인하세요. 숨겨진 경로는 제외돼요.",
       "sizeError": "최대 2,000개 파일, 파일당 200KB, 총 20MB까지 지원해요.",
       "changed": "페이지 또는 파일이 변경됐어요. 최신 버전을 확인하고 다시 시도하세요.",

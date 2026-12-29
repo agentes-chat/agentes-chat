@@ -17,7 +17,10 @@ export const NOTICE_CATEGORIES = [
   "waitingEmail",
   "replies",
   "mentions",
+  "directMessages",
   "agentMentions",
+  "agentMessages",
+  "routineReports",
   "agentCalls",
   "threads",
   "tasks",
@@ -28,15 +31,19 @@ export const NOTICE_CATEGORIES = [
 export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
 
 /**
- * The kinds of each category. Anything waiting on the person is `waiting`, whatever its kind, and a mention or DM an
- * agent wrote is `agentMentions`, unless a person sent it through the agent (`noticeCategoryOf`).
+ * The kinds of each category. Anything waiting on the person is `waiting`, whatever its kind. A mention or a DM an
+ * agent wrote is `agentMentions` or `agentMessages`, unless a person sent it through the agent, and either one is
+ * `routineReports` when a routine delivered it (`noticeCategoryOf`).
  */
 export const NOTICE_KINDS: Record<NoticeCategory, readonly NotificationKind[]> = {
   waiting: ["approval", "agent_question", "browser_handoff", "secret_request", "join_request"],
   waitingEmail: [],
   replies: ["agent_reply", "run_failed"],
-  mentions: ["mention", "dm", "call_incoming", "call_missed"],
+  mentions: ["mention"],
+  directMessages: ["dm", "call_incoming", "call_missed"],
   agentMentions: [],
+  agentMessages: [],
+  routineReports: [],
   agentCalls: [],
   threads: ["thread_reply"],
   tasks: ["issue_assigned", "issue_comment", "issue_status"],
@@ -66,7 +73,10 @@ export const NOTICE_DEFAULTS: Record<NoticeCategory, boolean> = {
   waitingEmail: true,
   replies: true,
   mentions: true,
+  directMessages: true,
   agentMentions: true,
+  agentMessages: true,
+  routineReports: true,
   agentCalls: true,
   threads: false,
   tasks: false,
@@ -77,6 +87,51 @@ export const NOTICE_DEFAULTS: Record<NoticeCategory, boolean> = {
 
 export type NoticePrefs = Partial<Record<NoticeCategory, boolean>>;
 
+/**
+ * The category that held each of these before it had a choice of its own: until the person makes one, it follows what
+ * they chose there, so who quieted agents' mentions and DMs together still hears neither.
+ */
+const SPLIT_FROM: Partial<Record<NoticeCategory, NoticeCategory>> = {
+  directMessages: "mentions",
+  agentMentions: "mentions",
+  agentMessages: "agentMentions",
+  routineReports: "agentMentions",
+};
+
+/**
+ * The categories split from `category`, at any depth. With `shown`, those an app shows on their own are left out, and
+ * what was split from them with them: its switch for `category` means the rest.
+ */
+export function noticeSplits(category: NoticeCategory, shown?: (c: NoticeCategory) => boolean): NoticeCategory[] {
+  const own = NOTICE_CATEGORIES.filter((c) => SPLIT_FROM[c] === category && !shown?.(c));
+  return own.flatMap((c) => [c, ...noticeSplits(c, shown)]);
+}
+
+/**
+ * How much notifies, in one choice: only what people say to them, people and agents (the defaults), or everything.
+ * What waits on the person notifies in all three.
+ */
+export const NOTICE_LEVELS = ["people", "agents", "all"] as const;
+export type NoticeLevel = (typeof NOTICE_LEVELS)[number];
+
+/** The email and the agents' calls are no notification: a level neither reads nor describes them. */
+const OUT_OF_LEVELS: ReadonlySet<NoticeCategory> = new Set(["waitingEmail", "agentCalls"]);
+const PEOPLE_ONLY: ReadonlySet<NoticeCategory> = new Set(["waiting", "mentions", "directMessages"]);
+
+const levelPrefs = (level: NoticeLevel): NoticePrefs =>
+  Object.fromEntries(
+    NOTICE_CATEGORIES.filter((c) => !OUT_OF_LEVELS.has(c)).map((c) => [
+      c,
+      level === "all" || (level === "people" ? PEOPLE_ONLY.has(c) : NOTICE_DEFAULTS[c]),
+    ]),
+  );
+
+/** The level the person's choices add up to; null when they mixed their own. */
+export const noticeLevelOf = (prefs: NoticePrefs): NoticeLevel | null =>
+  NOTICE_LEVELS.find((level) =>
+    Object.entries(levelPrefs(level)).every(([c, on]) => noticeCategoryOn(prefs, c as NoticeCategory) === on),
+  ) ?? null;
+
 const isCategory = (value: unknown): value is NoticeCategory =>
   typeof value === "string" && (NOTICE_CATEGORIES as readonly string[]).includes(value);
 
@@ -85,17 +140,21 @@ export function noticeCategoryOf(
   kind: string,
   waiting: boolean,
   actors: readonly NotificationActor[] = [],
-  latest?: Pick<NotificationLatest, "onBehalfOf">,
+  latest?: Pick<NotificationLatest, "onBehalfOf" | "routine">,
 ): NoticeCategory | null {
   if (waiting) return "waiting";
-  if ((kind === "mention" || kind === "dm") && actors[0]?.type === "agent" && !latest?.onBehalfOf)
-    return "agentMentions";
+  if ((kind === "mention" || kind === "dm") && actors[0]?.type === "agent" && !latest?.onBehalfOf) {
+    if (latest?.routine) return "routineReports";
+    return kind === "mention" ? "agentMentions" : "agentMessages";
+  }
   return NOTICE_CATEGORIES.find((c) => (NOTICE_KINDS[c] as readonly string[]).includes(kind)) ?? null;
 }
 
-/** The person's choice for a category. Who turned mentions off when they held the agents' too hears neither. */
-export const noticeCategoryOn = (prefs: NoticePrefs, category: NoticeCategory): boolean =>
-  prefs[category] ?? (category === "agentMentions" ? prefs.mentions : undefined) ?? NOTICE_DEFAULTS[category];
+/** The person's choice for a category, else for the one it was split from, else its default. */
+export function noticeCategoryOn(prefs: NoticePrefs, category: NoticeCategory): boolean {
+  const from = SPLIT_FROM[category];
+  return prefs[category] ?? (from ? noticeCategoryOn(prefs, from) : NOTICE_DEFAULTS[category]);
+}
 
 /** Whether this notification reaches the person's devices, given their choices. */
 export function noticeOn(
@@ -104,7 +163,7 @@ export function noticeOn(
     kind: string;
     waiting: boolean;
     actors?: readonly NotificationActor[];
-    latest?: Pick<NotificationLatest, "onBehalfOf">;
+    latest?: Pick<NotificationLatest, "onBehalfOf" | "routine">;
   },
 ): boolean {
   const category = noticeCategoryOf(row.kind, row.waiting, row.actors, row.latest);
@@ -129,6 +188,8 @@ export async function readNoticePrefs(db: Database, orgId: string, userId: strin
 
 export interface NoticePrefsView {
   categories: { id: NoticeCategory; on: boolean }[];
+  /** What the choices add up to; null when they mixed their own. */
+  level: NoticeLevel | null;
   /** The person's phones that get pushes (the phone app, any workspace): the settings say where they arrive. */
   phones: number;
 }
@@ -143,9 +204,16 @@ export async function noticePrefsView(db: Database, orgId: string, userId: strin
     .where(and(eq(pushDevices.userId, userId), sql`${pushDevices.platform} <> 'web'`));
   return {
     categories: NOTICE_CATEGORIES.map((id) => ({ id, on: noticeCategoryOn(prefs, id) })),
+    level: noticeLevelOf(prefs),
     phones: phones?.n ?? 0,
   };
 }
+
+const savePrefs = (db: Database, orgId: string, userId: string, prefs: NoticePrefs) =>
+  db
+    .update(organizationMembers)
+    .set({ noticePrefs: sql`${organizationMembers.noticePrefs} || ${JSON.stringify(prefs)}::jsonb` })
+    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
 
 /** Turns one category on or off for the person in this workspace. */
 export async function setNoticePref(
@@ -156,16 +224,31 @@ export async function setNoticePref(
   on: boolean,
 ): Promise<NoticePrefsView> {
   await requirePermission(db, userId, orgId, "read");
-  // People's mentions change alone: the agents' choice, never made, stays what it was.
-  const kept: NoticePrefs =
-    category === "mentions"
-      ? { agentMentions: noticeCategoryOn(await readNoticePrefs(db, orgId, userId), "agentMentions") }
-      : {};
-  await db
-    .update(organizationMembers)
-    .set({
-      noticePrefs: sql`${organizationMembers.noticePrefs} || ${JSON.stringify({ ...kept, [category]: on })}::jsonb`,
-    })
-    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
+  // It changes alone: the ones split from it, never chosen, stay what they were.
+  const splits = noticeSplits(category);
+  const prefs = splits.length > 0 ? await readNoticePrefs(db, orgId, userId) : {};
+  await savePrefs(db, orgId, userId, {
+    ...Object.fromEntries(splits.map((c) => [c, noticeCategoryOn(prefs, c)])),
+    [category]: on,
+  });
+  return noticePrefsView(db, orgId, userId);
+}
+
+/**
+ * Sets every category to what `level` says. Only people also means no agent rings them unasked; leaving that level
+ * lets agents call again, and any other change of level leaves that choice alone.
+ */
+export async function setNoticeLevel(
+  db: Database,
+  orgId: string,
+  userId: string,
+  level: NoticeLevel,
+): Promise<NoticePrefsView> {
+  await requirePermission(db, userId, orgId, "read");
+  const was = noticeLevelOf(await readNoticePrefs(db, orgId, userId));
+  await savePrefs(db, orgId, userId, {
+    ...levelPrefs(level),
+    ...(level === "people" ? { agentCalls: false } : was === "people" ? { agentCalls: true } : {}),
+  });
   return noticePrefsView(db, orgId, userId);
 }

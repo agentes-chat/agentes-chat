@@ -1340,7 +1340,9 @@
       "skills.page.colAgents",
       "skills.one.agents",
       "skills.versions.title",
-      "skills.versions.name"
+      "skills.versions.name",
+      "noticePrefs.category.mentions.title",
+      "noticePrefs.group.agents"
     ],
     "de": [
       "connectors.store.apps",
@@ -3167,7 +3169,8 @@
       "agentEmail.domain.records.type",
       "publicLink.reportLink",
       "skills.page.colAgents",
-      "skills.one.agents"
+      "skills.one.agents",
+      "noticePrefs.group.agents"
     ],
     "ja": [
       "artifacts.versionShort",

@@ -2262,6 +2262,19 @@
     "macHelp": "Mientras la app está abierta, incluso en segundo plano",
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar tus opciones ahora.",
+    "level": {
+      "title": "Cuánto avisar",
+      "help": "Lo que te espera avisa con cualquier opción",
+      "custom": "A tu manera, con las opciones de abajo",
+      "people": "Solo personas",
+      "agents": "Personas y agentes",
+      "all": "Todo"
+    },
+    "group": {
+      "people": "Personas",
+      "agents": "Agentes",
+      "work": "Trabajo"
+    },
     "category": {
       "waiting": {
         "title": "Te esperan",
@@ -2276,10 +2289,30 @@
         "help": "Cuando un agente responde lo que preguntaste"
       },
       "mentions": {
+        "title": "Menciones",
+        "help": "Cuando una persona te menciona"
+      },
+      "directMessages": {
+        "title": "Mensajes directos",
+        "help": "Cuando una persona te escribe, o una llamada que perdiste"
+      },
+      "agentMentions": {
+        "title": "Menciones de agentes",
+        "help": "Cuando un agente te menciona"
+      },
+      "agentMessages": {
+        "title": "Mensajes directos de agentes",
+        "help": "Cuando un agente te escribe primero, recordatorios incluidos"
+      },
+      "routineReports": {
+        "title": "Lo que entregan las rutinas",
+        "help": "El resultado de una rutina, en un mensaje directo o mencionándote"
+      },
+      "mentionsWhole": {
         "title": "Menciones y mensajes directos",
         "help": "Cuando alguien te llama o te envía un mensaje"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Menciones y mensajes de agentes",
         "help": "Cuando un agente te menciona o te escribe primero, también los recordatorios"
       },
@@ -2296,8 +2329,8 @@
         "help": "Tareas para ti, comentarios y cuando una cambia de etapa"
       },
       "routines": {
-        "title": "Rutinas",
-        "help": "Cuando se detienen, fallan o esperan su computadora, y alertas de widgets"
+        "title": "Rutinas que se detienen o fallan",
+        "help": "También cuando esperan a su computadora, y alertas de widgets"
       },
       "computers": {
         "title": "Computadoras",
@@ -14640,8 +14673,6 @@
       "createFolder": "Crear la carpeta {{folder}}",
       "newFolder": "Nueva carpeta",
       "folderNew": "Nueva, se crea en la primera sincronización",
-      "branchMissing": "Esta rama no está en el repositorio. Elige otra o créala.",
-      "repositoryUnavailable": "No se pudo abrir este repositorio. Revisa la ruta y a qué tiene acceso la cuenta de Git.",
       "interval": "Sincronización automática",
       "minutes": "Cada {{count}} min",
       "connectGit": "Conectar con Git",
@@ -14663,6 +14694,8 @@
       "pending": "Por enviar ({{count}})",
       "disconnectHint": "Las páginas se quedan aquí y los archivos se quedan en el repositorio.",
       "branchError": "Comprueba el nombre de la rama y si existe.",
+      "branchMissing": "Esta rama no está en el repositorio. Elige otra o créala.",
+      "repositoryUnavailable": "No se pudo abrir este repositorio. Revisa la ruta y a qué tiene acceso la cuenta de Git.",
       "folderError": "Revisa los nombres de los archivos y la carpeta. Se excluyen las rutas ocultas.",
       "sizeError": "El límite es de 2000 archivos, 200 KB por archivo y 20 MB en total.",
       "changed": "La página o el archivo cambió. Revisa la última versión y vuelve a intentarlo.",

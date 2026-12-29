@@ -2458,6 +2458,17 @@ export const en = {
     macHelp: "While the app is open, even in the background",
     failed: "Couldn't save that. Try again.",
     loadFailed: "Couldn't load your choices right now.",
+    /** How much notifies, in one choice; `custom` shows under it when the switches below are the person's own mix. */
+    level: {
+      title: "How much to notify",
+      help: "What waits for you notifies whichever you choose",
+      custom: "Your own mix, with the choices below",
+      people: "Only people",
+      agents: "People and agents",
+      all: "Everything",
+    },
+    /** Whose notifications a card's switches are for. */
+    group: { people: "People", agents: "Agents", work: "Work" },
     category: {
       waiting: {
         title: "Waiting for you",
@@ -2468,8 +2479,23 @@ export const en = {
         help: "One email when approvals have waited for hours",
       },
       replies: { title: "Agents' replies", help: "When an agent answers what you asked" },
-      mentions: { title: "Mentions and direct messages", help: "When someone calls you or sends you a message" },
-      agentMentions: {
+      mentions: { title: "Mentions", help: "When a person mentions you" },
+      directMessages: {
+        title: "Direct messages",
+        help: "When a person sends you a message, or a call you missed",
+      },
+      agentMentions: { title: "Agents' mentions", help: "When an agent mentions you" },
+      agentMessages: {
+        title: "Agents' direct messages",
+        help: "When an agent writes to you first, reminders included",
+      },
+      routineReports: {
+        title: "What routines deliver",
+        help: "A routine's result, in a direct message or mentioning you",
+      },
+      /** Shown by a server from before these were split: one switch for mentions and direct messages. */
+      mentionsWhole: { title: "Mentions and direct messages", help: "When someone calls you or sends you a message" },
+      agentMentionsWhole: {
         title: "Agents' mentions and messages",
         help: "When an agent mentions you or writes to you first, reminders included",
       },
@@ -2480,8 +2506,8 @@ export const en = {
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
       routines: {
-        title: "Routines",
-        help: "When they stop, fail or wait for their computer, and widget alerts",
+        title: "Routines that stop or fail",
+        help: "Also when they wait for their computer, and widget alerts",
       },
       computers: { title: "Computers", help: "A computer joined or is ready" },
       reactions: { title: "Reactions", help: "When someone reacts to a message of yours" },

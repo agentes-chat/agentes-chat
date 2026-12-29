@@ -2332,6 +2332,19 @@
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
     "failed": "Nie udało się tego zapisać. Spróbuj ponownie.",
     "loadFailed": "Nie udało się teraz wczytać twoich wyborów.",
+    "level": {
+      "title": "Zakres powiadomień",
+      "help": "To, co czeka na ciebie, powiadamia przy każdym wyborze",
+      "custom": "Własny zestaw, według wyborów poniżej",
+      "people": "Tylko osoby",
+      "agents": "Osoby i agenci",
+      "all": "Wszystko"
+    },
+    "group": {
+      "people": "Osoby",
+      "agents": "Agenci",
+      "work": "Praca"
+    },
     "category": {
       "waiting": {
         "title": "Czeka na ciebie",
@@ -2346,10 +2359,30 @@
         "help": "Gdy agent odpowie na twoje pytanie"
       },
       "mentions": {
+        "title": "Wzmianki",
+        "help": "Gdy ktoś o tobie wspomni"
+      },
+      "directMessages": {
+        "title": "Wiadomości bezpośrednie",
+        "help": "Gdy ktoś do ciebie napisze, lub nieodebrane połączenie"
+      },
+      "agentMentions": {
+        "title": "Wzmianki od agentów",
+        "help": "Gdy agent o tobie wspomni"
+      },
+      "agentMessages": {
+        "title": "Wiadomości bezpośrednie od agentów",
+        "help": "Gdy agent napisze pierwszy, także przypomnienia"
+      },
+      "routineReports": {
+        "title": "Wyniki rutyn",
+        "help": "Wynik rutyny w wiadomości bezpośredniej lub ze wzmianką o tobie"
+      },
+      "mentionsWhole": {
         "title": "Wzmianki i wiadomości bezpośrednie",
         "help": "Gdy ktoś cię zawoła lub wyśle ci wiadomość"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Wzmianki i wiadomości od agentów",
         "help": "Gdy agent o tobie wspomni lub napisze do ciebie pierwszy, także przypomnienia"
       },
@@ -2366,8 +2399,8 @@
         "help": "Zadania dla ciebie, komentarze i zmiany etapu"
       },
       "routines": {
-        "title": "Rutyny",
-        "help": "Gdy się zatrzymają, nie powiodą lub czekają na swój komputer, oraz alerty widżetów"
+        "title": "Rutyny, które się zatrzymują lub zawodzą",
+        "help": "Także gdy czekają na komputer, oraz alerty widżetów"
       },
       "computers": {
         "title": "Komputery",
@@ -15221,8 +15254,6 @@
       "createFolder": "Utwórz folder {{folder}}",
       "newFolder": "Nowy folder",
       "folderNew": "Nowy, powstanie przy pierwszej synchronizacji",
-      "branchMissing": "Tej gałęzi nie ma w repozytorium. Wybierz inną lub ją utwórz.",
-      "repositoryUnavailable": "Nie udało się otworzyć tego repozytorium. Sprawdź ścieżkę i dostęp konta Git.",
       "interval": "Automatyczna synchronizacja",
       "minutes": "Co {{count}} min",
       "connectGit": "Połącz z Git",
@@ -15245,6 +15276,8 @@
       "pending": "Do wysłania ({{count}})",
       "disconnectHint": "Strony zostają tutaj, a pliki zostają w repozytorium.",
       "branchError": "Sprawdź nazwę gałęzi i czy taka gałąź istnieje.",
+      "branchMissing": "Tej gałęzi nie ma w repozytorium. Wybierz inną lub ją utwórz.",
+      "repositoryUnavailable": "Nie udało się otworzyć tego repozytorium. Sprawdź ścieżkę i dostęp konta Git.",
       "folderError": "Sprawdź nazwy folderów i plików. Ukryte ścieżki są pomijane.",
       "sizeError": "Limit to 2000 plików, 200 KB na plik i łącznie 20 MB.",
       "changed": "Strona lub plik uległy zmianie. Sprawdź najnowszą wersję i spróbuj ponownie.",

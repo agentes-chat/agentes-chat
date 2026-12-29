@@ -2124,6 +2124,19 @@
     "macHelp": "Selama aplikasi terbuka, bahkan di latar belakang",
     "failed": "Tidak bisa menyimpan. Coba lagi.",
     "loadFailed": "Tidak bisa memuat pilihanmu saat ini.",
+    "level": {
+      "title": "Seberapa banyak notifikasi",
+      "help": "Yang menunggumu tetap memberi notifikasi, apa pun pilihannya",
+      "custom": "Sesuai pilihanmu di bawah",
+      "people": "Hanya orang",
+      "agents": "Orang dan agen",
+      "all": "Semua"
+    },
+    "group": {
+      "people": "Orang",
+      "agents": "Agen",
+      "work": "Pekerjaan"
+    },
     "category": {
       "waiting": {
         "title": "Menunggumu",
@@ -2138,10 +2151,30 @@
         "help": "Saat agen menjawab pertanyaanmu"
       },
       "mentions": {
+        "title": "Sebutan",
+        "help": "Saat seseorang menyebutmu"
+      },
+      "directMessages": {
+        "title": "Pesan langsung",
+        "help": "Saat seseorang mengirimimu pesan, atau panggilan tak terjawab"
+      },
+      "agentMentions": {
+        "title": "Sebutan dari agen",
+        "help": "Saat agen menyebutmu"
+      },
+      "agentMessages": {
+        "title": "Pesan langsung dari agen",
+        "help": "Saat agen menulis lebih dulu, termasuk pengingat"
+      },
+      "routineReports": {
+        "title": "Hasil rutinitas",
+        "help": "Hasil sebuah rutinitas, lewat pesan langsung atau dengan menyebutmu"
+      },
+      "mentionsWhole": {
         "title": "Sebutan dan pesan langsung",
         "help": "Saat seseorang memanggilmu atau mengirimimu pesan"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Sebutan dan pesan dari agen",
         "help": "Saat agen menyebutmu atau menulis lebih dulu, termasuk pengingat"
       },
@@ -2158,8 +2191,8 @@
         "help": "Tugas untukmu, komentar, dan saat tugas pindah tahap"
       },
       "routines": {
-        "title": "Rutinitas",
-        "help": "Saat berhenti, gagal, atau menunggu komputernya, dan peringatan widget"
+        "title": "Rutinitas yang berhenti atau gagal",
+        "help": "Juga saat menunggu komputernya, dan peringatan widget"
       },
       "computers": {
         "title": "Komputer",
@@ -13690,8 +13723,6 @@
       "createFolder": "Buat folder {{folder}}",
       "newFolder": "Folder baru",
       "folderNew": "Baru, dibuat pada sinkronisasi pertama",
-      "branchMissing": "Cabang ini tidak ada di repositori. Pilih yang lain atau buat cabangnya.",
-      "repositoryUnavailable": "Repositori ini tidak bisa dibuka. Periksa jalurnya dan akses akun Git.",
       "interval": "Sinkronisasi otomatis",
       "minutes": "Setiap {{count}} menit",
       "connectGit": "Hubungkan ke Git",
@@ -13711,6 +13742,8 @@
       "pending": "Siap dikirim ({{count}})",
       "disconnectHint": "Halamannya tetap di sini dan filenya tetap di repositori.",
       "branchError": "Periksa nama cabang dan pastikan cabang itu ada.",
+      "branchMissing": "Cabang ini tidak ada di repositori. Pilih yang lain atau buat cabangnya.",
+      "repositoryUnavailable": "Repositori ini tidak bisa dibuka. Periksa jalurnya dan akses akun Git.",
       "folderError": "Periksa nama folder dan file. Jalur tersembunyi dikecualikan.",
       "sizeError": "Batasnya 2.000 file, 200 KB per file dan 20 MB secara keseluruhan.",
       "changed": "Halaman atau file berubah. Tinjau versi terbaru dan coba lagi.",

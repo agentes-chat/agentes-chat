@@ -2193,6 +2193,19 @@
     "macHelp": "Zolang de app open is, ook op de achtergrond",
     "failed": "Kon dat niet opslaan. Probeer het opnieuw.",
     "loadFailed": "Kon je keuzes nu niet laden.",
+    "level": {
+      "title": "Hoeveel melden",
+      "help": "Wat op je wacht, meldt zich bij elke keuze",
+      "custom": "Je eigen mix, met de keuzes hieronder",
+      "people": "Alleen personen",
+      "agents": "Personen en agents",
+      "all": "Alles"
+    },
+    "group": {
+      "people": "Personen",
+      "agents": "Agents",
+      "work": "Werk"
+    },
     "category": {
       "waiting": {
         "title": "Wacht op jou",
@@ -2207,10 +2220,30 @@
         "help": "Als een agent antwoordt op wat je vroeg"
       },
       "mentions": {
+        "title": "Vermeldingen",
+        "help": "Als iemand je noemt"
+      },
+      "directMessages": {
+        "title": "Directe berichten",
+        "help": "Als iemand je een bericht stuurt, of een gemiste oproep"
+      },
+      "agentMentions": {
+        "title": "Vermeldingen van agents",
+        "help": "Als een agent je noemt"
+      },
+      "agentMessages": {
+        "title": "Directe berichten van agents",
+        "help": "Als een agent je als eerste schrijft, ook herinneringen"
+      },
+      "routineReports": {
+        "title": "Wat routines opleveren",
+        "help": "Het resultaat van een routine, in een direct bericht of met een vermelding"
+      },
+      "mentionsWhole": {
         "title": "Vermeldingen en directe berichten",
         "help": "Als iemand je roept of je een bericht stuurt"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Vermeldingen en berichten van agents",
         "help": "Als een agent je noemt of je als eerste schrijft, ook herinneringen"
       },
@@ -2227,8 +2260,8 @@
         "help": "Taken voor jou, reacties en als er een van fase verandert"
       },
       "routines": {
-        "title": "Routines",
-        "help": "Als ze stoppen, mislukken of op hun computer wachten, en widgetmeldingen"
+        "title": "Routines die stoppen of mislukken",
+        "help": "Ook als ze op hun computer wachten, en widgetmeldingen"
       },
       "computers": {
         "title": "Computers",
@@ -14257,8 +14290,6 @@
       "createFolder": "Map {{folder}} maken",
       "newFolder": "Nieuwe map",
       "folderNew": "Nieuw, ontstaat bij de eerste synchronisatie",
-      "branchMissing": "Deze branch staat niet in de repository. Kies een andere of maak hem aan.",
-      "repositoryUnavailable": "Deze repository kon niet worden geopend. Controleer het pad en waar het Git-account bij kan.",
       "interval": "Automatische synchronisatie",
       "minutes": "Elke {{count}} min",
       "connectGit": "Verbinden met Git",
@@ -14279,6 +14310,8 @@
       "pending": "Klaar om te verzenden ({{count}})",
       "disconnectHint": "De pagina's blijven hier en de bestanden blijven in de repository.",
       "branchError": "Controleer de naam van de branch en of deze bestaat.",
+      "branchMissing": "Deze branch staat niet in de repository. Kies een andere of maak hem aan.",
+      "repositoryUnavailable": "Deze repository kon niet worden geopend. Controleer het pad en waar het Git-account bij kan.",
       "folderError": "Controleer de bestands- en mapnamen. Verborgen paden worden uitgesloten.",
       "sizeError": "Maximaal 2.000 bestanden van elk 200 KB en in totaal 20 MB.",
       "changed": "De pagina of het bestand is gewijzigd. Bekijk de nieuwste versie en probeer het opnieuw.",

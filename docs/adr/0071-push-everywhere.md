@@ -299,3 +299,24 @@ still pushed to the phone and the browser, showed on the desktop and played its 
    see it. What only corrects a row (its words, its name, a failure that recovered) says `alert: false`.
 6. **The agents' Live Activity** (ADR 0210) doesn't start for work in a muted place. One already on the screen for other
    work goes on listing it.
+
+## Amendment (2026-12-29): how much notifies in one choice, and finer kinds (§8)
+
+One switch held people's mentions with their direct messages, another the agents', and what a routine delivers came
+with whatever its agent says. Someone who wanted only people to interrupt them had to find and turn off seven switches,
+and nobody could keep an agent's direct messages and quiet its routines.
+
+1. **Three kinds split.** `mentions` is a person's @mention, and `directMessages` their DMs, a call ringing and a
+   missed one. `agentMentions` is an agent's @mention and `agentMessages` its DMs. `routineReports` is what a routine
+   delivers in either form: the producer writes `latest.routine` on the notification, and a reminder the person asked
+   for is not one, it stays the agent's message. A routine that stopped or failed stays in `routines`.
+2. **Nobody's choice changes.** Until the person chooses for one of the new kinds, it follows the one it was split from
+   (`SPLIT_FROM`). As they change that one, the server writes down what the others were, so a switch moves alone.
+3. **A level on top** (`NOTICE_LEVELS`): `people` (what people say to you), `agents` (people and agents, the defaults)
+   and `all`. It writes every kind at once and is not stored: it is read back from the switches, null when they are the
+   person's own mix. What waits on the person notifies in all three, since a request nobody sees stops the work.
+   `people` also turns off agents ringing them unasked (`agentCalls`), and leaving that level turns it back on. The
+   email about approvals still waiting is in no level.
+4. **The settings** show the level, then the kinds in three groups: people, agents and work. The same on the phone.
+5. **Older apps** ask with `all=2` or less and don't see the new kinds: their one switch goes on turning all it used
+   to. An app on an older server shows that server's switches, with their old words and no level.

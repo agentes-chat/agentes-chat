@@ -237,6 +237,7 @@ import type {
   MySuggestion,
   NotebookPage,
   NoticeCategory,
+  NoticeLevel,
   NoticePrefs,
   NotificationCount,
   NotificationEvent,
@@ -10245,6 +10246,23 @@ export function useSetNoticePref(orgId: string) {
       qc.setQueryData<NoticePrefs>(keys.noticePrefs(orgId), (prefs) =>
         prefs ? { ...prefs, categories: prefs.categories.map((c) => (c.id === category ? { ...c, on } : c)) } : prefs,
       );
+      return { before };
+    },
+    onError: (_error, _input, context) => qc.setQueryData(keys.noticePrefs(orgId), context?.before),
+    onSuccess: (prefs) => qc.setQueryData(keys.noticePrefs(orgId), prefs),
+  });
+}
+
+/** How much notifies, every category at once. The level moves at once, its switches as the server answers. */
+export function useSetNoticeLevel(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (level: NoticeLevel) => api.notifications.setPrefLevel(orgId, level),
+    onMutate: async (level) => {
+      await qc.cancelQueries({ queryKey: keys.noticePrefs(orgId) });
+      const before = qc.getQueryData<NoticePrefs>(keys.noticePrefs(orgId));
+      qc.setQueryData<NoticePrefs>(keys.noticePrefs(orgId), (prefs) => (prefs ? { ...prefs, level } : prefs));
       return { before };
     },
     onError: (_error, _input, context) => qc.setQueryData(keys.noticePrefs(orgId), context?.before),

@@ -451,15 +451,17 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       throw error;
     }
   };
-  // Every category this build has words for (`all=2`). A server from before that number refuses it: what it knows then.
+  // Every category this build has words for (`all=3`). A server from before that number refuses it: what it knows then.
   const noticePrefs = async (orgId: string, init?: Parameters<typeof request>[1]): Promise<NoticePrefs> => {
-    const ask = (all: 1 | 2) => request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=${all}`, init);
-    try {
-      return await ask(2);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 400) return ask(1);
-      throw error;
-    }
+    const ask = async (all: number): Promise<NoticePrefs> => {
+      try {
+        return await request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=${all}`, init);
+      } catch (error) {
+        if (all > 1 && error instanceof ApiError && error.status === 400) return ask(all - 1);
+        throw error;
+      }
+    };
+    return ask(3);
   };
 
   return {
@@ -2607,6 +2609,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: filter ? { filter } : {} }),
       prefs: (orgId) => noticePrefs(orgId),
       setPref: (orgId, category, on) => noticePrefs(orgId, { method: "PUT", json: { category, on } }),
+      setPrefLevel: (orgId, level) => noticePrefs(orgId, { method: "PUT", json: { level } }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
       talkAsks: (orgId, channelId) => request<{ asks: TalkAsk[] }>(`${org(orgId)}/channels/${channelId}/talk-asks`),
       askToTalk: (orgId, input) => request<TalkAsk>(`${org(orgId)}/talk-asks`, { json: input }),

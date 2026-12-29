@@ -6,14 +6,16 @@ import {
   useDms,
   useNoticePrefs,
   useSetAgentStyle,
+  useSetNoticeLevel,
   useSetNoticePref,
   useSetShowActivity,
   useSetStart,
 } from "@agenteschat/client";
+import { NOTICE_LEVELS, noticeGroups, noticeKey } from "@agenteschat/client/lib/notice-prefs";
 import { type AppLocale, readyLocales } from "@agenteschat/i18n/locale";
 import type { SoundStyle } from "@agenteschat/ui/sfx";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";
 import { fullScreenHeld, openFullScreenSettings } from "@/features/calls/system-ring";
@@ -90,7 +92,10 @@ const NOTICE_ICONS: Record<NoticeCategory, IconName> = {
   waitingEmail: "mail",
   replies: "reply",
   mentions: "chat",
+  directMessages: "message",
   agentMentions: "agent",
+  agentMessages: "note",
+  routineReports: "repeat",
   agentCalls: "call",
   threads: "replyTo",
   tasks: "issue",
@@ -113,6 +118,11 @@ export function NotificationsPage() {
   const liveActivityOn = useLiveActivityOn();
   const prefs = useNoticePrefs(orgId);
   const set = useSetNoticePref(orgId);
+  const setLevel = useSetNoticeLevel(orgId);
+  const failed = () => toast({ title: t("noticePrefs.failed"), icon: "x" });
+  const level = prefs.data?.level;
+  const shown = prefs.data?.categories ?? [];
+  const groups = noticeGroups(shown);
   const on = push.on ?? false;
   // Asked again as the person comes back from the phone's settings.
   const active = useAppActive();
@@ -162,34 +172,64 @@ export function NotificationsPage() {
       ) : null}
       {prefs.data ? (
         <>
-          <GroupedHeader
-            hint={{
-              name: t("common.about", { label: t("noticePrefs.whatTitle") }),
-              text: t("mobile.me.notificationsKindsHint"),
-            }}
-          >
-            {t("noticePrefs.whatTitle")}
-          </GroupedHeader>
-          <GroupedList>
-            {prefs.data.categories.map((c) => (
-              <GroupedRow
-                key={c.id}
-                icon={NOTICE_ICONS[c.id]}
-                label={t(`noticePrefs.category.${c.id}.title`)}
-                labelLines={0}
+          {level === undefined ? null : (
+            <>
+              <GroupedHeader
                 hint={{
-                  name: t("common.about", { label: t(`noticePrefs.category.${c.id}.title`) }),
-                  text: t(`noticePrefs.category.${c.id}.help`),
+                  name: t("common.about", { label: t("noticePrefs.level.title") }),
+                  text: t("noticePrefs.level.help"),
                 }}
-                toggle={c.on}
-                onPress={() =>
-                  void set
-                    .mutateAsync({ category: c.id, on: !c.on })
-                    .catch(() => toast({ title: t("noticePrefs.failed"), icon: "x" }))
-                }
-              />
-            ))}
-          </GroupedList>
+              >
+                {t("noticePrefs.level.title")}
+              </GroupedHeader>
+              <GroupedList>
+                {NOTICE_LEVELS.map((l) => (
+                  <GroupedRow
+                    key={l}
+                    label={t(`noticePrefs.level.${l}`)}
+                    checked={level === l}
+                    onPress={() => void setLevel.mutateAsync(l).catch(failed)}
+                  />
+                ))}
+              </GroupedList>
+              {level === null ? <GroupedFooter>{t("noticePrefs.level.custom")}</GroupedFooter> : null}
+            </>
+          )}
+          {groups.map((g, i) => (
+            <Fragment key={g.id}>
+              <GroupedHeader
+                {...(i === 0
+                  ? {
+                      hint: {
+                        name: t("common.about", { label: t("noticePrefs.whatTitle") }),
+                        text: t("mobile.me.notificationsKindsHint"),
+                      },
+                    }
+                  : {})}
+              >
+                {t(`noticePrefs.group.${g.id}`)}
+              </GroupedHeader>
+              <GroupedList>
+                {g.categories.map((c) => {
+                  const key = noticeKey(c.id, shown);
+                  return (
+                    <GroupedRow
+                      key={c.id}
+                      icon={NOTICE_ICONS[c.id]}
+                      label={t(`noticePrefs.category.${key}.title`)}
+                      labelLines={0}
+                      hint={{
+                        name: t("common.about", { label: t(`noticePrefs.category.${key}.title`) }),
+                        text: t(`noticePrefs.category.${key}.help`),
+                      }}
+                      toggle={c.on}
+                      onPress={() => void set.mutateAsync({ category: c.id, on: !c.on }).catch(failed)}
+                    />
+                  );
+                })}
+              </GroupedList>
+            </Fragment>
+          ))}
           <GroupedFooter>{t("noticePrefs.mutedNote")}</GroupedFooter>
         </>
       ) : null}

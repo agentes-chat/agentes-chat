@@ -2263,6 +2263,19 @@
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
     "failed": "Impossible d'enregistrer. Réessayez.",
     "loadFailed": "Impossible de charger vos choix pour le moment.",
+    "level": {
+      "title": "Quand prévenir",
+      "help": "Ce qui vous attend prévient quel que soit votre choix",
+      "custom": "À votre façon, avec les choix ci-dessous",
+      "people": "Personnes seulement",
+      "agents": "Personnes et agents",
+      "all": "Tout"
+    },
+    "group": {
+      "people": "Personnes",
+      "agents": "Agents",
+      "work": "Travail"
+    },
     "category": {
       "waiting": {
         "title": "Vous attend",
@@ -2277,10 +2290,30 @@
         "help": "Quand un agent répond à ce que vous avez demandé"
       },
       "mentions": {
+        "title": "Mentions",
+        "help": "Quand une personne vous mentionne"
+      },
+      "directMessages": {
+        "title": "Messages directs",
+        "help": "Quand une personne vous écrit, ou un appel manqué"
+      },
+      "agentMentions": {
+        "title": "Mentions des agents",
+        "help": "Quand un agent vous mentionne"
+      },
+      "agentMessages": {
+        "title": "Messages directs des agents",
+        "help": "Quand un agent vous écrit en premier, rappels compris"
+      },
+      "routineReports": {
+        "title": "Ce que livrent les routines",
+        "help": "Le résultat d’une routine, en message direct ou en vous mentionnant"
+      },
+      "mentionsWhole": {
         "title": "Mentions et messages directs",
         "help": "Quand quelqu'un vous appelle ou vous envoie un message"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Mentions et messages des agents",
         "help": "Quand un agent vous mentionne ou vous écrit en premier, rappels compris"
       },
@@ -2297,8 +2330,8 @@
         "help": "Tâches pour vous, commentaires et changements d'étape"
       },
       "routines": {
-        "title": "Routines",
-        "help": "Quand elles s'arrêtent, échouent ou attendent leur ordinateur, et les alertes des widgets"
+        "title": "Routines qui s’arrêtent ou échouent",
+        "help": "Aussi quand elles attendent leur ordinateur, et les alertes de widgets"
       },
       "computers": {
         "title": "Ordinateurs",
@@ -14712,8 +14745,6 @@
       "createFolder": "Créer le dossier {{folder}}",
       "newFolder": "Nouveau dossier",
       "folderNew": "Nouveau, créé à la première synchronisation",
-      "branchMissing": "Cette branche n’est pas dans le dépôt. Choisissez-en une autre ou créez-la.",
-      "repositoryUnavailable": "Impossible d’ouvrir ce dépôt. Vérifiez son chemin et les accès du compte Git.",
       "interval": "Synchronisation automatique",
       "minutes": "Toutes les {{count}} min",
       "connectGit": "Connecter à Git",
@@ -14735,6 +14766,8 @@
       "pending": "À envoyer ({{count}})",
       "disconnectHint": "Les pages restent ici et les fichiers restent dans le dépôt.",
       "branchError": "Vérifiez le nom et l’existence de la branche.",
+      "branchMissing": "Cette branche n’est pas dans le dépôt. Choisissez-en une autre ou créez-la.",
+      "repositoryUnavailable": "Impossible d’ouvrir ce dépôt. Vérifiez son chemin et les accès du compte Git.",
       "folderError": "Vérifiez les noms des fichiers et du dossier. Les chemins masqués sont exclus.",
       "sizeError": "La limite est de 2 000 fichiers, 200 Ko par fichier et 20 Mo au total.",
       "changed": "La page ou le fichier a changé. Vérifiez la dernière version et réessayez.",

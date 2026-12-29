@@ -451,6 +451,11 @@ function headingAt(body: string, pos: number, inherited: Heading | undefined): H
     if ((selfClosing ? cardEnd(body, m.index) : closeOf(body, m[1] as string, end)) <= pos) continue;
     const tag = body.slice(m.index, end);
     const title = attr(tag, "title");
+    // One head drawn over several cards (`t(`group.${id}`)`): its source doesn't say which card a row is in.
+    if (title && m[1] !== "Dialog" && /^\{t\(`[^`]*\$\{/.test(title)) {
+      found = undefined;
+      continue;
+    }
     // Of a dialog's steps, the last named is the one it opens on: the others are said once something happened.
     const key = title ? keysIn(title, body).at(-1) : undefined;
     const hint = keysIn(attr(tag, "subtitle") ?? attr(tag, "hint") ?? "", body).find((k) => k !== key);

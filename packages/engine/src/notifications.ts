@@ -501,6 +501,8 @@ export interface NotificationLatest {
   title?: string;
   /** `dm`: an agent's message sent for someone else (`send_dm`'s `agentDm.byUserId`): their name, for "on behalf of". */
   onBehalfOf?: string;
+  /** `mention` or `dm` a routine delivered: the person quiets those apart from what agents say (`noticeCategoryOf`). */
+  routine?: true;
   emojis?: string[];
   quote?: string;
   statusFrom?: string;

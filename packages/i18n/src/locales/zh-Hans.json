@@ -2124,6 +2124,19 @@
     "macHelp": "应用打开时，即使在后台也会收到",
     "failed": "无法保存。请重试。",
     "loadFailed": "暂时无法加载你的选择。",
+    "level": {
+      "title": "通知范围",
+      "help": "等待你处理的事项，无论怎么选都会通知",
+      "custom": "按下方选项自定义",
+      "people": "仅限人员",
+      "agents": "人员和智能体",
+      "all": "全部"
+    },
+    "group": {
+      "people": "人员",
+      "agents": "智能体",
+      "work": "工作"
+    },
     "category": {
       "waiting": {
         "title": "等你处理",
@@ -2138,10 +2151,30 @@
         "help": "智能体回答了你的问题时"
       },
       "mentions": {
+        "title": "提及",
+        "help": "有人提及你时"
+      },
+      "directMessages": {
+        "title": "私信",
+        "help": "有人给你发消息时，或有未接来电"
+      },
+      "agentMentions": {
+        "title": "智能体的提及",
+        "help": "智能体提及你时"
+      },
+      "agentMessages": {
+        "title": "智能体的私信",
+        "help": "智能体主动给你发消息时，包括提醒"
+      },
+      "routineReports": {
+        "title": "例行工作的结果",
+        "help": "例行工作的结果，通过私信或提及你送达"
+      },
+      "mentionsWhole": {
         "title": "提及和私信",
         "help": "有人叫你或给你发消息时"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "智能体的提及和消息",
         "help": "智能体提及你或主动给你发消息时，包括提醒"
       },
@@ -2158,8 +2191,8 @@
         "help": "分配给你的任务、评论，以及任务阶段变化时"
       },
       "routines": {
-        "title": "例行工作",
-        "help": "它们停止、失败或等待电脑时，以及小组件提醒"
+        "title": "停止或失败的例行工作",
+        "help": "等待电脑时以及小组件提醒也会通知"
       },
       "computers": {
         "title": "电脑",
@@ -13706,8 +13739,6 @@
       "createFolder": "创建文件夹 {{folder}}",
       "newFolder": "新文件夹",
       "folderNew": "新文件夹，首次同步时创建",
-      "branchMissing": "仓库中没有这个分支。请选择其他分支或创建它。",
-      "repositoryUnavailable": "无法打开此仓库。请检查路径和 Git 账号的访问权限。",
       "interval": "自动同步",
       "minutes": "每 {{count}} 分钟",
       "connectGit": "连接到 Git",
@@ -13727,6 +13758,8 @@
       "pending": "待发送（{{count}}）",
       "disconnectHint": "页面会保留在这里，文件会保留在仓库中。",
       "branchError": "请检查分支名称并确认分支存在。",
+      "branchMissing": "仓库中没有这个分支。请选择其他分支或创建它。",
+      "repositoryUnavailable": "无法打开此仓库。请检查路径和 Git 账号的访问权限。",
       "folderError": "请检查文件夹和文件名。隐藏路径不包含在内。",
       "sizeError": "最多支持 2,000 个文件，每个文件不超过 200 KB，总计不超过 20 MB。",
       "changed": "页面或文件已更改。请检查最新版本后重试。",

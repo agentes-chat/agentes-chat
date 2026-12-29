@@ -2347,6 +2347,17 @@ export const ptBR = {
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
     failed: "Não deu para salvar. Tente de novo.",
     loadFailed: "Não deu para carregar suas escolhas agora.",
+    /** How much notifies, in one choice; `custom` shows under it when the switches below are the person's own mix. */
+    level: {
+      title: "Quanto avisar",
+      help: "O que espera por você avisa em qualquer escolha",
+      custom: "Do seu jeito, com as escolhas abaixo",
+      people: "Só pessoas",
+      agents: "Pessoas e agentes",
+      all: "Tudo",
+    },
+    /** Whose notifications a card's switches are for. */
+    group: { people: "Pessoas", agents: "Agentes", work: "Trabalho" },
     category: {
       waiting: {
         title: "Esperando você",
@@ -2357,8 +2368,23 @@ export const ptBR = {
         help: "Um e-mail quando aprovações esperam há horas",
       },
       replies: { title: "Respostas dos agentes", help: "Quando um agente responde o que você pediu" },
-      mentions: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
-      agentMentions: {
+      mentions: { title: "Menções", help: "Quando uma pessoa menciona você" },
+      directMessages: {
+        title: "Mensagens diretas",
+        help: "Quando uma pessoa manda mensagem para você, ou uma ligação que você perdeu",
+      },
+      agentMentions: { title: "Menções de agentes", help: "Quando um agente menciona você" },
+      agentMessages: {
+        title: "Mensagens diretas de agentes",
+        help: "Quando um agente escreve primeiro, lembretes também",
+      },
+      routineReports: {
+        title: "O que as rotinas entregam",
+        help: "O resultado de uma rotina, em mensagem direta ou mencionando você",
+      },
+      /** Shown by a server from before these were split: one switch for mentions and direct messages. */
+      mentionsWhole: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
+      agentMentionsWhole: {
         title: "Menções e mensagens de agentes",
         help: "Quando um agente menciona você ou escreve primeiro, lembretes também",
       },
@@ -2369,8 +2395,8 @@ export const ptBR = {
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
-        title: "Rotinas",
-        help: "Quando param, falham ou esperam o computador, e alertas de widgets",
+        title: "Rotinas que param ou falham",
+        help: "Também quando esperam o computador, e alertas de widgets",
       },
       computers: { title: "Computadores", help: "Um computador entrou ou ficou pronto" },
       reactions: { title: "Reações", help: "Quando reagem a uma mensagem sua" },

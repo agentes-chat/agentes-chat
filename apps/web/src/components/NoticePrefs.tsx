@@ -1,5 +1,12 @@
-import { type NoticeCategory, useNoticePrefs, useSetNoticePref } from "@agenteschat/client";
-import { Card, CardHeader, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
+import {
+  type NoticeCategory,
+  type NoticeLevel,
+  useNoticePrefs,
+  useSetNoticeLevel,
+  useSetNoticePref,
+} from "@agenteschat/client";
+import { NOTICE_LEVELS, noticeGroups } from "@agenteschat/client/lib/notice-prefs";
+import { Card, CardHeader, Segmented, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingLine } from "@/components/Loading";
@@ -14,8 +21,8 @@ const PLAIN: ReadonlySet<NoticeCategory> = new Set(["waiting", "tasks", "reactio
 
 /**
  * Configurações › Notificações (ADR 0071 §8): where notifications reach me (this browser, and the way to the apps),
- * then one switch per kind for this workspace. The inbox keeps everything; these choose what becomes a push or a
- * banner.
+ * how much notifies in one choice, then one switch per kind for this workspace, by who it is from. The inbox keeps
+ * everything; these choose what becomes a push or a banner.
  */
 export function NoticePrefsSection() {
   const { t } = useTranslation();
@@ -23,6 +30,8 @@ export function NoticePrefsSection() {
   const toast = useToast();
   const prefs = useNoticePrefs(org.id);
   const set = useSetNoticePref(org.id);
+  const setLevel = useSetNoticeLevel(org.id);
+  const failed = { onError: () => toast.show(t("noticePrefs.failed"), "error") };
   const browser = useBrowserNotices();
   const phones = prefs.data?.phones ?? 0;
   const navigate = useNavigate();
@@ -73,30 +82,53 @@ export function NoticePrefsSection() {
       <Card aria-labelledby="notice-what">
         <CardHeader id="notice-what" title={t("noticePrefs.whatTitle")} subtitle={t("noticePrefs.mutedNote")} />
         {prefs.data ? (
-          <SettingRows>
-            {prefs.data.categories.map((c) => (
+          prefs.data.level !== undefined && (
+            <SettingRows>
               <SettingRow
-                key={c.id}
-                id={`notice-${c.id}`}
-                title={t(`noticePrefs.category.${c.id}.title`)}
-                hint={PLAIN.has(c.id) ? undefined : t(`noticePrefs.category.${c.id}.help`)}
+                id="notice-level"
+                title={t("noticePrefs.level.title")}
+                hint={t("noticePrefs.level.help")}
+                status={prefs.data.level === null && t("noticePrefs.level.custom")}
               >
-                <Switch
-                  checked={c.on}
-                  onCheckedChange={(on) =>
-                    set.mutate({ category: c.id, on }, { onError: () => toast.show(t("noticePrefs.failed"), "error") })
-                  }
-                  aria-label={t(`noticePrefs.category.${c.id}.title`)}
+                <Segmented<NoticeLevel | "">
+                  size="sm"
+                  label={t("noticePrefs.level.title")}
+                  value={prefs.data.level ?? ""}
+                  onValueChange={(level) => level && setLevel.mutate(level, failed)}
+                  options={NOTICE_LEVELS.map((l) => ({ value: l, label: t(`noticePrefs.level.${l}`) }))}
                 />
               </SettingRow>
-            ))}
-          </SettingRows>
+            </SettingRows>
+          )
         ) : prefs.isError ? (
           <ErrorState message={t("noticePrefs.loadFailed")} onRetry={() => void prefs.refetch()} />
         ) : (
           <LoadingLine width={320} />
         )}
       </Card>
+
+      {prefs.data &&
+        noticeGroups(prefs.data.categories).map((g) => (
+          <Card key={g.id} aria-labelledby={`notice-group-${g.id}`}>
+            <CardHeader id={`notice-group-${g.id}`} title={t(`noticePrefs.group.${g.id}`)} />
+            <SettingRows>
+              {g.categories.map((c) => (
+                <SettingRow
+                  key={c.id}
+                  id={`notice-${c.id}`}
+                  title={t(`noticePrefs.category.${c.id}.title`)}
+                  hint={PLAIN.has(c.id) ? undefined : t(`noticePrefs.category.${c.id}.help`)}
+                >
+                  <Switch
+                    checked={c.on}
+                    onCheckedChange={(on) => set.mutate({ category: c.id, on }, failed)}
+                    aria-label={t(`noticePrefs.category.${c.id}.title`)}
+                  />
+                </SettingRow>
+              ))}
+            </SettingRows>
+          </Card>
+        ))}
     </>
   );
 }

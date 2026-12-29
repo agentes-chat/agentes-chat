@@ -9928,9 +9928,13 @@ export type NoticeCategory =
   /** The email about approvals still waiting; left out where the server sends no email. */
   | "waitingEmail"
   | "replies"
-  /** What people wrote; an agent's mentions and DMs are `agentMentions`. */
+  /** People's mentions; their DMs and missed calls are `directMessages`. */
   | "mentions"
+  | "directMessages"
+  /** Agents' mentions; their DMs are `agentMessages`, and what a routine delivers in either `routineReports`. */
   | "agentMentions"
+  | "agentMessages"
+  | "routineReports"
   /** No notification: whether agents may ring me, in a call, when it's urgent. Left out where they can't call. */
   | "agentCalls"
   | "threads"
@@ -9939,9 +9943,14 @@ export type NoticeCategory =
   | "computers"
   | "reactions";
 
+/** How much notifies in one choice: what people say to me, people and agents (the defaults), or everything. */
+export type NoticeLevel = "people" | "agents" | "all";
+
 export interface NoticePrefs {
   /** The categories to show, in the order the settings show them. */
   categories: { id: NoticeCategory; on: boolean }[];
+  /** What the choices add up to; null when they are a mix of my own. Absent from a server before the levels. */
+  level?: NoticeLevel | null;
   /** My phones that get pushes (the phone app). */
   phones: number;
 }

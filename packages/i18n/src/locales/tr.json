@@ -2192,6 +2192,19 @@
     "macHelp": "Uygulama açıkken, arka planda bile",
     "failed": "Kaydedilemedi. Tekrar deneyin.",
     "loadFailed": "Seçimleriniz şu an yüklenemedi.",
+    "level": {
+      "title": "Ne kadar bildirilsin",
+      "help": "Sizi bekleyenler her seçenekte bildirilir",
+      "custom": "Aşağıdaki seçimlerle size özel",
+      "people": "Yalnızca kişiler",
+      "agents": "Kişiler ve ajanlar",
+      "all": "Her şey"
+    },
+    "group": {
+      "people": "Kişiler",
+      "agents": "Ajanlar",
+      "work": "İş"
+    },
     "category": {
       "waiting": {
         "title": "Sizi bekliyor",
@@ -2206,10 +2219,30 @@
         "help": "Bir ajan sorduğunuzu yanıtladığında"
       },
       "mentions": {
+        "title": "Bahsetmeler",
+        "help": "Bir kişi sizden bahsettiğinde"
+      },
+      "directMessages": {
+        "title": "Doğrudan mesajlar",
+        "help": "Bir kişi size mesaj gönderdiğinde veya cevapsız arama olduğunda"
+      },
+      "agentMentions": {
+        "title": "Ajanların bahsetmeleri",
+        "help": "Bir ajan sizden bahsettiğinde"
+      },
+      "agentMessages": {
+        "title": "Ajanların doğrudan mesajları",
+        "help": "Bir ajan size ilk yazdığında, hatırlatıcılar dahil"
+      },
+      "routineReports": {
+        "title": "Rutinlerin sonuçları",
+        "help": "Bir rutinin sonucu, doğrudan mesajla veya sizden bahsederek"
+      },
+      "mentionsWhole": {
         "title": "Bahsetmeler ve doğrudan mesajlar",
         "help": "Biri sizi çağırdığında veya size mesaj gönderdiğinde"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Ajanların bahsetmeleri ve mesajları",
         "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
@@ -2226,8 +2259,8 @@
         "help": "Size atanan görevler, yorumlar ve bir görev aşama değiştirdiğinde"
       },
       "routines": {
-        "title": "Rutinler",
-        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde ve widget uyarıları"
+        "title": "Duran veya başarısız olan rutinler",
+        "help": "Bilgisayarlarını beklediklerinde ve widget uyarılarında da"
       },
       "computers": {
         "title": "Bilgisayarlar",
@@ -14122,8 +14155,6 @@
       "createFolder": "{{folder}} klasörünü oluştur",
       "newFolder": "Yeni klasör",
       "folderNew": "Yeni, ilk eşitlemede oluşturulur",
-      "branchMissing": "Bu dal depoda yok. Başka bir dal seçin veya oluşturun.",
-      "repositoryUnavailable": "Bu depo açılamadı. Yolunu ve Git hesabının erişimini kontrol edin.",
       "interval": "Otomatik eşitleme",
       "minutes": "{{count}} dakikada bir",
       "connectGit": "Git'e bağla",
@@ -14144,6 +14175,8 @@
       "pending": "Gönderime hazır ({{count}})",
       "disconnectHint": "Sayfalar burada, dosyalar depoda kalır.",
       "branchError": "Dal adını ve dalın var olup olmadığını kontrol edin.",
+      "branchMissing": "Bu dal depoda yok. Başka bir dal seçin veya oluşturun.",
+      "repositoryUnavailable": "Bu depo açılamadı. Yolunu ve Git hesabının erişimini kontrol edin.",
       "folderError": "Klasör ve dosya adlarını kontrol edin. Gizli yollar dahil edilmez.",
       "sizeError": "En fazla 2.000 dosya, dosya başına 200 KB ve toplam 20 MB desteklenir.",
       "changed": "Sayfa veya dosya değişti. Son sürümü inceleyip tekrar deneyin.",

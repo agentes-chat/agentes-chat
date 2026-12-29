@@ -2262,6 +2262,19 @@
     "macHelp": "Mentre l'app è aperta, anche in background",
     "failed": "Impossibile salvare. Riprova.",
     "loadFailed": "Impossibile caricare le tue scelte adesso.",
+    "level": {
+      "title": "Quanto avvisare",
+      "help": "Ciò che ti aspetta avvisa con qualsiasi scelta",
+      "custom": "A modo tuo, con le scelte qui sotto",
+      "people": "Solo persone",
+      "agents": "Persone e agenti",
+      "all": "Tutto"
+    },
+    "group": {
+      "people": "Persone",
+      "agents": "Agenti",
+      "work": "Lavoro"
+    },
     "category": {
       "waiting": {
         "title": "Ti aspetta",
@@ -2276,10 +2289,30 @@
         "help": "Quando un agente risponde a ciò che hai chiesto"
       },
       "mentions": {
+        "title": "Menzioni",
+        "help": "Quando una persona ti menziona"
+      },
+      "directMessages": {
+        "title": "Messaggi diretti",
+        "help": "Quando una persona ti scrive, o una chiamata persa"
+      },
+      "agentMentions": {
+        "title": "Menzioni degli agenti",
+        "help": "Quando un agente ti menziona"
+      },
+      "agentMessages": {
+        "title": "Messaggi diretti degli agenti",
+        "help": "Quando un agente ti scrive per primo, promemoria inclusi"
+      },
+      "routineReports": {
+        "title": "Cosa consegnano le routine",
+        "help": "Il risultato di una routine, in un messaggio diretto o menzionandoti"
+      },
+      "mentionsWhole": {
         "title": "Menzioni e messaggi diretti",
         "help": "Quando qualcuno ti chiama o ti manda un messaggio"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Menzioni e messaggi degli agenti",
         "help": "Quando un agente ti menziona o ti scrive per primo, promemoria compresi"
       },
@@ -2296,8 +2329,8 @@
         "help": "Attività per te, commenti e quando una cambia fase"
       },
       "routines": {
-        "title": "Routine",
-        "help": "Quando si fermano, non riescono o aspettano il loro computer, e gli avvisi dei widget"
+        "title": "Routine che si fermano o falliscono",
+        "help": "Anche quando aspettano il computer, e gli avvisi dei widget"
       },
       "computers": {
         "title": "Computer",
@@ -14741,8 +14774,6 @@
       "createFolder": "Crea la cartella {{folder}}",
       "newFolder": "Nuova cartella",
       "folderNew": "Nuova, creata alla prima sincronizzazione",
-      "branchMissing": "Questo branch non è nel repository. Scegline un altro o crealo.",
-      "repositoryUnavailable": "Non è stato possibile aprire questo repository. Controlla il percorso e gli accessi dell’account Git.",
       "interval": "Sincronizzazione automatica",
       "minutes": "Ogni {{count}} min",
       "connectGit": "Collega a Git",
@@ -14764,6 +14795,8 @@
       "pending": "Da inviare ({{count}})",
       "disconnectHint": "Le pagine restano qui e i file restano nel repository.",
       "branchError": "Controlla il nome del branch e verifica che esista.",
+      "branchMissing": "Questo branch non è nel repository. Scegline un altro o crealo.",
+      "repositoryUnavailable": "Non è stato possibile aprire questo repository. Controlla il percorso e gli accessi dell’account Git.",
       "folderError": "Controlla i nomi dei file e della cartella. I percorsi nascosti sono esclusi.",
       "sizeError": "Il limite è di 2.000 file, 200 KB per file e 20 MB in totale.",
       "changed": "La pagina o il file è cambiato. Controlla la versione più recente e riprova.",

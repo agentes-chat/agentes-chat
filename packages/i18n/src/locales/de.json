@@ -2196,6 +2196,19 @@
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
     "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
     "loadFailed": "Deine Auswahl konnte gerade nicht geladen werden.",
+    "level": {
+      "title": "Wie viel gemeldet wird",
+      "help": "Was auf dich wartet, meldet sich bei jeder Auswahl",
+      "custom": "Deine eigene Mischung, mit der Auswahl unten",
+      "people": "Nur Personen",
+      "agents": "Personen und Agenten",
+      "all": "Alles"
+    },
+    "group": {
+      "people": "Personen",
+      "agents": "Agenten",
+      "work": "Arbeit"
+    },
     "category": {
       "waiting": {
         "title": "Wartet auf dich",
@@ -2210,10 +2223,30 @@
         "help": "Wenn ein Agent auf deine Frage antwortet"
       },
       "mentions": {
+        "title": "Erwähnungen",
+        "help": "Wenn dich eine Person erwähnt"
+      },
+      "directMessages": {
+        "title": "Direktnachrichten",
+        "help": "Wenn dir eine Person schreibt oder du einen Anruf verpasst hast"
+      },
+      "agentMentions": {
+        "title": "Erwähnungen von Agenten",
+        "help": "Wenn dich ein Agent erwähnt"
+      },
+      "agentMessages": {
+        "title": "Direktnachrichten von Agenten",
+        "help": "Wenn dir ein Agent zuerst schreibt, auch Erinnerungen"
+      },
+      "routineReports": {
+        "title": "Was Routinen liefern",
+        "help": "Das Ergebnis einer Routine, als Direktnachricht oder mit einer Erwähnung"
+      },
+      "mentionsWhole": {
         "title": "Erwähnungen und Direktnachrichten",
         "help": "Wenn dich jemand ruft oder dir eine Nachricht schickt"
       },
-      "agentMentions": {
+      "agentMentionsWhole": {
         "title": "Erwähnungen und Nachrichten von Agenten",
         "help": "Wenn ein Agent dich erwähnt oder dir von sich aus schreibt, auch Erinnerungen"
       },
@@ -2230,8 +2263,8 @@
         "help": "Aufgaben für dich, Kommentare und wenn eine die Phase wechselt"
       },
       "routines": {
-        "title": "Routinen",
-        "help": "Wenn sie anhalten, fehlschlagen oder auf ihren Computer warten, und Widget-Alarme"
+        "title": "Routinen, die anhalten oder fehlschlagen",
+        "help": "Auch wenn sie auf ihren Computer warten, und Widget-Alarme"
       },
       "computers": {
         "title": "Computer",
@@ -14191,8 +14224,6 @@
       "createFolder": "Ordner {{folder}} anlegen",
       "newFolder": "Neuer Ordner",
       "folderNew": "Neu, entsteht bei der ersten Synchronisierung",
-      "branchMissing": "Diesen Branch gibt es im Repository nicht. Wähle einen anderen oder lege ihn an.",
-      "repositoryUnavailable": "Dieses Repository ließ sich nicht öffnen. Prüfe den Pfad und die Zugriffsrechte des Git-Kontos.",
       "interval": "Automatische Synchronisierung",
       "minutes": "Alle {{count}} Min.",
       "connectGit": "Mit Git verbinden",
@@ -14213,6 +14244,8 @@
       "pending": "Zum Senden bereit ({{count}})",
       "disconnectHint": "Die Seiten bleiben hier und die Dateien bleiben im Repository.",
       "branchError": "Prüfe den Namen und die Existenz des Branches.",
+      "branchMissing": "Diesen Branch gibt es im Repository nicht. Wähle einen anderen oder lege ihn an.",
+      "repositoryUnavailable": "Dieses Repository ließ sich nicht öffnen. Prüfe den Pfad und die Zugriffsrechte des Git-Kontos.",
       "folderError": "Prüfe die Ordner- und Dateinamen. Versteckte Pfade sind ausgeschlossen.",
       "sizeError": "Maximal 2.000 Dateien, 200 KB pro Datei und 20 MB insgesamt.",
       "changed": "Die Seite oder Datei hat sich geändert. Prüfe die aktuelle Version und versuche es erneut.",
