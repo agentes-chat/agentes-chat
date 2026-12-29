@@ -48,10 +48,14 @@ const shown = async () => {
 export const Choose: StoryObj = connect(shown);
 
 /** ChatGPT: its own setting first, drawn. Its sign-in waits for the person to say it is on. */
-export const ChatGPT: StoryObj = connect(async () => {
-  await step(/^ChatGPT/);
-  await lands(/^It's on$/);
-});
+export const ChatGPT: StoryObj = {
+  ...connect(async () => {
+    await step(/^ChatGPT/);
+    // Found by where it is: a long-text story plays in German too.
+    await onPage(".agp-addacct .dv-setting");
+  }),
+  tags: ["long-text"],
+};
 
 const chatGptOn = async () => {
   await step(/^ChatGPT/);
