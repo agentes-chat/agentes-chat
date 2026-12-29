@@ -16134,6 +16134,10 @@ label.ac-setrow__title {
   max-width: 100%;
   margin-left: auto;
 }
+/* An × at the end: its ink ends on the row's edge, as in a row of actions (`.ac-acts`). */
+.ac-setrow__end > .ac-btn--glyph:last-child {
+  margin-inline-end: calc(-1 * (var(--ghost-plate) + var(--glyph-air, 0px)));
+}
 /* A lone select at the end grows to the row's whole width once it goes under the words (a control is as wide as its
    stack), and keeps its own width beside them: the words take a line's spare room first, by a grow far over its. */
 .ac-setrow:has(> .ac-setrow__end > .ac-select:only-child) > .ac-setrow__text {
