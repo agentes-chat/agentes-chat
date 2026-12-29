@@ -9233,6 +9233,10 @@
       "label": "광고 읽기",
       "description": "광고 계정, 캠페인, 광고 세트, 광고를 나열하고 성과를 읽습니다."
     },
+    "meta_ads_pages_read": {
+      "label": "페이지 읽기",
+      "description": "로그인할 때 공유한 Facebook 페이지 목록을 보고 페이지가 게시한 내용을 읽습니다."
+    },
     "meta_ads_ads_write": {
       "label": "광고 관리",
       "description": "캠페인, 광고 세트, 광고를 만들고(항상 일시 중지 상태) 수정하고 일시 중지합니다. 활성화, 예산 변경, 보관, 삭제는 에이전트가 묻지 않기로 설정되지 않았다면 승인을 요청합니다."
@@ -16838,6 +16842,8 @@
       "list_campaigns": "캠페인 목록",
       "list_ad_sets": "광고 세트 목록",
       "list_ads": "광고 목록",
+      "list_pages": "페이지 목록 보기",
+      "list_page_posts": "페이지 게시물 보기",
       "create_campaign": "캠페인 만들기",
       "create_ad_set": "광고 세트 만들기",
       "create_ad": "광고 만들기",

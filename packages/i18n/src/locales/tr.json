@@ -9550,6 +9550,10 @@
       "label": "Reklamları okuma",
       "description": "Reklam hesaplarını, kampanyaları, reklam setlerini ve reklamları listeler, sonuçlarını okur."
     },
+    "meta_ads_pages_read": {
+      "label": "Sayfaları oku",
+      "description": "Girişte paylaşılan Facebook Sayfalarını listeleme ve yayınladıklarını okuma."
+    },
     "meta_ads_ads_write": {
       "label": "Reklamları yönetme",
       "description": "Kampanya, reklam seti ve reklam oluşturur (her zaman duraklatılmış), düzenler ve duraklatır. Etkinleştirme, bütçe değiştirme, arşivleme ve silme, ajan hiç sormayacak şekilde ayarlı değilse onay ister."
@@ -17418,6 +17422,8 @@
       "list_campaigns": "Kampanyaları listele",
       "list_ad_sets": "Reklam setlerini listele",
       "list_ads": "Reklamları listele",
+      "list_pages": "Sayfaları listele",
+      "list_page_posts": "Bir Sayfanın gönderilerini gör",
       "create_campaign": "Kampanya oluştur",
       "create_ad_set": "Reklam seti oluştur",
       "create_ad": "Reklam oluştur",

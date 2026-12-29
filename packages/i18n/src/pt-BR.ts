@@ -10417,6 +10417,10 @@ export const ptBR = {
       label: "Ler anúncios",
       description: "Listar contas de anúncio, campanhas, conjuntos de anúncios e anúncios, e ler os resultados.",
     },
+    meta_ads_pages_read: {
+      label: "Ler Páginas",
+      description: "Listar as Páginas do Facebook compartilhadas no login e ler o que elas publicaram.",
+    },
     meta_ads_ads_write: {
       label: "Gerenciar anúncios",
       description:
@@ -18365,6 +18369,8 @@ export const ptBR = {
       list_campaigns: "Listar campanhas",
       list_ad_sets: "Listar conjuntos de anúncios",
       list_ads: "Listar anúncios",
+      list_pages: "Listar Páginas",
+      list_page_posts: "Ver posts de uma Página",
       create_campaign: "Criar campanha",
       create_ad_set: "Criar conjunto de anúncios",
       create_ad: "Criar anúncio",
