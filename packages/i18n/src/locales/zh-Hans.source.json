@@ -34385,11 +34385,83 @@
   "wiki.title": {
     "value": "Wiki"
   },
-  "wiki.subtitle": {
-    "value": "What the company knows, in linked pages."
-  },
   "wiki.gitSync.choose": {
     "value": "Choose a repository"
+  },
+  "wiki.gitSync.chooseBranch": {
+    "value": "Choose a branch"
+  },
+  "wiki.gitSync.searchBranch": {
+    "value": "Find or create a branch"
+  },
+  "wiki.gitSync.defaultBranch": {
+    "value": "Default branch"
+  },
+  "wiki.gitSync.otherBranches": {
+    "value": "Other branches"
+  },
+  "wiki.gitSync.createBranch": {
+    "value": "Create the branch {{branch}}"
+  },
+  "wiki.gitSync.newBranch": {
+    "value": "New branch"
+  },
+  "wiki.gitSync.branchIsNew": {
+    "value": "{{repository}} has no branch {{branch}} yet. It starts from {{from}} when you connect."
+  },
+  "wiki.gitSync.repositoryIsEmpty": {
+    "value": "This repository is empty. The branch {{branch}} starts with the first sync."
+  },
+  "wiki.gitSync.chooseFolder": {
+    "value": "Choose a folder"
+  },
+  "wiki.gitSync.searchFolder": {
+    "value": "Find or create a folder"
+  },
+  "wiki.gitSync.folderRoot": {
+    "value": "Root of the repository"
+  },
+  "wiki.gitSync.folderFiles": {
+    "value": {
+      "one": "{{count}} Markdown file",
+      "other": "{{count}} Markdown files"
+    }
+  },
+  "wiki.gitSync.folderNoFiles": {
+    "value": "No Markdown files"
+  },
+  "wiki.gitSync.folderTooMany": {
+    "value": "{{files}} files, over the limit of 2,000"
+  },
+  "wiki.gitSync.createFolder": {
+    "value": "Create the folder {{folder}}"
+  },
+  "wiki.gitSync.newFolder": {
+    "value": "New folder"
+  },
+  "wiki.gitSync.folderNew": {
+    "value": "New, created on the first sync"
+  },
+  "wiki.gitSync.connectGit": {
+    "value": "Connect to Git"
+  },
+  "wiki.gitSync.stopped": {
+    "value": "Sync stopped"
+  },
+  "wiki.gitSync.toResolve": {
+    "value": {
+      "one": "{{count}} to resolve",
+      "other": "{{count}} to resolve"
+    }
+  },
+  "wiki.gitSync.active": {
+    "value": "Up to date"
+  },
+  "wiki.gitSync.branchMissing": {
+    "value": "This branch isn't in the repository. Choose another one or create it."
+  },
+  "wiki.gitSync.repositoryUnavailable": {
+    "value": "This repository didn't open. Check its path and what the Git account can reach."
   },
   "wiki.how": {
     "value": "How the wiki works"
@@ -34486,9 +34558,6 @@
   },
   "wiki.search": {
     "value": "Search pages"
-  },
-  "wiki.tags": {
-    "value": "Tags"
   },
   "wiki.recent": {
     "value": "Recently edited"
@@ -34721,9 +34790,6 @@
   "wiki.fresh": {
     "value": "new"
   },
-  "wiki.root": {
-    "value": "Root"
-  },
   "wiki.folders": {
     "value": "Folders"
   },
@@ -34732,6 +34798,105 @@
       "one": "{{count}} page",
       "other": "{{count}} pages"
     }
+  },
+  "wiki.newFolder": {
+    "value": "New folder"
+  },
+  "wiki.newPageHere": {
+    "value": "New page here"
+  },
+  "wiki.newFolderHere": {
+    "value": "New folder here"
+  },
+  "wiki.newPageIn": {
+    "value": "New page in {{folder}}"
+  },
+  "wiki.createFolder": {
+    "value": "Create folder"
+  },
+  "wiki.everyPage": {
+    "value": "All pages"
+  },
+  "wiki.outside": {
+    "value": "Outside folders"
+  },
+  "wiki.folderInside": {
+    "value": "What's in {{folder}}"
+  },
+  "wiki.size": {
+    "value": "{{pages}} in {{folders}}"
+  },
+  "wiki.folderCount": {
+    "value": {
+      "one": "{{count}} folder",
+      "other": "{{count}} folders"
+    }
+  },
+  "wiki.morePages": {
+    "value": {
+      "one": "{{count}} more page",
+      "other": "{{count}} more pages"
+    }
+  },
+  "wiki.columns.page": {
+    "value": "Page"
+  },
+  "wiki.columns.folder": {
+    "value": "Folder"
+  },
+  "wiki.columns.editor": {
+    "value": "Edited by"
+  },
+  "wiki.columns.when": {
+    "value": "When"
+  },
+  "wiki.editorIn": {
+    "value": "{{name}} in {{folder}}"
+  },
+  "wiki.editorWhen": {
+    "value": "{{name}} edited {{when}}"
+  },
+  "wiki.folderEmptyTitle": {
+    "value": "No pages here yet"
+  },
+  "wiki.folderGoneTitle": {
+    "value": "{{folder}} isn't in the wiki anymore"
+  },
+  "wiki.folderGoneText": {
+    "value": "The folder may have been renamed or moved."
+  },
+  "wiki.place": {
+    "value": "Rename or move {{name}}"
+  },
+  "wiki.placePages": {
+    "value": {
+      "one": "Move {{count}} page",
+      "other": "Move {{count}} pages"
+    }
+  },
+  "wiki.placeAccess": {
+    "value": "Access changes too: {{who}}"
+  },
+  "wiki.where": {
+    "value": "Inside"
+  },
+  "wiki.whereChoose": {
+    "value": "Choose a folder"
+  },
+  "wiki.whereSearch": {
+    "value": "Find or create a folder"
+  },
+  "wiki.move": {
+    "value": "Move"
+  },
+  "wiki.moved": {
+    "value": {
+      "one": "{{count}} page moved to {{folder}}.",
+      "other": "{{count}} pages moved to {{folder}}."
+    }
+  },
+  "wiki.folderSaved": {
+    "value": "The folder is now {{folder}}."
   },
   "wiki.topReads": {
     "value": "What the agents read most"
@@ -34844,14 +35009,8 @@
   "wiki.audienceTitle": {
     "value": "Access to {{title}}"
   },
-  "wiki.audienceText": {
-    "value": "Administrators always have access. Anyone without it won't find the page in lists, search or links."
-  },
   "wiki.audienceEveryone": {
     "value": "Everyone in the workspace"
-  },
-  "wiki.audienceEveryoneText": {
-    "value": "Any member"
   },
   "wiki.audienceFolderTitle": {
     "value": "Access to the folder {{folder}}"
@@ -34865,17 +35024,11 @@
   "wiki.audienceAgentsAll": {
     "value": "All agents"
   },
-  "wiki.audienceAgentsAllText": {
-    "value": "Any agent with access to the wiki"
-  },
   "wiki.audienceAgentsOnlyHint": {
     "value": "Only the agents chosen read this page."
   },
   "wiki.audienceInFolder": {
     "value": "Inside {{folder}}, which is limited: here you can only narrow it further."
-  },
-  "wiki.audienceFollows": {
-    "value": "From {{folder}}"
   },
   "wiki.audienceUseFolder": {
     "value": "Set for the folder {{folder}}"
@@ -34894,9 +35047,6 @@
   },
   "wiki.audienceInRoot": {
     "value": "The whole wiki is limited: here you can only narrow it further."
-  },
-  "wiki.audienceFollowsRoot": {
-    "value": "From the whole wiki"
   },
   "wiki.context.on": {
     "value": "Always in the agents' context"
@@ -34963,6 +35113,18 @@
   },
   "wiki.bulk.deleteText": {
     "value": "They go to the wiki's trash for 30 days, and you can restore them from there."
+  },
+  "wiki.bulk.deleteEmptyTitle": {
+    "value": "Delete the folder {{folder}}?"
+  },
+  "wiki.bulk.deleteEmptyText": {
+    "value": "There are no pages in it."
+  },
+  "wiki.bulk.deleteEmptyGo": {
+    "value": "Delete folder"
+  },
+  "wiki.bulk.deletedEmpty": {
+    "value": "{{folder}} was deleted."
   },
   "wiki.bulk.deleteGo": {
     "value": {
@@ -35066,9 +35228,6 @@
   "wiki.readOnlyHint": {
     "value": "You can read this page but not edit it."
   },
-  "wiki.audienceAdd": {
-    "value": "Add a person, role or agent"
-  },
   "wiki.audienceAddRow": {
     "value": "Add"
   },
@@ -35077,9 +35236,6 @@
   },
   "wiki.audienceRoles": {
     "value": "Roles"
-  },
-  "wiki.audienceRoleDetail": {
-    "value": "Role"
   },
   "wiki.audienceAgentDetail": {
     "value": "Agent"
@@ -35154,25 +35310,127 @@
     "value": "edited {{when}}"
   },
   "wiki.access.label": {
-    "value": "Who sees it: {{who}}"
+    "value": "Access: {{who}}"
   },
-  "wiki.access.everyone": {
-    "value": "Everyone in the workspace"
+  "wiki.access.hint": {
+    "value": "Who reads and who edits"
   },
-  "wiki.access.everyoneHint": {
-    "value": "Any member and any agent with access to the wiki read this page."
+  "wiki.access.open": {
+    "value": "Everyone edits"
   },
-  "wiki.access.peopleAnd": {
-    "value": "Everyone and {{agents}}"
+  "wiki.access.people": {
+    "value": "People edit"
   },
-  "wiki.access.peopleOnly": {
-    "value": "Everyone, no agents"
+  "wiki.access.view": {
+    "value": "Everyone reads"
   },
-  "wiki.access.ownersOnly": {
-    "value": "Administrators only"
+  "wiki.access.restricted": {
+    "value": {
+      "one": "Limited to {{count}}",
+      "other": "Limited to {{count}}"
+    }
   },
-  "wiki.access.withAllAgents": {
-    "value": "{{names}} and every agent"
+  "wiki.access.source": {
+    "value": "Where the access comes from"
+  },
+  "wiki.access.likeFolder": {
+    "value": "Same as {{folder}}"
+  },
+  "wiki.access.likeWiki": {
+    "value": "Same as the wiki"
+  },
+  "wiki.access.likeEach": {
+    "value": "Same as each one's folder"
+  },
+  "wiki.access.onlyPage": {
+    "value": "Only this page"
+  },
+  "wiki.access.onlyFolder": {
+    "value": "Only this folder"
+  },
+  "wiki.access.sameForAll": {
+    "value": "The same for all"
+  },
+  "wiki.access.eachText": {
+    "value": "Each page takes the access of the folder it is in."
+  },
+  "wiki.access.everyPerson": {
+    "value": "Everyone"
+  },
+  "wiki.access.inWorkspace": {
+    "value": {
+      "one": "{{count}} in the workspace",
+      "other": "{{count}} in the workspace"
+    }
+  },
+  "wiki.access.who": {
+    "value": "Who has access"
+  },
+  "wiki.access.whoMore": {
+    "value": "Who can do more"
+  },
+  "wiki.access.add": {
+    "value": "Give access to a role, person or agent"
+  },
+  "wiki.access.role": {
+    "value": {
+      "one": "Role · {{count}} person",
+      "other": "Role · {{count}} people"
+    }
+  },
+  "wiki.access.already": {
+    "value": "Everyone can already read it"
+  },
+  "wiki.access.closedByFolder": {
+    "value": "{{folder}} is limited to less than this"
+  },
+  "wiki.access.closedByWiki": {
+    "value": "The wiki is limited to less than this"
+  },
+  "wiki.access.administrators": {
+    "value": "Administrators"
+  },
+  "wiki.access.always": {
+    "value": "Whoever administers the workspace reads and edits the whole wiki."
+  },
+  "wiki.access.reach": {
+    "value": "{{people}} and {{agents}} open it"
+  },
+  "wiki.access.reachPeople": {
+    "value": {
+      "one": "{{n}} of {{count}} person",
+      "other": "{{n}} of {{count}} people"
+    }
+  },
+  "wiki.access.reachAgents": {
+    "value": {
+      "one": "{{n}} of {{count}} agent",
+      "other": "{{n}} of {{count}} agents"
+    }
+  },
+  "wiki.access.reachAll": {
+    "value": "The whole workspace opens it"
+  },
+  "wiki.access.reachOpen": {
+    "value": "The whole workspace opens and edits it"
+  },
+  "wiki.access.changeInFolder": {
+    "value": "Change it in {{folder}}"
+  },
+  "wiki.access.changeInWiki": {
+    "value": "Change it in the wiki"
+  },
+  "wiki.access.pagesTitle": {
+    "value": {
+      "one": "Access to {{count}} page",
+      "other": "Access to {{count}} pages"
+    }
+  },
+  "wiki.access.pagesSaved": {
+    "value": {
+      "one": "Access to {{count}} page updated.",
+      "other": "Access to {{count}} pages updated."
+    }
   },
   "wiki.access.more": {
     "value": {
@@ -35701,6 +35959,474 @@
   },
   "wiki.note.imported": {
     "value": "imported from \"{{source}}\""
+  },
+  "wiki.gitSync.title": {
+    "value": "Sync with Git"
+  },
+  "wiki.gitSync.description": {
+    "value": "What changes here goes to the repository, and what changes there comes back."
+  },
+  "wiki.gitSync.noConnection": {
+    "value": "Connect a team Git account in Apps before setting up sync."
+  },
+  "wiki.gitSync.connection": {
+    "value": "Git account"
+  },
+  "wiki.gitSync.chooseConnection": {
+    "value": "Choose a team account"
+  },
+  "wiki.gitSync.repository": {
+    "value": "Repository"
+  },
+  "wiki.gitSync.repositoryExample": {
+    "value": "Enter the repository path from its host, for example acme/handbook."
+  },
+  "wiki.gitSync.enterManually": {
+    "value": "Enter path manually"
+  },
+  "wiki.gitSync.chooseFromList": {
+    "value": "Choose from list"
+  },
+  "wiki.gitSync.branch": {
+    "value": "Branch"
+  },
+  "wiki.gitSync.directory": {
+    "value": "Folder in the repository"
+  },
+  "wiki.gitSync.interval": {
+    "value": "Automatic sync"
+  },
+  "wiki.gitSync.minutes": {
+    "value": "Every {{count}} min"
+  },
+  "wiki.gitSync.paused": {
+    "value": "Automatic sync paused"
+  },
+  "wiki.gitSync.syncFailed": {
+    "value": "The sync didn't go through. It tries again next time."
+  },
+  "wiki.gitSync.gitDeletedPreview": {
+    "value": "This file was deleted from the repository."
+  },
+  "wiki.gitSync.keepWiki": {
+    "value": "Keep wiki version"
+  },
+  "wiki.gitSync.keepGit": {
+    "value": "Keep repository version"
+  },
+  "wiki.gitSync.acceptDeletion": {
+    "value": "Move page to trash"
+  },
+  "wiki.gitSync.syncNow": {
+    "value": "Sync now"
+  },
+  "wiki.gitSync.disconnect": {
+    "value": "Disconnect"
+  },
+  "wiki.gitSync.manual": {
+    "value": "Manual only"
+  },
+  "wiki.gitSync.running": {
+    "value": "Syncing"
+  },
+  "wiki.gitSync.pending": {
+    "value": "Ready to send ({{count}})"
+  },
+  "wiki.gitSync.disconnectHint": {
+    "value": "The pages stay here and the files stay in the repository."
+  },
+  "wiki.gitSync.branchError": {
+    "value": "Check the branch name and whether it exists."
+  },
+  "wiki.gitSync.folderError": {
+    "value": "Check the folder and file names. Hidden paths are excluded."
+  },
+  "wiki.gitSync.sizeError": {
+    "value": "Sync supports up to 2,000 files, 200 KB each and 20 MB in total."
+  },
+  "wiki.gitSync.changed": {
+    "value": "The page or file changed. Review the latest version and try again."
+  },
+  "wiki.gitSync.pushError": {
+    "value": "Git refused the push. Check write access and branch protection, then sync again."
+  },
+  "wiki.gitSync.invalidRepository": {
+    "value": "Enter a repository path on this Git host."
+  },
+  "wiki.gitSync.invalidMarkdown": {
+    "value": "Use UTF-8 Markdown files without binary content."
+  },
+  "wiki.gitSync.finalVersion": {
+    "value": "Final Markdown"
+  },
+  "wiki.gitSync.git": {
+    "value": "Git"
+  },
+  "wiki.gitSync.page": {
+    "value": "Sync"
+  },
+  "wiki.gitSync.last": {
+    "value": "Last {{when}}"
+  },
+  "wiki.gitSync.next": {
+    "value": {
+      "one": "Next in {{count}} min",
+      "other": "Next in {{count}} min"
+    }
+  },
+  "wiki.gitSync.lastAndNext": {
+    "value": {
+      "one": "Last {{when}}, next in {{count}} min",
+      "other": "Last {{when}}, next in {{count}} min"
+    }
+  },
+  "wiki.gitSync.stoppedSince": {
+    "value": "Stopped since {{when}}"
+  },
+  "wiki.gitSync.openOnHost": {
+    "value": "Open on {{host}}"
+  },
+  "wiki.gitSync.upToDate": {
+    "value": "Nothing new, both sides are up to date"
+  },
+  "wiki.gitSync.seeChanges": {
+    "value": "See what changes"
+  },
+  "wiki.gitSync.planTitle": {
+    "value": "What will happen"
+  },
+  "wiki.gitSync.moveTitle": {
+    "value": "What this changes"
+  },
+  "wiki.gitSync.nothingYet": {
+    "value": "Nothing has changed yet."
+  },
+  "wiki.gitSync.newOne": {
+    "value": "new"
+  },
+  "wiki.gitSync.planSent": {
+    "value": "Go to the repository"
+  },
+  "wiki.gitSync.planReceived": {
+    "value": "Become wiki pages"
+  },
+  "wiki.gitSync.planDiffer": {
+    "value": "Are on both sides and differ"
+  },
+  "wiki.gitSync.planDifferHint": {
+    "value": "You pick the version of each one afterwards."
+  },
+  "wiki.gitSync.planKept": {
+    "value": "Stay only here"
+  },
+  "wiki.gitSync.planKeptHint": {
+    "value": "Locked pages, and pages fewer people see than the folder, never leave the wiki."
+  },
+  "wiki.gitSync.planNone": {
+    "value": "Both sides are the same already."
+  },
+  "wiki.gitSync.files": {
+    "value": {
+      "one": "{{count}} file",
+      "other": "{{count}} files"
+    }
+  },
+  "wiki.gitSync.andMore": {
+    "value": "and {{count}} more"
+  },
+  "wiki.gitSync.connectWiki": {
+    "value": "Connect"
+  },
+  "wiki.gitSync.connected": {
+    "value": "Connected to Git"
+  },
+  "wiki.gitSync.switch": {
+    "value": "Switch"
+  },
+  "wiki.gitSync.switched": {
+    "value": "Destination switched"
+  },
+  "wiki.gitSync.toChoose": {
+    "value": "For you to choose"
+  },
+  "wiki.gitSync.changedHere": {
+    "value": "{{name}} changed it here {{when}}"
+  },
+  "wiki.gitSync.changedThere": {
+    "value": "{{name}} changed it on {{host}} {{when}}"
+  },
+  "wiki.gitSync.someoneThere": {
+    "value": "someone changed it on {{host}}"
+  },
+  "wiki.gitSync.deletedThere": {
+    "value": "the file was deleted on {{host}}"
+  },
+  "wiki.gitSync.compare": {
+    "value": "Compare"
+  },
+  "wiki.gitSync.whereTo": {
+    "value": "Where it goes"
+  },
+  "wiki.gitSync.how": {
+    "value": "When"
+  },
+  "wiki.gitSync.activity": {
+    "value": "Activity"
+  },
+  "wiki.gitSync.showAll": {
+    "value": "All"
+  },
+  "wiki.gitSync.showFailed": {
+    "value": "Failed"
+  },
+  "wiki.gitSync.pagesSent": {
+    "value": {
+      "one": "{{count}} page sent",
+      "other": "{{count}} pages sent"
+    }
+  },
+  "wiki.gitSync.pagesReceived": {
+    "value": {
+      "one": "{{count}} page received",
+      "other": "{{count}} pages received"
+    }
+  },
+  "wiki.gitSync.pagesDiffer": {
+    "value": {
+      "one": "{{count}} page changed on both sides",
+      "other": "{{count}} pages changed on both sides"
+    }
+  },
+  "wiki.gitSync.noActivity": {
+    "value": "Nothing has gone through yet"
+  },
+  "wiki.gitSync.noFailures": {
+    "value": "No failures"
+  },
+  "wiki.gitSync.failedRuns": {
+    "value": {
+      "one": "Did not go through",
+      "other": "Did not go through {{count}} times"
+    }
+  },
+  "wiki.gitSync.tries": {
+    "value": {
+      "one": "{{count}} try, {{last}}",
+      "other": "{{count}} tries, {{first}} to {{last}}"
+    }
+  },
+  "wiki.gitSync.commit": {
+    "value": "Commit {{commit}}"
+  },
+  "wiki.gitSync.branchGone": {
+    "value": "{{repository}} no longer has the branch {{branch}}."
+  },
+  "wiki.gitSync.branchGoneHint": {
+    "value": "Nothing was lost, the pages are still here. Choose where the wiki goes now."
+  },
+  "wiki.gitSync.branchIsGone": {
+    "value": "The branch {{branch}} is gone"
+  },
+  "wiki.gitSync.disconnected": {
+    "value": "Disconnected. The pages are still here."
+  },
+  "wiki.gitSync.inWiki": {
+    "value": "In the wiki"
+  },
+  "wiki.gitSync.onHost": {
+    "value": "On {{host}}"
+  },
+  "wiki.gitSync.changedBy": {
+    "value": "{{name}} changed it {{when}}"
+  },
+  "wiki.gitSync.compareHint": {
+    "value": "It changed on both sides since the last sync."
+  },
+  "wiki.gitSync.equalLines": {
+    "value": {
+      "one": "{{count}} equal line",
+      "other": "{{count}} equal lines"
+    }
+  },
+  "wiki.gitSync.keepThis": {
+    "value": "Keep this one"
+  },
+  "wiki.gitSync.joinBoth": {
+    "value": "Join both"
+  },
+  "wiki.gitSync.joinHint": {
+    "value": "What differs comes one after the other. Keep only what holds."
+  },
+  "wiki.gitSync.keptWiki": {
+    "value": "Kept the wiki version"
+  },
+  "wiki.gitSync.keptHost": {
+    "value": "Kept the {{host}} version"
+  },
+  "wiki.gitSync.joined": {
+    "value": "The two are one now"
+  },
+  "wiki.gitSync.movedToTrash": {
+    "value": "Page moved to the trash"
+  },
+  "wiki.gitSync.more": {
+    "value": "More actions for the sync"
+  },
+  "wiki.gitSync.disconnectFrom": {
+    "value": "Disconnect {{repository}}"
+  },
+  "wiki.gitSync.compareOne": {
+    "value": "Compare {{title}}"
+  },
+  "wiki.gitSync.wholeWiki": {
+    "value": "The whole wiki"
+  },
+  "wiki.gitSync.held": {
+    "value": "Waiting for your yes"
+  },
+  "wiki.gitSync.heldTitle": {
+    "value": "Only part of the team sees {{folder}} now."
+  },
+  "wiki.gitSync.heldText": {
+    "value": "Its pages stopped going to the repository, where more people may read them."
+  },
+  "wiki.gitSync.see": {
+    "value": "See the Git sync"
+  },
+  "wiki.gitSync.connectFolder": {
+    "value": "Connect a folder"
+  },
+  "wiki.gitSync.connectAnother": {
+    "value": "Connect another folder"
+  },
+  "wiki.gitSync.foldersConnected": {
+    "value": {
+      "one": "{{count}} connected folder",
+      "other": "{{count}} connected folders"
+    }
+  },
+  "wiki.gitSync.connectedFolders": {
+    "value": "Connected folders"
+  },
+  "wiki.gitSync.goesTo": {
+    "value": "Goes to {{repository}}"
+  },
+  "wiki.gitSync.partSees": {
+    "value": "Only part of the team sees it"
+  },
+  "wiki.gitSync.wikiFolder": {
+    "value": "Wiki folder"
+  },
+  "wiki.gitSync.searchWikiFolder": {
+    "value": "Search folders"
+  },
+  "wiki.gitSync.limitedNotice": {
+    "value": "Only part of the team sees {{folder}} here. Whoever reads {{repository}} will read these pages."
+  },
+  "wiki.gitSync.planLeaves": {
+    "value": {
+      "one": "{{count}} page leaves {{repository}} and comes here.",
+      "other": "{{count}} pages leave {{repository}} and come here."
+    }
+  },
+  "wiki.gitSync.pagesMoved": {
+    "value": {
+      "one": "{{count}} page went to another repository",
+      "other": "{{count}} pages went to another repository"
+    }
+  },
+  "wiki.gitSync.sendAnyway": {
+    "value": "Send"
+  },
+  "wiki.gitSync.sending": {
+    "value": "The pages go to the repository again"
+  },
+  "wiki.gitSync.directoryTaken": {
+    "value": "Another wiki folder already uses this folder of the repository. Choose another one."
+  },
+  "wiki.replaced.menu": {
+    "value": "Replace with another page"
+  },
+  "wiki.replaced.title": {
+    "value": "Replace {{title}}"
+  },
+  "wiki.replaced.hint": {
+    "value": "People and agents who read this page are sent to the one that replaces it."
+  },
+  "wiki.replaced.by": {
+    "value": "Page that replaces it"
+  },
+  "wiki.replaced.choose": {
+    "value": "Choose a page"
+  },
+  "wiki.replaced.search": {
+    "value": "Search pages"
+  },
+  "wiki.replaced.searchPart": {
+    "value": "Search or name a part"
+  },
+  "wiki.replaced.onlyPart": {
+    "value": "Only {{part}}"
+  },
+  "wiki.replaced.namePart": {
+    "value": "Name another part"
+  },
+  "wiki.replaced.what": {
+    "value": "What it replaces"
+  },
+  "wiki.replaced.whole": {
+    "value": "The whole page"
+  },
+  "wiki.replaced.go": {
+    "value": "Replace"
+  },
+  "wiki.replaced.done": {
+    "value": "{{title}} replaces it now"
+  },
+  "wiki.replaced.undo": {
+    "value": "Use it again"
+  },
+  "wiki.replaced.undone": {
+    "value": "This page is in use again"
+  },
+  "wiki.replaced.page": {
+    "value": "Replaced by <page/>"
+  },
+  "wiki.replaced.part": {
+    "value": "For {{part}}, go by <page/>"
+  },
+  "wiki.replaced.confirmed": {
+    "value": "{{name}} confirmed it on {{date}}"
+  },
+  "wiki.replaced.since": {
+    "value": "Since {{date}}"
+  },
+  "wiki.savedForRoom": {
+    "value": "Saved to {{title}}. Only the people in this conversation see it."
+  },
+  "wiki.widerTitle": {
+    "value": "Save to {{title}}?"
+  },
+  "wiki.widerText": {
+    "value": "This conversation is private, and more people read that page."
+  },
+  "wiki.note.replaced": {
+    "value": "marked it as replaced by \"{{title}}\""
+  },
+  "wiki.note.in_force": {
+    "value": "put it back in use"
+  },
+  "wiki.note.git_synced": {
+    "value": "changed in Git"
+  },
+  "wiki.note.git_imported": {
+    "value": "came from Git"
+  },
+  "wiki.note.git_resolved": {
+    "value": "settled what changed on both sides"
+  },
+  "errors.wiki.replacedByItself": {
+    "value": "Choose another page. A page can't replace itself."
   },
   "run.steeredStep": {
     "value": "New message from {{name}}"
@@ -45856,6 +46582,9 @@
   },
   "errors.wiki.titleTaken": {
     "value": "There's already a page called “{{title}}”."
+  },
+  "errors.wiki.folderExists": {
+    "value": "There's already a folder with this name here."
   },
   "errors.wiki.titleCharacters": {
     "value": "A title can't have [ ] | or #."

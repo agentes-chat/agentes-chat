@@ -60,9 +60,13 @@ import {
 import {
   appendSourceToWiki,
   createPageFromSource,
+  createWikiFolder,
   deleteWikiPages,
+  followWikiFolder,
   importWikiPages,
+  moveWikiFolder,
   moveWikiPage,
+  moveWikiPages,
   purgeWikiPages,
   renameWikiPage,
   restoreWikiPage,
@@ -72,7 +76,9 @@ import {
   setWikiPageAudience,
   setWikiPageLock,
   setWikiPagePinned,
+  setWikiPageReplaced,
   setWikiPagesAgents,
+  setWikiPagesAudience,
   WIKI_IMPORT_SOURCES,
   type WikiActor,
 } from "../wiki";
@@ -101,8 +107,11 @@ const ACTIONS = [
   "wiki_lock",
   "wiki_audience",
   "wiki_folder_audience",
+  "wiki_folder_create",
+  "wiki_folder_move",
   "wiki_save_message",
   "wiki_append_message",
+  "wiki_replaced",
   "wiki_import",
   "skill_edit",
   "skill_delete",
@@ -142,6 +151,7 @@ const ACTIONS = [
 
 /** What creates something new each time: refused without an idempotency key. */
 const CREATES = new Set<string>([
+  "wiki_folder_create",
   "wiki_save_message",
   "wiki_import",
   "skill_import",
@@ -174,6 +184,12 @@ export const KNOWLEDGE_FIELDS = z
     slugs: IDS.optional(),
     title: z.string().min(1).max(200).optional(),
     folder: z.string().max(200).optional(),
+    to: z
+      .string()
+      .max(200)
+      .optional()
+      .describe("wiki_folder_move: its new path, whole. wiki_replaced: the page that holds (none: slug holds again)"),
+    follow: z.boolean().optional().describe("wiki_audience: take the folder's access and no other"),
     on: z.boolean().optional(),
     everyone: z.boolean().optional().describe("Who sees: every member, or else role_ids and user_ids"),
     role_ids: IDS.nullable().optional(),
@@ -280,7 +296,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
     {
       scope: "manage",
       title: "Manage the wiki, skills and files",
-      description: `Wiki pages, skills, Drive files, folders and live files, as ${p.personName}. wiki_*: slug (or slugs), with title, folder, on, locked, everyone or role_ids, user_ids, agent_ids, editors, agent_editor_ids. wiki_save_message and wiki_append_message: channel_id, message_id. skill_*: skill, with title, locked, auto_update, agents_improve, url, step, skill_access, change_id and decision, version. file_*: file_id (or file_ids), with title, text (Markdown) or base64 and mime, folder_id, sharing, access. folder_*: file_id is the folder, name, folder_id its parent. live_*: file_id, with kind, title, folder_id, version, text, agent. Purges, deletes and wiki_bulk_trash need confirm. Each action's fields go in fields, listed by describe_actions.`,
+      description: `Wiki pages, skills, Drive files, folders and live files, as ${p.personName}. wiki_*: slug (or slugs: page ids), with title, folder, to, on, locked, everyone or role_ids, user_ids, agent_ids, editors, agent_editor_ids. wiki_save_message and wiki_append_message: channel_id, message_id. skill_*: skill, with title, locked, auto_update, agents_improve, url, step, skill_access, change_id and decision, version. file_*: file_id (or file_ids), with title, text (Markdown) or base64 and mime, folder_id, sharing, access. folder_*: file_id is the folder, name, folder_id its parent. live_*: file_id, with kind, title, folder_id, version, text, agent. Purges, deletes and wiki_bulk_trash need confirm. Each action's fields go in fields, listed by describe_actions.`,
       input: areaInput(ACTIONS),
       readOnly: false,
       destructive: true,
@@ -335,6 +351,10 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                 }),
               );
             case "wiki_move":
+              if (args.slugs) {
+                const { folder } = needArgs(args, a, "folder");
+                return data(await moveWikiPages(svc().wiki, p.userId, p.orgId, args.slugs, folder));
+              }
               return data(
                 await moveWikiPage(svc().wiki, wikiActor, p.orgId, slug(), needArgs(args, a, "folder").folder),
               );
@@ -379,6 +399,18 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                 await setWikiPageLock(svc().wiki, p.userId, p.orgId, slug(), needArgs(args, a, "locked").locked),
               );
             case "wiki_audience":
+              if (args.slugs) {
+                const access = args.follow
+                  ? { follow: true as const }
+                  : {
+                      audience: audience(),
+                      agentIds: args.agent_ids ?? null,
+                      editors: args.editors ?? null,
+                      agentEditorIds: args.agent_editor_ids ?? null,
+                    };
+                return data(await setWikiPagesAudience(svc().wiki, p.userId, p.orgId, args.slugs, access));
+              }
+              if (args.follow) return data(await followWikiFolder(svc().wiki, p.userId, p.orgId, slug()));
               return data(
                 await setWikiPageAudience(svc().wiki, p.userId, p.orgId, slug(), audience(), args.agent_ids, editors),
               );
@@ -394,6 +426,12 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   editors,
                 ),
               );
+            case "wiki_folder_create":
+              return data(await createWikiFolder(svc().wiki, p.userId, p.orgId, needArgs(args, a, "folder").folder));
+            case "wiki_folder_move": {
+              const n = needArgs(args, a, "folder", "to");
+              return data(await moveWikiFolder(svc().wiki, p.userId, p.orgId, n.folder, n.to));
+            }
             case "wiki_save_message": {
               const n = needArgs(args, a, "channel_id", "message_id");
               return data(
@@ -411,9 +449,17 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   source: { kind: "message", channelId: n.channel_id, messageId: n.message_id },
                   text: args.text,
                   section: args.section ?? null,
+                  wider: args.confirm === true,
                 }),
               );
             }
+            case "wiki_replaced":
+              return data(
+                await setWikiPageReplaced(svc().wiki, { type: "person", userId: p.userId }, p.orgId, slug(), {
+                  by: args.to ?? null,
+                  part: args.section ?? null,
+                }),
+              );
             case "wiki_import": {
               const n = needArgs(args, a, "pages", "source");
               return data(

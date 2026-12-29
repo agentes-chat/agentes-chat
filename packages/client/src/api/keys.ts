@@ -280,8 +280,17 @@ export const keys = {
   sidebarView: (orgId: string) => ["org", orgId, "sidebar-view"] as const,
   wiki: (orgId: string) => ["org", orgId, "wiki"] as const,
   wikiGitSync: (orgId: string) => ["org", orgId, "wiki", "git-sync"] as const,
+  wikiGitBranches: (orgId: string, connectionId: string, repoPath: string) =>
+    ["org", orgId, "wiki-git-branches", connectionId, repoPath] as const,
+  wikiGitFolders: (orgId: string, connectionId: string, repoPath: string, branch: string) =>
+    ["org", orgId, "wiki-git-folders", connectionId, repoPath, branch] as const,
+  wikiGitPreview: (orgId: string, target: object) => ["org", orgId, "wiki-git-preview", target] as const,
+  /** Under the sync, so whatever refreshes it refreshes what it did. */
+  wikiGitActivity: (orgId: string, syncId: string, failed: boolean) =>
+    ["org", orgId, "wiki", "git-sync", "activity", syncId, failed] as const,
   wikiGitConflict: (orgId: string, id: string) => ["org", orgId, "wiki-git-conflict", id] as const,
   wikiTree: (orgId: string) => ["org", orgId, "wiki", "tree"] as const,
+  wikiFolders: (orgId: string) => ["org", orgId, "wiki", "folders"] as const,
   wikiPage: (orgId: string, slug: string) => ["org", orgId, "wiki", "page", slug] as const,
   wikiHistory: (orgId: string, slug: string) => ["org", orgId, "wiki", "history", slug] as const,
   wikiGraph: (orgId: string) => ["org", orgId, "wiki", "graph"] as const,

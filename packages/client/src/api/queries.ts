@@ -307,6 +307,8 @@ import type {
   WebhookSetup,
   WikiBulkFailed,
   WikiBulkTarget,
+  WikiFollow,
+  WikiMessageSource,
   WikiPage,
   WikiPageInput,
   WikiPageSummary,
@@ -9568,6 +9570,31 @@ export const useWikiTree = (orgId: string, enabled = true) => {
   });
 };
 
+/** The folders with no page yet and the ones with an access of their own: what the tree's pages don't say. */
+export const useWikiFolders = (orgId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.wikiFolders(orgId),
+    queryFn: () => api.wiki.folders(orgId),
+    enabled,
+    staleTime: 30_000,
+  });
+};
+
+/** Makes a folder, renames it or puts it in another: its pages' paths change with it, so the wiki is read again. */
+export function useWikiFolderAction(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: async (action: { type: "create"; folder: string } | { type: "move"; from: string; to: string }) =>
+      action.type === "create"
+        ? { ...(await api.wiki.createFolder(orgId, action.folder)), moved: 0, kept: 0 }
+        : api.wiki.moveFolder(orgId, action.from, action.to),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.wiki(orgId) }),
+  });
+}
+
 export const useWikiPage = (orgId: string, slug: string | null) => {
   const api = useApi();
   return useQuery({
@@ -9617,14 +9644,12 @@ type WikiChange =
   | { type: "lock"; slug: string; locked: boolean }
   | { type: "pin"; slug: string; pinned: boolean }
   | { type: "context"; slug: string; on: boolean }
-  | { type: "audience"; slug: string; access: WikiAccess }
+  | { type: "audience"; slug: string; access: WikiAccess | WikiFollow }
   | { type: "who"; slug: string; audience: WikiAccess["audience"] }
-  | {
-      type: "append";
-      slug: string;
-      text: string;
-      source: { kind: "message"; channelId: string; messageId: string };
-    };
+  | { type: "append"; slug: string; text: string; source: WikiMessageSource; wider?: boolean }
+  | { type: "save"; title: string; text: string; source: WikiMessageSource }
+  /** `by` null: it holds again. */
+  | { type: "replaced"; slug: string; by: string | null; part?: string };
 
 /** What a wiki change does to the page as listed, before the answer; null where only the answer knows. */
 function wikiPatch(action: WikiChange): Partial<WikiPageSummary> | null {
@@ -9662,13 +9687,21 @@ export function useWikiAction(orgId: string) {
         case "who":
           return api.wiki.audience(orgId, action.slug, { audience: action.audience });
         case "append":
-          return api.wiki.append(orgId, action.slug, { text: action.text, source: action.source });
+          return api.wiki.append(orgId, action.slug, {
+            text: action.text,
+            source: action.source,
+            wider: action.wider,
+          });
+        case "save":
+          return api.wiki.save(orgId, { title: action.title, text: action.text, source: action.source });
+        case "replaced":
+          return api.wiki.replaced(orgId, action.slug, { by: action.by, part: action.part });
       }
     },
     // A lock, a pin, the agents' switch, a new title or folder show at once on the page and in the tree.
     ...optimistic(qc, (action: WikiChange) => {
       const patch = wikiPatch(action);
-      if (!patch || action.type === "create") return [];
+      if (!patch || !("slug" in action)) return [];
       const { slug } = action;
       return [
         edit<WikiPage>(keys.wikiPage(orgId, slug), (page) => ({ ...page, ...patch })),
@@ -9690,7 +9723,7 @@ export const useWikiTrash = (orgId: string, enabled = true) => {
   return useQuery({ queryKey: keys.wikiTrash(orgId), queryFn: () => api.wiki.trash(orgId), enabled });
 };
 
-/** Delete, restore or purge many pages, or set their agents: the whole wiki is read again after. */
+/** Move, delete, restore or purge many pages, or set who reads and edits them: the whole wiki is read again after. */
 export function useWikiBulk(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
@@ -9701,7 +9734,9 @@ export function useWikiBulk(orgId: string) {
         | { type: "delete"; target: WikiBulkTarget }
         | { type: "restore"; ids: string[] }
         | { type: "purge"; ids?: string[] }
-        | { type: "agents"; ids: string[]; agentIds: string[] | null },
+        | { type: "agents"; ids: string[]; agentIds: string[] | null }
+        | { type: "move"; ids: string[]; folder: string }
+        | { type: "audience"; ids: string[]; access: WikiAccess | WikiFollow },
     ) => {
       // One shape for every action: how many changed, how many this person couldn't reach, and which failed.
       const none: WikiBulkFailed = [];
@@ -9721,6 +9756,14 @@ export function useWikiBulk(orgId: string) {
         case "agents": {
           const r = await api.wiki.setAgents(orgId, action.ids, action.agentIds);
           return { count: r.changed, kept: 0, failed: r.failed };
+        }
+        case "move": {
+          const r = await api.wiki.moveMany(orgId, action.ids, action.folder);
+          return { count: r.moved, kept: r.kept, failed: r.failed };
+        }
+        case "audience": {
+          const r = await api.wiki.setAudienceMany(orgId, action.ids, action.access);
+          return { count: r.changed, kept: r.kept, failed: r.failed };
         }
       }
     },

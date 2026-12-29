@@ -1,14 +1,20 @@
 import type { ReactNode } from "react";
+import { cx } from "../cx";
 import { Button } from "./Button";
 import { CloseButton } from "./CloseButton";
 import { Dialog, DialogBody, DialogFooter } from "./Dialog";
 import { Locked } from "./Field";
+import { GroupHeading } from "./GroupHeading";
+import { InfoHint } from "./InfoHint";
 import { SearchSelect } from "./SearchSelect";
-import { Select, type SelectOption } from "./Select";
+import { Segmented } from "./Segmented";
+import { Select } from "./Select";
 
 export interface AccessLevel<L extends string = string> {
   value: L;
   label: string;
+  /** Why it can't be chosen here ("The folder Finance doesn't let it"): in sections it stays in sight, turned off. */
+  closed?: string;
 }
 
 /** Someone who can get access: a person, a role, an agent. */
@@ -19,6 +25,8 @@ export interface AccessSubject {
   detail?: string;
   /** Their face or mark. */
   lead: ReactNode;
+  /** The same in the search's list, for a mark larger than the 24 a menu's row takes. */
+  leadInList?: ReactNode;
   /** The heading they go under when adding ("Pessoas", "Agentes"). */
   group?: string;
 }
@@ -28,6 +36,13 @@ export interface AccessBase<L extends string = string> extends AccessSubject {
   level: L;
   levels: AccessLevel<L>[];
   onChange: (level: L) => void;
+}
+
+/** Someone whose access nobody changes here ("Administrators"): what they may do, in words. */
+export interface AccessAlways extends AccessSubject {
+  level: string;
+  /** Why it can't be changed, behind an ⓘ after the name. */
+  hint?: { name: string; text: ReactNode };
 }
 
 export interface AccessDialogLabels {
@@ -50,6 +65,18 @@ export interface AccessDialogProps<L extends string = string> {
   description?: string;
   /** A line above the list: what limits this one ("Dentro de Financeiro…"). */
   note?: ReactNode;
+  /** Over everything: what decides this access, when it may be another place's ("Same as Finance | Only this page"). */
+  source?: ReactNode;
+  /**
+   * The list in two parts, each level a track with every choice in sight: the rows that are always there, then, under
+   * this title, the search, whoever was added and who always has access. Without one, a single list of selects.
+   */
+  sections?: {
+    title: string;
+    always?: AccessAlways[];
+    /** Everyone may do everything: there is nobody to add, so the first part stands alone. */
+    alone?: boolean;
+  };
   base: AccessBase<L>[];
   /** Everyone who may be on the list. */
   subjects: AccessSubject[];
@@ -66,55 +93,73 @@ export interface AccessDialogProps<L extends string = string> {
   footerStart?: ReactNode;
   /** Other ways to share with their own controls, just below the list. */
   afterList?: ReactNode;
-  /** Who may only look: the list as it is, no way to add or change anyone, and Fechar alone. */
-  readOnly?: boolean;
+  /**
+   * Who may only look: the list as it is, no way to add or change anyone, and Fechar alone. `"list"`: it is decided
+   * somewhere else, but there is still something to save (`source` changed).
+   */
+  readOnly?: boolean | "list";
+  /** In place of the buttons: the one way to go from here ("Change it in Finance"). */
+  actions?: ReactNode;
   saving?: boolean;
   onSave: () => void;
   onClose: () => void;
 }
 
-function AccessRow({
+function AccessRow<L extends string>({
   subject,
   value,
-  options,
+  levels,
   label,
   onChange,
   onRemove,
   removeLabel,
   readOnly,
   slot,
+  track,
 }: {
   subject: AccessSubject;
-  value: string;
-  options: SelectOption[];
+  value: L;
+  levels: AccessLevel<L>[];
   label: string;
-  onChange: (value: string) => void;
+  onChange: (value: L) => void;
   onRemove?: () => void;
   removeLabel?: string;
   /** Only to look at: the level as words, with no select and no slot to take anyone out. */
   readOnly?: boolean;
   /** Some row can be taken out: every row keeps the × 's place, so the levels line up. */
   slot?: boolean;
+  /** The levels as a track with every choice in sight, not a select. */
+  track?: boolean;
 }) {
   return (
     <div className="ac-access__row ac-mediarow ac-mediarow--row">
       <span className="ac-mediarow__face">{subject.lead}</span>
-      <span className="ac-mediarow__head">
+      <span className={cx("ac-mediarow__head", track && subject.detail && "ac-captop")}>
         <b className="ac-access__name">{subject.name}</b>
         {subject.detail && <span className="ac-mediarow__meta">{subject.detail}</span>}
       </span>
       {readOnly ? (
-        <span className="ac-mediarow__end ac-access__level">{options.find((o) => o.value === value)?.label}</span>
+        <span className="ac-mediarow__end ac-access__level">{levels.find((o) => o.value === value)?.label}</span>
       ) : (
         <span className="ac-mediarow__end">
-          <Select
-            size="sm"
-            aria-label={label}
-            value={value}
-            onValueChange={onChange}
-            options={options}
-            disabled={options.length < 2}
-          />
+          {track ? (
+            <Segmented
+              size="sm"
+              label={label}
+              value={value}
+              onValueChange={onChange}
+              options={levels.map((o) => ({ value: o.value, label: o.label, disabled: !!o.closed, title: o.closed }))}
+            />
+          ) : (
+            <Select
+              size="sm"
+              aria-label={label}
+              value={value}
+              onValueChange={onChange}
+              options={levels}
+              disabled={levels.length < 2}
+            />
+          )}
           {onRemove ? (
             <CloseButton label={removeLabel} onClick={onRemove} />
           ) : (
@@ -135,6 +180,8 @@ export function AccessDialog<L extends string = string>({
   title,
   description,
   note,
+  source,
+  sections,
   base,
   subjects,
   levelOf,
@@ -145,13 +192,69 @@ export function AccessDialog<L extends string = string>({
   footerStart,
   afterList,
   readOnly,
+  actions,
   saving,
   onSave,
   onClose,
 }: AccessDialogProps<L>) {
-  const open = subjects.filter((s) => levelsFor(s).length > 0);
+  const openLevels = (s: AccessSubject) => levelsFor(s).filter((l) => !l.closed);
+  const open = subjects.filter((s) => openLevels(s).length > 0);
   const listed = open.filter((s) => levelOf(s) !== undefined);
   const addable = open.filter((s) => levelOf(s) === undefined);
+  const track = Boolean(sections);
+  const search = !readOnly && (
+    <SearchSelect
+      value={undefined}
+      placeholder={labels.add}
+      aria-label={labels.add}
+      labels={{
+        search: labels.addSearch,
+        searchPlaceholder: labels.addSearch,
+        list: labels.addList,
+      }}
+      options={() =>
+        addable.map((s) => ({
+          value: s.id,
+          label: s.name,
+          description: s.detail,
+          leading: s.leadInList ?? s.lead,
+          group: s.group,
+        }))
+      }
+      onValueChange={(id) => {
+        const subject = addable.find((s) => s.id === id);
+        const level = subject && (firstLevel?.(subject) ?? openLevels(subject).at(-1)?.value);
+        if (subject && level) onLevelChange(subject, level);
+      }}
+    />
+  );
+  const always = base.map((b) => (
+    <AccessRow
+      key={b.id}
+      subject={b}
+      value={b.level}
+      levels={b.levels}
+      label={labels.levelOf(b.name)}
+      onChange={b.onChange}
+      readOnly={Boolean(readOnly)}
+      slot={!track && listed.length > 0}
+      track={track}
+    />
+  ));
+  const added = listed.map((s) => (
+    <AccessRow
+      key={s.id}
+      subject={s}
+      value={levelOf(s) as L}
+      levels={levelsFor(s)}
+      label={labels.levelOf(s.name)}
+      onChange={(v) => onLevelChange(s, v)}
+      onRemove={() => onLevelChange(s, null)}
+      removeLabel={labels.removeOf(s.name)}
+      readOnly={Boolean(readOnly)}
+      track={track}
+    />
+  ));
   return (
     <Dialog
       open
@@ -162,67 +265,52 @@ export function AccessDialog<L extends string = string>({
       closeDisabled={saving}
     >
       <Locked when={Boolean(saving)}>
-        <DialogBody className="ac-access">
+        <DialogBody className={cx("ac-access", sections && "ac-access--sections")}>
+          {source}
           {note && <p className="ac-access__note">{note}</p>}
-          {!readOnly && (
-            <SearchSelect
-              value={undefined}
-              placeholder={labels.add}
-              aria-label={labels.add}
-              labels={{
-                search: labels.addSearch,
-                searchPlaceholder: labels.addSearch,
-                list: labels.addList,
-              }}
-              options={() =>
-                addable.map((s) => ({
-                  value: s.id,
-                  label: s.name,
-                  description: s.detail,
-                  leading: s.lead,
-                  group: s.group,
-                }))
-              }
-              onValueChange={(id) => {
-                const subject = addable.find((s) => s.id === id);
-                const level = subject && (firstLevel?.(subject) ?? levelsFor(subject).at(-1)?.value);
-                if (subject && level) onLevelChange(subject, level);
-              }}
-            />
+          {sections ? (
+            <>
+              <div className="ac-access__list">{always}</div>
+              {!sections.alone && (
+                <section className="ac-access__part">
+                  <GroupHeading level={3} title={sections.title} />
+                  {search}
+                  <div className="ac-access__list">
+                    {added}
+                    {sections.always?.map((a) => (
+                      <div key={a.id} className="ac-access__row ac-mediarow ac-mediarow--row">
+                        <span className="ac-mediarow__face">{a.lead}</span>
+                        <span className={cx("ac-mediarow__head", a.detail && "ac-captop")}>
+                          <span className="ac-hintline">
+                            <b className="ac-access__name">{a.name}</b>
+                            {a.hint && <InfoHint name={a.hint.name}>{a.hint.text}</InfoHint>}
+                          </span>
+                          {a.detail && <span className="ac-mediarow__meta">{a.detail}</span>}
+                        </span>
+                        <span className="ac-mediarow__end ac-access__level">{a.level}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          ) : (
+            <>
+              {search}
+              <div className="ac-access__list">
+                {always}
+                {added}
+              </div>
+            </>
           )}
-          <div className="ac-access__list">
-            {base.map((b) => (
-              <AccessRow
-                key={b.id}
-                subject={b}
-                value={b.level}
-                options={b.levels}
-                label={labels.levelOf(b.name)}
-                onChange={(v) => b.onChange(v as L)}
-                readOnly={readOnly}
-                slot={listed.length > 0}
-              />
-            ))}
-            {listed.map((s) => (
-              <AccessRow
-                key={s.id}
-                subject={s}
-                value={levelOf(s) as string}
-                options={levelsFor(s)}
-                label={labels.levelOf(s.name)}
-                onChange={(v) => onLevelChange(s, v as L)}
-                onRemove={() => onLevelChange(s, null)}
-                removeLabel={labels.removeOf(s.name)}
-                readOnly={readOnly}
-              />
-            ))}
-          </div>
           {afterList}
         </DialogBody>
       </Locked>
       {/* Another way to go is the footer's note: Cancelar and Salvar stay one group, never split by it. */}
       <DialogFooter note={footerStart || undefined}>
-        {readOnly ? (
+        {actions ? (
+          actions
+        ) : readOnly === true ? (
           <Button variant="primary" onClick={onClose}>
             {labels.close}
           </Button>

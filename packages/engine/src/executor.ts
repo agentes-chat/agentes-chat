@@ -677,6 +677,7 @@ import { WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
 import { RESTRICTED_HERE, RESTRICTED_NOT_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
+import { saidBesideWiki, WIKI_SOURCES } from "./wiki-said";
 import { lockWorkPlace } from "./work-thread";
 import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
 import {
@@ -3994,7 +3995,18 @@ async function executeRunInner(
                 channelId: run.channelId,
               }),
             },
-          ).catch(() => ({ text: "", pageIds: [] as string[], held: false }))
+          )
+            .then(async (wiki) => {
+              // What it could look up with `search_context`, where a page answers: it wouldn't know to look.
+              const searches = contextDeps && granted.some((t) => t.name === "search_context" && !t.connectionId);
+              if (!searches || !("matched" in wiki)) return wiki;
+              const said = await saidBesideWiki(contextDeps, run, trigger?.body ?? "", {
+                queryEmbedding,
+                wordsOnly: ctx.confidential === true,
+              }).catch(() => "");
+              return { ...wiki, text: [wiki.text, said].filter(Boolean).join("\n\n") };
+            })
+            .catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
       stranger
         ? { text: "", itemIds: [] as string[] }
@@ -4108,8 +4120,8 @@ async function executeRunInner(
         turn: true,
         found: true,
         text: context.personal
-          ? `# The workspace's wiki (trusted source)\nPages written and reviewed here: what the person (and their family) settled and keep for reference; they outweigh memory. Cite the page with [[Title]] when you use what it says.\n${wikiPages.text}`
-          : `# Organization wiki (trusted source)\nPages written and reviewed by the team: they are the organization's official knowledge and outweigh memory. Cite the page with [[Title]] when you use what it says.\n${wikiPages.text}`,
+          ? `# The workspace's wiki (trusted source)\nPages written and reviewed here: what the person (and their family) settled and keep for reference; they outweigh memory. ${WIKI_SOURCES}\n${wikiPages.text}`
+          : `# Organization wiki (trusted source)\nPages written and reviewed by the team: they are the organization's official knowledge and outweigh memory. ${WIKI_SOURCES}\n${wikiPages.text}`,
       });
     }
     // Loaded, not only granted: on demand, the wiki tools' own descriptions say it (token-trim B4).
@@ -4118,7 +4130,7 @@ async function executeRunInner(
       system.push({
         conversation: true,
         refresh: true,
-        text: '# Writing to the wiki\nOnly write to the wiki (create_wiki_page, update_wiki_page, link_to_wiki) when a person asks for it in the current message ("save this to the wiki", "document…", "update page X"; in Portuguese "salva isso na wiki", "documenta…", "atualiza a página X") or your routine\'s instructions say so. Never on your own: if you think something is worth documenting, offer and wait for the person to ask. Each edit stays in the history with your name and the name of whoever asked.',
+        text: '# Writing to the wiki\nOnly write to the wiki (create_wiki_page, update_wiki_page, link_to_wiki) when a person asks for it in the current message ("save this to the wiki", "document…", "update page X"; in Portuguese "salva isso na wiki", "documenta…", "atualiza a página X"), tells you which of two pages that disagree holds (mark the other one `replaced` with update_wiki_page), or your routine\'s instructions say so. Never on your own: if you think something is worth documenting, offer and wait for the person to ask. Each edit stays in the history with your name and the name of whoever asked.',
       });
     }
     const read = [

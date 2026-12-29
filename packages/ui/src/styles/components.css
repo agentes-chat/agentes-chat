@@ -16805,6 +16805,53 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
+/* In sections: every row's name over its line beside a 32 face, its capitals on the face's top (`.ac-captop`) and its
+   level centred on the face; the parts stand apart by space. */
+.ac-access--sections {
+  gap: var(--space-4);
+}
+.ac-access__part > .ac-select + .ac-access__list {
+  margin-block-start: var(--space-1);
+}
+.ac-access__name {
+  font-weight: 600;
+}
+.ac-access--sections .ac-access__row {
+  --mediarow-face: 32px;
+  column-gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-1);
+}
+.ac-access--sections .ac-mediarow__head {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.ac-access--sections .ac-mediarow__head.ac-captop {
+  padding-block-start: 0;
+}
+/* A glyph in a face's place stands on a tile as large as the faces under it. */
+.ac-access--sections .ac-mediarow__face:has(> svg) {
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+/* Who always has access has nothing to take out: its word ends where the levels do. */
+.ac-access--sections .ac-access__list:has(.ac-close) .ac-access__level {
+  margin-inline-end: calc(var(--control-h-sm) + var(--space-2));
+}
+@container (max-width: 439px) {
+  /* Every track under its name, from the row's edge: none beside a short name while the next one goes under. */
+  .ac-access--sections .ac-access__row > .ac-mediarow__end:not(.ac-access__level) {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    height: auto;
+    margin-inline-start: 0;
+  }
+  .ac-access--sections .ac-access__row {
+    padding-block: var(--space-2) var(--space-3);
+  }
+  .ac-access--sections .ac-access__list:has(.ac-close) .ac-access__level {
+    margin-inline-end: 0;
+  }
+}
 
 /*
  * A card's horizon (`CardHorizon`): the sky's light tones in a low dither at the foot of a card with room to spare.

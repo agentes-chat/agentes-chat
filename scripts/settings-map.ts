@@ -131,6 +131,7 @@ const OUTSIDE = new Set([
   "components/moderation/ReportDialog.tsx",
   "components/new-agent/NewAgentDialog.tsx",
   "components/usage/SendPicture.tsx",
+  "components/wiki/WikiGitPage.tsx",
   "pages/ConnectPage.tsx",
   "pages/NewAgentPage.tsx",
   "pages/RoutinesPage.tsx",

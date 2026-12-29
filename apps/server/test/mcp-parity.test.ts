@@ -264,6 +264,10 @@ const COVERED: Record<string, string> = {
   "POST /skill-changes/:changeId/reopen": "knowledge.skill_change",
   "POST /skill-changes/:changeId/opinion": "knowledge.skill_change",
   "PUT /wiki/bulk/agents": "knowledge.wiki_agents",
+  "PUT /wiki/bulk/audience": "knowledge.wiki_audience",
+  "POST /wiki/bulk/move": "knowledge.wiki_move",
+  "POST /wiki/folders": "knowledge.wiki_folder_create",
+  "POST /wiki/folders/move": "knowledge.wiki_folder_move",
   "POST /wiki/pages/:slug/append": "knowledge.wiki_append_message",
   "PUT /wiki/pages/:slug/audience": "knowledge.wiki_audience",
   "POST /wiki/trash/restore": "knowledge.wiki_bulk_restore",
@@ -276,6 +280,7 @@ const COVERED: Record<string, string> = {
   "POST /wiki/pages/:slug/pin": "knowledge.wiki_pin",
   "POST /wiki/trash/purge": "knowledge.wiki_purge",
   "POST /wiki/pages/:slug/rename": "knowledge.wiki_rename",
+  "PUT /wiki/pages/:slug/replaced": "knowledge.wiki_replaced",
   "POST /wiki/pages/:slug/restore": "knowledge.wiki_restore",
   "POST /wiki/save": "knowledge.wiki_save_message",
   // read_routines
@@ -669,6 +674,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /wiki/git-sync": WIKI_GIT_SYNC,
   "PATCH /wiki/git-sync": WIKI_GIT_SYNC,
   "DELETE /wiki/git-sync": WIKI_GIT_SYNC,
+  "POST /wiki/git-sync/preview": WIKI_GIT_SYNC,
   "POST /wiki/git-sync/run": WIKI_GIT_SYNC,
   "POST /wiki/git-sync/conflicts/:conflictId": WIKI_GIT_SYNC,
   // GAP_AGENT_STEPS

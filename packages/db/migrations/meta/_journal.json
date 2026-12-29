@@ -3620,6 +3620,13 @@
       "when": 1798501590302,
       "tag": "0564_skill_access",
       "breakpoints": true
+    },
+    {
+      "idx": 565,
+      "version": "7",
+      "when": 1798505189373,
+      "tag": "0565_wiki_folders_git_and_channel",
+      "breakpoints": true
     }
   ]
 }
