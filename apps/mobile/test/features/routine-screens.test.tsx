@@ -696,3 +696,26 @@ test("a routine paused at its plan's limit continues while the plan lets it, and
     expect(words()).not.toContain("Continue now");
   }
 });
+
+test("a routine told on one's own outside chat says so where it delivers, and stops there with a way back", async () => {
+  const sent: RoutinePatch[] = [];
+  const told: Partial<Routine> = { target: { type: "dm" }, toldThere: { name: "Example Chat" } };
+  const server = routineIs(told, ({ routines: { list } }) => ({
+    update: async (_org, _id, patch) => {
+      sent.push(patch);
+      const [saved] = await list(ORG_ID);
+      if (!saved) throw new Error("no routine");
+      return { ...saved, id: "rt" };
+    },
+  }));
+  await show(page, { server });
+  expect(words()).toContain("by DM and on Example Chat");
+  await press("Where it delivers, by DM and on Example Chat");
+  await press("Stop on Example Chat");
+  await press("Undo");
+  expect(sent).toEqual([{ toldThere: false }, { toldThere: true }]);
+
+  // An older server says nothing of it.
+  await show(page, { server: routineIs({ target: { type: "dm" } }) });
+  expect(words()).not.toContain("Example Chat");
+});
