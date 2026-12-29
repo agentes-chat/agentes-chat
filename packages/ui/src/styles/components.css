@@ -5261,6 +5261,13 @@ html:not([data-pointer]) .ac-row:focus-visible {
   width: min(420px, calc(100% - 32px));
   height: 0;
 }
+/* A dialog whose one button closes it saves each change as it is made: its toasts take the room beside it, never over
+   that button. In a narrower window there is no such room, and on a phone they stand over the button (below). */
+@media (min-width: 1200px) {
+  body:has(> .ac-dialog[data-state="open"] > .ac-dialog__foot > .ac-btn:only-child) .ac-toasts {
+    width: min(420px, calc(50% - var(--dialog-md) / 2 - var(--space-4) - var(--space-3)));
+  }
+}
 .ac-toast {
   --toast-lift: calc(-1 * (var(--toast-y, 0px) + var(--toast-n, 0) * var(--space-2)));
   position: absolute;
