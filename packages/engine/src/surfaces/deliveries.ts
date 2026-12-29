@@ -13,6 +13,7 @@ import {
   isNull,
   like,
   lt,
+  lte,
   ne,
   not,
   or,
@@ -696,10 +697,18 @@ const unpromptedRow = sql`(${surfaceDeliveries.kind} = 'reply' and ${surfaceDeli
     and (${messages.agentRunId} is not null or ${messages.meta} ? 'surfaceRelay')))`;
 
 /**
- * What the service should send now, oldest first: open rows younger than `SURFACE_FALLBACK_MS`. Each is checked
- * again: a link that ended falls back to the app; a person no longer in the row's workspace, or a right hand that
- * may no longer talk to them there, drops it. A reply goes out whichever workspace the link answers in now, named by
- * its own; a `linked` notice or a nudge speaks for the link's workspace, so one from the workspace it left is closed.
+ * How many unprompted deliveries of one link are listed at once. One stays listed until the service hears it arrived,
+ * so without this a person who asked to be told of a lot would take every place in the list.
+ */
+export const UNPROMPTED_PER_LINK = 5;
+
+/**
+ * What the service should send now, oldest first: open rows younger than `SURFACE_FALLBACK_MS`. Past `limit`, what
+ * answers someone goes before what is unprompted, and each link's next unprompted one before another's later ones.
+ * Each is checked again: a link that ended falls back to the app; a person no longer in the row's workspace, or a
+ * right hand that may no longer talk to them there, drops it. A reply goes out whichever workspace the link answers in
+ * now, named by its own; a `linked` notice or a nudge speaks for the link's workspace, so one from the workspace it
+ * left is closed.
  */
 export async function listSurfaceDeliveries(
   deps: DeliveryDeps,
@@ -721,8 +730,15 @@ export async function listSurfaceDeliveries(
   const { db } = deps;
   const surface = surfaceOn();
   if (!surface) return [];
-  const rows = await db
-    .select({ row: surfaceDeliveries, link: surfaceLinks })
+  const open = db
+    .select({
+      id: surfaceDeliveries.id,
+      unprompted: sql<boolean>`${unpromptedRow}`.as("unprompted"),
+      // A row whose link ended is a turn of its own: it only falls back to the app.
+      turn: sql<number>`row_number() over (partition by coalesce(${surfaceDeliveries.linkId}, ${surfaceDeliveries.id}), ${unpromptedRow} order by ${surfaceDeliveries.createdAt})`.as(
+        "turn",
+      ),
+    })
     .from(surfaceDeliveries)
     .leftJoin(surfaceLinks, eq(surfaceLinks.id, surfaceDeliveries.linkId))
     .where(
@@ -738,8 +754,16 @@ export async function listSurfaceDeliveries(
         options.unprompted ? undefined : not(unpromptedRow),
       ),
     )
-    .orderBy(asc(surfaceDeliveries.createdAt))
+    .as("open");
+  const rows = await db
+    .select({ row: surfaceDeliveries, link: surfaceLinks })
+    .from(open)
+    .innerJoin(surfaceDeliveries, eq(surfaceDeliveries.id, open.id))
+    .leftJoin(surfaceLinks, eq(surfaceLinks.id, surfaceDeliveries.linkId))
+    .where(or(not(open.unprompted), lte(open.turn, UNPROMPTED_PER_LINK)))
+    .orderBy(open.unprompted, sql`case when ${open.unprompted} then ${open.turn} end`, asc(surfaceDeliveries.createdAt))
     .limit(limit);
+  rows.sort((a, b) => a.row.createdAt.getTime() - b.row.createdAt.getTime());
   const out: SurfaceDeliveryView[] = [];
   const counts = new Map<string, number>();
   const workspacesOf = async (userId: string) => {

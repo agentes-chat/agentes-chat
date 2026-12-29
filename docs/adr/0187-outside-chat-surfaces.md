@@ -135,6 +135,8 @@ is set null when the link ends), so a reply still waiting falls back to the app.
   the right hand are checked again when listed. The card of one of the few approvals the linked person may decide
   from the surface also carries `approval { id, title }`: what will happen, in their language, for the service to show
   whole with two buttons (ADR 0226). Any other approval's card goes out with its link into the app.
+- A list full of what nobody waits for never holds back an answer: past the limit, answers go first, and of what is
+  unprompted at most 5 of one link are listed at once (`UNPROMPTED_PER_LINK`), each link's next before another's later.
 - `POST /approvals/{approvalId}/decision { externalId, decision }` is that person's tap: approve or refuse, by the
   app's own rule of who decides, and only for an approval that link was sent with buttons (ADR 0226).
 - `POST /deliveries/taken { sent, unsent }`: `sent` marks the DM read up to that message; `unsent` (the service
@@ -673,9 +675,10 @@ it there, now or when it happens. Nothing in the schema changes.
   named, with what to have them write.
 - Where it is kept (`surfaces/told-there.ts`): `toldThere { userId, linkId, off? }` in the routine's `target`, which already
   says where it reports (a reminder is a routine), or in the `meta` of the message that asked, for whatever comes back to
-  that request: any run whose chain roots in it (`rootMessageId`) but the one that answered it. It names the link it was
-  made for, so it ends when that link ends, and a new link doesn't revive it. A client can't write it: an edit's target
-  keeps the wish the routine had, a copy and a take-over drop it.
+  that request in the conversation it was made in: any run whose chain roots in it (`rootMessageId`) but the one that
+  answered it. What such work posts in other conversations stays there. It names the link it was made for, so it ends
+  when that link ends, and a new link doesn't revive it. A client can't write it: an edit's target keeps the wish the
+  routine had, a copy and a take-over drop it.
 - Going out (`queueToldThere`, in the message's `notifications.message` job): a relay from the person to themselves,
   `meta.surfaceRelay` with `own`, named by the agent that posted it, so the service sends it as any relay, with its
   notice outside the chat app's window. The delivery says so (`relay { from, own: true }`), so the service can word

@@ -363,11 +363,13 @@ async function wishBehind(
   // The turn that asked answers where it was asked; what comes back to it later is what they wanted to hear of.
   if (!root || root === run?.trigger) return null;
   const [asked] = await db
-    .select({ meta: messages.meta, author: messages.authorUserId })
+    .select({ meta: messages.meta, author: messages.authorUserId, channelId: messages.channelId })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, root)));
-  const wish = toldThereIn(asked?.meta);
-  return wish && !wish.off && wish.userId === asked?.author ? { wish, onTime: false, next: false } : null;
+  // What comes back to them, not all that is written on the way: a post in another conversation is for who reads it.
+  if (asked?.channelId !== m.channelId) return null;
+  const wish = toldThereIn(asked.meta);
+  return wish && !wish.off && wish.userId === asked.author ? { wish, onTime: false, next: false } : null;
 }
 
 /** When the quiet hours `at` is in end in `zone`; null outside them. */

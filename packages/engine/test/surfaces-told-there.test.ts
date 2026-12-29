@@ -36,6 +36,7 @@ import {
   takeDeliveries,
   takeOverRoutine,
   toldThereIn,
+  UNPROMPTED_PER_LINK,
   updateRoutine,
   wakeFollowUp,
   zonedParts,
@@ -81,8 +82,15 @@ async function lodi() {
   return agent;
 }
 
-/** Links the account's chat, written from just now, with no quiet hours. */
-async function link(userId: string, externalId = `sender-${userId}`) {
+/** Links the account's chat, written from just now, with no quiet hours, and nothing waiting to go out. */
+async function link(userId: string, externalId?: string) {
+  const id = await linkBeside(userId, externalId);
+  await f.db.delete(surfaceDeliveries);
+  return id;
+}
+
+/** The same, leaving what others wait for. */
+async function linkBeside(userId: string, externalId = `sender-${userId}`) {
   const { code } = await mintLinkCode(f.db, userId, f.org.id);
   const { link: made } = await claimLink(
     { db: f.db },
@@ -93,7 +101,7 @@ async function link(userId: string, externalId = `sender-${userId}`) {
     .update(surfaceLinks)
     .set({ lastSeenAt: new Date(), quietFrom: 0, quietTo: 0 })
     .where(eq(surfaceLinks.id, made.id));
-  await f.db.delete(surfaceDeliveries);
+  await f.db.delete(surfaceDeliveries).where(eq(surfaceDeliveries.kind, "linked"));
   return made.id;
 }
 
@@ -214,9 +222,9 @@ describe("the right hand knows whether it can write to the person's outside chat
 });
 
 describe("now: send_dm to the person of this conversation", () => {
-  const send = (ctx: ToolContext, outside = true) =>
+  const send = (ctx: ToolContext, outside = true, person = f.owner.name) =>
     call(ctx, SEND_DM_TOOL, {
-      person: f.owner.name,
+      person,
       text: "12 Rua Verona",
       ...(outside ? { outside_chat: true } : {}),
     });
@@ -258,6 +266,37 @@ describe("now: send_dm to the person of this conversation", () => {
     const many = RELAY_PER_REQUESTER_DAY + 1;
     for (let i = 0; i < many; i++) expect((await send(await turn())).isError).toBeFalsy();
     expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(many);
+
+    // However many wait, they keep nobody else's from being listed: an answer to another person, then what a third asked.
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+    const linkId = await linkBeside(bia.id);
+    const { channelId, triggerMessageId, agentId } = await turn("and the file?", { userId: bia.id });
+    const answer = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId,
+      author: { type: "agent", agentId, runId: null, hop: 0, stretchId: null },
+      body: "It arrived.",
+    });
+    await f.db.insert(surfaceDeliveries).values({
+      orgId: f.org.id,
+      linkId,
+      kind: "reply",
+      messageId: answer.id,
+      messageCreatedAt: answer.createdAt,
+      inReplyTo: triggerMessageId,
+    });
+    const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+    await linkBeside(caio.id);
+    await send(await turn(undefined, { userId: caio.id }), true, caio.name);
+    const list = (limit: number) => listSurfaceDeliveries({ db: f.db }, limit, { unprompted: true });
+    const listed = await list(50);
+    expect(listed.filter((d) => d.externalId === `sender-${f.owner.id}`)).toHaveLength(UNPROMPTED_PER_LINK);
+    expect(listed.map((d) => d.createdAt)).toEqual(listed.map((d) => d.createdAt).sort());
+    expect((await list(3)).map((d) => d.externalId)).toEqual([
+      `sender-${f.owner.id}`,
+      `sender-${bia.id}`,
+      `sender-${caio.id}`,
+    ]);
   });
 });
 
@@ -682,6 +721,26 @@ test("work handed to another agent, and a routine another one does, are told the
   const told = await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
   expect(told.length).toBeGreaterThan(0);
   expect(told.every((d) => d.kind === "relay" && d.text.endsWith("Verona is done."))).toBe(true);
+
+  // What the work posts elsewhere on its way is for who reads it there.
+  const [back] = await f.db
+    .select({ runId: messages.agentRunId })
+    .from(messages)
+    .where(eq(messages.id, String(told[0]?.messageId)));
+  for (const [channelId, more] of [
+    [f.general.id, 0],
+    [ctx.channelId, 1],
+  ] as const) {
+    const { id: messageId } = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId,
+      author: { type: "agent", agentId: f.agent.id, runId: String(back?.runId), hop: 1 },
+      body: "Still looking.",
+    });
+    await f.db.insert(outbox).values({ orgId: f.org.id, kind: "notifications.message", payload: { messageId } });
+    await drainOutbox(f.db, f.handlers);
+    expect(await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true })).toHaveLength(told.length + more);
+  }
 });
 
 test("a follow-up set with the wish: what it finds goes to the chat, the turn that asked doesn't", async () => {
