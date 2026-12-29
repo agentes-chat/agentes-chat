@@ -10,6 +10,7 @@ import {
   completeOAuth,
   composioToolkitUrl,
   connectCustomServer,
+  connectionResources,
   connectorMediaLinks,
   createConnectorToolSource,
   createFileArtifact,
@@ -21,12 +22,13 @@ import {
   mcpPreset,
   openConnectorMedia,
   refreshNativeTokens,
+  setConnectionResources,
   startOAuth,
   syncCustomTools,
   type ToolContext,
   withComposio,
 } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 import { runContext } from "./mail-fixtures";
 
 let f: Fixture;
@@ -408,6 +410,156 @@ test("Meta Ads: the sign-in's Pages, and a Page's posts under its name, read wit
   const refused = await result(ctx, "meta_ads_list_page_posts", { page_id: "55" });
   expect(refused).toMatchObject({ isError: true, data: { code: "connector.refused" } });
   expect(v.calls.some((c) => c.key.includes("/feed"))).toBe(false);
+});
+
+/** Two ad accounts of two businesses, two Pages, and a campaign, a creative and a post in each. */
+const twoClients = (extra: Record<string, Answer> = {}) =>
+  fakeVendors({
+    [`${GRAPH}/me/adaccounts`]: ({ url }) =>
+      Response.json(
+        // In two pages, as Meta gives a long list.
+        url.searchParams.get("after")
+          ? { data: [{ id: "act_2", name: "Bistro Ads", business: { id: "902", name: "Bistro Ltd" } }] }
+          : {
+              data: [{ id: "act_1", name: "Acme Ads", business: { id: "901", name: "Acme Ltd" } }],
+              paging: { cursors: { after: "x" }, next: "https://graph.facebook.com/next" },
+            },
+      ),
+    [`${GRAPH}/me/accounts`]: () =>
+      Response.json({
+        data: [
+          { id: "55", name: "Acme Coffee" },
+          { id: "66", name: "Bistro" },
+        ],
+      }),
+    ...acmeAds,
+    [`${GRAPH}/act_1/campaigns`]: () => Response.json({ data: [] }),
+    [`${GRAPH}/10`]: () => Response.json({ id: "10", name: "Spring", status: "PAUSED", account_id: "1" }),
+    [`${GRAPH}/20`]: () => Response.json({ id: "20", account_id: "2" }),
+    [`${GRAPH}/7`]: () => Response.json({ id: "7", effective_object_story_id: "66_1" }),
+    [`${GRAPH}/8`]: () => Response.json({ id: "8", actor_id: "55", effective_object_story_id: "55_1" }),
+    "POST graph.facebook.com/v27.0/act_1/ads": () => Response.json({ id: "10" }),
+    ...extra,
+  });
+
+test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the rest before it asks or changes anything there", async () => {
+  const v = twoClients();
+  const ctx = await world(v.http);
+  const { connection } = await connect(v.http, "meta-ads");
+  const choose = (choice: Parameters<typeof setConnectionResources>[4]) =>
+    setConnectionResources(f.db, f.owner.id, f.org.id, connection.id, choice);
+  // Listed before the choice: what a person turns off holds from the next call of a run already going.
+  const tools = await createNativeConnectorToolSource(deps(v.http)).tools(ctx);
+  const run = async (verb: string, input: Record<string, unknown>) => {
+    const tool = tools.find((t) => t.connector?.tool === verb);
+    if (!tool) throw new Error(`no tool ${verb}`);
+    return tool.execute(input, ctx);
+  };
+  const ids = async (verb: string) => JSON.parse((await run(verb, {})).content).map((r: { id: string }) => r.id);
+  await choose({ adAccounts: ["act_1"], pages: ["55"] });
+  expect([await ids("list_ad_accounts"), await ids("list_pages")]).toEqual([["act_1"], ["55"]]);
+
+  const story = (page_id: string) => ({ object_story_spec: { page_id, link_data: { link: "https://example.com" } } });
+  const ad = { account: "1", adset_id: "10", name: "Ad" };
+  const off: Record<string, Record<string, unknown>[]> = {
+    list_campaigns: [{ account: "act_2" }, { account: "2" }],
+    list_ad_sets: [{ account: "2" }, { account: "1", campaign_id: "20" }],
+    list_ads: [{ account: "2" }, { account: "1", adset_id: "20" }],
+    get_insights: [{ id: "act_2" }, { id: "20" }],
+    list_page_posts: [{ page_id: "66" }],
+    create_campaign: [{ account: "2", name: "A", objective: "OUTCOME_SALES" }],
+    create_ad_set: [{ account: "2", campaign_id: "20" }],
+    create_ad: [
+      { ...ad, account: "2", creative: story("55") },
+      { ...ad, creative: story("66") },
+      // Meta also reads an object sent as text, a post by its id and a saved creative.
+      { ...ad, creative: { object_story_spec: JSON.stringify({ page_id: "66" }) } },
+      { ...ad, creative: { object_story_id: "66_9" } },
+      { ...ad, creative_id: "7" },
+      { ...ad, creative: { creative_id: "7" } },
+      { ...ad, creative: { title: "No Page said" } },
+    ],
+    update: [
+      { id: "20", fields: { name: "B" } },
+      { id: "10", fields: { creative: story("66") } },
+      { id: "10", fields: { creative: JSON.stringify({ creative_id: "7", ...story("55") }) } },
+    ],
+    pause: [{ id: "20" }],
+    activate: [{ id: "20" }],
+    set_budget: [{ id: "20", daily_budget: 500 }],
+    archive: [{ id: "20" }],
+    delete: [{ id: "20" }],
+  };
+  // A tool added later is tried here too.
+  expect([...Object.keys(off), "list_ad_accounts", "list_pages"].sort()).toEqual(
+    tools.map((t) => t.connector?.tool ?? "").sort(),
+  );
+  const before = v.calls.length;
+  for (const [verb, inputs] of Object.entries(off))
+    for (const input of inputs)
+      expect({ verb, input, ...(await run(verb, input)) }).toMatchObject({
+        isError: true,
+        data: { code: "connector.refused" },
+      });
+  expect(v.calls.slice(before).filter((c) => !c.key.startsWith("GET"))).toEqual([]);
+
+  // What is on goes through, by its account and by its own id.
+  expect((await run("list_campaigns", { account: "1" })).isError).toBeUndefined();
+  for (const creative of [{ creative: story("55") }, { creative_id: "8" }])
+    expect((await run("create_ad", { ...ad, ...creative })).content).toContain("Created the ad");
+
+  // All of one kind again, the other as it was.
+  expect(await choose({ adAccounts: null })).toEqual({ adAccounts: null, pages: ["55"] });
+  expect(await ids("list_pages")).toEqual(["55"]);
+  expect((await run("list_page_posts", { page_id: "66" })).content).toContain("turned off");
+  expect((await run("create_campaign", { account: "2", name: "A", objective: "OUTCOME_SALES" })).content).not.toContain(
+    "turned off",
+  );
+  // None at all is a choice too.
+  await choose({ adAccounts: [] });
+  expect(await ids("list_ad_accounts")).toEqual([]);
+  expect((await run("list_campaigns", { account: "1" })).content).toContain("turned off");
+});
+
+test("Meta Ads: what the sign-in shares is read for the choice, kept when the same business signs in again, all of it for another", async () => {
+  let me = "88";
+  let pagesAnswer = true;
+  const v = twoClients({
+    [`${GRAPH}/me`]: () => Response.json({ id: me, name: "Acme Ltd" }),
+    [`${GRAPH}/me/accounts`]: () =>
+      pagesAnswer
+        ? Response.json({ data: [{ id: "55", name: "Acme Coffee" }] })
+        : Response.json({ error: { message: "try later", code: 2 } }, { status: 500 }),
+  });
+  await world(v.http);
+  const member = await addMember(f.db, f.org.id, "member");
+  const { connection } = await connect(v.http, "meta-ads");
+  const read = (who: string, id: string) => connectionResources(deps(v.http), who, f.org.id, id);
+  expect(await read(f.owner.id, connection.id)).toEqual({
+    adAccounts: {
+      items: [
+        { id: "act_1", name: "Acme Ads", owner: "Acme Ltd" },
+        { id: "act_2", name: "Bistro Ads", owner: "Bistro Ltd" },
+      ],
+      chosen: null,
+    },
+    pages: { items: [{ id: "55", name: "Acme Coffee", owner: null }], chosen: null },
+  });
+  // A list Meta doesn't answer for is not an empty one, and doesn't take the other with it.
+  pagesAnswer = false;
+  expect((await read(member.id, connection.id)).pages.items).toBeNull();
+  expect((await read(member.id, connection.id)).adAccounts.items).toHaveLength(2);
+  // Who doesn't manage connectors only looks.
+  const only = { adAccounts: ["act_1"] };
+  await expect(setConnectionResources(f.db, member.id, f.org.id, connection.id, only)).rejects.toThrow();
+  await setConnectionResources(f.db, f.owner.id, f.org.id, connection.id, only);
+
+  const same = await connect(v.http, "meta-ads");
+  expect(same.connection.resources).toEqual(only);
+  me = "99";
+  const other = await connect(v.http, "meta-ads");
+  expect(other.connection.resources).toBeNull();
+  expect((await read(f.owner.id, other.connection.id)).adAccounts.chosen).toBeNull();
 });
 
 test("Meta Ads while this server's own Meta app waits for its review: through Composio, and both ways side by side once it is approved", async () => {

@@ -178,6 +178,7 @@ import type {
   ChannelOverride,
   ComputerSetup,
   Connection,
+  ConnectionResources,
   CustomServer,
   DeletionProofInput,
   DirectMessage,
@@ -253,6 +254,7 @@ import type {
   Reminder,
   ReminderInput,
   ReplyRef,
+  ResourceChoice,
   RightHandApprovals,
   RightHandApprovalsInput,
   Role,
@@ -4984,6 +4986,47 @@ export function useRemoveGitHubApp(orgId: string) {
   return useMutation({
     mutationFn: (id: string) => api.githubApp.remove(orgId, id),
     onSuccess: () => githubAppChanged(qc, orgId),
+  });
+}
+
+/** What a connection shares and which of it agents use (Meta Ads), read from its vendor. */
+export const useConnectionResources = (orgId: string, connectionId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.connectionResources(orgId, connectionId),
+    queryFn: () => api.connectors.resources(orgId, connectionId),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  });
+};
+
+/** Which of it agents use: a check moves at once, and back when the save fails. */
+export function useSetConnectionResources(orgId: string, connectionId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const queryKey = keys.connectionResources(orgId, connectionId);
+  const show = (choice: ResourceChoice) =>
+    qc.setQueryData<ConnectionResources>(
+      queryKey,
+      (now) =>
+        now && {
+          adAccounts: { ...now.adAccounts, ...(choice.adAccounts !== undefined && { chosen: choice.adAccounts }) },
+          pages: { ...now.pages, ...(choice.pages !== undefined && { chosen: choice.pages }) },
+        },
+    );
+  return useMutation({
+    mutationFn: (choice: ResourceChoice) => api.connectors.setResources(orgId, connectionId, choice),
+    onMutate: async (choice) => {
+      await qc.cancelQueries({ queryKey });
+      const before = qc.getQueryData<ConnectionResources>(queryKey);
+      show(choice);
+      return { before };
+    },
+    onError: (_error, _choice, saved) => {
+      if (saved?.before) qc.setQueryData(queryKey, saved.before);
+    },
+    onSuccess: show,
   });
 }
 

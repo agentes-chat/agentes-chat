@@ -8,6 +8,7 @@ import {
   reconnectAddsText,
   replacesText,
 } from "@agenteschat/client/lib/connected";
+import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { appAccountsText } from "@agenteschat/client/lib/github-app";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -49,6 +50,7 @@ import { GithubOrgs } from "./GithubOrgs";
 import { accountActions, headerNamesText, whoUsesValue } from "./logic";
 import { connectorsHref } from "./nav";
 import { Problem } from "./Problem";
+import { ResourcesRow } from "./ResourcesScreen";
 import { RoutineRow } from "./RoutineRow";
 import { RefreshToolsRow } from "./ToolReview";
 import { openTools } from "./ToolsScreen";
@@ -290,6 +292,7 @@ function Connection({ id }: { id: string }) {
               chevron
               onPress={() => openTools(item.id)}
             />
+            {hasResources(item) ? <ResourcesRow item={item} /> : null}
             {item.server ? <CodingModeRow server={item.server} editable={acts.change} /> : null}
             {routine ? <RoutineRow item={item} /> : null}
           </GroupedList>

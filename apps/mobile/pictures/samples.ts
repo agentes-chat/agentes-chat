@@ -1,5 +1,6 @@
 import type { ApiClient, EndedTask, ManagedTask, TaskManagerView } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
+import { connectMetaAds, listMetaAds, manyAccounts, oneAccount, oneClientOn } from "../../web/test/fakes/meta-ads";
 import { notification } from "../../web/test/fakes/notifications";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
 
@@ -8,7 +9,7 @@ import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills"
  * (`-sample agents-paused`). `state` goes in before the server is made, `server` changes what that one answers.
  */
 interface Sample {
-  state?: (state: FakeState) => void;
+  state?: (state: FakeState) => unknown;
   server?: (api: ApiClient) => void;
 }
 
@@ -339,6 +340,12 @@ export const SAMPLES: Record<string, Sample> = {
       };
     },
   },
+  /** `/connectors/resources?id=conn-meta`, `/connectors/conn-meta`: an agency's two clients, one of each on. */
+  "meta-ads": { state: (state) => connectMetaAds(state, oneClientOn()), server: listMetaAds },
+  /** `/connectors/resources?id=conn-meta&fresh=1`: 200 ad accounts, with a search. */
+  "meta-ads-many": { state: (state) => connectMetaAds(state, manyAccounts()), server: listMetaAds },
+  /** The same place with one ad account and no Page: nothing to choose. */
+  "meta-ads-one": { state: (state) => connectMetaAds(state, oneAccount()), server: listMetaAds },
   /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
   "skill-installed": { server: skillJustInstalled },
   /** `/settings/skills`, New › Bring from a GitHub link: why some repositories are missing, with an account to connect. */

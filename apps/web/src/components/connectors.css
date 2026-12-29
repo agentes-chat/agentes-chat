@@ -145,6 +145,11 @@
   padding: 0;
   list-style: none;
 }
+/* "Contas de anúncio e Páginas": the line over the lists, and the one in place of an empty list. */
+.conn-res__note {
+  margin: 0;
+  padding-block: var(--space-2);
+}
 /* "O que podem fazer": the tools by the level they work at, each group's head with its count, the names in two columns. */
 .conn-tools__group {
   display: flex;

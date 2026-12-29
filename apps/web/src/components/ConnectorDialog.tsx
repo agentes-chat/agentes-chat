@@ -32,6 +32,7 @@ import {
   itemName,
   reconnectAddsText,
 } from "@agenteschat/client/lib/connected";
+import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import {
   checkedLevel,
   connectChosen,
@@ -93,6 +94,7 @@ import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { brandCover } from "@/components/BrandArt";
 import { CodingModeRow } from "@/components/CodingModeRow";
+import { ResourcesPage, ResourcesRow } from "@/components/ConnectionResources";
 import { ConnectorIcon, connectionMark } from "@/components/ConnectorIcon";
 import { useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { FlowTitle } from "@/components/FlowTitle";
@@ -169,7 +171,7 @@ export function useConnectionUsers(item: ConnectedItem | null) {
   return { using, total: list.length, loading: agents.isPending || access.loading };
 }
 
-type Page = "main" | "who" | "tools";
+export type ConnectionPage = "main" | "who" | "tools" | "resources";
 
 /**
  * A connection's dialog (ADR 0016 addendum of 2026-12-10): connecting asked nothing, so this is where its defaults
@@ -186,7 +188,7 @@ export function ConnectorDialog({
   onAddAccount,
 }: {
   item: ConnectedItem;
-  page?: Page;
+  page?: ConnectionPage;
   onClose: () => void;
   /** Signs in again (straight to the service's page, or the key when it was connected with one). */
   onReconnect: (item: ConnectedItem) => void;
@@ -205,7 +207,7 @@ export function ConnectorDialog({
     connectedItems(connections.data ?? [], servers.data ?? [], catalog.data?.connectors ?? []).find(
       (i) => i.id === given.id,
     ) ?? given;
-  const [page, setPage] = useState<Page>(startPage);
+  const [page, setPage] = useState<ConnectionPage>(startPage);
   const [renaming, setRenaming] = useState(false);
   const [moving, setMoving] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -247,7 +249,12 @@ export function ConnectorDialog({
     </>
   );
   const more = mayReconnect || acts.rename || acts.remove || acts.moveToTeam;
-  const pageTitle = page === "who" ? t("connectors.who") : page === "tools" ? t("connectorUse.tools") : null;
+  const pageTitle = {
+    main: null,
+    who: t("connectors.who"),
+    tools: t("connectorUse.tools"),
+    resources: t("connectorUse.resources.title"),
+  }[page];
   return (
     <Dialog
       open
@@ -319,6 +326,18 @@ export function ConnectorDialog({
         <WhoPage item={item} />
       ) : page === "tools" ? (
         <ToolsPage item={item} editable={acts.change} />
+      ) : page === "resources" ? (
+        <>
+          <ResourcesPage item={item} editable={acts.change} />
+          {/* Connecting's last step ends here; opened from its row, the way back is the header's. */}
+          {startPage === "resources" && (
+            <DialogFooter bar>
+              <Button variant="primary" onClick={onClose}>
+                {t("connectFlow.done.ok")}
+              </Button>
+            </DialogFooter>
+          )}
+        </>
       ) : (
         <>
           <DialogBody className="store-dialog__body conn-dialog__body">
@@ -338,6 +357,7 @@ export function ConnectorDialog({
                 value={t("connectors.toolsCount", { count: item.tools })}
                 onOpen={() => setPage("tools")}
               />
+              {hasResources(item) && <ResourcesRow item={item} onOpen={() => setPage("resources")} />}
               {item.server && <CodingModeRow server={item.server} name={name} editable={acts.change} />}
               {routine && acts.change && <RoutineRow app={item.def?.id ?? null} />}
             </SettingRows>

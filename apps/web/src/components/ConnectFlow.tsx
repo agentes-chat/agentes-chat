@@ -38,6 +38,7 @@ import {
   personalAllowed,
   replacesText,
 } from "@agenteschat/client/lib/connected";
+import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import { MCP_ICON, MCP_MARK, signInUnreachable, whoCanUseText } from "@agenteschat/client/lib/connector-use";
 import {
   isGitHostAddress,
@@ -95,7 +96,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AskAdminButton } from "@/components/AdminAsk";
 import { brandCover } from "@/components/BrandArt";
-import { asksWho, ConnectedWho, ConnectorDialog, connectionLook, HeaderNames } from "@/components/ConnectorDialog";
+import {
+  asksWho,
+  ConnectedWho,
+  type ConnectionPage,
+  ConnectorDialog,
+  connectionLook,
+  HeaderNames,
+} from "@/components/ConnectorDialog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { offerTaken, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { useConnectHere } from "@/components/connect-here";
@@ -169,8 +177,8 @@ export type FlowState =
     }
   /** Connected: who uses it (a team connection), then a notice says it (with "Ajustar") and the app's routine starts. */
   | { step: "done"; item: ConnectedItem; giveTo?: string[] }
-  /** A connection's dialog (`page`: who uses it, or what they can do). */
-  | { step: "open"; item: ConnectedItem; page?: "who" | "tools" };
+  /** A connection's dialog (`page`: one of its pages; `resources` is also connecting Meta Ads' last step). */
+  | { step: "open"; item: ConnectedItem; page?: ConnectionPage };
 
 /** Back from OAuth the app lands here; the server adds `?connected=…`. In the desktop app, through its window. */
 const returnPath = (orgId: string) => oauthReturnPath(`/org/${orgId}/settings/connectors`);
@@ -200,6 +208,7 @@ export function ConnectFlow({
         giveTo={flow.giveTo}
         onAdjust={() => onChange({ step: "open", item: flow.item })}
         onClose={onClose}
+        onResources={() => onChange({ step: "open", item: flow.item, page: "resources" })}
       />
     );
   if (flow.step === "open")
@@ -238,22 +247,26 @@ export function ConnectFlow({
 /**
  * How connecting ends: a team connection the person may give agents asks who uses it first (`ConnectedWho`), each agent
  * checked as connecting left it; then the notice. The onboarding's agent step connects for its one agent and asks
- * nothing, and neither does an app whose agents were picked before connecting (`giveTo`).
+ * nothing, and neither does an app whose agents were picked before connecting (`giveTo`). Meta Ads goes on to which of
+ * its ad accounts and Pages they use.
  */
 function Finish({
   item,
   giveTo,
   onAdjust,
   onClose,
+  onResources,
 }: {
   item: ConnectedItem;
   giveTo?: string[];
   onAdjust: () => void;
   onClose: () => void;
+  onResources: () => void;
 }) {
   const { org, me } = useOrg();
   const agents = useAgents(org.id);
   const here = useConnectHere();
+  const next = hasResources(item) && !here.agentId && !here.firstRunLater ? onResources : onClose;
   const [chosen, setChosen] = useState<{ agents: Agent[]; total: number } | null | undefined>(
     here.agentId || here.firstRunLater || !asksWho(item, me.user.id, can(org, "manage_connectors")) ? null : undefined,
   );
@@ -262,10 +275,10 @@ function Finish({
     // A connection of the person's own goes on for their own agents alone.
     const list = (agents.data ?? []).filter((a) => !item.ownerUserId || a.ownerUserId === item.ownerUserId);
     const given = { agents: list.filter((a) => giveTo.includes(a.id)), total: list.length };
-    return <Connected item={item} chosen={given} onAdjust={onAdjust} onClose={onClose} />;
+    return <Connected item={item} chosen={given} onAdjust={onAdjust} onClose={next} />;
   }
   if (chosen === undefined) return <ConnectedWho item={item} onDone={setChosen} />;
-  return <Connected item={item} chosen={chosen} onAdjust={onAdjust} onClose={onClose} />;
+  return <Connected item={item} chosen={chosen} onAdjust={onAdjust} onClose={next} />;
 }
 
 /**
@@ -1514,7 +1527,8 @@ function KeyGuide({ id, name }: { id: KeyGuideId; name: string }) {
  * Back from a service's page (`?connected=github` or `custom:{id}`, `?outcome`, `?review=1` from older returns), on
  * Settings › Apps or over the page the app store was on: a new account the person may change ends as connecting does
  * (`{ step: "done" }`: the app's routine and one notice with Ajustar); any other ending is a notice. GitHub signed in
- * again by who manages apps reopens its form, which says the organizations it reaches now. `onPersonal`: the connection
+ * again by who manages apps reopens its form, which says the organizations it reaches now, and Meta Ads which of its ad
+ * accounts and Pages agents use. `onPersonal`: the connection
  * is the person's own. A connect the store started comes back marked (`?apps=back`): only the store's own return reads
  * it (`store`), Settings › Apps under it never does.
  */
@@ -1567,6 +1581,9 @@ export function useConnectorReturn({
     else if (item && connected) toast.show(outcomeText(t, done, item));
     if (item?.def?.id === "github" && admin && done === "reconnected")
       onFlow({ step: 0, def: item.def, mode: "reconnect", item, dialog: true });
+    // A new sign-in may share other ad accounts and Pages, or be another business's.
+    if (item && mayChange && done !== "connected" && hasResources(item))
+      onFlow({ step: "open", item, page: "resources" });
     // Only the return's own marks leave the address: the page's own stay.
     const url = new URL(window.location.href);
     for (const mark of ["connected", "outcome", "review"]) url.searchParams.delete(mark);
