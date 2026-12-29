@@ -95,6 +95,8 @@ export const CALL_SWEEP_JOB = "call.sweep";
 export const CALL_SAY_JOB = "call.say";
 /** Says what work asked out loud waits on. A kind of its own: an older process would say it as an answer. */
 export const CALL_WAIT_JOB = "call.wait";
+/** Says a line of an agent another one asked (`sayColleagueLine`). A kind of its own, for the same reason. */
+export const CALL_COLLEAGUE_JOB = "call.colleague_line";
 /** Looks at the AI of the agents in a call (`lookAtCallAis`): on its seat, whom one can't answer now and why. */
 export const CALL_AI_JOB = "call.ai";
 export const CALL_RING_TIMEOUT_JOB = "call.ring_timeout";

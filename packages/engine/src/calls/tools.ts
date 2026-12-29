@@ -6,13 +6,16 @@ import { runBrowserProfile } from "../browser/profiles";
 import { agentBrowserPage, openAgentBrowser } from "../browser/tools";
 import { caches } from "../cache";
 import { dmsSpent, oneMember } from "../chat-tools";
+import { threadIsConfidential } from "../confidential";
+import { answersAgentsOnly } from "../consultations";
 import { getChannelCached } from "../context";
-import { isAgentOnlyDm } from "../dms";
+import { isAgentOnlyDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { clockOf } from "../format";
 import { callWhenBack, type MachineCaller } from "../machine-hub";
 import { getMachine } from "../machines";
 import { setNoticePref } from "../notice-prefs";
+import { runReadOutsideById } from "../outside";
 import { place } from "../places";
 import { typedPersonBehindCall } from "../requester";
 import { machineScope, type RunRef, screenPersonOf, toolMachineId } from "../right-hand-seats";
@@ -37,6 +40,7 @@ import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
 import { changedAs, keepPace } from "./pace";
 import { callChannel, callTranscript, markedLine } from "./recap";
+import { guestHere } from "./seats";
 import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 const { agentConsultations, agents, agentRuns, calls, callParticipants } = schema;
@@ -120,6 +124,30 @@ export async function askingCallOf(db: Executor, run: { id: string; orgId: strin
     if (call && personId) return { callId: call.id, channelId: call.channelId, askerAgentId: asker.agentId, personId };
   }
   return null;
+}
+
+export type AskingCall = NonNullable<Awaited<ReturnType<typeof askingCallOf>>>;
+
+/**
+ * Why a line of the run may not be said in the call that waits on it, null when it may. Nobody checks it first, so only
+ * the person it works for may hear it, in their own conversation with the agent that asked (`heard`), and never what it
+ * read outside, a confidential thread, or what isn't that person's to know (`kept`).
+ */
+export async function unsayable(
+  db: Executor,
+  run: { id: string; orgId: string; threadRootId: string },
+  call: AskingCall,
+  now = new Date(),
+): Promise<"heard" | "kept" | null> {
+  const channel = await getChannelCached(db as Database, run.orgId, call.channelId);
+  if (channel?.dmKey !== personAgentDmKey(call.personId, call.askerAgentId)) return "heard";
+  if (await outsideMeetingOf(db, { id: call.callId, orgId: run.orgId })) return "heard";
+  if (await guestHere(db, call.callId, now)) return "heard";
+  const kept =
+    (await threadIsConfidential(db, run.orgId, run.threadRootId)) ||
+    (await answersAgentsOnly(db, run.orgId, run.id)) ||
+    (await runReadOutsideById(db, run.orgId, run.id));
+  return kept ? "kept" : null;
 }
 
 async function askedCallOf(db: Executor, run: { orgId: string; agentId: string; triggerMessageId: string }) {

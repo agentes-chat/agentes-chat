@@ -23,6 +23,7 @@ import type { ContentBlock, ModelMessage } from "@agenteschat/providers";
 import { modelInfo, modelProvider } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
+import { getAgentCached } from "../agents";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { cancelRun } from "../cancel";
 import { findMember, plainName } from "../chat-tools";
@@ -106,12 +107,14 @@ import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import { guestHere, guestsHere, JOIN_GRACE_MS, present } from "./seats";
 import {
+  askingCallOf,
   CALL_SCREEN_EMPTY_NOTE,
   CALL_SCREEN_OFF_NOTE,
   callScreenOff,
   callScreenOffJob,
   callScreenShows,
   showAskedScreen,
+  unsayable,
 } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
@@ -1865,6 +1868,36 @@ export async function sayRunAnswer(
   else if (wait) text = "";
   if (goesOn && !text) return;
   await deps.voice.say(call.orgId, call.id, input.agentId, text, p.voiceId, asker);
+}
+
+/**
+ * The `call.colleague_line` job: a line of an agent another one asked, before its answer (`say_now`, `sayInCall`),
+ * said in that one's voice with the name of who found it, to the person waiting there, and posted nowhere. Looked at
+ * again as it is said: over once the answer came, the call ended or someone else hears it. One that can't be said is
+ * dropped, for the answer follows.
+ */
+export async function sayColleagueLine(deps: CallsDeps, input: { runId: string; text: string }) {
+  const { db } = deps;
+  const [run] = await db
+    .select({
+      id: agentRuns.id,
+      orgId: agentRuns.orgId,
+      channelId: agentRuns.channelId,
+      threadRootId: agentRuns.threadRootId,
+      name: agents.name,
+    })
+    .from(agentRuns)
+    .innerJoin(agents, eq(agents.id, agentRuns.agentId))
+    .where(eq(agentRuns.id, input.runId));
+  const call = run && (await askingCallOf(db, run));
+  if (!call || (await unsayable(db, run, call, nowOf(deps)))) return;
+  const asker = await getAgentCached(db, run.orgId, call.askerAgentId);
+  await deps.voice
+    .say(run.orgId, call.callId, call.askerAgentId, `${plainLine(run.name)}: ${input.text}`, asker?.voiceId, {
+      askedBy: `u:${call.personId}`,
+      more: true,
+    })
+    .catch(() => {});
 }
 
 /** The question a run waits on, as it is said. */

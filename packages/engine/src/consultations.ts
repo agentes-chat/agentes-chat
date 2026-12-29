@@ -1275,8 +1275,10 @@ export async function answersOpen(db: Executor, run: Pick<AgentRun, "id" | "orgI
 
 /**
  * Whether the run answers another agent's question (`ask_agent`): its answer is all that goes out, through the agent
- * that asked, so it gets no tool that posts on its own (`post_message`, `say_now`). A handed task (`tell_agent`) keeps
- * them: posting can be the work. Such a run is always in the two agents' DM, so no other run reads the table.
+ * that asked, so it gets no tool that posts on its own (`post_message`, `say_now`). In place of the last it gets one
+ * that posts nothing, while a person waits for the answer in a live call: a line said there by the agent that asked
+ * (`askingCallOf`). A handed task (`tell_agent`) keeps them: posting can be the work. Such a run is always in the two
+ * agents' DM, so no other run reads the table.
  */
 export async function answersQuestion(ctx: Pick<ToolContext, "orgId" | "channelId" | "runId"> & { db: Executor }) {
   const channel = await getChannelCached(ctx.db as Database, ctx.orgId, ctx.channelId);

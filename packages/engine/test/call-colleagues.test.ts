@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
+import { systemText } from "@agenteschat/providers";
 import {
+  addRunStep,
   applyVoiceEvents,
   type CallsEngine,
   cancelRun,
@@ -18,7 +20,7 @@ import {
   voiceControl,
   voiceHandoff,
 } from "../src";
-import { askingCallOf } from "../src/calls/tools";
+import { askingCallOf, unsayable } from "../src/calls/tools";
 import { executeRun } from "../src/executor";
 import { inAgentDm, lastText } from "./consultation-fixtures";
 import { computerAgent, post, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
@@ -42,7 +44,9 @@ let stock: { id: string };
 let yard: { id: string };
 let judged: string | undefined;
 /** What each model call read, and the tools it had. */
-let requests: { from: "asker" | "colleague"; read: string; tools: string[] }[] = [];
+let requests: { from: "asker" | "colleague"; read: string; system: string; tools: string[] }[] = [];
+/** The colleague says this in the call before its answer. */
+let line: string | undefined;
 
 beforeAll(async () => {
   f = await setup({
@@ -56,8 +60,11 @@ beforeAll(async () => {
         Math.max(0, all.lastIndexOf("out loud just now"), all.lastIndexOf("your question to @") - 5),
       );
       const tools = (req.tools ?? []).map((t) => t.name);
-      requests.push({ from: inAgentDm(req) ? "colleague" : "asker", read: all, tools });
+      const system = systemText(req.system);
+      requests.push({ from: inAgentDm(req) ? "colleague" : "asker", read: all, system, tools });
       if (inAgentDm(req)) {
+        if (line && !all.includes("tool_result"))
+          return { chunks: [], toolUses: [{ name: "say_now", input: { text: line } }] };
         return { chunks: [says[last.includes("chairs") ? "yard" : "stock"] ?? ""] };
       }
       const heard = /your question to @\w+\]: ([^"\\]+)/.exec(last);
@@ -111,6 +118,7 @@ beforeEach(async () => {
   held = [];
   requests = [];
   judged = undefined;
+  line = undefined;
 });
 
 const jobDeps = () => ({ ...f.jobDeps, calls });
@@ -300,6 +308,164 @@ test("stopped from the app instead, the call hears that the work is over", async
   await cancelRun(f, f.owner.id, f.org.id, c?.askerRunId ?? "", { chain: true });
   await drain();
   expect(heard().at(-1)).toEqual(["", false]);
+});
+
+/** The colleague's run at work, and `say_now` called in it as the engine calls it. */
+async function atWork() {
+  const [id] = held;
+  if (!id) throw new Error("no colleague at work");
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, id));
+  const run = await runOf(id);
+  const { orgId, agentId, channelId, threadRootId, triggerMessageId } = run;
+  const ctx = { db: f.db, orgId, agentId, runId: id, channelId, threadRootId, triggerMessageId };
+  return {
+    run,
+    say: async (text: string) => {
+      const result = await f.tools?.invoke(ctx, { toolUseId: crypto.randomUUID(), name: "say_now", input: { text } });
+      if (result?.type !== "result") throw new Error("no result");
+      return result.output;
+    },
+    finish: async () => {
+      await f.db.update(schema.agentRuns).set({ status: "queued" }).where(eq(schema.agentRuns.id, id));
+      await answers(stock);
+    },
+  };
+}
+
+const LINE = "8 so far, I'm on the last shelf.";
+const SPOKEN = ["Stock: 8 so far, I'm on the last shelf.", true] as const;
+
+test("a colleague's line is said once, by the agent that asked, and posted nowhere; its answer ends the work", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const { run, say, finish } = await atWork();
+  const first = await say(LINE);
+  expect(first.isError).toBeFalsy();
+  // Kept as said, its words would be cut from the answer.
+  expect(first.data?.saidNow).toBeUndefined();
+  expect((await say("There are 20 now.")).content).toContain("You already said a line");
+  await drain();
+  expect(heard()).toEqual([["I asked them.", true], SPOKEN]);
+  expect(voice.said[1]).toMatchObject({ agentId: f.agent.id, voiceId: "v1", askedBy: `u:${f.owner.id}` });
+  expect((await chat(run.channelId)).filter((body) => body.includes("8 so far"))).toEqual([]);
+  await finish();
+  expect(heard().slice(2)).toEqual([["They say: There are 64 lamps.", false]]);
+  expect(await chat(call.channelId)).toEqual([]);
+});
+
+test("an answer with the same words as the line goes back whole, and the line is never said after it", async () => {
+  const call = await directCall();
+  line = says.stock;
+  await ask(call.id, "How many lamps are left?");
+  await answers(stock);
+  expect((await asked())[0]).toMatchObject({ status: "answered", answer: "There are 64 lamps." });
+  expect(heard()).toEqual([
+    ["I asked them.", true],
+    ["They say: There are 64 lamps.", false],
+  ]);
+});
+
+test("a colleague is told that a person waits in a call, and has the line, only while one does", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  await answers(stock);
+  const [told] = requests.filter((r) => r.from === "colleague");
+  expect(told?.tools).toContain("say_now");
+  expect(told?.system).toContain("is in a live voice call with Dev right now, waiting for this answer in silence.");
+  expect(told?.system).toContain("`say_now` is spoken to them in the call at once");
+
+  requests = [];
+  held = [];
+  await ask(call.id, "How many lamps are left?");
+  await endCall(calls, call.id, "empty");
+  await answers(stock);
+  const [untold] = requests.filter((r) => r.from === "colleague");
+  expect(untold?.tools).not.toContain("say_now");
+  expect(untold?.system).not.toContain("live voice call");
+});
+
+test("a line is refused where someone else hears the call", async () => {
+  const room = await createChannel(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "line-room", visibility: "public" },
+    { pubsub: f.pubsub },
+  );
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const others = { content: expect.stringContaining("people other than who asked hear that call"), isError: true };
+  await ask((await join(room.id)).id, "How many lamps are left?");
+  expect(await (await atWork()).say(LINE)).toMatchObject(others);
+
+  held = [];
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const { say } = await atWork();
+  const guest = await addMember(f.db, f.org.id, "member", "line-guest");
+  const seat = {
+    orgId: f.org.id,
+    callId: call.id,
+    kind: "person",
+    userId: guest.id,
+    guest: true,
+    state: "in",
+  } as const;
+  await f.db.insert(schema.callParticipants).values(seat);
+  expect(await say(LINE)).toMatchObject(others);
+  await f.db.delete(schema.callParticipants).where(eq(schema.callParticipants.userId, guest.id));
+  await f.db
+    .insert(schema.callMeetings)
+    .values({ orgId: f.org.id, callId: call.id, agentId: f.agent.id, platform: "meet", state: "in" });
+  expect(await say(LINE)).toMatchObject(others);
+  await f.db.delete(schema.callMeetings);
+  expect((await say(LINE)).isError).toBeFalsy();
+});
+
+test("a line is refused once the colleague read something outside, in a confidential thread, or for who may not reach it", async () => {
+  const kept = { content: expect.stringContaining("isn't for the call as it is"), isError: true };
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const { run, say } = await atWork();
+  await f.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: f.org.id, channelId: run.channelId, rootMessageId: run.threadRootId });
+  // The tool gateway refuses it there already; a line taken just before is looked at as it is said.
+  expect((await say(LINE)).isError).toBe(true);
+  const waits = await askingCallOf(f.db, run);
+  expect(waits && (await unsayable(f.db, run, waits))).toBe("kept");
+  await f.db.delete(schema.confidentialThreads);
+  await addRunStep(f.db, run, "tool_result", { name: "web_fetch", content: "A page", data: { outside: true } });
+  expect(await say(LINE)).toMatchObject(kept);
+  await f.db.delete(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, run.id));
+  const other = await addMember(f.db, f.org.id, "member", "line-owner");
+  const reach = (set: Partial<typeof schema.agents.$inferInsert>) =>
+    f.db.update(schema.agents).set(set).where(eq(schema.agents.id, stock.id));
+  await reach({ audienceMode: "owner", ownerUserId: other.id });
+  expect(await say(LINE)).toMatchObject(kept);
+  await reach({ audienceMode: "everyone", ownerUserId: f.owner.id });
+  expect((await say(LINE)).isError).toBeFalsy();
+});
+
+test("a line taken isn't said once a guest came in", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const { say } = await atWork();
+  await say(LINE);
+  const guest = await addMember(f.db, f.org.id, "member", "late-guest");
+  await f.db
+    .insert(schema.callParticipants)
+    .values({ orgId: f.org.id, callId: call.id, kind: "person", userId: guest.id, guest: true, state: "in" });
+  await drain();
+  expect(heard()).toEqual([["I asked them.", true]]);
+});
+
+test("a line taken isn't said once the call ended", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  await (await atWork()).say(LINE);
+  await endCall(calls, call.id, "empty");
+  await drain();
+  expect(heard()).toEqual([["I asked them.", true]]);
 });
 
 test("a colleague asked from a call has a person waiting on it: no wait before it starts, first in its computer's line", async () => {
