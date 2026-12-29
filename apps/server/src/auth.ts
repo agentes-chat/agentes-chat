@@ -217,8 +217,8 @@ export function createAuth(deps: {
   };
 
   // A refused try, on the account it names (ADR 0351): a failure is logged and changes no answer.
-  const refusedSignIn = (account: { id: string } | { email: string }, headers: Headers | undefined) =>
-    void recordFailedSignIn(db, account, accessFrom(headers ?? new Headers(), config.TRUSTED_PROXIES)).catch((error) =>
+  const refusedSignIn = (email: string, headers: Headers | undefined) =>
+    void recordFailedSignIn(db, email, accessFrom(headers ?? new Headers(), config.TRUSTED_PROXIES)).catch((error) =>
       log.error("refused sign-in not recorded", { error }),
     );
 
@@ -581,7 +581,7 @@ export function createAuth(deps: {
         const { returned } = ctx.context;
         if (isAPIError(returned) && returned.body?.code === "INVALID_EMAIL_OR_PASSWORD") {
           // Not waited for: an address with an account would answer slower than one with none.
-          refusedSignIn({ email: address }, ctx.headers);
+          refusedSignIn(address, ctx.headers);
           return;
         }
         for (const [key] of await signInTries(address, ctx.headers)) await rateLimiter.release(key);
@@ -1617,7 +1617,7 @@ function emailCodeSignIn(deps: {
   db: Database;
   config: Config;
   rateLimiter: RateLimiter;
-  refused: (account: { id: string }, headers: Headers | undefined) => void;
+  refused: (email: string, headers: Headers | undefined) => void;
 }) {
   const { db, config, rateLimiter } = deps;
   type Ctx = Parameters<typeof setSessionCookie>[0];
@@ -1680,7 +1680,7 @@ function emailCodeSignIn(deps: {
           // No such account: refused as a wrong code, so the answer tells nothing the code doesn't.
           if (!user) throw emailCodeRefusal(codeRefusal("reauth", "wrong"));
           await spendProofCode({ db }, user.id, "sign-in", typed, user.email).catch((error: unknown) => {
-            deps.refused({ id: user.id }, ctx.headers);
+            deps.refused(ctx.body.email, ctx.headers);
             throw emailCodeRefusal(error);
           });
           if (!user.emailVerified)

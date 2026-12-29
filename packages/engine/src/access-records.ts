@@ -237,23 +237,12 @@ export async function tellNewProgram(
   });
 }
 
-/** A sign-in refused for its password or code, on the account with this id or email. None: nothing is kept. */
-export async function recordFailedSignIn(
-  db: Database,
-  account: { id: string } | { email: string },
-  from: AccessFrom,
-  now = Date.now(),
-) {
+/** A sign-in refused for its password or code, on the account with this email. None: nothing is kept. */
+export async function recordFailedSignIn(db: Database, email: string, from: AccessFrom, now = Date.now()) {
   if (!kept) return;
-  let userId = "id" in account ? account.id : undefined;
-  if ("email" in account) {
-    const [found] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, account.email.trim().toLowerCase()));
-    userId = found?.id;
-  }
-  if (userId) await upsert(db, kept.secret, [{ ...from, userId, way: "failed", firstAt: now, lastAt: now, times: 1 }]);
+  const [account] = await db.select({ id: users.id }).from(users).where(eq(users.email, email.trim().toLowerCase()));
+  if (!account) return;
+  await upsert(db, kept.secret, [{ ...from, userId: account.id, way: "failed", firstAt: now, lastAt: now, times: 1 }]);
 }
 
 const opened = (secret: string, r: typeof accessRecords.$inferSelect) => ({
