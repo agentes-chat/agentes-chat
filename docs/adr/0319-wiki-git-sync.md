@@ -21,7 +21,8 @@ a team account, repository, branch, folder and interval, then select **Connect a
 uses the connected host when it supports listing. The path can also be entered by hand. Each wiki folder can have a
 destination of its own (the last addendum of 2026-12-28). The branch and the folder are picked from what the repository has (see the addendum of 2026-12-28): the
 default branch and `wiki/` come chosen, and `.` is the repository root. An empty repository can start on the selected
-branch.
+branch. Branch, folder and interval work as they come, so both apps keep them folded under **Advanced settings**, while
+connecting and on the sync's own page: the form asks for the wiki's folder and the repository.
 
 The selected folder is on the Git side. The first sync can publish **all eligible pages in the wiki** and import
 all eligible Markdown files in that folder. Review who can read the repository before connecting. Changes to

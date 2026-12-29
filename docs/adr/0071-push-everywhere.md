@@ -317,6 +317,16 @@ and nobody could keep an agent's direct messages and quiet its routines.
    person's own mix. What waits on the person notifies in all three, since a request nobody sees stops the work.
    `people` also turns off agents ringing them unasked (`agentCalls`), and leaving that level turns it back on. The
    email about approvals still waiting is in no level.
-4. **The settings** show the level, then the kinds in three groups: people, agents and work. The same on the phone.
-5. **Older apps** ask with `all=2` or less and don't see the new kinds: their one switch goes on turning all it used
+4. **The settings** show the level, then the kinds in three groups: people, agents and work. The same on the phone. The
+   people's or the agents' group is left out when nobody of theirs was picked by name.
+5. **By name** (`NoticeFrom`, `level` `chosen`): the person picks whose notifications they want: people, roles, agents,
+   all people or all agents. Everything someone sends (`FROM_SOMEONE`: mentions, direct messages, agents' replies,
+   routines' reports, threads, tasks, reactions) notifies only when it is from one of them, and each kind's switch still
+   holds. A message an agent writes for a person is from either of the two (`latest.onBehalfOfId`). A call is its
+   caller's: a person left out doesn't ring the devices, and an agent left out rings only when asked to call. What waits
+   on the person, a routine that stopped and a computer's news come from nobody and notify whoever was picked.
+   The list is kept in the same column (`notice_prefs.from`), ids only, and stays there while a level is on instead.
+   A role means who holds it when the notification is made (`noticePrefsSql`), so nobody edits the list as the team
+   changes. The inbox keeps everything, as always.
+6. **Older apps** ask with `all=2` or less and don't see the new kinds: their one switch goes on turning all it used
    to. An app on an older server shows that server's switches, with their old words and no level.
