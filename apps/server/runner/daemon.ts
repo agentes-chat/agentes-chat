@@ -98,6 +98,7 @@ import {
   grantGitCache,
   idleTmpLines,
   keepContainers,
+  madeUsers,
   readAgentUsers,
   rootlessContainers,
   stopContainers,
@@ -518,13 +519,18 @@ export interface DaemonOptions {
   /**
    * Tests (system mode): how agents' users are found and their workers started, and, when given, each agent's check:
    * at the runner's start (`prepareAgentsInBackground`) and as its worker starts unless that one passed (none otherwise).
+   * `made`: which of the listed users the computer has (all otherwise).
    * `procRoot`: a folder read as `/proc`, for whose processes run on which network (nobody's are looked at otherwise).
    * `stopContainers`: an agent's containers service is told to end.
    */
   workers?: Pick<SupervisorOptions, "user" | "start"> & {
     procRoot?: string;
     stopContainers?: (uid: number) => void;
-    check?: { background: (user: AgentUser, signal: AbortSignal) => Promise<void>; now: (user: AgentUser) => void };
+    check?: {
+      background: (user: AgentUser, signal: AbortSignal) => Promise<void>;
+      now: (user: AgentUser) => void;
+      made?: typeof madeUsers;
+    };
   };
   /**
    * Tests (system mode): where the account folders are (Grok Build's under `root` too unless `grokRoot`), how one is
@@ -1933,13 +1939,24 @@ export class RunnerDaemon implements RequestObserver {
         }
         prepared(user, effective);
       };
+      const userOf = (agent: AgentScope) => this.opts.workers?.user(agent) ?? users.ensure(agent);
+      // What starts from the kept list (recent agents, tasks to watch, another try) may find its user not made here yet.
+      const makeUser = (user: AgentUser) => {
+        const agent = this.agents.find((a) => a.id === user.id);
+        if (agent) userOf(agent);
+      };
       // All root children and the worker use one effective UID context, including while a desktop starts.
       agentUser = (agent) => {
-        const user = this.opts.workers?.user(agent) ?? users.ensure(agent);
-        const effective = resolveNetwork(user);
-        prepare(user, effective);
-        if (!this.opts.workers) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
-        return { id: user.id, user: user.user, uid: user.uid, ...effective };
+        try {
+          const user = userOf(agent);
+          const effective = resolveNetwork(user);
+          prepare(user, effective);
+          if (!this.opts.workers) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
+          return { id: user.id, user: user.user, uid: user.uid, ...effective };
+        } catch (err) {
+          supervisor?.refused(agent.id, err);
+          throw err;
+        }
       };
       // Tests inject `workers`; a real guard (nft as root) belongs only to the real supervisor. On the
       // server's own computer one guard covers every organization's agents (`host.ts`): a guard per runner
@@ -1967,6 +1984,7 @@ export class RunnerDaemon implements RequestObserver {
         requireRootBroker: !this.opts.workers,
         network,
         resolveNetwork: (user) => {
+          makeUser(user);
           const effective = resolveNetwork(user);
           prepare(user, effective);
           return effective;
@@ -1984,9 +2002,23 @@ export class RunnerDaemon implements RequestObserver {
                 existing: AgentUser[],
                 signal: AbortSignal,
                 onFailed: (agentId: string, err: unknown) => void,
-              ) => prepareAgentsInBackground(existing, prepareInBackground, policy, log, { signal, onFailed }),
+              ) =>
+                prepareAgentsInBackground(
+                  check ? (check.made?.(existing) ?? existing) : madeUsers(existing),
+                  prepareInBackground,
+                  policy,
+                  log,
+                  { signal, onFailed },
+                ),
             }),
-        ...(this.opts.workers && !check ? {} : { prepareAgain: prepareInBackground }),
+        ...(this.opts.workers && !check
+          ? {}
+          : {
+              prepareAgain: async (user: AgentUser, signal: AbortSignal) => {
+                makeUser(user);
+                await prepareInBackground(user, signal);
+              },
+            }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         toolNotice: (agentId, notice) => accountBrains?.toolNotice(agentId, notice),
         taskStop: (agentId, taskId) => accountBrains?.stopTask(agentId, taskId),
@@ -3082,6 +3114,7 @@ export class RunnerDaemon implements RequestObserver {
     }
     // System mode: each agent's worker closes what runs with an account it no longer thinks with.
     this.session?.supervisor?.stateChanged();
+    this.session?.supervisor?.agentsChanged();
     this.queueStatus();
   }
 
