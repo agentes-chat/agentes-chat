@@ -107,7 +107,7 @@ export function useVisibleChannels() {
   const dmIds = new Set((dms.data ?? []).map((d) => d.channelId));
   return {
     list: (channels.data ?? []).filter((c) => !dmIds.has(c.id)),
-    ready: channels.isSuccess && !dms.isPending,
+    ready: channels.data !== undefined && !dms.isPending,
     channels,
   };
 }

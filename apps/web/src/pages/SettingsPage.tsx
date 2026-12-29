@@ -480,10 +480,12 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
   const update = useUpdateSettings(org.id);
   const editable = can(org, "configure");
   const personal = isPersonal(org);
-  // Filled once per workspace (its `key`): a refetch after a save must not undo what is being typed.
-  const [name, setName] = useState(settings.name);
-  const [context, setContext] = useState(settings.context);
-  const [timezone, setTimezone] = useState(settings.timezone);
+  // Only what is typed here and not saved yet: an untouched field follows the settings, so leaving it never puts an old
+  // copy back over a change made elsewhere.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [contextDraft, setContextDraft] = useState<string | null>(null);
+  const name = nameDraft ?? settings.name;
+  const context = contextDraft ?? settings.context;
   const [logo, setLogo] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -499,33 +501,36 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
     [],
   );
 
-  const save = (patch: Partial<OrgSettings>) => {
+  const save = (patch: Partial<OrgSettings>, onSaved?: () => void) => {
     if (!editable) return;
-    update.mutate(patch, {
-      onSuccess: () => {
+    // Its promise, not `mutate`'s callbacks: those are dropped when another field is saved before the answer.
+    update.mutateAsync(patch).then(
+      () => {
+        onSaved?.();
         setSaved(true);
         clearTimeout(savedTimer.current);
         savedTimer.current = setTimeout(() => setSaved(false), 1800);
       },
-    });
+      () => {},
+    );
   };
   const saveName = () => {
     const next = name.trim();
-    if (!next) {
-      setName(settings.name);
-      return;
-    }
-    if (next !== settings.name) save({ name: next });
+    if (!next || next === settings.name) setNameDraft(null);
+    else save({ name: next }, () => setNameDraft((now) => (now === nameDraft ? null : now)));
   };
+  const saveContext = (value: string) =>
+    save({ context: value }, () => setContextDraft((now) => (now === value ? null : now)));
   const changeContext = (value: string) => {
-    setContext(value);
     clearTimeout(contextTimer.current);
+    if (value === settings.context) return setContextDraft(null);
+    setContextDraft(value);
     if (overLimit(value, contextLimit)) return;
-    contextTimer.current = setTimeout(() => save({ context: value }), 800);
+    contextTimer.current = setTimeout(() => saveContext(value), 800);
   };
   const flushContext = () => {
     clearTimeout(contextTimer.current);
-    if (context !== settings.context && !overLimit(context, contextLimit)) save({ context });
+    if (context !== settings.context && !overLimit(context, contextLimit)) saveContext(context);
   };
   const addIdea = (label: string) => {
     const value = `${context.replace(/\s*$/, "")}${context.trim() ? "\n\n" : ""}${label}: `;
@@ -561,7 +566,7 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
         id="set-name"
         spellCheck={false}
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => setNameDraft(e.target.value)}
         onBlur={saveName}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -573,9 +578,8 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
   const zoneRow = (
     <SettingRow title={t("settings.timezone")} hint={t("settings.timezoneHelp")}>
       <ZoneSelect
-        value={timezone || "UTC"}
+        value={settings.timezone || "UTC"}
         onChange={(zone) => {
-          setTimezone(zone);
           if (zone !== settings.timezone) save({ timezone: zone });
         }}
         disabled={!editable}
@@ -679,7 +683,7 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
         open={switching}
         to={personal ? "team" : "personal"}
         onClose={() => setSwitching(false)}
-        onSwitched={(next) => setName(next.name)}
+        onSwitched={() => setNameDraft(null)}
       />
     </>
   );

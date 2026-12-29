@@ -69,7 +69,7 @@ import {
 
 import { Link } from "@tanstack/react-router";
 
-import { type ReactNode, type RefObject, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AudienceChoice } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -458,7 +458,9 @@ function RightHandForm({ agent }: { agent: Agent }) {
   const usesApi = useWorkspaceUsesApi(org.id);
   const defaultBudget = useSettings(org.id).data?.defaultAgentBudgetUsd;
   const { solo } = usePersonalView();
-  const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
+  const savedBudget = agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd);
+  const [budget, setBudget] = useState(savedBudget);
+  useEffect(() => setBudget(savedBudget), [savedBudget]);
   const [looking, setLooking] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [look, setLook] = useState(() => fullLook(lookOf(agent)));

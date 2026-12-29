@@ -259,7 +259,7 @@ function HookTray({
         ))}
       </GroupedList>
 
-      <GroupBy routine={r} groupBy={data.groupBy} />
+      <GroupBy key={data.groupBy} routine={r} groupBy={data.groupBy} />
 
       <GroupedHeader>{t("routines.webhook.example")}</GroupedHeader>
       <CommandBlock

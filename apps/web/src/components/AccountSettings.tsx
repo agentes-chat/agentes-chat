@@ -443,8 +443,12 @@ function ProfileForm({ mine, onClose }: { mine: Member; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   // What it opened with: only what differs from it is sent.
-  const [was] = useState(() => ({ handle: mine.handle, zone: mine.timezone || browserTimezone() || "UTC" }));
-  const [name, setName] = useState(me.user.name);
+  const [was] = useState(() => ({
+    name: me.user.name,
+    handle: mine.handle,
+    zone: mine.timezone || browserTimezone() || "UTC",
+  }));
+  const [name, setName] = useState(was.name);
   const [handle, setHandle] = useState(was.handle);
   const [zone, setZone] = useState(was.zone);
   const [useOrgZone, setUseOrgZone] = useState(false);
@@ -455,7 +459,7 @@ function ProfileForm({ mine, onClose }: { mine: Member; onClose: () => void }) {
   const nameOk = name.trim() !== "";
   const save = useMutation({
     mutationFn: async () => {
-      if (name.trim() !== me.user.name) {
+      if (name.trim() !== was.name) {
         const result = await auth.updateName(name.trim());
         if (!result.ok) throw new AuthRefused(result);
       }

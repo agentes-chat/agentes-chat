@@ -6,13 +6,18 @@ setupDom();
 import {
   type ApiClient,
   ApiProvider,
+  type IssuesView,
+  keys,
   type SidebarItem,
+  type SidebarView,
+  useIssuesView,
   useSetIssuesView,
   useSetSidebarView,
   useSidebarView,
 } from "@agenteschat/client";
 import { ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
 import { sidebarItemOrder } from "@agenteschat/client/lib/sidebar-items";
+import { SIDEBAR_VIEW_DEFAULT } from "@agenteschat/client/lib/sidebar-view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, renderHook, waitFor, within } from "@testing-library/react";
 import {
@@ -26,6 +31,7 @@ import {
   seedState,
   withRightHand,
 } from "./fake-api";
+import { createFakeAuth } from "./fake-auth";
 import type { createFakeAccess } from "./fakes/access";
 import { openChannelSettings, renderApp, screen, settle } from "./render";
 
@@ -82,7 +88,7 @@ describe("Settings › Workspace", () => {
     api.orgs.settings = settings.read;
     await renderApp(`/org/${ORG_ID}/settings`, { api });
     await settle(8);
-    return { state, settings };
+    return { state, api, settings };
   };
   const context = () => screen().queryByLabelText<HTMLTextAreaElement>("Contexto do workspace");
   const name = () => document.querySelector<HTMLInputElement>("#set-name");
@@ -114,6 +120,58 @@ describe("Settings › Workspace", () => {
     expect(sent(state, "orgs.updateSettings")).toEqual([
       [ORG_ID, { context: "Acme builds an app for clinics. Never on Sundays." }],
     ]);
+  });
+
+  test("changed elsewhere since the form was drawn: the fields follow, and leaving one untouched sends nothing", async () => {
+    const { state, settings } = await open("slow");
+    await settings.answer();
+    const elsewhere = async (nextName: string, nextContext: string) => {
+      const org = state.me?.organizations[0];
+      if (org) org.name = nextName;
+      state.context = nextContext;
+      // A save of my own reads the settings again.
+      await click(screen().getByRole("switch", { name: "Agentes conferem o que o time já fez" }));
+    };
+    const leave = async () => {
+      for (const field of [name(), context()] as HTMLElement[])
+        await act(async () => {
+          fireEvent.focus(field);
+          fireEvent.blur(field);
+        });
+      await settle(4);
+    };
+    await elsewhere("Acme Labs", "Acme runs clinics.");
+    await leave();
+    expect([name()?.value, context()?.value]).toEqual(["Acme Labs", "Acme runs clinics."]);
+    expect(sent(state, "orgs.updateSettings")).toEqual([[ORG_ID, { actionCheck: false }]]);
+    // The same after a change of mine: once saved, what I typed is no longer mine to send.
+    await type(name() as HTMLElement, "Acme Clinics");
+    await type(context() as HTMLElement, "Acme runs clinics in Porto.");
+    await leave();
+    await elsewhere("Acme Group", "Acme runs clinics in Lisbon.");
+    await leave();
+    expect([name()?.value, context()?.value]).toEqual(["Acme Group", "Acme runs clinics in Lisbon."]);
+    expect(sent(state, "orgs.updateSettings").map((args) => args[1])).toEqual([
+      { actionCheck: false },
+      { name: "Acme Clinics" },
+      { context: "Acme runs clinics in Porto." },
+      { actionCheck: true },
+    ]);
+  });
+
+  test("a save that fails keeps what was typed, and leaving the field sends it again", async () => {
+    const { state, api, settings } = await open("slow");
+    await settings.answer();
+    const save = held(api.orgs.updateSettings, "fails");
+    api.orgs.updateSettings = save.read;
+    await type(context() as HTMLElement, "Acme runs clinics in Porto.");
+    await act(async () => fireEvent.blur(context() as HTMLElement));
+    await settle(6);
+    expect(context()?.value).toBe("Acme runs clinics in Porto.");
+    save.heal();
+    await act(async () => fireEvent.blur(context() as HTMLElement));
+    await settle(6);
+    expect(state.context).toBe("Acme runs clinics in Porto.");
   });
 });
 
@@ -148,10 +206,17 @@ describe("my profile", () => {
     const api = createFakeApi(state);
     const members = held(api.orgs.members, how);
     api.orgs.members = members.read;
-    await renderApp(`/org/${ORG_ID}/settings/account`, { api });
+    const { auth, calls } = createFakeAuth();
+    const { services } = await renderApp(`/org/${ORG_ID}/settings/account`, { api, auth });
     await settle(8);
     await click(screen().getByRole("button", { name: /^Walter/ }));
-    return { state, members, dialog: screen().getByRole("dialog", { name: "Seu perfil neste workspace" }) };
+    return {
+      state,
+      members,
+      calls,
+      services,
+      dialog: screen().getByRole("dialog", { name: "Seu perfil neste workspace" }),
+    };
   };
 
   test("the people list failed: no field and no Save, then my own zone, kept when only the name changes", async () => {
@@ -172,6 +237,17 @@ describe("my profile", () => {
     expect(Boolean(within(dialog).queryByRole("textbox"))).toBe(false);
     await members.answer();
     expect(within(dialog).getByLabelText<HTMLInputElement>("Seu @").value).toBe("walter");
+  });
+
+  test("my name changed on another device while it is open: saving the @ alone leaves the new name", async () => {
+    const { state, members, calls, services, dialog } = await open("slow");
+    await members.answer();
+    if (state.me) state.me = { ...state.me, user: { ...state.me.user, name: "Walter Novo" } };
+    await act(() => services.queryClient.invalidateQueries({ queryKey: keys.me }));
+    await type(within(dialog).getByLabelText("Seu @"), "wal");
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    expect(calls.filter((c) => c.method === "updateName")).toEqual([]);
+    expect(sent(state, "orgs.updateMe")).toEqual([[ORG_ID, { handle: "wal" }]]);
   });
 });
 
@@ -237,12 +313,12 @@ describe("a new agent's setup, opened before its data is here", () => {
     const api = createFakeApi(state);
     (api.access as ReturnType<typeof createFakeAccess>).connected("conn-gh", [ADA_ID]);
     const read = over(api);
-    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api });
+    const { services } = await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api });
     await settle(8);
     const line = [...document.querySelectorAll<HTMLElement>(".setup-row")].find((r) => r.textContent?.includes(row));
     if (!line) throw new Error(`no row ${row}: ${document.querySelector(".setup-cl")?.textContent}`);
     await click(within(line).getByRole("button", { name: button }));
-    return { state, read, dialog: screen().getByRole("dialog") };
+    return { state, api, read, services, dialog: screen().getByRole("dialog") };
   };
 
   test("where it works: the channels it is in come ticked, and a save takes it out of none", async () => {
@@ -264,6 +340,25 @@ describe("a new agent's setup, opened before its data is here", () => {
     ).toBe("true");
     await click(okOf(dialog));
     expect(sent(state, "agents.setChannels")).toEqual([]);
+  });
+
+  test("where it works: a refresh of the channels that fails keeps the list", async () => {
+    const { api, read, services, dialog } = await open(
+      (api) => {
+        const detail = held(api.agents.detail, "slow");
+        api.agents.detail = detail.read;
+        return detail;
+      },
+      "#eng",
+      "Entrar",
+    );
+    await read.answer();
+    const boxes = within(dialog).getAllByRole("checkbox").length;
+    api.chat.channels = held(api.chat.channels, "fails").read;
+    await act(() => services.queryClient.invalidateQueries({ queryKey: keys.channels(ORG_ID) }));
+    await settle(4);
+    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(boxes);
+    expect(okOf(dialog).disabled).toBe(false);
   });
 
   test("what it can use: each app at the level it has, and a save takes none away", async () => {
@@ -341,6 +436,49 @@ describe("a view of my own changed before it is here", () => {
     expect(sent(lost.state, "orgs.setSidebarView")).toEqual([]);
   });
 
+  test("a second change, made once the view is here but the first still waits, keeps both", async () => {
+    // Each read answers when told to: the screen's, then the first change's.
+    const reads: (() => void)[] = [];
+    const slow =
+      <T,>(now: () => T) =>
+      () =>
+        new Promise<T>((done) => reads.push(() => done(now())));
+    const answer = async () => {
+      await act(async () => reads.shift()?.());
+      await settle(4);
+    };
+    let mine: SidebarView = { ...SIDEBAR_VIEW_DEFAULT, favorites: [`agent:${ADA_ID}`] };
+    let tasks: IssuesView = { ...ISSUES_VIEW_DEFAULT, priorities: ["high"] };
+    const { wrapper } = world((api) => {
+      api.orgs.sidebarView = slow(() => mine);
+      api.orgs.issuesView = slow(() => tasks);
+      api.orgs.setSidebarView = async (_org, view) => {
+        mine = { ...mine, ...view };
+        return mine;
+      };
+      api.orgs.setIssuesView = async (_org, view) => {
+        tasks = view;
+        return tasks;
+      };
+    });
+    const add = (id: string) => (now: SidebarView) => ({ ...now, favorites: [...(now.favorites ?? []), id] });
+    const sidebar = renderHook(() => ({ view: useSidebarView(ORG_ID), set: useSetSidebarView(ORG_ID) }), { wrapper });
+    await act(async () => sidebar.result.current.set(add("channel:one")));
+    await answer();
+    await act(async () => sidebar.result.current.set(add("channel:two")));
+    while (reads.length) await answer();
+    expect(mine.favorites).toEqual([`agent:${ADA_ID}`, "channel:one", "channel:two"]);
+    expect(sidebar.result.current.view.favorites).toEqual(mine.favorites);
+
+    const issues = renderHook(() => ({ view: useIssuesView(ORG_ID), set: useSetIssuesView(ORG_ID) }), { wrapper });
+    await act(async () => issues.result.current.set({ done: "all" }));
+    await answer();
+    await act(async () => issues.result.current.set({ layout: "list" }));
+    while (reads.length) await answer();
+    expect(tasks).toEqual({ ...ISSUES_VIEW_DEFAULT, priorities: ["high"], done: "all", layout: "list" });
+    expect(issues.result.current.view.data).toEqual(tasks);
+  });
+
   test("the tasks': one part changed keeps the rest as saved", async () => {
     const saved = { ...ISSUES_VIEW_DEFAULT, layout: "list" as const, priorities: ["high" as const] };
     const view = held(async () => saved, "slow");
@@ -374,4 +512,19 @@ test("the sidebar's setup: no order to change until mine is here", async () => {
   await click(retry(dialog));
   expect(moves()).toBeGreaterThan(0);
   expect(sent(state, "orgs.setSidebarToolOrder")).toEqual([]);
+});
+
+test("the right hand's budget, changed elsewhere while its page is open: leaving the field sends nothing", async () => {
+  const state = withRightHand(seedState(), { monthlyBudgetUsd: 10 });
+  state.aiStatus = { any: true, agents: [{ agentId: LODI_ID, state: "ready" }] };
+  const { services } = await renderApp(`/org/${ORG_ID}/settings/right_hand`, { api: createFakeApi(state) });
+  await settle(8);
+  const budget = () => screen().getByRole<HTMLInputElement>("textbox", { name: "Orçamento mensal" });
+  expect(budget().value).toBe("10");
+  state.agents = state.agents.map((a) => (a.id === LODI_ID ? { ...a, monthlyBudgetUsd: 25 } : a));
+  await act(() => services.queryClient.invalidateQueries({ queryKey: keys.agents(ORG_ID) }));
+  await settle(4);
+  await act(async () => fireEvent.blur(budget()));
+  expect(budget().value).toBe("25");
+  expect(sent(state, "agents.update")).toEqual([]);
 });

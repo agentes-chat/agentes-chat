@@ -34,7 +34,7 @@ import {
 import { type LodiPrefsPatch, type LodiSwitch, teamWeekOn } from "@agenteschat/client/lib/right-hand-prefs";
 import { helpUrl } from "@agenteschat/client/lib/server";
 import { dayText, hourText } from "@agenteschat/client/lib/team-week";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -392,7 +392,9 @@ function Form({ agent }: { agent: Agent }) {
   const planKind = agent.brain && agent.brain.kind !== "model" ? agent.brain.kind : null;
   const roles = useRoles(orgId).data?.roles ?? [];
   const update = useUpdateAgent(orgId, agent.id);
-  const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
+  const savedBudget = agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd);
+  const [budget, setBudget] = useState(savedBudget);
+  useEffect(() => setBudget(savedBudget), [savedBudget]);
   const g = agentGrammar(agent.name);
   const audience = audienceOf(agent);
   const picked = audience.mode === "people" ? audience.roleIds : [];

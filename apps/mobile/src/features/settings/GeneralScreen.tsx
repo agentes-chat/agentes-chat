@@ -169,6 +169,7 @@ export function GeneralScreen() {
     setName(value);
   };
   const leaveName = () => {
+    if (!typed.current.name) return;
     typed.current.name = false;
     const next = nameOnLeave(name, settings.data?.name);
     if (!next) return;

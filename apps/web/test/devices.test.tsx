@@ -2007,6 +2007,19 @@ describe("A device's page", () => {
     expect(screen().queryByRole("button", { name: "Use this one" })).toBeNull();
   });
 
+  test("a description changed elsewhere while its field has the caret: the field follows, and leaving it sends nothing", async () => {
+    const { state, devices, services } = await open(`/org/${ORG_ID}/settings/devices/${MAC}`);
+    const field = screen().getByRole<HTMLTextAreaElement>("textbox", { name: "Description" });
+    await act(async () => field.focus());
+    const list = acmeDevices();
+    for (const d of list.devices) if (d.id === MAC) d.description = "Runs the nightly builds";
+    devices.set(list);
+    await refetch(services);
+    expect(field.value).toBe("Runs the nightly builds");
+    await act(async () => field.blur());
+    expect(calls(state, "devices.updateComputer")).toEqual([]);
+  });
+
   test("an admin turns every computer's help off for the workspace from the devices list", async () => {
     const { state } = await open(`/org/${ORG_ID}/settings/devices`);
     const all = screen().getByRole("switch", { name: "Computers help when the team's computer is full or away" });

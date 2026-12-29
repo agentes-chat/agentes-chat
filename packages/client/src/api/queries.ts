@@ -10257,11 +10257,21 @@ export const useSidebarView = (orgId: string, enabled = true): SidebarView =>
   useSidebarViewQuery(orgId, enabled).data ?? SIDEBAR_VIEW_DEFAULT;
 
 /**
+ * Whether a change of this view still waits its turn to read what the server keeps: what is on screen misses it, so a
+ * change made now reads after it too, or it would be saved over it.
+ */
+const unread = (qc: QueryClient, mutationKey: readonly string[]) =>
+  qc
+    .getMutationCache()
+    .findAll({ mutationKey, status: "pending" })
+    .some((m) => typeof m.state.variables === "function");
+
+/**
  * Changes my sidebar view: the sidebar changes at once and what changed goes to the server, one request at a time, so
  * the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo each
  * other; a refusal brings back what the server keeps. The parts I didn't touch aren't sent: this window's copy of them
- * may be older than what I changed on another device. A change made before the view is here is made to what the server
- * keeps, read first: made to the default, it would replace my favorites and sections.
+ * may be older than what I changed on another device. A change made before the view is here (`unread`) is made to what
+ * the server keeps, read first: made to the default, it would replace my favorites and sections.
  */
 export function useSetSidebarView(orgId: string) {
   const api = useApi();
@@ -10295,7 +10305,7 @@ export function useSetSidebarView(orgId: string) {
       // Servers of before the other parts ask for these two in every save.
       return { agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) };
     };
-    const now = qc.getQueryData<SidebarView>(key);
+    const now = unread(qc, mutationKey) ? undefined : qc.getQueryData<SidebarView>(key);
     save.mutateAsync(now ? show(now) : async () => show(await api.orgs.sidebarView(orgId))).then(onSaved, onError);
   };
 }
@@ -10343,7 +10353,7 @@ export function useSetIssuesView(orgId: string) {
       qc.setQueryData(key, next);
       return next;
     };
-    const now = change ? qc.getQueryData<IssuesView>(key) : ISSUES_VIEW_DEFAULT;
+    const now = change ? (unread(qc, mutationKey) ? undefined : qc.getQueryData<IssuesView>(key)) : ISSUES_VIEW_DEFAULT;
     save.mutate(now ? show(now) : async () => show(await api.orgs.issuesView(orgId)));
   };
 }

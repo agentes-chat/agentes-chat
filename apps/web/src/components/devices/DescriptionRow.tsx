@@ -29,6 +29,7 @@ export function DescriptionRow({
   }, [description, typing]);
   const fieldId = `${id}-field`;
   const save = () => {
+    if (!typing) return;
     setTyping(false);
     const clean = cleanDescription(draft);
     if (clean.length > DEVICE_DESCRIPTION_MAX) return;
@@ -51,8 +52,10 @@ export function DescriptionRow({
             limit={limit}
             value={draft}
             placeholder={t("devices.description.placeholder")}
-            onFocus={() => setTyping(true)}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setTyping(true);
+              setDraft(e.target.value);
+            }}
             onBlur={save}
           />
         ) : undefined
