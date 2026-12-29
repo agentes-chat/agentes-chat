@@ -11,7 +11,7 @@ import {
   type Message,
   type SocketFactory,
 } from "@agenteschat/client";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { formatTime, toYmd } from "@agenteschat/client/lib/format";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { popOutKind } from "../src/calls/pop-out";
@@ -1359,7 +1359,7 @@ describe("calls in a conversation", () => {
     expect(adaTile()).toBeTruthy();
   });
 
-  test("whoever can't fix it reads who can, with no button", async () => {
+  test("whoever can't fix it asks who can, in one press", async () => {
     await withAi({ code: "no_ai" }, {}, (state) => {
       const mine = state.me?.organizations[0];
       if (mine) Object.assign(mine, { role: "member", permissions: ["read", "talk_to_agents"] });
@@ -1370,9 +1370,11 @@ describe("calls in a conversation", () => {
     });
     await click(within(adaTile()).getByRole("button", { name: /Por que Ada/ }));
     const card = screen().getByRole("dialog", { name: /Por que Ada/ });
-    expect(card.textContent).toContain("Quem conecta a IA de Ada");
-    expect(card.textContent).toContain("João");
-    expect(within(card).queryByRole("button")).toBeNull();
+    expect(
+      within(card)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Pedir a João"]);
   });
 
   test("a limit says when it is back; a cause that is someone else's alone shows nothing here", async () => {
@@ -2251,6 +2253,23 @@ describe("the call's recap", () => {
     await act(async () => fireEvent.mouseDown(within(panel).getByRole("tab", { name: "Transcrição" }), { button: 0 }));
     await settle(8);
     expect(panel.textContent).toContain("O login foi corrigido.");
+  });
+
+  test("a due date is said in words, its year only when it isn't this one", async () => {
+    const state = seedState();
+    const today = new Date();
+    const item = (id: string, due: string) => ({ id, text: "Trocar a lâmpada", owner: null, due, taskNumber: null });
+    state.messages.push(
+      recapMessage(
+        recap({
+          actionItems: [item("i1", toYmd(today)), item("i2", `${today.getFullYear() + 1}-03-08`)],
+          decisions: [],
+        }),
+      ),
+    );
+    await open(state);
+    const dues = [...document.querySelectorAll(".call-recap__due")].map((d) => d.textContent);
+    expect(dues).toEqual(["Prazo hoje", `Prazo 8 mar ${today.getFullYear() + 1}`]);
   });
 
   test("a recording under a minute says its seconds, a longer one its minutes", async () => {

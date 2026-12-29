@@ -1863,6 +1863,7 @@ function presenceOf(state: FakeState, userId: string): Pick<Person, "online" | "
 }
 
 export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
+  const removedRules = new Map<string, ApprovalRule>();
   const log = (method: string, ...args: unknown[]): void => {
     state.calls.push({ method, args });
   };
@@ -3369,7 +3370,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             .filter(
               (g) => g.agentIds.length > 0 || state.channels.some((c) => c.groupId === g.id) || (all && g.was === 0),
             )
-            .map(({ was: _was, ...g }) => g)
+            .map(({ was: _was, monthlyBudgetUsd, spentUsd, ...g }) => ({
+              ...g,
+              ...(seesCost()
+                ? monthlyBudgetUsd == null
+                  ? { monthlyBudgetUsd: null }
+                  : { monthlyBudgetUsd, spentUsd: spentUsd ?? 0 }
+                : {}),
+            }))
         );
       },
       create: async (orgId, input) => {
@@ -3387,7 +3395,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.calls.push({ method: "agentGroups.update", args: [orgId, groupId, patch] });
         const { index: _, ...look } = patch;
         const groups = (state.agentGroups ?? []).map((g) =>
-          g.id === groupId ? { ...g, ...look, name: patch.name || g.name } : g,
+          g.id === groupId ? withBudget({ ...g, ...look, name: patch.name || g.name }) : g,
         );
         const group = groups.find((g) => g.id === groupId);
         const others = groups.filter((g) => g.id !== groupId);
@@ -5200,6 +5208,17 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const list = state.approvalRules?.[agentId] ?? [];
         if (!list.some((r) => r.id === ruleId)) throw new ApiError(404, "not_found", "Rule not found");
         if (state.approvalRules) state.approvalRules[agentId] = list.filter((r) => r.id !== ruleId);
+        const gone = list.find((r) => r.id === ruleId);
+        if (gone) removedRules.set(ruleId, gone);
+      },
+      restoreRule: async (orgId, agentId, ruleId) => {
+        log("approvals.restoreRule", orgId, agentId, ruleId);
+        const gone = removedRules.get(ruleId);
+        if (!gone) throw new ApiError(404, "not_found", "Rule not found");
+        state.approvalRules = {
+          ...state.approvalRules,
+          [agentId]: [...(state.approvalRules?.[agentId] ?? []), { ...gone, id: id("rule") }],
+        };
       },
       covers: async (orgId) => {
         log("approvals.covers", orgId);
@@ -5916,6 +5935,13 @@ export const fakeDashboardsOf = new WeakMap<ApiClient, FakeDashboards>();
 export const fakeLiveOf = new WeakMap<ApiClient, FakeLive>();
 
 /** Full client: fake HTTP + the real in-memory mocks (seeded like development). */
+/** A department as the server answers it after a change: its share follows its budget, and none leaves no share. */
+function withBudget({ monthlyBudgetUsd, budgetUsedPercent: _, ...g }: AgentGroup): AgentGroup {
+  if (monthlyBudgetUsd == null) return { ...g, monthlyBudgetUsd: null };
+  const spentUsd = g.spentUsd ?? 0;
+  return { ...g, monthlyBudgetUsd, spentUsd, budgetUsedPercent: Math.round((spentUsd / monthlyBudgetUsd) * 1000) / 10 };
+}
+
 export function createFakeApi(state: FakeState = seedState(), options: { seed?: boolean } = {}): ApiClient {
   const http = createFakeHttpApi(state);
   const ctx: MockContext = {
