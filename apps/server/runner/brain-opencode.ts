@@ -30,6 +30,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
+import { asMessage } from "./lines";
 import { CODEX_MCP_ENV, MCP_NAME_MAX_ENV, redactDeep, TOOL_NAME_MAX } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
@@ -336,9 +337,9 @@ export function opencodeBridge(input: {
   };
 }
 
-/** The message: a new session's leads with the engine's context. */
+/** The message: a new session's leads with the engine's context. Never one of the CLI's own commands (`asMessage`). */
 export const opencodePrompt = (system: string, prompt: string, newSession: boolean) =>
-  newSession && system.trim() ? `${system.trim()}\n\n${prompt}` : prompt;
+  asMessage(newSession && system.trim() ? `${system.trim()}\n\n${prompt}` : prompt);
 
 /**
  * Where gh finds its sign-in for the agent's commands, whose `XDG_CONFIG_HOME` is OpenCode's emptied folder: where it

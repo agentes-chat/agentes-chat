@@ -63,3 +63,9 @@ export function firstDifference(a: string, b: string) {
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   return i;
 }
+
+/**
+ * `text` for a CLI that takes a message beginning with "/" (after any space) as a command of its own: led by a line, so
+ * the model reads it, to the letter. An invisible mark before the "/" would stay in a path the model copies.
+ */
+export const asMessage = (text: string) => (/^\s*\//.test(text) ? `The message:\n\n${text}` : text);

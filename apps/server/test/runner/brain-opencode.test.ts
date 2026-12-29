@@ -722,6 +722,12 @@ for (const version of VERSIONS) {
       await expect(
         handleRequest(ctx as never, turn({ runId: run(5), model: "--help" }), quiet as never),
       ).rejects.toMatchObject({ code: "bad_request" });
+
+      // OpenCode would run it as a command of its own, or answer with nothing: the words go after a line of ours.
+      await runTurn(ctx, turn({ runId: run(6), prompt: "/deploy the  site\n" }));
+      expect(prompts(log).at(-1)).toBe("The message:\n\n/deploy the  site\n");
+      await runTurn(ctx, turn({ runId: run(7), prompt: " \n/var/log/app.log is empty" }));
+      expect(prompts(log).at(-1)).toBe("The message:\n\n \n/var/log/app.log is empty");
     },
     20_000,
   );
