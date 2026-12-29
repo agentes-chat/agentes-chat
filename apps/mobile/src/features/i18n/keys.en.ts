@@ -3955,7 +3955,6 @@ export const featureKeysEn = {
       decisions: "Decisions",
       summary: "Summary",
       noOwner: "No owner",
-      due: "Due {{date}}",
       task: "Task #{{number}}",
       more_one: "{{count}} more in the recap",
       more_other: "{{count}} more in the recap",

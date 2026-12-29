@@ -5517,7 +5517,7 @@
     "value": "Computers"
   },
   "noticePrefs.category.computers.help": {
-    "value": "A computer joined or is ready"
+    "value": "A computer joined or is ready, or a department is near its budget"
   },
   "noticePrefs.category.reactions.title": {
     "value": "Reactions"
@@ -7153,6 +7153,15 @@
   },
   "team.sectors.setSupervisor": {
     "value": "Set a supervisor"
+  },
+  "team.sectors.setBudget": {
+    "value": "Set a monthly budget"
+  },
+  "team.sectors.budgetOf": {
+    "value": "Monthly budget of {{name}}"
+  },
+  "team.sectors.budgetHelp": {
+    "value": "Counts the agents who are in this department now, and warns at 80% and at 100% without stopping anyone."
   },
   "team.sectors.unsupervised": {
     "value": {
@@ -15952,6 +15961,9 @@
   },
   "notifications.title": {
     "value": "Inbox"
+  },
+  "notifications.departmentBudget": {
+    "value": "{{name}} used {{percent}}% of this month's budget."
   },
   "notifications.planLent.takeBack": {
     "value": "Take it back"
@@ -53687,6 +53699,12 @@
   "usageOverview.apiSpent": {
     "value": "{{spent}} of {{budget}}"
   },
+  "usageOverview.departmentLeft": {
+    "value": "{{spent}} of {{budget}} · {{left}} left"
+  },
+  "usageOverview.departmentOver": {
+    "value": "{{spent}} of {{budget}} · {{over}} over"
+  },
   "usageOverview.apiPace": {
     "value": "~{{value}} by the end of the month"
   },
@@ -69237,10 +69255,10 @@
     "value": "What you ask me in the meeting, I answer here."
   },
   "call.outside.hello": {
-    "value": "Hi, I'm {{name}}, an AI, here for {{sender}}. I'm listening to this meeting and will write {{sender}} a summary of it. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."
+    "value": "Hi, I'm {{name}}, an AI, here for {{sender}}. I'm taking notes and will write {{sender}} a summary."
   },
   "call.outside.helloNoSender": {
-    "value": "Hi, I'm {{name}}, an AI. I'm listening to this meeting and will write a summary of it for whoever sent me. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."
+    "value": "Hi, I'm {{name}}, an AI. I'm taking notes and will write a summary for whoever sent me."
   },
   "call.record": {
     "value": "Record"
