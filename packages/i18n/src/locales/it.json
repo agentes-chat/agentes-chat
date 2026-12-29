@@ -2292,7 +2292,7 @@
       },
       "computers": {
         "title": "Computer",
-        "help": "È entrato un computer o è pronto"
+        "help": "È entrato un computer o è pronto, o un reparto è vicino al suo budget"
       },
       "reactions": {
         "title": "Reazioni",
@@ -2991,6 +2991,9 @@
       "setLead": "Scegli un responsabile",
       "setBackup": "Scegli un sostituto",
       "setSupervisor": "Scegli un supervisore",
+      "setBudget": "Imposta un budget mensile",
+      "budgetOf": "Budget mensile di {{name}}",
+      "budgetHelp": "Conta gli agenti che sono ora in questo reparto e avvisa all'80% e al 100%, senza fermare nessuno.",
       "unsupervised_one": "{{count}} agente senza supervisore",
       "unsupervised_many": "{{count}} agenti senza supervisore",
       "unsupervised_other": "{{count}} agenti senza supervisore",
@@ -6686,6 +6689,7 @@
   },
   "notifications": {
     "title": "Posta in arrivo",
+    "departmentBudget": "{{name}} ha usato il {{percent}}% del budget di questo mese.",
     "planLent": {
       "takeBack": "Riprendi",
       "takeBackAll": "Riprendi da tutti gli agenti",
@@ -22215,6 +22219,8 @@
     "api": "Chiave API",
     "apiShare": "{{percent}} del budget",
     "apiSpent": "{{spent}} su {{budget}}",
+    "departmentLeft": "{{spent}} su {{budget}} · {{left}} rimanenti",
+    "departmentOver": "{{spent}} su {{budget}} · {{over}} in più",
     "apiPace": "~{{value}} a fine mese",
     "apiPaceShort": "supera il budget {{day}}",
     "responses_one": "{{n}} risposta",
@@ -28943,8 +28949,8 @@
       "asks": "A quello che mi chiedi in riunione rispondo qui."
     },
     "outside": {
-      "hello": "Ciao, sono {{name}}, un'IA, e sono qui per {{sender}}. Ascolto questa riunione e ne scrivo un riassunto per {{sender}}. Resto in silenzio a meno che non mi chiamiate: dite «{{name}}» e chiedete. Per mandarmi via, dite «{{name}}, esci dalla riunione».",
-      "helloNoSender": "Ciao, sono {{name}}, un'IA. Ascolto questa riunione e ne scrivo un riassunto per chi mi ha mandato. Resto in silenzio a meno che non mi chiamiate: dite «{{name}}» e chiedete. Per mandarmi via, dite «{{name}}, esci dalla riunione»."
+      "hello": "Ciao, sono {{name}}, un'IA, e sono qui per {{sender}}. Prendo appunti e scriverò un riassunto per {{sender}}.",
+      "helloNoSender": "Ciao, sono {{name}}, un'IA. Prendo appunti e scriverò un riassunto per chi mi ha mandato."
     },
     "record": "Registra",
     "stopRecording": "Ferma la registrazione",

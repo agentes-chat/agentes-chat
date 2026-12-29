@@ -1,5 +1,5 @@
 {
-  "id": "f7a2ec25-b898-414e-9760-2f3ca5b9aa2f",
+  "id": "f8691ea2-1617-4faf-ac97-ad23a80be086",
   "prevId": "ea21aca0-5d98-436c-a909-f69e21973d32",
   "version": "7",
   "dialect": "postgresql",
@@ -1443,6 +1443,12 @@
         "backup_user_id": {
           "name": "backup_user_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monthly_budget_nano_usd": {
+          "name": "monthly_budget_nano_usd",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -3703,122 +3709,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.access_records": {
-      "name": "access_records",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "client": {
-          "name": "client",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "program": {
-          "name": "program",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "os": {
-          "name": "os",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "way": {
-          "name": "way",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "times": {
-          "name": "times",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "told": {
-          "name": "told",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "first_at": {
-          "name": "first_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_at": {
-          "name": "last_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "access_records_day_index": {
-          "name": "access_records_day_index",
-          "columns": [
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "access_records_user_id_day_address_client_program_os_way_pk": {
-          "name": "access_records_user_id_day_address_client_program_os_way_pk",
-          "columns": [
-            "user_id",
-            "day",
-            "address",
-            "client",
-            "program",
-            "os",
-            "way"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.accounts": {
       "name": "accounts",
       "schema": "",
@@ -3985,12 +3875,6 @@
         "active_organization_id": {
           "name": "active_organization_id",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "signed_in_at": {
-          "name": "signed_in_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -23643,12 +23527,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "session_id": {
-          "name": "session_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "push_to_start_token": {
           "name": "push_to_start_token",
           "type": "text",
@@ -23738,23 +23616,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "live_activity_devices_session_id_index": {
-          "name": "live_activity_devices_session_id_index",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "live_activity_devices_user_id_users_id_fk": {
           "name": "live_activity_devices_user_id_users_id_fk",
@@ -23762,19 +23624,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "live_activity_devices_session_id_sessions_id_fk": {
-          "name": "live_activity_devices_session_id_sessions_id_fk",
-          "tableFrom": "live_activity_devices",
-          "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
           ],
           "columnsTo": [
             "id"
