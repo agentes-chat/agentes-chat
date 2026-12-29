@@ -155,10 +155,20 @@ describe("asking to talk to an agent that doesn't answer you", () => {
     expect(times()).toBe(1);
   });
 
-  test("a message for a person, or where one agent answers me, says nothing", async () => {
+  test("where the agents wait for a mention, a message that names nobody says nothing: whom they answer isn't why", async () => {
+    const state = allJoaos();
+    for (const a of state.agents) state.autoReply[`${a.id}:${ENG_ID}`] = false;
+    await go(state);
+    await send("alguém viu o relatório?");
+    expect(times()).toBe(0);
+  });
+
+  test("a message for a person or for everyone, or where one agent answers me, says nothing", async () => {
     const state = await go(allJoaos());
     const joao = state.members.find((m) => m.userId === "u-joao");
     await send(`@${joao?.handle} viu o relatório?`);
+    expect(times()).toBe(0);
+    await send("@todos a reunião mudou para as 15h");
     expect(times()).toBe(0);
     cleanup();
     await go(onlyOwner());

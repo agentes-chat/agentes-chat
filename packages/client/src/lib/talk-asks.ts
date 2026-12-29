@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
-import type { Agent, Message, TalkAsk } from "../api/types";
+import type { Agent, Message, RosterMember, TalkAsk } from "../api/types";
 import { audienceNotice, canTalk, modeOf, planKeepsOut } from "./audience";
+import { mentionsEveryone } from "./everyone";
 import { firstName, NAMES_SHOWN, namesText } from "./format";
 import { mentionsHandle } from "./markdown";
 import { replyOf } from "./reply";
@@ -54,19 +55,29 @@ export interface Silence {
   agents: readonly Agent[];
 }
 
+const answersMe = (a: Agent) => canTalk(a) && !planKeepsOut(a);
+
+/** Whether some agent here may leave my message in silence, so how each answers there (its roster) is worth reading. */
+export const someKeepOut = (here: readonly Agent[]) => here.some((a) => !isRightHand(a) && !answersMe(a));
+
 /**
- * The conversation's agents when none answers me, so a message that names nobody gets silence there; null otherwise. The
- * right hand counts for neither: the router never leaves it a message as the only one left.
+ * The conversation's agents that answer there on their own when none answers me, so a message that names nobody gets
+ * silence for whom they answer; null otherwise. One that waits for a mention there (`autoReply`) leaves such a message to
+ * everyone alike, and the right hand counts for neither: the router never leaves it a message as the only one left.
  */
-export function nobodyAnswers(here: readonly Agent[]): readonly Agent[] | null {
-  const own = here.filter((a) => !isRightHand(a));
-  return own.length > 0 && !own.some((a) => canTalk(a) && !planKeepsOut(a)) ? own : null;
+export function nobodyAnswers(
+  here: readonly Agent[],
+  roster: readonly Pick<RosterMember, "id" | "autoReply">[],
+): readonly Agent[] | null {
+  const quiet = new Set(roster.filter((m) => m.autoReply === false).map((m) => m.id));
+  const own = here.filter((a) => !isRightHand(a) && !quiet.has(a.id));
+  return own.length > 0 && !own.some(answersMe) ? own : null;
 }
 
 /**
  * The conversation's last message, when it is mine and waits for an agent that won't come (`agents`: `nobodyAnswers`).
- * Null once anyone writes after it, where it was meant for a person (it names or answers one), an agent
- * took it all the same, or its own receipt already says why nobody does (no AI, the month's used up).
+ * Null once anyone writes after it, where it was meant for people (it names or answers one, or names everyone), an
+ * agent took it all the same, or its own receipt already says why nobody does (no AI, the month's used up).
  */
 export function silenceOf(
   last: Message | undefined,
@@ -81,6 +92,7 @@ export function silenceOf(
   if (r && (r.noAi || r.platformCap || r.handled.length > 0 || r.pickedBy.length > 0)) return null;
   if (replyOf(last.meta)?.author.type === "person") return null;
   if (last.body.includes("@") && [...people.keys()].some((handle) => mentionsHandle(last.body, handle))) return null;
+  if (mentionsEveryone(last.body)) return null;
   return { messageId: last.id, agents };
 }
 

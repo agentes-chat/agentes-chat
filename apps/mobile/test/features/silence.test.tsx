@@ -45,3 +45,11 @@ test("a message for a person says nothing", async () => {
   expect(on().queryAllByRole("textbox").length).toBe(1);
   expect(words()).not.toContain("for now.");
 });
+
+test("where the agents wait for a mention, a message that names nobody says nothing", async () => {
+  const state = silent();
+  for (const a of state.agents) state.autoReply[`${a.id}:${ENG_ID}`] = false;
+  await show(<ChatScreen channelId={ENG_ID} />, { state });
+  expect(on().queryAllByRole("textbox").length).toBe(1);
+  expect(words()).not.toContain("for now.");
+});

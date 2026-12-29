@@ -105,7 +105,7 @@ import {
 } from "../lib/sidebar-items";
 import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-view";
 import { playSound } from "../lib/sounds";
-import { nobodyAnswers, silenceOf, type TalkPlace } from "../lib/talk-asks";
+import { nobodyAnswers, silenceOf, someKeepOut, type TalkPlace } from "../lib/talk-asks";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
 import { landedAfter, mergeTimeline, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
@@ -10128,7 +10128,8 @@ export function useTalkPlace(
   people: ReadonlyMap<string, Member>,
 ): TalkPlace {
   const asks = useTalkAsks(orgId, here?.length ? channelId : undefined).data;
-  const agents = useMemo(() => here && nobodyAnswers(here), [here]);
+  const roster = useRoster(orgId, channelId, here !== null && someKeepOut(here)).data;
+  const agents = useMemo(() => (here && roster ? nobodyAnswers(here, roster) : null), [here, roster]);
   const silence = useMemo(() => silenceOf(last, me, agents, people), [last, me, agents, people]);
   return useMemo(() => ({ silence, asked: new Set(asks?.map((a) => a.messageId)) }), [silence, asks]);
 }

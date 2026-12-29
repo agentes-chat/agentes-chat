@@ -132,11 +132,24 @@ describe("where no agent answers me", () => {
   const said = { ...mine, id: "m2", body: "anyone?", mentionedAgentIds: [], channelId: "c1" } as unknown as Message;
   const people = new Map([["joao", true]]);
 
+  const seat = (a: Agent, autoReply = true) => ({ id: a.id, autoReply });
+  const among = (...list: Agent[]) =>
+    nobodyAnswers(
+      list,
+      list.map((a) => seat(a)),
+    );
+
   test("the right hand counts for neither; one that answers me ends it", () => {
     const lodi = agent("Lodi", { canTalk: true, builtin: "right_hand" });
-    expect(nobodyAnswers([ada, lodi])).toEqual([ada]);
-    expect(nobodyAnswers([lodi])).toBeNull();
-    expect(nobodyAnswers([ada, agent("Nina", { canTalk: true })])).toBeNull();
+    expect(among(ada, lodi)).toEqual([ada]);
+    expect(among(lodi)).toBeNull();
+    expect(among(ada, agent("Nina", { canTalk: true }))).toBeNull();
+  });
+
+  test("an agent that waits for a mention here keeps nobody out: it counts for neither", () => {
+    const nina = agent("Nina", { canTalk: true });
+    expect(nobodyAnswers([ada, atlas], [seat(ada, false), seat(atlas, false)])).toBeNull();
+    expect(nobodyAnswers([ada, nina], [seat(ada), seat(nina, false)])).toEqual([ada]);
   });
 
   test("only my last message that waits for an agent is met with silence", () => {
@@ -146,6 +159,7 @@ describe("where no agent answers me", () => {
     expect(of({ local: "failed" })).toBeNull();
     expect(of({ author: { type: "person", id: "u-joao" } })).toBeNull();
     expect(of({ body: "@joao did you see it?" })).toBeNull();
+    expect(of({ body: "@everyone the meeting moved to 3pm" })).toBeNull();
     const receipts = { seenBy: [], pickedBy: [], handled: [] };
     expect(of({ receipts: { ...receipts, noAi: true } })).toBeNull();
     expect(of({ receipts: { ...receipts, pickedBy: ["Ada"] } })).toBeNull();
