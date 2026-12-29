@@ -944,6 +944,8 @@
       "teamExamples": "고객 지원 · 재무 · 보고서",
       "personalLine": "더 단순한 화면, 모든 기능은 그대로.",
       "teamLine": "채널과 사람까지 보이는 전체 화면.",
+      "cost": "한 달 {{price}}부터예요. 에이전트는 이미 쓰고 있는 Claude 또는 ChatGPT 요금제로 생각해요.",
+      "costAny": "agentes.chat은 월 단위로 결제해요. 에이전트는 이미 쓰고 있는 Claude 또는 ChatGPT 요금제로 생각해요.",
       "activities": {
         "agenda": "오늘 일정",
         "home": "집안일",

@@ -269,12 +269,9 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     planLater,
   });
   const loaded =
-    orgId === null ||
-    (settings.data !== undefined &&
-      agents.data !== undefined &&
-      delivery.data !== undefined &&
-      mine !== undefined &&
-      (authConfig !== undefined || config.isError));
+    (authConfig !== undefined || config.isError) &&
+    (orgId === null ||
+      (settings.data !== undefined && agents.data !== undefined && delivery.data !== undefined && mine !== undefined));
   // Everything else answered, the AI decides between its step and the photo: while that read is on its way, the step on
   // screen stays, never a splash between it and the next one.
   const deciding = lodi !== undefined && thinks === undefined && !status.isError && rail.at !== "area";
@@ -860,6 +857,16 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                     { value: "team", title: t("onboarding.purpose.team"), text: t("onboarding.purpose.teamLine") },
                   ]}
                 />
+                {/* What it costs, before any other step. While the price is on its way the same sentence keeps the room, unseen,
+                  with a stand-in figure: the one with no figure is longer, and Continue would jump up. No price
+                  for whoever may not make a workspace: there is nothing they can buy. */}
+                {authConfig?.billingUrl && !inviteOnly && (
+                  <p className="onbx__lead" data-pending={plans.loading ? "" : undefined}>
+                    {plans.loading || offer?.price
+                      ? t("onboarding.purpose.cost", { price: offer?.price ?? "$00" })
+                      : t("onboarding.purpose.costAny")}
+                  </p>
+                )}
                 {/* Product analytics is on from here: said once, with the way to turn it off. */}
                 <UsageNote />
                 {notes}

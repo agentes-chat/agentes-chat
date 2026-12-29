@@ -963,6 +963,8 @@
       "teamExamples": "Müşteri desteği · Finans · Raporlar",
       "personalLine": "Tüm özellikleriyle daha sade bir görünüm.",
       "teamLine": "Kanallar ve kişilerle tam görünüm.",
+      "cost": "Aylık {{price}} ile başlar. Ajanlar, zaten sahip olduğun Claude veya ChatGPT planıyla düşünür.",
+      "costAny": "agentes.chat aylık ücretlidir. Ajanlar, zaten sahip olduğun Claude veya ChatGPT planıyla düşünür.",
       "activities": {
         "agenda": "Günün ajandası",
         "home": "Ev",

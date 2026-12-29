@@ -963,6 +963,8 @@
       "teamExamples": "Kundensupport · Finanzen · Berichte",
       "personalLine": "Eine einfachere Ansicht, mit allen Funktionen.",
       "teamLine": "Die volle Ansicht, mit Kanälen und Menschen.",
+      "cost": "Ab {{price}} pro Monat. Agenten denken mit dem Claude- oder ChatGPT-Abo, das du schon hast.",
+      "costAny": "agentes.chat wird monatlich bezahlt. Agenten denken mit dem Claude- oder ChatGPT-Abo, das du schon hast.",
       "activities": {
         "agenda": "Tagesplan",
         "home": "Zuhause",

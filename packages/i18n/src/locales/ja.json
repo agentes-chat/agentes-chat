@@ -944,6 +944,8 @@
       "teamExamples": "カスタマーサポート · 経理 · レポート",
       "personalLine": "よりシンプルな表示で、すべての機能が使えます。",
       "teamLine": "フル表示。チャンネルと人も表示されます。",
+      "cost": "月額{{price}}から。エージェントは、すでにお持ちのClaudeまたはChatGPTのプランで考えます。",
+      "costAny": "agentes.chatは月額制です。エージェントは、すでにお持ちのClaudeまたはChatGPTのプランで考えます。",
       "activities": {
         "agenda": "今日の予定",
         "home": "家のこと",

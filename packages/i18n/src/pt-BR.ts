@@ -1024,6 +1024,8 @@ export const ptBR = {
       teamExamples: "Atendimento · Financeiro · Relatórios",
       personalLine: "Uma visão mais simples, com todos os recursos.",
       teamLine: "A visão completa, com canais e pessoas.",
+      cost: "A partir de {{price}} por mês. Os agentes pensam com o plano do Claude ou do ChatGPT que você já tem.",
+      costAny: "O agentes.chat é pago por mês. Os agentes pensam com o plano do Claude ou do ChatGPT que você já tem.",
       activities: {
         agenda: "Agenda do dia",
         home: "Casa",
