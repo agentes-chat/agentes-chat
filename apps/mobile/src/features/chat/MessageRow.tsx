@@ -1113,7 +1113,7 @@ function RowBody({
                   <ViaLine via={viaFoot} />
                 </View>
               ) : null}
-              {m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} end /> : null}
+              <TalkAskLines message={m} end />
               {cards}
               {missionDecision}
               {foot}
@@ -1729,7 +1729,7 @@ function RowBody({
                   {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
                   {isAgent && teamChecksOf(meta, m.author.id).length > 0 ? <TeamChecks message={m} /> : null}
                   {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
-                  {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
+                  {m.author.type === "person" ? <TalkAskLines message={m} /> : null}
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                   {isAgent && meta?.contactOffer ? <ContactOfferRow message={m} /> : null}
                   {work ? cardAt(<MessageWorkLine message={m} threaded={Boolean(thread)} />, workIndex) : null}

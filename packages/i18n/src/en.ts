@@ -5560,8 +5560,14 @@ export const en = {
     denied: "{{name}} won't answer this message.",
     /** Over the composer, while the draft names an agent that doesn't answer me. */
     composer: "{{name}} doesn't answer you yet. You can ask to talk after sending.",
-    /** Over the composer, the first time I write in a channel whose agents don't answer me. */
-    nobodyHere: "No agent here answers you yet. Mention one to see why.",
+    /**
+     * Under my last message, in a channel where no agent answers me: whom they answer (`owner`: a first name). Its
+     * button is `audience.plan.ask`.
+     */
+    nobodyOwner_one: "{{agents}} answers only {{owner}} for now.",
+    nobodyOwner_other: "{{agents}} answer only {{owner}} for now.",
+    /** The same, where they answer different people. */
+    nobodySome: "The agents here answer only some people for now.",
     /** Under the person's message, for whoever looks after the agent. */
     requestTitle: "{{person}} wants to talk to {{name}}",
     requestSub: "Not in “Who can talk” yet.",

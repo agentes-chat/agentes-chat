@@ -339,6 +339,26 @@ export const SAMPLES: Record<string, Sample> = {
       };
     },
   },
+  /** `/chat/<eng>`: its agents answer only João, and the last message, mine, names nobody. */
+  "silent-agents": {
+    state: (state) => {
+      for (const a of state.agents) {
+        a.audience = { mode: "owner", userIds: [] };
+        a.ownerUserId = "u-joao";
+        a.canTalk = false;
+      }
+      state.messages.push({
+        id: "m-silent",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "person", id: "u-walter" },
+        body: "Has anyone seen the report?",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: ago(1),
+      });
+    },
+  },
   /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
   "skill-installed": { server: skillJustInstalled },
   /** `/settings/skills`, New › Bring from a GitHub link: why some repositories are missing, with an account to connect. */
