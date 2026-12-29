@@ -205,12 +205,12 @@ function ownMailTools(o: {
   // Who was set aside is the workspace's to know: never in a run somebody outside feeds.
   const tellsAside = !stranger && authority !== null && !fedByWebhook(authority) && !fedByInbound(authority);
 
-  /** What the outbound check is told of the links in these emails, as shown. By our clock where it is kept. */
+  /** What the outbound check is told of the links in these emails, as shown. */
   const linksIn = (emails: { item: AgentMailItem; text: string }[]) =>
     mailedLinks(
       reader.ctx,
       [address.address],
-      emails.map(({ item, text }) => ({ at: item.storedAt ?? item.at, text })),
+      emails.map(({ item, text }) => ({ at: item.storedAt, text })),
     );
 
   const make = (

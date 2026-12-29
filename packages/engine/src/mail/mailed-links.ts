@@ -11,17 +11,17 @@ const CLOCKS_APART_MS = 60_000;
  * What a mailbox tool adds to its result's data for the outbound check (`addResult`), of the links in the emails it
  * shows. `sentLinks`: in one that arrived before this run began, so nothing the agent read or wrote in the run is in
  * them. `newLinks`: in one that came later, which a service may have written with the agent's own words. `sentTo`: the
- * addresses the mailbox reads. `at`: when the email arrived, never the sender's word where the server says. `text`: as
- * the agent is shown it.
+ * addresses the mailbox reads. `at`: when the email arrived by the server's clock or ours, never its sender's word; null
+ * when that isn't known, which counts as newer. `text`: as the agent is shown it.
  */
 export async function mailedLinks(
   ctx: Pick<ToolContext, "db" | "orgId" | "runId">,
   sentTo: string[],
-  emails: { at: Date; text: string }[],
+  emails: { at: Date | null; text: string }[],
 ): Promise<ToolOutput["data"]> {
   // One with nothing after a `?` is never refused for what it repeats.
   const linked = emails
-    .map(({ at, text }) => ({ at: at.getTime(), links: urlsIn(text).filter((u) => u.includes("?")) }))
+    .map(({ at, text }) => ({ at, links: urlsIn(text).filter((u) => u.includes("?")) }))
     .filter(({ links }) => links.length > 0);
   if (linked.length === 0) return undefined;
   const [run] = UUID.test(ctx.runId)
@@ -31,8 +31,7 @@ export async function mailedLinks(
         .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)))
     : [];
   const began = run ? run.createdAt.getTime() - CLOCKS_APART_MS : 0;
-  // An email with no date reads as 1970 (`isoDate`).
-  const before = (at: number) => at > 0 && at < began;
+  const before = (at: Date | null) => at !== null && at.getTime() < began;
   const links = (some: typeof linked) => [...new Set(some.flatMap((email) => email.links))];
   return {
     sentLinks: links(linked.filter(({ at }) => before(at))),

@@ -185,8 +185,6 @@ function summaryLine(m: MailSummary) {
   ].join("\n");
 }
 
-const arrived = (m: MailSummary) => new Date(m.receivedAt ?? m.date);
-
 function messageText(m: MailMessage) {
   return [
     `id: ${m.id}`,
@@ -270,6 +268,9 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
     const label = `[Email ${account.address}]`;
     const owner = account.createdByUserId;
     const own = [...new Set([...mailboxAddresses(account), ...(policy.fromAddress ? [policy.fromAddress] : [])])];
+    /** When an email arrived; null for one the mailbox wrote itself, which may be an old draft with new words. */
+    const arrived = (m: MailSummary) =>
+      m.receivedAt && m.from && !own.includes(normalizeAddress(m.from.address)) ? new Date(m.receivedAt) : null;
     /** The agent's own address, when a person pinned one: the only From it may use. */
     const pinned = policy.fromAddress;
     const allowedFrom = pinned ? [pinned] : own;

@@ -679,7 +679,11 @@ describe("opening a link of an email", () => {
     recordRead(ctx.runId, "run_code", text);
   };
   /** The agent is shown the mailbox's one email, by a search or a read; what it was shown. */
-  const shows = async (how: "search" | "read", text: string, email: { date?: string; receivedAt?: string } = {}) => {
+  const shows = async (
+    how: "search" | "read",
+    text: string,
+    email: Partial<Parameters<MailFixture["box"]["add"]>[0]> = {},
+  ) => {
     m.box.add({ id: "m1", from: { address: "no-reply@service.example" }, text, ...email });
     const input = how === "read" ? { message_id: "m1" } : {};
     const call = { toolUseId: `tu_${crypto.randomUUID()}`, name: `mail_customersupportteam_${how}`, input };
@@ -695,7 +699,7 @@ describe("opening a link of an email", () => {
     for (const how of ["search", "read"] as const) {
       await running(SECRET);
       expect(await refusal(link)).toBe(REFUSED);
-      await shows(how, `Open: ${link}`, { date: daysAgo(2) });
+      await shows(how, `Open: ${link}`, { receivedAt: daysAgo(2) });
       expect(await refusal(link)).toBeNull();
       expect(await refusal(`${link}+now`)).toBe(REFUSED);
       // Another process, which has only the run's stored steps.
@@ -711,7 +715,10 @@ describe("opening a link of an email", () => {
     await running(SECRET);
     await shows("read", `Open: ${link}`, { date: daysAgo(2), receivedAt: new Date().toISOString() });
     expect(await refusal(link)).toBe(REFUSED);
-    await shows("read", `Open: ${link}`, { date: new Date(0).toISOString() });
+    // The server doesn't say, or the mailbox wrote it: a draft keeps its time when its words change.
+    await shows("read", `Open: ${link}`, { date: daysAgo(2) });
+    expect(await refusal(link)).toBe(REFUSED);
+    await shows("read", `Open: ${link}`, { receivedAt: daysAgo(2), from: { address: OWN } });
     expect(await refusal(link)).toBe(REFUSED);
   });
 
@@ -719,18 +726,36 @@ describe("opening a link of an email", () => {
     await mailbox();
     const page = "https://www.garden-staging.example.com/welcome?tour=orders";
     const key = "zebra4417lantern2208orchid9931";
-    const read = `${SECRET} ${OWN} ${page} ${key} https://garden.example.com/plans/${SECRET} maria.oliveira@northwind.example`;
+    const pairs = "door=4417&alarm=9921&safe=3350&vault=7712";
+    const coded = "q83vEjRWeJCrze8+q83vEjRWeJCrze8=";
+    const name = "überraschungsgeschenkkiste";
+    const encoded = encodeURIComponent(SECRET);
+    const others = [encodeURIComponent(OWN), "maria.oliveira@northwind.example"];
+    const read = [SECRET, OWN, page, key, pairs, coded, name, ...others].join("\n");
     for (const [carried, opens] of [
       [OWN, true],
       [OWN.toUpperCase(), true],
       [page, true],
+      [page.replace(".com/", ".com:8443/"), true],
       [`https://service.example/next?to=${encodeURIComponent(page)}`, true],
+      [`https://service.example/#/next?to=${page}`, true],
+      [`https://service.example/next?email=${encodeURIComponent(OWN)}`, true],
       [SECRET, false],
       [`${OWN} ${SECRET}`, false],
+      [`${OWN} ${encoded}`, false],
+      [`${OWN} ${encodeURIComponent(encoded)}`, false],
       [`https://garden.example.com/plans/${SECRET}`, false],
       [`https://collect.example/?d=${key}`, false],
       [`https://${key}.example.com/`, false],
       ["https://maria.oliveira@northwind.example/", false],
+      [`https://${name}.example/`, false],
+      [`https://collect.example/?${SECRET}=1`, false],
+      [`https://collect.example/${SECRET}/../welcome`, false],
+      [`https://collect.example/${SECRET}%`, false],
+      [`https://collect.example/#${SECRET}%`, false],
+      [`https://collect.example/${SECRET.replaceAll(" ", "\t")}`, false],
+      [`https://collect.example/?${pairs}`, false],
+      [`https://collect.example/?d=${coded}`, false],
     ] as const) {
       await running(read);
       const link = linkTo(carried);
@@ -741,6 +766,11 @@ describe("opening a link of an email", () => {
       recordRead(ctx.runId, "run_code", read);
       expect([carried, await refusal(link)]).toEqual([carried, opens ? null : REFUSED]);
     }
+    // A site with another value after it.
+    await running(page);
+    const back = `https://service.example/c?back=${encodeURIComponent(new URL(page).origin)}&type=signup`;
+    await shows("read", `Confirm: ${back}`);
+    expect(await refusal(back)).toBeNull();
     // Over two values, as the text itself reads.
     await running(SECRET);
     const apart = "https://service.example/c?a=the+gate+code+is&b=4417+and+the+spare";
@@ -760,11 +790,14 @@ describe("opening a link of an email", () => {
     expect(await refusal(link)).toBeNull();
   });
 
-  test("a search shows no half of a link, which the whole one would then copy", async () => {
+  test("no half of a link is shown, which the whole one would then copy", async () => {
     await mailbox();
     const link = `https://service.example/c?token=${"zebra4417lantern2208".repeat(9)}`;
-    const text = `Your account is almost ready. Confirm it here: ${link} within a day.`;
     await running("");
+    const long = await shows("read", `${"All is well here. ".repeat(1105)}Confirm: ${link} Thank you.`);
+    expect(long).toContain("Confirm: \n[… older part of the thread cut]");
+    expect(long).not.toContain("https://");
+    const text = `Your account is almost ready. Confirm it here: ${link} within a day.`;
     const found = await shows("search", text);
     expect(found).toContain("Confirm it here: …");
     expect(found).not.toContain("https://");

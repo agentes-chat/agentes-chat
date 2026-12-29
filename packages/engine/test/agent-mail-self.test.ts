@@ -615,6 +615,21 @@ describe("opening a link of an email", () => {
     expect(await checkOutboundUrl(ctx, link)).toBeNull();
   });
 
+  test("one that a long thread's cut would halve goes whole to the next part", async () => {
+    w = await mailWorld();
+    const link = `https://service.example/c?token=${"zebra4417lantern2208".repeat(20)}`;
+    const text = `${"All is well here. ".repeat(1100)}Confirm: ${link} ${"Thank you. ".repeat(200)}`;
+    const { item } = await w.arrives({ from: "no-reply@service.example", text });
+    const ctx = await chat();
+    const read = { thread_id: item.threadId, email_id: item.id };
+    const first = (await w.call(ctx, "mail_own_read", read)).text;
+    expect(first).not.toContain("https://service.example");
+    const start = Number(first.match(/and start (\d+)\]/)?.[1]);
+    expect(text.slice(start)).toStartWith(link);
+    expect((await w.call(ctx, "mail_own_read", { ...read, start })).text).toContain(link);
+    expect(await checkOutboundUrl(ctx, link)).toBeNull();
+  });
+
   test("no other tool can say that a link was sent", async () => {
     w = await mailWorld();
     const ctx = await reading();
