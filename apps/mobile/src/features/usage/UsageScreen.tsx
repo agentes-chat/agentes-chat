@@ -5,7 +5,7 @@ import type { UsageWay } from "@agenteschat/client/lib/usage-parts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewInstance } from "react-native";
 import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { useOrg } from "@/providers/org";
 import { DOCK, Dock, type HeaderAction, Segmented, useTheme } from "@/ui";
@@ -19,6 +19,7 @@ import { useMeId, usePullRefresh } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { picksShape } from "../shared/PicksGlass";
 import { SheetHostProvider } from "../shared/SheetHost";
+import { usePageBar } from "../shared/usePageBar";
 import { type AiUsageTab, tabKeys } from "./logic";
 import { MyUsageCard, PeopleList } from "./people";
 import { UsageTab } from "./UsageTab";
@@ -65,6 +66,20 @@ function AiAndUsage({ opens, way }: { opens: AiUsageTab; way: UsageWay | undefin
       if (top) scroll.current?.scrollTo({ y: 0, animated: !reducedMotion });
     },
     [reducedMotion],
+  );
+  // Opened for one list (a department's budget notice), which stands under the chart: the page comes down to it, once.
+  const { bar } = usePageBar();
+  const due = useRef(way !== undefined);
+  const showWays = useCallback(
+    (ways: ViewInstance) => {
+      const page = scroll.current?.getInnerViewRef();
+      if (!due.current || !page) return;
+      due.current = false;
+      ways.measureLayout(page, (_x, y) =>
+        scroll.current?.scrollTo({ y: Math.max(0, y - bar - SPACE[3]), animated: !reducedMotion }),
+      );
+    },
+    [bar, reducedMotion],
   );
   // A pull reads what the tab in view shows.
   const pull = usePullRefresh(() => {
@@ -145,7 +160,14 @@ function AiAndUsage({ opens, way }: { opens: AiUsageTab; way: UsageWay | undefin
         ) : tab === "agents" ? (
           <AgentsAiTab picks={picks} />
         ) : tab === "usage" ? (
-          <UsageTab period={period} onPeriod={setPeriod} account={account} onAccount={pickAccount} way={way} />
+          <UsageTab
+            period={period}
+            onPeriod={setPeriod}
+            account={account}
+            onAccount={pickAccount}
+            way={way}
+            onWays={showWays}
+          />
         ) : seesMoney ? (
           <PeopleList />
         ) : (
