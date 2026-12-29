@@ -1,13 +1,28 @@
 import { useRoles, type VaultAccess, type VaultScope } from "@agenteschat/client";
-import { type ReactNode, type Ref, useMemo } from "react";
+import { bytesToBase64 } from "@agenteschat/client/lib/secret-box";
+import { type CertificateDraft, certificateFileProblem } from "@agenteschat/client/lib/vault";
+import { type ReactNode, type Ref, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
-import { fieldText, GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, GroupedRow, SecretInput, Text } from "@/ui";
+import { pickSecretFile } from "@/lib/picked-secret";
+import {
+  fieldText,
+  GROUPED_ROW,
+  GroupedField,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  GroupedTextField,
+  SecretInput,
+  Text,
+} from "@/ui";
+import { SPACE } from "@/ui/rhythm";
+import { Note } from "../ai/parts";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { pickSeveral } from "../shared/PickerSheet";
 import { MONO } from "../shared/parts";
 import { agentOptions } from "../shared/pick-options";
-import { agentsSummary, type Names, peopleSummary } from "./logic";
+import { agentsSummary, LIMITS, type Names, peopleSummary } from "./logic";
 
 /*
  * What the Vault's screens share (ADR 0144): names for the summaries, a field row, the scope choice, who has access,
@@ -113,6 +128,44 @@ export function InputField({
           {value}
         </Text>
       )}
+    </GroupedField>
+  );
+}
+
+/**
+ * What an item is for, read whole: its words wrap under their label. Return closes the keyboard, as in a form's last
+ * field, and the line breaks of what is pasted become spaces.
+ */
+export function DescriptionField({
+  value,
+  onChange,
+  editable = true,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  editable?: boolean;
+}) {
+  const { t } = useTranslation();
+  const label = t("mobile.vault.field.description");
+  const hint = { name: t("common.about", { label }), text: t("mobile.vault.field.descriptionHelp") };
+  return editable ? (
+    <GroupedTextField
+      label={label}
+      hint={hint}
+      multiline
+      value={value}
+      onChangeText={(text) => onChange(text.replace(/[\r\n]+/g, " "))}
+      maxLength={LIMITS.description}
+      autoCapitalize="sentences"
+      placeholder={t("mobile.vault.field.descriptionPlaceholder")}
+      returnKeyType="done"
+      submitBehavior="blurAndSubmit"
+    />
+  ) : (
+    <GroupedField label={label} hint={hint} stacked>
+      <Text variant="callout" selectable>
+        {value}
+      </Text>
     </GroupedField>
   );
 }
@@ -264,6 +317,79 @@ export function AgentRows({
   );
 }
 
+/**
+ * A certificate's file and, once there is one, its password: in a new item, or in place of the saved one (`saved`: its
+ * file's name). The file is read on the phone and leaves it only in the save request.
+ */
+export function CertificateFields({
+  value,
+  saved = null,
+  editable = true,
+  onChange,
+}: {
+  value: CertificateDraft;
+  saved?: string | null;
+  editable?: boolean;
+  onChange: (value: CertificateDraft) => void;
+}) {
+  const { t } = useTranslation();
+  const [refused, setRefused] = useState<string | null>(null);
+  const pick = async () => {
+    try {
+      await pickSecretFile(async (copy, fileName, size) => {
+        const problem = certificateFileProblem(fileName, size);
+        if (problem) return setRefused(problem);
+        const file = bytesToBase64(await copy.bytes());
+        setRefused(null);
+        onChange({ ...value, fileName, file });
+      });
+    } catch {
+      setRefused("vault.import.unreadable");
+    }
+  };
+  const name = value.fileName || saved;
+  return (
+    <>
+      <GroupedList>
+        <GroupedRow
+          icon="file"
+          label={t("vault.field.certificateFile")}
+          {...(name ? { sub: name, subLines: 0 } : {})}
+          {...(editable
+            ? {
+                action: {
+                  label: t(name ? "plugins.flow.changeFile" : "plugins.flow.chooseFile"),
+                  onPress: () => void pick(),
+                },
+                onPress: () => void pick(),
+              }
+            : {})}
+        />
+        {value.file ? (
+          <InputField
+            label={t("vault.field.certificatePassword")}
+            value={value.password}
+            onChange={(password) => onChange({ ...value, password })}
+            secureTextEntry
+            textContentType="none"
+            autoComplete="off"
+            autoCapitalize="none"
+            placeholder={t("vault.field.certificatePasswordPlaceholder")}
+            returnKeyType="done"
+          />
+        ) : null}
+      </GroupedList>
+      {refused ? (
+        <View style={styles.refused}>
+          <Note icon="x" live>
+            {t(refused)}
+          </Note>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 /** A saved password or key, always hidden: once saved, it never comes back to a screen (ADR 0144 §2). */
 export function SavedValue({ label }: { label: string }) {
   const { t } = useTranslation();
@@ -291,6 +417,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   readOnly: { paddingVertical: 12 },
   mono: { fontFamily: MONO },
+  refused: { paddingHorizontal: SPACE[1], paddingTop: SPACE[3] },
   grow: { flex: 1, minWidth: 0 },
   valueRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: GROUPED_ROW.minHeight },
 });
