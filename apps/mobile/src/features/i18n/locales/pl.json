@@ -1519,8 +1519,6 @@
     "openImage": "Otwórz zdjęcie",
     "imageOf": "Zdjęcie {{index}} z {{count}}",
     "place": "{{index}} z {{count}}",
-    "previous": "Poprzednie zdjęcie",
-    "next": "Następne zdjęcie",
     "noPreviewTitle": "Brak podglądu",
     "noPreview": "Ten plik nie otwiera się w aplikacji. Wyślij go do innej aplikacji, żeby go otworzyć.",
     "album": {
@@ -1564,7 +1562,7 @@
         "pdf": "Przytrzymaj stronę, aby zaznaczyć punkt"
       },
       "pdfPage": "Strona {{page}} z {{count}}",
-      "pdfFailed": "Nie udało się wyświetlić tego pliku PDF."
+      "pdfFailed": "Nie udało się wyświetlić tego pliku PDF"
     }
   },
   "issues": {

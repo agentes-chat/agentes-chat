@@ -3287,12 +3287,6 @@
   "files.place": {
     "value": "{{index}} of {{count}}"
   },
-  "files.previous": {
-    "value": "Previous picture"
-  },
-  "files.next": {
-    "value": "Next picture"
-  },
   "files.noPreviewTitle": {
     "value": "No preview"
   },
@@ -3378,7 +3372,7 @@
     "value": "Page {{page}} of {{count}}"
   },
   "files.talk.pdfFailed": {
-    "value": "Couldn't show this PDF."
+    "value": "Couldn't show this PDF"
   },
   "issues.title": {
     "value": "Tasks"

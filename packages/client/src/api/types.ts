@@ -3149,6 +3149,8 @@ export interface ConnectorDef {
   address?: "optional" | "required";
   /** Connects through Composio (ADR 0107): its page signs in. Unavailable on a server without Composio. */
   via?: "composio";
+  /** Composio would connect it with no app of the workspace's own, but this self-hosted server doesn't have it. */
+  composioOffers?: true;
   /** Where it connects, by the way this server picked (a `remote_mcp` entry's address). */
   serverUrl: string;
   /** Brand icon served by this app, null for a monogram: one color (`/connectors/github.svg`) or its maker's colors (`/brands/paypal.svg`). */
@@ -4084,7 +4086,7 @@ export interface CustomServer {
   iconUrl?: string | null;
   /** A service through Composio (ADR 0107): its address means nothing to people. */
   via?: "composio";
-  /** The one-click server it is at an address of one's own: its catalog id. */
+  /** The catalog id of the one-click server it is at an address of one's own, or of its service through Composio. */
   preset?: string;
   /** `needs_reconnect`: its Composio account stopped working; no tools until Reconectar. Older servers leave it out. */
   status?: "active" | "needs_reconnect";
@@ -4145,6 +4147,11 @@ export interface OAuthStart {
   authorizeUrl: string;
   via?: "computer";
   pendingId?: string;
+  /**
+   * What is left to try should the server's own page refuse this sign-in: the workspace's own app there, which it
+   * went with, or the computer's way. Absent: only the same sign-in again.
+   */
+  ifRefused?: "own_app" | "computer";
 }
 
 /**
@@ -7062,6 +7069,8 @@ export type AdminAsk =
   | { what: "voice" }
   /** Who manages connectors, to connect what an agent's Connect card (its message) names. */
   | { what: "connector"; messageId: string }
+  /** The same, for a service by its id in the catalog, or a server by its address. */
+  | { what: "connector"; connector: string }
   /** The agent's owner, else who manages it, to get it an AI that answers. */
   | { what: "agent_ai"; agentId: string };
 
@@ -9421,6 +9430,8 @@ export interface NotificationSource {
   codeSessionId?: string;
   /** `mail_unanswered` of one conversation: which, in the email of `agentId`. */
   mailThreadId?: string;
+  /** `admin_ask` to connect a service: its id in the connectors catalog, or a server's address. */
+  connector?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name (or the computer's name). */
   label?: string;
 }
