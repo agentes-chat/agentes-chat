@@ -44,7 +44,7 @@ import { useMeId, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
 import { openComputerForThisPhone } from "./DevicesScreen";
-import { androidStage, phoneFacts, phoneHosts, reasonText, thisPhoneOn } from "./logic";
+import { androidStage, guideHost, phoneFacts, phoneHosts, reasonText, thisPhoneOn } from "./logic";
 import { ConnectedHero, DevicePortrait, PhoneNameField, useAudienceText } from "./parts";
 import { useDevices, useWifiPairCode } from "./queries";
 
@@ -55,15 +55,14 @@ const SCREENS = {
   wifi: { action: "android.settings.APPLICATION_DEVELOPMENT_SETTINGS", row: "toggle_adb_wireless" },
 } as const;
 
-/** The computer a phone plugs into: the one named, one already seeing this phone, or the person's only one. */
+/** The computer a phone plugs into (`guideHost`), and the ones it could. */
 function useHost(machineId: string | undefined) {
   const list = useDevices(4000);
   const meId = useMeId();
   const [picked, setPicked] = useState<string | null>(machineId ?? null);
   const devices = list.data?.devices ?? [];
   const hosts = phoneHosts(devices, meId, "android");
-  const seeing = devices.find((d) => thisPhoneOn(d.phones, "android", Device.modelName));
-  const host = devices.find((d) => d.id === picked) ?? seeing ?? (hosts.length === 1 ? hosts[0] : undefined);
+  const host = guideHost(devices, hosts, picked, "android", Device.modelName);
   return { list, hosts, host, setPicked };
 }
 

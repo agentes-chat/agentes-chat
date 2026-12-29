@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { keys } from "@agenteschat/client";
+import { type DevicesList, keys } from "@agenteschat/client";
 import { fakeDevicesOf } from "../../../web/test/fake-api";
-import { acmeDevices, acmeState, MAC } from "../../../web/test/fixtures/devices";
+import { acmeDevices, acmeState, IMAC, MAC } from "../../../web/test/fixtures/devices";
 import { ORG_ID, phone, press, pressable, Stacked, show, tell, until, words } from "../render";
 
 const { IphoneSetupScreen } = await import("../../src/features/devices/IphoneSetupScreen");
@@ -15,18 +15,19 @@ const only = (os?: string) => {
 };
 
 /** The iPhone's guide with no computer connected; what it gives connects this person's one, of that system. */
-async function guide() {
+async function guide(list: DevicesList = only()) {
   const { api, client } = await show(
     <Stacked
       first={null}
       screens={{ [GUIDE]: IphoneSetupScreen, "/settings/devices/connect": ConnectRoute }}
       starts={[GUIDE]}
     />,
-    { state: acmeState(), server: (api) => fakeDevicesOf.get(api)?.set(only()) },
+    { state: acmeState(), server: (api) => fakeDevicesOf.get(api)?.set(list) },
   );
   return (os: string) =>
     tell(() => {
       fakeDevicesOf.get(api)?.set(only(os));
+      fakeDevicesOf.get(api)?.setLink({ status: "joined", machineId: MAC });
       void client.invalidateQueries({ queryKey: keys.devices(ORG_ID) });
     });
 }
@@ -64,4 +65,35 @@ test("a computer that can't take an iPhone is said to be in, and a Mac is still 
   await until(() => expect(words()).toContain("Connected: Sam's MacBook Pro"));
   expect(words()).toContain("An iPhone connects through a Mac of yours");
   expect(pressable("Done")).toBeNull();
+});
+
+test("the terminal line for a Mac has no Windows one beside it, and another computer's Done goes back to the guide", async () => {
+  const connects = await guide();
+  await press("Connect a Mac");
+  await press("Can't install the app on it? Use a terminal line");
+  expect(pressable("Windows")).toBeNull();
+  await connects("linux");
+  await until(() => expect(pressable("Done")).not.toBeNull());
+  await press("Done");
+  expect(words()).toContain("Connect this iPhone");
+  expect(pressable("Connect a Mac")).not.toBeNull();
+});
+
+test("with several Macs the guide starts on one that is on, never by asking to connect one", async () => {
+  const [mac] = only("darwin").devices;
+  if (!mac) throw new Error("no Mac");
+  const off = { ...mac, id: "m-old", name: "Old Mac mini", status: { kind: "offline" as const, lastSeenAt: null } };
+  await guide({ ...only(), devices: [off, mac] });
+  expect(words()).toContain("Plug into Sam's MacBook Pro");
+  expect(pressable("Connect a Mac")).toBeNull();
+  // The other is one touch away.
+  await press("Computer");
+  expect(words()).toContain("Old Mac mini");
+});
+
+test("a colleague's Mac with their iPhone is not where mine connects", async () => {
+  const list = acmeDevices();
+  await guide({ ...list, devices: list.devices.filter((d) => d.id === IMAC) });
+  expect(words()).not.toContain("Ana's");
+  expect(pressable("Connect a Mac")).not.toBeNull();
 });

@@ -212,6 +212,23 @@ export function thisPhoneOn(
   return same[0] ?? (real.length === 1 ? (real[0] ?? null) : null);
 }
 
+/**
+ * The computer a phone's guide works through: the one `picked`, one of `hosts` that already sees this phone (somebody
+ * else's computer sees theirs), else the first of them that is on (its picker changes it). Undefined only while there
+ * is none.
+ */
+export const guideHost = (
+  devices: readonly ComputerDevice[],
+  hosts: readonly ComputerDevice[],
+  picked: string | null,
+  platform: "android" | "ios",
+  model: string | null | undefined,
+) =>
+  devices.find((d) => d.id === picked) ??
+  hosts.find((d) => thisPhoneOn(d.phones, platform, model)) ??
+  hosts.find((d) => d.status.kind !== "offline") ??
+  hosts[0];
+
 /** Where an Android phone is in its setup, from what its computer reports. */
 export type AndroidStage = "looking" | "allow" | "done";
 

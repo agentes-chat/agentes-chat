@@ -36,6 +36,7 @@ import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
 import { openComputerForThisPhone } from "./DevicesScreen";
 import {
+  guideHost,
   IPHONE_STEP_REASONS,
   IPHONE_STEPS,
   iphoneStep,
@@ -60,8 +61,7 @@ export function IphoneSetupScreen({ machineId }: { machineId?: string }) {
   const [picked, setPicked] = useState<string | null>(machineId ?? null);
   const devices = list.data?.devices ?? [];
   const macs = phoneHosts(devices, meId, "ios");
-  const seeing = devices.find((d) => thisPhoneOn(d.phones, "ios", Device.modelName));
-  const host = devices.find((d) => d.id === picked) ?? seeing ?? (macs.length === 1 ? macs[0] : undefined);
+  const host = guideHost(devices, macs, picked, "ios", Device.modelName);
   const hostName = host
     ? computerName(t, org?.name ?? "", { kind: host.machineKind, name: host.name }, isPersonal(org))
     : "";

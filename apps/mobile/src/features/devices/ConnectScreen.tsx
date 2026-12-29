@@ -321,7 +321,10 @@ function LinkFlow({ kind, forPhone }: { kind: "server" | "computer"; forPhone: b
                 variant="primary"
                 wide
                 label={t("mobile.common.done")}
-                onPress={() => (state.machineId ? finishOn(state.machineId) : undefined)}
+                onPress={() => {
+                  if (forPhone) backToThisPhone();
+                  else if (state.machineId) finishOn(state.machineId);
+                }}
               />
             ),
           }
@@ -349,16 +352,21 @@ function LinkFlow({ kind, forPhone }: { kind: "server" | "computer"; forPhone: b
           {/* An ended link has no line left to pick: only why, and a new link. */}
           {ended ? null : (
             <>
-              <Segmented
-                items={[
-                  { key: "unix", label: t("mobile.devices.connect.unix") },
-                  { key: "windows", label: t("mobile.devices.connect.windows") },
-                ]}
-                value={shell}
-                onChange={(k) => setShell(k as "unix" | "windows")}
-                wide
-              />
-              <Gap />
+              {/* A Mac has one line: no other system's to pick. */}
+              {forPhone && ios ? null : (
+                <>
+                  <Segmented
+                    items={[
+                      { key: "unix", label: t("mobile.devices.connect.unix") },
+                      { key: "windows", label: t("mobile.devices.connect.windows") },
+                    ]}
+                    value={shell}
+                    onChange={(k) => setShell(k as "unix" | "windows")}
+                    wide
+                  />
+                  <Gap />
+                </>
+              )}
               {link ? (
                 <CommandBlock
                   sensitive
