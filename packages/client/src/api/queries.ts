@@ -274,10 +274,14 @@ import type {
   SidebarView,
   SignInProvider,
   Skill,
+  SkillAccessPatch,
+  SkillChange,
+  SkillDetail,
   SkillDraftInput,
   SkillInput,
   SkillPatch,
   SkillSettings,
+  SkillText,
   SpeechKey,
   SpeechKeyInput,
   StartChoice,
@@ -8729,14 +8733,17 @@ export function useSaveDraftedSkill(orgId: string) {
   });
 }
 
-/** "Pedir ao Lodi": the change written as the person asks, nothing saved until they apply it (`useSaveSkillText`). */
+/**
+ * "Pedir ao Lodi": the change written as the person asks, on the text the editor holds (`text`) or else the skill's own.
+ * Nothing is saved until they apply it (`useSaveSkillText`).
+ */
 export function useProposeSkillChange(orgId: string, id: string) {
   const api = useApi();
   return useMutation({
     meta: { silent: true },
-    mutationFn: (words: string) => {
+    mutationFn: ({ words, text }: { words: string; text?: SkillText }) => {
       if (!api.skills.propose) throw new Error("not supported");
-      return api.skills.propose(orgId, id, words);
+      return api.skills.propose(orgId, id, words, text);
     },
   });
 }
@@ -8779,7 +8786,89 @@ export function useSkillUsage(orgId: string, enabled: boolean) {
   return usage;
 }
 
-type SkillChange =
+/** One change to a team skill, with the text and files before and after. */
+export const useSkillChange = (orgId: string, changeId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.skillChange(orgId, changeId ?? ""),
+    queryFn: () => api.skills.change?.(orgId, changeId ?? "") ?? Promise.reject(new Error("not supported")),
+    enabled: !!changeId && !!api.skills.change,
+    retry: false,
+    // Still being read by its evaluation or by an agent: how it ends shows without a reload where no event tells it.
+    refetchInterval: (q) =>
+      q.state.data?.status === "checking" || q.state.data?.opinions?.some((o) => o.state === "reading") ? 3000 : false,
+  });
+};
+
+/** What one version of a skill changed ("Ver mudança"); a kept version never changes. */
+export const useSkillVersion = (orgId: string, id: string, version: number | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.skillVersion(orgId, id, version ?? 0),
+    queryFn: () => api.skills.version?.(orgId, id, version ?? 0) ?? Promise.reject(new Error("not supported")),
+    enabled: version !== null && !!api.skills.version,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+};
+
+/** Who sees and edits a skill, shown at once; a refusal puts it back. */
+export function useSetSkillAccess(orgId: string, id: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: SkillAccessPatch) => {
+      if (!api.skills.setAccess) throw new Error("not supported");
+      return api.skills.setAccess(orgId, id, patch);
+    },
+    ...optimistic(qc, ({ responsibleUserId, ...access }: SkillAccessPatch) => [
+      edit<SkillDetail>(keys.skill(orgId, id), (s) => ({
+        ...s,
+        ...(responsibleUserId ? { responsibleUserId } : {}),
+        ...(s.access ? { access: { ...s.access, ...access } } : {}),
+      })),
+    ]),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.skills(orgId) }),
+  });
+}
+
+/** What is decided about a change that waits, or a version brought back. */
+export type SkillDecision =
+  | { type: "approve"; changeId: string; text?: SkillText & { version: number } }
+  | { type: "refuse"; changeId: string; note?: string }
+  | { type: "withdraw"; changeId: string }
+  | { type: "reopen"; changeId: string }
+  | { type: "ask"; changeId: string; agentId: string }
+  | { type: "restore"; id: string; version: number };
+
+/** `silent`: the screen says every refusal itself (the skill moved, someone decided first). */
+export function useDecideSkillChange(orgId: string, { silent = false } = {}) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    ...(silent ? { meta: { silent: true } } : {}),
+    mutationFn: (d: SkillDecision): Promise<SkillChange | SkillDetail> => {
+      const s = api.skills;
+      const sent =
+        d.type === "approve"
+          ? s.approveChange?.(orgId, d.changeId, d.text)
+          : d.type === "refuse"
+            ? s.refuseChange?.(orgId, d.changeId, d.note)
+            : d.type === "withdraw"
+              ? s.withdrawChange?.(orgId, d.changeId)
+              : d.type === "reopen"
+                ? s.reopenChange?.(orgId, d.changeId)
+                : d.type === "ask"
+                  ? s.askOpinion?.(orgId, d.changeId, d.agentId)
+                  : s.restoreVersion?.(orgId, d.id, d.version);
+      if (!sent) throw new Error("not supported");
+      return sent;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.skills(orgId) }),
+  });
+}
+
+type SkillAction =
   | {
       type: "import";
       input: (
@@ -8810,7 +8899,7 @@ export function useSkillAction(orgId: string, { silent = false } = {}) {
   const qc = useQueryClient();
   return useMutation({
     ...(silent ? { meta: { silent: true } } : {}),
-    mutationFn: (action: SkillChange): Promise<unknown> => {
+    mutationFn: (action: SkillAction): Promise<unknown> => {
       switch (action.type) {
         case "import":
           return api.skills.import(orgId, action.input, action.upload);
@@ -8845,7 +8934,7 @@ export function useSkillAction(orgId: string, { silent = false } = {}) {
       }
     },
     // A skill's switches, one switched on or off for an agent, the workspace's switch and a removal show at once.
-    ...optimistic(qc, (action: SkillChange) => {
+    ...optimistic(qc, (action: SkillAction) => {
       if (action.type === "update") {
         const { id, patch } = action;
         const one = <T extends { id: string }>(x: T): T => (x.id === id ? { ...x, ...patch } : x);

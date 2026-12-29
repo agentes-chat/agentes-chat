@@ -57,6 +57,8 @@ export interface AccessDialogProps<L extends string = string> {
   levelOf: (subject: AccessSubject) => L | undefined;
   /** The levels a subject may get; none = they can't be added, and aren't shown. */
   levelsFor: (subject: AccessSubject) => AccessLevel<L>[];
+  /** The level someone gets as they are added; by default the last of theirs. */
+  firstLevel?: (subject: AccessSubject) => L;
   /** A subject's new level; null = taken out. */
   onLevelChange: (subject: AccessSubject, level: L | null) => void;
   labels: AccessDialogLabels;
@@ -137,6 +139,7 @@ export function AccessDialog<L extends string = string>({
   subjects,
   levelOf,
   levelsFor,
+  firstLevel,
   onLevelChange,
   labels,
   footerStart,
@@ -182,8 +185,8 @@ export function AccessDialog<L extends string = string>({
               }
               onValueChange={(id) => {
                 const subject = addable.find((s) => s.id === id);
-                const level = subject && levelsFor(subject).at(-1);
-                if (subject && level) onLevelChange(subject, level.value);
+                const level = subject && (firstLevel?.(subject) ?? levelsFor(subject).at(-1)?.value);
+                if (subject && level) onLevelChange(subject, level);
               }}
             />
           )}

@@ -61,6 +61,7 @@ const {
   orgRoles,
   organizationMemberRoles,
   organizationMembers,
+  skills,
 } = schema;
 
 export const ROLE_NAME_MAX = 40;
@@ -393,6 +394,16 @@ export async function createRole(
           .where(and(eq(agents.orgId, orgId), sql`${source.id}::uuid = any(${agents.editorRoleIds})`))
           .returning({ id: agents.id })
       ).map((a) => a.id);
+      // And the skills it edits, suggests changes to or sees (ADR 0348).
+      for (const [key, list] of [
+        ["editorRoleIds", skills.editorRoleIds],
+        ["suggesterRoleIds", skills.suggesterRoleIds],
+        ["viewerRoleIds", skills.viewerRoleIds],
+      ] as const)
+        await tx
+          .update(skills)
+          .set({ [key]: sql`array_append(${list}, ${row.id}::uuid)` })
+          .where(and(eq(skills.orgId, orgId), sql`${source.id}::uuid = any(${list})`));
     }
     await recordAudit(tx, {
       orgId,
@@ -614,6 +625,20 @@ export async function deleteRole(
       .set({ editorRoleIds: sql`array_remove(${schema.agents.editorRoleIds}, ${role.id}::uuid)` })
       .where(and(eq(schema.agents.orgId, orgId), sql`${role.id}::uuid = any(${schema.agents.editorRoleIds})`))
       .returning({ id: schema.agents.id });
+    // Skills' "Quem pode editar" too (ADR 0348), for the same reason.
+    await tx
+      .update(skills)
+      .set({
+        editorRoleIds: sql`array_remove(${skills.editorRoleIds}, ${role.id}::uuid)`,
+        suggesterRoleIds: sql`array_remove(${skills.suggesterRoleIds}, ${role.id}::uuid)`,
+        viewerRoleIds: sql`array_remove(${skills.viewerRoleIds}, ${role.id}::uuid)`,
+      })
+      .where(
+        and(
+          eq(skills.orgId, orgId),
+          sql`${role.id}::uuid = any(${skills.editorRoleIds} || ${skills.suggesterRoleIds} || ${skills.viewerRoleIds})`,
+        ),
+      );
     // Invitations and links forget it too, or an app starting an approval or a change on their cargos sends one gone.
     for (const t of [schema.organizationInvitations, schema.organizationInviteLinks]) {
       await tx

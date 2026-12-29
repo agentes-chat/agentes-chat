@@ -6386,10 +6386,10 @@
       "browserProfileRequest": "<b>{{name}}</b> meminta satu profil browser lagi untuk <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> mengambil alih layar komputer <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> menghubungkan paket {{plan}} kamu ke <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas mingguannya",
-      "planNearMonthly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas bulanannya",
       "planServes": "{{plan}} kamu sekarang melayani seluruh workspace",
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
+      "planNearWeekly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas mingguannya",
+      "planNearMonthly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas bulanannya",
       "audienceNarrowed": "Sekarang hanya kamu yang bisa bicara dengan <b>{{name}}</b>: paket milik orang lain sudah dilepas, dan paketmu sendiri hanya menjawab kamu.",
       "routineWaitingPlan": "<b>{{name}}</b> menunggu paketnya direset untuk menjalankan rutinitas",
       "routineWaitingPlanAt_other": "{{count}} rutinitas menunggu {{plan}} kembali {{when}}",
@@ -6938,8 +6938,8 @@
           "waits": "Saat mencapai batas, menunggu akunnya direset.",
           "now": "Sementara itu lanjut dengan {{account}}.",
           "waitsNow": "Menunggu akunnya direset.",
-          "ownFirst": "Pakai akun komputer ini dulu",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Pakai akun komputer ini dulu"
         },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
@@ -9475,7 +9475,6 @@
     "work": {
       "label": "Pekerjaan {{name}}",
       "label_female": "Pekerjaan {{name}}",
-      "downstream": "Pekerjaan yang didelegasikan",
       "runningTitle": "{{name}} sedang mengerjakannya",
       "runningTitle_female": "{{name}} sedang mengerjakannya",
       "waitingTitle": "{{name}} sedang menunggumu",
@@ -9485,6 +9484,7 @@
       "answer": "Jawab",
       "stalledTitle": "{{name}} berhenti {{when}}",
       "stalledTitle_female": "{{name}} berhenti {{when}}",
+      "downstream": "Pekerjaan yang didelegasikan",
       "stalledText": "Tugas ini masih dipegang {{name}}, tapi tidak ada proses yang berjalan.",
       "stalledText_female": "Tugas ini masih dipegang {{name}}, tapi tidak ada proses yang berjalan.",
       "started": "dimulai {{when}}",
@@ -11592,9 +11592,7 @@
     "agents": {
       "title": "Agen dengan skill ini",
       "none": "Belum ada agen.",
-      "choose": "Pilih agen",
-      "dialogTitle": "Agen dengan {{name}}",
-      "dialogText": "Setiap agen yang diaktifkan memakainya setiap kali tugas membutuhkannya."
+      "choose": "Pilih agen"
     },
     "updated": "diperbarui {{when}}",
     "source": {
@@ -11604,7 +11602,6 @@
       "manual": "Dibuat di sini"
     },
     "defaultChip": "Aktif untuk agen baru",
-    "defaultForNew": "Aktifkan untuk agen baru",
     "editLinkNote": "Skill ini berasal dari tautan: “Perbarui dari tautan” akan menimpa apa yang kamu ubah di sini.",
     "tab": {
       "github": "Tautan GitHub",
@@ -11667,7 +11664,6 @@
     "reinstall": "Pasang ulang skill agar agen bisa memakai file ini.",
     "edit": "Ubah",
     "save": "Simpan",
-    "saved": "{{name}} disimpan.",
     "refresh": "Perbarui dari tautan",
     "refreshed": "{{name}} diperbarui dari tautannya.",
     "upToDate": "{{name}} sudah sama dengan isi tautannya.",
@@ -11682,7 +11678,6 @@
     "undone": "{{name}} kembali ke versi {{version}}.",
     "agentsImprove": "Agen memperbaiki skill sendiri",
     "agentsImproveHelp": "Saat agen menemukan skill yang salah atau kurang satu langkah, agen langsung memperbaikinya: versi baru yang bisa kamu urungkan, dan pembuat skill diberi tahu.",
-    "agentsImproveThis": "Agen memperbaiki skill ini sendiri",
     "personal": {
       "note": "Hanya kamu yang melihat skill ini. Agenmu memakainya saat kamu meminta.",
       "emptyTitle": "Simpan skill milikmu sendiri",
@@ -11701,7 +11696,6 @@
       "title": "Perubahan oleh agen",
       "empty": "Belum ada agen yang mengubah skill ini.",
       "show": "Lihat perubahan",
-      "hide": "Sembunyikan perubahan",
       "undone": "diurungkan"
     },
     "diff": {
@@ -11713,11 +11707,14 @@
       "files": "File yang dijalankan",
       "newFile": "baru",
       "changedFile": "berubah",
-      "large": "Terlalu besar untuk ditampilkan di sini. Lihat di tautan.",
+      "goneFile": "dihapus",
+      "tooLarge": "Terlalu besar untuk ditampilkan di sini.",
+      "fromLink": "Tautannya",
       "unavailable": "Pakai Perbarui dari tautan untuk melihat apa yang berubah."
     },
     "pending": {
       "title": "Pembaruan dari tautannya mengubah file yang dijalankan: {{files}}",
+      "titleText": "Tautan skill ini punya versi baru",
       "lead": "Terapkan hanya jika kamu memercayai file ini. Agen menjalankannya di komputer mereka.",
       "edited": "Tautan punya versi baru, dan agen juga mengubah skill ini",
       "editedLead": "Pilih versi mana yang dipakai. Bisa diurungkan nanti.",
@@ -11750,7 +11747,118 @@
       "waiting": "Pembaruan {{name}} mengubah skripnya",
       "waitingEdited": "{{name}} berubah di tautannya dan oleh agen: pilih versi yang dipakai",
       "failed": "{{name}} tidak bisa diperbarui dari tautannya",
-      "edited": "Agen memperbaiki {{name}}"
+      "edited": "Agen memperbaiki {{name}}",
+      "change": "Perubahan pada {{name}} menunggu keputusanmu",
+      "live": "{{name}} berubah dan sudah dipakai",
+      "approved": "Perubahanmu pada {{name}} disetujui",
+      "refused": "Perubahanmu pada {{name}} ditolak",
+      "given": "Sekarang kamu penanggung jawab {{name}}",
+      "returned": "Perubahanmu pada {{name}} dikembalikan",
+      "taken": "{{name}} sekarang punya penanggung jawab lain",
+      "access": "Yang bisa mengedit {{name}} berubah"
+    },
+    "change": {
+      "title": "{{name}} ingin mengubah skill ini",
+      "titleBack": "{{name}} ingin kembali ke versi {{version}}",
+      "mine": {
+        "checking": "Memeriksa perubahanmu",
+        "returned": "Perubahanmu dikembalikan",
+        "waiting": "Perubahanmu menunggu persetujuan {{name}}",
+        "waitingAny": "Perubahanmu menunggu persetujuan"
+      },
+      "more": "Juga menunggu",
+      "marked": "Yang berubah",
+      "marksAdded": "Ditambahkan",
+      "marksRemoved": "Dihapus",
+      "suggest": "Sarankan perubahan",
+      "sendSuggestion": "Kirim saran",
+      "approve": "Setujui",
+      "refuse": "Tolak",
+      "withdraw": "Tarik kembali",
+      "approved": "{{name}} sekarang di versi {{version}}.",
+      "refused": "Perubahan ditolak.",
+      "withdrawn": "Kamu menarik kembali perubahanmu.",
+      "live": "Lolos pemeriksaan. {{name}} sekarang di versi {{version}}.",
+      "savesNow": "Berlaku untuk {{agents}} begitu kamu menyimpan.",
+      "savesNobody": "Belum ada agen yang memakainya.",
+      "savesChecked": "Berlaku begitu lolos pemeriksaan.",
+      "savesWaiting": "{{name}} menyetujuinya sebelum berlaku.",
+      "savesWaitingAny": "Seseorang menyetujuinya sebelum berlaku.",
+      "savesTheirs": "Dengan perubahan dari {{name}}. Menyimpan berarti menyetujuinya.",
+      "checking": "Sedang diperiksa",
+      "checkingText": "Mencobanya dengan hal yang biasa diminta orang kepada agen.",
+      "passed": "Lolos pemeriksaan",
+      "passedText": "Alamat, izin, dan file tetap sama.",
+      "tested": "Dicoba dengan hal yang biasa diminta kepada {{names}}, dan hasilnya sebaik sebelumnya.",
+      "found": "Pemeriksaan menemukan sesuatu",
+      "failed": "Tidak lolos pemeriksaan",
+      "testFailed": "Hasil {{name}} jadi lebih buruk",
+      "testOk": "Sebaik sebelumnya.",
+      "tests": "Lihat tes",
+      "testsHide": "Sembunyikan tes",
+      "finding": {
+        "address": "Alamat baru: {{value}}.",
+        "script": "File yang dijalankan agen: {{value}}.",
+        "permissions": "Membahas hal yang boleh dilakukan agen."
+      },
+      "unchecked": "Tidak ada AI yang bisa memeriksanya",
+      "uncheckedText": "Baca dulu sebelum menyetujui.",
+      "outdated": "Skill berubah di tempat yang sama",
+      "outdatedText": "Edit perubahan ini untuk menyetujuinya.",
+      "ask": "Minta pendapat agen",
+      "askAnother": "Minta pendapat lain",
+      "askOf": "Minta pendapat dari",
+      "uses": "Memakai skill ini",
+      "opinion": {
+        "reading": "{{name}} sedang membacanya",
+        "ok": "{{name}} akan menyetujuinya",
+        "no": "{{name}} tidak akan menyetujuinya",
+        "left": "{{name}} menyerahkannya kepadamu",
+        "failed": "{{name}} tidak bisa membacanya"
+      }
+    },
+    "access": {
+      "title": "Akses",
+      "dialogTitle": "Akses ke {{name}}",
+      "edits": "Yang mengedit langsung mengubahnya setelah pemeriksaan. Yang menyarankan menunggu persetujuan {{name}}.",
+      "editsYou": "Yang mengedit langsung mengubahnya setelah pemeriksaan. Yang menyarankan menunggu persetujuanmu.",
+      "editsAny": "Yang mengedit langsung mengubahnya setelah pemeriksaan. Yang menyarankan menunggu persetujuan pengelola agen.",
+      "closed": "Hanya yang ada di daftar yang melihat skill ini. Agen memakainya hanya saat salah satu dari mereka meminta.",
+      "level": {
+        "owner": "Penanggung jawab",
+        "edit": "Mengedit",
+        "suggest": "Menyarankan",
+        "use": "Hanya memakai",
+        "none": "Tidak melihat",
+        "approves": "Menyetujui"
+      },
+      "onlyYou": "Hanya kamu yang melihatnya",
+      "you": "Kamu",
+      "managers": "Pengelola agen",
+      "everyone": "Semua orang",
+      "agents": "Agen dengan skill ini",
+      "roleDetail_other": "Peran · {{count}} orang",
+      "people": "Orang",
+      "roles": "Peran",
+      "add": "Tambahkan orang atau peran",
+      "addSearch": "Cari orang dan peran",
+      "levelOf": "Yang bisa dilakukan {{name}}",
+      "approver": "Yang menyetujui saran",
+      "approverHint": "Alamat baru, file yang dijalankan, atau izin selalu menunggu keputusan orang.",
+      "more_other": "Dan {{count}} lainnya",
+      "saved": "Akses disimpan.",
+      "passed": "{{name}} sekarang bertanggung jawab atas {{skill}}."
+    },
+    "versions": {
+      "title": "Versi",
+      "name": "Versi {{version}}",
+      "nameCurrent": "Versi {{version}}, sedang dipakai",
+      "current": "sedang dipakai",
+      "approvedBy": "disetujui oleh {{name}}",
+      "use": "Pakai versi ini",
+      "suggest": "Sarankan versi ini",
+      "used": "{{name}} kembali ke teks versi {{version}}.",
+      "more": "Lihat yang lebih lama"
     },
     "remove": "Hapus",
     "removeTitle": "Hapus {{name}}?",
@@ -11775,7 +11883,6 @@
       "learned": "Dipelajari agen",
       "mine": "Hanya milikku",
       "colSkill": "Skill",
-      "colWho": "Siapa yang tahu",
       "colWeek": "Minggu ini",
       "noneHere": "Belum ada skill di sini.",
       "inRepo_other": "{{count}} skill",
@@ -11786,7 +11893,17 @@
       "knows": "Sudah tahu",
       "teach": "Ajarkan",
       "taught": "{{name}} sekarang tahu {{skill}}.",
-      "taught_female": "{{name}} sekarang tahu {{skill}}."
+      "taught_female": "{{name}} sekarang tahu {{skill}}.",
+      "waiting": "Menunggu kamu",
+      "wants": "<b>{{name}}</b> ingin mengubah <b>{{skill}}</b>",
+      "waits_other": "<b>{{skill}}</b> punya {{count}} perubahan yang menunggu",
+      "review": "Tinjau",
+      "colAgents": "Agen",
+      "responsible": "Milikku",
+      "few": "hanya orang terpilih yang melihatnya",
+      "mine_checking": "perubahanmu sedang diperiksa",
+      "mine_returned": "perubahanmu dikembalikan",
+      "mine_waiting": "perubahanmu menunggu persetujuan"
     },
     "teach": {
       "ask": "Apa yang perlu bisa dikerjakan tim?",
@@ -11817,45 +11934,22 @@
     },
     "one": {
       "how": "Cara melakukannya",
-      "teachOther": "Ajarkan ke agen lain",
-      "editText": "Edit teks",
       "rename": "Ganti nama",
       "name": "Nama",
       "nameHelp": "Biarkan kosong untuk kembali ke nama aslinya, {{name}}.",
       "readMore": "Lihat selengkapnya",
       "download": "Unduh .zip",
-      "who": "Siapa yang tahu",
       "nobody": "Belum ada agen",
-      "week": "Minggu ini",
-      "times_other": "{{count}} kali",
-      "notUsed": "Belum dipakai",
-      "from": "Asalnya",
-      "learnedBy": "Dipelajari {{name}}, {{when}}",
-      "learnedBy_female": "Dipelajari {{name}}, {{when}}",
-      "fromLink": "Tautan GitHub",
-      "fromLinkAuto": "Tautan GitHub, diperbarui otomatis",
-      "fromZip": "File .zip",
-      "madeBy": "Dibuat oleh {{name}}, {{when}}",
-      "madeHere": "Dibuat di sini",
       "alsoUses": "Juga memakai",
-      "read": "Baca",
-      "edit": "Edit",
-      "modes": "Baca atau edit",
       "text": "Teks",
-      "preview": "Pratinjau",
-      "saveAs": "Simpan sebagai v{{version}}",
-      "askLodi": "Minta ke {{name}}",
       "askPlaceholder": "Sebutkan apa yang perlu diubah. Misalnya: tambahkan penjualan per penjual",
       "askSend": "Minta",
       "proposal": "{{name}} mengusulkan perubahan",
       "proposalAsked": "Anda meminta: “{{words}}”",
       "proposalSame": "Teksnya akan tetap sama. Coba minta dengan cara lain.",
-      "applyAs": "Terapkan sebagai v{{version}}",
       "editFirst": "Edit dulu",
-      "changed": "{{name}} sudah diubah sesuai permintaanmu.",
       "undone": "{{name}} kembali seperti semula.",
       "lastTimes": "Pemakaian terakhir",
-      "noUses": "Belum ada agen yang memakainya.",
       "quoted": "“{{words}}”",
       "openConversation": "Buka percakapan",
       "usedPrivately": "Di percakapan yang tidak bisa kamu lihat",
@@ -11864,10 +11958,23 @@
       "inTask": "{{name}} di sebuah tugas",
       "somewhere": "{{name}} di sebuah percakapan",
       "changes": "Perubahan",
-      "noChanges": "Belum ada yang berubah.",
       "goneTitle": "Skill ini tidak ada di sini",
-      "gone": "Skill ini sudah dihapus, atau merupakan skill pribadi orang lain.",
+      "gone": "Skill ini sudah dihapus, atau hanya orang lain yang punya akses.",
+      "askInEditor": "Beri tahu {{name}} apa yang perlu diubah",
+      "askHint": "Beri tahu {{name}} apa yang perlu diubah. Contoh: tulis maksimal 8 baris",
+      "askDone": "{{name}} sudah mengubahnya. Baca dulu sebelum menyimpan.",
+      "result": "Hasilnya",
+      "agents": "Agen",
+      "agentsText": "Yang bisa mengerjakan {{name}}.",
+      "newAgents": "Agen baru",
+      "newAgentsText": "Sudah bisa sejak awal",
+      "agentsSaved": "Agen disimpan.",
+      "weekTimes_other": "{{count}} kali minggu ini",
+      "notYet": "Belum dipakai",
+      "timesOf": "Terakhir dipakai {{name}}",
+      "noTimes": "Belum ada",
       "event": {
+        "back": "{{name}} mengembalikan versi {{version}}",
         "created": "{{name}} membuatnya",
         "installed": "{{name}} memasangnya",
         "edited": "{{name}} mengedit teksnya",
@@ -12039,14 +12146,14 @@
       "title": "Urutan pemakaian",
       "sub": "Saat mencapai batas, agen pindah ke akun berikutnya.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Semua penyedia",
+      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya.",
       "signedOut": "Sudah keluar · dilewati",
       "held": "Ditangguhkan · dilewati",
       "oneAgents": "Hanya dipakai satu agen · dilewati",
       "none": "Jika ada dua akun di satu komputer, urutannya muncul di sini.",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
-      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah.",
-      "allMakers": "Semua penyedia",
-      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya."
+      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
     "credits": {
       "label": "Pakai kredit ChatGPT setelah batas",
@@ -12785,6 +12892,28 @@
     "autoApp": "Otomatis",
     "autoHint": "{{agent}} memilih dari aplikasi yang diizinkan. Jika ingin menggunakan aplikasi tertentu, cukup minta di obrolan.",
     "preference": "Aplikasi pilihan",
+    "mode": {
+      "title": "Izin default utas",
+      "ask": {
+        "title": "Diawasi",
+        "description": "Bertanya sebelum menjalankan perintah dan mengubah file."
+      },
+      "edits": {
+        "title": "Terima edit otomatis",
+        "description": "Menyetujui edit dan bertanya sebelum tindakan lain."
+      },
+      "auto": {
+        "title": "Otomatis",
+        "description": "AI menyetujui tindakan rutin dan bertanya soal yang berisiko. Jika mode ini tidak tersedia, thread berjalan dengan Terima edit otomatis atau Diawasi. OpenCode selalu bertanya."
+      },
+      "full": {
+        "title": "Akses penuh",
+        "description": "Menjalankan perintah dan mengubah file tanpa bertanya."
+      },
+      "fullConfirm": "Utas yang dimulai agen melalui koneksi ini akan mengubah file dan menjalankan perintah tanpa bertanya kepada siapa pun.",
+      "fullAction": "Beri akses penuh",
+      "approvals": "Persetujuan di agentes.chat tetap berlaku, dan agen dengan Selalu tanya tetap meminta persetujuan."
+    },
     "storeT3": "Minta agen mengerjakan proyek T3 Code kamu lewat chat.",
     "storeOrca": "Kerjakan repositori lokal di Orca lewat chat.",
     "storeMaestri": "Minta agen di ruang kerja Maestri kamu menulis kode lewat chat.",
@@ -12950,33 +13079,11 @@
     },
     "audit": {
       "destination_changed": "Mengubah aplikasi pemrograman atau proyek agen",
+      "mode_changed": "Mengubah izin aplikasi pemrograman menjadi {{mode}}",
       "started": "Memulai tugas pemrograman",
       "sent": "Mengirim instruksi untuk tugas pemrograman",
       "stopped": "Menghentikan tugas pemrograman",
-      "merged": "Menggabungkan PR sebuah sesi kode",
-      "mode_changed": "Mengubah izin aplikasi pemrograman menjadi {{mode}}"
-    },
-    "mode": {
-      "title": "Izin default utas",
-      "ask": {
-        "title": "Diawasi",
-        "description": "Bertanya sebelum menjalankan perintah dan mengubah file."
-      },
-      "edits": {
-        "title": "Terima edit otomatis",
-        "description": "Menyetujui edit dan bertanya sebelum tindakan lain."
-      },
-      "auto": {
-        "title": "Otomatis",
-        "description": "AI menyetujui tindakan rutin dan bertanya soal yang berisiko. Jika mode ini tidak tersedia, thread berjalan dengan Terima edit otomatis atau Diawasi. OpenCode selalu bertanya."
-      },
-      "full": {
-        "title": "Akses penuh",
-        "description": "Menjalankan perintah dan mengubah file tanpa bertanya."
-      },
-      "fullConfirm": "Utas yang dimulai agen melalui koneksi ini akan mengubah file dan menjalankan perintah tanpa bertanya kepada siapa pun.",
-      "fullAction": "Beri akses penuh",
-      "approvals": "Persetujuan di agentes.chat tetap berlaku, dan agen dengan Selalu tanya tetap meminta persetujuan."
+      "merged": "Menggabungkan PR sebuah sesi kode"
     }
   },
   "codeSessions": {
@@ -13485,9 +13592,9 @@
     "change": "Ganti warna",
     "useDefault": "Pakai bawaan",
     "suggested": "Warna yang disarankan",
+    "reset": "Kembali ke warna bawaan.",
     "sampleMention": "@Agen",
-    "sampleLink": "Sebuah tautan",
-    "reset": "Kembali ke warna bawaan."
+    "sampleLink": "Sebuah tautan"
   },
   "look": {
     "previous": "Sebelumnya",
@@ -18385,6 +18492,20 @@
       "draftFailed": "Skill tidak bisa ditulis. Coba lagi.",
       "draftEmpty": "Ceritakan bagaimana pekerjaannya dilakukan.",
       "changeEmpty": "Sebutkan apa yang perlu diubah.",
+      "notResponsible": "Hanya penanggung jawab skill ini yang bisa melakukannya.",
+      "notManager": "Hanya penanggung jawab skill ini atau pengelola agen yang bisa melakukannya.",
+      "notDecider": "Hanya penanggung jawab skill ini yang memutuskan perubahannya.",
+      "ownChange": "Perubahanmu sendiri disetujui oleh orang lain.",
+      "notEditor": "Kamu bisa menyarankan perubahan pada skill ini, tetapi tidak bisa mengeditnya.",
+      "notSuggester": "Kamu bisa memakai skill ini, tetapi tidak bisa mengubahnya.",
+      "approverNotHere": "Agen ini sudah tidak ada di ruang kerja. Pilih yang lain.",
+      "tooManyOpinions": "Sudah cukup agen yang membaca perubahan ini.",
+      "opinionOwn": "Agen ini yang membuat perubahannya. Tanya yang lain.",
+      "changeDecided": "Perubahan ini sudah diputuskan.",
+      "changeConflict": "Skill berubah di tempat yang sama. Edit perubahannya sebelum menyetujui.",
+      "tooManyWaiting": "Terlalu banyak perubahan menunggu di skill ini. Tunggu sampai beberapa diputuskan.",
+      "versionGone": "Versi ini sudah tidak disimpan.",
+      "responsibleNotMember": "Hanya orang di ruang kerja yang bisa bertanggung jawab atas skill.",
       "changedMeanwhile": "Skill ini berubah sementara itu. Lihat perubahannya di Perubahan, lalu coba lagi.",
       "secret": "Ini terlihat seperti kata sandi atau kunci, dan tidak boleh ada di skill.",
       "permissions": "Skill tidak bisa mengubah izin atau persetujuan."
@@ -20083,6 +20204,14 @@
         "token_revoked": "Mencabut token pribadi {{app}}",
         "message_sent": "Mengirim pesan lewat {{app}}"
       },
+      "skill": {
+        "access_changed": "Mengubah siapa yang bisa melihat dan mengedit skill",
+        "responsible_changed": "Mengubah penanggung jawab skill",
+        "change_approved": "Menyetujui perubahan pada skill",
+        "change_refused": "Menolak perubahan pada skill",
+        "change_withdrawn": "Menarik perubahannya sendiri pada skill",
+        "change_reopened": "Mengembalikan perubahan pada skill ke daftar tunggu"
+      },
       "vault": {
         "item_created": "Menyimpan item ke Vault",
         "item_changed": "Mengubah item Vault",
@@ -21229,8 +21358,8 @@
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
-    "openConversation": "Buka percakapan",
     "lastSaid": "Pesan terakhir · {{time}}",
+    "openConversation": "Buka percakapan",
     "plan": "Rencana agen",
     "planProgress": "{{done}} dari {{total}}",
     "lastUpdate": "Kabar terakhir",
