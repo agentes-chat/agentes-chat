@@ -1,18 +1,18 @@
 import { cutAtWord } from "@agenteschat/adapters/redact";
-import {
-  type Actor,
-  ApiError,
-  type CallRecapCard,
-  type CallRecapItem,
-  type Message,
-  useApi,
-  useMakeRecapTasks,
-} from "@agenteschat/client";
-import { memberNamed, recapStepsLeft } from "@agenteschat/client/lib/call-card";
+import { type CallRecapCard, type CallRecapItem, type Message, useApi, useMakeRecapTasks } from "@agenteschat/client";
+import { recapStepsLeft } from "@agenteschat/client/lib/call-card";
 import { errorText, noAnswer } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { dateOnly, dueLabel, joinNames, toYmd } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import {
+  proposedStep,
+  STEP_TITLE_MAX,
+  type StepDraft,
+  starterOf,
+  stepLine,
+  stepSent,
+  stepsAnswered,
+} from "@agenteschat/client/lib/recap-tasks";
 import {
   Button,
   Checkbox,
@@ -36,17 +36,6 @@ import { useTextLimit } from "@/hooks/useTextLimit";
 import { useToast } from "@/lib/toast";
 import { AssigneesField } from "@/pages/IssueAssignees";
 import { AgentStartsNote, DueDate, useStartPickedAgent } from "@/pages/NewTaskParts";
-
-/** A task's title, as New task's route takes it. */
-const TITLE_MAX = 300;
-
-/** What a step's task will hold: what the recap proposes, until somebody writes over it. */
-interface Draft {
-  title: string;
-  description: string;
-  assignees: Actor[];
-  dueDate: string | null;
-}
 
 const without = <T,>(all: Record<string, T>, ids: ReadonlySet<string>) =>
   Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id)));
@@ -76,7 +65,7 @@ export function RecapTasksDialog({
   const limit = useTextLimit(FIELD_LIMITS.issueDescription);
   const allId = useId();
   const list = useRef<HTMLUListElement>(null);
-  const [edits, setEdits] = useState<Record<string, Partial<Draft>>>({});
+  const [edits, setEdits] = useState<Record<string, Partial<StepDraft>>>({});
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
   const [closed, setClosed] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -101,25 +90,10 @@ export function RecapTasksDialog({
     setClosed(isOpen ? null : id);
   };
 
-  /** What the recap says of a step. `said`: who took it on, where no member can be proposed by that name. */
-  const proposed = (step: CallRecapItem): Draft & { said: string } => {
-    const member = step.ownerName ? memberNamed(dir.members, step.ownerName) : null;
-    const owner: Actor | null = step.owner
-      ? { type: step.owner.kind, id: step.owner.id }
-      : member && { type: "person", id: member.userId };
-    const here = owner && (owner.type === "agent" ? dir.agentById : dir.memberById).has(owner.id);
-    const said = step.ownerName && !here ? t("callRecap.tookOn", { name: step.ownerName }) : "";
-    return {
-      title: cutAtWord(step.text, TITLE_MAX),
-      // A step too long for a title keeps all its words.
-      description: [step.text.length > TITLE_MAX ? step.text : "", said].filter(Boolean).join("\n\n"),
-      assignees: owner && here ? [owner] : [],
-      dueDate: step.due && toYmd(dateOnly(step.due)) === step.due ? step.due : null,
-      said,
-    };
-  };
+  const proposed = (step: CallRecapItem) => proposedStep(t, step, cutAtWord(step.text, STEP_TITLE_MAX), dir);
   const draftOf = (step: CallRecapItem) => ({ ...proposed(step), ...edits[step.id] });
-  const edit = (id: string, patch: Partial<Draft>) => setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
+  const edit = (id: string, patch: Partial<StepDraft>) =>
+    setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
   const chosen = single === null ? open.filter((step) => picks.has(step.id)) : open;
   const ready = chosen.length > 0 && !chosen.some((step) => overLimit(draftOf(step).description, limit));
 
@@ -170,42 +144,26 @@ export function RecapTasksDialog({
   }, [reasons]);
 
   const send = async () => {
-    // The first agent picked starts on the task once it exists, as in New task; the others only have it.
     const picked = new Map(
       chosen.map((step) => {
-        const { title, description, assignees, dueDate } = draftOf(step);
-        const agent = assignees.find((a) => a.type === "agent");
-        const starter = agent && { id: agent.id, name: dir.authorName(agent) };
-        return [step.id, { title, description, dueDate, starter, others: assignees.filter((a) => a !== agent) }];
+        const { starter, ...sent } = stepSent(step.id, draftOf(step));
+        return [step.id, { ...sent, starter: starter && { id: starter.id, name: dir.authorName(starter) } }];
       }),
     );
     setSending(steps);
     setFailure(null);
     setReasons({});
     try {
-      const { made, failed, ...now } = await make.mutateAsync({
+      const now = await make.mutateAsync({
         callId: card.callId,
-        items: [...picked].map(([id, { title, description, others, dueDate }]) => ({
-          id,
-          // Emptied, it is the step's own words.
-          ...(title.trim() ? { title: title.trim() } : {}),
-          description: description.trim(),
-          assignees: others,
-          dueDate,
-        })),
+        items: [...picked.values()].map(({ item }) => item),
       });
-      for (const { id, issueId, number } of made) {
+      for (const { id, issueId, number } of now.made) {
         const { starter, others = [] } = picked.get(id) ?? {};
         unasked.current.delete(id);
         if (starter) startAgent({ id: issueId, number, assignees: others }, starter);
       }
-      const why = Object.fromEntries(
-        failed.map(({ id, code }) => [id, errorText(t, new ApiError(400, code, ""), i18n.language)]),
-      );
-      const done = new Set(made.map(({ id }) => id));
-      const rest = chosen.filter(({ id }) => !done.has(id) && !why[id]);
-      const taken = rest.filter(({ id }) => now.actionItems.some((item) => item.id === id && item.taskNumber !== null));
-      for (const { id } of rest) if (!taken.some((step) => step.id === id)) why[id] = t("callRecap.beingMade");
+      const { done, why, taken } = stepsAnswered(t, chosen, now, i18n.language);
       // One with something written stays in the list, which says it has its task.
       sayTaken(
         taken.filter(({ id }) => !edits[id] || unasked.current.has(id)),
@@ -236,7 +194,7 @@ export function RecapTasksDialog({
 
   const fields = (step: CallRecapItem) => {
     const draft = draftOf(step);
-    const starter = draft.assignees.find((a) => a.type === "agent");
+    const starter = starterOf(draft.assignees);
     const agent = starter && dir.agentById.get(starter.id);
     const readOnly = step.taskNumber !== null;
     return (
@@ -248,7 +206,7 @@ export function RecapTasksDialog({
             rows={1}
             value={draft.title}
             placeholder={proposed(step).title}
-            maxLength={TITLE_MAX}
+            maxLength={STEP_TITLE_MAX}
             readOnly={readOnly}
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
             onChange={(e) => edit(step.id, { title: e.target.value.replace(/\n+/g, " ") })}
@@ -278,21 +236,8 @@ export function RecapTasksDialog({
   const lineOf = (step: CallRecapItem): ReactNode => {
     if (step.taskNumber !== null)
       return <span role="alert">{t("callRecap.takenOne", { number: step.taskNumber })}</span>;
-    const draft = draftOf(step);
-    const starter = draft.assignees.find((a) => a.type === "agent");
-    const names = draft.assignees.filter((a) => a !== starter).map((a) => dir.authorName(a));
     // Open, its fields say it.
-    return (
-      !editing.has(step.id) &&
-      [
-        names.length > 0 && joinNames(names, t),
-        draft.said && draft.description.includes(draft.said) && draft.said,
-        draft.dueDate && t("callRecap.due", { date: dueLabel(t, i18n.language, draft.dueDate) }),
-        starter && t("issues.form.agentStarts", agentGrammar(dir.authorName(starter))),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    );
+    return !editing.has(step.id) && stepLine(t, i18n.language, draftOf(step), dir.authorName);
   };
   const [only] = steps;
 
