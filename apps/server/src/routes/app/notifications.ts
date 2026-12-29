@@ -19,6 +19,7 @@ import {
   noticePrefsView,
   noticeSplits,
   notificationCounts,
+  setNoticeFrom,
   setNoticeLevel,
   setNoticePref,
   snoozeNotification,
@@ -246,11 +247,27 @@ const NoticeCategorySchema = z.enum(NOTICE_CATEGORIES).openapi({
   description:
     "`waiting` (approvals, questions, help in the browser, anything waiting on you), `waitingEmail` (the email about approvals still waiting, no device's), `replies` (an agent's answer to you), `mentions` (people's mentions), `directMessages` (people's DMs and missed calls), `agentMentions` (agents' mentions), `agentMessages` (agents' DMs), `routineReports` (what a routine delivers, in a mention or a DM), `agentCalls` (no notification: whether an agent may ring you, in a call, when something is urgent; off, only when you ask), `threads`, `tasks`, `routines` (missions and routines that stopped or failed), `computers`, `reactions`.",
 });
+const NoticeFromSchema = z
+  .object({
+    allPeople: z.boolean().openapi({ description: "Everyone here, whatever `roleIds` and `userIds` say." }),
+    allAgents: z.boolean().openapi({ description: "Every agent, whatever `agentIds` says." }),
+    roleIds: z.array(z.uuid()).max(500),
+    userIds: z.array(z.string().max(100)).max(2_000),
+    agentIds: z.array(z.uuid()).max(2_000),
+  })
+  .openapi("NoticeFrom");
 const NoticePrefs = z.object({
   categories: z.array(z.object({ id: NoticeCategorySchema, on: z.boolean() })),
-  level: z.enum(NOTICE_LEVELS).nullable().openapi({
+  level: z
+    .enum([...NOTICE_LEVELS, "chosen"])
+    .nullable()
+    .openapi({
+      description:
+        "What the choices add up to: `people` (what people say to you), `agents` (people and agents, the defaults), `all`, or `chosen` (only what the ones in `from` send you); null when they are a mix of your own. What waits on you notifies in every one.",
+    }),
+  from: NoticeFromSchema.nullable().openapi({
     description:
-      "What the choices add up to: `people` (what people say to you), `agents` (people and agents, the defaults) or `all`; null when they are a mix of your own. What waits on you notifies in all three.",
+      "The people, roles and agents you picked by name. It decides while `level` is `chosen`; under another level it is only kept for you to go back to. Null when you never picked any.",
   }),
   phones: z.number().int().openapi({ description: "Your phones that get pushes (the phone app)." }),
 });
@@ -458,7 +475,8 @@ export function notificationRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/notification-prefs",
       tags,
       security,
-      summary: "Turn one category of notifications on or off for me in this workspace, or set how much notifies",
+      summary:
+        "Turn one category of notifications on or off for me in this workspace, or set how much notifies or whose do",
       request: {
         params: OrgParams,
         query: AllQuery,
@@ -466,6 +484,7 @@ export function notificationRoutes(deps: AppDeps) {
           z.union([
             z.object({ category: NoticeCategorySchema, on: z.boolean() }),
             z.object({ level: z.enum(NOTICE_LEVELS) }),
+            z.object({ from: NoticeFromSchema }),
           ]),
         ),
       },
@@ -478,6 +497,8 @@ export function notificationRoutes(deps: AppDeps) {
       const userId = c.get("user").id;
       if ("level" in input)
         return c.json(await shownPrefs(await setNoticeLevel(db, orgId, userId, input.level), orgId, all), 200);
+      if ("from" in input)
+        return c.json(await shownPrefs(await setNoticeFrom(db, orgId, userId, input.from), orgId, all), 200);
       const { category, on } = input;
       // An app from before a category was split shows one switch for all of it: it has no other to quiet the rest.
       for (const split of noticeSplits(category, (c) => known(c, all)))
