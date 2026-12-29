@@ -1094,6 +1094,8 @@ struct Inner {
     launching: bool,
     generation: u64,
     on_purpose: bool,
+    /// The person's own Stop, since the last child: the end of the app's own stop (`backup`) doesn't undo it.
+    by_hand: bool,
     answered: bool,
     failed: u32,
     /// The first of the starts in a row that haven't answered: together they get `ANSWER_WITHIN`.
@@ -1156,11 +1158,67 @@ impl LocalServer {
         self.data.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn inner(&self) -> std::sync::MutexGuard<'_, Inner> {
+        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Start: None when there is nothing to start, else whether an earlier start is still on its way and does it.
+    fn ask_start(&self) -> Option<bool> {
+        let mut inner = self.inner();
+        // Read under `inner`, as `erase` reads `launching`: one of the two always sees the other.
+        if inner.pid.is_some() || self.erasing.load(SeqCst) {
+            return None;
+        }
+        // Also when an earlier start is on its way: a Stop since then no longer holds.
+        inner.on_purpose = false;
+        inner.failed = 0;
+        if inner.phase != Some(Phase::Updating) {
+            inner.phase = Some(Phase::Starting);
+        }
+        Some(std::mem::replace(&mut inner.launching, true))
+    }
+
+    /// A start is over. True when it started nothing, for a Stop, and Start was pressed again since: that one left
+    /// it to this start.
+    fn start_over(&self) -> bool {
+        let mut inner = self.inner();
+        inner.launching = false;
+        inner.pid.is_none() && inner.phase == Some(Phase::Starting)
+    }
+
+    /// The app's own stop is over, and it may start again, unless the person pressed Stop too.
+    fn own_stop_over(&self) {
+        let mut inner = self.inner();
+        inner.on_purpose = inner.by_hand;
+        inner.failed = 0;
+    }
+
+    /// The new child and its generation, None after a Stop: `inner` is held from the look to the child, so a Stop
+    /// either keeps it from starting or finds it.
+    fn child(&self, phase: Phase, spawn: impl FnOnce() -> io::Result<Child>) -> io::Result<Option<(Child, u64)>> {
+        let mut inner = self.inner();
+        if inner.on_purpose {
+            inner.phase = Some(Phase::Stopped);
+            return Ok(None);
+        }
+        let child = spawn()?;
+        inner.generation += 1;
+        inner.pid = Some(child.id());
+        inner.by_hand = false;
+        inner.answered = false;
+        inner.served = false;
+        if inner.failed == 0 {
+            inner.trying_since = Some(Instant::now());
+        }
+        inner.phase = Some(phase);
+        Ok(Some((child, inner.generation)))
+    }
+
     /// A start's turn on the folder, once whoever works on its data is done. None when there is nothing to start any
     /// more: it was started meanwhile, or stopped by the person or by the app quitting.
     fn turn(&self, quitting: &dyn Fn() -> bool) -> Option<Data<'_>> {
         let data = self.data();
-        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let mut inner = self.inner();
         if inner.pid.is_some() {
             return None;
         }
@@ -1173,7 +1231,7 @@ impl LocalServer {
 }
 
 fn state(app: &AppHandle) -> std::sync::MutexGuard<'_, Inner> {
-    app.state::<LocalServer>().inner().inner.lock().unwrap_or_else(|e| e.into_inner())
+    app.state::<LocalServer>().inner().inner()
 }
 
 fn data(app: &AppHandle) -> Data<'_> {
@@ -1707,20 +1765,7 @@ fn launch_of(app: &AppHandle) -> Option<Launch> {
 /// Starts the server (copying a new version's files first) unless it runs; returns at once. While a backup copies its
 /// data, it starts as the copy ends.
 pub fn start(app: &AppHandle) {
-    let waiting = {
-        let mut inner = state(app);
-        // Read under `inner`, as `erase` reads `launching`: one of the two always sees the other.
-        if inner.pid.is_some() || erasing(app) {
-            return;
-        }
-        // Also when an earlier start still waits for its turn: a Stop since then no longer holds.
-        inner.on_purpose = false;
-        inner.failed = 0;
-        if inner.phase != Some(Phase::Updating) {
-            inner.phase = Some(Phase::Starting);
-        }
-        std::mem::replace(&mut inner.launching, true)
-    };
+    let Some(waiting) = app.state::<LocalServer>().ask_start() else { return };
     if waiting {
         emit_status(app);
         return;
@@ -1731,10 +1776,14 @@ pub fn start(app: &AppHandle) {
             emit_status(&app);
         }
         let result = turn(&app).map_or(Ok(()), |data| start_now(&app, &data));
-        state(&app).launching = false;
-        if let Err(err) = result {
-            note(&app, format!("start: {err}"));
-            failed(&app);
+        let again = app.state::<LocalServer>().start_over();
+        match result {
+            Err(err) => {
+                note(&app, format!("start: {err}"));
+                failed(&app);
+            }
+            Ok(()) if again => start(&app),
+            Ok(()) => {}
         }
     });
 }
@@ -1814,24 +1863,14 @@ fn port_here(app: &AppHandle, folder: &Folder) -> Result<u16, String> {
     move_port(app, folder, port)
 }
 
-/// Starts its child, with the folder's data held (`LocalServer::data`): never on a database being copied or moved.
+/// Starts its child, with the folder's data held (`LocalServer::data`): never on a database being copied or moved, nor
+/// after a Stop.
 fn spawn(app: &AppHandle, phase: Phase, _data: &Data) -> Result<(), String> {
     let launch = launch_of(app).ok_or("the server's files aren't in place")?;
     let port = port_here(app, &launch.folder)?;
-    let mut child = launch.spawn().map_err(|e| e.to_string())?;
-    let generation = {
-        let mut inner = state(app);
-        inner.generation += 1;
-        inner.pid = Some(child.id());
-        inner.answered = false;
-        inner.served = false;
-        if inner.failed == 0 {
-            inner.trying_since = Some(Instant::now());
-        }
-        inner.phase = Some(phase);
-        inner.generation
-    };
+    let started = app.state::<LocalServer>().child(phase, || launch.spawn()).map_err(|e| e.to_string())?;
     emit_status(app);
+    let Some((mut child, generation)) = started else { return Ok(()) };
     if let Some(stderr) = child.stderr.take() {
         let app = app.clone();
         std::thread::spawn(move || {
@@ -2012,8 +2051,8 @@ fn upgrade(app: &AppHandle, from: Option<&str>, data: &Data) -> Result<(), Strin
         return Err(format!("restore ended with {:?} ({:?}): {}", ran.code, ran.cut, ran.err.trim()));
     }
     let _ = fs::remove_file(&dump);
-    // The copy took its own time: the upgraded start gets the whole wait.
-    fresh_start(app);
+    // The copy took its own time: the upgraded start gets the whole wait. A Stop pressed meanwhile holds (`spawn`).
+    state(app).failed = 0;
     spawn(app, Phase::Updating, data)
 }
 
@@ -2285,7 +2324,13 @@ pub fn load(app: &AppHandle) {
         return;
     }
     if let Some(folder) = folder(app).filter(|f| !others(app, f)) {
-        drop_unfinished(&folder.backups());
+        // On its own: what a restore had unpacked can be large, and the window is made after this.
+        let app = app.clone();
+        std::thread::spawn(move || {
+            let server = app.state::<LocalServer>();
+            let _busy = server.busy.lock().unwrap_or_else(|e| e.into_inner());
+            drop_unfinished(&folder.backups());
+        });
     }
     migrate_list(app);
     match hold.map(|h| hold_left(h.until, now_secs())) {
@@ -2390,6 +2435,11 @@ fn release_at(app: &AppHandle, until: u64) {
 /// The person stopped it (Stop, "Stop running it here"): Tailscale stops sharing it too, and the agents of its
 /// organizations stop working here until it runs again (their homes stay).
 pub fn stop_by_hand(app: &AppHandle, forget: bool) {
+    {
+        let mut inner = state(app);
+        inner.on_purpose = true;
+        inner.by_hand = true;
+    }
     stop(app, forget);
     unserve_here(app);
     app.state::<crate::runners::Runners>().rescan(app);
@@ -2912,8 +2962,8 @@ fn backup(app: &AppHandle) -> Result<String, String> {
     let out = folder.backups().join(&name);
     if was_running {
         stop(app, false);
-        // Now, not after the copy: a Stop by the person meanwhile is then the one that counts.
-        fresh_start(app);
+        // Now, not after the copy: a Stop by the person during it is then the one that counts.
+        app.state::<LocalServer>().own_stop_over();
     }
     // Stopping the server let this Mac sleep, which would leave the backup half done and the server stopped.
     keep_awake(app, std::process::id());
@@ -4261,6 +4311,41 @@ mod tests {
         assert!(!starts(false, &|inner| inner.on_purpose = true), "stopped again meanwhile");
         assert_eq!(inner().phase, Some(Phase::Stopped));
         assert!(!starts(true, &|_| {}), "the app is quitting");
+    }
+
+    #[test]
+    fn a_stop_during_a_start_or_a_backup_holds_until_start() {
+        let server = LocalServer::default();
+        let press_stop = || {
+            let mut inner = server.inner();
+            inner.on_purpose = true;
+            inner.by_hand = true;
+        };
+        // Whether a start gets as far as its process, which isn't made here.
+        let starts = || server.child(Phase::Starting, || Err(io::Error::other("it starts"))).is_err();
+
+        // Pressed while a start copies its files, before its child exists.
+        assert_eq!(server.ask_start(), Some(false));
+        press_stop();
+        assert!(!starts(), "the start's child doesn't come after the Stop");
+        assert_eq!(server.inner().phase, Some(Phase::Stopped));
+        // Start again before that start is over: it leaves it to that one, which hears it.
+        assert_eq!(server.ask_start(), Some(true));
+        assert!(server.start_over(), "it starts again");
+        assert_eq!(server.ask_start(), Some(false));
+        assert!(starts(), "Start ends the Stop");
+        server.inner().pid = Some(1);
+        assert!(!server.start_over(), "it started");
+
+        // A backup's own stop lets it start again; one with the person's Stop in it doesn't.
+        for by_hand in [false, true] {
+            *server.inner() = Inner { on_purpose: true, ..Inner::default() };
+            if by_hand {
+                press_stop();
+            }
+            server.own_stop_over();
+            assert_eq!(server.inner().on_purpose, by_hand);
+        }
     }
 
     #[test]
