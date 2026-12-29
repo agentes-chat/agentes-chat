@@ -77,19 +77,22 @@ export const isAiFailure = (code: string | null | undefined) => {
   );
 };
 
-/** What holds a routine's run, or had it skipped, that is its agent's AI. */
-const RUN_WAITS_AI = new Set(["waiting_ai", "waiting_ai_back", "waiting_plan", "waiting_plan_late"]);
+/** What holds a routine's run at work that is its agent's AI. */
+const RUN_WAITS_AI = new Set(["waiting_ai", "waiting_plan"]);
+/** It found no AI: over once the agent has one (`background`: a routine never falls back on another brain). */
+const RUN_FOUND_NO_AI = new Set(["no_ai", "ai_late", "waiting_ai_back"]);
 
 /**
- * A routine's newest run stands still for its agent's AI, or ended for want of it: its row has the way out (an older run
- * is history). One that found no AI is over once the agent has one (`background`: a routine never falls back on another
- * brain).
+ * A routine's newest run stands still for its agent's AI, or failed for it: its row has the way out (an older run is
+ * history). Not once the AI is back: a run skipped or missed for its plan ended with that wait, and one a key or an
+ * account failed is over once the agent answered again (`aiBack`).
  */
 export function runNeedsAi(
-  run: Pick<RoutineRun, "status" | "code">,
+  run: Pick<RoutineRun, "status" | "code" | "aiBack">,
   ai: AiStatus["agents"][number] | undefined,
 ): boolean {
   if (!run.code || run.status === "reported" || run.status === "silent") return false;
-  if (run.code === "no_ai" || run.code === "ai_late") return (ai?.background ?? ai?.state) === "no_ai";
-  return RUN_WAITS_AI.has(run.code) || (run.status === "failed" && isAiFailure(run.code));
+  if (RUN_FOUND_NO_AI.has(run.code)) return (ai?.background ?? ai?.state) === "no_ai";
+  if (run.status === "waiting") return RUN_WAITS_AI.has(run.code);
+  return run.status === "failed" && !run.aiBack && isAiFailure(run.code);
 }

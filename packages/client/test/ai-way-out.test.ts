@@ -35,20 +35,27 @@ test("an account that is only signed out is signed in again by whose it is; anot
 test("a routine's run held or failed by its agent's AI needs it; one that found none is over once there is one", () => {
   const none = ai({ state: "no_ai" });
   for (const [status, code] of [
-    ["queued", "waiting_ai_back"],
     ["waiting", "waiting_plan"],
     ["waiting", "waiting_ai"],
-    ["skipped", "waiting_plan"],
     ["failed", "provider_no_credit"],
     ["failed", "account_missing"],
     ["failed", "credential_revoked"],
   ] as const)
     expect([code, runNeedsAi({ status, code }, ai())]).toEqual([code, true]);
-  expect(runNeedsAi({ status: "failed", code: "no_ai" }, none)).toBe(true);
-  expect(runNeedsAi({ status: "failed", code: "no_ai" }, ai())).toBe(false);
+  for (const [status, code] of [
+    ["failed", "no_ai"],
+    ["queued", "waiting_ai_back"],
+    ["missed", "ai_late"],
+  ] as const)
+    expect([code, runNeedsAi({ status, code }, none), runNeedsAi({ status, code }, ai())]).toEqual([code, true, false]);
+  // The agent answered since: that key works again, or it thinks with another one.
+  expect(runNeedsAi({ status: "failed", code: "provider_no_credit", aiBack: true }, ai())).toBe(false);
   // A routine never falls back on another brain: its own state for background work decides.
   expect(runNeedsAi({ status: "failed", code: "no_ai" }, ai({ background: "no_ai" }))).toBe(true);
   for (const [status, code] of [
+    // Skipped or missed for its plan: that wait is over.
+    ["skipped", "waiting_plan"],
+    ["missed", "waiting_plan_late"],
     ["failed", "computer_failed"],
     ["failed", "stuck"],
     ["waiting", "waiting_budget"],

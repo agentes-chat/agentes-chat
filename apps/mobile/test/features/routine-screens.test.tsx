@@ -658,13 +658,18 @@ test("a routine held by its agent's AI has the way out beside what holds it, gon
   await show(<RoutineScreen id="rt" />, { server: failing("no_ai") });
   expect(words()).not.toContain("Use another AI");
   expect(controls()).toContain("Run now");
-  // On again, though its last time was missed for its plan: that run says so, as in the web's list of them.
-  const missed = { ...run("waiting_plan_late"), status: "missed" as const };
-  await show(<RoutineScreen id="rt" />, {
-    server: routineIs({ state: "active", active: true }, () => ({ runs: async () => [missed] })),
-  });
-  await pressAction("Missed its time: the plan reset too late", "Use another AI");
-  expect(phone.opened.at(-1)).toBe(`/agent-ai/${ADA_ID}`);
+  // On again, though its key failed its last time: that run says so, as in the web's list of them.
+  const on = (last: RoutineRun) => routineIs({ state: "active", active: true }, () => ({ runs: async () => [last] }));
+  await show(<RoutineScreen id="rt" />, { server: on(run("credential_revoked")) });
+  expect(words()).toContain("Use another AI");
+  // Its agent answered since, or the plan that made it miss its time is back: nothing to change.
+  for (const over of [
+    { ...run("credential_revoked"), aiBack: true as const },
+    { ...run("waiting_plan_late"), status: "missed" as const },
+  ]) {
+    await show(<RoutineScreen id="rt" />, { server: on(over) });
+    expect(words()).not.toContain("Use another AI");
+  }
 });
 
 test("a routine paused at its plan's limit continues while the plan lets it, and has another AI once it doesn't", async () => {

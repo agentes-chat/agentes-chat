@@ -1474,7 +1474,7 @@ function RoutineDetails({
               {list.length > 0 && (
                 <ol className="routine-runs">
                   {list.slice(0, 30).map((x, i) => (
-                    <RunItem key={x.id} run={x} routine={r} newest={i === 0} />
+                    <RunItem key={x.id} run={x} routine={r} newest={runs.isSuccess && i === 0} />
                   ))}
                 </ol>
               )}

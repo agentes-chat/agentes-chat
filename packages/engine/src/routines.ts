@@ -19,7 +19,7 @@ import {
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { TOOL_CALL } from "./agent-audit";
 import { type Agent, getAgent } from "./agents";
-import { type AiStatusDeps, rightHandWorkAi } from "./ai-status";
+import { type AiStatusDeps, agentAnsweredSince, rightHandWorkAi } from "./ai-status";
 import { decidesAgentApprovals, MAX_OWN_ACTIONS, OWN_ACTION_NAME } from "./approval-rules";
 import { cancelRoutineAhead, type RoutineAheadView, routinesAhead } from "./approvals";
 import {
@@ -378,6 +378,8 @@ export interface RoutineRunView {
   calls?: number;
   /** What its script did (ADR 0317): alone (active), handed to the agent, or beside the agent in shadow or a recheck. */
   script?: RoutineRunScriptMark;
+  /** The routine's newest run failed, and its agent has answered with its AI since (`agentAnsweredSince`). */
+  aiBack?: true;
   finishedAt: string | null;
 }
 
@@ -2931,7 +2933,17 @@ export async function listRoutineRuns(
   const details = await runDetails(db, orgId, runs, actorId);
   const right = rights.get(routine.id);
   const readsModels = right?.readsModels === true && (!widget || widget.edit);
-  return runs.map((r) => runView(r, details, right?.reads ?? false, readsModels));
+  const views = runs.map((r) => runView(r, details, right?.reads ?? false, readsModels));
+  const [newest] = views;
+  // One on a model of its own thinks with that, whatever its agent answers with.
+  if (newest?.status === "failed" && newest.finishedAt && !routine.model) {
+    const [row] = await db
+      .select({ back: agentAnsweredSince(orgId, routine.agentId, sql`${newest.finishedAt}::timestamptz`) })
+      .from(routines)
+      .where(eq(routines.id, routine.id));
+    if (row?.back) newest.aiBack = true;
+  }
+  return views;
 }
 
 /**

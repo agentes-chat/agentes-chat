@@ -2338,22 +2338,37 @@
     }
   },
   "activity.kind.admin_ask_channel_agent": {
-    "value": "{{names}} asks you to add {{agent}} to #{{label}}"
+    "value": {
+      "one": "{{names}} asks you to add {{agent}} to #{{label}}",
+      "other": "{{names}} ask you to add {{agent}} to #{{label}}"
+    }
   },
   "activity.kind.admin_ask_create_agents": {
     "value": "{{names}} asks to be able to create agents"
   },
   "activity.kind.admin_ask_webhook": {
-    "value": "{{names}} asks you to set up the {{service}} webhook for routines"
+    "value": {
+      "one": "{{names}} asks you to set up the {{service}} webhook for routines",
+      "other": "{{names}} ask you to set up the {{service}} webhook for routines"
+    }
   },
   "activity.kind.admin_ask_voice": {
-    "value": "{{names}} asks you to turn on voice messages"
+    "value": {
+      "one": "{{names}} asks you to turn on voice messages",
+      "other": "{{names}} ask you to turn on voice messages"
+    }
   },
   "activity.kind.admin_ask_connector": {
-    "value": "{{names}} asks you to connect {{service}}"
+    "value": {
+      "one": "{{names}} asks you to connect {{service}}",
+      "other": "{{names}} ask you to connect {{service}}"
+    }
   },
   "activity.kind.admin_ask_agent_ai": {
-    "value": "{{names}} asks for an AI for {{agent}}, who can't answer now"
+    "value": {
+      "one": "{{names}} asks for an AI for {{agent}}, who can't answer now",
+      "other": "{{names}} ask for an AI for {{agent}}, who can't answer now"
+    }
   },
   "activity.kind.routine_paused": {
     "value": {

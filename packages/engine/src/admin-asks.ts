@@ -1,5 +1,6 @@
-import { and, eq, isNull, schema } from "@agenteschat/db";
+import { and, eq, isNull, like, schema, sql } from "@agenteschat/db";
 import { getAgent } from "./agents";
+import { agentAnsweredSince } from "./ai-status";
 import { agentManagerIds, agentOwnerIds } from "./audience";
 import { recordAudit } from "./audit";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
@@ -24,7 +25,7 @@ import { hostOf } from "./vault/views";
  * asker was refused at (`connector`: its id in the connectors catalog, or a server's address); connecting it
  * anywhere answers the ask, settles the card and wakes that agent (`settleConnectCards`).
  * `agent_ai`: get an agent an AI that answers (its plan at the limit, its sign-in ended, its key refused, none at all):
- * its owner hears, else who manages it.
+ * its owner hears, else who manages it; done once the agent has answered with an AI (`settleAgentAiAsks`).
  */
 export type AdminAsk =
   | { what: "channel_agent"; channelId: string; agentId: string }
@@ -45,6 +46,8 @@ const DECIDES: Record<Exclude<AdminAsk["what"], "voice" | "agent_ai">, RolePermi
 
 const SERVICE_NAMES: Record<string, string> = { github: "GitHub", sentry: "Sentry" };
 
+const AGENT_AI_ASK = "admin-ask:agent_ai:";
+
 export const adminAskKey = (orgId: string, ask: AdminAsk, askerId: string) =>
   ask.what === "channel_agent"
     ? `admin-ask:channel_agent:${ask.channelId}:${ask.agentId}`
@@ -55,12 +58,13 @@ export const adminAskKey = (orgId: string, ask: AdminAsk, askerId: string) =>
         : ask.what === "connector"
           ? `admin-ask:connector:${"messageId" in ask ? ask.messageId : `${orgId}:${serverKey(ask.connector)}`}`
           : ask.what === "agent_ai"
-            ? `admin-ask:agent_ai:${ask.agentId}`
+            ? `${AGENT_AI_ASK}${ask.agentId}`
             : `admin-ask:create_agents:${askerId}`;
 
 /**
- * Sends the ask to everyone who may do it. Refused to someone who may do it themselves (`admin_ask.self`). Asking again
- * merges into the same row (one per channel and agent, per service, per asker), so repeats don't pile up.
+ * Sends the ask to everyone who may do it. Refused to someone who may do it themselves (`admin_ask.self`). Asked again
+ * while its row (one per channel and agent, per service, per asker) is unread, that row gains who asked; once it was
+ * read or done, a new row comes.
  */
 export async function askAdmins(deps: NotificationDeps, actorId: string, orgId: string, ask: AdminAsk) {
   const membership = await requirePermission(deps.db, actorId, orgId, "read");
@@ -178,3 +182,22 @@ export const resolveChannelAgentAsks = (deps: NotificationDeps, orgId: string, c
     groupKey: adminAskKey(orgId, { what: "channel_agent", channelId, agentId }, ""),
     kind: "admin_ask",
   }).catch(() => 0);
+
+/** Closes the open asks for an agent's AI whose agent answered with one since (a sweep, every workspace's). */
+export async function settleAgentAiAsks(deps: NotificationDeps): Promise<number> {
+  const { notifications: n } = schema;
+  const over = await deps.db
+    .select({ id: n.id, orgId: n.orgId })
+    .from(n)
+    .where(
+      and(
+        isNull(n.doneAt),
+        eq(n.kind, "admin_ask"),
+        like(n.groupKey, `${AGENT_AI_ASK}%`),
+        agentAnsweredSince(sql`${n.orgId}`, sql`(${n.source}->>'agentId')::uuid`, sql`${n.updatedAt}`),
+      ),
+    );
+  for (const orgId of new Set(over.map((r) => r.orgId)))
+    await resolveNotifications(deps, orgId, { ids: over.filter((r) => r.orgId === orgId).map((r) => r.id) });
+  return over.length;
+}

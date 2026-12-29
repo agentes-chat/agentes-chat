@@ -1,11 +1,18 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
 import {
+  type AdminAsk,
   addChannelMember,
   askAdmins,
   ConflictError,
   createChannel,
+  drainOutbox,
+  insertMessage,
   listNotifications,
+  markAllNotificationsRead,
+  postPersonMessage,
+  resolveNotifications,
+  settleAgentAiAsks,
   settleConnectCards,
   speechOwnerIn,
   ValidationError,
@@ -134,4 +141,77 @@ test("an ask for an agent's AI reaches its owner alone, else who manages it, and
   await f.db.update(schema.agents).set({ ownerUserId: null }).where(eq(schema.agents.id, f.agent.id));
   await askAdmins(deps(), bia.id, f.org.id, ask);
   expect(await asks(f.owner.id)).toHaveLength(1);
+});
+
+test("a second ask, of any kind, adds to an unread row, and comes as a new one once the first was read or done", async () => {
+  f = await setup();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  const caio = await addMember(f.db, f.org.id, "member", "caio");
+  await f.db.insert(schema.instanceTelemetry).values({ ownerUserId: f.owner.id });
+  await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
+  const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "squad" });
+  const card = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null },
+    body: "Connect it",
+    meta: { actionCard: { kind: "connect_app", params: { connector: "meta-ads" } } },
+  });
+  const kinds: AdminAsk[] = [
+    { what: "channel_agent", channelId: room.id, agentId: f.agent.id },
+    { what: "create_agents" },
+    { what: "webhook", provider: "github" },
+    { what: "voice" },
+    { what: "connector", messageId: card.id },
+    { what: "connector", connector: "meta-ads" },
+    { what: "agent_ai", agentId: f.agent.id },
+  ];
+  // Weeks between them: an ask is never taken for the first one retried.
+  let now = Date.parse("2030-01-01T09:00:00Z");
+  const later = () => {
+    now += 21 * 86_400_000;
+    return { ...deps(), now: () => new Date(now) };
+  };
+  for (const ask of kinds) {
+    // Only its asker is one person's to ask: letting them create agents.
+    const other = ask.what === "create_agents" ? bia : caio;
+    const send = (who: { id: string }) => askAdmins(later(), who.id, f.org.id, ask);
+    const unread = async () => (await asks(f.owner.id)).filter((n) => !n.readAt);
+
+    expect([ask.what, await send(bia), await send(other)]).toEqual([ask.what, { sent: 1 }, { sent: 1 }]);
+    const [row, ...more] = await unread();
+    expect([ask.what, more, row?.count]).toEqual([ask.what, [], 2]);
+    expect(row?.actors.map((a) => a.id)).toEqual(other === bia ? [bia.id] : [caio.id, bia.id]);
+
+    await markAllNotificationsRead(deps(), f.owner.id, f.org.id);
+    expect(await unread()).toEqual([]);
+    expect(await send(other)).toEqual({ sent: 1 });
+    const [again] = await unread();
+    expect([ask.what, again?.count, again?.actors.map((a) => a.id)]).toEqual([ask.what, 1, [other.id]]);
+
+    await resolveNotifications(deps(), f.org.id, { ids: (await asks(f.owner.id)).map((n) => n.id) });
+    expect(await asks(f.owner.id)).toEqual([]);
+    expect(await send(bia)).toEqual({ sent: 1 });
+    expect([ask.what, (await asks(f.owner.id)).length]).toEqual([ask.what, 1]);
+    await resolveNotifications(deps(), f.org.id, { ids: (await asks(f.owner.id)).map((n) => n.id) });
+  }
+});
+
+test("an ask for an agent's AI is done once that agent answers with one, never on an older answer", async () => {
+  f = await setup();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
+  const answers = async () => {
+    await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, {
+      body: `@${f.agent.handle} hi`,
+    });
+    await drainOutbox(f.db, f.handlers);
+  };
+  await answers();
+  await askAdmins(deps(), bia.id, f.org.id, { what: "agent_ai", agentId: f.agent.id });
+  expect(await settleAgentAiAsks(deps())).toBe(0);
+  expect(await asks(f.owner.id)).toHaveLength(1);
+  await answers();
+  expect(await settleAgentAiAsks(deps())).toBe(1);
+  expect(await asks(f.owner.id)).toEqual([]);
 });

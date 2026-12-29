@@ -6027,6 +6027,8 @@ export interface RoutineRun {
   calls?: number;
   /** What its script did (ADR 0317); absent when it has none. */
   script?: RoutineRunScript;
+  /** The routine's newest run failed, and its agent has answered with its AI since (its runs' own list only). */
+  aiBack?: true;
   finishedAt: string | null;
 }
 
