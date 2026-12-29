@@ -707,7 +707,7 @@ export function LevelMenu({
   ];
   const words = value ? t(`access.level.${value}`) : t("connectorUse.who.mixed");
   return (
-    <span className="ac-mediarow__end">
+    <span className="ac-mediarow__end conn-who__level">
       <Menu
         label={label}
         align="end"
