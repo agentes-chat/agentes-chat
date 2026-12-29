@@ -17,9 +17,10 @@ import {
   sql,
 } from "@agenteschat/db";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
+import { agentAnsweredSince } from "./agent-answered";
 import { TOOL_CALL } from "./agent-audit";
 import { type Agent, getAgent } from "./agents";
-import { type AiStatusDeps, agentAnsweredSince, rightHandWorkAi } from "./ai-status";
+import { type AiStatusDeps, rightHandWorkAi } from "./ai-status";
 import { decidesAgentApprovals, MAX_OWN_ACTIONS, OWN_ACTION_NAME } from "./approval-rules";
 import { cancelRoutineAhead, type RoutineAheadView, routinesAhead } from "./approvals";
 import {

@@ -1,4 +1,4 @@
-import { and, asc, type Executor, eq, inArray, isNull, ne, type SQL, schema, sql } from "@agenteschat/db";
+import { and, asc, type Executor, eq, inArray, isNull, ne, schema } from "@agenteschat/db";
 import { ensureOpenRouterModels, isAutoModel, routerModelOf } from "@agenteschat/providers";
 import type { Agent } from "./agents";
 import { type AutoLine, autoLine, autoModelFor, autoProvider } from "./auto-model";
@@ -111,16 +111,6 @@ export interface AiStatusDeps {
   /** Computers' status (the machine hub); absent: a computer brain with a computer counts as ready. */
   machines?: { status(machineId: string): Promise<MachineStatus | null> } | null;
 }
-
-/**
- * SQL: the agent's AI answered a whole call since `since`. The one proof that a refused key, a spent credit or a full
- * plan is over: its state says nothing of them (`agentAiState`). Never for the right hand, who thinks for each person
- * with their own AI.
- */
-export const agentAnsweredSince = (orgId: string | SQL, agentId: string | SQL, since: SQL) =>
-  sql<boolean>`exists (select 1 from usage_records answered join agents answerer on answerer.id = answered.agent_id
-    where answered.org_id = ${orgId} and answered.agent_id = ${agentId} and answered.kind = 'agent'
-      and not answered.partial and answered.created_at > ${since} and answerer.builtin is null)`;
 
 type AiAgent = Pick<Agent, "orgId" | "model" | "credentialId" | "brain" | "brainAccountId" | "machineId"> &
   Partial<Pick<Agent, "builtin" | "ownerUserId" | "ownerRoleId" | "planForOthers" | "brainAccountPinned">>;
