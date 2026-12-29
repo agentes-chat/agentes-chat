@@ -192,9 +192,12 @@ kind reads best:
 
 - **Words** are on the paper: Markdown as a page of the wiki, code and text line by line, a change of code file by file.
 - **A page** (HTML, a Word document) runs from the bar to the screen's sides, apart from the app as ever (ADR 0019), and
-  ends over what floats at the foot: a bar the page keeps at its own end stays in reach.
+  ends over what floats at the foot: a bar the page keeps at its own end stays in reach. An HTML page looks as whoever
+  made it chose. A Word document comes from the server with no look (ADR 0198), so it takes the app's: its type at the
+  reader's own size, its colors in both themes, and a wide table that moves sideways by itself.
 - **A workbook** stands on the page of a spreadsheet and **a deck** as our own slides do, with one button at the foot:
-  an editable copy. What one chooses in a sheet takes the button's place, to be read whole and to be copied.
+  an editable copy. What one chooses in a sheet takes the button's place, to be read whole and to be copied. Where the
+  file says no widths, as a CSV can't, a column is as wide as its words.
 - **A PDF's** pages stand one under the other and come up to four times nearer, sharp again once the fingers leave.
   Which page one is on stands in the glass, and a press on it turns the glass into the way through all of them. A finger
   that rests on a page asks about that spot of it, and what was said about one is pinned there (ADR 0208).
