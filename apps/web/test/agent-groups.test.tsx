@@ -172,6 +172,26 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     expect(calls(state, "agentGroups.update").at(-1)).toEqual([INTEGRATIONS, { backupUserId: "u-walter" }]);
   });
 
+  test("a budget field left as it was saved says nothing, a saved 0 too", async () => {
+    const zero = { monthlyBudgetUsd: 0, spentUsd: 0, budgetUsedPercent: 0 };
+    const { state } = await team(
+      withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID], ...zero }]),
+    );
+    const field = screen().getByRole("textbox", { name: "Orçamento mensal de Integrations" }) as HTMLInputElement;
+    const leave = async () => {
+      await act(async () => fireEvent.blur(field));
+      await settle(3);
+    };
+    const refused = () => document.body.textContent?.includes("Use um valor maior que zero.");
+    expect(field.value).toBe("0");
+    await leave();
+    expect(refused()).toBe(false);
+    await type(field, "abc");
+    await leave();
+    expect(refused()).toBe(true);
+    expect(calls(state, "agentGroups.update")).toEqual([]);
+  });
+
   test("a monthly budget is set from the menu and changed or taken off on the card; who sees no money reads the share", async () => {
     const { state } = await team(withGroups());
     expect(view().textContent).not.toContain("Orçamento mensal");

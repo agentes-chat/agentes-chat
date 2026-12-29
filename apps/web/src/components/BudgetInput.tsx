@@ -34,12 +34,13 @@ export function BudgetInput({
   const text = draft ?? (saved === null ? "" : String(saved));
   const leave = () => {
     const { amount, invalid } = readBudget(text);
-    if (invalid) return toast.show(t("agent.budgetInvalid"), "error");
-    // Undone back to the saved amount while a save is on its way, that amount goes too.
+    // Undone back to the saved amount while a save is on its way, that amount goes too. First: a saved 0 left as it is
+    // is no mistake.
     if (amount === (pending === undefined ? saved : pending)) {
       if (pending === undefined) setDraft(null);
       return;
     }
+    if (invalid) return toast.show(t("agent.budgetInvalid"), "error");
     save(amount).then(
       () => setDraft((now) => (now === draft ? null : now)),
       () => {},

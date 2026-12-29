@@ -2355,7 +2355,10 @@ export const ptBR = {
         title: "Rotinas e missões",
         help: "Quando param, falham ou esperam o computador, e alertas de widgets",
       },
-      computers: { title: "Computadores", help: "Um computador entrou ou ficou pronto" },
+      computers: {
+        title: "Computadores",
+        help: "Um computador entrou ou ficou pronto, ou um setor está perto do orçamento",
+      },
       reactions: { title: "Reações", help: "Quando reagem a uma mensagem sua" },
     },
   },

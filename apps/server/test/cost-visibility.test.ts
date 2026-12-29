@@ -142,6 +142,9 @@ test("a department's budget: amounts for who sees money, the percentage alone fo
   expect(seen).not.toMatch(money);
   expect((await w.member(path, { method: "PATCH", json: { monthlyBudgetUsd: 1 } })).status).toBe(403);
   expect((await w.owner(path, { method: "PATCH", json: { monthlyBudgetUsd: 0 } })).status).toBe(400);
+  // More than the column holds is refused, not an error of the server's.
+  for (const to of [path, `/agents/${w.agentId}`])
+    expect((await w.owner(to, { method: "PATCH", json: { monthlyBudgetUsd: 10_000_000_000 } })).status).toBe(400);
 
   // The warning a member who leads it gets says a percentage too.
   const [ana] = await t.db.select().from(schema.users).where(eq(schema.users.email, "ana@example.com"));

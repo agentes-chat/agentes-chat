@@ -247,7 +247,8 @@ const AgentFields = z.object({
     description:
       "A role that answers for it instead of a person (ADR 0085, addendum of 2026-11-21): one of the workspace's own. Naming it clears `ownerUserId`, and naming a person clears it.",
   }),
-  monthlyBudgetUsd: z.number().min(0).nullable().optional().openapi({
+  // The column holds nano-USD in 8 bytes.
+  monthlyBudgetUsd: z.number().min(0).max(1_000_000_000).nullable().optional().openapi({
     description:
       "Spend cap per calendar month (UTC), admins only. Null = the workspace default (every agent has a budget).",
   }),

@@ -2219,7 +2219,7 @@
       },
       "computers": {
         "title": "Computer",
-        "help": "Ein Computer ist dazugekommen oder ist bereit"
+        "help": "Ein Computer ist dazugekommen oder ist bereit, oder eine Abteilung ist nah an ihrem Budget"
       },
       "reactions": {
         "title": "Reaktionen",

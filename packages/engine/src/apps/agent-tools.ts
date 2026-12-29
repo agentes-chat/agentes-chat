@@ -142,7 +142,7 @@ const SETTINGS = {
   owner_role_id: ID.nullable().optional(),
   department_id: ID.nullable().optional(),
   approvals_level: LEVEL.optional(),
-  monthly_budget_usd: num(0).nullable().optional(),
+  monthly_budget_usd: num(0, 1_000_000_000).nullable().optional(),
   audience: z.enum(["everyone", "people", "owner"]).optional(),
   audience_user_ids: list(text(200), 500).optional(),
   audience_role_ids: IDS.optional(),

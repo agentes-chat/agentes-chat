@@ -2461,7 +2461,10 @@ export const en = {
         title: "Routines and missions",
         help: "When they stop, fail or wait for their computer, and widget alerts",
       },
-      computers: { title: "Computers", help: "A computer joined or is ready" },
+      computers: {
+        title: "Computers",
+        help: "A computer joined or is ready, or a department is near its budget",
+      },
       reactions: { title: "Reactions", help: "When someone reacts to a message of yours" },
     },
   },

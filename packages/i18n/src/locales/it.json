@@ -2285,7 +2285,7 @@
       },
       "computers": {
         "title": "Computer",
-        "help": "È entrato un computer o è pronto"
+        "help": "È entrato un computer o è pronto, o un reparto è vicino al suo budget"
       },
       "reactions": {
         "title": "Reazioni",

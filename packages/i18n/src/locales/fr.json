@@ -2286,7 +2286,7 @@
       },
       "computers": {
         "title": "Ordinateurs",
-        "help": "Un ordinateur a rejoint ou est prêt"
+        "help": "Un ordinateur a rejoint ou est prêt, ou un service approche de son budget"
       },
       "reactions": {
         "title": "Réactions",
