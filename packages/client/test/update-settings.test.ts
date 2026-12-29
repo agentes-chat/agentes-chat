@@ -91,6 +91,20 @@ describe("the workspace's settings save as they change", () => {
     expect(s.shown()).toEqual({ ...SETTINGS, gifs: false, agentStickers: false });
   });
 
+  test("a refusal with another change on its way puts back its own part at once, and leaves the other", async () => {
+    const s = setup();
+    const first = s.save({ name: "Acme Labs" });
+    await s.tick();
+    const second = s.save({ gifs: false });
+    await s.tick();
+    s.answers[0]?.reject(new Error("refused"));
+    await expect(first).rejects.toThrow("refused");
+    expect([s.shown()?.name, s.shown()?.gifs]).toEqual(["Acme", false]);
+    s.answers[1]?.reject(new Error("refused"));
+    await expect(second).rejects.toThrow("refused");
+    expect([s.shown()?.name, s.shown()?.gifs]).toEqual(["Acme", true]);
+  });
+
   test("a change is shown as the server will answer it: a model of null puts its tier back on the default", () => {
     const saved = { ...SETTINGS, autoModels: { openrouter: { small: "a/s", large: "a/l" } } };
     expect(settingsWith(saved, { timezone: "America/Sao_Paulo", gifRating: "pg" })).toEqual({
@@ -112,5 +126,16 @@ describe("the workspace's settings save as they change", () => {
     s.answers[0]?.resolve({ ...SETTINGS, context: "Our team" });
     await done;
     expect(s.shown()?.context).toBe("Our team");
+  });
+
+  test("the context once saved shows while another change is still on its way", async () => {
+    const s = setup();
+    const first = s.save({ context: "Our team" });
+    await s.tick();
+    void s.save({ gifs: false });
+    await s.tick();
+    s.answers[0]?.resolve({ ...SETTINGS, context: "Our team" });
+    await first;
+    expect([s.shown()?.context, s.shown()?.gifs]).toEqual(["Our team", false]);
   });
 });

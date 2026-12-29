@@ -311,10 +311,7 @@ function GroupBy({ routine: r, groupBy }: { routine: Routine; groupBy: string | 
       { type: "update", id: r.id, patch: { trigger: { type: "webhook", groupBy: path.trim() || null } } },
       {
         onSuccess: () => toast({ title: t("routines.webhook.groupBySaved"), icon: "check" }),
-        onError: (error) => {
-          setPath(groupBy ?? "");
-          failed(error);
-        },
+        onError: failed,
       },
     );
   };

@@ -5189,9 +5189,10 @@ export function settingsWith(settings: OrgSettings, input: OrgSettingsInput): Or
 /**
  * `useUpdateSettings`'s mutation, for a `MutationObserver` outside React (tests). The change shows in the settings at
  * once (a switch moves as it is tapped, not when the server answers; the context once saved, `settingsWith`), and a
- * refusal puts back what was there. With
- * several in flight, only the last answer is written (an earlier one would flick a later change back meanwhile), and
- * once the last one settles the settings are read again, so answers that crossed on the way leave the server's truth.
+ * refusal puts back what was there, of its own change alone: another on its way keeps showing. With several in flight,
+ * only the last answer is written (an earlier one would flick a later change back meanwhile), except the context, which
+ * nothing shows before its answer, and once the last one settles the settings are read again, so answers that crossed
+ * on the way leave the server's truth.
  */
 export function updateSettingsMutation(api: ApiClient, qc: QueryClient, orgId: string) {
   const key = keys.settings(orgId);
@@ -5205,14 +5206,24 @@ export function updateSettingsMutation(api: ApiClient, qc: QueryClient, orgId: s
       // A read on its way would land over the change shown.
       await qc.cancelQueries({ queryKey: key });
       const before = qc.getQueryData<OrgSettings>(key);
-      if (before) qc.setQueryData<OrgSettings>(key, settingsWith(before, input));
-      return { before };
+      const shown = before && settingsWith(before, input);
+      if (shown) qc.setQueryData<OrgSettings>(key, shown);
+      return { before, shown };
     },
-    onError: (_e, _input, context) => {
-      if (context?.before && alone()) qc.setQueryData(key, context.before);
+    onError: (_e, input, context) => {
+      const { before, shown } = context ?? {};
+      if (!before || !shown) return;
+      const mine = Object.keys(input) as (keyof OrgSettings)[];
+      qc.setQueryData<OrgSettings>(
+        key,
+        (now) =>
+          now && { ...now, ...Object.fromEntries(mine.filter((k) => now[k] === shown[k]).map((k) => [k, before[k]])) },
+      );
     },
-    onSuccess: (settings) => {
+    onSuccess: (settings, input) => {
       if (alone()) qc.setQueryData(key, settings);
+      else if (input.context !== undefined)
+        qc.setQueryData<OrgSettings>(key, (s) => s && { ...s, context: settings.context });
       void qc.invalidateQueries({ queryKey: keys.me });
       void qc.invalidateQueries({ queryKey: keys.overview(orgId) });
       // The default agent budget moves every percentage that follows it.

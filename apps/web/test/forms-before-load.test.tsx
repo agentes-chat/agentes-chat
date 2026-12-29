@@ -173,6 +173,48 @@ describe("Settings › Workspace", () => {
     await settle(6);
     expect(state.context).toBe("Acme runs clinics in Porto.");
   });
+
+  test("the context put back as it was while its save is on its way goes too", async () => {
+    const { state, api, settings } = await open("slow");
+    await settings.answer();
+    const save = api.orgs.updateSettings;
+    let answer = () => {};
+    const gate = new Promise<void>((done) => {
+      answer = done;
+    });
+    api.orgs.updateSettings = async (...args) => {
+      const saved = await save(...args);
+      await gate;
+      return saved;
+    };
+    await type(context() as HTMLElement, "Acme runs clinics in Porto.");
+    await act(async () => fireEvent.blur(context() as HTMLElement));
+    await settle(4);
+    await type(context() as HTMLElement, "Acme builds an app for clinics.");
+    await pause();
+    await act(async () => answer());
+    await settle(8);
+    expect(state.context).toBe("Acme builds an app for clinics.");
+    expect(context()?.value).toBe("Acme builds an app for clinics.");
+  });
+
+  test("the name's save fails with another change on its way: the name stays typed and goes again", async () => {
+    const { state, api, settings } = await open("slow");
+    await settings.answer();
+    const save = held(api.orgs.updateSettings, "fails");
+    api.orgs.updateSettings = save.read;
+    await type(name() as HTMLElement, "Acme Labs");
+    await act(async () => {
+      fireEvent.blur(name() as HTMLElement);
+      fireEvent.click(screen().getByRole("switch", { name: "Agentes conferem o que o time já fez" }));
+    });
+    await settle(6);
+    expect(name()?.value).toBe("Acme Labs");
+    save.heal();
+    await act(async () => fireEvent.blur(name() as HTMLElement));
+    await settle(6);
+    expect(sent(state, "orgs.updateSettings")).toEqual([[ORG_ID, { name: "Acme Labs" }]]);
+  });
 });
 
 test("the first run's About you: saved over nothing it hasn't read", async () => {
@@ -527,4 +569,42 @@ test("the right hand's budget, changed elsewhere while its page is open: leaving
   await act(async () => fireEvent.blur(budget()));
   expect(budget().value).toBe("25");
   expect(sent(state, "agents.update")).toEqual([]);
+});
+
+test("the right hand's budget: a save that failed goes again, and put back while a save is on its way it goes too", async () => {
+  const state = withRightHand(seedState(), { monthlyBudgetUsd: 10 });
+  state.aiStatus = { any: true, agents: [{ agentId: LODI_ID, state: "ready" }] };
+  const api = createFakeApi(state);
+  const save = api.agents.update;
+  let down = true;
+  let answer = () => {};
+  const gate = new Promise<void>((done) => {
+    answer = done;
+  });
+  api.agents.update = async (...args) => {
+    if (down) throw new Error("no answer");
+    const saved = await save(...args);
+    await gate;
+    return saved;
+  };
+  await renderApp(`/org/${ORG_ID}/settings/right_hand`, { api });
+  await settle(8);
+  const budget = () => screen().getByRole<HTMLInputElement>("textbox", { name: "Orçamento mensal" });
+  const leave = async (value?: string) => {
+    if (value) await type(budget(), value);
+    await act(async () => fireEvent.blur(budget()));
+    await settle(4);
+  };
+  await leave("25");
+  expect(budget().value).toBe("25");
+  down = false;
+  await leave();
+  await leave("10");
+  expect(sent(state, "agents.update").map((args) => args[2])).toEqual([
+    { monthlyBudgetUsd: 25 },
+    { monthlyBudgetUsd: 10 },
+  ]);
+  await act(async () => answer());
+  await settle(8);
+  expect(budget().value).toBe("10");
 });

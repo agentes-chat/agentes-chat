@@ -2020,6 +2020,25 @@ describe("A device's page", () => {
     expect(calls(state, "devices.updateComputer")).toEqual([]);
   });
 
+  test("a description that failed to save keeps what was typed, and leaving the field sends it again", async () => {
+    const { state, devices } = await open(`/org/${ORG_ID}/settings/devices/${MAC}`);
+    const field = screen().getByRole<HTMLTextAreaElement>("textbox", { name: "Description" });
+    const save = devices.client.updateComputer;
+    devices.client.updateComputer = async () => {
+      throw new Error("no answer");
+    };
+    const typed = "The build Mac for the phone app";
+    await act(async () => fireEvent.change(field, { target: { value: typed } }));
+    await act(async () => fireEvent.blur(field));
+    await settle(4);
+    expect(field.value).toBe(typed);
+    devices.client.updateComputer = save;
+    await act(async () => fireEvent.blur(field));
+    await settle(4);
+    expect(calls(state, "devices.updateComputer").map((c) => c.args)).toEqual([[ORG_ID, MAC, { description: typed }]]);
+    expect(field.value).toBe(typed);
+  });
+
   test("an admin turns every computer's help off for the workspace from the devices list", async () => {
     const { state } = await open(`/org/${ORG_ID}/settings/devices`);
     const all = screen().getByRole("switch", { name: "Computers help when the team's computer is full or away" });

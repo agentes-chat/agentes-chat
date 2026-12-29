@@ -478,6 +478,8 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const update = useUpdateSettings(org.id);
+  const nameSave = useUpdateSettings(org.id);
+  const contextSave = useUpdateSettings(org.id);
   const editable = can(org, "configure");
   const personal = isPersonal(org);
   // Only what is typed here and not saved yet: an untouched field follows the settings, so leaving it never puts an old
@@ -486,6 +488,8 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
   const [contextDraft, setContextDraft] = useState<string | null>(null);
   const name = nameDraft ?? settings.name;
   const context = contextDraft ?? settings.context;
+  // What the server is about to keep: undone back to the saved text while a save is on its way, that text goes too.
+  const contextKept = (contextSave.isPending ? contextSave.variables.context : undefined) ?? settings.context;
   const [logo, setLogo] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -501,10 +505,10 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
     [],
   );
 
-  const save = (patch: Partial<OrgSettings>, onSaved?: () => void) => {
+  const save = (patch: Partial<OrgSettings>, onSaved?: () => void, by = update) => {
     if (!editable) return;
     // Its promise, not `mutate`'s callbacks: those are dropped when another field is saved before the answer.
-    update.mutateAsync(patch).then(
+    by.mutateAsync(patch).then(
       () => {
         onSaved?.();
         setSaved(true);
@@ -516,21 +520,23 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
   };
   const saveName = () => {
     const next = name.trim();
-    if (!next || next === settings.name) setNameDraft(null);
-    else save({ name: next }, () => setNameDraft((now) => (now === nameDraft ? null : now)));
+    if (!next) return setNameDraft(null);
+    // Shown as saved while its save is on its way: the words stay until the answer, which may be a refusal.
+    if (next === settings.name) return nameSave.isPending ? undefined : setNameDraft(null);
+    save({ name: next }, () => setNameDraft((now) => (now === nameDraft ? null : now)), nameSave);
   };
   const saveContext = (value: string) =>
-    save({ context: value }, () => setContextDraft((now) => (now === value ? null : now)));
+    save({ context: value }, () => setContextDraft((now) => (now === value ? null : now)), contextSave);
   const changeContext = (value: string) => {
     clearTimeout(contextTimer.current);
-    if (value === settings.context) return setContextDraft(null);
+    if (!contextSave.isPending && value === settings.context) return setContextDraft(null);
     setContextDraft(value);
     if (overLimit(value, contextLimit)) return;
     contextTimer.current = setTimeout(() => saveContext(value), 800);
   };
   const flushContext = () => {
     clearTimeout(contextTimer.current);
-    if (context !== settings.context && !overLimit(context, contextLimit)) saveContext(context);
+    if (context !== contextKept && !overLimit(context, contextLimit)) saveContext(context);
   };
   const addIdea = (label: string) => {
     const value = `${context.replace(/\s*$/, "")}${context.trim() ? "\n\n" : ""}${label}: `;
