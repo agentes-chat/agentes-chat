@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -668,9 +668,13 @@ describe("versions of a skill", () => {
       expect.stringMatching(new RegExp(`^Versão ${v2 + 1} · em uso`)),
       expect.stringMatching(new RegExp(`^Versão ${v2}`)),
     ]);
+    // On a phone the list is under the whole text: what was picked there comes into view.
+    const into = spyOn(HTMLElement.prototype, "scrollIntoView");
     await click(within(beside("Versões")).getByRole("button", { name: new RegExp(`^Versão ${v2}(?!,)`) }));
     await settle(6);
     expect(card().getAttribute("aria-label")).toBe(`Versão ${v2}`);
+    expect(into.mock.contexts).toContain(card());
+    into.mockRestore();
     expect(marks("add", text())).toContain("Um texto.");
     // Reading a version leaves no way to edit it: the text on the page isn't the one in use.
     expect(within(one()).queryByRole("button", { name: "Editar" })).toBeNull();

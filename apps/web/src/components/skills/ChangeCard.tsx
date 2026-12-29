@@ -9,7 +9,7 @@ import {
   skillTestLines,
 } from "@agenteschat/client/lib/skill-changes";
 import { BusyRow, Button, Icon, Menu, MenuItem, Spinner } from "@agenteschat/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
@@ -26,16 +26,23 @@ export function SkillStrip({
   title,
   line,
   actions,
+  reveal,
   children,
 }: {
   lead: ReactNode;
   title: string;
   line: ReactNode;
   actions?: ReactNode;
+  /** What was just chosen from a list that may be far under it (on a phone, below the whole text): it comes into view. */
+  reveal?: string;
   children?: ReactNode;
 }) {
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (reveal) box.current?.scrollIntoView?.({ block: "nearest" });
+  }, [reveal]);
   return (
-    <section className="sk-card" aria-label={title}>
+    <section ref={box} className="sk-card" aria-label={title}>
       <div className="sk-card__top">
         <span className="sk-card__lead">{lead}</span>
         <div className="sk-card__line ac-actline">
@@ -170,9 +177,43 @@ export function ChangeCard({
         {lines.map((l) => (
           <ReviewLine key={l.id} line={l} name={l.agentId ? names.agent(l.agentId) : ""} />
         ))}
-        {showTests &&
-          tests.map((test) => (
-            <li key={`test:${test.id}`}>
+        {(tests.length > 0 || (readers.length > 0 && !reading)) && (
+          <li className="sk-review__acts">
+            <span className="ac-acts">
+              {tests.length > 0 && (
+                <Button variant="link" aria-expanded={showTests} onClick={() => setShowTests((v) => !v)}>
+                  {t(showTests ? "skills.change.testsHide" : "skills.change.tests")}
+                </Button>
+              )}
+              {readers.length > 0 && !reading && (
+                <Menu
+                  label={t("skills.change.askOf")}
+                  trigger={
+                    <Button variant="link" disabled={decide.isPending}>
+                      {t(c.opinions.length > 0 ? "skills.change.askAnother" : "skills.change.ask")}
+                    </Button>
+                  }
+                >
+                  {readers.map((a) => (
+                    <MenuItem
+                      key={a.id}
+                      leading={<AgentAvatar agentId={a.id} name={a.name} size="sm" />}
+                      description={uses.has(a.id) ? t("skills.change.uses") : a.role}
+                      onSelect={() => decide.mutate({ type: "ask", changeId: c.id, agentId: a.id })}
+                    >
+                      {a.name}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              )}
+            </span>
+          </li>
+        )}
+      </ul>
+      {showTests && tests.length > 0 && (
+        <ul className="sk-review sk-review--tests">
+          {tests.map((test) => (
+            <li key={test.id}>
               <AgentAvatar agentId={test.agentId} name={names.agent(test.agentId)} size="sm" />
               <span className="sk-review__text">
                 <b>{test.ask}</b>
@@ -180,37 +221,8 @@ export function ChangeCard({
               </span>
             </li>
           ))}
-        {(tests.length > 0 || (readers.length > 0 && !reading)) && (
-          <li className="sk-review__acts">
-            {tests.length > 0 && (
-              <Button variant="link" aria-expanded={showTests} onClick={() => setShowTests((v) => !v)}>
-                {t(showTests ? "skills.change.testsHide" : "skills.change.tests")}
-              </Button>
-            )}
-            {readers.length > 0 && !reading && (
-              <Menu
-                label={t("skills.change.askOf")}
-                trigger={
-                  <Button variant="link" disabled={decide.isPending}>
-                    {t(c.opinions.length > 0 ? "skills.change.askAnother" : "skills.change.ask")}
-                  </Button>
-                }
-              >
-                {readers.map((a) => (
-                  <MenuItem
-                    key={a.id}
-                    leading={<AgentAvatar agentId={a.id} name={a.name} size="sm" />}
-                    description={uses.has(a.id) ? t("skills.change.uses") : a.role}
-                    onSelect={() => decide.mutate({ type: "ask", changeId: c.id, agentId: a.id })}
-                  >
-                    {a.name}
-                  </MenuItem>
-                ))}
-              </Menu>
-            )}
-          </li>
-        )}
-      </ul>
+        </ul>
+      )}
       {children}
     </SkillStrip>
   );

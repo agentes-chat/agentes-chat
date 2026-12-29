@@ -390,25 +390,28 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-one {
   gap: var(--space-3);
 }
-/* The name, the line under it and the actions stay while the text goes under them. */
-.sk-one__top {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  margin-top: calc(-1 * var(--page-top));
-  padding: var(--page-top) 0 var(--space-2);
+/* The name, the line under it and the actions stay while the text goes under them. Not on a phone, where they are a
+   quarter of the screen. */
+@media (min-width: 761px) {
+  .sk-one__top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-top: calc(-1 * var(--page-top));
+    padding: var(--page-top) 0 var(--space-2);
+  }
+  /* What it hides goes out of sight a little past its own edges, a focus ring too. */
+  .sk-one__top::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(-1 * var(--space-2));
+    background: var(--pane);
+  }
 }
-/* What it hides goes out of sight a little past its own edges, a focus ring too. */
-.sk-one__top::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(-1 * var(--space-2));
-  background: var(--pane);
-}
-/* The way back's glyph stands on the page's edge, its plate past it. */
+/* The way back's glyph stands on the page's edge, its plate past it: 12 of the plate, and the air of its own box. */
 .sk-one__top .ac-pagehead__titleline > .ac-btn {
-  margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-1));
+  margin-inline: calc(-1 * var(--space-4)) 0;
 }
 /* "See more" right after the line, or under it when it fills its width. */
 .sk-one__lines {
@@ -591,13 +594,16 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   color: var(--ink2);
 }
 .sk-glyph[data-size="md"] {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 
 /* What the text below is: someone's change, a version, an update from its link. */
 .sk-card {
+  /* Brought into view, it stops under the page's head. */
+  scroll-margin-top: calc(var(--page-top) + var(--control-h-md) + var(--space-8) + var(--space-4));
   --card-pad: var(--space-4);
+  --face: 36px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
@@ -649,18 +655,24 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   flex-direction: column;
   gap: var(--space-3);
 }
-/* Each mark or face in the middle of the column the card's face stands in, so every line's words start on one edge. */
+/* What was tried, under the button that opens it. */
+.sk-review--tests {
+  padding-bottom: var(--card-pad);
+}
+.sk-review:has(+ .sk-review--tests) {
+  padding-bottom: var(--space-3);
+}
+/* A line's mark or face beside its title, what it says under them at the card's width: never squeezed in a column. */
 .sk-review > li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding-inline-start: var(--space-1);
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  align-items: start;
+  justify-items: center;
   font-size: var(--text-md);
   line-height: 20px;
 }
 .sk-review__mark {
-  flex: none;
-  width: 24px;
   height: 20px;
   display: grid;
   place-items: center;
@@ -676,53 +688,37 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   color: var(--ink-muted);
 }
 .sk-review__text {
-  flex: 1;
-  min-width: 0;
+  display: contents;
+}
+.sk-review__text > * {
   color: var(--ink2);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+.sk-review__text > span,
+.sk-review__acts > .ac-acts {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
 .sk-review__text > b {
+  justify-self: start;
   font-weight: 600;
   color: var(--ink);
-  margin-inline-end: var(--space-2);
+}
+/* What was asked is someone's words, not a verdict: only what came of it is said over it. */
+.sk-review--tests .sk-review__text > b {
+  font-weight: 400;
+}
+.sk-review--tests .sk-review__text > span {
+  color: var(--ink-muted);
 }
 /* A face is taller than a line: the first one stands on its middle. */
-.sk-review .ac-avatar + .sk-review__text {
+.sk-review .ac-avatar + .sk-review__text > b {
   padding-top: var(--space-half);
 }
-/* Its quiet actions start where the words do. */
-.sk-review > .sk-review__acts {
+.sk-review__acts > .ac-acts {
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  padding-inline-start: calc(var(--control-h-sm) + var(--space-3));
-}
-/* On a phone what each line says goes under its title at the card's width, never squeezed beside the mark or the face. */
-@media (max-width: 640px) {
-  .sk-review > li {
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-    padding-inline-start: 0;
-  }
-  .sk-review__text {
-    display: contents;
-  }
-  .sk-review__text > b {
-    flex: 1;
-    min-width: 0;
-    margin-inline-end: 0;
-  }
-  .sk-review__text > span {
-    flex: 0 0 100%;
-    color: var(--ink2);
-    overflow-wrap: anywhere;
-  }
-  .sk-review .ac-avatar + .sk-review__text > b {
-    padding-top: var(--space-half);
-  }
-  .sk-review > .sk-review__acts {
-    padding-inline-start: 0;
-  }
+  row-gap: var(--space-2);
 }
 .sk-card__others,
 .sk-card__views {
@@ -780,8 +776,21 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-edit__text.ac-input,
 .sk-edit__page {
   box-sizing: border-box;
-  height: max(300px, 50vh);
+  flex: 1 0 0%;
+  min-height: 0;
   resize: none;
+}
+/* The two texts take what the page has left, never under 300. */
+.sk-one:has(> .ac-locked > .sk-edit) {
+  box-sizing: border-box;
+  height: 100%;
+}
+.sk-edit {
+  flex: 1 0 auto;
+}
+.sk-edit__panes {
+  flex: 1 0 300px;
+  min-height: 0;
 }
 .sk-edit__text.ac-input {
   padding: var(--space-3) var(--space-4);
@@ -789,6 +798,11 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   font-variant-ligatures: none;
   font-size: var(--text-sm);
   line-height: 22px;
+}
+/* Inside the box the words are already in from its edge: a change's tint goes 12 past them, short of the border. */
+.sk-edit__page > .ac-marked {
+  --marked-pad: var(--space-3);
+  padding-inline: 0;
 }
 /* The preview in the field's box, read-only: the same border, corner and padding as the text beside it. */
 .sk-edit__page {
@@ -804,18 +818,33 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   }
 }
 @media (max-width: 760px) {
+  .sk-card {
+    scroll-margin-top: var(--space-2);
+  }
+  .sk-one:has(> .ac-locked > .sk-edit) {
+    height: auto;
+  }
   .sk-edit__panes {
+    flex: none;
     grid-template-columns: minmax(0, 1fr);
   }
   .sk-edit__text.ac-input,
   .sk-edit__page {
+    flex: none;
     height: min(45vh, 420px);
   }
 }
-/* A phone: the decision under what it decides, its buttons sharing the card's width. */
+/* A phone: the card's buttons go under its words and share its width. */
 @media (max-width: 640px) {
+  .sk-card__top {
+    display: grid;
+    grid-template-columns: var(--face) minmax(0, 1fr);
+  }
+  .sk-card__line {
+    display: contents;
+  }
   .sk-card__acts {
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
   }
   .sk-card__acts > .ac-btn {
     flex: 1 1 0%;

@@ -334,6 +334,7 @@ function Skill({
   const card =
     version && versionText ? (
       <SkillStrip
+        reveal={version.event.id}
         lead={<ByFace by={version.event.by} size="md" />}
         title={version.current ? t("skills.versions.nameCurrent", { version: version.version }) : version.name}
         line={
