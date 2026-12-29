@@ -6,6 +6,7 @@ import {
   ApiError,
   type SignatureShown,
 } from "@agenteschat/client";
+import { isolate } from "@agenteschat/client/lib/format";
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { emailToReadFirst } from "../../../web/test/fakes/read-first-sample";
 import { library } from "../library";
@@ -130,6 +131,7 @@ describe("the editor", () => {
 
   test("draws each choice at the server, puts the typed words under it, and saves them together", async () => {
     const { state } = await open();
+    expect(words()).toContain(`${isolate("Ada")}'s signature`);
     expect(pressable("Save")).toBeNull();
     expect(words()).toContain(AI);
     await press("Night");
@@ -278,7 +280,7 @@ describe("the editor", () => {
     const { state } = await open(signing(own));
     await press("Use the workspace's");
     expect(saved(state)).toEqual({ signature: null });
-    expect(words()).toContain("Ada signs as the workspace does");
+    expect(words()).toContain(`${isolate("Ada")} signs as the workspace does`);
     await press("Undo");
     expect(saved(state)).toEqual({ signature: own });
   });

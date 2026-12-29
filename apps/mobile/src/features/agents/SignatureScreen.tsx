@@ -18,6 +18,7 @@ import { editsAgent } from "@agenteschat/client/lib/audience";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
+import { isolate } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -73,7 +74,9 @@ export function AgentSignatureScreen({ id }: { id: string }) {
         <NoAgentEmail rows={4} />
       </SettingsPage>
     );
-  const title = t("agentEmail.signature.of", { name: agent.name });
+  // A right-to-left name would turn the whole sentence it starts around.
+  const name = isolate(agent.name);
+  const title = t("agentEmail.signature.of", { name });
   const signature = settings.data?.signature;
   if (!signature || signature.locked) return <NoSignature title={title} loading={settings.isPending} read={settings} />;
   const { own, used } = signature;
@@ -81,7 +84,7 @@ export function AgentSignatureScreen({ id }: { id: string }) {
   const follow = async () => {
     await save(null);
     toast({
-      title: t("agentEmail.signature.follows", { name: agent.name }),
+      title: t("agentEmail.signature.follows", { name }),
       action: { label: t("agentPage.undo"), onPress: () => void save(own).catch(failed) },
     });
   };
