@@ -203,7 +203,7 @@ const call = (gateway: ReturnType<typeof createToolGateway>, ctx: ToolContext, n
   gateway.invoke(ctx, { toolUseId: `call-${++seq}`, name, input: input as Record<string, unknown> });
 
 describe("the entries", () => {
-  test("24 services, each once: explicit actions under one prefix, names that never collide, no meta tool", () => {
+  test("25 services, each once: explicit actions under one prefix, names that never collide, no meta tool", () => {
     const ways = MCP_PRESETS.filter((p) => p.composio);
     expect(ways.map((p) => p.id).sort()).toEqual(
       [
@@ -213,6 +213,7 @@ describe("the entries", () => {
         "dropbox",
         "facebook",
         "figma",
+        "google-analytics",
         "google-calendar",
         "google-docs",
         "google-sheets",
@@ -250,6 +251,15 @@ describe("the entries", () => {
     // GitHub never goes through Composio: its actions would bypass the agent's repository list.
     expect(ways.some((p) => p.composio?.toolkit === "github")).toBe(false);
     expect(composioToolName({ toolkit: "googledrive" }, "GOOGLEDRIVE_FIND_FILE")).toBe("find_file");
+  });
+
+  test("Google Analytics only reads: no action writes, and running a report doesn't ask", () => {
+    const way = mcpPreset("google-analytics")?.composio;
+    if (!way) throw new Error("no Composio way");
+    for (const action of way.actions) {
+      const listed = composioMcpTool(way, tool(action, ["readOnlyHint"]));
+      expect([action, classifyByRules(listed)?.level]).toEqual([action, "read"]);
+    }
   });
 
   test("social networks: posts and comments go out on their own, deletes, sends, moderation and board changes ask", () => {

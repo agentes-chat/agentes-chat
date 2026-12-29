@@ -24,6 +24,7 @@ const APPS: Record<string, string> = {
   googlesheets: "Google Sheets",
   googlecalendar: "Google Calendar",
   gcal: "Google Calendar",
+  googleanalytics: "Google Analytics",
   gmail: "Gmail",
   figma: "Figma",
   canva: "Canva",
