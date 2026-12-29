@@ -30,7 +30,11 @@ export const headersToSend = (rows: readonly RequestHeader[], dropSaved: boolean
 export function connectProblemField(error: unknown): "key" | "url" | null {
   const code = error instanceof ApiError ? error.code : null;
   if (code === "connector.key_refused" || code === "connector.busy") return "key";
-  return code === "connector.mcp_unreachable" || code === "connector.mcp_status" ? "url" : null;
+  return code === "connector.mcp_unreachable" ||
+    code === "connector.mcp_status" ||
+    code === "connector.address_unreachable"
+    ? "url"
+    : null;
 }
 
 /**

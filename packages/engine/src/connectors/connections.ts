@@ -61,6 +61,7 @@ import {
   seenBy,
 } from "./personal";
 import { presetForServer } from "./presets";
+import { isHeaderValue } from "./request-headers";
 import { dropConnection } from "./revoke";
 import { activeConnection, activeService } from "./transport";
 
@@ -556,14 +557,29 @@ async function storeConnection(
   return stored;
 }
 
-/** How a server that answers a wrong key with a 400, or with a JSON-RPC error of its own, says that is what it is. */
-const SAYS_KEY = /\b(api[ _-]?key|token|credentials?|unauthori[sz]ed|unauthenticated|access denied)\b/i;
+const keyRefused = () => new ValidationError("The server refused this key", "connector.key_refused");
 
-/** Whether an MCP server's failure is its no to the key or headers sent, not a server that doesn't work now. */
-function refusesKey(error: unknown): boolean {
+/**
+ * Refuses a key that can't go in a request header: one copied as its page shortens it ("pat…9f3e"), or with a curly
+ * quote, a line break or an invisible character in it. The request would fail before it leaves, which reads as a
+ * server that doesn't answer.
+ */
+export function checkKey(apiKey: string): void {
+  if (!isHeaderValue(apiKey)) throw keyRefused();
+}
+
+/** How a server that answers a wrong key with a 400, or with a JSON-RPC error of its own, says that is what it is. */
+const SAYS_KEY = /api[ _-]?key|token|credential|authori[sz]|authenticat|access denied|forbidden/i;
+
+/**
+ * Whether an MCP server's failure is its no to the key or headers sent, not a server that doesn't work now. At a
+ * service we know (`typed` false) any 400 is: the key is all the request has that others there don't (GitHub answers
+ * so to one that isn't in a shape of its own, Egnyte without a word).
+ */
+function refusesKey(error: unknown, typed: boolean): boolean {
   if (error instanceof McpError) return SAYS_KEY.test(error.message);
   if (!(error instanceof StreamableHTTPError)) return false;
-  return error.code === 401 || error.code === 403 || (error.code === 400 && SAYS_KEY.test(error.message));
+  return error.code === 401 || error.code === 403 || (error.code === 400 && (!typed || SAYS_KEY.test(error.message)));
 }
 
 /**
@@ -581,7 +597,7 @@ export async function tryKey<T>(
     return await ask();
   } catch (error) {
     if (error instanceof ValidationError) throw error;
-    if (refusesKey(error)) throw new ValidationError("The server refused this key", "connector.key_refused");
+    if (refusesKey(error, to.typed)) throw keyRefused();
     const status = error instanceof StreamableHTTPError && (error.code ?? 0) > 0 ? error.code : undefined;
     deps.log?.warn("connector key not checked", {
       orgId: to.orgId,
@@ -617,6 +633,7 @@ export async function createApiKeyConnection(
   const serverUrl = await gitServerUrl(deps, def, input.serverUrl);
   const apiKey = input.apiKey?.trim();
   if (apiKey !== undefined && apiKey.length < 8) throw new ValidationError("apiKey looks too short");
+  if (apiKey) checkKey(apiKey);
   const secret = apiKey ? { apiKey } : null;
   const account = secret
     ? ((await nativeAccount(deps, input.connector, secret)) ??
@@ -699,7 +716,11 @@ async function gitAccount(
   if (host.id === "bitbucket" && !personal && !failed) return null;
   throw new ValidationError(
     `${host.label} didn't say which account this is`,
-    failed ? "connector.busy" : "connector.key_refused",
+    !failed
+      ? "connector.key_refused"
+      : new URL(serverUrl).host === new URL(connectorDefinition(connector).serverUrl).host
+        ? "connector.busy"
+        : "connector.address_unreachable",
   );
 }
 

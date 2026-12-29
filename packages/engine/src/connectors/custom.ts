@@ -36,6 +36,7 @@ import {
   type ConnectionSecret,
   type ConnectOutcome,
   type ConnectorConnection,
+  checkKey,
   checkLabel,
   freeLabel,
   freeToolPrefix,
@@ -1125,6 +1126,7 @@ export async function connectCustomServer(
     };
   };
   if (apiKey && apiKey.length < 8) throw new ValidationError("The key looks too short", "connector.key_too_short");
+  if (apiKey) checkKey(apiKey);
   // Its server takes no key, or the vendor's terms forbid asking for one: on the Cloud it signs in only (ADR 0107).
   const preset = (apiKey || headers) && from;
   if (preset && (preset.oauthOnly || (preset.cloudOAuthOnly && isAgentesCloud(deps.publicUrl)))) {

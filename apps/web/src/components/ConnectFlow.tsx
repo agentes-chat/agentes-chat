@@ -633,9 +633,14 @@ function ConnectStep({
         setClosed(errorText(t, error, i18n.language));
         return;
       }
-      const at = open ? connectProblemField(error) : null;
-      if (at && (at === "key" ? keyWay : askUrl || ownAddress)) {
-        setProblem({ at, typed, text: errorText(t, error, i18n.language) });
+      const about = open ? connectProblemField(error) : null;
+      // An address with no field here (an account's own, or one whose server just asked for a key) can't be typed
+      // again: the key's field says it couldn't be checked.
+      const at = about === "url" && !(askUrl || (ownAddress && !needsKey) || typedAddress) ? "key" : about;
+      if (at && (at === "url" || keyWay)) {
+        if (at === "url" && ownAddress) setAdvanced(true);
+        const text = at === about ? errorText(t, error, i18n.language) : t("errors.connector.keyUnchecked");
+        setProblem({ at, typed, text });
         return;
       }
       toast.show(errorText(t, error, i18n.language), "error");
@@ -827,7 +832,7 @@ function ConnectStep({
             name: t("common.about", { label: t("connectFlow.git.address") }),
             text: t(`connectFlow.git.addressHelp.${gitHost === "git" ? "git" : "gitlab"}`),
           }}
-          error={touched === "key" ? addressError : undefined}
+          error={(touched === "key" && addressError) || problemAt("url")}
         >
           <Input
             type="url"

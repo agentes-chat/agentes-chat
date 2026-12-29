@@ -900,6 +900,7 @@ const KNOWN = {
   "channel.roles_max": "errors.said.rolesMax",
   "channel.roles_private": "errors.said.rolesPrivate",
   "channel.roles_unknown": "errors.said.rolesUnknown",
+  "connector.address_unreachable": "errors.said.checkAddress",
   "connector.mcp_status": "errors.said.mcpUnreachable",
   "connector.mcp_unreachable": "errors.said.mcpUnreachable",
   "connector.not_approved": "errors.said.notApproved",

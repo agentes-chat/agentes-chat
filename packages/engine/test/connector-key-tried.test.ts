@@ -68,6 +68,9 @@ test("a key the server refuses connects nothing and is said without repeating it
     http(401, `{"error":"${WRONG} is not a key"}`),
     http(403),
     http(400, "invalid API key"),
+    // GitHub's, to a key that isn't in one of its shapes, and Egnyte's.
+    http(400, "bad request: Authorization header is badly formatted\n"),
+    http(400),
     // A 200 with a JSON-RPC error of the server's own.
     new McpError(-32600, "Access denied: MCP token is invalid"),
   ];
@@ -80,6 +83,60 @@ test("a key the server refuses connects nothing and is said without repeating it
     expect(failed).toMatchObject({ code: "connector.key_refused" });
     expect(`${failed.message} ${it.logged.join()}`).not.toContain(WRONG);
   }
+  expect(await kept(fx)).toEqual([]);
+});
+
+test("at an address a person typed, a refusal is known by its words, however they are written", async () => {
+  f = await setup();
+  const fx = f;
+  const start = (no: unknown) =>
+    connectCustomServer(
+      depsOf(
+        fx,
+        server(() => no),
+      ),
+      fx.owner.id,
+      fx.org.id,
+      { serverUrl: TYPED, apiKey: WRONG },
+    ).catch((e) => e.code);
+  for (const words of [
+    '{"error":"invalid_api_key"}',
+    '{"error":"invalid_token"}',
+    "API_KEY_INVALID",
+    "Authentication failed",
+    "Not authenticated",
+    "Invalid Authorization header",
+    "Forbidden",
+  ]) {
+    expect([words, await start(http(400, words))]).toEqual([words, "connector.key_refused"]);
+    expect([words, await start(new McpError(-32600, words))]).toEqual([words, "connector.key_refused"]);
+  }
+  expect(await start(http(400, "Bad Request"))).toBe("connector.mcp_status");
+  expect(await start(new McpError(-32001, "Request timed out"))).toBe("connector.mcp_unreachable");
+});
+
+test("a key that can't go in a header is refused without asking the server", async () => {
+  f = await setup();
+  const fx = f;
+  const it = server(() => http(401));
+  const deps = depsOf(fx, it);
+  for (const apiKey of [
+    "patAbc…9f3e21",
+    "sk-••••••1234",
+    "“fake-key-0001”",
+    "fake-key\n-0001",
+    "fake\u200b-key-0001",
+  ]) {
+    for (const serverUrl of [AIRTABLE, TYPED]) {
+      await expect(connectCustomServer(deps, fx.owner.id, fx.org.id, { serverUrl, apiKey })).rejects.toMatchObject({
+        code: "connector.key_refused",
+      });
+    }
+    await expect(
+      createApiKeyConnection(deps, fx.owner.id, fx.org.id, { connector: "github", apiKey }),
+    ).rejects.toMatchObject({ code: "connector.key_refused" });
+  }
+  expect(it.asked()).toBe(0);
   expect(await kept(fx)).toEqual([]);
 });
 
