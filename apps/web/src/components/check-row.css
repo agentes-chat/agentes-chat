@@ -22,15 +22,22 @@
   width: 24px;
   color: var(--muted);
 }
-.check-row__name {
-  flex: 0 1 auto;
+/* The quiet words end the row while they fit on the name's line, else they go under it, from its edge. */
+.check-row__text {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+.check-row__name,
+.check-row__about {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .check-row__about {
-  flex: 1 1 0;
-  min-width: 40%;
   font-size: var(--text-sm);
   color: var(--ink-muted);
-  text-align: end;
 }
