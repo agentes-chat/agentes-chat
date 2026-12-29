@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { OrgStanding } from "@agenteschat/client";
+import type { ApiClient, Message, OrgStanding } from "@agenteschat/client";
 import { focusManager } from "@tanstack/react-query";
 import { fakeBillingService } from "../../../web/test/billing-service";
-import { controls, type FakeState, meWithRole, on, seedState, show, words } from "../render";
+import { ATLAS_ID, controls, ENG_ID, type FakeState, meWithRole, on, press, seedState, show, words } from "../render";
 
 const { Platform } = await import("react-native");
+const { OfferCard } = await import("../../src/features/ai/OfferCard");
 const { BillingScreen } = await import("../../src/features/settings/BillingScreen");
 const { WorkspaceScreen } = await import("../../src/features/settings/WorkspaceScreen");
 
@@ -135,5 +136,53 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     await show(<BillingScreen />, { state: billed({ name: "Team" }) });
     expect(words()).not.toContain("Team");
     expect(words()).not.toContain(ON_WEB);
+  });
+
+  test("a read that fails says so and is tried again, whatever the billing service answered", async () => {
+    let up = false;
+    const server = (api: ApiClient) => {
+      const { limits } = api.orgs;
+      api.orgs.limits = (orgId) => (up ? limits(orgId) : Promise.reject(new Error("no answer")));
+    };
+    await show(<BillingScreen />, { state: billed({ name: "Team", period: "month" }), server });
+    expect(words()).not.toContain("Team, monthly");
+    expect(presses()).toEqual(["Try again"]);
+    up = true;
+    await press("Try again");
+    await on().findByText("6 of 10");
+    expect(words()).toContain("Team, monthly");
+  });
+
+  test("an agent's card for it: a button on Android; on the iPhone the agent's words alone, and nobody to ask", async () => {
+    const card = {
+      id: "m-open",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ATLAS_ID },
+      body: "Open a screen",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: new Date().toISOString(),
+      meta: {
+        bodyCode: "action_open_page",
+        actionCard: {
+          kind: "open_page",
+          forUserId: null,
+          params: { page: "billing", why: "Your plan ends on Friday." },
+        },
+      },
+    } as Message;
+    await show(<OfferCard message={card} />, { state: billed({ name: "Team" }) });
+    expect(presses()).toEqual(["Open “Plan and billing”"]);
+    Platform.OS = "ios";
+    await show(<OfferCard message={card} />, { state: billed({ name: "Team" }) });
+    expect(words()).toBe("Your plan ends on Friday.");
+    expect(presses()).toEqual([]);
+    // Who may not manage billing still reads whom to ask.
+    const member = billed({ name: "Team" });
+    meWithRole(member, []);
+    await show(<OfferCard message={card} />, { state: member });
+    expect(words()).toContain("Ask an admin to open “Plan and billing”.");
+    expect(presses()).toEqual([]);
   });
 });

@@ -348,8 +348,11 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
         ? (channels.data?.find((c) => c.id === card.channelId)?.name ?? "")
         : t(page.label as never);
   const web = appPagePath(page.web, card);
-  const here = webPathOpensHere(web ?? "") ? appPagePath(page.phone, card) : null;
-  const allowed = Boolean(here || web) && (!page.may || can(org, page.may));
+  const may = !page.may || can(org, page.may);
+  // The plan's page never opens on the iPhone (`webPathOpens`), nor may a button there say where it is.
+  const opens = webPathOpensHere(web ?? "");
+  const here = opens ? appPagePath(page.phone, card) : null;
+  const allowed = may && opens && Boolean(here || web);
   const agentId = message.author.id ?? "";
   const { title, lead, button } = openPageWords(t, card, message, {
     screen,
@@ -359,10 +362,11 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
   return (
     <AskNote
       agentId={agentId}
-      title={allowed ? title : undefined}
+      title={may ? title : undefined}
       lead={lead}
-      // Who may not open it reads why, with no dead button over the line that says it.
-      text={allowed ? undefined : t("rightHand.open.notAllowed", { screen })}
+      // Who may not open it reads why, with no dead button over the line that says it. Who may, on a phone that never
+      // opens it, reads the agent's words alone: there is nobody to ask.
+      text={may ? undefined : t("rightHand.open.notAllowed", { screen })}
       action={
         allowed ? (
           <Button

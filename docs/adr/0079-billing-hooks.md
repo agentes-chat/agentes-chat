@@ -327,7 +327,8 @@ mails send people to "Settings › Plan and billing", which the list didn't have
   whoever pays for the plan, that the card, the invoices and cancelling are on the web, at agentes.chat. With no banner
   over the phone's screens, it says a hold too. The iPhone has neither the line nor the page (`planNextKey`, App
   Store 3.1.3(f)). A link, a notice or the right hand's card to `/settings/billing` opens this page from inside the app;
-  the system never opens the app at that address, where the billing service sends the browser back.
+  the system never opens the app at that address, where the billing service sends the browser back. On the iPhone that
+  card has no button: it says the agent's words alone.
 - **Why Android has no button** to the billing service, for a late payment either. Google Play's
   [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738), as read on 2026-12-29 (the
   page carries no date; its latest update was announced on 2026-10-29):
