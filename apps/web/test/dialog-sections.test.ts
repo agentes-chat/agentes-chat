@@ -30,6 +30,7 @@ const OWN_INSET = /\b(ac-dialog__\w+|ac-steps|pu-drawer__body|consult-dialog__li
 /** Components from other files that render sections (checked where they are defined). */
 const SECTION_COMPONENTS = new Set([
   "WhoChoice",
+  "ResourcesPage",
   "ConnectFlow",
   "ConnectedDone",
   "ConnectedRepos",

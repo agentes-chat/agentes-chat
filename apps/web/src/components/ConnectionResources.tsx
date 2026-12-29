@@ -17,7 +17,7 @@ import {
   resourcesSearched,
   resourcesText,
 } from "@agenteschat/client/lib/connection-resources";
-import { Checkbox, DialogBody, DialogSearchList, SettingRow } from "@agenteschat/ui";
+import { Checkbox, DialogBody, DialogSearchList } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -25,14 +25,11 @@ import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import "./connectors.css";
 
-/** "Ad accounts and Pages" among a connection's rows: the choice in words. */
-export function ResourcesRow({ item, onOpen }: { item: ConnectedItem; onOpen: () => void }) {
+/** The choice in words, on its row of the connection's dialog. */
+export function ResourcesChoice({ item }: { item: ConnectedItem }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const { data } = useConnectionResources(org.id, item.id);
-  return (
-    <SettingRow title={t("connectorUse.resources.title")} value={resourcesText(t, data) ?? undefined} onOpen={onOpen} />
-  );
+  return resourcesText(t, useConnectionResources(org.id, item.id).data);
 }
 
 /**

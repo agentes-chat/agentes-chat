@@ -32,13 +32,13 @@ import {
   connectionReplaced,
   fromConnection,
   fromServer,
+  hasResources,
   itemName,
   orgAccessChange,
   outcomeText,
   personalAllowed,
   replacesText,
 } from "@agenteschat/client/lib/connected";
-import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import { MCP_ICON, MCP_MARK, signInUnreachable, whoCanUseText } from "@agenteschat/client/lib/connector-use";
 import {
   isGitHostAddress,

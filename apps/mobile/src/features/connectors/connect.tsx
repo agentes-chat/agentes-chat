@@ -32,11 +32,11 @@ import {
   type ConnectedItem,
   connectedItems,
   connectionActs,
+  hasResources,
   itemName,
   orgAccessChange,
   outcomeText,
 } from "@agenteschat/client/lib/connected";
-import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import { whoCanUseText } from "@agenteschat/client/lib/connector-use";
 import { sameServer } from "@agenteschat/client/lib/custom-tools";
 import { cancelledReturn, knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";

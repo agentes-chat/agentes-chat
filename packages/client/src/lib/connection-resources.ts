@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 import type { ConnectionResource, ConnectionResourceKind, ConnectionResources } from "../api/types";
-import type { ConnectedItem } from "./connected";
 import { joinNames } from "./format";
 
 /**
@@ -10,10 +9,6 @@ import { joinNames } from "./format";
 export const RESOURCE_KINDS: ConnectionResourceKind[] = ["adAccounts", "pages"];
 
 type List = ConnectionResources[ConnectionResourceKind];
-
-/** Our own Meta Ads connection, signed in: through Composio, Composio holds the account. */
-export const hasResources = (item: ConnectedItem | null | undefined) =>
-  item?.def?.id === "meta-ads" && !item.custom && !item.needsReconnect;
 
 export const resourceOn = (list: List, id: string) => list.chosen === null || list.chosen.includes(id);
 

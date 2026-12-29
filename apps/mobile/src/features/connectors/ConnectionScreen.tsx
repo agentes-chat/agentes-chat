@@ -4,11 +4,11 @@ import {
   accountUnchecked,
   connectionActs,
   connectionReplaced,
+  hasResources,
   itemName,
   reconnectAddsText,
   replacesText,
 } from "@agenteschat/client/lib/connected";
-import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { appAccountsText } from "@agenteschat/client/lib/github-app";
 import { can } from "@agenteschat/client/lib/permissions";

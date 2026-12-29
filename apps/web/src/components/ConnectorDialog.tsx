@@ -29,10 +29,10 @@ import {
   type ConnectedItem,
   connectedItems,
   connectionActs,
+  hasResources,
   itemName,
   reconnectAddsText,
 } from "@agenteschat/client/lib/connected";
-import { hasResources } from "@agenteschat/client/lib/connection-resources";
 import {
   checkedLevel,
   connectChosen,
@@ -87,14 +87,13 @@ import {
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { brandCover } from "@/components/BrandArt";
 import { CodingModeRow } from "@/components/CodingModeRow";
-import { ResourcesPage, ResourcesRow } from "@/components/ConnectionResources";
 import { ConnectorIcon, connectionMark } from "@/components/ConnectorIcon";
 import { useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { FlowTitle } from "@/components/FlowTitle";
@@ -109,6 +108,10 @@ import { useToast } from "@/lib/toast";
 import { useRoutineControls } from "@/pages/RoutinesPage";
 import { ToolSearch } from "./ToolReview";
 import "./connectors.css";
+
+// Meta Ads' alone: loaded when its connection opens, not with the app's pages.
+const ResourcesChoice = lazy(() => import("./ConnectionResources").then((m) => ({ default: m.ResourcesChoice })));
+const ResourcesPage = lazy(() => import("./ConnectionResources").then((m) => ({ default: m.ResourcesPage })));
 
 /**
  * Header names as a person says a list ("X-API-Key e X-Tenant"), each one as code: a name is one word of up to 64
@@ -328,7 +331,15 @@ export function ConnectorDialog({
         <ToolsPage item={item} editable={acts.change} />
       ) : page === "resources" ? (
         <>
-          <ResourcesPage item={item} editable={acts.change} />
+          <Suspense
+            fallback={
+              <DialogBody className="conn-page">
+                <LoadingList count={3} />
+              </DialogBody>
+            }
+          >
+            <ResourcesPage item={item} editable={acts.change} />
+          </Suspense>
           {/* Connecting's last step ends here; opened from its row, the way back is the header's. */}
           {startPage === "resources" && (
             <DialogFooter bar>
@@ -357,7 +368,17 @@ export function ConnectorDialog({
                 value={t("connectors.toolsCount", { count: item.tools })}
                 onOpen={() => setPage("tools")}
               />
-              {hasResources(item) && <ResourcesRow item={item} onOpen={() => setPage("resources")} />}
+              {hasResources(item) && (
+                <SettingRow
+                  title={t("connectorUse.resources.title")}
+                  value={
+                    <Suspense>
+                      <ResourcesChoice item={item} />
+                    </Suspense>
+                  }
+                  onOpen={() => setPage("resources")}
+                />
+              )}
               {item.server && <CodingModeRow server={item.server} name={name} editable={acts.change} />}
               {routine && acts.change && <RoutineRow app={item.def?.id ?? null} />}
             </SettingRows>
