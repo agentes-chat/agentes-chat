@@ -21,18 +21,19 @@ export const BUDGET = {
   startJs: 796,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
-   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer).
+   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121: a
+   * list of who has access told in sections, a text with its changes marked in place, and a settings row whose control
+   * goes under its words from their edge).
    */
-  startCss: 120,
+  startCss: 121,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
    * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
    * lines on code that already filled 238; 240: older messages read again after a lost connection, ADR 0268, and
-   * "Continue all" saying how many went on, a few lines on code that already filled 239; 241: as much code as
-   * before, whose short names the minifier handed out anew, and which compresses 2 KiB worse for it).
+   * "Continue all" saying how many went on, a few lines on code that already filled 239).
    */
-  chunk: 241,
+  chunk: 240,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -65,9 +66,9 @@ export const BUDGET = {
    * filled 403; 411: the wiki's folders, its one access, each folder's own Git repository and the page that holds, on
    * words that already filled 410, ADR 0023 and 0319; 414: who sees and edits a skill, what its evaluation found and
    * the way of a change to it, a sync's preview and what it can't settle by itself, and who may use each app, ADR 0348,
-   * 0319 and 0350.
+   * 0319 and 0350; 415: whose notifications a person gets, by name, on words that already filled 414.
    */
-  locale: 414,
+  locale: 415,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
