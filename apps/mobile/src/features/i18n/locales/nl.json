@@ -1374,7 +1374,7 @@
         "pdf": "Houd de pagina ingedrukt om een punt te markeren"
       },
       "pdfPage": "Pagina {{page}} van {{count}}",
-      "pdfFailed": "Deze pdf kan niet worden weergegeven."
+      "pdfFailed": "Deze pdf kan niet worden weergegeven"
     }
   },
   "issues": {

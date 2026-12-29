@@ -1281,7 +1281,7 @@
         "pdf": "长按页面以标记一个位置"
       },
       "pdfPage": "第 {{page}} 页，共 {{count}} 页",
-      "pdfFailed": "无法显示此 PDF。"
+      "pdfFailed": "无法显示此 PDF"
     }
   },
   "issues": {

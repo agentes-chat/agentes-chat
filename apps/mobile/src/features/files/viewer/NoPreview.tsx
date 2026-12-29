@@ -5,13 +5,24 @@ import { PaperScreen } from "../../shared/PaperScreen";
 import type { useFileActions } from "../actions";
 import { useFilePage } from "./useFilePage";
 
-/** A file the phone doesn't draw: it opens in another app. `tooLarge`: it would, were it not for its size. */
-export function NoPreview({ detail, tooLarge = false }: { detail: ArtifactDetail; tooLarge?: boolean }) {
+/**
+ * A file the phone doesn't draw: it opens in another app. `tooLarge`: it would, were it not for its size. `title`: what
+ * to say of one of a kind the phone does draw, damaged or closed by a password.
+ */
+export function NoPreview({
+  detail,
+  tooLarge = false,
+  title,
+}: {
+  detail: ArtifactDetail;
+  tooLarge?: boolean;
+  title?: string;
+}) {
   const [{ actions, ...page }, file] = useFilePage(detail);
   return (
     // The page's own button sends a copy: its bar has no second one.
     <PaperScreen {...page} actions={tooLarge ? actions : actions.filter(({ icon }) => icon !== "share")}>
-      <NothingToShow file={file} tooLarge={tooLarge} />
+      <NothingToShow file={file} tooLarge={tooLarge} title={title} />
     </PaperScreen>
   );
 }
@@ -20,9 +31,11 @@ export function NoPreview({ detail, tooLarge = false }: { detail: ArtifactDetail
 export function NothingToShow({
   file,
   tooLarge = false,
+  title,
 }: {
   file: ReturnType<typeof useFileActions>;
   tooLarge?: boolean;
+  title?: string | undefined;
 }) {
   const { t } = useTranslation();
   // One this large is saved without being read here first.
@@ -31,7 +44,7 @@ export function NothingToShow({
     <EmptyState
       size="page"
       icon="file"
-      title={t("mobile.files.noPreviewTitle")}
+      title={title ?? t("mobile.files.noPreviewTitle")}
       subtitle={tooLarge ? t("files.tooBigToPreview") : t("mobile.files.noPreview")}
       action={
         <Button

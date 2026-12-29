@@ -1464,7 +1464,7 @@
         "pdf": "Mantén pulsada la página para marcar un punto"
       },
       "pdfPage": "Página {{page}} de {{count}}",
-      "pdfFailed": "No se pudo mostrar este PDF."
+      "pdfFailed": "No se pudo mostrar este PDF"
     }
   },
   "issues": {

@@ -1464,7 +1464,7 @@ export const featureKeysPtBR = {
         pdf: "Toque e segure na página para marcar um ponto",
       },
       pdfPage: "Página {{page}} de {{count}}",
-      pdfFailed: "Não deu para mostrar este PDF.",
+      pdfFailed: "Não deu para mostrar este PDF",
     },
   },
   issues: {

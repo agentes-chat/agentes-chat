@@ -1281,7 +1281,7 @@
         "pdf": "페이지를 길게 눌러 위치를 표시하세요"
       },
       "pdfPage": "{{page}}/{{count}}페이지",
-      "pdfFailed": "이 PDF를 표시할 수 없어요."
+      "pdfFailed": "이 PDF를 표시할 수 없어요"
     }
   },
   "issues": {

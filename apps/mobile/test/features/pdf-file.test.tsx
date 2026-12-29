@@ -1,10 +1,10 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import type { ArtifactDetail } from "@agenteschat/client";
+import type { ArtifactDetail, LiveSelection } from "@agenteschat/client";
 import { focusManager } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { message, pass } from "../chat";
-import { animate, longPresses, pinches, spokenActions, taps, tell } from "../native";
+import { animate, longPresses, pans, pinches, spokenActions, taps, tell } from "../native";
 import { asked, controls, field, on, phone, press, pressable, seedState, settle, show, type, words } from "../render";
 
 /** The phone's own copy of the file and its renderer: what each page is drawn from, and the pages it can't draw. */
@@ -96,16 +96,19 @@ const MIDDLE = { x: 195, y: 260 };
 async function finger(how: "tap" | "hold") {
   await act(async () => {
     const at = pages();
+    const [touch] = pans.get(at) ?? [];
+    touch?.onBegin(MIDDLE);
     if (how === "tap") taps.get(at)?.[0]?.onDeactivate({ ...MIDDLE, canceled: false });
     else longPresses.get(at)?.[0]?.onActivate(MIDDLE);
+    touch?.onFinalize();
   });
   await settle();
 }
 /** Which page the glass says one is on. */
 const place = () => controls().find((name) => name.startsWith("Page "));
 
-test("a finger held on a page asks about that spot of it: the words go with the page and the place", async () => {
-  const { state } = await open();
+test("a finger held on a page asks about that spot of it, and a tap there opens what was asked", async () => {
+  const { state, at } = await open();
   await finger("hold");
   await pass(100);
   const [ask = ""] = [...document.querySelectorAll("textarea, input")].map((el) => el.getAttribute("aria-label"));
@@ -115,8 +118,15 @@ test("a finger held on a page asks about that spot of it: the words go with the 
   await type(ask as string, "who pays for this?");
   await press("Send");
   await pass();
-  const [[, , sent] = []] = asked(state, "chat.post") as [unknown, unknown, { liveRef: { selection: unknown } }][];
-  expect(sent?.liveRef.selection).toMatchObject({ page: 1, mark: { x: 0.5, y: expect.closeTo(0.5, 1) } });
+  const [[, , sent] = []] = asked(state, "chat.post") as [
+    unknown,
+    unknown,
+    { liveRef: { selection: LiveSelection } },
+  ][];
+  const { page, mark } = sent?.liveRef.selection ?? {};
+  expect([page, mark?.x, mark?.y.toFixed(1)]).toEqual([1, 0.5, "0.5"]);
+  await finger("tap");
+  expect(phone.opened.join()).toStartWith(`/chat/${at.channelId}?thread=${at.rootId}&m=srv-`);
 });
 
 test("a tap on what was said about a page opens it there, and its line in the conversation shows the page", async () => {
@@ -149,28 +159,32 @@ test("the page one is on turns the glass into the way through all of them, until
 test("a page the phone can't draw says so where it is, and a tap on it tries it again", async () => {
   pdf.broken.add(0);
   await open();
-  expect(words().split("Couldn't show this PDF.")).toHaveLength(2);
+  expect(words().split("Couldn't show this PDF")).toHaveLength(2);
   expect([...pdf.drawn.keys()]).toContain(1);
   expect(pdf.drawn.has(0)).toBe(false);
   pdf.broken.clear();
   await finger("tap");
   await settle(12);
-  expect(words()).not.toContain("Couldn't show this PDF.");
+  expect(words()).not.toContain("Couldn't show this PDF");
   expect(pdf.drawn.has(0)).toBe(true);
 });
 
-test("one that didn't come, or holds no page, says so and is tried again", async () => {
+test("one that didn't come is asked for again", async () => {
   pdf.refuses = true;
   await open();
-  expect(words()).toContain("Couldn't show this PDF.");
-  Object.assign(pdf, { refuses: false, pages: 0 });
+  expect(words()).toContain("Couldn't show this PDF");
+  pdf.refuses = false;
   await press("Try again");
   await settle(12);
-  expect(words()).toContain("Couldn't show this PDF.");
-  pdf.pages = 3;
-  await press("Try again");
-  await settle(12);
-  expect(place()).toBe("Page 1 of 3");
+  expect(place()).toBe("Page 1 of 12");
+});
+
+test("one that came with no page to read, damaged or closed by a password, goes to another app", async () => {
+  pdf.pages = 0;
+  await open();
+  expect(words()).toContain("Couldn't show this PDF");
+  expect(words()).not.toContain("connection");
+  expect(controls().filter((name) => name === "Try again" || name === "Send a copy")).toEqual(["Send a copy"]);
 });
 
 test("only the pages about the one read are drawn, from one copy on the phone, also once the app comes back", async () => {

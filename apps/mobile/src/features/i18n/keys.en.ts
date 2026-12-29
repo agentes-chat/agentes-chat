@@ -1555,7 +1555,7 @@ export const featureKeysEn = {
         pdf: "Touch and hold the page to mark a point",
       },
       pdfPage: "Page {{page}} of {{count}}",
-      pdfFailed: "Couldn't show this PDF.",
+      pdfFailed: "Couldn't show this PDF",
     },
   },
   issues: {

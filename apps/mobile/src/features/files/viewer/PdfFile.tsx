@@ -26,6 +26,7 @@ import { supportsDocumentTalk } from "../document-preview";
 import { pdfCopyKey } from "../logic";
 import { readablePages } from "../pdf";
 import { usePdfCopy } from "../pdf-preview";
+import { NoPreview } from "./NoPreview";
 import { PdfPlace, PdfScrub, pagesShape } from "./PdfPlace";
 import { FIRST_SHEETS, GoesWithPages, PdfBones, PdfPlane, type PdfSource } from "./PdfPlane";
 import { pageRead, shows, turns, usePdfCamera, useRides } from "./pdf-camera";
@@ -70,9 +71,7 @@ export function PdfFile({ detail }: { detail: ArtifactDetail }) {
   const again = async () => {
     // The system may have taken the copy out of the cache since.
     const fresh = await copy.refetch();
-    if (!fresh.isSuccess) return;
-    setFailed(NONE);
-    if (sizes.isError) await sizes.refetch();
+    if (fresh.isSuccess) setFailed(NONE);
   };
   const onFailed = useLatest((i: number) => setFailed((all) => new Set(all).add(i)));
   const busy = copy.isFetching;
@@ -196,14 +195,16 @@ export function PdfFile({ detail }: { detail: ArtifactDetail }) {
   if (height !== foot) setFoot(height);
 
   const rides = useRides(camera);
-  if ((copy.isError && !path) || (sizes.isError && !sizes.data))
+  // It came and can't be read, damaged or closed by a password: another app may open it.
+  if (sizes.isError && !sizes.data) return <NoPreview detail={detail} title={t("mobile.files.talk.pdfFailed")} />;
+  if (copy.isError && !path)
     return (
       <PaperScreen {...page}>
         <LoadFailed
           size="page"
           title={t("mobile.files.talk.pdfFailed")}
-          error={copy.error ?? undefined}
-          busy={copy.isFetching || sizes.isFetching}
+          error={copy.error}
+          busy={busy}
           onRetry={() => void again()}
         />
       </PaperScreen>

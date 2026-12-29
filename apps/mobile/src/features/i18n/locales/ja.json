@@ -1281,7 +1281,7 @@
         "pdf": "ページを長押しして位置を指定します"
       },
       "pdfPage": "{{page}} / {{count}} ページ",
-      "pdfFailed": "このPDFを表示できませんでした。"
+      "pdfFailed": "このPDFを表示できませんでした"
     }
   },
   "issues": {

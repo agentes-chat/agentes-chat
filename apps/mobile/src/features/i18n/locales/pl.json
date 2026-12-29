@@ -1561,7 +1561,7 @@
         "pdf": "Przytrzymaj stronę, aby zaznaczyć punkt"
       },
       "pdfPage": "Strona {{page}} z {{count}}",
-      "pdfFailed": "Nie udało się wyświetlić tego pliku PDF."
+      "pdfFailed": "Nie udało się wyświetlić tego pliku PDF"
     }
   },
   "issues": {

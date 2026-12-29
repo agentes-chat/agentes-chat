@@ -1374,7 +1374,7 @@
         "pdf": "Bir noktayı işaretlemek için sayfaya basılı tutun"
       },
       "pdfPage": "Sayfa {{page}} / {{count}}",
-      "pdfFailed": "Bu PDF gösterilemedi."
+      "pdfFailed": "Bu PDF gösterilemedi"
     }
   },
   "issues": {

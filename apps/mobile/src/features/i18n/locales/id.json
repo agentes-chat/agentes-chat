@@ -1281,7 +1281,7 @@
         "pdf": "Sentuh lama halaman untuk menandai satu titik"
       },
       "pdfPage": "Halaman {{page}} dari {{count}}",
-      "pdfFailed": "PDF ini tidak bisa ditampilkan."
+      "pdfFailed": "PDF ini tidak bisa ditampilkan"
     }
   },
   "issues": {

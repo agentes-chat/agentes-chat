@@ -3369,7 +3369,7 @@
     "value": "Page {{page}} of {{count}}"
   },
   "files.talk.pdfFailed": {
-    "value": "Couldn't show this PDF."
+    "value": "Couldn't show this PDF"
   },
   "issues.title": {
     "value": "Tasks"
