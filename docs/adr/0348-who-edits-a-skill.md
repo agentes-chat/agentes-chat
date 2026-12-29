@@ -116,9 +116,13 @@ actions.
 - A skill made personal takes nothing others had sent with it: its waiting changes and their files are deleted.
 - When the skill changed meanwhile, the two are joined line by line. Where both touched the same lines nothing is
   overwritten: the change waits, and who decides edits it.
+- An approval says which version of the skill was read. A change that replaces the whole skill, a file written since or
+  the words of who decides is refused when the skill has moved on from it (`skill.changed_meanwhile`), so nothing goes
+  over a version nobody looked at.
 
 Files of a waiting change are rows of `skill_files` under a negative version, so moving storage or counting its use
-sees them, and nothing that reads a skill's version does.
+sees them, and nothing that reads a skill's version does. The files of the last five changes decided stay for Undo.
+Past that a change is marked as without them (`files: gone`) and isn't brought back, or it would empty the skill.
 
 ### 5. Agents
 
@@ -132,8 +136,11 @@ ADR 0219 stay for personal skills, and for what was already waiting there.
   it waits, and the agent is told who for. One that only uses the skill is refused.
 - A change a person asks an agent for is that person's, at their level: an agent that may do more is no way round it
   (`checkAsked`). The person responsible asking has it at once, files that run included, whatever the agents' level.
+  It holds for a skill the agent doesn't have too: it reads one the person may change or suggest a change to, and what
+  it sends is theirs.
 - After reading outside content, code alone never lets an agent's change in: without an AI to read it, it waits.
-- An agent changes another agent's skill only by suggesting, unless the person who asked edits it.
+- An agent changes another agent's skill only by suggesting, unless the person who asked edits it. A personal skill it
+  doesn't have, changed in no words of its person's, waits for that person as a proposal.
 - A fix to a skill the agent made itself tells nobody: its page has it.
 
 ### 6. Versions are kept

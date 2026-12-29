@@ -40,6 +40,13 @@ list closes the app for the rest of that run, or a message sent mid-run would bo
 behind it (an event, a webhook), only an app that is everyone's is used. A routine has its creator behind it. The agent
 is told the app isn't open to who asked, so it says so instead of looking broken.
 
+The wiki's Git sync ([0319](0319-wiki-git-sync.md)) uses a team account too, so it asks the same: who sets one up, or
+runs it now, picks among the accounts that are for them, and a scheduled run asks for the member who set it up. Closed
+to them, it stops and says its account needs attention.
+
+Who leaves the workspace leaves every list, and so does a role that is deleted. A list left empty stays empty: it is
+nobody's until who manages connectors says otherwise, never everyone's by accident.
+
 An agent keeps the app in its settings when the list narrows: it goes on using it for who is on the list.
 
 ### 3. Who decides, and that they aren't let in by it
