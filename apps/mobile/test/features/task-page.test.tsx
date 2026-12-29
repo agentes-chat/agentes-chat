@@ -130,7 +130,11 @@ test("projects that didn't load are asked for again as one presses, and why they
       server: (api) => {
         api.issues.projects = async () => {
           if (down) throw new ApiError(500, "internal", "Down");
-          return { projects: [{ id: "p-1", name: "Spring", color: "graphite", archived: false, open: 0 }], unfiled: 0 };
+          const spring = { id: "p-1", name: "Spring", color: "graphite", archived: false };
+          return {
+            projects: [{ ...spring, description: null, githubRepo: null, open: 0, done: 0, total: 0 }],
+            unfiled: 0,
+          };
         };
       },
     },

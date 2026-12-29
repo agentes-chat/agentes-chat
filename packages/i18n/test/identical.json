@@ -395,7 +395,8 @@
       "agentEmail.folder.spam",
       "agentPage.tabs.email",
       "settings.section.email",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "projectsPage.columns.status"
     ],
     "es": [
       "channel.original",
@@ -1264,6 +1265,8 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
+      "issues.projects.description",
+      "projectsPage.columns.actions",
       "machines.maintenance.short.host_maintenance",
       "machines.maintenance.short.other",
       "unreads.conversations",
@@ -1908,7 +1911,9 @@
       "agentEmail.domain.records.name",
       "agentEmail.domain.records.optional",
       "publicLink.reportLink",
-      "publicLink.reportDetails"
+      "publicLink.reportDetails",
+      "projectsPage.columns.repository",
+      "projectsPage.columns.status"
     ],
     "it": [
       "meetingInvite.answer.no",
@@ -2367,7 +2372,8 @@
       "agentPage.tabs.email",
       "settings.section.email",
       "agentEmail.folder.spam",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "projectsPage.columns.repository"
     ],
     "nl": [
       "call.voice.camera",
@@ -3132,7 +3138,10 @@
       "agentEmail.folder.spam",
       "agentEmail.folder.inbox",
       "agentEmail.domain.records.type",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "projectsPage.columns.repository",
+      "projectsPage.columns.status",
+      "projectsPage.columns.project"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4067,7 +4076,8 @@
       "agentPage.tabs.email",
       "settings.section.email",
       "agentEmail.folder.spam",
-      "agentEmail.domain.field"
+      "agentEmail.domain.field",
+      "projectsPage.columns.status"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4671,7 +4681,8 @@
       "usagePoster.receipt.agent",
       "routines.panel.model",
       "agentEmail.folder.spam",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "projectsPage.columns.status"
     ],
     "ru": [
       "artifacts.versionShort",

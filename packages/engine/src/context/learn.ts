@@ -170,6 +170,7 @@ const OTHERS_WORDS = new Set([
   "team_status",
   "list_issues",
   "list_issue_columns",
+  "list_projects",
   "list_artifacts",
   "list_routines",
   "get_summary",

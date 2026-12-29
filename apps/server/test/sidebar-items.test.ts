@@ -248,6 +248,7 @@ test("the tools' order: each person's own, per workspace, every tool once, besid
     "waiting",
     "threads",
     "issues",
+    "projects",
     "wiki",
     "routines",
     "calendar",

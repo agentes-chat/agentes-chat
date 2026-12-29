@@ -180,6 +180,7 @@ function CommandMenuOpen({
       { key: "unreads", to: "/org/$orgId/unreads", icon: "unreads", label: t("unreads.title") },
       { key: "threads", to: "/org/$orgId/threads", icon: "thread", label: t("shell.threads") },
       { key: "issues", to: "/org/$orgId/issues", icon: "issues", label: t("shell.issues") },
+      { key: "projects", to: "/org/$orgId/projects", icon: "layers", label: t("shell.projects") },
       { key: "routines", to: "/org/$orgId/routines", icon: "routines", label: t("shell.routines") },
       { key: "task-manager", to: "/org/$orgId/task-manager", icon: "stageProgress", label: t("taskManager.title") },
       { key: "code", to: "/org/$orgId/code", icon: "code", label: t("shell.code") },
