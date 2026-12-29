@@ -4056,6 +4056,10 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
   height: calc(100dvh - 48px - var(--window-top));
 }
+/* As tall as it has been since it opened (`keepTallest`), within the window's room as it is now. */
+.ac-dialog--steady {
+  min-height: min(var(--tallest, 0px), 100dvh - 48px - var(--window-top));
+}
 .ac-dialog:focus {
   outline: none;
 }
@@ -6621,7 +6625,7 @@ html:not([data-pointer]) .ac-date__day:focus-visible {
   white-space: nowrap;
 }
 /* A leading face sits concentric with the round end, as in a chip. */
-.ac-token:has(> .ac-avatar:first-child) {
+.ac-token:has(> :is(.ac-avatar, .ac-rolemark):first-child) {
   padding-inline-start: 4px;
 }
 .ac-token__remove {
