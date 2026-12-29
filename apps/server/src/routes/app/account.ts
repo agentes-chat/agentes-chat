@@ -190,6 +190,9 @@ const Me = z
         description:
           "Signs in with a password. False for social sign-ins only, and for the owner the desktop app signs in.",
       }),
+      twoStep: z.boolean().openapi({
+        description: "Two-step sign-in is on (`/me/two-step`, ADR 0351).",
+      }),
       emailVerified: z.boolean().openapi({
         description: "The person opened the link that confirms their email address.",
       }),
@@ -307,6 +310,7 @@ export function accountRoutes(deps: AppDeps) {
         email: user.email,
         image: account.image,
         hasPassword: password,
+        twoStep: account.twoStep,
         emailVerified: verified,
         emailConfirmation: emailConfirmation({
           emailDelivers: deps.adapters.email.delivers === true,
@@ -345,6 +349,7 @@ export function accountRoutes(deps: AppDeps) {
           ...(m.orgCreatedAt ? { createdAt: m.orgCreatedAt.toISOString() } : {}),
           ...(m.start ? { start: m.start } : {}),
           ...(m.paysPlan ? { paysPlan: true as const } : {}),
+          ...(m.twoStepRequired ? { twoStepRequired: true as const } : {}),
           showActivity: m.showActivity ?? false,
           agentStyle: m.agentStyle ?? null,
           chatPrefs: m.chatPrefs ?? {},

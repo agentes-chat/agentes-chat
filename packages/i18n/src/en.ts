@@ -17256,6 +17256,72 @@ export const en = {
     /** The provider's account has another email address: only the same address links (`email_does_not_match`). */
     emailMismatch: "That account uses another email address. Link one with this account's address.",
   },
+  /** Two-step sign-in (ADR 0351): a code from an authenticator app after the password. */
+  twoStep: {
+    title: "Two-step sign-in",
+    on: "On",
+    off: "Off",
+    /** `{{day}}`: a date, as "January 5". */
+    turnsOff: "Turns off on {{day}}",
+    about:
+      "After your password or an emailed code, you also type a code from an app on your phone. Google, Apple and GitHub ask for their own.",
+    /** Over the QR code, or on a phone over the button that opens the app. */
+    scan: "Add this account to an authenticator app, like Google Authenticator or your phone's Passwords app.",
+    qr: "QR code for your authenticator app",
+    typeKey: "Or type this key in the app",
+    /** On a phone, where the app is on the same screen as the code. */
+    openApp: "Open my authenticator app",
+    code: "Code from the app",
+    turnOn: "Turn on",
+    codesTitle: "Save your recovery codes",
+    codesText: "Each code signs you in once if you lose your phone. They won't be shown again.",
+    /** The button that closes the recovery codes. */
+    saved: "I saved them",
+    codesLeft_one: "{{count}} recovery code left",
+    codesLeft_other: "{{count}} recovery codes left",
+    newCodes: "New recovery codes",
+    turnOff: "Turn off",
+    /** The field that proves it's them before new recovery codes or turning it off. */
+    anyCode: "Code from the app, or a recovery code",
+    turnedOff: "Two-step sign-in is off.",
+    ending:
+      "Someone signing in to your account said they lost the app and the recovery codes, so two-step sign-in turns off on {{day}}.",
+    keep: "Keep it on",
+    kept: "Two-step sign-in stays on.",
+    startAgain: "Close this and start again.",
+    alreadyOn: "Two-step sign-in is already on.",
+    signIn: {
+      title: "What's the code in your app?",
+      lead: "Open your authenticator app and type the 6 digits.",
+      remember: "Remember this device for 30 days",
+      useRecovery: "Use a recovery code",
+      recoveryTitle: "Type a recovery code",
+      recoveryLead: "One of the codes you saved when you turned on two-step sign-in.",
+      recoveryLabel: "Recovery code",
+      useApp: "Use the app's code",
+      lost: "I lost the app and the codes",
+      lostTitle: "Lost the app and the codes?",
+      lostLead: "We email you a code. Two-step sign-in then turns off 7 days later. Nobody can make it sooner.",
+      /** A server that sends no email. */
+      lostNoEmail: "Ask the people who run this server to turn off two-step sign-in for your account.",
+      turnOff: "Turn it off in 7 days",
+      doneTitle: "It turns off on {{day}}",
+      doneLead:
+        "From then on you sign in without a second code. If you find the app before, sign in with it and nothing changes.",
+      startOver: "That sign-in ran out. Start again.",
+    },
+    /** A workspace whose owner asks it of everybody. */
+    required: {
+      title: "{{org}} asks for two-step sign-in",
+      lead: "Set it up to go on. It takes a minute and an authenticator app.",
+      setUp: "Set it up",
+      setting: "Require two-step sign-in",
+      settingHelp: "Whoever doesn't have it sets it up when they next open the workspace. Nobody loses access.",
+      missing_one: "{{count}} person doesn't have it yet",
+      missing_other: "{{count}} people don't have it yet",
+      yoursFirst: "Turn it on for your own account first.",
+    },
+  },
   oauthReturn: {
     cancelled: "The connection was cancelled. Nothing changed.",
     expired: "That link expired. Start again from Apps.",
@@ -22451,6 +22517,17 @@ export const en = {
       period: "{{from}} to {{to}}",
     },
     change: {
+      /** Two-step sign-in (ADR 0351): what a person changed on their own account, and an owner asking it of everybody. */
+      twoStep: {
+        on: "Turned on two-step sign-in",
+        off: "Turned off two-step sign-in",
+        codes: "Made new recovery codes",
+        recovery: "Signed in with a recovery code",
+        ending: "Lost the authenticator app: two-step sign-in turns off in 7 days",
+        kept: "Kept two-step sign-in on",
+        required: "Started requiring two-step sign-in",
+        notRequired: "Stopped requiring two-step sign-in",
+      },
       mergedWithoutAsking: "Merged in {{repo}} without asking",
       /** One of an agent's actions, always approved from now on ("Always approve"), then taken back. */
       approvalRuleAdded: "Approved an agent's action for good",

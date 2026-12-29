@@ -1,3 +1,4 @@
+import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { screen } from "../app";
@@ -10,7 +11,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/login",
-      files: ["components/AuthLayout.tsx", "components/SocialButtons.tsx"],
+      files: ["components/AuthLayout.tsx", "components/SecondStep.tsx", "components/SocialButtons.tsx"],
     },
   },
 } satisfies Meta;
@@ -35,6 +36,36 @@ export const EmailOnlyNoSocial: StoryObj = screen("/login", {
 export const PasswordStep: StoryObj = screen("/login", {
   state: out(HAS_PASSWORD, BOTH),
   play: () => continueWith("walter@example.com", "Good to see you again."),
+});
+
+const secondStep = (then?: () => Promise<unknown>): StoryObj =>
+  screen("/login", {
+    state: out(HAS_PASSWORD, { ...BOTH, passwordReset: true }),
+    auth: { signIn: { ok: false, status: 403, code: TWO_STEP_NEEDED, message: "" } },
+    play: async () => {
+      await continueWith("walter@example.com", "Good to see you again.");
+      await userEvent.type(await page().findByLabelText("Password"), "correct horse battery{Enter}");
+      await expect(await page().findByRole("heading", { name: /code in your app/ }, { timeout: 5000 })).toBeVisible();
+      await then?.();
+    },
+  });
+
+/** Two-step sign-in: the authenticator app's code after the password. */
+export const TwoStepCode: StoryObj = secondStep();
+
+export const TwoStepRecoveryCode: StoryObj = secondStep(() => press("Use a recovery code"));
+
+export const TwoStepLostBoth: StoryObj = secondStep(async () => {
+  await press("Use a recovery code");
+  await press("I lost the app and the codes");
+});
+
+export const TwoStepTurnsOffLater: StoryObj = secondStep(async () => {
+  await press("Use a recovery code");
+  await press("I lost the app and the codes");
+  await press("Send a code");
+  await userEvent.type(await page().findByLabelText("Code from the email"), "482913{Enter}");
+  await expect(await page().findByRole("heading", { name: /It turns off on/ }, { timeout: 5000 })).toBeVisible();
 });
 
 export const ForgotPassword: StoryObj = screen("/login", {

@@ -307,6 +307,48 @@ export const words: EmailWords = {
     noSupport: "10 分钟内有效。如果不是你本人操作，请不要告诉任何人，并告知此服务器的管理员。",
     why: "你收到这封邮件，是因为有人请求用验证码登录你的 agentes.chat 账号。",
   },
+  twoStep: {
+    preheader: "如果不是你本人操作，请立即检查你的账号。",
+    on: {
+      subject: "两步登录已开启",
+      body: (email) => ["账号 ", { b: email }, " 现在登录时需要输入身份验证器应用中的验证码。"],
+    },
+    off: { subject: "两步登录已关闭", body: (email) => ["账号 ", { b: email }, " 登录时不再需要第二个验证码。"] },
+    codes: {
+      subject: "你有新的恢复码",
+      body: (email) => ["账号 ", { b: email }, " 已生成新的恢复码，旧的恢复码不再有效。"],
+    },
+    recovery: {
+      subject: "有人使用恢复码登录",
+      body: (email, left) => ["有人使用恢复码登录了账号 ", { b: email }, `。剩余恢复码：${left}。`],
+    },
+    ending: {
+      subject: "两步登录即将关闭",
+      body: (email, day) => [
+        "有人能打开此邮箱，并表示丢失了账号 ",
+        { b: email },
+        ` 的身份验证器应用和恢复码。两步登录将于 ${day} 关闭。`,
+      ],
+      keep: "不是你本人，或者找到了应用？请在那天之前打开“你的账号”并点击“保持开启”。如果不是你本人，也请更改密码。",
+    },
+    code: {
+      subject: (code) => `${code} 是你关闭两步登录的验证码`,
+      preheader: "请在登录页面输入。10 分钟内有效。",
+      headline: "丢失了应用和恢复码？",
+      body: (email) => ["在登录页面输入此验证码，即可关闭账号 ", { b: email }, " 的两步登录。它将在 7 天后关闭。"],
+      why: "你收到此邮件，是因为有人在登录你的 agentes.chat 账号时表示丢失了身份验证器应用。",
+    },
+    codeOn: {
+      subject: (code) => `${code} 是你设置两步登录的验证码`,
+      preheader: "请在 agentes.chat 中输入。10 分钟内有效。",
+      headline: "设置两步登录",
+      body: (email) => ["输入此验证码，为账号 ", { b: email }, " 设置两步登录。"],
+      why: "你收到此邮件，是因为你的账号请求在 agentes.chat 设置两步登录。",
+    },
+    notYou: "不是你本人？请更改密码，并在“你的账号”中检查两步登录。",
+    button: "打开你的账号",
+    why: "你收到此邮件，是因为你的 agentes.chat 账号的两步登录发生了变化。",
+  },
   emailChange: {
     code: {
       subject: (code) => `更改邮箱的验证码：${code}`,

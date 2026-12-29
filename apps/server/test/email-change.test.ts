@@ -302,6 +302,26 @@ describe("on a server that sends email", () => {
     expect(back.status).toBe(200);
   });
 
+  for (const [whose, setUpAt, kept] of [
+    ["takes back a second step set up since the change", 60_000, false],
+    ["keeps the person's own, set up before it", -86_400_000, true],
+  ] as const) {
+    test(`“This wasn't me” ${whose}`, async () => {
+      t = await createTestServer();
+      const ana = browser(t);
+      await signUpConfirmed(ana, "ana@example.com");
+      const userId = (await userOf("ana@example.com"))?.id ?? "";
+      expect((await change(ana, { newEmail: "thief@example.com" })).status).toBe(200);
+      await openLink(ana, "thief@example.com");
+      const row = { id: crypto.randomUUID(), userId, secret: "sealed", backupCodes: "sealed", verified: true };
+      await t.db.insert(schema.twoFactors).values({ ...row, createdAt: new Date(Date.now() + setUpAt) });
+      await t.db.update(schema.users).set({ twoFactorEnabled: true });
+      await undoEmailChange(t.db, await tokenIn("ana@example.com", "/email-undo"));
+      expect((await userOf("ana@example.com"))?.twoFactorEnabled).toBe(kept);
+      expect(await t.db.select().from(schema.twoFactors)).toHaveLength(kept ? 1 : 0);
+    });
+  }
+
   test("the old address is held while its undo works: no sign-up, no other account's change", async () => {
     t = await createTestServer({ unconfirmedSignUps: true, env: { ALLOW_SIGNUP: "true" } });
     const ana = browser(t);

@@ -320,6 +320,33 @@ export function SuspendedScreen({ org, me }: { org: OrgSummary; me: Me }) {
 }
 
 /**
+ * The workspace's owner asks everybody for two-step sign-in and this person has none (ADR 0351): set up here, then the
+ * workspace. Their other workspaces and Sair stay a click away.
+ */
+export function TwoStepScreen({ org, me }: { org: OrgSummary; me: Me }) {
+  const { t } = useTranslation();
+  const leave = useSignOut();
+  // In the address, so a sign-in again (setting it up may ask for one) comes back to it.
+  const [account, setAccount] = useOpenParam("account");
+  return (
+    <ClosedScreen
+      title={t("twoStep.required.title", { org: org.name })}
+      lead={t("twoStep.required.lead")}
+      hint={t("twoStep.about")}
+    >
+      <Button variant="primary" size="lg" block onClick={() => setAccount("two-step")}>
+        {t("twoStep.required.setUp")}
+      </Button>
+      <OtherWorkspaces org={org} me={me} disabled={leave.pending} quiet />
+      <SignOutButton leave={leave} />
+      <Suspense fallback={null}>
+        <TwoStepDialog open={account === "two-step"} onClose={() => setAccount(null)} />
+      </Suspense>
+    </ClosedScreen>
+  );
+}
+
+/**
  * The account was deleted and waits for its date: this screen in place of the whole app (`__root.tsx`), since no
  * workspace answers it. When it goes (what happens until then behind its ⓘ), Restaurar, and Sair. Past the date only
  * the wait is left.
@@ -382,7 +409,8 @@ export function SignOutButton({ leave, disabled }: { leave: ReturnType<typeof us
   );
 }
 
-// The account deletion dialog and its proof steps stay out of the first load: few people ever see this screen.
+// These dialogs stay out of the first load: few people ever see these screens.
+const TwoStepDialog = lazyDialog(() => import("./TwoStep").then((m) => m.TwoStepDialog));
 const DeleteAccountDialog = lazyDialog(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
 
 /**
@@ -411,7 +439,18 @@ function WholeAccount({ me, disabled }: { me: Me; disabled?: boolean }) {
 }
 
 /** The person's other workspaces to go to (none suspended), the first that opens as the main action. */
-function OtherWorkspaces({ org, me, disabled }: { org: OrgSummary; me: Me; disabled?: boolean }) {
+function OtherWorkspaces({
+  org,
+  me,
+  disabled,
+  quiet = false,
+}: {
+  org: OrgSummary;
+  me: Me;
+  disabled?: boolean;
+  /** The screen has a main action of its own: none of these is it. */
+  quiet?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const others = otherWorkspaces(me.organizations, org.id);
   const notes = workspaceNotes(t, i18n.language, me.organizations);
@@ -426,7 +465,7 @@ function OtherWorkspaces({ org, me, disabled }: { org: OrgSummary; me: Me; disab
           size="lg"
           block
           disabled={disabled}
-          variant={i === 0 && workspaceOpens(o) ? "primary" : "default"}
+          variant={!quiet && i === 0 && workspaceOpens(o) ? "primary" : "default"}
         >
           <Link to="/org/$orgId" params={{ orgId: o.id }}>
             {workspaceLabel(o.name, notes.get(o.id))}

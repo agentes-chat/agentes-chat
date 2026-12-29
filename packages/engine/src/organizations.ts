@@ -131,6 +131,8 @@ export interface Membership {
   standing?: WorkspaceStanding;
   /** What opens when the app starts here (listMemberships). */
   start?: StartChoice;
+  /** Its people are led to set up two-step sign-in (listMemberships, ADR 0351). */
+  twoStepRequired?: boolean;
   /** The person pays for the workspace's plan, as the billing service said (listMemberships, ADR 0079). */
   paysPlan?: boolean;
   /** Whether the person sees what agents did under each reply (listMemberships, `setShowActivity`). */
@@ -234,6 +236,7 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       agentStyle: organizationMembers.agentStyle,
       chatPrefs: organizationMembers.chatPrefs,
       mode: schema.organizationSettings.mode,
+      twoStepRequired: sql<boolean>`coalesce(${schema.organizationSettings.requireTwoStep}, false)`,
       mailSlug: schema.organizationSettings.mailSlug,
       mailNewAgents: schema.organizationSettings.mailNewAgents,
       mailDomain: schema.agentMailDomains.domain,
@@ -1081,6 +1084,7 @@ export async function myAccount(db: Database, userId: string) {
       aiSharing: users.aiSharing,
       productAnalytics: users.productAnalytics,
       productAnalyticsAsk: users.productAnalyticsAsk,
+      twoStep: users.twoFactorEnabled,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
       emailUndelivered: users.emailUndelivered,
@@ -1098,6 +1102,7 @@ export async function myAccount(db: Database, userId: string) {
     aiSharing: row?.aiSharing ?? null,
     productAnalytics: row?.productAnalytics ?? null,
     productAnalyticsAsk: row?.productAnalyticsAsk ?? true,
+    twoStep: row?.twoStep ?? false,
     emailUndelivered: row?.emailUndelivered ?? null,
   };
 }

@@ -99,6 +99,9 @@ export interface PlanWaitingPick {
   later?: true;
 }
 
+/** What happened to an account's second step: `ending`, it goes off in some days unless they keep it on. */
+export type TwoStepChange = "on" | "off" | "codes" | "recovery" | "ending";
+
 /**
  * Transactional emails in pt-BR or English (`locale`, the recipient's; jobs
  * queued before it existed have none and stay pt-BR), rendered when the
@@ -227,6 +230,33 @@ export type EmailTemplate =
    * `deletion_code`'s. Its outbox row goes like `join_code`'s.
    */
   | { kind: "sign_in_code"; locale: EmailLocale; code: string; email: string; support: string | null; url: string }
+  /**
+   * A code to type on the sign-in page, after the password, by who lost their authenticator app and recovery codes: it
+   * starts the days after which two-step sign-in goes off (ADR 0351). With `on`, by a signed-in person with no password,
+   * before they set it up. As `sign_in_code` otherwise.
+   */
+  | {
+      kind: "two_step_code";
+      locale: EmailLocale;
+      code: string;
+      email: string;
+      support: string | null;
+      url: string;
+      on?: true;
+    }
+  /**
+   * Two-step sign-in changed on the account `email` (`TwoStepChange`): `left`, the recovery codes left (`recovery`);
+   * `offAt` (ISO), when it goes off (`ending`). `url`: Your account.
+   */
+  | {
+      kind: "two_step";
+      locale: EmailLocale;
+      change: TwoStepChange;
+      email: string;
+      left?: number;
+      offAt?: string;
+      url: string;
+    }
   /** The link that makes this address the account's own, to the new address (`verify_email`'s words are a sign-up's). */
   | { kind: "email_change_link"; locale: EmailLocale; url: string }
   /**
@@ -1073,6 +1103,43 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
           { p: c.body(inertText(t.email)) },
           { code: t.code },
           { small: t.support ? c.support(t.support) : c.noSupport },
+        ],
+        c.why,
+      );
+    }
+    case "two_step_code": {
+      const c = t.on ? { ...w.twoStep.code, ...w.twoStep.codeOn } : w.twoStep.code;
+      return doc(
+        c.subject(t.code),
+        c.preheader,
+        c.headline,
+        [
+          { p: c.body(inertText(t.email)) },
+          { code: t.code },
+          { small: t.support ? w.signInCode.support(t.support) : w.signInCode.noSupport },
+        ],
+        c.why,
+      );
+    }
+    case "two_step": {
+      const c = w.twoStep;
+      const { subject } = c[t.change];
+      const email = inertText(t.email);
+      const body =
+        t.change === "recovery"
+          ? c.recovery.body(email, t.left ?? 0)
+          : t.change === "ending"
+            ? c.ending.body(email, dayAndTime(new Date(t.offAt ?? Date.now()), "UTC", lang).day)
+            : c[t.change].body(email);
+      return doc(
+        subject,
+        c.preheader,
+        subject,
+        [
+          { p: body },
+          { note: t.change === "ending" ? c.ending.keep : c.notYou },
+          { button: c.button, url: t.url },
+          fallback(t.url),
         ],
         c.why,
       );

@@ -335,6 +335,64 @@ export const ptBR: Words = {
     noSupport: "Vale por 10 minutos. Se não foi você, não passe para ninguém e avise quem cuida deste servidor.",
     why: "Você recebeu este e-mail porque alguém pediu um código para entrar na sua conta do agentes.chat.",
   },
+  twoStep: {
+    preheader: "Se não foi você, confira sua conta agora.",
+    on: {
+      subject: "A verificação em duas etapas está ligada",
+      body: (email) => ["A conta ", { b: email }, " agora pede um código do seu app autenticador quando você entra."],
+    },
+    off: {
+      subject: "A verificação em duas etapas está desligada",
+      body: (email) => ["A conta ", { b: email }, " não pede mais um segundo código quando você entra."],
+    },
+    codes: {
+      subject: "Você tem novos códigos de recuperação",
+      body: (email) => [
+        "Novos códigos de recuperação foram criados para a conta ",
+        { b: email },
+        ". Os antigos não funcionam mais.",
+      ],
+    },
+    recovery: {
+      subject: "Um código de recuperação foi usado para entrar",
+      body: (email, left) => [
+        "Alguém entrou na conta ",
+        { b: email },
+        ` com um código de recuperação. Códigos que restam: ${left}.`,
+      ],
+    },
+    ending: {
+      subject: "A verificação em duas etapas vai ser desligada",
+      body: (email, day) => [
+        "Alguém que abre este e-mail disse que perdeu o app autenticador e os códigos de recuperação da conta ",
+        { b: email },
+        ". A verificação em duas etapas desliga em ",
+        { nobr: `${day}.` },
+      ],
+      keep: "Não foi você, ou achou o app? Abra Sua conta antes desse dia e aperte Manter ligada. Se não foi você, troque também sua senha.",
+    },
+    code: {
+      subject: (code) => `${code} é seu código para desligar a verificação em duas etapas`,
+      preheader: "Digite na página de entrada. Vale por 10 minutos.",
+      headline: "Perdeu o app e os códigos de recuperação?",
+      body: (email) => [
+        "Digite este código na página de entrada para desligar a verificação em duas etapas da conta ",
+        { b: email },
+        ". Ela desliga 7 dias depois.",
+      ],
+      why: "Você recebeu este e-mail porque alguém entrando na sua conta do agentes.chat disse que perdeu o app autenticador.",
+    },
+    codeOn: {
+      subject: (code) => `${code} é seu código para configurar a verificação em duas etapas`,
+      preheader: "Digite no agentes.chat. Vale por 10 minutos.",
+      headline: "Configurar a verificação em duas etapas",
+      body: (email) => ["Digite este código para configurar a verificação em duas etapas da conta ", { b: email }, "."],
+      why: "Você recebeu este e-mail porque sua conta pediu para configurar a verificação em duas etapas no agentes.chat.",
+    },
+    notYou: "Não foi você? Troque sua senha e confira a verificação em duas etapas em Sua conta.",
+    button: "Abrir Sua conta",
+    why: "Você recebeu este e-mail porque a verificação em duas etapas mudou na sua conta do agentes.chat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} é seu código para mudar seu e-mail`,

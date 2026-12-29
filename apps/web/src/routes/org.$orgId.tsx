@@ -2,6 +2,7 @@ import { useApi, useMe } from "@agenteschat/client";
 import { membershipIn, settingUp } from "@agenteschat/client/lib/guards";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useToolLabelSource } from "@agenteschat/client/lib/tool-labels";
+import { mustSetUpTwoStep } from "@agenteschat/client/lib/two-step";
 import { createFileRoute, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,7 +45,7 @@ import { ReconnectPill } from "@/components/ReconnectPill";
 import { RemoveMemberProvider } from "@/components/RemoveMember";
 import { Sidebar } from "@/components/Sidebar";
 import { BootSplash } from "@/components/Sky";
-import { DeletingBanner, HoldBanner, SuspendedScreen } from "@/components/Standing";
+import { DeletingBanner, HoldBanner, SuspendedScreen, TwoStepScreen } from "@/components/Standing";
 import { SupportChatHost } from "@/components/SupportChat";
 import { useWebPushClear, useWebPushRefresh } from "@/components/WebPush";
 import { WereAt } from "@/components/WereAt";
@@ -149,6 +150,10 @@ function OrgLayout() {
   const shown = useRef<{ id: string; name: string } | null>(null);
   if (membership) shown.current = { id: orgId, name: membership.name };
   const removedFrom = !membership && shown.current?.id === orgId ? shown.current.name : null;
+  // Asked as the workspace opens, never over the work of somebody who was in it when its owner started asking.
+  const leadsToTwoStep = useRef({ orgId: "", must: false });
+  if (leadsToTwoStep.current.orgId !== orgId)
+    leadsToTwoStep.current = { orgId, must: Boolean(membership && mustSetUpTwoStep(me, membership)) };
   const navigate = useNavigate();
   useEffect(() => {
     if (gone) void navigate({ to: "/", replace: true });
@@ -171,6 +176,15 @@ function OrgLayout() {
           {strip}
           <SuspendedScreen org={membership} me={me} />
         </RealtimeProvider>
+      </OrgProvider>
+    );
+  }
+
+  if (leadsToTwoStep.current.must && mustSetUpTwoStep(me, membership)) {
+    return (
+      <OrgProvider org={membership} me={me}>
+        {strip}
+        <TwoStepScreen org={membership} me={me} />
       </OrgProvider>
     );
   }

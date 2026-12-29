@@ -152,6 +152,8 @@ describe("every email, in both languages", () => {
       deletion_code: true,
       email_change_code: true,
       sign_in_code: true,
+      two_step_code: true,
+      two_step: true,
       email_change_link: true,
       email_changed: true,
       github_linked: true,

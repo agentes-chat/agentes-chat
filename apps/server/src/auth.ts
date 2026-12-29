@@ -95,6 +95,7 @@ import { atLoopbackBesidePublic } from "./http/native-hosts";
 import type { Logger } from "./logger";
 import { ownerSignIn } from "./owner-claim";
 import { phoneBrowserSignIn, phoneFlowStarted } from "./phone-browser-sign-in";
+import { proofRefusal, TWO_STEP_CLOSED_PATHS, twoStepSignIn, waitsForSecondStep } from "./two-step";
 
 /**
  * Sign-in for people, built on Better Auth (ADR 0006):
@@ -210,6 +211,9 @@ export function createAuth(deps: {
     return startedAt !== null && (await undoneSince(db, userId, startedAt));
   };
 
+  const signedIn = (session: Parameters<typeof recordSession>[1]) =>
+    recordSession(db, session).catch((error) => log.error("operator event failed", { type: "session.created", error }));
+
   return betterAuth({
     appName: "agentes.chat",
     baseURL: config.PUBLIC_URL,
@@ -230,6 +234,8 @@ export function createAuth(deps: {
       "/multi-session/revoke",
       KEEP_DEVICE_SESSIONS,
       LEAVE_DEVICE_SESSION,
+      // The second step's settings go through `/api/app/me/two-step` (ADR 0351).
+      ...TWO_STEP_CLOSED_PATHS,
     ],
     // Derived from AGENTES_SECRET so self-hosters manage a single secret.
     secret: deriveSecret(config.AGENTES_SECRET, "sessions"),
@@ -243,6 +249,8 @@ export function createAuth(deps: {
       return extra ? [...trustedOrigins, extra] : trustedOrigins;
     },
     plugins: [
+      // Before the one that keeps several accounts: a sign-in still waiting for its code leaves no cookie.
+      ...twoStepSignIn({ db, config, rateLimiter, emailDelivers: emailEnabled, onSignedIn: signedIn }),
       expo(),
       // Several accounts signed in on one browser (ADR 0183): every sign-in also leaves a cookie of its own, so the
       // one before it stays signed in and the browser moves between them.
@@ -261,6 +269,7 @@ export function createAuth(deps: {
         session: schema.sessions,
         account: schema.accounts,
         verification: schema.verifications,
+        twoFactor: schema.twoFactors,
       },
     }),
     user: {
@@ -661,15 +670,14 @@ export function createAuth(deps: {
             }
           },
           // Here, not in `before`: the insert may wait for the undo's commit, and only after it can it see the undo.
-          after: async (session) => {
+          after: async (session, context) => {
             if (await undoneMeanwhile(session.userId)) {
               await db.delete(schema.sessions).where(eq(schema.sessions.id, session.id));
               forgetSession(session.token);
               throw new APIError("UNAUTHORIZED", SIGN_IN_UNDONE);
             }
-            await recordSession(db, session).catch((error) =>
-              log.error("operator event failed", { type: "session.created", error }),
-            );
+            // One that may still wait for its second step is told once it stands (`twoStepSignIn`).
+            if (!waitsForSecondStep(context?.path)) await signedIn(session);
           },
         },
         // Signed out, revoked, a new password, expiry renewed, another workspace made active: no process serves the
@@ -1517,22 +1525,6 @@ function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLim
 /** Sign-in codes one network may ask for, or type, in 15 minutes: each ask emails someone, each try is a guess. */
 const EMAIL_CODE_PER_NETWORK = { limit: 10, windowMs: 15 * 60_000 };
 
-/** An emailed code's refusal (`reauth.code_*`) as Better Auth answers, its code kept for the apps. */
-function emailCodeRefusal(error: unknown): unknown {
-  if (error instanceof TooManyError) {
-    const retryIn = typeof error.params?.retryIn === "number" ? error.params.retryIn : undefined;
-    return new APIError(
-      "TOO_MANY_REQUESTS",
-      { code: error.code, message: error.message, ...(retryIn ? { retryIn } : {}) },
-      retryIn ? { "Retry-After": String(retryIn) } : undefined,
-    );
-  }
-  if (error instanceof ValidationError)
-    return new APIError("BAD_REQUEST", { code: error.code, message: error.message });
-  if (error instanceof ConflictError) return new APIError("CONFLICT", { code: error.code, message: error.message });
-  return error;
-}
-
 /**
  * Signing in with a code emailed to the account's own address, for an account with no password (one made from an
  * outside chat, ADR 0187 §11, or by a provider). Only where the server sends email, with the rules of every emailed
@@ -1585,7 +1577,7 @@ function emailCodeSignIn(deps: { db: Database; config: Config; rateLimiter: Rate
               }),
             }).catch((error: unknown) => {
               // A blocked account gets every other address's answer: signing in says it's blocked, after a right code.
-              if (!(error instanceof ForbiddenError)) throw emailCodeRefusal(error);
+              if (!(error instanceof ForbiddenError)) throw proofRefusal(error);
             });
           }
           return ctx.json({ resendIn: CODE_RESEND_SECONDS });
@@ -1603,9 +1595,9 @@ function emailCodeSignIn(deps: { db: Database; config: Config; rateLimiter: Rate
           const user = await passwordless(ctx, ctx.body.email);
           const typed = ctx.body.code.replace(/\D/g, "");
           // No such account: refused as a wrong code, so the answer tells nothing the code doesn't.
-          if (!user) throw emailCodeRefusal(codeRefusal("reauth", "wrong"));
+          if (!user) throw proofRefusal(codeRefusal("reauth", "wrong"));
           await spendProofCode({ db }, user.id, "sign-in", typed, user.email).catch((error: unknown) => {
-            throw emailCodeRefusal(error);
+            throw proofRefusal(error);
           });
           if (!user.emailVerified)
             await db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, user.id));

@@ -205,6 +205,7 @@ import "../pages/calendar.css";
 // editor (and the avatar's from it), the look of the chat and the sign-in pages.
 const ProfileDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.ProfileDialog));
 const EmailDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.EmailDialog));
+const TwoStepDialog = lazyDialog(() => import("./TwoStep").then((m) => m.TwoStepDialog));
 const AddPasswordDialog = lazyDialog(() => import("./AddPassword").then((m) => m.AddPasswordDialog));
 const DeleteAccountDialog = lazyDialog(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
 const OpenOnPhoneDialog = lazyDialog(() => import("./OpenOnPhone").then((m) => m.OpenOnPhoneDialog));
@@ -2605,6 +2606,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     phone: useEverTrue(phone),
     email: useEverTrue(account === "email"),
     password: useEverTrue(account === "password"),
+    twoStep: useEverTrue(account === "two-step"),
     delete: useEverTrue(account === "delete"),
   };
   // The app's "Show QR code" for this server (Settings › Server on this {{device}}, ADR 0265).
@@ -2801,6 +2803,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
         )}
         {mounted.email && <EmailDialog open={account === "email"} onClose={() => setAccount(null)} />}
         {mounted.password && <AddPasswordDialog open={account === "password"} onClose={() => setAccount(null)} />}
+        {mounted.twoStep && <TwoStepDialog open={account === "two-step"} onClose={() => setAccount(null)} />}
         {mounted.delete && <DeleteAccountDialog open={account === "delete"} onClose={() => setAccount(null)} />}
       </Suspense>
     </>

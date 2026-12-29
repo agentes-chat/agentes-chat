@@ -381,6 +381,71 @@ export const words: EmailWords = {
       "Er gilt 10 Minuten lang. Wenn du das nicht warst, gib ihn niemandem und sag den Leuten Bescheid, die diesen Server betreiben.",
     why: "Du erhältst diese E-Mail, weil jemand einen Code angefordert hat, um sich bei deinem agentes.chat-Konto anzumelden.",
   },
+  twoStep: {
+    preheader: "Wenn du das nicht warst, prüfe jetzt dein Konto.",
+    on: {
+      subject: "Die Anmeldung in zwei Schritten ist an",
+      body: (email) => [
+        "Das Konto ",
+        { b: email },
+        " fragt beim Anmelden jetzt nach einem Code aus deiner Authenticator-App.",
+      ],
+    },
+    off: {
+      subject: "Die Anmeldung in zwei Schritten ist aus",
+      body: (email) => ["Das Konto ", { b: email }, " fragt beim Anmelden nicht mehr nach einem zweiten Code."],
+    },
+    codes: {
+      subject: "Du hast neue Wiederherstellungscodes",
+      body: (email) => [
+        "Für das Konto ",
+        { b: email },
+        " wurden neue Wiederherstellungscodes erstellt. Die alten funktionieren nicht mehr.",
+      ],
+    },
+    recovery: {
+      subject: "Jemand hat sich mit einem Wiederherstellungscode angemeldet",
+      body: (email, left) => [
+        "Jemand hat sich beim Konto ",
+        { b: email },
+        ` mit einem Wiederherstellungscode angemeldet. Übrige Codes: ${left}.`,
+      ],
+    },
+    ending: {
+      subject: "Die Anmeldung in zwei Schritten wird ausgeschaltet",
+      body: (email, day) => [
+        "Jemand, der dieses Postfach öffnen kann, hat angegeben, die Authenticator-App und die Wiederherstellungscodes des Kontos ",
+        { b: email },
+        ` verloren zu haben. Die Anmeldung in zwei Schritten wird am ${day} ausgeschaltet.`,
+      ],
+      keep: "Du warst das nicht oder hast die App gefunden? Öffne vor diesem Tag Dein Konto und drück auf Anlassen. Wenn du das nicht warst, ändere auch dein Passwort.",
+    },
+    code: {
+      subject: (code) => `${code} ist dein Code zum Ausschalten der Anmeldung in zwei Schritten`,
+      preheader: "Gib ihn auf der Anmeldeseite ein. Er gilt 10 Minuten lang.",
+      headline: "App und Wiederherstellungscodes verloren?",
+      body: (email) => [
+        "Gib diesen Code auf der Anmeldeseite ein, um die Anmeldung in zwei Schritten für das Konto ",
+        { b: email },
+        " auszuschalten. Sie wird 7 Tage später ausgeschaltet.",
+      ],
+      why: "Du erhältst diese E-Mail, weil jemand beim Anmelden bei deinem agentes.chat-Konto angegeben hat, die Authenticator-App verloren zu haben.",
+    },
+    codeOn: {
+      subject: (code) => `${code} ist dein Code zum Einrichten der Anmeldung in zwei Schritten`,
+      preheader: "Gib ihn in agentes.chat ein. Er gilt 10 Minuten lang.",
+      headline: "Anmeldung in zwei Schritten einrichten",
+      body: (email) => [
+        "Gib diesen Code ein, um die Anmeldung in zwei Schritten für das Konto ",
+        { b: email },
+        " einzurichten.",
+      ],
+      why: "Du erhältst diese E-Mail, weil dein Konto die Anmeldung in zwei Schritten auf agentes.chat einrichten möchte.",
+    },
+    notYou: "Du warst das nicht? Ändere dein Passwort und prüfe die Anmeldung in zwei Schritten unter Dein Konto.",
+    button: "Dein Konto öffnen",
+    why: "Du erhältst diese E-Mail, weil sich die Anmeldung in zwei Schritten bei deinem agentes.chat-Konto geändert hat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} ist dein Code zum Ändern deiner E-Mail-Adresse`,

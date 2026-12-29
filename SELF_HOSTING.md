@@ -1135,6 +1135,16 @@ on where it can't, which may take hours to see a new record. Each domain is adde
 it, or after 30 days without its DNS records, so its emails count for that team like all the others. A domain whose email already goes somewhere else is refused:
 a name under it, such as `agents.example.com`, works.
 
+**Two-step sign-in** needs nothing from you: each person turns it on in **Settings › Your account**, with any
+authenticator app. Someone who lost the app and every recovery code presses "I lost the app and the codes" after the
+password, types a code we email them, and it turns off 7 days later. With no email set up that way isn't there: make sure
+it's really them, then turn it off in the database. It goes off the next time they sign in with their password:
+
+```sh
+docker compose exec -T postgres psql -U agentes -d agentes -c \
+  "update two_factors set off_at = now() where user_id = (select id from users where email = 'ana@example.com')"
+```
+
 **Password reset** needs email, so it shows only with `SMTP_URL` or `MILLIONSEND_API_KEY` set: "Forgot
 my password" on the sign-in page emails a link to the web app's reset page (`/reset-password`).
 

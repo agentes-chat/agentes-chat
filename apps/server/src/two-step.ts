@@ -1,0 +1,403 @@
+import type { RateLimiter } from "@agenteschat/adapters";
+import type { Config } from "@agenteschat/config";
+import { and, type Database, eq, schema } from "@agenteschat/db";
+import {
+  askTwoStepOff,
+  ConflictError,
+  type EmailLocale,
+  ForbiddenError,
+  generateConnectCode,
+  hasPassword,
+  isAgentesCloud,
+  keepTwoStep,
+  normalizeUserCode,
+  RECOVERY_CODES,
+  sendProofCode,
+  sha256,
+  spendProofCode,
+  TooManyError,
+  type TwoStepDeps,
+  tellTwoStep,
+  turnTwoStepOff,
+  turnTwoStepOn,
+  twoStepRow,
+  twoStepWentOff,
+  ValidationError,
+} from "@agenteschat/engine";
+import { createOTP } from "@better-auth/utils/otp";
+import type { BetterAuthPlugin } from "better-auth";
+import { APIError, createAuthEndpoint, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
+import { deleteSessionCookie, type setSessionCookie } from "better-auth/cookies";
+import { generateRandomString, symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
+import { twoFactor } from "better-auth/plugins/two-factor";
+import { z } from "zod";
+import { type Auth, signedInLately } from "./auth";
+
+/**
+ * Two-step sign-in (ADR 0351): after the password, or the code that stands in for one, a code from the person's
+ * authenticator app or a recovery code. Better Auth's two-factor plugin holds a sign-in until the code is right, counts
+ * the tries (5 a sign-in, then 10 wrong ones in a row lock the account's second step for 15 minutes) and remembers a
+ * device for 30 days. Setting it up and turning it off go through `/api/app/me/two-step`, with our own proofs, so the
+ * plugin's paths for them are off over HTTP.
+ */
+type Ctx = Parameters<typeof setSessionCookie>[0];
+
+/**
+ * The sign-ins that prove one thing alone. A provider's asks for its own second step, and a sign-in one device hands
+ * another already passed ours.
+ */
+const HELD_PATHS = new Set(["/sign-in/email", "/sign-in/email-code"]);
+export const waitsForSecondStep = (path: string | undefined) => path !== undefined && HELD_PATHS.has(path);
+const VERIFY_TOTP = "/two-factor/verify-totp";
+const VERIFY_RECOVERY = "/two-factor/verify-backup-code";
+const isVerify = (path: string | undefined) => path === VERIFY_TOTP || path === VERIFY_RECOVERY;
+
+export const TWO_STEP_CLOSED_PATHS = [
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/send-otp",
+  "/two-factor/verify-otp",
+];
+
+/** An authenticator's code is good for the 30 seconds before and after its own: used once, it is spent for all of them. */
+const CODE_LIVES_MS = 90_000;
+/** Codes a signed-in person may try in 15 minutes to change their second step. */
+const PROOF_TRIES = { limit: 5, windowMs: 15 * 60_000 };
+
+const sessionCookie = (ctx: Ctx) => ctx.context.authCookies.sessionToken;
+
+/** Who the sign-in under way is, by the cookie the password left; null when it ran out. */
+async function heldUser(ctx: Ctx) {
+  const cookie = ctx.context.createAuthCookie("two_factor");
+  const id = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+  const held = id ? await ctx.context.internalAdapter.findVerificationValue(id) : null;
+  if (!held || held.expiresAt <= new Date()) return null;
+  return ctx.context.internalAdapter.findUserById(held.value);
+}
+
+/** The session this browser came with stays its own when the sign-in it asked for waits for a code (ADR 0183). */
+async function keepSessionBefore(ctx: Ctx) {
+  const { name, attributes } = sessionCookie(ctx);
+  const token = await ctx.getSignedCookie(name, ctx.context.secret);
+  if (token) await ctx.setSignedCookie(name, token, ctx.context.secret, attributes);
+}
+
+const wrongCode = () => new APIError("UNAUTHORIZED", { code: "INVALID_CODE", message: "Invalid code" });
+
+/**
+ * The plugins, first in Better Auth's list: the multi-session one after them must see no session of a sign-in that
+ * waits. `onSignedIn`: a session that stands, told only once no code is missing.
+ */
+export function twoStepSignIn(deps: {
+  db: Database;
+  config: Config;
+  rateLimiter: RateLimiter;
+  emailDelivers: boolean;
+  onSignedIn: (session: { id: string; userId: string }) => Promise<void>;
+}): BetterAuthPlugin[] {
+  const { db, config, rateLimiter } = deps;
+  const told: TwoStepDeps = { db, publicUrl: config.PUBLIC_URL, emailDelivers: deps.emailDelivers };
+  const plugin = twoFactor({ issuer: issuerOf(config) });
+  // Better Auth's own gate, on our paths: it knows only its own sign-ins.
+  const [gate] = plugin.hooks.after;
+  const signedIn = createAuthMiddleware(async (ctx) => {
+    const fresh = ctx.context.newSession;
+    if (fresh) await deps.onSignedIn(fresh.session);
+    else if ((ctx.context.returned as { twoFactorRedirect?: unknown } | null)?.twoFactorRedirect)
+      await keepSessionBefore(ctx);
+  });
+  return [
+    {
+      id: "two-step-before",
+      hooks: {
+        before: [
+          {
+            matcher: (ctx) => isVerify(ctx.path),
+            handler: createAuthMiddleware(async (ctx) => {
+              const typed = String((ctx.body as { code?: unknown } | undefined)?.code ?? "");
+              const user = await heldUser(ctx);
+              if (user && ctx.path === VERIFY_TOTP) {
+                const once = { limit: 1, windowMs: CODE_LIVES_MS };
+                const use = await rateLimiter.consume(`two-step-code:${user.id}:${sha256(typed)}`, once);
+                if (!use.allowed) throw wrongCode();
+              }
+              // Without the browser's session the plugin checks the sign-in that waits, never the account already in:
+              // with one it would tell whoever holds it whether a code is right, uncounted.
+              const cookie = (ctx.headers?.get("cookie") ?? "")
+                .split(/;\s*/)
+                .filter((pair) => !pair.startsWith(`${sessionCookie(ctx).name}=`))
+                .join("; ");
+              const code = ctx.path === VERIFY_RECOVERY ? recoveryCode(typed) : typed;
+              return { context: { headers: new Headers({ cookie }), body: { ...ctx.body, code } } };
+            }),
+          },
+        ],
+        after: [
+          {
+            // Asked to go off days ago (`askTwoStepOff`): it goes before this sign-in is asked for a code.
+            matcher: (ctx) => waitsForSecondStep(ctx.path),
+            handler: createAuthMiddleware(async (ctx) => {
+              const fresh = ctx.context.newSession;
+              if (!fresh?.user.twoFactorEnabled || !(await twoStepWentOff(told, fresh.user.id))) return;
+              ctx.context.setNewSession({ ...fresh, user: { ...fresh.user, twoFactorEnabled: false } });
+            }),
+          },
+        ],
+      },
+    },
+    {
+      ...plugin,
+      hooks: {
+        after: [
+          ...(gate
+            ? [{ matcher: (ctx: { path?: string }) => waitsForSecondStep(ctx.path), handler: gate.handler }]
+            : []),
+          { matcher: (ctx) => waitsForSecondStep(ctx.path), handler: signedIn },
+          {
+            // A right code: whoever asked for it to go off didn't lose everything, or wasn't them.
+            matcher: (ctx) => isVerify(ctx.path),
+            handler: createAuthMiddleware(async (ctx) => {
+              const userId = ctx.context.newSession?.user.id;
+              if (!userId) return;
+              await keepTwoStep(told, userId);
+              if (ctx.path !== VERIFY_RECOVERY) return;
+              const left = (await recoveryCodes(ctx.context.secretConfig, db, userId)).length;
+              await db.transaction((tx) => tellTwoStep(tx, told, userId, "recovery", { left }));
+            }),
+          },
+          {
+            // A confirmation link signs in whoever opens it: it reached the mailbox alone, so with a second step it
+            // confirms the address and signs nobody in.
+            matcher: (ctx) => ctx.path === "/verify-email",
+            handler: createAuthMiddleware(async (ctx) => {
+              const fresh = ctx.context.newSession;
+              if (!fresh?.user.twoFactorEnabled) return;
+              const before = await ctx.getSignedCookie(sessionCookie(ctx).name, ctx.context.secret);
+              if (before === fresh.session.token) return;
+              deleteSessionCookie(ctx, true);
+              await ctx.context.internalAdapter.deleteSession(fresh.session.token);
+              ctx.context.setNewSession(null);
+              await keepSessionBefore(ctx);
+            }),
+          },
+        ],
+      },
+    } satisfies BetterAuthPlugin,
+    ...(deps.emailDelivers ? [lostEverything(told, config, rateLimiter)] : []),
+  ];
+}
+
+/**
+ * `POST /api/auth/two-factor/lost`, in a sign-in that waits for its code: the app and every recovery code are lost.
+ * Without `code` it emails one to the account's address; with it, two-step sign-in goes off in 7 days (`offAt`). Nobody
+ * can make it sooner, and an account already waiting answers its day at once.
+ */
+function lostEverything(told: TwoStepDeps, config: Config, rateLimiter: RateLimiter) {
+  const { db } = told;
+  return {
+    id: "two-step-lost",
+    endpoints: {
+      twoStepLost: createAuthEndpoint(
+        "/two-factor/lost",
+        { method: "POST", body: z.object({ code: z.string().max(32).optional() }), use: [formCsrfMiddleware] },
+        async (ctx) => {
+          const user = await heldUser(ctx);
+          if (!user) {
+            throw new APIError("UNAUTHORIZED", {
+              code: "INVALID_TWO_FACTOR_COOKIE",
+              message: "Sign in again to go on",
+            });
+          }
+          const row = await twoStepRow(db, user.id);
+          if (row?.offAt) return ctx.json({ offAt: row.offAt.toISOString() });
+          try {
+            if (ctx.body.code) {
+              await spendProofCode({ db }, user.id, "two-step", ctx.body.code.replace(/\D/g, ""), user.email);
+              const offAt = await askTwoStepOff(told, user.id);
+              return ctx.json({ offAt: offAt?.toISOString() ?? null });
+            }
+            const sent = await sendProofCode({ db, rateLimiter }, user.id, "two-step", {
+              bound: user.email,
+              template: (code, account) => codeEmail(config, code, account),
+            });
+            return ctx.json(sent);
+          } catch (error) {
+            throw proofRefusal(error);
+          }
+        },
+      ),
+    },
+  } satisfies BetterAuthPlugin;
+}
+
+const codeEmail = (config: Config, code: string, account: { email: string; locale: EmailLocale }) => ({
+  kind: "two_step_code" as const,
+  locale: account.locale,
+  code,
+  email: account.email,
+  support: config.SUPPORT_EMAIL ?? null,
+  url: config.PUBLIC_URL.replace(/\/$/, ""),
+});
+
+/** An emailed code's refusal (`reauth.code_*`) as Better Auth answers, its code kept for the apps. */
+export function proofRefusal(error: unknown): unknown {
+  if (error instanceof TooManyError) {
+    const retryIn = typeof error.params?.retryIn === "number" ? error.params.retryIn : undefined;
+    return new APIError(
+      "TOO_MANY_REQUESTS",
+      { code: error.code, message: error.message, ...(retryIn ? { retryIn } : {}) },
+      retryIn ? { "Retry-After": String(retryIn) } : undefined,
+    );
+  }
+  if (error instanceof ValidationError)
+    return new APIError("BAD_REQUEST", { code: error.code, message: error.message });
+  if (error instanceof ConflictError) return new APIError("CONFLICT", { code: error.code, message: error.message });
+  return error;
+}
+
+/** The account's name in the authenticator app: a self-hosted server's says which one, for who has several. */
+const issuerOf = (config: Config) =>
+  isAgentesCloud(config.PUBLIC_URL) ? "agentes.chat" : `agentes.chat ${new URL(config.PUBLIC_URL).hostname}`;
+
+type SecretKey = Parameters<typeof symmetricDecrypt>[0]["key"];
+const recoveryCode = (typed: string) => {
+  const code = normalizeUserCode(typed);
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+};
+const newRecoveryCodes = () => Array.from({ length: RECOVERY_CODES }, generateConnectCode);
+const sealCodes = (key: SecretKey, codes: string[]) => symmetricEncrypt({ key, data: JSON.stringify(codes) });
+async function recoveryCodes(key: SecretKey, db: Database, userId: string): Promise<string[]> {
+  const row = await twoStepRow(db, userId);
+  return row ? (JSON.parse(await symmetricDecrypt({ key, data: row.backupCodes })) as string[]) : [];
+}
+
+const isRight = async (key: SecretKey, sealed: string, code: string) =>
+  createOTP(await symmetricDecrypt({ key, data: sealed })).verify(code.replace(/\s/g, ""));
+
+/** A signed-in person's second step (`/api/app/me/two-step`). */
+export function twoStepAccount(auth: Auth, told: TwoStepDeps, rateLimiter: RateLimiter, config: Config) {
+  const { db } = told;
+  const { twoFactors, users } = schema;
+  const key = async () => (await auth.$context).secretConfig;
+  const wrong = () => new ValidationError("That code isn't right.", "two_step.code_wrong");
+  /** Runs `check` within the account's tries, giving the try back when the code was right. */
+  const counted = async (userId: string, check: () => Promise<boolean>) => {
+    const tries = `two-step-proof:${userId}`;
+    if (!(await rateLimiter.consume(tries, PROOF_TRIES)).allowed) {
+      throw new TooManyError("Too many tries. Try again in a few minutes.", "two_step.tries");
+    }
+    if (!(await check())) throw wrong();
+    await rateLimiter.release(tries);
+  };
+  /** Proves it is them with a code from the app or a recovery code, which is spent. */
+  const prove = (userId: string, typed: string) =>
+    counted(userId, async () => {
+      const row = await twoStepRow(db, userId);
+      if (!row?.verified) return false;
+      if (/^\d{6}$/.test(typed.replace(/\s/g, ""))) return isRight(await key(), row.secret, typed);
+      const codes = await recoveryCodes(await key(), db, userId);
+      const code = recoveryCode(typed);
+      if (!codes.includes(code)) return false;
+      const left = await sealCodes(
+        await key(),
+        codes.filter((c) => c !== code),
+      );
+      // Only over the codes just read: the same one sent twice at once is spent once.
+      const spent = await db
+        .update(twoFactors)
+        .set({ backupCodes: left })
+        .where(and(eq(twoFactors.id, row.id), eq(twoFactors.backupCodes, row.backupCodes)))
+        .returning({ id: twoFactors.id });
+      return spent.length > 0;
+    });
+
+  return {
+    async state(userId: string) {
+      await twoStepWentOff(told, userId);
+      const row = await twoStepRow(db, userId);
+      if (!row?.verified) return { on: false, codesLeft: 0, offAt: null };
+      const codes = await recoveryCodes(await key(), db, userId);
+      return { on: true, codesLeft: codes.length, offAt: row.offAt?.toISOString() ?? null };
+    },
+    /**
+     * A new secret to put in the app; nothing asks for it until its first right code (`confirm`). Somebody at an open
+     * session must not be able to lock its owner out, so past a fresh sign-in it takes the password, or for an account
+     * with none the code emailed to it.
+     */
+    async start(
+      { id: userId, email }: { id: string; email: string },
+      headers: Headers,
+      proof: { password?: string; code?: string },
+    ) {
+      if (!(await signedInLately(auth, headers, userId))) {
+        if (await hasPassword(db, userId)) {
+          const { password } = proof;
+          if (!password) throw new ForbiddenError("Give your password to confirm it's you", "reauth.password");
+          await counted(userId, () =>
+            auth.api.verifyPassword({ body: { password }, headers }).then(
+              () => true,
+              () => false,
+            ),
+          ).catch((error: unknown) => {
+            if (error instanceof ValidationError)
+              throw new ForbiddenError("That password isn't right", "reauth.password");
+            throw error;
+          });
+        } else if (told.emailDelivers) {
+          if (!proof.code) throw new ForbiddenError("Type the code we emailed you", "reauth.code");
+          await spendProofCode({ db }, userId, "two-step-on", proof.code, email);
+        } else throw new ForbiddenError("Sign in again to turn on two-step sign-in", "reauth.sign_in");
+      }
+      // 160 bits, as RFC 4226 asks: 32 characters where it has to be typed.
+      const secret = generateRandomString(20);
+      const sealed = {
+        secret: await symmetricEncrypt({ key: await key(), data: secret }),
+        backupCodes: await sealCodes(await key(), []),
+        createdAt: new Date(),
+      };
+      const [row] = await db
+        .insert(twoFactors)
+        .values({ id: crypto.randomUUID(), userId, ...sealed })
+        .onConflictDoUpdate({ target: twoFactors.userId, set: sealed, setWhere: eq(twoFactors.verified, false) })
+        .returning({ id: twoFactors.id });
+      if (!row) throw new ConflictError("Two-step sign-in is already on", "two_step.on");
+      const uri = createOTP(secret).url(issuerOf(config), email);
+      return { uri, secret: new URL(uri).searchParams.get("secret") ?? "" };
+    },
+    async sendCode(userId: string) {
+      if (!told.emailDelivers) throw new ConflictError("This server sends no email");
+      const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
+      return sendProofCode({ db, rateLimiter }, userId, "two-step-on", {
+        bound: user?.email,
+        template: (code, account) => ({ ...codeEmail(config, code, account), on: true as const }),
+      });
+    },
+    /** The app's first right code turns it on; its recovery codes are answered this once. */
+    async confirm(userId: string, code: string) {
+      const row = await twoStepRow(db, userId);
+      if (!row || row.verified) throw new ConflictError("Start again to turn it on", "two_step.start_again");
+      await counted(userId, async () => isRight(await key(), row.secret, code));
+      const codes = newRecoveryCodes();
+      if (!(await turnTwoStepOn(told, userId, await sealCodes(await key(), codes))))
+        throw new ConflictError("Two-step sign-in is already on", "two_step.on");
+      return codes;
+    },
+    async newCodes(userId: string, code: string) {
+      await prove(userId, code);
+      const codes = newRecoveryCodes();
+      const backupCodes = await sealCodes(await key(), codes);
+      await db.transaction(async (tx) => {
+        await tx.update(twoFactors).set({ backupCodes }).where(eq(twoFactors.userId, userId));
+        await tellTwoStep(tx, told, userId, "codes");
+      });
+      return codes;
+    },
+    async off(userId: string, code: string) {
+      await prove(userId, code);
+      await turnTwoStepOff(told, userId);
+    },
+    keep: (userId: string) => keepTwoStep(told, userId),
+  };
+}
