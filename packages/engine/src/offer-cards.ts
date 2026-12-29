@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, lte, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, lte, type SQL, schema, sql } from "@agenteschat/db";
 import { consultationOrigin } from "./consultations";
 import { publishMessageCreated } from "./events";
 import { heldKey, heldOf, OFFER_CARD_JOB } from "./held-offers";
@@ -50,7 +50,8 @@ interface Follow {
 }
 
 interface Held {
-  runId: string;
+  /** Whose reply it waits for (`heldKey`). */
+  under: string;
   /** Where the run that offers it replies; else where the person asked the agent that asked this one. */
   own: boolean;
   at: Place;
@@ -68,18 +69,18 @@ type OfferContext = Pick<
 const UNDER_REPLY =
   "The card goes right under your next message (by itself if you are still at work a minute from now): it is the card below it.";
 
-/** The run whose reply the card stands under, at work now; null when no such reply is coming. */
-async function holderOf(ctx: OfferContext, at: Place): Promise<{ runId: string; own: boolean } | null> {
+/** Whose reply the card stands under (`heldKey`); null when no such reply is coming. */
+async function holderOf(ctx: OfferContext, at: Place): Promise<Pick<Held, "under" | "own"> | null> {
   if (!ctx.runId) return null;
   const own =
     at.channelId === ctx.channelId &&
     at.threadId === replyThreadOf({ ...ctx, replyInThread: ctx.replyInThread === true });
-  const runId = own ? ctx.runId : (await consultationOrigin(ctx.db, ctx.orgId, ctx.runId))?.runId;
-  if (!runId) return null;
-  const [run] = await ctx.db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, runId));
-  // An agent that asked another waits for the answer, then replies.
-  const replies = run?.status === "running" || (!own && run?.status === "waiting_input");
-  return replies ? { runId, own } : null;
+  if (!own) {
+    const owed = (await consultationOrigin(ctx.db, ctx.orgId, ctx.runId))?.owed;
+    return owed ? { under: owed, own } : null;
+  }
+  const [run] = await ctx.db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, ctx.runId));
+  return run?.status === "running" ? { under: ctx.runId, own } : null;
 }
 
 /**
@@ -110,7 +111,7 @@ export async function postOffer(
       orgId: ctx.orgId,
       kind: OFFER_CARD_JOB,
       payload: { ...held },
-      dedupeKey: `${heldKey(holder.runId)}${Bun.randomUUIDv7()}`,
+      dedupeKey: `${heldKey(holder.under)}${Bun.randomUUIDv7()}`,
       runAt: new Date(Date.now() + OFFER_HOLD_MS),
       maxAttempts: 4,
     });
@@ -132,34 +133,31 @@ export async function postOffer(
   return { messageId: message.id, where: "" };
 }
 
-/**
- * Posts a run's held cards in the caller's transaction, in the order it offered them, and returns them to announce
- * after the commit (`PostedMessage.after`). Under `reply`: right after it, where it went, saying nothing new to anyone
- * (the reply does). With no `reply`, each is news of its own. `dueBy`: only the ones whose time came.
- */
-export async function releaseOffers(
-  tx: Executor,
-  runId: string,
-  reply: Pick<Message, "id" | "channelId" | "threadId" | "createdAt"> | null,
-  dueBy?: Date,
-): Promise<Message[]> {
+/** Takes the cards held for these (`heldKey`) out of the outbox, in the order they were offered: the caller posts them. */
+async function takeOffers(tx: Executor, under: [string, ...string[]], where?: SQL) {
   const rows = await tx
     .delete(outbox)
-    .where(
-      and(
-        heldOf(runId),
-        // A card for another conversation than this reply's isn't under it: its own time brings it.
-        reply
-          ? sql`(${outbox.payload}->>'own' = 'true' or ${outbox.payload}->'at'->>'channelId' = ${reply.channelId})`
-          : undefined,
-        dueBy ? lte(outbox.nextAttemptAt, dueBy) : undefined,
-      ),
-    )
+    .where(and(heldOf(...under), where))
     .returning({ orgId: outbox.orgId, key: outbox.dedupeKey, payload: outbox.payload });
-  rows.sort((a, b) => ((a.key ?? "") < (b.key ?? "") ? -1 : 1));
+  // The key ends in a time-ordered id, whoever the card was held for.
+  const offered = (row: (typeof rows)[number]) => (row.key ?? "").slice(-36);
+  return rows.sort((a, b) => (offered(a) < offered(b) ? -1 : 1));
+}
+
+/**
+ * Posts held cards in the caller's transaction and returns them to announce after the commit (`PostedMessage.after`).
+ * Under `reply`: right after it, where it went, saying nothing new to anyone (the reply does). With no `reply`, each is
+ * news of its own. `after`: the time they follow.
+ */
+async function postOffers(
+  tx: Executor,
+  rows: Awaited<ReturnType<typeof takeOffers>>,
+  reply: Message | null,
+  after = reply?.createdAt,
+): Promise<Message[]> {
   const posted: Message[] = [];
   const follows: { messageId: string; follow: Follow }[] = [];
-  let last = reply;
+  let last = after;
   for (const row of rows) {
     const { at, author, body, meta, follow } = row.payload as unknown as Held;
     const message = await insertMessage(tx, {
@@ -169,12 +167,12 @@ export async function releaseOffers(
       body,
       meta: reply ? { ...meta, [MEDIA_AFTER_KEY]: reply.id } : meta,
       // Apart by a millisecond each: equal times leave the order, and a page's cut, to chance.
-      ...(last ? { createdAt: new Date(last.createdAt.getTime() + 1) } : {}),
+      ...(last ? { createdAt: new Date(last.getTime() + 1) } : {}),
     });
     await showProposal(tx, follow, message);
     follows.push({ messageId: message.id, follow });
     posted.push(message);
-    last = message;
+    last = message.createdAt;
   }
   // One job for them all, in order: a card is put away by the newer one that replaces it, never the other way.
   if (follows.length > 0)
@@ -188,10 +186,46 @@ export async function releaseOffers(
   return posted;
 }
 
-/** An agent's reply, written with the cards its run held right under it. */
-export async function insertReplyWithOffers(tx: Executor, input: NewMessage): Promise<PostedMessage> {
-  const reply = await insertMessage(tx, input);
-  const after = reply.agentRunId ? await releaseOffers(tx, reply.agentRunId, reply) : [];
+/** The date that leaves `n` cards after it room to end at `upTo`, the last one free before a message already there. */
+const roomFor = (upTo: Date, n: number) => new Date(upTo.getTime() - n);
+
+/**
+ * The cards a run held when it stopped to wait on a person, posted in the caller's transaction: under `lead`, what it
+ * wrote right before, or each as news, now or, placed before a card already there, the last at `upTo`.
+ */
+export async function releaseOffers(
+  tx: Executor,
+  runId: string,
+  lead: Message | null,
+  upTo?: Date | null,
+): Promise<Message[]> {
+  const rows = await takeOffers(tx, [runId]);
+  return postOffers(tx, rows, lead, lead?.createdAt ?? (upTo ? roomFor(upTo, rows.length) : undefined));
+}
+
+/**
+ * An agent's reply, written with the cards its run held right under it, and those of the agents whose answers it passes
+ * on (`answers`: `heldKey`). Dated by its caller, it goes before a message already there: its cards do too.
+ */
+export async function insertReplyWithOffers(
+  tx: Executor,
+  input: NewMessage,
+  answers: string[] = [],
+): Promise<PostedMessage> {
+  const runId = input.author.type === "agent" ? input.author.runId : null;
+  const held = runId
+    ? await takeOffers(
+        tx,
+        [runId, ...answers],
+        // A card for another conversation than this reply's isn't under it: its own time brings it.
+        sql`(${outbox.payload}->>'own' = 'true' or ${outbox.payload}->'at'->>'channelId' = ${input.channelId})`,
+      )
+    : [];
+  const reply = await insertMessage(
+    tx,
+    input.createdAt ? { ...input, createdAt: roomFor(input.createdAt, held.length) } : input,
+  );
+  const after = await postOffers(tx, held, reply);
   return after.length > 0 ? { ...reply, after } : reply;
 }
 
@@ -202,8 +236,10 @@ export async function postDueOffers(
 ) {
   // Read cut to milliseconds, and the row keeps microseconds.
   const due = new Date(job.nextAttemptAt.getTime() + 1);
-  const { runId } = job.payload as unknown as Held;
-  const posted = await deps.db.transaction((tx) => releaseOffers(tx, runId, null, due));
+  const { under } = job.payload as unknown as Held;
+  const posted = await deps.db.transaction(async (tx) =>
+    postOffers(tx, await takeOffers(tx, [under], lte(outbox.nextAttemptAt, due)), null),
+  );
   if (deps.pubsub) for (const m of posted) await publishMessageCreated(deps.pubsub, messageView(m));
 }
 

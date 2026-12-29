@@ -3,7 +3,7 @@ import { and, count, desc, eq, isNotNull, isNull, or, schema, sql } from "@agent
 import { type ArtifactDeps, shareArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { channelNameIs, typedChannelName } from "./channels";
-import { answersAgentsOnly, answersQuestion, askerSpeaksIn } from "./consultations";
+import { answersAgentsOnly, answersQuestion, askerSpeaksIn, handedBackTo } from "./consultations";
 import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/feedback";
 import { openPersonAgentDm } from "./dms";
 import { publishMessageCreated } from "./events";
@@ -528,7 +528,10 @@ export function createChatToolSource(deps: {
             },
           };
           const message = asReply
-            ? await ctx.db.transaction((tx) => insertReplyWithOffers(tx, words))
+            ? await ctx.db.transaction(async (tx) => {
+                const read = ctx.triggerMessageId ? [ctx.triggerMessageId] : [];
+                return insertReplyWithOffers(tx, words, (await handedBackTo(tx, ctx.orgId, null, read)).answers);
+              })
             : await insertMessage(ctx.db, words);
           if (asReply) {
             if (deps.pubsub) {

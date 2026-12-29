@@ -26,9 +26,14 @@ speaks of them, and one with no line of its own was a button alone under the per
    news. The reply mostly comes seconds after the call, so few cards get there.
 5. **None is lost.** A held card is an outbox job due in 60 seconds, and the reply takes the job with it. A run that ends
    or waits with no reply (failed, stopped, passed, parked) makes its cards due then. A card offered before a question
-   stands above it: what waits on the person is the newest thing there.
-6. **An agent asked by another one** posts its card where the person asked, so it is held for the reply of the agent that
-   asked it. With no reply coming (that run ended, or a routine's report, which is posted apart) it is posted at once.
+   stands above it: what waits on the person is the newest thing there. A turn on a computer that stops to ask posts its
+   words when it ends, so its cards wait for them and go, with the words, before the question. A reply placed before a
+   message already there (a turn stopped to read another message) is dated early enough for its cards to fit too.
+6. **An agent asked by another one** posts its card where the person asked. The agent that asked says so and ends its
+   run, and a new run of it passes the answer on: the card is held for the consultation, not for a run, and goes under
+   the reply of whichever run reads that answer. The 60 seconds hold, counted from the card. With nobody to pass the
+   answer on (a heads-up, a routine's report, a result already posted there) it doesn't wait. It counts among the cards
+   of the turn that offered it.
 7. **The tool's answer says where the card will stand**, so the agent's words about it are true.
 8. **What follows a card runs once it is there**: its row in the inbox, the older cards it replaces, the right hand's
    look at it.

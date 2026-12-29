@@ -33,6 +33,7 @@ import {
   undoAgentAction,
 } from "../src";
 import { insertReplyWithOffers } from "../src/offer-cards";
+import { cardsLeft } from "../src/setup-tools";
 import { toolKind } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -781,8 +782,10 @@ describe("a consulted agent's cards", () => {
       threadRootId: note.id,
       triggerMessageId: note.id,
     };
+    const consultationId = crypto.randomUUID();
     const ask = () =>
       fx.db.insert(schema.agentConsultations).values({
+        id: consultationId,
         orgId: fx.org.id,
         askerRunId: askerRun.id,
         askerAgentId: lia.id,
@@ -796,17 +799,30 @@ describe("a consulted agent's cards", () => {
         chain: [lia.id],
         expiresAt: new Date(Date.now() + 15 * 60_000),
       });
-    /** @lia answers the person: the cards held for that answer go under it. */
+    /** @lia passes @dev's answer on to the person: the cards held for it go under it. */
     const answer = () =>
       fx.db.transaction((tx) =>
-        insertReplyWithOffers(tx, {
-          orgId: fx.org.id,
-          channelId: fx.general.id,
-          author: { type: "agent", agentId: lia.id, runId: askerRun.id, hop: 1 },
-          body: "Aqui está.",
-        }),
+        insertReplyWithOffers(
+          tx,
+          {
+            orgId: fx.org.id,
+            channelId: fx.general.id,
+            author: { type: "agent", agentId: lia.id, runId: askerRun.id, hop: 1 },
+            body: "Aqui está.",
+          },
+          [consultationId],
+        ),
       );
-    return { ctx, dm, ask, answer };
+    /** @lia's own turn, where the person asked. */
+    const askerCtx: ToolContext = {
+      ...ctx,
+      agentId: lia.id,
+      runId: askerRun.id,
+      channelId: fx.general.id,
+      threadRootId: asked.id,
+      triggerMessageId: asked.id,
+    };
+    return { ctx, askerCtx, dm, ask, answer };
   }
 
   test("go where the person asked, never into the agents' DM; with nobody behind it, nothing is posted", async () => {
@@ -852,5 +868,20 @@ describe("a consulted agent's cards", () => {
     expect(out.content).toContain("Connecting it for the whole team is an admin's");
     await answer();
     expect((await cards(f)).map((m) => m.channelId)).toEqual([f.general.id]);
+  });
+
+  test("count in its own turn's share, never in the share of the agent that asked it", async () => {
+    f = await setup();
+    const { ctx, askerCtx, ask, answer } = await consulted(f, f.owner.id);
+    await ask();
+    const offer = (app: string) => call(f, ctx, "offer_connect_app", { app, why: "Para ler as tarefas." });
+    for (const app of ["linear", "notion", "sentry"]) expect((await offer(app)).isError).toBeUndefined();
+    expect(await offer("stripe")).toMatchObject({
+      isError: true,
+      content: "You already offered 3 cards in this turn.",
+    });
+    expect(await cardsLeft(askerCtx)).toBeNull();
+    await answer();
+    expect(await cards(f)).toHaveLength(3);
   });
 });

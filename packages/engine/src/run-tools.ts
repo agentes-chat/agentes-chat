@@ -1167,13 +1167,14 @@ export function runMessageMeta(
  * `why` and where it came from (`origin`); a consulted agent's approvals, questions and secret requests go to
  * whoever asked (ADR 0034), and its question and secret rows with them: answered from there, they resume it.
  * Runs inside the caller's transaction; nothing is published here (`publishPauseCards`). `lead`: what the run wrote
- * right before asking.
+ * right before asking, over the cards it offered; null when it wrote nothing. None while its turn goes on: they wait for
+ * what it writes (`suspendedByBridge`).
  */
 export async function postPauseCards(
   tx: Executor,
   run: RunRow,
   requests: PauseRequests,
-  lead: Message | null = null,
+  lead?: Message | null,
 ): Promise<PostedPause> {
   const out: PostedPause = {
     offers: [],
@@ -1185,7 +1186,7 @@ export async function postPauseCards(
     superseded: [],
   };
   if (requests.approvals.length + requests.questions.length + requests.secretRequestIds.length === 0) return out;
-  out.offers = await releaseOffers(tx, run.id, lead);
+  if (lead !== undefined) out.offers = await releaseOffers(tx, run.id, lead);
   const offered = out.offers.at(-1)?.createdAt.getTime();
   const trigger = await runTriggerOf(tx, run);
   const extra = runMessageMeta(run, trigger);
