@@ -17909,28 +17909,59 @@
       "some_other": "{{names}} kunnen het gebruiken.",
       "someMore": "{{names}} en nog {{count}} kunnen het gebruiken.",
       "nobody": "Nog geen agent kan het gebruiken.",
+      "which": "Welke agent gebruikt het?",
+      "nobodyYet": "Nog niemand",
       "asks_one": "{{count}} actie vraagt om goedkeuring in de chat.",
       "asks_other": "{{count}} acties vragen om goedkeuring in de chat.",
       "adjust": "Aanpassen",
       "ok": "Klaar"
     },
     "routine": {
-      "inbox": "{{name}} leest je e-mails en stuurt je in een DM wat een antwoord nodig heeft, al met een concept.",
-      "dayPlan": "{{name}} kijkt in je agenda en stuurt je in een DM de afspraken van vandaag en wat je moet voorbereiden.",
-      "failed": "{{name}} controleert weigeringen, terugbetalingen en geschillen en stuurt je een DM.",
-      "leads": "{{name}} ziet wie er in het CRM is binnengekomen en zegt je in een DM met wie je begint.",
-      "tickets": "{{name}} zoekt tickets die op een antwoord wachten en stuurt ze je in een DM, met een voorgesteld antwoord.",
-      "late": "{{name}} zoekt achterstallige taken en zegt je in een DM wie elke taak oppakt.",
-      "traffic": "{{name}} bekijkt de cijfers van de site en zegt je in een DM wat er veranderde ten opzichte van de week ervoor.",
-      "openPrs": "{{name}} bekijkt de PR's die op een review wachten en zegt je in een DM waar je eerst naar moet kijken.",
-      "errors": "{{name}} controleert de nieuwe fouten en zegt je in een DM wat aandacht nodig heeft.",
+      "offer": {
+        "inbox": {
+          "title": "Vertel me welke e-mails een antwoord nodig hebben",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze e-mails en een concept van elk antwoord."
+        },
+        "dayPlan": {
+          "title": "Vertel me het plan voor vandaag",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de afspraken van vandaag, de taken die af moeten en wat eerst komt."
+        },
+        "failed": {
+          "title": "Vertel me over betaalproblemen",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de weigeringen, terugbetalingen en geschillen."
+        },
+        "leads": {
+          "title": "Vertel me wie er nieuw is in het CRM",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de nieuwe contacten en de volgende stap voor elk."
+        },
+        "tickets": {
+          "title": "Vertel me welke tickets een antwoord nodig hebben",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze tickets en een voorgesteld antwoord voor elk."
+        },
+        "late": {
+          "title": "Vertel me welke taken te laat zijn",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze taken, wie ze oppakt en hoe laat ze zijn."
+        },
+        "traffic": {
+          "title": "Vertel me hoe mijn site het doet",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de cijfers van vorige week en wat er veranderde ten opzichte van de week ervoor."
+        },
+        "openPrs": {
+          "title": "Vertel me welke PR's op een review wachten",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze PR's en waar je eerst naar moet kijken."
+        },
+        "errors": {
+          "title": "Vertel me over nieuwe fouten",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze fouten en waar in de code ze optreden."
+        }
+      },
+      "picked": "de agent die je kiest",
       "noAgent": "Geef hierboven een agent toegang en die regelt dit voor je.",
       "preparing": "Routine wordt klaargezet…",
       "who": "Wie het doet",
       "when": "Wanneer",
-      "on": "De routine {{name}} maken",
       "created": "Routine gemaakt: {{name}}",
-      "createdDetail": "{{agent}} is begonnen: de eerste samenvatting komt in je DM.",
+      "createdDetail": "{{agent}} is begonnen: de eerste samenvatting komt in een direct bericht.",
       "undo": "Ongedaan maken",
       "undone": "Routine ongedaan gemaakt",
       "notCreated": "De routine kon niet worden gemaakt. Je kunt hem maken bij Routines.",
@@ -17984,8 +18015,11 @@
     "url": "Adres van de database",
     "urlPlaceholder": "postgres://user:wachtwoord@host/db",
     "urlInvalid": "Plak een adres dat begint met postgres://, of vul de velden onder Geavanceerd in.",
+    "found_one": "De server heeft {{count}} database.",
+    "found_other": "De server heeft {{count}} databases.",
     "scope": "Welke databases",
     "scopeOne": "Alleen deze database",
+    "scopeReads": "Agents lezen {{name}}.",
     "scopeAll": "Alle op de server",
     "scopeAllHelp": "Voor één database per klant. Agents zien de lijst en kiezen bij elke query de database.",
     "prefix": "Alleen namen die beginnen met",
@@ -18047,7 +18081,6 @@
       "no_databases": "Deze gebruiker kan geen enkele database op deze server openen. Controleer de rechten of het begin van de naam."
     },
     "connect": "Koppelen",
-    "connectedToast": "{{name}} gekoppeld.",
     "connectedToastAll_one": "{{name}} verbonden met {{count}} database.",
     "connectedToastAll_other": "{{name}} verbonden met {{count}} databases.",
     "count_one": "{{count}} database",
@@ -18069,7 +18102,7 @@
       "databases": "Databases bekijken…",
       "tables": "De tabellen bekijken…"
     },
-    "canWrite": "Deze gebruiker kan data wijzigen. Agents lezen hoe dan ook alleen, maar het veiligst is een gebruiker die alleen kan lezen (zie in stap 1 hoe je die maakt).",
+    "canWrite": "Deze gebruiker kan data wijzigen. Agents lezen hoe dan ook alleen, maar het veiligst is een gebruiker die alleen kan lezen.",
     "toolsLead": "Wat agents kunnen doen in {{name}}. Voorlopig lezen ze alleen: er wordt niets gewijzigd in de database.",
     "action": {
       "list_tables": {
@@ -18161,9 +18194,7 @@
     },
     "oauthText": "Je logt in met je {{company}}-account en komt dan hier terug.",
     "continueWith": "Verbinden met {{company}}",
-    "returned": "Mail gekoppeld. Kies nu wat agents mogen doen.",
     "failed": "Kon de mail niet koppelen. Probeer het opnieuw.",
-    "connectedToast": "{{address}} gekoppeld.",
     "imapText": {
       "icloud": "Agents loggen in op je iCloud met een app-wachtwoord, nooit met je Apple-wachtwoord.",
       "gmail": "Agents loggen in op je Gmail met een app-wachtwoord, nooit met je Google-wachtwoord.",
@@ -18265,6 +18296,7 @@
       }
     },
     "whoLead": "De regels van elke agent (mappen, afzenders, naar wie hij verstuurt) staan op de pagina van de agent.",
+    "whoReaches": "Iedereen die met de agent praat, kan deze mailbox via de agent gebruiken.",
     "status": {
       "pending": "Verbinden",
       "active": "Actief",
@@ -18290,7 +18322,6 @@
       "invalid": "Gebruik een e-mailadres, zoals hallo@jouwbedrijf.nl.",
       "newFrom": "Nieuwe mails gaan uit vanaf",
       "newFromHelp": "Antwoorden gaan altijd uit vanaf het adres waar de mail naartoe is gestuurd.",
-      "later": "Je kunt dit later wijzigen bij Adressen.",
       "saved": "Adressen van {{address}} opgeslagen."
     },
     "agent": {

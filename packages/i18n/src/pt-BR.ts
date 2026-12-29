@@ -18730,33 +18730,64 @@ export const ptBR = {
       /** More agents than the sentence names: `count` is how many more (always 2 or more). */
       someMore: "{{names}} e mais {{count}} podem usar.",
       nobody: "Nenhum agente pode usar ainda.",
+      which: "Qual agente vai usar?",
+      nobodyYet: "Ninguém por enquanto",
       asks_one: "{{count}} ação pede aprovação no chat.",
       asks_other: "{{count}} ações pedem aprovação no chat.",
       adjust: "Ajustar",
       ok: "Pronto",
     },
-    /** The routine that comes on with the connection (ADR 0242): what it does, with the agent's name in it. */
+    /** The routine that comes on with the connection (ADR 0242). */
     routine: {
-      inbox: "{{name}} lê seus e-mails e te manda no privado o que precisa de resposta, já com rascunho.",
-      dayPlan: "{{name}} olha sua agenda e te manda no privado as reuniões do dia e o que preparar.",
-      failed: "{{name}} confere recusas, reembolsos e contestações e te manda no privado.",
-      leads: "{{name}} vê quem chegou no CRM e te manda no privado por quem começar.",
-      tickets: "{{name}} procura chamados esperando resposta e te manda no privado, com sugestão de resposta.",
-      late: "{{name}} procura tarefas atrasadas e te manda no privado quem cuida de cada uma.",
-      traffic: "{{name}} olha os números do site e te manda no privado o que mudou contra a semana anterior.",
-      openPrs: "{{name}} vê os PRs esperando revisão e te manda no privado o que olhar primeiro.",
-      errors: "{{name}} confere os erros novos e te manda no privado o que precisa de atenção.",
+      offer: {
+        inbox: {
+          title: "Me diga quais e-mails pedem resposta",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e um rascunho de cada resposta.",
+        },
+        dayPlan: {
+          title: "Me diga o plano do dia",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com as reuniões do dia, as tarefas que vencem e o que vem primeiro.",
+        },
+        failed: {
+          title: "Me avise de problemas com pagamentos",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com as recusas, os reembolsos e as contestações.",
+        },
+        leads: {
+          title: "Me diga quem chegou no CRM",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com os contatos novos e o próximo passo com cada um.",
+        },
+        tickets: {
+          title: "Me diga quais chamados pedem resposta",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e uma sugestão de resposta para cada um.",
+        },
+        late: {
+          title: "Me diga quais tarefas estão atrasadas",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com elas, quem cuida de cada uma e há quanto tempo venceram.",
+        },
+        traffic: {
+          title: "Me diga como vai o meu site",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com os números da última semana e o que mudou contra a anterior.",
+        },
+        openPrs: {
+          title: "Me diga quais PRs esperam revisão",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e o que olhar primeiro.",
+        },
+        errors: {
+          title: "Me avise de erros novos",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e onde no código acontecem.",
+        },
+      },
+      /** In `{{name}}`'s place while no agent is picked: it follows "when" and precedes the verb. */
+      picked: "o agente que você escolher",
       /** Nobody may read the mailbox yet: no routine is made. */
       noAgent: "Dê acesso a um agente acima e ele cuida disso para você.",
       /** Its line while the routines and the agents load. */
       preparing: "Preparando a rotina…",
       who: "Quem faz",
       when: "Quando",
-      /** Its switch, for a screen reader. */
-      on: "Criar a rotina {{name}}",
       created: "Rotina criada: {{name}}",
       /** Its first run starts at once. */
-      createdDetail: "{{agent}} já começou: o primeiro resumo chega no seu privado.",
+      createdDetail: "{{agent}} já começou: o primeiro resumo chega por mensagem direta.",
       undo: "Desfazer",
       undone: "Rotina desfeita",
       notCreated: "Não deu para criar a rotina. Dá para criar em Rotinas.",
@@ -18816,8 +18847,11 @@ export const ptBR = {
     url: "Endereço do banco",
     urlPlaceholder: "postgres://usuario:senha@host/banco",
     urlInvalid: "Cole um endereço que comece com postgres://, ou preencha os campos em Avançado.",
+    found_one: "O servidor tem {{count}} banco.",
+    found_other: "O servidor tem {{count}} bancos.",
     scope: "Quais bancos",
     scopeOne: "Só este banco",
+    scopeReads: "Os agentes vão ler {{name}}.",
     scopeAll: "Todos do servidor",
     scopeAllHelp: "Para quem tem um banco por cliente. Os agentes veem a lista e escolhem o banco em cada consulta.",
     prefix: "Só os que começam com",
@@ -18882,7 +18916,6 @@ export const ptBR = {
         "Esse usuário não consegue abrir nenhum banco desse servidor. Confira as permissões ou o começo do nome.",
     },
     connect: "Conectar",
-    connectedToast: "{{name}} conectado.",
     connectedToastAll_one: "{{name}} conectado com {{count}} banco.",
     connectedToastAll_other: "{{name}} conectado com {{count}} bancos.",
     count_one: "{{count}} banco",
@@ -18909,7 +18942,7 @@ export const ptBR = {
       tables: "Vendo as tabelas…",
     },
     canWrite:
-      "Esse usuário pode alterar dados. Os agentes só leem mesmo assim, mas o mais seguro é um usuário só de leitura (veja como criar no passo 1).",
+      "Esse usuário pode alterar dados. Os agentes só leem mesmo assim, mas o mais seguro é um usuário só de leitura.",
     toolsLead: "O que os agentes podem fazer em {{name}}. Por enquanto eles só leem: nada é alterado no banco.",
     action: {
       list_tables: { name: "Listar tabelas", text: "Vê quais tabelas e views existem." },
@@ -18981,9 +19014,7 @@ export const ptBR = {
     company: { gmail: "Google", outlook: "Microsoft" },
     oauthText: "Você entra com a sua conta {{company}} e volta para cá.",
     continueWith: "Conectar com {{company}}",
-    returned: "E-mail conectado. Agora escolha o que os agentes podem fazer.",
     failed: "Não deu para conectar o e-mail. Tente de novo.",
-    connectedToast: "{{address}} conectado.",
     imapText: {
       icloud: "Os agentes entram no seu iCloud com uma senha de app, nunca com a sua senha da Apple.",
       gmail: "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
@@ -19066,6 +19097,7 @@ export const ptBR = {
       },
     },
     whoLead: "As regras de cada agente (pastas, remetentes, para quem envia) ficam na página do agente.",
+    whoReaches: "Quem fala com o agente também pode usar esta caixa por ele.",
     status: { pending: "Conectando", active: "Ativo", needs_reconnect: "Precisa reconectar" },
     reconnect: "Reconectar",
     reconnectName: "Reconectar {{name}}",
@@ -19088,7 +19120,6 @@ export const ptBR = {
       invalid: "Use um e-mail, como contato@suaempresa.com.",
       newFrom: "E-mails novos saem de",
       newFromHelp: "Respostas saem sempre pelo endereço que recebeu o e-mail.",
-      later: "Dá para mudar depois em Endereços.",
       saved: "Endereços de {{address}} salvos.",
     },
     agent: {

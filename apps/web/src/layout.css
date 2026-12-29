@@ -5012,11 +5012,11 @@ html:not([data-pointer]) .settings__link:focus-visible {
 .cflow-routine[data-off] .cflow-routine__words b {
   color: var(--ink-muted);
 }
-/* Loading: the sentence's line and the two selects as their shapes, at their size. */
+/* Loading: the sentence's two lines and the two selects as their shapes, at their size. */
 .cflow-routine__wait {
-  display: flex;
+  display: grid;
   align-items: center;
-  height: 20px;
+  height: 36px;
 }
 .cflow-routine__select {
   height: var(--control-h-sm);

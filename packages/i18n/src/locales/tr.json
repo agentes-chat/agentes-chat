@@ -17771,28 +17771,59 @@
       "some_other": "{{names}} kullanabilir.",
       "someMore": "{{names}} ve {{count}} kişi daha kullanabilir.",
       "nobody": "Henüz hiçbir ajan kullanamıyor.",
+      "which": "Hangi ajan kullansın?",
+      "nobodyYet": "Şimdilik hiçbiri",
       "asks_one": "{{count}} işlem sohbette onay ister.",
       "asks_other": "{{count}} işlem sohbette onay ister.",
       "adjust": "Ayarla",
       "ok": "Tamam"
     },
     "routine": {
-      "inbox": "{{name}} e-postalarınızı okur ve yanıt gerektirenleri taslağıyla birlikte size doğrudan mesajla gönderir.",
-      "dayPlan": "{{name}} takviminize bakar ve günün toplantılarını ve neyin hazırlanacağını size doğrudan mesajla gönderir.",
-      "failed": "{{name}} retleri, iadeleri ve itirazları kontrol eder ve size doğrudan mesajla yazar.",
-      "leads": "{{name}} CRM'e kimlerin geldiğine bakar ve size doğrudan mesajla kimden başlayacağınızı söyler.",
-      "tickets": "{{name}} yanıt bekleyen talepleri bulur ve önerilen bir yanıtla size doğrudan mesajla gönderir.",
-      "late": "{{name}} geciken görevleri bulur ve her biriyle kimin ilgilendiğini size doğrudan mesajla söyler.",
-      "traffic": "{{name}} sitenin rakamlarına bakar ve önceki haftaya göre neyin değiştiğini size doğrudan mesajla söyler.",
-      "openPrs": "{{name}} inceleme bekleyen PR'lara bakar ve önce neye bakacağınızı size doğrudan mesajla söyler.",
-      "errors": "{{name}} yeni hataları kontrol eder ve neyin ilgi gerektirdiğini size doğrudan mesajla söyler.",
+      "offer": {
+        "inbox": {
+          "title": "Yanıt bekleyen e-postaları bana bildir",
+          "text": "{{when}}, {{name}} size bu e-postaları ve her yanıtın taslağını içeren bir doğrudan mesaj gönderir."
+        },
+        "dayPlan": {
+          "title": "Günün planını bana bildir",
+          "text": "{{when}}, {{name}} size bugünkü toplantıları, süresi dolan görevleri ve neyin önce geldiğini içeren bir doğrudan mesaj gönderir."
+        },
+        "failed": {
+          "title": "Ödeme sorunlarını bana bildir",
+          "text": "{{when}}, {{name}} size retleri, iadeleri ve itirazları içeren bir doğrudan mesaj gönderir."
+        },
+        "leads": {
+          "title": "CRM'e yeni gelenleri bana bildir",
+          "text": "{{when}}, {{name}} size yeni kişileri ve her biri için sonraki adımı içeren bir doğrudan mesaj gönderir."
+        },
+        "tickets": {
+          "title": "Yanıt bekleyen talepleri bana bildir",
+          "text": "{{when}}, {{name}} size bu talepleri ve her biri için önerilen bir yanıtı içeren bir doğrudan mesaj gönderir."
+        },
+        "late": {
+          "title": "Geciken görevleri bana bildir",
+          "text": "{{when}}, {{name}} size bu görevleri, kimin ilgilendiğini ve ne kadar geciktiklerini içeren bir doğrudan mesaj gönderir."
+        },
+        "traffic": {
+          "title": "Sitemin durumunu bana bildir",
+          "text": "{{when}}, {{name}} size geçen haftanın rakamlarını ve önceki haftaya göre neyin değiştiğini içeren bir doğrudan mesaj gönderir."
+        },
+        "openPrs": {
+          "title": "İnceleme bekleyen PR'ları bana bildir",
+          "text": "{{when}}, {{name}} size bu PR'ları ve önce neye bakacağınızı içeren bir doğrudan mesaj gönderir."
+        },
+        "errors": {
+          "title": "Yeni hataları bana bildir",
+          "text": "{{when}}, {{name}} size bu hataları ve kodun neresinde oluştuklarını içeren bir doğrudan mesaj gönderir."
+        }
+      },
+      "picked": "seçtiğiniz ajan",
       "noAgent": "Yukarıda bir ajana erişim verin, bununla o ilgilensin.",
       "preparing": "Rutin hazırlanıyor…",
       "who": "Kim yapacak",
       "when": "Ne zaman",
-      "on": "{{name}} rutinini oluştur",
       "created": "Rutin oluşturuldu: {{name}}",
-      "createdDetail": "{{agent}} başladı: ilk özet doğrudan mesajınıza gelecek.",
+      "createdDetail": "{{agent}} başladı: ilk özet doğrudan mesajla gelecek.",
       "undo": "Geri al",
       "undone": "Rutin geri alındı",
       "notCreated": "Rutin oluşturulamadı. Rutinler'den oluşturabilirsiniz.",
@@ -17846,8 +17877,11 @@
     "url": "Veritabanı adresi",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "postgres:// ile başlayan bir adres yapıştırın ya da Gelişmiş altındaki alanları doldurun.",
+    "found_one": "Sunucuda {{count}} veritabanı var.",
+    "found_other": "Sunucuda {{count}} veritabanı var.",
     "scope": "Hangi veritabanları",
     "scopeOne": "Yalnızca bu veritabanı",
+    "scopeReads": "Ajanlar {{name}} veritabanını okuyacak.",
     "scopeAll": "Sunucudakilerin tümü",
     "scopeAllHelp": "Her müşteri için ayrı veritabanı olanlar için. Ajanlar listeyi görür ve her sorguda veritabanını seçer.",
     "prefix": "Yalnızca adı şununla başlayanlar",
@@ -17909,7 +17943,6 @@
       "no_databases": "Bu kullanıcı bu sunucudaki hiçbir veritabanını açamıyor. İzinlerini veya adın başını kontrol edin."
     },
     "connect": "Bağla",
-    "connectedToast": "{{name}} bağlandı.",
     "connectedToastAll_one": "{{name}} {{count}} veritabanıyla bağlandı.",
     "connectedToastAll_other": "{{name}} {{count}} veritabanıyla bağlandı.",
     "count_one": "{{count}} veritabanı",
@@ -17931,7 +17964,7 @@
       "databases": "Veritabanlarına bakılıyor…",
       "tables": "Tablolara bakılıyor…"
     },
-    "canWrite": "Bu kullanıcı verileri değiştirebilir. Ajanlar zaten yalnızca okur ama en güvenlisi salt okunur bir kullanıcıdır (nasıl oluşturulacağını 1. adımda görün).",
+    "canWrite": "Bu kullanıcı verileri değiştirebilir. Ajanlar zaten yalnızca okur ama en güvenlisi salt okunur bir kullanıcıdır.",
     "toolsLead": "Ajanların {{name}} içinde yapabilecekleri. Şimdilik yalnızca okurlar: veritabanında hiçbir şey değişmez.",
     "action": {
       "list_tables": {
@@ -18023,9 +18056,7 @@
     },
     "oauthText": "{{company}} hesabınızla giriş yapıp buraya geri dönersiniz.",
     "continueWith": "{{company}} ile bağlan",
-    "returned": "E-posta bağlandı. Şimdi ajanların neler yapabileceğini seçin.",
     "failed": "E-posta bağlanamadı. Tekrar deneyin.",
-    "connectedToast": "{{address}} bağlandı.",
     "imapText": {
       "icloud": "Ajanlar iCloud'unuza Apple şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
       "gmail": "Ajanlar Gmail'inize Google şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
@@ -18127,6 +18158,7 @@
       }
     },
     "whoLead": "Her ajanın kuralları (klasörler, gönderenler, kime gönderdiği) ajanın sayfasındadır.",
+    "whoReaches": "Ajanla konuşan herkes bu posta kutusunu onun aracılığıyla kullanabilir.",
     "status": {
       "pending": "Bağlanıyor",
       "active": "Etkin",
@@ -18152,7 +18184,6 @@
       "invalid": "Bir e-posta kullanın, örneğin merhaba@sirketiniz.com.",
       "newFrom": "Yeni e-postalar şu adresten gider",
       "newFromHelp": "Yanıtlar her zaman e-postanın gönderildiği adresten gider.",
-      "later": "Bunu daha sonra Adresler bölümünden değiştirebilirsiniz.",
       "saved": "{{address}} adresleri kaydedildi."
     },
     "agent": {

@@ -19251,33 +19251,70 @@ export const en = {
       /** More agents than the sentence names: `count` is how many more (always 2 or more). */
       someMore: "{{names}} and {{count}} more can use it.",
       nobody: "No agent can use it yet.",
+      /** The title as a mailbox or a database has connected, over a check per agent with the likeliest one on. */
+      which: "Which agent uses it?",
+      /** The quiet button beside Done there: it ends with no agent. */
+      nobodyYet: "Nobody yet",
       asks_one: "{{count}} action asks for approval in the chat.",
       asks_other: "{{count}} actions ask for approval in the chat.",
       adjust: "Adjust",
       ok: "Done",
     },
-    /** The routine that comes on with the connection (ADR 0242): what it does, with the agent's name in it. */
+    /** The routine that comes on with the connection (ADR 0242). */
     routine: {
-      inbox: "{{name}} reads your emails and sends you a DM with what needs a reply, plus a draft.",
-      dayPlan: "{{name}} looks at your calendar and sends you a DM with today's meetings and what to prepare.",
-      failed: "{{name}} checks declines, refunds and disputes and sends you a DM.",
-      leads: "{{name}} sees who came into the CRM and sends you a DM with who to start with.",
-      tickets: "{{name}} finds tickets waiting for a reply and sends them to you in a DM, with a suggested reply.",
-      late: "{{name}} finds overdue tasks and sends you a DM with who looks after each one.",
-      traffic: "{{name}} looks at your site's numbers and sends you a DM with what changed from the week before.",
-      openPrs: "{{name}} looks at the PRs waiting for review and sends you a DM with what to look at first.",
-      errors: "{{name}} checks the new errors and sends you a DM with what needs attention.",
+      /**
+       * Per app: its switch, told to the agent as the person would, and its line. `{{when}}` is the rule's own sentence
+       * ("Monday to Friday, at 9:00 AM and 2:00 PM"), so no time is written here. The routine keeps its template's name.
+       */
+      offer: {
+        inbox: {
+          title: "Tell me which emails need a reply",
+          text: "{{when}}, {{name}} sends you a direct message with them and a draft of each reply.",
+        },
+        dayPlan: {
+          title: "Tell me the plan for the day",
+          text: "{{when}}, {{name}} sends you a direct message with today's meetings, the tasks due and what comes first.",
+        },
+        failed: {
+          title: "Tell me about payment problems",
+          text: "{{when}}, {{name}} sends you a direct message with the declined payments, refunds and disputes.",
+        },
+        leads: {
+          title: "Tell me who's new in the CRM",
+          text: "{{when}}, {{name}} sends you a direct message with the new contacts and the next step for each.",
+        },
+        tickets: {
+          title: "Tell me which tickets need a reply",
+          text: "{{when}}, {{name}} sends you a direct message with them and a suggested reply for each.",
+        },
+        late: {
+          title: "Tell me which tasks are overdue",
+          text: "{{when}}, {{name}} sends you a direct message with them, who owns each one and how late it is.",
+        },
+        traffic: {
+          title: "Tell me how my site is doing",
+          text: "{{when}}, {{name}} sends you a direct message with last week's numbers and what changed from the week before.",
+        },
+        openPrs: {
+          title: "Tell me which PRs are waiting for review",
+          text: "{{when}}, {{name}} sends you a direct message with them and what to look at first.",
+        },
+        errors: {
+          title: "Tell me about new errors",
+          text: "{{when}}, {{name}} sends you a direct message with them and where in the code they happen.",
+        },
+      },
+      /** In `{{name}}`'s place while no agent is picked: it follows "when" and precedes the verb. */
+      picked: "the agent you pick",
       /** Nobody may read the mailbox yet: no routine is made. */
       noAgent: "Give an agent access above and they take care of this for you.",
       /** Its line while the routines and the agents load. */
       preparing: "Getting the routine ready…",
       who: "Who does it",
       when: "When",
-      /** Its switch, for a screen reader. */
-      on: "Create the routine {{name}}",
       created: "Routine created: {{name}}",
       /** Its first run starts at once. */
-      createdDetail: "{{agent}} has started: the first summary arrives in your DM.",
+      createdDetail: "{{agent}} has started: the first summary arrives in a direct message.",
       undo: "Undo",
       undone: "Routine undone",
       notCreated: "Couldn't create the routine. You can create it in Routines.",
@@ -19338,8 +19375,13 @@ export const en = {
     url: "Database address",
     urlPlaceholder: "postgres://user:password@host/db",
     urlInvalid: "Paste an address that starts with postgres://, or fill in the fields under Advanced.",
+    /** Over "Which databases", asked only where the server has more than one. */
+    found_one: "The server has {{count}} database.",
+    found_other: "The server has {{count}} databases.",
     scope: "Which databases",
     scopeOne: "Just this database",
+    /** Under that choice: the database it is. `name` comes between backticks. */
+    scopeReads: "Agents will read {{name}}.",
     scopeAll: "All on the server",
     scopeAllHelp: "For one database per customer. Agents see the list and pick the database in each query.",
     prefix: "Only names starting with",
@@ -19403,7 +19445,6 @@ export const en = {
       no_databases: "This user can't open any database on this server. Check its permissions or the start of the name.",
     },
     connect: "Connect",
-    connectedToast: "{{name}} connected.",
     connectedToastAll_one: "{{name}} connected with {{count}} database.",
     connectedToastAll_other: "{{name}} connected with {{count}} databases.",
     count_one: "{{count}} database",
@@ -19429,8 +19470,7 @@ export const en = {
       databases: "Looking at the databases…",
       tables: "Looking at the tables…",
     },
-    canWrite:
-      "This user can change data. Agents only read anyway, but a read-only user is safest (see how to create one in step 1).",
+    canWrite: "This user can change data. Agents only read anyway, but a read-only user is safest.",
     toolsLead: "What agents can do in {{name}}. For now they only read: nothing is changed in the database.",
     action: {
       list_tables: { name: "List tables", text: "Sees which tables and views exist." },
@@ -19499,9 +19539,7 @@ export const en = {
     company: { gmail: "Google", outlook: "Microsoft" },
     oauthText: "You sign in with your {{company}} account and come back here.",
     continueWith: "Connect with {{company}}",
-    returned: "Email connected. Now choose what agents can do.",
     failed: "Couldn't connect the email. Try again.",
-    connectedToast: "{{address}} connected.",
     imapText: {
       icloud: "Agents sign in to your iCloud with an app password, never your Apple password.",
       gmail: "Agents sign in to your Gmail with an app password, never your Google password.",
@@ -19584,6 +19622,8 @@ export const en = {
       },
     },
     whoLead: "Each agent's rules (folders, senders, who they send to) are on the agent's page.",
+    /** Under the list of agents that asks which one uses a mailbox just connected, where other people talk to one. */
+    whoReaches: "Anyone who talks to the agent can use this mailbox through them.",
     status: { pending: "Connecting", active: "Active", needs_reconnect: "Needs reconnecting" },
     reconnect: "Reconnect",
     reconnectName: "Reconnect {{name}}",
@@ -19606,7 +19646,6 @@ export const en = {
       invalid: "Use an email, like hello@yourcompany.com.",
       newFrom: "New emails go out from",
       newFromHelp: "Replies always go out from the address the email was sent to.",
-      later: "You can change this later in Addresses.",
       saved: "Addresses of {{address}} saved.",
     },
     agent: {

@@ -555,8 +555,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     databases: {
       list: async (orgId) =>
         (await request<{ connections: DatabaseConnection[] }>(`${org(orgId)}/databases`)).connections,
-      connect: async (orgId, input) =>
-        (await request<{ connection: DatabaseConnection }>(`${org(orgId)}/databases`, { json: input })).connection,
+      connect: async (orgId, input) => {
+        const r = await request<{ connection: DatabaseConnection; otherDatabases: number }>(`${org(orgId)}/databases`, {
+          json: input,
+        });
+        return { ...r.connection, otherDatabases: r.otherDatabases };
+      },
       update: async (orgId, connectionId, input) =>
         (
           await request<{ connection: DatabaseConnection }>(`${org(orgId)}/databases/${enc(connectionId)}`, {

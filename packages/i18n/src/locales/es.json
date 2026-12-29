@@ -18382,6 +18382,8 @@
       "some_other": "{{names}} pueden usarlo.",
       "someMore": "{{names}} y {{count}} más pueden usarlo.",
       "nobody": "Ningún agente puede usarlo todavía.",
+      "which": "¿Qué agente lo usa?",
+      "nobodyYet": "Ninguno por ahora",
       "asks_one": "{{count}} acción pide aprobación en el chat.",
       "asks_many": "{{count}} acciones piden aprobación en el chat.",
       "asks_other": "{{count}} acciones piden aprobación en el chat.",
@@ -18389,22 +18391,51 @@
       "ok": "Listo"
     },
     "routine": {
-      "inbox": "{{name}} lee tus correos y te manda por MD lo que necesita respuesta, ya con borrador.",
-      "dayPlan": "{{name}} mira tu calendario y te manda por MD las reuniones del día y qué preparar.",
-      "failed": "{{name}} revisa rechazos, reembolsos y disputas y te avisa por MD.",
-      "leads": "{{name}} ve quién llegó al CRM y te dice por MD por quién empezar.",
-      "tickets": "{{name}} busca tickets que esperan respuesta y te los manda por MD, con una respuesta sugerida.",
-      "late": "{{name}} busca tareas atrasadas y te dice por MD quién se ocupa de cada una.",
-      "traffic": "{{name}} mira los números del sitio y te dice por MD qué cambió respecto a la semana anterior.",
-      "openPrs": "{{name}} mira los PRs que esperan revisión y te dice por MD qué mirar primero.",
-      "errors": "{{name}} revisa los errores nuevos y te dice por MD qué necesita atención.",
+      "offer": {
+        "inbox": {
+          "title": "Dime qué correos piden respuesta",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y un borrador de cada respuesta."
+        },
+        "dayPlan": {
+          "title": "Dime el plan del día",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con las reuniones de hoy, las tareas que vencen y qué va primero."
+        },
+        "failed": {
+          "title": "Avísame de problemas con los pagos",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con los rechazos, los reembolsos y las disputas."
+        },
+        "leads": {
+          "title": "Dime quién llegó al CRM",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con los contactos nuevos y el siguiente paso con cada uno."
+        },
+        "tickets": {
+          "title": "Dime qué tickets piden respuesta",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y una respuesta sugerida para cada uno."
+        },
+        "late": {
+          "title": "Dime qué tareas están atrasadas",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellas, quién se ocupa de cada una y cuánto llevan de retraso."
+        },
+        "traffic": {
+          "title": "Dime cómo va mi sitio",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con los números de la última semana y qué cambió respecto a la anterior."
+        },
+        "openPrs": {
+          "title": "Dime qué PRs esperan revisión",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y qué mirar primero."
+        },
+        "errors": {
+          "title": "Avísame de errores nuevos",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y en qué parte del código ocurren."
+        }
+      },
+      "picked": "el agente que elijas",
       "noAgent": "Da acceso a un agente arriba y él se encarga de esto por ti.",
       "preparing": "Preparando la rutina…",
       "who": "Quién lo hace",
       "when": "Cuándo",
-      "on": "Crear la rutina {{name}}",
       "created": "Rutina creada: {{name}}",
-      "createdDetail": "{{agent}} ya empezó: el primer resumen llega a tu MD.",
+      "createdDetail": "{{agent}} ya empezó: el primer resumen llega por mensaje directo.",
       "undo": "Deshacer",
       "undone": "Rutina deshecha",
       "notCreated": "No se pudo crear la rutina. Puedes crearla en Rutinas.",
@@ -18458,8 +18489,12 @@
     "url": "Dirección de la base de datos",
     "urlPlaceholder": "postgres://usuario:clave@host/bd",
     "urlInvalid": "Pega una dirección que empiece con postgres://, o completa los campos en Avanzado.",
+    "found_one": "El servidor tiene {{count}} base de datos.",
+    "found_many": "El servidor tiene {{count}} bases de datos.",
+    "found_other": "El servidor tiene {{count}} bases de datos.",
     "scope": "Qué bases de datos",
     "scopeOne": "Solo esta base",
+    "scopeReads": "Los agentes leerán {{name}}.",
     "scopeAll": "Todas las del servidor",
     "scopeAllHelp": "Para quien tiene una base por cliente. Los agentes ven la lista y eligen la base en cada consulta.",
     "prefix": "Solo las que empiezan con",
@@ -18521,7 +18556,6 @@
       "no_databases": "Este usuario no puede abrir ninguna base de este servidor. Revisa sus permisos o el comienzo del nombre."
     },
     "connect": "Conectar",
-    "connectedToast": "{{name}} conectada.",
     "connectedToastAll_one": "{{name}} conectado con {{count}} base.",
     "connectedToastAll_many": "{{name}} conectado con {{count}} bases.",
     "connectedToastAll_other": "{{name}} conectado con {{count}} bases.",
@@ -18547,7 +18581,7 @@
       "databases": "Viendo las bases…",
       "tables": "Mirando las tablas…"
     },
-    "canWrite": "Este usuario puede cambiar datos. Los agentes solo leen de todos modos, pero lo más seguro es un usuario de solo lectura (mira cómo crearlo en el paso 1).",
+    "canWrite": "Este usuario puede cambiar datos. Los agentes solo leen de todos modos, pero lo más seguro es un usuario de solo lectura.",
     "toolsLead": "Lo que los agentes pueden hacer en {{name}}. Por ahora solo leen: no se cambia nada en la base de datos.",
     "action": {
       "list_tables": {
@@ -18641,9 +18675,7 @@
     },
     "oauthText": "Inicias sesión con tu cuenta de {{company}} y vuelves aquí.",
     "continueWith": "Conectar con {{company}}",
-    "returned": "Correo conectado. Ahora elige qué pueden hacer los agentes.",
     "failed": "No se pudo conectar el correo. Inténtalo de nuevo.",
-    "connectedToast": "{{address}} conectado.",
     "imapText": {
       "icloud": "Los agentes entran a tu iCloud con una contraseña de app, nunca con tu contraseña de Apple.",
       "gmail": "Los agentes entran a tu Gmail con una contraseña de app, nunca con tu contraseña de Google.",
@@ -18745,6 +18777,7 @@
       }
     },
     "whoLead": "Las reglas de cada agente (carpetas, remitentes, a quién le escribe) están en la página del agente.",
+    "whoReaches": "Quien hable con el agente puede usar este buzón a través de él.",
     "status": {
       "pending": "Conectando",
       "active": "Activo",
@@ -18770,7 +18803,6 @@
       "invalid": "Usa un correo, como hola@tuempresa.com.",
       "newFrom": "Los correos nuevos salen desde",
       "newFromHelp": "Las respuestas siempre salen desde la dirección a la que se envió el correo.",
-      "later": "Puedes cambiar esto después en Direcciones.",
       "saved": "Direcciones de {{address}} guardadas."
     },
     "agent": {

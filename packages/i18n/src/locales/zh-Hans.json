@@ -17242,27 +17242,58 @@
       "some_other": "{{names}} 可以使用。",
       "someMore": "{{names}} 和另外 {{count}} 个智能体可以使用。",
       "nobody": "还没有智能体可以使用。",
+      "which": "由哪个智能体使用？",
+      "nobodyYet": "暂时没有",
       "asks_other": "{{count}} 项操作会在聊天中请求审批。",
       "adjust": "调整",
       "ok": "完成"
     },
     "routine": {
-      "inbox": "{{name}} 会阅读你的邮件，把需要回复的内容连同草稿私信给你。",
-      "dayPlan": "{{name}} 会查看你的日历，把今天的会议和需要准备的事项私信给你。",
-      "failed": "{{name}} 会检查拒付、退款和争议，并私信告诉你。",
-      "leads": "{{name}} 会查看谁进入了 CRM，并私信告诉你先从谁开始。",
-      "tickets": "{{name}} 会找出等待回复的工单，连同建议回复私信给你。",
-      "late": "{{name}} 会找出逾期任务，并私信告诉你每项由谁负责。",
-      "traffic": "{{name}} 会查看网站数据，并私信告诉你与上周相比有哪些变化。",
-      "openPrs": "{{name}} 会查看等待审查的 PR，并私信告诉你先看什么。",
-      "errors": "{{name}} 会检查新错误，并私信告诉你哪些需要关注。",
+      "offer": {
+        "inbox": {
+          "title": "告诉我哪些邮件需要回复",
+          "text": "{{when}}，{{name}} 会发私信给你，附上这些邮件和每封回复的草稿。"
+        },
+        "dayPlan": {
+          "title": "告诉我今天的计划",
+          "text": "{{when}}，{{name}} 会发私信给你，附上今天的会议、到期的任务和最该先做的事。"
+        },
+        "failed": {
+          "title": "告诉我付款出了什么问题",
+          "text": "{{when}}，{{name}} 会发私信给你，附上拒付、退款和争议。"
+        },
+        "leads": {
+          "title": "告诉我 CRM 里新来了谁",
+          "text": "{{when}}，{{name}} 会发私信给你，附上新联系人和每人的下一步。"
+        },
+        "tickets": {
+          "title": "告诉我哪些工单需要回复",
+          "text": "{{when}}，{{name}} 会发私信给你，附上这些工单和每个的建议回复。"
+        },
+        "late": {
+          "title": "告诉我哪些任务逾期了",
+          "text": "{{when}}，{{name}} 会发私信给你，附上这些任务、各自的负责人和逾期天数。"
+        },
+        "traffic": {
+          "title": "告诉我网站的情况",
+          "text": "{{when}}，{{name}} 会发私信给你，附上上周的数据和与前一周相比的变化。"
+        },
+        "openPrs": {
+          "title": "告诉我哪些 PR 在等待审查",
+          "text": "{{when}}，{{name}} 会发私信给你，附上这些 PR 和最该先看的地方。"
+        },
+        "errors": {
+          "title": "告诉我有哪些新错误",
+          "text": "{{when}}，{{name}} 会发私信给你，附上这些错误和它们在代码中的位置。"
+        }
+      },
+      "picked": "你选的智能体",
       "noAgent": "在上方给一个智能体访问权限，它就会替你处理这件事。",
       "preparing": "正在准备例行工作…",
       "who": "谁来做",
       "when": "时间",
-      "on": "创建例行工作「{{name}}」",
       "created": "已创建例行工作：{{name}}",
-      "createdDetail": "{{agent}} 已经开始：第一份摘要会发到你的私信。",
+      "createdDetail": "{{agent}} 已经开始：第一份摘要会以私信发给你。",
       "undo": "撤销",
       "undone": "已撤销例行工作",
       "notCreated": "无法创建例行工作。你可以在“例行工作”中创建。",
@@ -17316,8 +17347,10 @@
     "url": "数据库地址",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "请粘贴以 postgres:// 开头的地址，或填写“高级”下的各项。",
+    "found_other": "服务器上有 {{count}} 个数据库。",
     "scope": "哪些数据库",
     "scopeOne": "仅此数据库",
+    "scopeReads": "智能体将读取 {{name}}。",
     "scopeAll": "服务器上的全部",
     "scopeAllHelp": "适合每个客户一个数据库的情况。智能体会看到列表，每次查询时选择一个数据库。",
     "prefix": "仅名称以此开头的",
@@ -17379,7 +17412,6 @@
       "no_databases": "此用户无法打开此服务器上的任何数据库。请检查权限或名称开头。"
     },
     "connect": "连接",
-    "connectedToast": "{{name}} 已连接。",
     "connectedToastAll_other": "{{name}} 已连接，共 {{count}} 个数据库。",
     "count_other": "{{count}} 个数据库",
     "prefixRow": "以 {{prefix}} 开头的数据库",
@@ -17397,7 +17429,7 @@
       "databases": "正在查看数据库…",
       "tables": "正在查看数据表…"
     },
-    "canWrite": "这个用户可以更改数据。智能体本身只会读取，但最安全的做法是使用只读用户（创建方法见第 1 步）。",
+    "canWrite": "这个用户可以更改数据。智能体本身只会读取，但最安全的做法是使用只读用户。",
     "toolsLead": "智能体在 {{name}} 中可以做什么。目前它们只读取，不会更改数据库中的任何内容。",
     "action": {
       "list_tables": {
@@ -17487,9 +17519,7 @@
     },
     "oauthText": "你会用 {{company}} 账号登录，然后回到这里。",
     "continueWith": "通过 {{company}} 连接",
-    "returned": "邮箱已连接。现在选择智能体可以做什么。",
     "failed": "无法连接邮箱。请重试。",
-    "connectedToast": "{{address}} 已连接。",
     "imapText": {
       "icloud": "智能体使用应用专用密码登录你的 iCloud，绝不使用你的 Apple 密码。",
       "gmail": "智能体使用应用专用密码登录你的 Gmail，绝不使用你的 Google 密码。",
@@ -17591,6 +17621,7 @@
       }
     },
     "whoLead": "每个智能体的规则（文件夹、发件人、可发送对象）都在该智能体的页面上。",
+    "whoReaches": "能和智能体对话的人，都可以通过它使用这个邮箱。",
     "status": {
       "pending": "正在连接",
       "active": "已启用",
@@ -17616,7 +17647,6 @@
       "invalid": "请填写邮箱，比如 hello@yourcompany.com。",
       "newFrom": "新邮件的发件地址",
       "newFromHelp": "回复始终从收到邮件的那个地址发出。",
-      "later": "之后你可以在“地址”中更改。",
       "saved": "{{address}} 的地址已保存。"
     },
     "agent": {

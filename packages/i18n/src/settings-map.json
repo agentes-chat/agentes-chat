@@ -216,7 +216,6 @@
   {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","card":"plugins.flow.title"},
   {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","title":"githubApp.install"},
   {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","title":"githubApp.connectAccount"},
-  {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","title":"mail.addresses.others","choices":["mail.list.addTo"]},
   {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","title":"mail.rule.senders","choices":["mail.list.addTo"]},
   {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","title":"mail.rule.window","choices":["mail.rule.windowUnit"]},
   {"screen":"connectors","path":["access.kind.connectors"],"personalPath":["settings.section.connectors"],"page":"connectors","title":"mail.rule.recipients","choices":["mail.list.addTo"]},

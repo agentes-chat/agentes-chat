@@ -17230,27 +17230,58 @@
       "some_other": "{{names}} bisa memakainya.",
       "someMore": "{{names}} dan {{count}} lainnya bisa memakainya.",
       "nobody": "Belum ada agen yang bisa memakainya.",
+      "which": "Agen mana yang memakainya?",
+      "nobodyYet": "Belum ada dulu",
       "asks_other": "{{count}} tindakan meminta persetujuan di chat.",
       "adjust": "Sesuaikan",
       "ok": "Selesai"
     },
     "routine": {
-      "inbox": "{{name}} membaca email kamu dan mengirim lewat DM mana yang perlu dibalas, sudah dengan draf.",
-      "dayPlan": "{{name}} melihat kalendermu dan mengirim lewat DM rapat hari ini dan apa yang perlu disiapkan.",
-      "failed": "{{name}} memeriksa penolakan, pengembalian dana, dan sengketa lalu mengirim DM ke kamu.",
-      "leads": "{{name}} melihat siapa yang masuk ke CRM dan memberi tahu lewat DM harus mulai dari siapa.",
-      "tickets": "{{name}} mencari tiket yang menunggu balasan dan mengirimnya lewat DM, dengan saran balasan.",
-      "late": "{{name}} mencari tugas yang terlambat dan memberi tahu lewat DM siapa yang mengurus masing-masing.",
-      "traffic": "{{name}} melihat angka situs dan memberi tahu lewat DM apa yang berubah dibanding minggu sebelumnya.",
-      "openPrs": "{{name}} melihat PR yang menunggu ditinjau dan memberi tahu lewat DM apa yang perlu dilihat lebih dulu.",
-      "errors": "{{name}} memeriksa error baru dan memberi tahu lewat DM apa yang perlu diperhatikan.",
+      "offer": {
+        "inbox": {
+          "title": "Beri tahu aku email mana yang perlu dibalas",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi email itu dan draf setiap balasan."
+        },
+        "dayPlan": {
+          "title": "Beri tahu aku rencana hari ini",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi rapat hari ini, tugas yang jatuh tempo, dan apa yang didahulukan."
+        },
+        "failed": {
+          "title": "Beri tahu aku soal masalah pembayaran",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi penolakan, pengembalian dana, dan sengketa."
+        },
+        "leads": {
+          "title": "Beri tahu aku siapa yang baru di CRM",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi kontak baru dan langkah berikutnya untuk masing-masing."
+        },
+        "tickets": {
+          "title": "Beri tahu aku tiket mana yang perlu dibalas",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi tiket itu dan saran balasan untuk masing-masing."
+        },
+        "late": {
+          "title": "Beri tahu aku tugas mana yang terlambat",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi tugas itu, siapa yang mengurusnya, dan berapa lama terlambatnya."
+        },
+        "traffic": {
+          "title": "Beri tahu aku kabar situsku",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi angka minggu lalu dan apa yang berubah dibanding minggu sebelumnya."
+        },
+        "openPrs": {
+          "title": "Beri tahu aku PR mana yang menunggu ditinjau",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi PR itu dan apa yang perlu dilihat lebih dulu."
+        },
+        "errors": {
+          "title": "Beri tahu aku soal error baru",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi error itu dan letaknya di kode."
+        }
+      },
+      "picked": "agen yang kamu pilih",
       "noAgent": "Beri akses ke agen di atas dan ia akan mengurus ini untukmu.",
       "preparing": "Menyiapkan rutinitas…",
       "who": "Siapa yang mengerjakan",
       "when": "Kapan",
-      "on": "Buat rutinitas {{name}}",
       "created": "Rutinitas dibuat: {{name}}",
-      "createdDetail": "{{agent}} sudah mulai: ringkasan pertama masuk ke DM kamu.",
+      "createdDetail": "{{agent}} sudah mulai: ringkasan pertama datang lewat pesan langsung.",
       "undo": "Urungkan",
       "undone": "Rutinitas diurungkan",
       "notCreated": "Rutinitas tidak bisa dibuat. Kamu bisa membuatnya di Rutinitas.",
@@ -17304,8 +17335,10 @@
     "url": "Alamat database",
     "urlPlaceholder": "postgres://user:sandi@host/db",
     "urlInvalid": "Tempel alamat yang diawali postgres://, atau isi kolom di bagian Lanjutan.",
+    "found_other": "Server punya {{count}} database.",
     "scope": "Database mana",
     "scopeOne": "Hanya database ini",
+    "scopeReads": "Agen akan membaca {{name}}.",
     "scopeAll": "Semua di server",
     "scopeAllHelp": "Untuk satu database per pelanggan. Agen melihat daftarnya dan memilih database di setiap kueri.",
     "prefix": "Hanya nama yang diawali",
@@ -17367,7 +17400,6 @@
       "no_databases": "Pengguna ini tidak bisa membuka database apa pun di server ini. Periksa izinnya atau awalan namanya."
     },
     "connect": "Hubungkan",
-    "connectedToast": "{{name}} terhubung.",
     "connectedToastAll_other": "{{name}} terhubung dengan {{count}} database.",
     "count_other": "{{count}} database",
     "prefixRow": "database yang diawali {{prefix}}",
@@ -17385,7 +17417,7 @@
       "databases": "Melihat database…",
       "tables": "Melihat tabel…"
     },
-    "canWrite": "User ini bisa mengubah data. Agen tetap hanya membaca, tapi yang paling aman adalah user hanya baca (lihat cara membuatnya di langkah 1).",
+    "canWrite": "User ini bisa mengubah data. Agen tetap hanya membaca, tapi yang paling aman adalah user hanya baca.",
     "toolsLead": "Apa yang bisa dilakukan agen di {{name}}. Untuk saat ini mereka hanya membaca: tidak ada yang diubah di database.",
     "action": {
       "list_tables": {
@@ -17475,9 +17507,7 @@
     },
     "oauthText": "Kamu masuk dengan akun {{company}} lalu kembali ke sini.",
     "continueWith": "Hubungkan dengan {{company}}",
-    "returned": "Email terhubung. Sekarang pilih apa yang boleh dilakukan agen.",
     "failed": "Tidak bisa menghubungkan email. Coba lagi.",
-    "connectedToast": "{{address}} terhubung.",
     "imapText": {
       "icloud": "Agen masuk ke iCloud-mu dengan kata sandi aplikasi, bukan kata sandi Apple-mu.",
       "gmail": "Agen masuk ke Gmail-mu dengan kata sandi aplikasi, bukan kata sandi Google-mu.",
@@ -17579,6 +17609,7 @@
       }
     },
     "whoLead": "Aturan tiap agen (folder, pengirim, penerima) ada di halaman agen tersebut.",
+    "whoReaches": "Siapa pun yang berbicara dengan agen bisa memakai kotak surat ini lewat agen itu.",
     "status": {
       "pending": "Menghubungkan",
       "active": "Aktif",
@@ -17604,7 +17635,6 @@
       "invalid": "Pakai email, seperti halo@perusahaanmu.com.",
       "newFrom": "Email baru dikirim dari",
       "newFromHelp": "Balasan selalu dikirim dari alamat tujuan email itu dikirim.",
-      "later": "Kamu bisa mengubah ini nanti di Alamat.",
       "saved": "Alamat {{address}} tersimpan."
     },
     "agent": {
