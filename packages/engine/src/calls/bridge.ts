@@ -27,6 +27,7 @@ import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { cancelRun } from "../cancel";
 import { findMember, plainName } from "../chat-tools";
 import { isConfidential, stubOf, threadIsConfidential } from "../confidential";
+import { outInCall } from "../consultations";
 import { nowLine, safeZone, zoneOf } from "../context";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { personAgentDmKey } from "../dms";
@@ -1481,8 +1482,9 @@ export async function inviteByName(deps: CallsDeps, userId: string, call: { orgI
 
 /**
  * Stops the agent's runs that work asked out loud in this call started, as `userId` would from the app: theirs, and
- * anyone's when they may stop that agent (`cancelRun`). What they asked and it hasn't read goes too, or the stop would
- * hand it on to a run of its own. Refused only when nothing of it was theirs to stop. `theirs`: only what they asked.
+ * anyone's when they may stop that agent (`cancelRun`), with what those asked other agents. What they asked and it
+ * hasn't read goes too, or the stop would hand it on to a run of its own. Refused only when nothing of it was theirs to
+ * stop. `theirs`: only what they asked.
  */
 export async function stopCallWork(
   deps: Pick<BridgeDeps, "db" | "pubsub" | "wake">,
@@ -1492,6 +1494,8 @@ export async function stopCallWork(
   { theirs }: { theirs?: boolean } = {},
 ) {
   const { db } = deps;
+  // Read before the runs at work: one that an answer wakes meanwhile is then among those.
+  const out = await outInCall(db, { orgId: call.orgId, agentId, callId: call.id });
   // Where what they asked is: here, or in their own conversation with it (`workChannel`, `askPlace`).
   const [own] = await db
     .select({ id: channels.id })
@@ -1531,6 +1535,8 @@ export async function stopCallWork(
     const ask = await callAskBehind(db, run);
     if (ask?.callId === call.id && (!theirs || ask.personId === userId)) runs.push(run);
   }
+  // Ended, with an answer of another agent's still to come: it would wake the agent, which would say it.
+  for (const o of out) if ((!theirs || o.personId === userId) && !runs.some((r) => r.id === o.run.id)) runs.push(o.run);
   let stopped = 0;
   let refused: unknown = null;
   for (const run of runs) {
@@ -1720,9 +1726,10 @@ async function outsideCall(db: Executor, callId: string) {
  * The `call.say` job: what the call hears from a run in the agent's voice now (a voice it changed during the run
  * included), if the call and the agent are still there. Done: its answer. Stopped on a question: the question, answered
  * in the chat. Waiting on an approval or something else from them, or failed: a line saying so, in the language of who
- * asked. What it wrote as it stopped comes before either. Canceled:
- * nothing, someone stopped it. Every one of them ends the agent's work there. `parked` (`call.wait`): what its work
- * waits on and until when, unless it went on meanwhile; the agent stops showing it works until it does. People in an
+ * asked. What it wrote as it stopped comes before either. Canceled: nothing, someone stopped it. Every one of them ends
+ * the agent's work there, but an answer said while another agent's is still to come (`outInCall`): that work goes on
+ * until the run its reply wakes ends. `parked` (`call.wait`): what its work waits on and until when, unless it went on
+ * meanwhile; the agent stops showing it works until it does. People in an
  * outside meeting hear an answer or a question, or only that the rest is in the app: why it failed or waits is for who
  * asked, in the conversation it was asked in. With who asked gone, or their tile no longer theirs, they hear nothing. A
  * guest hears of work asked before they came only that its answer, or its question, is in the chat (`askedBeforeGuest`).
@@ -1754,7 +1761,13 @@ export async function sayRunAnswer(
         .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, input.agentId)))
     : [];
   const status = input.status ?? "done";
-  const asker = input.personId ? { askedBy: `u:${input.personId}` } : {};
+  const out =
+    call && status === "done"
+      ? await outInCall(db, { orgId: call.orgId, agentId: input.agentId, callId: call.id })
+      : [];
+  const goesOn = out.some((o) => o.personId === (input.personId ?? null));
+  const more = goesOn ? { more: true } : {};
+  const asker = { ...(input.personId ? { askedBy: `u:${input.personId}` } : {}), ...more };
   const meeting = call && (await outsideMeetingOf(db, call));
   if (meeting) {
     if (status === "parked") await tellAskerOfWait(deps, call, input.personId ?? meeting.byUserId, input.runId);
@@ -1764,9 +1777,9 @@ export async function sayRunAnswer(
       : { speaker: null, tile: undefined };
     const words = speaker && (await saidInMeeting(deps, call, input, status));
     // With no words it still ends the work there.
-    if (!words && status !== "done" && status !== "canceled" && status !== "failed") return;
+    if (!words && (goesOn || (status !== "done" && status !== "canceled" && status !== "failed"))) return;
     // The voice service knows who asked by their tile alone.
-    const by = tile ? { askedBy: `${meetingIdentity(meeting.id)}#${tile}` } : {};
+    const by = { ...(tile ? { askedBy: `${meetingIdentity(meeting.id)}#${tile}` } : {}), ...more };
     // `null`: the voice it has there, never the one this workspace gave it.
     await deps.voice.say(call.orgId, call.id, input.agentId, words ?? "", null, by);
     return;
@@ -1798,7 +1811,7 @@ export async function sayRunAnswer(
   const hushed = call?.state === "live" && (await askedBeforeGuest(db, call.id, run ?? null, nowOf(deps)));
   if (call?.state === "live" && p?.state === "in") {
     const at = { ...input, orgId: call.orgId };
-    const step = (await otherWork(db, at)) ? {} : { step: null };
+    const step = (await otherWork(db, at)) ? {} : { step: out.length ? "Waiting for another agent's answer" : null };
     const paused = await pausedWork(db, call, { id: input.runId, agentId: input.agentId });
     await tellNow(deps, at, run ?? null, { ...step, paused }, nowOf(deps));
   }
@@ -1816,7 +1829,7 @@ export async function sayRunAnswer(
       if (said) return;
     }
     await postUnsaid(deps, run?.channelId ?? call.channelId, call.orgId, input.agentId, input.runId, unsaid);
-    if (hushed && p?.state === "in")
+    if (hushed && !goesOn && p?.state === "in")
       await deps.voice.say(call.orgId, call.id, input.agentId, await line("inChat"), p.voiceId, asker);
     return;
   }
@@ -1846,10 +1859,11 @@ export async function sayRunAnswer(
   } else if (wait) text = waitLine(await localeOf(), wait, await ownZone(db, call.orgId, person), nowOf(deps));
   if (!hushed) {
     if (status !== "done" && input.text) text = [spokenPart(input.text, {}), text].filter(Boolean).join(" ");
-  } else if (status === "done") text = text && (await line("inChat"));
+  } else if (status === "done") text = goesOn ? "" : text && (await line("inChat"));
   else if (status === "waiting_input" || status === "waiting_approval") text = text && (await line("askInChat"));
   // It waits for a computer or a plan: no question for anyone, and that it was at work is the conversation's.
   else if (wait) text = "";
+  if (goesOn && !text) return;
   await deps.voice.say(call.orgId, call.id, input.agentId, text, p.voiceId, asker);
 }
 

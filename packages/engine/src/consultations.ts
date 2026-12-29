@@ -49,6 +49,7 @@ import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, notCallableText } from "./brakes";
 import { sharedRequest } from "./browser/device-parts";
 import { PERSONAL_BROWSER } from "./browser/types";
+import { callAskBehind, otherWork } from "./calls/asked";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
 import { getChannelCached } from "./context";
@@ -1203,6 +1204,50 @@ export async function sentOpen(db: Executor, run: Pick<AgentRun, "id" | "orgId">
 }
 
 /**
+ * What the agent's work asked out loud in a call has out with other agents, whichever of its runs asked: each asking
+ * run, with whom it works for there.
+ */
+export async function outInCall(db: Executor, at: { orgId: string; agentId: string; callId: string }) {
+  const askers = await db
+    .selectDistinct({
+      id: agentRuns.id,
+      orgId: agentRuns.orgId,
+      agentId: agentRuns.agentId,
+      triggerMessageId: agentRuns.triggerMessageId,
+    })
+    .from(agentConsultations)
+    .innerJoin(agentRuns, eq(agentRuns.id, agentConsultations.askerRunId))
+    .where(
+      and(
+        eq(agentConsultations.orgId, at.orgId),
+        eq(agentConsultations.askerAgentId, at.agentId),
+        eq(agentConsultations.status, "open"),
+        sql`not ${headsUpSql(sql`${agentConsultations}`)}`,
+      ),
+    );
+  const out: { run: (typeof askers)[number]; personId: string | null }[] = [];
+  for (const run of askers) {
+    const ask = await callAskBehind(db, run, undefined, { unheard: true });
+    if (ask?.callId === at.callId) out.push({ run, personId: ask.personId });
+  }
+  return out;
+}
+
+/**
+ * What came back to an ended run woke nobody. A call that was told its work goes on (`sayRunAnswer`) hears that it is
+ * over, unless more of it is out or at work.
+ */
+async function endCallWork(db: Database, asker: AgentRun) {
+  const ask = await callAskBehind(db, asker);
+  if (!ask) return;
+  const at = { orgId: asker.orgId, agentId: asker.agentId, callId: ask.callId };
+  if ((await outInCall(db, at)).some((o) => o.personId === ask.personId)) return;
+  if (await otherWork(db, { ...at, runId: asker.id })) return;
+  // Loaded here: the call engine stops runs, and what they asked, through this module.
+  await (await import("./calls/bridge")).spokenRunEnded(db, asker, "canceled");
+}
+
+/**
  * For a select over `agent_consultations` (`row` names it): a heads-up (`tell_agent` with `heads_up`), which the
  * sender's answer neither waits for nor carries.
  */
@@ -1438,6 +1483,7 @@ async function closeConsultation(
     });
     await publishDelivery(deps.pubsub, delivered).catch(() => {});
   }
+  if ((options.told || woke === false) && isTerminal(asker.status)) await endCallWork(deps.db, asker).catch(() => {});
   // Work handed off that wakes nobody now: the agent that handed it isn't writing, and its line says who is still
   // at work on that turn's other parts, if anyone (ADR 0095).
   const stillOut = woke === false ? await openNoteOf(deps.db, closed) : null;

@@ -446,6 +446,12 @@ run still speaks in the call while the agent is in it (`callAskBehind` follows t
 conversation), and in an outside meeting only for the member who asked it there. An answer
 already kept out of the chat for the call is posted when the call ends first.
 
+What such a run says before the reply ends no work: while anything the person asked for is out with a colleague
+(`outInCall`: any of the agent's runs for that person in the call, never a heads-up), `say` carries `more`, the line is
+spoken and the work goes on, its step "Waiting for another agent's answer". The run the reply wakes (an answer, a
+failure or an expiry) ends it; a reply that wakes nobody ends it with no words. "Stop" stops the colleagues too, those of
+runs that already ended included. A voice service that doesn't know `more` ends the work at that line.
+
 **The call's chat, for the voice.** The service gets the last messages as it brings an agent in (`recentChat`). What is
 written after that rides, with who wrote it and when, in the notes the server adds to each spoken answer: at most 10
 messages of 500 characters, one query per answer and none per line heard. They start a minute before the agent joined,
