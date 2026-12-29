@@ -359,6 +359,8 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
     web: !here,
     locale: i18n.language,
   });
+  // Its button was all it had: under a reply that says the step itself, nothing is left to draw.
+  if (may && !allowed && !title && !lead) return null;
   return (
     <AskNote
       agentId={agentId}

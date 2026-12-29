@@ -4,7 +4,7 @@ import { focusManager } from "@tanstack/react-query";
 import { fakeBillingService } from "../../../web/test/billing-service";
 import { ATLAS_ID, controls, ENG_ID, type FakeState, meWithRole, on, press, seedState, show, words } from "../render";
 
-const { Platform } = await import("react-native");
+const { Platform, View } = await import("react-native");
 const { OfferCard } = await import("../../src/features/ai/OfferCard");
 const { BillingScreen } = await import("../../src/features/settings/BillingScreen");
 const { WorkspaceScreen } = await import("../../src/features/settings/WorkspaceScreen");
@@ -154,26 +154,29 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
   });
 
   test("an agent's card for it: a button on Android; on the iPhone the agent's words alone, and nobody to ask", async () => {
-    const card = {
-      id: "m-open",
-      channelId: ENG_ID,
-      threadId: null,
-      author: { type: "agent", id: ATLAS_ID },
-      body: "Open a screen",
-      mentionedAgentIds: [],
-      agentRunId: null,
-      createdAt: new Date().toISOString(),
-      meta: {
-        bodyCode: "action_open_page",
-        actionCard: {
-          kind: "open_page",
-          forUserId: null,
-          params: { page: "billing", why: "Your plan ends on Friday." },
+    const offer = (why: string, meta: object = {}) =>
+      ({
+        id: "m-open",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ATLAS_ID },
+        body: "Open a screen",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: new Date().toISOString(),
+        meta: {
+          bodyCode: "action_open_page",
+          actionCard: { kind: "open_page", forUserId: null, params: { page: "billing", why } },
+          ...meta,
         },
-      },
-    } as Message;
-    await show(<OfferCard message={card} />, { state: billed({ name: "Team" }) });
-    expect(presses()).toEqual(["Open “Plan and billing”"]);
+      }) as Message;
+    const card = offer("Your plan ends on Friday.");
+    // Under a reply that says the step itself, the card is the button alone.
+    const underReply = offer("", { mediaAfter: "m-reply" });
+    for (const message of [card, underReply]) {
+      await show(<OfferCard message={message} />, { state: billed({ name: "Team" }) });
+      expect(presses()).toEqual(["Open “Plan and billing”"]);
+    }
     Platform.OS = "ios";
     await show(<OfferCard message={card} />, { state: billed({ name: "Team" }) });
     expect(words()).toBe("Your plan ends on Friday.");
@@ -186,3 +189,11 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     expect(presses()).toEqual([]);
   });
 });
+    // With no words of its own either, no empty card is left under the reply.
+    const row = (
+      <View testID="row">
+        <OfferCard message={underReply} />
+      </View>
+    );
+    await show(row, { state: billed({ name: "Team" }) });
+    expect(on().getByTestId("row").childElementCount).toBe(0);
