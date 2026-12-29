@@ -7,7 +7,6 @@ import {
   useAuthConfig,
   useClosingMe,
   useComputerSetup,
-  useKeepTwoStep,
   usePlanMove,
   useRestoreAccount,
   useRestoreWorkspace,
@@ -31,9 +30,8 @@ import { planHoldOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand, leadsWithPlan, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import type { FirstRunPowers } from "@agenteschat/client/lib/setup-checklist";
-import { twoStepDay } from "@agenteschat/client/lib/two-step";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { Button, CloseButton, cx, HintLine, Icon, InfoHint, Spinner } from "@agenteschat/ui";
+import { Button, cx, HintLine, Icon, InfoHint, Spinner } from "@agenteschat/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, Suspense } from "react";
@@ -41,7 +39,6 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
-import { useNoticeClosed } from "@/components/NoticeStack";
 import { useOrg } from "@/components/org-context";
 import { PlanMoveButtons, PlanMoveHow } from "@/components/PlanMove";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -346,43 +343,6 @@ export function TwoStepScreen({ org, me }: { org: OrgSummary; me: Me }) {
         <TwoStepDialog open={account === "two-step"} onClose={() => setAccount(null)} />
       </Suspense>
     </ClosedScreen>
-  );
-}
-
-/**
- * On top of the work area while two-step sign-in is about to go off by itself (ADR 0352): somebody signing in said the
- * app and the codes are lost. The email about it reaches that same mailbox, so whoever is signed in hears it here too.
- */
-export function TwoStepEndingBanner() {
-  const { t, i18n } = useTranslation();
-  const { me } = useOrg();
-  const toast = useToast();
-  const keep = useKeepTwoStep();
-  const offAt = me.user.twoStepOffAt;
-  const notice = useNoticeClosed(`two-step.${offAt}`);
-  if (!offAt || notice.closed) return null;
-  return (
-    <section className="outages" aria-label={t("twoStep.title")}>
-      <div className="outage hold-banner" role="status">
-        <Icon name="lock" size={20} className="outage__icon" />
-        <span className="outage__text">
-          <b>{t("twoStep.title")}</b>
-          <span>{t("twoStep.ending", { day: twoStepDay(i18n.language, offAt) })}</span>
-        </span>
-        <span className="outage__acts">
-          <Button
-            size="sm"
-            variant="primary"
-            loading={keep.isPending}
-            disabled={keep.isPending}
-            onClick={() => keep.mutate(undefined, { onSuccess: () => toast.show(t("twoStep.kept")) })}
-          >
-            {t("twoStep.keep")}
-          </Button>
-        </span>
-        <CloseButton label={t("common.close")} className="outage__close" onClick={notice.close} />
-      </div>
-    </section>
   );
 }
 

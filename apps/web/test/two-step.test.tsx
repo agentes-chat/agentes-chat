@@ -8,7 +8,7 @@ import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { act, cleanup, fireEvent } from "@testing-library/react";
 import { createFakeApi, ORG_ID, RECOVERY_CODES, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
-import { renderApp, screen, settle } from "./render";
+import { renderApp, screen, settle, showIn } from "./render";
 
 /* Two-step sign-in on the web (ADR 0352): the sign-in's second step, setting it up, and a workspace that asks for it. */
 
@@ -158,10 +158,12 @@ describe("two-step sign-in in Your account", () => {
   test("about to turn off: whoever is signed in hears it over any page, and keeps it on there", async () => {
     const state = withTwoStep(true);
     if (state.me) state.me = { ...state.me, user: { ...state.me.user, twoStepOffAt: "2027-01-05T18:00:00.000Z" } };
-    await renderApp(`/org/${ORG_ID}/settings/account`, { api: createFakeApi(state) });
+    const { services } = await renderApp(`/org/${ORG_ID}/settings/account`, { api: createFakeApi(state) });
     await settle(8);
     const said = "a verificação em duas etapas desliga em 5\u00a0jan";
     expect(document.body.textContent).toContain(said);
+    await showIn(services, "de");
+    await showIn(services, "pt-BR");
     await press("Manter ligada");
     expect(state.calls.map((c) => c.method)).toContain("account.keepTwoStep");
     expect(document.body.textContent).not.toContain(said);
