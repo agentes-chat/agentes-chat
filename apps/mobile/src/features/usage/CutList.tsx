@@ -1,9 +1,11 @@
 import type { UsageOverview } from "@agenteschat/client";
 import { formatPercent, formatTokensShort } from "@agenteschat/client/lib/format";
+import { budgetLevel } from "@agenteschat/client/lib/plan-usage";
 import { breaksAfterAt } from "@agenteschat/client/lib/text";
 import { OTHER_MODELS, type OverviewSource, partLine } from "@agenteschat/client/lib/usage-overview";
 import {
   accountLimit,
+  type GroupBudget,
   matchCuts,
   periodTitle,
   tokensIn,
@@ -14,12 +16,24 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, ProviderLogo, RoleMark, RowPressable, SearchField, Sheet, SheetTitle, Text, TOUCH } from "@/ui";
+import {
+  Button,
+  ProviderLogo,
+  RoleMark,
+  RowPressable,
+  SearchField,
+  Sheet,
+  SheetTitle,
+  Text,
+  TOUCH,
+  useTheme,
+} from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { AgentFace } from "../shared/Face";
 import { NoResults } from "../shared/FirstUse";
 import { AccountRows, LimitLine, SourceLogo } from "./AccountRows";
 import type { CutTones } from "./cut-tones";
-import { Swatch } from "./parts";
+import { Meter, Swatch } from "./parts";
 
 const LIST_TITLE = {
   agents: "usageOverview.byAgent",
@@ -152,6 +166,7 @@ function CutRow({
           </View>
         </View>
         {limit ? <LimitLine {...limit} /> : null}
+        {c.budget ? <BudgetLine {...c.budget} /> : null}
       </View>
     </>
   );
@@ -161,12 +176,34 @@ function CutRow({
     <RowPressable
       accessibilityRole="button"
       {...(selected === undefined ? {} : { accessibilityState: { selected } })}
-      accessibilityLabel={[c.name, tokens, share, c.sub, limit?.text].filter(Boolean).join(", ")}
+      accessibilityLabel={[c.name, tokens, share, c.sub, limit?.text, c.budget?.text].filter(Boolean).join(", ")}
       onPress={onPress}
       style={style}
     >
       {content}
     </RowPressable>
+  );
+}
+
+/** A department's month against its own budget: amber from the gateway's warning, red once it is used up. */
+function BudgetLine({ percent, text }: GroupBudget) {
+  const { colors: c } = useTheme();
+  const level = budgetLevel(percent);
+  return (
+    <View style={styles.budget}>
+      {/* The words say it all. */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Meter
+          value={Math.min(100, percent)}
+          label={text}
+          mark={80}
+          {...(level ? { color: level === "over" ? c.danger : c.warn } : {})}
+        />
+      </View>
+      <Text variant="caption" tone="muted" style={styles.tabular}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
@@ -307,5 +344,6 @@ const styles = StyleSheet.create({
   lead: { width: LEAD, height: LEAD, marginTop: 4, alignItems: "center", justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
   line: { flexDirection: "row", alignItems: "baseline", gap: 12 },
+  budget: { gap: SPACE[1], marginTop: SPACE[1] },
   share: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

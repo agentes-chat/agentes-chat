@@ -19,6 +19,7 @@ export function BudgetField({
   label,
   editable = true,
   placeholder,
+  autoFocus = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
@@ -26,6 +27,7 @@ export function BudgetField({
   label: string;
   editable?: boolean;
   placeholder?: string;
+  autoFocus?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
@@ -40,6 +42,7 @@ export function BudgetField({
           onChangeText={onChangeText}
           {...(onEndEditing ? { onEndEditing } : {})}
           editable={editable}
+          autoFocus={autoFocus}
           keyboardType="decimal-pad"
           {...(placeholder ? { placeholder } : {})}
           placeholderTextColor={c.faint}

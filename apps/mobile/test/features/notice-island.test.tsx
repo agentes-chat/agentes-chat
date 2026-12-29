@@ -75,3 +75,21 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
   expect(top()).toBeGreaterThanOrEqual(59 + CALL_BAR);
   await act(async () => gone());
 });
+
+test("a department's budget notice is one sentence beside a wallet, with nothing under it that says it again", async () => {
+  const budget = notification({
+    id: "n-budget",
+    kind: "department_budget",
+    actors: [],
+    source: { label: "Sales" },
+    latest: { text: "Said in the server's own words.", percent: 82 },
+  });
+  await show(<NoticeIsland />);
+  await path("/");
+  await act(async () => island.arrive(budget));
+  await settle();
+  expect(words()).toContain("Sales used 82% of this month's budget.");
+  expect(words()).not.toContain("Said in the server's own words.");
+  expect(document.querySelector("[data-picture*='sf:wallet']")).not.toBeNull();
+  await act(async () => island.dismiss(budget.id));
+});

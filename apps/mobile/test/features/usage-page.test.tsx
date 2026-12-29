@@ -1,7 +1,12 @@
 import { expect, spyOn, test } from "bun:test";
 import { fakeUsageOverview } from "../../../web/test/fake-api";
-import { manyUsageRows, usageFirstDay, usageRunsOut } from "../../../web/test/fakes/usage-overview";
-import { motion, spokenActions } from "../native";
+import {
+  manyUsageRows,
+  usageDepartmentBudgets,
+  usageFirstDay,
+  usageRunsOut,
+} from "../../../web/test/fakes/usage-overview";
+import { motion, spokenActions, styleOf } from "../native";
 import {
   ADA_ID,
   controls,
@@ -14,12 +19,14 @@ import {
   seedState,
   settle,
   show,
+  toPress,
   words,
 } from "../render";
 
 const { UsageScreen } = await import("../../src/features/usage/UsageScreen");
 const { UsageRecap } = await import("../../src/features/usage/UsageRecap");
 const { posterPicture } = await import("../../src/features/usage/pictures");
+const { appColors } = await import("../../src/ui/palette");
 const handoff = await import("../../src/features/share/handoff");
 
 const open = async (change?: (state: FakeState) => void) => {
@@ -246,5 +253,34 @@ test("Recap: a picture's time runs only once it is drawn, and the last one stays
   } finally {
     motion.less = less;
     posterPicture.small = small;
+  }
+});
+
+test("a department's budget: what was used and what is left, this month and over every account alone", async () => {
+  const state = usageDepartmentBudgets(seedState());
+  await show(<UsageScreen opens="usage" way="departments" />, { state });
+  const row = (name: string) => controls().find((c) => c.startsWith(`${name}, `));
+  expect(row("Atendimento")).toEndWith("$126 of $150 · $24 left");
+  expect(row("Engenharia")).toEndWith("$1,310 of $1,200 · $110 over");
+  expect(row("No department")).not.toContain("$");
+  await press("This month");
+  await press("Last 7 days");
+  expect(row("Atendimento")).not.toContain("$");
+});
+
+test("a department's meter is ink under 80% of its budget, amber from there and red from 100%", async () => {
+  const { ink, warn, danger } = appColors("light");
+  for (const [percent, tone] of [
+    [79, ink],
+    [80, warn],
+    [99, warn],
+    [100, danger],
+  ] as const) {
+    const state = usageDepartmentBudgets(seedState());
+    Object.assign(state.agentGroups?.[0] ?? {}, { budgetUsedPercent: percent });
+    await show(<UsageScreen opens="usage" way="departments" />, { state });
+    const drawn = [...toPress(/^Atendimento, /).querySelectorAll("*")].map(styleOf);
+    expect(drawn.find((s) => s.width === `${percent}%`)?.backgroundColor).toBe(tone);
+    expect(drawn.some((s) => s.left === "80%")).toBe(true);
   }
 });

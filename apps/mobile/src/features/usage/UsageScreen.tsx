@@ -1,6 +1,7 @@
 import type { UsageOverviewPeriod } from "@agenteschat/client";
 import { useApi } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
+import type { UsageWay } from "@agenteschat/client/lib/usage-parts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,17 +26,18 @@ import { UsageTab } from "./UsageTab";
 /**
  * IA e uso, as the web's: the AIs there are (Contas), what each agent thinks with (Agentes), how much was used (Consumo)
  * and by whom (Pessoas, or one's own month), a tab each, with "Adicionar IA" in the bar over all of them. `opens`: the
- * tab its address asks for. A key's new value is asked in a sheet of this screen's.
+ * tab its address asks for, `way` what Consumo is split by there. A key's new value is asked in a sheet of this
+ * screen's.
  */
-export function UsageScreen({ opens }: { opens: AiUsageTab }) {
+export function UsageScreen({ opens, way }: { opens: AiUsageTab; way?: UsageWay | undefined }) {
   return (
     <SheetHostProvider>
-      <AiAndUsage opens={opens} />
+      <AiAndUsage opens={opens} way={way} />
     </SheetHostProvider>
   );
 }
 
-function AiAndUsage({ opens }: { opens: AiUsageTab }) {
+function AiAndUsage({ opens, way }: { opens: AiUsageTab; way: UsageWay | undefined }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const { solo } = usePersonalView();
@@ -143,7 +145,7 @@ function AiAndUsage({ opens }: { opens: AiUsageTab }) {
         ) : tab === "agents" ? (
           <AgentsAiTab picks={picks} />
         ) : tab === "usage" ? (
-          <UsageTab period={period} onPeriod={setPeriod} account={account} onAccount={pickAccount} />
+          <UsageTab period={period} onPeriod={setPeriod} account={account} onAccount={pickAccount} way={way} />
         ) : seesMoney ? (
           <PeopleList />
         ) : (

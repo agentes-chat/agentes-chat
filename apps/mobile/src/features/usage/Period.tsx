@@ -53,12 +53,15 @@ export function Period({
   view,
   sources,
   onAccount,
+  way = "agents",
   aside = null,
 }: {
   view: UsageOverview;
   /** Every account; none in one account's view. */
   sources: OverviewSource[];
   onAccount: (key: string) => void;
+  /** What it opens split by. */
+  way?: UsageWay | undefined;
   /** At the end of the number's first line: what to do with the whole period. */
   aside?: ReactNode;
 }) {
@@ -66,7 +69,7 @@ export function Period({
   const locale = i18n.language;
   const groups = useAgentGroups(useOrgId()).data;
   const ways = useMemo(() => usageWays(view, sources, groups), [view, sources, groups]);
-  const [picked, setBy] = useState<UsageWay>("agents");
+  const [picked, setBy] = useState<UsageWay>(way);
   const by = ways.includes(picked) ? picked : (ways[0] ?? "agents");
   const [pinned, setPinned] = useState<string | null>(null);
   const cuts = useMemo(() => usageCuts(t, locale, view, sources, by, groups), [t, locale, view, sources, by, groups]);

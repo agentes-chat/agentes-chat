@@ -13,6 +13,7 @@ import { formatPercent, formatShortDate, formatUsd } from "@agenteschat/client/l
 import { can } from "@agenteschat/client/lib/permissions";
 import { apiBudgetShare, budgetLevel } from "@agenteschat/client/lib/plan-usage";
 import { parseAmount } from "@agenteschat/client/lib/text";
+import type { UsageWay } from "@agenteschat/client/lib/usage-parts";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
 import { useMemo, useState } from "react";
@@ -54,11 +55,13 @@ export function UsageTab({
   onPeriod,
   account,
   onAccount,
+  way,
 }: {
   period: UsageOverviewPeriod;
   onPeriod: (period: UsageOverviewPeriod) => void;
   account: string | null;
   onAccount: (key: string | null, top?: boolean) => void;
+  way?: UsageWay | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
@@ -82,6 +85,7 @@ export function UsageTab({
           onPeriod={onPeriod}
           account={account}
           onAccount={onAccount}
+          way={way}
         />
       ) : overview.isLoading ? (
         <SkeletonList rows={3} />
