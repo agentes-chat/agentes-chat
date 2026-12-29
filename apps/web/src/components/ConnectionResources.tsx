@@ -167,9 +167,11 @@ function ResourceGroup({
         </label>
       ))}
       {hidden > 0 && (
-        <Button variant="ghost" size="sm" className="conn-res__more" onClick={() => setEvery(true)}>
-          {t("onboarding.import.more", { count: hidden })}
-        </Button>
+        <div className="ac-acts conn-res__more">
+          <Button variant="ghost" size="sm" onClick={() => setEvery(true)}>
+            {t("onboarding.import.more", { count: hidden })}
+          </Button>
+        </div>
       )}
     </section>
   );
