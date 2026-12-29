@@ -4,6 +4,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   type ConnectorDeps,
+  codingSettings,
   connectionFor,
   createAgent,
   createAgentRuns,
@@ -254,6 +255,17 @@ describe("who sees it and sets who it is for", () => {
       money.id,
     );
     await expect(connectionFor(f.db, seller.id, f.org.id, money.id, "read")).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  test("a coding app it connects to isn't a place to start work for who it isn't for", async () => {
+    const { crm } = await office();
+    await f.db
+      .insert(schema.customTools)
+      .values({ orgId: f.org.id, connectionId: crm.id, name: "t3_thread_launch", access: "write" });
+    const places = async () => (await codingSettings(f.db, f.owner.id, f.org.id, f.agent.id)).connections;
+    expect((await places()).map((c) => c.id)).toEqual([crm.id]);
+    await setConnectionAudience(f.db, f.owner.id, f.org.id, crm.id, { everyone: false, roleIds: [], userIds: [] });
+    expect(await places()).toEqual([]);
   });
 
   test("only who manages connectors sets it, it is in the audit log, and a new app is in the list, for everyone", async () => {
