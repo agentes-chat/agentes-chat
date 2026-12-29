@@ -8,6 +8,7 @@ import {
   completeOAuth,
   composioConnectorsOf,
   composioUsageOf,
+  connectionAudience,
   connectionFor,
   connectionViewFor,
   connectOverHttp,
@@ -41,9 +42,11 @@ import {
   revokeAtProvider,
   revokeConnection,
   setAgentScopes,
+  setConnectionAudience,
   settleConnectCards,
   startOAuth,
   takeConnectionOffAgent,
+  teamAppAudiences,
   uninstallInstallation,
   ValidationError,
   viewOAuthRedirect,
@@ -93,6 +96,13 @@ const ACCOUNT_REFUSALS = [
 /** Errors of our own the callback sets before anything is traded, handed back as they are (not as a cancel). */
 const OWN_RETURN_ERRORS = new Set(["connector.unfinished", "connector.wrong_issuer", "connector.missing_issuer"]);
 
+const Audience = z
+  .object({ everyone: z.boolean(), roleIds: z.array(z.uuid()), userIds: z.array(z.string()) })
+  .openapi("ConnectionAudience", {
+    description:
+      "Who a team connection is for (ADR 0349): everyone, or the people who hold one of the roles or are named. Agents use it only in work for them.",
+  });
+
 const Connection = z
   .object({
     id: z.uuid(),
@@ -124,6 +134,18 @@ const Connection = z
     }),
   })
   .openapi("ConnectorConnection");
+
+const AppAudience = z
+  .object({
+    id: z.uuid(),
+    connector: z.string(),
+    label: z.string(),
+    accountLabel: z.string().nullable(),
+    serverUrl: z.string(),
+    icon: z.string().nullable(),
+    audience: Audience,
+  })
+  .openapi("AppAudience");
 
 const ScopeInfo = z.object({ id: z.string(), label: z.string(), description: z.string(), sensitive: z.boolean() });
 
@@ -335,6 +357,39 @@ export function connectorRoutes(deps: AppDeps) {
         c.req.valid("json"),
       );
       return c.json(connectionViewFor(row, c.get("user").id), 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/connectors/audiences",
+      tags,
+      security,
+      summary: "The team's connected apps, of every kind, with who each one is for",
+      description: "For who manages connectors. Personal connections aren't here: each is its person's alone.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ apps: z.array(AppAudience) })), ...errors },
+    }),
+    async (c) => c.json({ apps: await teamAppAudiences(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/connectors/{connectionId}/audience",
+      tags,
+      security,
+      summary: "Set who a team connection is for",
+      description:
+        "By who manages connectors, who isn't let in by it: they add themselves. Agents stop using the connection in work for anyone else at once. 409 `connector.audience_personal` on a personal connection.",
+      request: { params: OrgParams.extend({ connectionId: z.uuid() }), body: body(Audience) },
+      responses: { 200: json(Audience), ...errors },
+    }),
+    async (c) => {
+      const { orgId, connectionId } = c.req.valid("param");
+      const row = await setConnectionAudience(db, c.get("user").id, orgId, connectionId, c.req.valid("json"));
+      return c.json(connectionAudience(row), 200);
     },
   );
 
