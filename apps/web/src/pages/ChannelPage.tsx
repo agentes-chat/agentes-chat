@@ -6687,20 +6687,22 @@ const MessageLine = memo(function MessageLine({
           <Parts resetKey={m}>
             {liveFailed && !failureSaid && (
               <div className="ac-msg__error-row" role="alert">
-                <p className="ac-msg__error ac-iconline">
-                  <Icon name="alert" size={16} />
-                  {/* A known code is said in words; the stored error (a computer's code) only on hover, unless the
-                      words already say what it said. */}
-                  <span title={!refusal && failedWhy && !live.errorParams?.detail ? live.error : undefined}>
-                    {runFailureLine(t, name, { code: live.errorCode, params: live.errorParams }, i18n.language) ??
-                      (runErrorWords(live.error)
-                        ? t("channel.runFailed", { agent: name, reason: live.error })
-                        : t("channel.runFailedNoReason", { agent: name }))}
-                  </span>
-                </p>
-                {live.agentId && (
-                  <FailedRunFix code={live.errorCode} params={live.errorParams} agentId={live.agentId} />
-                )}
+                <div className="ac-msg__error-line ac-actline ac-actline--state">
+                  <p className="ac-msg__error ac-iconline">
+                    <Icon name="alert" size={16} />
+                    {/* A known code is said in words; the stored error (a computer's code) only on hover, unless the
+                        words already say what it said. */}
+                    <span title={!refusal && failedWhy && !live.errorParams?.detail ? live.error : undefined}>
+                      {runFailureLine(t, name, { code: live.errorCode, params: live.errorParams }, i18n.language) ??
+                        (runErrorWords(live.error)
+                          ? t("channel.runFailed", { agent: name, reason: live.error })
+                          : t("channel.runFailedNoReason", { agent: name }))}
+                    </span>
+                  </p>
+                  {live.agentId && (
+                    <FailedRunFix code={live.errorCode} params={live.errorParams} agentId={live.agentId} />
+                  )}
+                </div>
                 <CloseButton onClick={() => dismissRun(live.runId)} />
               </div>
             )}

@@ -738,7 +738,7 @@ html:not([data-pointer]) .ac-btn:focus-visible {
   .ac-link--action::after {
     content: "";
     position: absolute;
-    inset: calc(-1 * var(--space-3)) 0;
+    inset: min(-1 * var(--space-3), (100% - var(--touch-target)) / 2) 0;
   }
 }
 html:not([data-pointer]) .ac-link:focus-visible {
@@ -2207,7 +2207,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   column-gap: 6px;
   align-items: start;
 }
-.ac-msg__error-row > .ac-msg__error {
+.ac-msg__error-line > .ac-msg__error {
   min-width: 0;
   margin: 0;
   font-size: var(--msg-text);
@@ -2216,12 +2216,13 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-msg__error-row > .ac-btn--icon {
   margin-block: calc((var(--msg-line) - var(--control-h-sm)) / 2);
 }
-/* In the reason's column only: spanning the ×'s too, its width went to that column, sized by its content. */
-.ac-msg__error-row > .ac-btn:not(.ac-btn--icon) {
-  grid-area: 2 / 1;
-  justify-self: start;
-  margin-block-start: var(--space-2);
+/* What fixes it starts at the reason's words, past its icon. */
+.ac-msg__error-line.ac-actline > :not(:first-child) {
   margin-inline-start: calc(16px + 6px);
+}
+.ac-msg__error-line > .ac-link--action {
+  font-size: var(--msg-text);
+  line-height: var(--msg-line);
 }
 /* A name too long for its line breaks inside the pill, each line's piece a whole pill, instead of running out of the
    message. */
@@ -2733,7 +2734,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   font-size: var(--text-sm);
 }
 .ac-eventpill__action.ac-link--action::after {
-  inset-block: calc((var(--control-h-sm) - var(--touch-target)) / 2);
+  inset-block: calc((100% - var(--touch-target)) / 2);
 }
 /* A request waiting for someone: its words in ink, what it asks for the kit's small button. */
 .ac-eventpill--waiting .ac-eventpill__text {
@@ -5151,6 +5152,10 @@ html:not([data-pointer]) .ac-row:focus-visible {
   margin: 0;
   padding-inline-end: var(--space-1);
 }
+/* Its way out ends in words alone (`Button variant="link"`): as far from the edge as the sentence starts. */
+.ac-notice:has(> .ac-link--action, > .ac-acts > .ac-link--action:last-child) {
+  padding-inline-end: var(--space-3);
+}
 /* Words alone: a small control's corner, or one line of them is a pill, which is a label. */
 .ac-notice:has(> :only-child) {
   border-radius: var(--control-r-sm);
@@ -5218,10 +5223,11 @@ html:not([data-pointer]) .ac-row:focus-visible {
   .ac-notice:has(> .ac-notice__close) > .ac-notice__text {
     padding-inline-end: var(--control-h-sm);
   }
-  .ac-notice.ac-actline > :first-child {
+  .ac-notice.ac-actline:not(:has(> .ac-link--action, > .ac-acts > .ac-link--action:only-child)) > :first-child {
     flex-basis: 100%;
   }
-  .ac-notice.ac-actline:has(> .ac-iconline) > :not(:first-child) {
+  .ac-notice.ac-actline:has(> .ac-iconline)
+    > :not(:first-child, .ac-link--action, :has(> .ac-link--action:only-child)) {
     margin-inline-start: 0;
   }
   /* Two plated ways out share the line, or take one each once they wrap: never two widths under each other. Grown,
@@ -17300,6 +17306,11 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
    the words they centre on them, as a notice's and a section head's do. */
 .ac-actline--middle {
   align-items: center;
+}
+/* A line that says a state: the button that ends it goes on a row of its own, a side offer (`Button variant="link"`)
+   stays beside the words while it fits, adding nothing to their height. */
+.ac-actline--state:has(> .ac-btn) > :first-child {
+  flex-basis: 100%;
 }
 
 /*

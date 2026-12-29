@@ -122,11 +122,10 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const planLine = card.planLine && !(planLinePasses(card.planLine) && state === "ready") ? card.planLine : null;
   const mayConnect = mayConnectAi(agent, meId, org);
   const fix = planLine ? planLineFix(planLine, agent, meId, org) : null;
-  // Not theirs to connect: whom to ask.
+  // Not theirs to connect: whom to ask, as words.
   const asks = (
     <EventPillAction
       key="ask"
-      primary
       label={askLabel(t, agent, ownerNameIn(agent, dir.memberById, roles))}
       disabled={ask.disabled}
       onPress={ask.onPress}

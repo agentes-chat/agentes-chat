@@ -1978,7 +1978,10 @@ function RunItem({ run: x, routine: r, newest }: { run: RoutineRun; routine: Rou
             {outcome}
           </DetailsLink>
         ) : (
-          <b>{outcome}</b>
+          <div className="routine-runs__line ac-actline ac-actline--state">
+            <b>{outcome}</b>
+            {needsAi && <AiWayOutButton agentId={r.agentId} inline />}
+          </div>
         )}
         <RunScriptLine mark={x.script} />
         {words && (
@@ -1987,11 +1990,6 @@ function RunItem({ run: x, routine: r, newest }: { run: RoutineRun; routine: Rou
           </div>
         )}
         <RunChatLink run={x} />
-        {needsAi && (
-          <div className="routine-runs__fix">
-            <AiWayOutButton agentId={r.agentId} />
-          </div>
-        )}
         {r.canManage && x.calls ? <RunCalls routine={r} run={x} count={x.calls} /> : null}
       </div>
       {models ? (

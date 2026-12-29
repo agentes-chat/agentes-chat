@@ -1,6 +1,6 @@
 import { useAiStatus } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { type AiWayOut, aiWayOut, aiWayOutLabel } from "@agenteschat/client/lib/ai-way-out";
+import { type AiWayOut, aiWayOut, aiWayOutLabel, isSideOffer } from "@agenteschat/client/lib/ai-way-out";
 import { Button, type ButtonProps, EventPillAction } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useSendAsk } from "@/components/AdminAsk";
@@ -53,25 +53,38 @@ export function useAiWayOut(agentId: string, from?: string): WayOut | null {
     : does(() => connect.open({ agentId, ...answers }));
 }
 
-/** The way out on a waiting pill, as its main button. */
+/** The way out on a waiting pill: its main button, a side offer (`isSideOffer`) as words. */
 export function WayOutPill({ way, disabled = false }: { way: WayOut; disabled?: boolean }) {
   return (
-    <EventPillAction primary disabled={disabled || way.off} aria-busy={way.busy || undefined} onClick={way.run}>
+    <EventPillAction
+      primary={!isSideOffer(way.to)}
+      disabled={disabled || way.off}
+      aria-busy={way.busy || undefined}
+      onClick={way.run}
+    >
       {way.label}
     </EventPillAction>
   );
 }
 
-/** The same as a button: beside a failed run, a notice, a routine's run. */
+/** The same as a button: in a panel's footer, a task. `inline`: in a notice or a row, a side offer is words there too. */
 export function AiWayOutButton({
   agentId,
   from,
+  inline = false,
   ...rest
-}: { agentId: string; from?: string } & Pick<ButtonProps, "variant" | "size" | "className">) {
+}: { agentId: string; from?: string; inline?: boolean } & Pick<ButtonProps, "variant" | "size" | "className">) {
   const way = useAiWayOut(agentId, from);
   if (!way) return null;
   return (
-    <Button size="sm" {...rest} loading={way.busy} disabled={way.off} onClick={way.run}>
+    <Button
+      size="sm"
+      {...(inline && isSideOffer(way.to) ? { variant: "link" as const } : {})}
+      {...rest}
+      loading={way.busy}
+      disabled={way.off}
+      onClick={way.run}
+    >
       {way.label}
     </Button>
   );

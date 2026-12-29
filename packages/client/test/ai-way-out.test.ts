@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import type { AiStatus, OrgSummary } from "../src";
-import { aiWayOut, askLabel, isAiFailure, runNeedsAi } from "../src/lib/ai-way-out";
+import { aiWayOut, askLabel, isAiFailure, isSideOffer, runNeedsAi } from "../src/lib/ai-way-out";
 
 type Ai = AiStatus["agents"][number];
 const org = { role: "member", permissions: [] } as unknown as OrgSummary;
@@ -22,6 +22,15 @@ test("the one way out: another AI for who may change it, an AI for an agent with
   // Whoever only keeps the keys brings one; anyone brings their own to the right hand.
   expect(aiWayOut(agent, ai(), nina, keys)).toEqual({ to: "connect" });
   expect(aiWayOut({ ownerUserId: null, builtin: "right_hand" }, ai(), nina, org)).toEqual({ to: "connect" });
+});
+
+test("another AI and the ask are side offers on a line; Connect and Sign in again are what the line is there for", () => {
+  expect((["useAnother", "ask", "connect", "signInAgain"] as const).map(isSideOffer)).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
 });
 
 test("an account that is only signed out is signed in again by whose it is; another account at work, or a hold, isn't", () => {

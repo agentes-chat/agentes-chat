@@ -9,7 +9,7 @@ import {
   useSteerState,
 } from "@agenteschat/client";
 import { listNames } from "@agenteschat/client/lib/activity";
-import { isAiFailure } from "@agenteschat/client/lib/ai-way-out";
+import { isAiFailure, isSideOffer } from "@agenteschat/client/lib/ai-way-out";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import {
   failedRunFix,
@@ -191,7 +191,7 @@ export function FailureActions({
   );
   return (
     <>
-      {button(main, "secondary")}
+      {button(main, main === cure && !fix && way && isSideOffer(way.to) ? "text" : "secondary")}
       {beside ? button(beside, "text") : null}
       {rest.length > 0 ? (
         <IconButton

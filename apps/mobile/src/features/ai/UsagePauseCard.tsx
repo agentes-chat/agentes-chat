@@ -1,4 +1,5 @@
 import { type CatchUpClosed, keys, type Message, useApi, useRetryUsageQueue } from "@agenteschat/client";
+import { isSideOffer } from "@agenteschat/client/lib/ai-way-out";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { clockAt } from "@agenteschat/client/lib/format";
 import { planOfKind } from "@agenteschat/client/lib/no-ai";
@@ -210,7 +211,7 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
       actions={
         way ? (
           <EventPillAction
-            primary
+            primary={!isSideOffer(way.to)}
             label={way.label}
             disabled={way.disabled || dontRun.pending || retry.isPending}
             onPress={way.onPress}
@@ -309,7 +310,12 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
             onPress={() => void go()}
           />
         ) : way ? (
-          <EventPillAction primary label={way.label} disabled={way.disabled} onPress={way.onPress} />
+          <EventPillAction
+            primary={!isSideOffer(way.to)}
+            label={way.label}
+            disabled={way.disabled}
+            onPress={way.onPress}
+          />
         ) : null
       }
       more={

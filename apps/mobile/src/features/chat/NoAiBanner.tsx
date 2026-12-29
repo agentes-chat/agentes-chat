@@ -1,4 +1,5 @@
 import { useAiStatus } from "@agenteschat/client";
+import { isSideOffer } from "@agenteschat/client/lib/ai-way-out";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { mayConnectAi, noAiStatusKey } from "@agenteschat/client/lib/no-ai";
 import { useTranslation } from "react-i18next";
@@ -35,7 +36,11 @@ export function NoAiBanner({ banner }: { banner: NoAiBannerView }) {
       </Text>
     ) : null;
   return (
-    <Notice floats icon="bolt" action={acts ? { label: action, onPress: connect } : (way ?? undefined)}>
+    <Notice
+      floats
+      icon="bolt"
+      action={acts ? { label: action, onPress: connect } : way ? { ...way, aside: isSideOffer(way.to) } : undefined}
+    >
       {banner.kind === "agent" ? (
         line
       ) : banner.askInChat ? (

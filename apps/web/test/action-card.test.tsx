@@ -305,6 +305,8 @@ describe("what waits on a plan's limit: Não rodar", () => {
         .getAllByRole("button")
         .map((b) => b.getAttribute("aria-label") ?? b.textContent),
     ).toEqual(["Usar outra IA", "Mais opções"]);
+    // Words alone: a button would make the one line taller.
+    expect(pill.querySelector(".ac-btn:not(.ac-more)")).toBeNull();
     expect(pill.querySelector(".rq-wait")).not.toBeNull();
     expect(menuItems(await pillMenu(pill))).toEqual(["Tentar agora", "Conectar uma IA", "Ver fila", "Não rodar"]);
     await click(screen().getByRole("menuitem", { name: "Não rodar" }));

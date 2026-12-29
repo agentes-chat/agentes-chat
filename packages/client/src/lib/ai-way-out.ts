@@ -39,6 +39,12 @@ export function aiWayOut(
   return changes || mayConnectAi(agent, me.id, org) ? { to: "connect" } : { to: "ask" };
 }
 
+/**
+ * Beside a sentence that already says when the agent is back, or who may help, another AI and the ask are a side offer:
+ * words alone, so the line stays as tall as without them. Connect and Sign in again are what the line is there for.
+ */
+export const isSideOffer = (to: AiWayOut["to"]) => to === "useAnother" || to === "ask";
+
 /** A longer name has no room on a button at a phone's width, where a button's words never wrap. */
 const ASK_NAME_MAX = 24;
 

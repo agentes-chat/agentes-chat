@@ -179,6 +179,8 @@ Every such place now shows the same one button, decided by one rule for the web 
 - "Use another AI", for whoever may change it: its "Who thinks", with the accounts listed;
 - "Ask Ana", for everyone else: one press sends the agent's owner an inbox row that opens that same list, or whoever manages the agent when it has no owner (`AdminAsk`, `agent_ai`). Asked again while that row is unread, it gains who asked; once it was read or done, a new row comes. It is done once the agent answers with an AI.
 
+"Use another AI" and "Ask Ana" are side offers where a sentence stands on one line (the chat's pills, a notice, a routine's run, a failed answer's line): words alone, the kit's link on the web and the plain action on the phone, so the line is as tall as without them (`isSideOffer`). "Connect an AI" and "Sign in again" are what such a line is there for and stay buttons, and in a panel's footer or a task all four are.
+
 What it covers: the note at a plan's limit and the plan's queue, the card of long work paused near that limit (behind its ⋯ for whoever may continue the work, whose button stays "Continue now"), the no-AI cards and banner, a failed answer's line, an account signed out on the agent's page and its computer's, a routine's newest run while its AI is what stops it (not one skipped or missed for a plan, nor one that failed before the agent's last answer), a task that stopped for lack of credit or waits on a plan, a task's work, a widget and a call.
 
 What stays as it was: a model at its own limit keeps "Change model" and a spent budget "Raise the budget", now in sight too. A turn the plan cut in the middle still waits for its own account, which alone can finish it. On a billing hold the plan's own notice speaks, and no button goes with it.

@@ -108,7 +108,7 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
               {t("connectAi.title.any")}
             </Button>
           ) : (
-            <AiWayOutButton agentId={dmAgentId} />
+            <AiWayOutButton agentId={dmAgentId} inline />
           )
         }
       />
@@ -632,7 +632,7 @@ export function FailedRunFix({
       </Link>
     );
   if (fix === "wayOut")
-    return <AiWayOutButton agentId={agentId} {...(className ? { variant: "link" as const, className } : {})} />;
+    return <AiWayOutButton agentId={agentId} inline {...(className ? { variant: "link" as const, className } : {})} />;
   if (fix !== "changeModel" && fix !== "changeAccount") return null;
   return button(t(`usageCard.${fix}`), () => thinks?.open(agentId, { list: fix === "changeAccount" }));
 }
@@ -701,7 +701,7 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
                   )}
                   {connect && mayConnectAi(agent, me.user.id, org) && (
                     <Button
-                      size="sm"
+                      variant="link"
                       onClick={() =>
                         thinks && agent && (managesAgent(agent) || ownsAgentAs(agent, me.user.id, roles))
                           ? thinks.open(agentId, { list: true })
@@ -732,7 +732,7 @@ export function SignedOutLines({ agentIds }: { agentIds: readonly string[] }) {
                 </Button>
               ) : (
                 // Another account thinks for it meanwhile: nothing stands still.
-                !signedOut.via && <AiWayOutButton agentId={agentId} />
+                !signedOut.via && <AiWayOutButton agentId={agentId} inline />
               )
             }
           />
