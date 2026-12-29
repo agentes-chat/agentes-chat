@@ -3261,6 +3261,31 @@ export interface SignInMethod {
   link: "social" | "app" | null;
 }
 
+/** One of my last sign-ins (ADR 0351): with what, from where and how. */
+export interface RecentSignIn {
+  at: string;
+  /** A browser, the desktop app, the phone app, or an AI app. */
+  client: "web" | "desktop" | "phone" | "app";
+  /** The browser's name as the server reads it (`chrome`); null when it didn't say. */
+  program: string | null;
+  os: string | null;
+  address: string | null;
+  /** Two letters, where the server knows it. */
+  country: string | null;
+  /** `password`, `email_code`, `google`…; null when this server didn't keep it. */
+  way: string | null;
+  /** The one I am asking from. */
+  current: boolean;
+}
+
+/** `GET /me/sign-ins`. A server from before ADR 0351 says neither `recent` nor `refused`. */
+export interface SignIns {
+  providers: SignInMethod[];
+  recent?: RecentSignIn[];
+  /** Wrong passwords and codes on my account in the last 7 days. */
+  refused?: number;
+}
+
 /** `GET …/github-app`: whether the app can be installed here, the organization's installations, the server's app. */
 export interface GitHubAppInfo {
   installable: boolean;

@@ -16874,6 +16874,24 @@ export const ptBR = {
     last: "Esta é sua única forma de entrar. Adicione uma senha ou vincule outra antes.",
     /** A conta do provedor tem outro email: só o mesmo endereço vincula (`email_does_not_match`). */
     emailMismatch: "Essa conta usa outro e-mail. Vincule uma com o endereço desta conta.",
+    recent: {
+      title: "Entradas recentes",
+      refused_one: "{{count, number}} senha ou código errado nos últimos 7 dias.",
+      refused_other: "{{count, number}} senhas ou códigos errados nos últimos 7 dias.",
+      notYou: "Alguma não foi você? Saia dos outros aparelhos e crie uma senha nova.",
+      signOutOthers: "Sair dos outros aparelhos",
+      signedOutOthers: "Você saiu dos outros aparelhos.",
+      desktop: "App de computador",
+      unknown: "Navegador desconhecido",
+      here: "Este aparelho",
+      way: {
+        password: "Senha",
+        email_code: "Código por e-mail",
+        second_step: "Segunda etapa",
+        device: "Por outro aparelho",
+        owner: "Chave do dono",
+      },
+    },
   },
   oauthReturn: {
     cancelled: "A conexão foi cancelada. Nada mudou.",

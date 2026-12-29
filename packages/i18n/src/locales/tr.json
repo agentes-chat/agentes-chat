@@ -15676,7 +15676,25 @@
     "unlinked": "{{provider}} bağlantısı kaldırıldı.",
     "linkedToast": "Bağlandı. Artık bununla giriş yapabilirsiniz.",
     "last": "Bu tek giriş yolunuz. Önce bir parola ekleyin veya başka bir yol bağlayın.",
-    "emailMismatch": "Bu hesap başka bir e-posta adresi kullanıyor. Bu hesabın adresiyle olan birini bağlayın."
+    "emailMismatch": "Bu hesap başka bir e-posta adresi kullanıyor. Bu hesabın adresiyle olan birini bağlayın.",
+    "recent": {
+      "title": "Son girişler",
+      "refused_one": "Son 7 günde {{count, number}} yanlış şifre veya kod.",
+      "refused_other": "Son 7 günde {{count, number}} yanlış şifre veya kod.",
+      "notYou": "Size ait olmayan bir giriş mi var? Diğer cihazlarınızın oturumunu kapatın ve yeni bir şifre oluşturun.",
+      "signOutOthers": "Diğer cihazlardan çıkış yapın",
+      "signedOutOthers": "Diğer cihazlarınızın oturumu kapatıldı.",
+      "desktop": "Masaüstü uygulaması",
+      "unknown": "Bilinmeyen tarayıcı",
+      "here": "Bu cihaz",
+      "way": {
+        "password": "Şifre",
+        "email_code": "E-posta kodu",
+        "second_step": "İkinci adım",
+        "device": "Başka bir cihazdan",
+        "owner": "Sahip anahtarı"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Bağlantı iptal edildi. Hiçbir şey değişmedi.",

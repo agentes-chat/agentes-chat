@@ -16953,7 +16953,27 @@
     "unlinked": "Odłączono {{provider}}.",
     "linkedToast": "Połączone. Możesz się teraz nim logować.",
     "last": "To Twój jedyny sposób logowania. Najpierw dodaj hasło albo połącz inny.",
-    "emailMismatch": "To konto używa innego adresu e-mail. Połącz takie z adresem tego konta."
+    "emailMismatch": "To konto używa innego adresu e-mail. Połącz takie z adresem tego konta.",
+    "recent": {
+      "title": "Ostatnie logowania",
+      "refused_one": "{{count, number}} błędne hasło lub kod w ciągu ostatnich 7 dni.",
+      "refused_few": "{{count, number}} błędne hasła lub kody w ciągu ostatnich 7 dni.",
+      "refused_many": "{{count, number}} błędnych haseł lub kodów w ciągu ostatnich 7 dni.",
+      "refused_other": "{{count, number}} błędnego hasła lub kodu w ciągu ostatnich 7 dni.",
+      "notYou": "Któreś to nie Ty? Wyloguj swoje inne urządzenia i ustaw nowe hasło.",
+      "signOutOthers": "Wyloguj inne urządzenia",
+      "signedOutOthers": "Twoje inne urządzenia zostały wylogowane.",
+      "desktop": "Aplikacja na komputer",
+      "unknown": "Nieznana przeglądarka",
+      "here": "To urządzenie",
+      "way": {
+        "password": "Hasło",
+        "email_code": "Kod z e-maila",
+        "second_step": "Drugi krok",
+        "device": "Z innego urządzenia",
+        "owner": "Klucz właściciela"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Połączenie anulowano. Nic się nie zmieniło.",

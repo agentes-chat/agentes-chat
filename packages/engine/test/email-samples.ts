@@ -387,6 +387,31 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     newEmail: "ana.souza@example.com",
     url: `${APP}/email-undo?token=Hk2dQ9xWm4Lp7Rt1Vb8Nc3Zs6Yf0Ja5Ue`,
   },
+  /** A sign-in from a browser new to the account, with its country known, and from the phone app without. */
+  "new_sign_in.en": {
+    kind: "new_sign_in",
+    locale: "en",
+    at: "2026-12-03T14:05:00.000Z",
+    timeZone: "America/New_York",
+    client: "web",
+    program: "firefox",
+    os: "linux",
+    address: "198.51.100.9",
+    country: "PT",
+    url: `${APP}/org/0195c8f2-0000-7000-8000-000000000001/settings/account?account=sign-ins`,
+  },
+  "new_sign_in.pt-BR": {
+    kind: "new_sign_in",
+    locale: "pt-BR",
+    at: "2026-12-03T14:05:00.000Z",
+    timeZone: "America/Sao_Paulo",
+    client: "phone",
+    program: null,
+    os: "iOS",
+    address: "2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6",
+    country: null,
+    url: `${APP}/org/0195c8f2-0000-7000-8000-000000000001/settings/account?account=sign-ins`,
+  },
   /** A GitHub account linked to the account: "This wasn't me". */
   "github_linked.en": {
     kind: "github_linked",

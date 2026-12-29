@@ -15159,7 +15159,24 @@
     "unlinked": "{{provider}} dilepas.",
     "linkedToast": "Tertaut. Sekarang Anda bisa masuk dengannya.",
     "last": "Ini satu-satunya cara Anda masuk. Tambahkan kata sandi atau tautkan cara lain dulu.",
-    "emailMismatch": "Akun itu memakai alamat email lain. Tautkan akun dengan alamat akun ini."
+    "emailMismatch": "Akun itu memakai alamat email lain. Tautkan akun dengan alamat akun ini.",
+    "recent": {
+      "title": "Login terbaru",
+      "refused_other": "{{count, number}} kata sandi atau kode salah dalam 7 hari terakhir.",
+      "notYou": "Ada yang bukan kamu? Keluarkan perangkatmu yang lain dan buat kata sandi baru.",
+      "signOutOthers": "Keluarkan perangkat lain",
+      "signedOutOthers": "Perangkatmu yang lain sudah dikeluarkan.",
+      "desktop": "Aplikasi desktop",
+      "unknown": "Browser tidak dikenal",
+      "here": "Perangkat ini",
+      "way": {
+        "password": "Kata sandi",
+        "email_code": "Kode lewat email",
+        "second_step": "Langkah kedua",
+        "device": "Dari perangkat lain",
+        "owner": "Kunci pemilik"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Koneksi dibatalkan. Tidak ada yang berubah.",

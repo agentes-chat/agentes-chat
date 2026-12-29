@@ -15814,7 +15814,25 @@
     "unlinked": "{{provider}} ontkoppeld.",
     "linkedToast": "Gekoppeld. Je kunt er nu mee inloggen.",
     "last": "Dit is je enige manier om in te loggen. Voeg eerst een wachtwoord toe of koppel een andere.",
-    "emailMismatch": "Dat account gebruikt een ander e-mailadres. Koppel er een met het adres van dit account."
+    "emailMismatch": "Dat account gebruikt een ander e-mailadres. Koppel er een met het adres van dit account.",
+    "recent": {
+      "title": "Recente logins",
+      "refused_one": "{{count, number}} verkeerd wachtwoord of verkeerde code in de afgelopen 7 dagen.",
+      "refused_other": "{{count, number}} verkeerde wachtwoorden of codes in de afgelopen 7 dagen.",
+      "notYou": "Was jij er één niet? Log je andere apparaten uit en maak een nieuw wachtwoord.",
+      "signOutOthers": "Andere apparaten uitloggen",
+      "signedOutOthers": "Je andere apparaten zijn uitgelogd.",
+      "desktop": "Desktop-app",
+      "unknown": "Onbekende browser",
+      "here": "Dit apparaat",
+      "way": {
+        "password": "Wachtwoord",
+        "email_code": "Code per e-mail",
+        "second_step": "Tweede stap",
+        "device": "Vanaf een ander apparaat",
+        "owner": "Eigenaarssleutel"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Het koppelen is geannuleerd. Er is niets veranderd.",

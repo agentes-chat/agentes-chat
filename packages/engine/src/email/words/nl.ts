@@ -652,6 +652,20 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "Nieuwe login op je agentes.chat-account",
+    preheader: "Vanuit een browser of app die je account nog niet had gebruikt.",
+    headline: "Nieuwe login op je account",
+    body: "Er is op je account ingelogd vanuit een browser of app die het nog niet had gebruikt.",
+    facts: { when: "Wanneer", using: "Met", place: "Vanaf" },
+    notYou:
+      "Was jij dit niet? Log je andere apparaten uit en maak een nieuw wachtwoord. Beide vind je achter deze knop.",
+    button: "Recente logins bekijken",
+    why: "Je krijgt deze e-mail omdat er vanuit een nieuwe browser of app op je agentes.chat-account is ingelogd.",
+    phoneApp: "agentes-app",
+    desktopApp: "Desktop-app",
+  },
   githubLinked: {
     subject: "Er is een GitHub-account aan je agentes.chat-account gekoppeld",
     preheader: "Was jij het niet? Je kunt het 7 dagen lang ontkoppelen.",

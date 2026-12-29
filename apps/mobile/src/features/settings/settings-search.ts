@@ -61,6 +61,8 @@ export interface SettingsReach {
   links?: boolean;
   /** The server knows the choice about AI and blocks (`useTakesBlocks`): their rows in Conta. */
   takesBlocks?: boolean;
+  /** The server lists the person's own sign-ins (ADR 0351). */
+  recentSignIns?: boolean;
 }
 
 const ME = "mobile.me.title";
@@ -101,6 +103,14 @@ function mine(reach: SettingsReach): SettingEntry[] {
       label: "mobile.aiSharing.allowed",
       path: [ME, ACCOUNT],
       href: "/me/account",
+    },
+    reach.recentSignIns === true && {
+      id: "recentSignIns",
+      scope: "me",
+      icon: "lock",
+      label: "signIns.recent.title",
+      path: [ME, ACCOUNT],
+      href: "/me/sign-ins",
     },
     reach.takesBlocks === true && {
       id: "blockedPeople",

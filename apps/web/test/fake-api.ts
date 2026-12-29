@@ -98,6 +98,7 @@ import type {
   Proposal,
   ReactionCount,
   RecentPlace,
+  RecentSignIn,
   RightHandApprovals,
   Role,
   RoleMailLoss,
@@ -730,6 +731,10 @@ export interface FakeState {
   githubApp?: GitHubAppInfo & { uninstallRefused?: boolean; callbackMissing?: string };
   /** Sua conta › Formas de entrar (`GET /me/sign-ins`), and the server's refusal to unlink one. */
   signIns?: SignInMethod[];
+  /** Absent: a server from before the records. */
+  recentSignIns?: RecentSignIn[];
+  refusedSignIns?: number;
+  othersSignedOut?: boolean;
   signInRefusal?: Error;
   githubAccess?: { orgs: string[] | null; manageUrl: string | null };
   /** The workspace's Composio calls this month (default: none counted, no cap). */
@@ -2310,7 +2315,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (state.addPasswordError) throw state.addPasswordError;
         if (state.me) state.me.user.hasPassword = true;
       },
-      signIns: async () => ({ providers: state.signIns ?? [] }),
+      signIns: async () => ({
+        providers: state.signIns ?? [],
+        recent: state.recentSignIns,
+        refused: state.refusedSignIns,
+      }),
+      signOutOthers: async () => {
+        state.othersSignedOut = true;
+      },
       unlinkSignIn: async (provider) => {
         log("account.unlinkSignIn", provider);
         if (state.signInRefusal) throw state.signInRefusal;

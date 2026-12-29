@@ -8,6 +8,7 @@ import type {
 } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
+import { WORST_SIGN_INS } from "../../web/test/sign-ins";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
 import { DM_ADA_ID } from "./worlds";
 
@@ -115,6 +116,13 @@ const invited = (state: FakeState, preview: Partial<InvitationPreview>) => {
 };
 
 export const SAMPLES: Record<string, Sample> = {
+  /** Recent sign-ins with the longest addresses, a device that said nothing and tries refused. */
+  "sign-ins-worst": {
+    state: (state) => {
+      state.recentSignIns = WORST_SIGN_INS;
+      state.refusedSignIns = 1284;
+    },
+  },
   /** `/task-manager`: work going on, the pause in the bar's "…". */
   "agents-working": {
     state: (state) => {

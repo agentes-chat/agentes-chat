@@ -15747,7 +15747,25 @@
     "unlinked": "{{provider}} getrennt.",
     "linkedToast": "Verknüpft. Du kannst dich jetzt damit anmelden.",
     "last": "Das ist deine einzige Anmeldemethode. Füge zuerst ein Passwort hinzu oder verknüpfe eine andere.",
-    "emailMismatch": "Dieses Konto nutzt eine andere E-Mail-Adresse. Verknüpfe eines mit der Adresse dieses Kontos."
+    "emailMismatch": "Dieses Konto nutzt eine andere E-Mail-Adresse. Verknüpfe eines mit der Adresse dieses Kontos.",
+    "recent": {
+      "title": "Letzte Anmeldungen",
+      "refused_one": "{{count, number}} falsches Passwort oder falscher Code in den letzten 7 Tagen.",
+      "refused_other": "{{count, number}} falsche Passwörter oder Codes in den letzten 7 Tagen.",
+      "notYou": "War eine nicht von dir? Melde deine anderen Geräte ab und leg ein neues Passwort fest.",
+      "signOutOthers": "Andere Geräte abmelden",
+      "signedOutOthers": "Deine anderen Geräte sind abgemeldet.",
+      "desktop": "Desktop-App",
+      "unknown": "Unbekannter Browser",
+      "here": "Dieses Gerät",
+      "way": {
+        "password": "Passwort",
+        "email_code": "Code per E-Mail",
+        "second_step": "Zweiter Schritt",
+        "device": "Über ein anderes Gerät",
+        "owner": "Inhaberschlüssel"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Die Verbindung wurde abgebrochen. Nichts hat sich geändert.",

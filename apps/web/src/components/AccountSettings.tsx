@@ -8,6 +8,7 @@ import {
   useMembers,
   useSetShowActivity,
   useSettings,
+  useSignIns,
 } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@agenteschat/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
 import { browserTimezone, isTimeZone } from "@agenteschat/client/lib/routines";
+import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/sign-ins";
 import { isEmail } from "@agenteschat/client/lib/text";
 import {
   AffixInput,
@@ -70,7 +72,7 @@ import { LanguageSelect } from "./LanguageSelect";
 /**
  * Configurações › Sua conta: your profile in this workspace (its time zone too), your e-mail and language, whether
  * agents' work shows under their replies, where the app opens, whether your browsers send usage data, opening the
- * phone app, a password for an account without one, the people you blocked here (ADR 0347), your plans' limits (ADR 0063 §5), and last, deleting the
+ * phone app, a password for an account without one, your recent sign-ins (ADR 0351), the people you blocked here (ADR 0347), your plans' limits (ADR 0063 §5), and last, deleting the
  * account. How the app and conversations look is Aparência's (`AppearanceSettings.tsx`, ADR 0159 addendum of 2026-12-13).
  */
 export function AccountSection() {
@@ -94,6 +96,7 @@ export function AccountSection() {
   // so a sign-in again comes back to them, as deleting the workspace is (`?delete=1`).
   const [, setAccount] = useOpenParam("account");
   const mine = dir.memberById.get(me.user.id);
+  const signIns = useSignIns().data;
   return (
     <>
       <Card aria-label={t("shell.profile")}>
@@ -152,6 +155,13 @@ export function AccountSection() {
             title={t(me.user.hasPassword === false ? "shell.addPassword" : "shell.newPassword")}
             onOpen={() => setAccount("password")}
           />
+          {signIns?.recent && (
+            <SettingRow
+              id="account-recent-sign-ins"
+              title={t("signIns.recent.title")}
+              onOpen={() => setAccount(RECENT_SIGN_INS_OPEN)}
+            />
+          )}
           <BlockedPeopleRow />
         </SettingRows>
       </Card>

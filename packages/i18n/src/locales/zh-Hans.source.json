@@ -38246,6 +38246,48 @@
   "signIns.emailMismatch": {
     "value": "That account uses another email address. Link one with this account's address."
   },
+  "signIns.recent.title": {
+    "value": "Recent sign-ins"
+  },
+  "signIns.recent.refused": {
+    "value": {
+      "one": "{{count, number}} wrong password or code in the last 7 days.",
+      "other": "{{count, number}} wrong passwords or codes in the last 7 days."
+    }
+  },
+  "signIns.recent.notYou": {
+    "value": "See one that wasn't you? Sign out your other devices and set a new password."
+  },
+  "signIns.recent.signOutOthers": {
+    "value": "Sign out other devices"
+  },
+  "signIns.recent.signedOutOthers": {
+    "value": "Your other devices are signed out."
+  },
+  "signIns.recent.desktop": {
+    "value": "Desktop app"
+  },
+  "signIns.recent.unknown": {
+    "value": "Unknown browser"
+  },
+  "signIns.recent.here": {
+    "value": "This device"
+  },
+  "signIns.recent.way.password": {
+    "value": "Password"
+  },
+  "signIns.recent.way.email_code": {
+    "value": "Emailed code"
+  },
+  "signIns.recent.way.second_step": {
+    "value": "Second step"
+  },
+  "signIns.recent.way.device": {
+    "value": "From another device"
+  },
+  "signIns.recent.way.owner": {
+    "value": "Owner key"
+  },
   "oauthReturn.cancelled": {
     "value": "The connection was cancelled. Nothing changed."
   },
