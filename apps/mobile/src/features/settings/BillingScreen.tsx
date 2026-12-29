@@ -105,27 +105,24 @@ export function BillingScreen() {
         </>
       ) : null}
       {meters.length > 0 ? (
-        <>
-          <GroupedList>
-            {meters.map((m) => (
-              <View key={m.key} style={styles.meter}>
-                <View style={styles.words}>
-                  <Text>{m.name}</Text>
-                  <Text tone="muted" style={styles.value}>
-                    {m.value}
-                  </Text>
-                </View>
-                {m.limit !== null ? <Meter value={m.used} max={m.limit} label={m.name} /> : null}
-                {m.note ? (
-                  <Text variant="footnote" tone="muted">
-                    {m.note}
-                  </Text>
-                ) : null}
+        <GroupedList>
+          {meters.map((m) => (
+            <View key={m.key} style={styles.meter}>
+              <View style={styles.words}>
+                <Text>{m.name}</Text>
+                <Text tone="muted" style={styles.value}>
+                  {m.value}
+                </Text>
               </View>
-            ))}
-          </GroupedList>
-          <Gap />
-        </>
+              {m.limit !== null ? <Meter value={m.used} max={m.limit} label={m.name} /> : null}
+              {m.note ? (
+                <Text variant="footnote" tone="muted">
+                  {m.note}
+                </Text>
+              ) : null}
+            </View>
+          ))}
+        </GroupedList>
       ) : null}
       <GroupedFooter>{t("billing.onWeb")}</GroupedFooter>
     </SettingsPage>
