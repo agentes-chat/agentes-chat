@@ -14,7 +14,7 @@ import {
 import { caches } from "./cache";
 import { isFor, isForSql, knowsOf, knowsOfSql } from "./connectors/audience";
 import { CONNECTOR_CATALOG, catalogToolName, fullToolScope, rememberedVerb } from "./connectors/catalog";
-import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
+import { connectorGrantProblem, toolPrefixOfConnection } from "./connectors/connections";
 import { COMPOSIO_EXECUTOR, classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
 import { auditLabel, othersLabel, othersPersonal, seesOthersOnAgent, teamOrOwn } from "./connectors/personal";
@@ -714,13 +714,33 @@ async function treeAs(
   orgId: string,
   agent: { id: string; builtin?: string | null },
   others: boolean,
+  all?: Awaited<ReturnType<typeof orgToolCatalog>>,
 ) {
   const granted = await freshGrantedKeys(db, orgId, agent.id);
-  const catalog = (await orgToolCatalog(db, orgId, { viewer: actorId })).filter(
+  const catalog = (all ?? (await orgToolCatalog(db, orgId, { viewer: actorId }))).filter(
     (c) => !othersPersonal(c, actorId) || (others && holdsConnection(granted, c.connectionId)),
   );
   return treeFor(granted, catalog, isRightHand(agent));
 }
+
+/** What a save reads the same for every agent: read once when it saves many (`setConnectionLevels`). */
+async function accessReads(db: Database, actorId: string, orgId: string) {
+  const membership = await requirePermission(db, actorId, orgId, "read");
+  const live = await db
+    .select({
+      id: connectorConnections.id,
+      ownerUserId: connectorConnections.ownerUserId,
+      connector: connectorConnections.connector,
+      toolPrefix: connectorConnections.toolPrefix,
+      audienceEveryone: connectorConnections.audienceEveryone,
+      audienceRoleIds: connectorConnections.audienceRoleIds,
+      audienceUserIds: connectorConnections.audienceUserIds,
+    })
+    .from(connectorConnections)
+    .where(activeService(orgId));
+  return { membership, live, catalog: await orgToolCatalog(db, orgId, { viewer: actorId }) };
+}
+type AccessReads = Awaited<ReturnType<typeof accessReads>>;
 
 /**
  * "Aprovar sempre" for one tool of a connected app before it ever asks (`POST …/agents/{id}/approval-rules`): the rule
@@ -779,8 +799,12 @@ export async function getAgentAccess(
 }
 
 /** The agent's grants on active connections and built-ins as a `setAgentAccess` body that keeps them all. */
-async function heldInput(db: Database, orgId: string, agentId: string): Promise<AccessInput> {
-  const live = await db.select({ id: connectorConnections.id }).from(connectorConnections).where(activeService(orgId));
+async function heldInput(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  live: readonly { id: string }[],
+): Promise<AccessInput> {
   const active = new Set(live.map((r) => r.id));
   const input: AccessInput = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
   for (const key of await freshGrantedKeys(db, orgId, agentId)) {
@@ -809,9 +833,10 @@ export async function giveConnection(
   agentId: string,
   connectionId: string,
 ): Promise<AccessTree> {
-  const input = await heldInput(db, orgId, agentId);
+  const reads = await accessReads(db, actorId, orgId);
+  const input = await heldInput(db, orgId, agentId, reads.live);
   input.connectors[connectionId] = true;
-  return setAgentAccess(db, actorId, orgId, agentId, input);
+  return setAgentAccess(db, actorId, orgId, agentId, input, { reads });
 }
 
 export type ConnectionLevel = "none" | "read" | "write";
@@ -873,13 +898,18 @@ export async function setConnectionLevel(
   agentId: string,
   connectionId: string,
   level: ConnectionLevel,
+  options: { reads?: AccessReads } = {},
 ): Promise<AccessTree> {
-  const tree = await getAgentAccess(db, actorId, orgId, agentId, { others: true });
+  const reads = options.reads ?? (await accessReads(db, actorId, orgId));
+  const agent = await getAgent(db, orgId, agentId);
+  if (!agent) throw new NotFoundError("Agent not found");
+  const others = seesOthersOnAgent(reads.membership, agent, actorId);
+  const tree = await treeAs(db, actorId, orgId, agent, others, reads.catalog);
   const c = tree.connectors.find((x) => x.connectionId === connectionId);
   if (!c) throw new NotFoundError("No active connection with this id");
   if (!connectionLevels(c).includes(level))
     throw new ValidationError(`${c.label} has no read-only tools: its levels are none and write.`);
-  const input = await heldInput(db, orgId, agentId);
+  const input = await heldInput(db, orgId, agentId, reads.live);
   if (input.all && level !== "write") {
     input.all = false;
     for (const grant of everyToolBut(tree, [connectionId]))
@@ -892,8 +922,53 @@ export async function setConnectionLevel(
   input.tools.deny = input.tools.deny.filter((t) => t.connectionId !== connectionId);
   if (level === "read") for (const scope of readScopesOf(c)) input.scopes.push({ connectionId, scope });
   if (level === "write") input.connectors[connectionId] = true;
-  return setAgentAccess(db, actorId, orgId, agentId, input, { others: true });
+  return setAgentAccess(db, actorId, orgId, agentId, input, { others: true, reads });
 }
+
+/** One agent after `setConnectionLevels`: what the connection is on it now, null when its tree no longer has it. */
+export interface ConnectionLevelSaved {
+  agentId: string;
+  /** Its access tree's `all`: lowering one connection spells "every tool" out. */
+  all: boolean;
+  connection: ConnectorBranch | null;
+}
+
+/**
+ * One connection's level on many agents in one call ("Selecionar todos" on "Quem usa"), each by `setConnectionLevel` and
+ * so by its rules, in a transaction of its own. An agent it is refused on is in `failed` and the others keep theirs;
+ * refused on every one, it throws the first refusal.
+ */
+export async function setConnectionLevels(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  connectionId: string,
+  changes: readonly { agentId: string; level: ConnectionLevel }[],
+) {
+  const reads = await accessReads(db, actorId, orgId);
+  const agents: ConnectionLevelSaved[] = [];
+  const refused: { agentId: string; error: ForbiddenError | NotFoundError | ValidationError }[] = [];
+  for (const { agentId, level } of changes) {
+    try {
+      const tree = await setConnectionLevel(db, actorId, orgId, agentId, connectionId, level, { reads });
+      const connection = tree.connectors.find((c) => c.connectionId === connectionId) ?? null;
+      agents.push({ agentId, all: tree.all, connection });
+    } catch (error) {
+      if (!(error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ValidationError))
+        throw error;
+      refused.push({ agentId, error });
+    }
+  }
+  const [first] = refused;
+  if (first && agents.length === 0) throw first.error;
+  return {
+    agents,
+    failed: refused.map(({ agentId, error }) => ({ agentId, code: error.code, message: error.message })),
+  };
+}
+
+/** Refusing to give an agent an app that isn't for the person who gives it (ADR 0350). */
+const NOT_FOR_YOU = "Only the people an app is for can give it to an agent";
 
 /**
  * `PUT …/agents/{id}/access`: replaces the agent's grants. Who manages the agent (`managesAgent`, ADR 0085 addendum
@@ -901,36 +976,21 @@ export async function setConnectionLevel(
  * `PUT …/scopes`: giving an agent a connector, a tool or a built-in is an admin's call, and "Quem pode editar" doesn't
  * give it. Approvals never change: sensitive tools still ask a person.
  */
-/** Refusing to give an agent an app that isn't for the person who gives it (ADR 0350). */
-const NOT_FOR_YOU = "Only the people an app is for can give it to an agent";
-
 export async function setAgentAccess(
   db: Database,
   actorId: string,
   orgId: string,
   agentId: string,
   input: AccessInput,
-  options: { others?: boolean } = {},
+  options: { others?: boolean; reads?: AccessReads } = {},
 ): Promise<AccessTree> {
-  const membership = await requirePermission(db, actorId, orgId, "read");
+  const { membership, live, catalog } = options.reads ?? (await accessReads(db, actorId, orgId));
   const agent = await getAgent(db, orgId, agentId);
   if (!agent) throw new NotFoundError("Agent not found");
   const admin = managesAgent(agent, actorId, membership);
   if (!admin && !ownsAgent(agent, actorId, membership.roleIds)) {
     throw new ForbiddenError("Only an admin or the agent's owner can change the agent's access");
   }
-  const live = await db
-    .select({
-      id: connectorConnections.id,
-      ownerUserId: connectorConnections.ownerUserId,
-      connector: connectorConnections.connector,
-      toolPrefix: connectorConnections.toolPrefix,
-      audienceEveryone: connectorConnections.audienceEveryone,
-      audienceRoleIds: connectorConnections.audienceRoleIds,
-      audienceUserIds: connectorConnections.audienceUserIds,
-    })
-    .from(connectorConnections)
-    .where(activeService(orgId));
   const active = new Map(live.map((r) => [r.id, r]));
   const current = await freshGrantedKeys(db, orgId, agentId);
   const rows: ScopeGrant[] = [];
@@ -942,7 +1002,7 @@ export async function setAgentAccess(
   }
   for (const grant of input.scopes ?? []) {
     if (grant.connectionId) {
-      const problem = await connectorGrantValidator(db, orgId, grant);
+      const problem = connectorGrantProblem(active.get(grant.connectionId), grant.scope);
       if (problem) throw new ValidationError(problem);
     } else if (!isBuiltinScope(grant.scope) && !current.has(grantKey(null, grant.scope))) {
       // A row the catalog has since dropped (`captcha:solve`) rides along when a caller saves back what the agent
@@ -1059,7 +1119,8 @@ export async function setAgentAccess(
     });
   });
   caches.scopes.deletePrefix(`${orgId}:${agentId}`);
-  return treeAs(db, actorId, orgId, agent, options.others === true && seesOthersOnAgent(membership, agent, actorId));
+  const others = options.others === true && seesOthersOnAgent(membership, agent, actorId);
+  return treeAs(db, actorId, orgId, agent, others, catalog);
 }
 
 /**
