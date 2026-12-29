@@ -8,6 +8,8 @@ import {
   cleanSignature,
   createFakeJudge,
   createFileArtifact,
+  createJevJudge,
+  createLlmJudge,
   createOrganization,
   decideApproval,
   deleteAgent,
@@ -22,6 +24,7 @@ import {
   JevOffError,
   type Judge,
   listApprovals,
+  type ModelGateway,
   openPersonAgentDm,
   postPersonMessage,
   previewSignature,
@@ -289,6 +292,9 @@ describe("the settings", () => {
     expect(cleanSignature(text("  Orders\u200b \r\n\n  and   more "))).toEqual(text("Orders\nand more"));
     expect(cleanSignature({ ...MADE, line: " \n " })).toEqual(MADE);
     expect(() => cleanSignature(text("One\nTwo\nThree"))).toThrow();
+    // What shows as an empty line, and marks piled up over the line that says it is an AI.
+    expect(cleanSignature(text("\u2800\u2800\nOrders"))).toEqual(text("Orders"));
+    expect(cleanSignature(text(`o${"\u0301".repeat(58)}`))).toEqual(text(`o${"\u0301".repeat(4)}`));
   });
 
   test("a picture under a name it can't draw, or a person's own, has the name in words", async () => {
@@ -330,6 +336,7 @@ describe("the check before it is saved", () => {
       "Call +55 11 91234-5678",
       "01.23.45.67.89",
       "Since 1998 (11) 2000-2001",
+      "12/11 98765-4321",
     ])
       expect([held, holdsAddress(held)]).toEqual([held, true]);
     for (const free of [
@@ -340,6 +347,9 @@ describe("the check before it is saved", () => {
       "Sales • Support • 24/7",
       "営業時間。土曜日は休み",
       "3º andar, sala 12",
+      "Closed 24/12 - 02/01",
+      "Closed 24.12.2026 – 02.01.2027.",
+      "ISO 9001:2015",
     ])
       expect([free, holdsAddress(free)]).toEqual([free, false]);
   });
@@ -373,6 +383,18 @@ describe("the check before it is saved", () => {
     const jevSet = async () => true;
     expect(await refusal(saves(text("Orders"), { judge: off, jevSet }))).toBe("unchecked");
     expect(await refusal(saves(text("Orders"), { judge: slow }))).toBe("unchecked");
+    const empty = createJevJudge({
+      key: "test-key-not-real",
+      gateway: { recordExternalUsage: async () => null },
+      fetch: (async () => Response.json({ answers: { link: { noul: 0 } } })) as unknown as typeof fetch,
+    });
+    expect(await refusal(saves(text("Orders"), { judge: empty, jevSet }))).toBe("unchecked");
+    const usage = { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    const small = createLlmJudge({
+      gateway: { complete: (async () => ({ text: "{}", usage })) as unknown as ModelGateway["complete"] },
+      resolveModel: async () => "claude-haiku-4-5",
+    });
+    expect(await refusal(saves(text("Orders"), { judge: small }))).toBe("unchecked");
     expect(await refusal(upload(1, undefined, { judge: off, jevSet }))).toBe("unchecked");
     expect(blobs.objects.size).toBe(0);
     expect((await settings()).signature?.own).toBeNull();
@@ -436,6 +458,10 @@ describe("whose picture it is", () => {
     const [hers] = await listApprovals(w.f.db, bia.id, w.f.org.id, { ids: [asked.id] });
     expect(hers?.email?.body).toContain("AI agent at Acme");
     expect(hers?.email?.signature).toBeUndefined();
+    // Its file's name would open it as a signature of an agent she edits.
+    expect(asked.detail).toContain(".png");
+    expect(hers?.detail).toContain("Subject: Hello");
+    expect(hers?.detail).not.toContain(".png");
     await expect(approvalSignaturePicture(w.f.db, bia.id, w.f.org.id, asked.id)).rejects.toThrow();
   });
 

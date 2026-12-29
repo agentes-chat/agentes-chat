@@ -279,14 +279,14 @@ address is on for every agent.
     showed, and a yes sends those, whatever the names and the settings are by then. One quoted in an answer that comes
     back is known by its name and content id, and is no file of that email. A picture is served to who reads the agent's
     email or may decide the request.
-    **What a person writes or uploads is checked before it is saved**, not as an email leaves: it goes to strangers from an
-    address they may trust. An address or a phone number is refused by plain rules. Jev is asked for the rest: whether it
-    asks for money or a secret, passes for somebody else, spells an address out or shows one, or is hateful or sexual. An
-    upload is first drawn again at its size, so nothing but pixels is kept. When Jev doesn't answer nothing is saved and
-    the agent signs as before. No other model may answer for it where the server has a Jev key, since a workspace can
-    bring a model of its own. Without a key the workspace's small model reads the words, and where there is none only the
-    plain rules hold: that server is its owner's. A workspace's own name is never held against it, so one named after a
-    known company isn't caught here.
+    **What a person writes or uploads is checked before it is saved**, not as an email leaves: it goes to strangers from
+    an address they may trust. An address or a phone number is refused by plain rules. Jev is asked for the rest:
+    whether it asks for money or a secret, passes for somebody else or denies that an AI writes, spells an address out
+    or shows one, or is hateful or sexual. An upload is first drawn again at its size, so nothing but pixels is kept.
+    When Jev doesn't answer nothing is saved and the agent signs as before. No other model may answer for it where the
+    server has a Jev key, since a workspace can bring a model of its own. Without a key the workspace's small model
+    reads the words, and where there is none only the plain rules hold: that server is its owner's. A workspace's own
+    name is never held against it, so one named after a known company isn't caught here.
 
 ## Consequences
 

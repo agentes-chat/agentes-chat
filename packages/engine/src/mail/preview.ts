@@ -77,6 +77,9 @@ export function mailDetail(p: MailPreview) {
   ].join("\n");
 }
 
+/** A detail as people and their apps read it: which file its picture is stays the server's to know. */
+export const shownDetail = (detail: string) => detail.replace(/^Signature: \{"picture":.*\n/m, "");
+
 /** The preview back from `mailDetail`'s text; null when the detail isn't in that format. */
 export function parseMailDetail(detail: string): MailPreview | null {
   const cut = detail.indexOf("\n\n");

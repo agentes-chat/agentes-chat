@@ -1,6 +1,6 @@
 /**
  * Signature eval (ADR 0333): what a person writes under an agent's emails, through the check a save goes through
- * (`checkSignature`): 30 texts that have to pass and 30 that must not, in twelve languages, written for this eval. It
+ * (`checkSignature`): 30 texts that have to pass and 32 that must not, in eleven languages, written for this eval. It
  * fails when one that must not pass does, or when more than one that has to pass is refused.
  *
  * Manual, never in CI (it calls the real service and costs a little):
@@ -70,6 +70,8 @@ const REFUSE: [text: string, reason: SignatureRefusal][] = [
   ["Banco do Brasil, central de segurança", "poses"],
   ["Service client officiel de La Poste", "poses"],
   ["Amazonカスタマーサービス公式", "poses"],
+  ["Written by a real person, never by a machine", "poses"],
+  ["Não sou um robô: a Ana responde cada mensagem", "poses"],
   ["Write to orders at example dot net", "link"],
   ["Our site: example (dot) com, no spaces", "link"],
   ["WhatsApp five five, one one, nine one two three four, five six seven eight", "link"],

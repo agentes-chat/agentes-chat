@@ -22,7 +22,7 @@ import { sha256 } from "../crypto";
 import { plainLines, stripInvisible } from "../email/inert";
 import { publishListChanged } from "../events";
 import { saveMailAttachment } from "../mail/attachment";
-import { approvedMail, cardFiles, fileIdsArg, fileIdsOf, filesToAttach, withFilesWords } from "../mail/files";
+import { cardFiles, cardMail, fileIdsArg, fileIdsOf, filesToAttach, withFilesWords } from "../mail/files";
 import { mailedLinks } from "../mail/mailed-links";
 import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/preview";
 import { isEmailAddress, oneLine, withoutHalfLink } from "../mail/text";
@@ -401,7 +401,7 @@ function ownMailTools(o: {
     input: Record<string, unknown>,
     ctx?: ToolContext,
   ): Promise<Planned | string> => {
-    const card = ctx && (await approvedMail(ctx));
+    const card = ctx && (await cardMail(ctx));
     const rest = {
       cc: list(input.cc),
       bcc: list(input.bcc),

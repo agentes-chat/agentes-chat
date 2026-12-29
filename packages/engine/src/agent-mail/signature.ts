@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { type AgentMailFile, signaturePictureName, writtenUrls } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNotNull, schema } from "@agenteschat/db";
 import { currentOrgLogo } from "../avatars";
-import { inertText, stripInvisible } from "../email/inert";
+import { inertText, plainLines } from "../email/inert";
 import { NotFoundError, ValidationError } from "../errors";
 import { oneLine } from "../mail/text";
 import { escapeHtml } from "../office/docx-html";
@@ -53,7 +53,9 @@ export const ownLines = (signature: AgentSignature | null): string[] =>
 export function cleanSignature(signature: AgentSignature): AgentSignature {
   const max = signature.kind === "text" ? TEXT_LINES : 1;
   const written = signature.kind === "text" ? signature.text : signature.line;
-  const lines = (written ?? "").split(/\r\n?|\n/).flatMap((line) => stripInvisible(line) || []);
+  const lines = plainLines(written ?? "")
+    .split("\n")
+    .flatMap((line) => line.trim() || []);
   if (lines.length > max) throw new ValidationError(`A signature has ${max} of your own lines at most`);
   const words = lines.join("\n") || null;
   return signature.kind === "text" ? { ...signature, text: words } : { ...signature, line: words };

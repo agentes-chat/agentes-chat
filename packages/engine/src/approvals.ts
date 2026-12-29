@@ -64,8 +64,8 @@ import type { MemoryJudging } from "./context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishUserEvent } from "./events";
 import { cutMarked } from "./format";
-import { fileIdsOf } from "./mail/files";
-import { fileAt, type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
+import { cardMail, fileIdsOf } from "./mail/files";
+import { fileAt, type MailPreview, parseMailDetail, shownDetail, withoutReplyPrefix } from "./mail/preview";
 import { formatAddress } from "./mail/text";
 import {
   notifyApproval,
@@ -554,7 +554,7 @@ const withoutPicture = <T extends Pick<ApprovalView, "email">>(view: T): T =>
 /** The picture an email that waits, or waited, for a yes leaves with, for whoever may decide it. */
 export async function approvalSignaturePicture(db: Database, actorId: string, orgId: string, approvalId: string) {
   const [view] = await listApprovals(db, actorId, orgId, { ids: [approvalId] });
-  const picture = view?.email?.signature && parseMailDetail(view.detail)?.signature?.picture;
+  const picture = view?.email?.signature && (await cardMail({ db, approvalId }))?.signature?.picture;
   if (!picture) throw new NotFoundError("Picture not found");
   return keptPicture(orgId, picture);
 }
@@ -792,7 +792,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   tool: a.tool,
   scope: a.scope,
   title: a.title,
-  detail: a.detail,
+  detail: shownDetail(a.detail),
   params: shownInput(a.tool, a.params),
   kind: a.tool,
   titleParams: scalarParams(shownInput(a.tool, a.params)),

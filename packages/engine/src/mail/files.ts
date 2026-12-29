@@ -42,8 +42,11 @@ export const fileActorOf = (ctx: ToolContext): Extract<ArtifactActor, { type: "a
   runId: ctx.runId,
 });
 
-/** The email on the card a person approved this call on; null for any other call. */
-export async function approvedMail({ db, approvalId }: ToolContext): Promise<MailPreview | null> {
+/** The email on a request's card, the one a person approved this call on; null: a call without one. */
+export async function cardMail({
+  db,
+  approvalId,
+}: Pick<ToolContext, "db" | "approvalId">): Promise<MailPreview | null> {
   if (!approvalId) return null;
   const { approvals } = schema;
   const [card] = await db.select({ detail: approvals.detail }).from(approvals).where(eq(approvals.id, approvalId));
@@ -53,7 +56,7 @@ export async function approvedMail({ db, approvalId }: ToolContext): Promise<Mai
 /** The files on the card that approved this call; undefined for a call nobody approved. */
 async function approvedFiles(ctx: ToolContext): Promise<MailPreviewFile[] | undefined> {
   if (!ctx.approved) return undefined;
-  return (await approvedMail(ctx))?.files?.filter((file) => file.id !== null) ?? [];
+  return (await cardMail(ctx))?.files?.filter((file) => file.id !== null) ?? [];
 }
 
 /**
