@@ -452,6 +452,17 @@ export const en = {
       ],
       keep: "Wasn't you, or found the app? Open Your account before that day and press Keep it on. If it wasn't you, change your password too." as Text,
     },
+    locked: {
+      subject: "Wrong codes locked your second step",
+      body: (email: string): Text => [
+        "Someone passed the first step of the sign-in to the account ",
+        { b: email },
+        " and then typed 10 wrong codes. They didn't get in. For 15 minutes no code works, not even a right one.",
+      ],
+      notYou:
+        "Wasn't you? Someone may know your password. Set a new one: if you're signed out, press Forgot my password on the sign-in page." as Text,
+      why: "You got this email because of wrong codes at the second step of your agentes.chat account.",
+    },
     provider: {
       subject: (provider: string) => `${provider} can now sign in to your account`,
       body: (email: string, provider: string): Text => [

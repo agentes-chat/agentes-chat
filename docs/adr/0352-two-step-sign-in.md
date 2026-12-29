@@ -35,8 +35,9 @@ one, a code sent to its mailbox.
    it is on record as the second step's ([0353](0353-access-records-and-recent-sign-ins.md)): by the app's code or a
    remembered device, or by a recovery code. A wrong code is counted there as a wrong password is.
 6. **"Remember this device for 30 days"** on the web, counted from its last sign-in there, for each of the accounts
-   a browser holds. Turning two-step sign-in off forgets every device, and so do "Sign out other devices" and a new password
-   set from inside the account, the browser that asks included. The phone doesn't offer it: it stays signed in,
+   a browser holds. Turning two-step sign-in off forgets every device, and so do "Sign out other devices", a new password
+   (set from inside the account or by the emailed link) and "This wasn't me", the browser that asks included. Each also
+   ends the sign-ins that wait for a code: one begun with the old password isn't finished after it. The phone doesn't offer it: it stays signed in,
    and signing out clears what would remember it.
 
 ### Limits
@@ -45,13 +46,16 @@ one, a code sent to its mailbox.
    somebody with the password gets that far. A code from the app works once, whatever for: the one that signed
    in, or turned it on, neither turns it off nor makes new recovery codes. A signed-in person has 5 wrong codes or
    passwords in 15 minutes to change it, and Better Auth's own paths for that, and for trying a code with a session, are
-   closed.
+   closed. Whoever has the password can keep the second step closed so, recovery codes included, for as long as it works:
+   the account is told by email when wrong codes close it, once a day at most, and a new password by email ends it.
 
 ### Setting it up and turning it off
 
 8. **Setting it up takes proof that it's them**: a sign-in in the last 10 minutes, else the password, else (no password) a
    code by email. Somebody at an open session can't lock its owner out. It is on from the app's first right code, which
-   answers the recovery codes, once.
+   answers the recovery codes, once. **Where the server sends email, the address is confirmed first**: whoever signed up with
+   somebody else's address would otherwise lock its owner out, whom a reset by email gives the account back to
+   ([0006](0006-auth-and-tenancy.md)). A server that sent none and later does keeps the second steps set up before.
 9. **Turning it off, or new recovery codes, takes a code**, never the password or the session alone.
 10. Every change is a line in the audit log of each of the person's workspaces (`auth.two_step`) and an email to them. A
     recovery code used to sign in counts as one, with how many are left, and so does a provider linked.
@@ -80,7 +84,8 @@ one, a code sent to its mailbox.
 ### A workspace that asks for it
 
 16. **An owner may ask it of everybody** (Settings › Workspace), once their own is on, and sees how many people have none.
-    Whoever has none meets it when they next open the workspace: set it up, go to another workspace, or sign out.
+    Whoever has none meets it when they next open the workspace: set it up, go to another workspace, or sign out. Whoever
+    hasn't confirmed their address yet meets it once they have.
 17. **The apps lead, the server refuses nothing.** Nobody loses access: work in progress isn't interrupted, and an older
     phone app that knows nothing of it keeps working. The cost is that a member can go around the screen with their own
     session and the API. It isn't a protection against a stolen password either way: whoever has it, on an account with

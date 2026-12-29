@@ -27,6 +27,7 @@ import {
   changeAsked,
   clearPassword,
   codeRefusal,
+  confirmByMailbox,
   countUsers,
   deriveSecret,
   EARLY_ACCESS_HEADER,
@@ -37,7 +38,7 @@ import {
   ForbiddenError,
   feedbackDestination,
   finishEmailChange,
-  forgetRememberedDevices,
+  forgetSecondSteps,
   forgetUnboundPhones,
   generateConnectCode,
   hasPassword,
@@ -295,7 +296,7 @@ export function createAuth(deps: {
       ...(emailEnabled ? [emailCodeSignIn({ db, config, rateLimiter, refused: refusedSignIn })] : []),
       phoneBrowserSignIn(),
       desktopSignIn(),
-      ownerSignIn({ db, config, log, mint: (adapter, userId) => mintSignIn(adapter, `${FOR_USER}${userId}`) }),
+      ownerSignIn({ db, config, log, mint: (adapter, userId) => mintSignIn(adapter, `${FOR_OWNER}${userId}`) }),
     ],
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -373,12 +374,11 @@ export function createAuth(deps: {
         // An emailed link reached the mailbox, as a confirmation link would, and the password nobody proved is gone
         // with every session: the address counts as confirmed, so a provider can join the account (ADR 0006). A link
         // an owner made on a server without email proves nothing about the mailbox (ADR 0158).
-        if (emailEnabled) {
-          await db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, user.id));
-        }
+        if (emailEnabled) await confirmByMailbox(db, user.id);
         // A new password cuts off every AI app and personal token the old one let in (ADR 0119).
         await revokeUserApps(db, user.id);
         await forgetUnboundPhones(db, user.id);
+        await forgetSecondSteps(db, user.id);
       },
     },
     ...(emailEnabled
@@ -773,8 +773,8 @@ const authRequest = new AsyncLocalStorage<{
   giveBack?: () => Promise<void>;
   /** A `/send-verification-email` with a session. */
   signedIn?: boolean;
-  /** The one-time sign-in being traded was handed over by another device of the person's, who is told of it already. */
-  handedOver?: boolean;
+  /** Where the one-time sign-in being traded came from: another device of the person's, or the server owner's key. */
+  traded?: "device" | "owner";
 }>();
 
 /** The way in behind each path of ours or Better Auth's that makes a session (ADR 0353). */
@@ -800,11 +800,15 @@ async function signInOf(
 ): Promise<{ way: schema.AccessWay; from: AccessFrom; tell: boolean }> {
   const from = accessFrom(context?.headers ?? new Headers(), trustedProxies);
   const path = context?.path ?? "";
-  const handedOver = authRequest.getStore()?.handedOver === true;
-  if (handedOver) return { way: "device", from, tell: false };
-  const provider =
-    (context?.params as { id?: unknown } | undefined)?.id ??
-    (context?.body as { provider?: unknown } | undefined)?.provider;
+  const traded = authRequest.getStore()?.traded;
+  // A device that handed its sign-in over is told of it already.
+  if (traded) return { way: traded, from, tell: traded !== "device" };
+  // Only on a provider's own paths: anywhere else the request could name one it didn't sign in with.
+  const provider = path.startsWith("/callback/")
+    ? (context?.params as { id?: unknown } | undefined)?.id
+    : path === "/sign-in/social"
+      ? (context?.body as { provider?: unknown } | undefined)?.provider
+      : null;
   if (!PROVIDERS_IN.has(provider)) {
     return { way: WAYS_IN[path] ?? "other", from, tell: true };
   }
@@ -1481,10 +1485,12 @@ const PHONE_SIGN_IN_TTL_MS = 3 * 60_000;
 const phoneSignInKey = (token: string) => `phone-sign-in:${sha256(token)}`;
 /** The typed code's row: its value is the key of the token it stands for, so either one spends both. */
 const signInCodeKey = (code: string) => `sign-in-code:${sha256(normalizeUserCode(code))}`;
-/** A minted sign-in for a user rather than for a session's user (the owner key's, `owner-claim.ts`). */
+/** A minted sign-in for a user rather than for a session's user (an approved request's, ADR 0090). */
 const FOR_USER = "user:";
+/** The same for the server's owner, by their key (`owner-claim.ts`). */
+const FOR_OWNER = "owner:";
 
-/** Single use, a few minutes long, stored as a hash: for the session with this token, or `user:<id>`. */
+/** Single use, a few minutes long, stored as a hash: for the session with this token, `user:<id>` or `owner:<id>`. */
 async function mintSignIn(
   adapter: { createVerificationValue: (v: { identifier: string; value: string; expiresAt: Date }) => Promise<unknown> },
   value: string,
@@ -1579,8 +1585,8 @@ function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLim
     const minted = await internalAdapter.consumeVerificationValue(key);
     let user: Awaited<ReturnType<typeof internalAdapter.findUserById>> = null;
     let from: Awaited<ReturnType<typeof internalAdapter.findSession>> = null;
-    if (minted?.value.startsWith(FOR_USER))
-      user = await internalAdapter.findUserById(minted.value.slice(FOR_USER.length));
+    const prefix = [FOR_USER, FOR_OWNER].find((p) => minted?.value.startsWith(p));
+    if (minted && prefix) user = await internalAdapter.findUserById(minted.value.slice(prefix.length));
     else if (minted) {
       from = await internalAdapter.findSession(minted.value);
       if (from && from.session.expiresAt >= new Date()) user = from.user;
@@ -1588,7 +1594,8 @@ function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLim
     }
     if (!user) throw refuse();
     const seen = authRequest.getStore();
-    if (seen) seen.handedOver = from !== null;
+    if (seen && from) seen.traded = "device";
+    else if (seen && prefix === FOR_OWNER) seen.traded = "owner";
     const session = from
       ? await internalAdapter.createSession(user.id, undefined, handedOverFrom(from.session), true)
       : await internalAdapter.createSession(user.id);
@@ -1733,8 +1740,7 @@ function emailCodeSignIn(deps: {
             deps.refused(ctx.body.email, ctx.headers);
             throw proofRefusal(error);
           });
-          if (!user.emailVerified)
-            await db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, user.id));
+          if (!user.emailVerified) await confirmByMailbox(db, user.id);
           const session = await ctx.context.internalAdapter.createSession(user.id);
           await setSessionCookie(ctx, { session, user: { ...user, emailVerified: true } });
           return ctx.json({ user: { id: user.id, name: user.name, email: user.email } });
@@ -1746,9 +1752,9 @@ function emailCodeSignIn(deps: {
 
 /**
  * Ends every session of `userId` but the one that asks ("Sign out other devices"), and with each the pushes of its
- * browser or phone; none is remembered at the second step any more, this one included (ADR 0352). Their sockets close at
- * their next recheck. AI apps and personal tokens stay: a new password cuts
- * those (`replacePassword`).
+ * browser or phone. No device is remembered at the second step any more, this one included, and no sign-in waits for its
+ * code (ADR 0352). Their sockets close at their next recheck. AI apps and personal tokens stay: a new password cuts those
+ * (`replacePassword`).
  */
 export async function signOutOthers(db: Database, userId: string, keepToken: string) {
   await db.transaction(async (tx) => {
@@ -1756,7 +1762,7 @@ export async function signOutOthers(db: Database, userId: string, keepToken: str
       .delete(schema.sessions)
       .where(and(eq(schema.sessions.userId, userId), ne(schema.sessions.token, keepToken)));
     await forgetUnboundPhones(tx, userId);
-    await forgetRememberedDevices(tx, userId);
+    await forgetSecondSteps(tx, userId);
   });
   caches.sessions.clear();
 }

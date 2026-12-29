@@ -420,6 +420,17 @@ export const words: EmailWords = {
       ],
       keep: "¿No fuiste tú, o encontraste la app? Abre Tu cuenta antes de ese día y presiona Mantener activada. Si no fuiste tú, cambia también tu contraseña.",
     },
+    locked: {
+      subject: "Los códigos incorrectos bloquearon tu segundo paso",
+      body: (email) => [
+        "Alguien pasó el primer paso para entrar en la cuenta ",
+        { b: email },
+        " y escribió 10 códigos incorrectos. No entró. Durante 15 minutos no funciona ningún código, ni siquiera el correcto.",
+      ],
+      notYou:
+        "¿No fuiste tú? Puede que alguien sepa tu contraseña. Crea una nueva: si no tienes la sesión iniciada, presiona Olvidé mi contraseña en la página de inicio de sesión.",
+      why: "Recibiste este correo por los códigos incorrectos en el segundo paso de tu cuenta de agentes.chat.",
+    },
     provider: {
       subject: (provider) => `${provider} ahora puede entrar en tu cuenta`,
       body: (email, provider) => [

@@ -15,6 +15,8 @@ import { endSentence } from "./text";
 export const REAUTH_SIGN_IN = "reauth.sign_in";
 /** No password, or a wrong one, where it proves it's the person (deleting on a server that sends no email). */
 export const REAUTH_PASSWORD = "reauth.password";
+/** Two-step sign-in waits for the account's address to be confirmed (apps/server two-step.ts). */
+export const TWO_STEP_CONFIRM_EMAIL = "two_step.confirm_email";
 
 // Scheduled wiki runs store only the code. Use the same words as the API without needing request parameters.
 const WIKI_GIT_ERRORS = {
@@ -482,6 +484,7 @@ const KNOWN = {
   "two_step.code_wrong": "errors.code.wrong",
   "two_step.code_used": "twoStep.codeUsed",
   "two_step.link_first": "twoStep.linkFirst",
+  [TWO_STEP_CONFIRM_EMAIL]: "auth.confirm.banner",
   "two_step.tries": "auth.tooManyTries",
   "two_step.on": "twoStep.alreadyOn",
   "two_step.start_again": "twoStep.startAgain",

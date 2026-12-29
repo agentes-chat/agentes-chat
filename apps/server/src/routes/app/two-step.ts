@@ -77,7 +77,7 @@ export function twoStepRoutes(deps: AppDeps) {
       security,
       summary: "Start setting up two-step sign-in",
       description:
-        "A secret for an authenticator app; nothing asks for it until `POST /me/two-step/confirm`. 409 `two_step.on` when it is on. After 10 minutes signed in it takes proof that it's you: the `password` (403 `reauth.password` without it or wrong, 429 `two_step.tries` after 5 in 15 minutes), or for an account with none the `code` emailed by `POST /me/two-step/code` (403 `reauth.code` without it), or on a server that sends no email a new sign-in (403 `reauth.sign_in`).",
+        "A secret for an authenticator app; nothing asks for it until `POST /me/two-step/confirm`. 409 `two_step.on` when it is on, 403 `two_step.confirm_email` on a server that sends email until your address is confirmed. After 10 minutes signed in it takes proof that it's you: the `password` (403 `reauth.password` without it or wrong, 429 `two_step.tries` after 5 in 15 minutes), or for an account with none the `code` emailed by `POST /me/two-step/code` (403 `reauth.code` without it), or on a server that sends no email a new sign-in (403 `reauth.sign_in`).",
       request: {
         body: body(z.object({ password: z.string().min(1).max(128).optional(), code: Code.optional() })),
       },

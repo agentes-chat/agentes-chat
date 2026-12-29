@@ -100,6 +100,16 @@ describe("its page in Conta", () => {
     expect(state.me?.user.twoStep).toBe(true);
   });
 
+  test("off, with an address never confirmed: it says to open the link, and sends a new one", async () => {
+    const state = withTwoStep(false);
+    state.twoStepAsks = "two_step.confirm_email";
+    await show(<TwoStepPage />, { state });
+    const email = state.me?.user.email;
+    expect(words()).toContain(`Open the link we sent to ${email} to go on.`);
+    await press("Send a new link");
+    expect(session.asked.at(-1)).toEqual(["sendVerificationEmail", { email }]);
+  });
+
   test("on: turning it off takes a code, and a wrong one keeps it on", async () => {
     const state = withTwoStep(true);
     state.twoStepError = new ApiError(400, "two_step.code_wrong", "That code isn't right.");

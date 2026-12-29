@@ -129,6 +129,17 @@ describe("two-step sign-in in Your account", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
   });
 
+  test("off, with an address never confirmed: it says to open the link, and sends a new one", async () => {
+    const state = withTwoStep(false);
+    state.twoStepAsks = "two_step.confirm_email";
+    const fake = createFakeAuth();
+    await renderApp(DIALOG, { api: createFakeApi(state), auth: fake.auth });
+    await settle(8);
+    expect(screen().getByRole("dialog").textContent).toContain(`Abra o link que mandamos para ${state.me?.user.email}`);
+    await press("Mandar outro link");
+    expect(fake.calls.at(-1)).toEqual({ method: "sendVerificationEmail", args: [state.me?.user.email] });
+  });
+
   test("on: turning it off takes a code, and a wrong one keeps it on", async () => {
     const state = withTwoStep(true);
     state.twoStepError = new ApiError(400, "two_step.code_wrong", "That code isn't right.");

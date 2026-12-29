@@ -313,6 +313,11 @@ export function accountRoutes(deps: AppDeps) {
       memberships.flatMap((m) => (m.standing?.deletionDueAt ? [m.orgId] : [])),
     );
     const now = Date.now();
+    const confirmation = emailConfirmation({
+      emailDelivers: deps.adapters.email.delivers === true,
+      verified,
+      workspaces: memberships.length,
+    });
     return {
       user: {
         id: user.id,
@@ -325,11 +330,7 @@ export function accountRoutes(deps: AppDeps) {
           ? { twoStepOffAt: account.twoStepOffAt.toISOString() }
           : {}),
         emailVerified: verified,
-        emailConfirmation: emailConfirmation({
-          emailDelivers: deps.adapters.email.delivers === true,
-          verified,
-          workspaces: memberships.length,
-        }),
+        emailConfirmation: confirmation,
         emailUndelivered: account.emailUndelivered,
         confirmsOnThisMac: onThisMac,
         locale: account.locale,
@@ -362,7 +363,8 @@ export function accountRoutes(deps: AppDeps) {
           ...(m.orgCreatedAt ? { createdAt: m.orgCreatedAt.toISOString() } : {}),
           ...(m.start ? { start: m.start } : {}),
           ...(m.paysPlan ? { paysPlan: true as const } : {}),
-          ...(m.twoStepRequired ? { twoStepRequired: true as const } : {}),
+          // Not before the address is confirmed: setting it up is refused until then (`two_step.confirm_email`).
+          ...(m.twoStepRequired && !confirmation ? { twoStepRequired: true as const } : {}),
           showActivity: m.showActivity ?? false,
           agentStyle: m.agentStyle ?? null,
           chatPrefs: m.chatPrefs ?? {},

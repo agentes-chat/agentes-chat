@@ -376,6 +376,17 @@ export const words: EmailWords = {
       ],
       keep: "Bukan kamu, atau aplikasinya ketemu? Buka Akunmu sebelum hari itu dan tekan Tetap aktifkan. Jika bukan kamu, ganti juga kata sandimu.",
     },
+    locked: {
+      subject: "Kode yang salah mengunci langkah keduamu",
+      body: (email) => [
+        "Seseorang melewati langkah pertama untuk masuk ke akun ",
+        { b: email },
+        " lalu mengetik 10 kode yang salah. Orang itu tidak berhasil masuk. Selama 15 menit tidak ada kode yang berfungsi, termasuk yang benar.",
+      ],
+      notYou:
+        "Bukan kamu? Mungkin ada yang tahu kata sandimu. Buat yang baru: jika kamu sedang keluar dari akun, tekan Lupa kata sandi di halaman masuk.",
+      why: "Kamu menerima email ini karena ada kode yang salah di langkah kedua akun agentes.chat milikmu.",
+    },
     provider: {
       subject: (provider) => `${provider} sekarang bisa masuk ke akunmu`,
       body: (email, provider) => [

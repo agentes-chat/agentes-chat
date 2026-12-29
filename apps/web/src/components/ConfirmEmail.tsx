@@ -24,7 +24,7 @@ const OPENED_POLL_MS = 3000;
 const SPAM_HINT_MS = 30_000;
 
 /** A new link to `email`, said in a toast; its button stays disabled meanwhile. */
-function useResend(email: string) {
+export function useResend(email: string) {
   const { t } = useTranslation();
   const auth = useAuth();
   const toast = useToast();

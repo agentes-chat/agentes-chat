@@ -437,6 +437,17 @@ export const words: EmailWords = {
       ],
       keep: "Du warst das nicht oder hast die App gefunden? Öffne vor diesem Tag Dein Konto und drück auf Anlassen. Wenn du das nicht warst, ändere auch dein Passwort.",
     },
+    locked: {
+      subject: "Falsche Codes haben deinen zweiten Schritt gesperrt",
+      body: (email) => [
+        "Jemand hat den ersten Schritt der Anmeldung beim Konto ",
+        { b: email },
+        " geschafft und dann 10 falsche Codes eingegeben. Hineingekommen ist niemand. 15 Minuten lang funktioniert kein Code, auch kein richtiger.",
+      ],
+      notYou:
+        "Du warst das nicht? Vielleicht kennt jemand dein Passwort. Leg ein neues fest: Wenn du abgemeldet bist, drück auf der Anmeldeseite auf Passwort vergessen.",
+      why: "Du erhältst diese E-Mail wegen falscher Codes beim zweiten Schritt deines agentes.chat-Kontos.",
+    },
     provider: {
       subject: (provider) => `Mit ${provider} kann man sich jetzt bei deinem Konto anmelden`,
       body: (email, provider) => [

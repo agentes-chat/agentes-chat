@@ -402,6 +402,17 @@ export const words: EmailWords = {
       ],
       keep: "Bu siz değil miydiniz ya da uygulamayı buldunuz mu? O günden önce Hesabınız bölümünü açın ve Açık kalsın düğmesine basın. Siz değildiyseniz şifrenizi de değiştirin.",
     },
+    locked: {
+      subject: "Yanlış kodlar ikinci adımınızı kilitledi",
+      body: (email) => [
+        "Biri ",
+        { b: email },
+        " hesabına girişin ilk adımını geçti ve ardından 10 yanlış kod yazdı. Giremedi. 15 dakika boyunca doğru kod dahil hiçbir kod çalışmaz.",
+      ],
+      notYou:
+        "Bu siz değil miydiniz? Biri şifrenizi biliyor olabilir. Yeni bir şifre belirleyin: oturumunuz kapalıysa giriş sayfasında Şifremi unuttum düğmesine basın.",
+      why: "Bu e-postayı, agentes.chat hesabınızın ikinci adımında yanlış kodlar yazıldığı için aldınız.",
+    },
     provider: {
       subject: (provider) => `Hesabınıza artık ${provider} ile giriş yapılabilir`,
       body: (email, provider) => [

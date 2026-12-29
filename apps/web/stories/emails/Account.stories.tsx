@@ -18,6 +18,7 @@ export const NewSignIn = email("new_sign_in");
 export const TwoStepCode = email("two_step_code");
 export const TwoStepOn = email("two_step");
 export const TwoStepTurningOff = email("two_step-ending");
+export const TwoStepLocked = email("two_step-locked");
 export const TwoStepProviderLinked = email("two_step-provider");
 export const EmailChanged = email("email_changed");
 export const GithubLinked = email("github_linked");

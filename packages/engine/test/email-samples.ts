@@ -398,6 +398,13 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     left: 1,
     url: APP,
   },
+  "two_step-locked.en": {
+    kind: "two_step",
+    locale: "en",
+    change: "locked",
+    email: "ana@example.com",
+    url: APP,
+  },
   "two_step-provider.en": {
     kind: "two_step",
     locale: "en",
@@ -452,6 +459,13 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     change: "recovery",
     email: "ana@padariasouza.com.br",
     left: 1,
+    url: APP,
+  },
+  "two_step-locked.pt-BR": {
+    kind: "two_step",
+    locale: "pt-BR",
+    change: "locked",
+    email: "ana@example.com",
     url: APP,
   },
   "two_step-provider.pt-BR": {

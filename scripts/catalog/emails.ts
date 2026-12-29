@@ -68,6 +68,13 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     email: "walter@example.com",
     url: `${ORG_URL}/settings/account`,
   },
+  "two_step-locked": {
+    kind: "two_step",
+    locale: "en",
+    change: "locked",
+    email: "walter@example.com",
+    url: `${ORG_URL}/settings/account`,
+  },
   "two_step-provider": {
     kind: "two_step",
     locale: "en",

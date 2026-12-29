@@ -104,7 +104,7 @@ export interface PlanWaitingPick {
  * What happened to an account's second step: `ending`, it goes off in some days unless they keep it on; `provider`, one
  * was linked, which signs in without it.
  */
-export type TwoStepChange = "on" | "off" | "codes" | "recovery" | "ending" | "provider";
+export type TwoStepChange = "on" | "off" | "codes" | "recovery" | "ending" | "provider" | "locked";
 
 /**
  * Transactional emails in pt-BR or English (`locale`, the recipient's; jobs
@@ -258,8 +258,9 @@ export type EmailTemplate =
       on?: true;
     }
   /**
-   * Two-step sign-in changed on the account `email` (`TwoStepChange`): `left`, the recovery codes left (`recovery`);
-   * `offAt` (ISO), when it goes off (`ending`); `provider`, its name (`provider`). `url`: Your account.
+   * Two-step sign-in changed on the account `email`, or wrong codes locked it for a while (`TwoStepChange`): `left`,
+   * the recovery codes left (`recovery`); `offAt` (ISO), when it goes off (`ending`); `provider`, its name
+   * (`provider`). `url`: Your account.
    */
   | {
       kind: "two_step";
@@ -1183,12 +1184,18 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
           { p: body },
           {
             note:
-              t.change === "ending" ? c.ending.keep : t.change === "provider" ? c.provider.notYou(provider) : c.notYou,
+              t.change === "ending"
+                ? c.ending.keep
+                : t.change === "provider"
+                  ? c.provider.notYou(provider)
+                  : t.change === "locked"
+                    ? c.locked.notYou
+                    : c.notYou,
           },
           { button: c.button, url: t.url },
           fallback(t.url),
         ],
-        c.why,
+        t.change === "locked" ? c.locked.why : c.why,
       );
     }
     case "email_change_link": {

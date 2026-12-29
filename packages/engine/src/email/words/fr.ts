@@ -447,6 +447,17 @@ export const words: EmailWords = {
       ],
       keep: "Ce n'était pas vous, ou vous avez retrouvé l'application ? Ouvrez Votre compte avant ce jour et appuyez sur Garder activée. Si ce n'était pas vous, changez aussi votre mot de passe.",
     },
+    locked: {
+      subject: "Des codes erronés ont bloqué votre deuxième étape",
+      body: (email) => [
+        "Quelqu'un a passé la première étape de connexion au compte ",
+        { b: email },
+        " puis a saisi 10 codes erronés. Cette personne n'est pas entrée. Pendant 15 minutes, aucun code ne fonctionne, même le bon.",
+      ],
+      notYou:
+        "Ce n'était pas vous ? Quelqu'un connaît peut-être votre mot de passe. Créez-en un nouveau : si vous êtes déconnecté, appuyez sur Mot de passe oublié sur la page de connexion.",
+      why: "Vous recevez cet e-mail à cause de codes erronés à la deuxième étape de votre compte agentes.chat.",
+    },
     provider: {
       subject: (provider) => `${provider} permet maintenant de se connecter à votre compte`,
       body: (email, provider) => [

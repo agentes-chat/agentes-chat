@@ -2047,6 +2047,7 @@ standIn("better-auth/react", () => ({
       signUp: only("authClient.signUp", { email: signInRequest("signUp") }),
       requestPasswordReset: signInRequest("requestPasswordReset"),
       resetPassword: signInRequest("resetPassword"),
+      sendVerificationEmail: signInRequest("sendVerificationEmail"),
     }),
 }));
 

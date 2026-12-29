@@ -1,6 +1,12 @@
 import { keys, useKeepTwoStep, useMe, useTwoStep } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
-import { errorCode, errorText, REAUTH_PASSWORD, REAUTH_SIGN_IN } from "@agenteschat/client/lib/errors";
+import {
+  errorCode,
+  errorText,
+  REAUTH_PASSWORD,
+  REAUTH_SIGN_IN,
+  TWO_STEP_CONFIRM_EMAIL,
+} from "@agenteschat/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
 import { isTwoStepCode, keyGroups, twoStepDay } from "@agenteschat/client/lib/two-step";
 import {
@@ -24,6 +30,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { saveBlob } from "@/components/artifacts/fileSaver";
+import { useResend } from "@/components/ConfirmEmail";
 import { useCopied } from "@/components/invite/copied";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useSignInAgain } from "@/hooks/useSignInAgain";
@@ -89,6 +96,7 @@ function SetUp({ onCodes, onClose }: { onCodes: (codes: string[]) => void; onClo
   const api = useApi();
   const email = useMe().data?.user.email ?? "";
   const signInAgain = useSignInAgain(email);
+  const newLink = useResend(email);
   const [typed, setTyped] = useState("");
   const [resendAt, setResendAt] = useState(0);
   const [copied, copy] = useCopied();
@@ -137,6 +145,25 @@ function SetUp({ onCodes, onClose }: { onCodes: (codes: string[]) => void; onClo
           <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" onClick={() => void signInAgain()}>
             {t("proof.signInButton")}
+          </Button>
+        </DialogFooter>
+      </>
+    );
+  if (why === TWO_STEP_CONFIRM_EMAIL)
+    return (
+      <>
+        <DialogBody>
+          <p>{t("auth.confirm.lead", { email })}</p>
+        </DialogBody>
+        <DialogFooter>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
+          <Button
+            variant="primary"
+            loading={newLink.isPending}
+            disabled={newLink.isPending}
+            onClick={() => newLink.mutate()}
+          >
+            {t("auth.sendNewLink")}
           </Button>
         </DialogFooter>
       </>

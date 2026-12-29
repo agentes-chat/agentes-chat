@@ -1,5 +1,11 @@
 import { ApiError, keys, useApi, useMe, useTwoStep } from "@agenteschat/client";
-import { errorCode, errorText, REAUTH_PASSWORD, REAUTH_SIGN_IN } from "@agenteschat/client/lib/errors";
+import {
+  errorCode,
+  errorText,
+  REAUTH_PASSWORD,
+  REAUTH_SIGN_IN,
+  TWO_STEP_CONFIRM_EMAIL,
+} from "@agenteschat/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
 import { isTwoStepCode, keyGroups, twoStepDay } from "@agenteschat/client/lib/two-step";
 import { useQueryClient } from "@tanstack/react-query";
@@ -23,6 +29,7 @@ import {
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { openOwnPage } from "../ai/parts";
+import { sendConfirmationLink } from "../onboarding/ConfirmEmail";
 import { Gap, Lead, ResendCode } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
@@ -152,6 +159,13 @@ function SetUp({ onCodes }: { onCodes: (codes: string[]) => void }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: once
   useEffect(() => void start(), []);
 
+  const newLink = async () => {
+    setSending(true);
+    const refused = await sendConfirmationLink(t, email);
+    setSending(false);
+    toast(refused ? { title: refused, icon: "x" } : { title: t("auth.newLinkSent", { email }) });
+  };
+
   const digits = made !== null || asks === "code";
   const ready = digits ? typed.length === CODE_LENGTH : typed.length > 0;
   const next = () => {
@@ -232,6 +246,21 @@ function SetUp({ onCodes }: { onCodes: (codes: string[]) => void }) {
           variant="secondary"
           label={t("mobile.me.account.emailWeb")}
           onPress={() => openOwnPage(`${serverUrl()}/org/${orgId}/settings/account?account=two-step`)}
+        />
+      </>
+    );
+  else if (errorCode(failed) === TWO_STEP_CONFIRM_EMAIL)
+    body = (
+      <>
+        <Lead>{t("auth.confirm.lead", { email })}</Lead>
+        <Gap />
+        <Button
+          variant="primary"
+          wide
+          label={t("auth.sendNewLink")}
+          loading={sending}
+          disabled={sending}
+          onPress={() => void newLink()}
         />
       </>
     );

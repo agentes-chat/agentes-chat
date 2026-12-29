@@ -418,6 +418,125 @@ test("a device still signed in, or the app found again, keeps it on", async () =
   expect(await offAt()).toBeNull();
 });
 
+/** A new password by the emailed link, as "Forgot my password" does. */
+async function resetPassword(newPassword = PASSWORD) {
+  const b = browser(t);
+  await b("/api/auth/request-password-reset", { json: { email: ANA, redirectTo: "/reset-password" } });
+  await t.drain();
+  const token = t.email.sent.flatMap((m) => m.text.match(/reset-password\?token=([^\s&]+)/)?.[1] ?? []).at(-1) ?? "";
+  const res = await b("/api/auth/reset-password", { json: { token: decodeURIComponent(token), newPassword } });
+  expect(res.status).toBe(200);
+}
+
+test("a new password, by email or inside, and signing out the others end the sign-ins waiting for a code", async () => {
+  t = await createTestServer();
+  const ana = browser(t);
+  await signUp(ana, ANA);
+  const { secret } = await turnOn(ana);
+  const NEW = "another horse battery";
+  const signInWith = (b: Browser, password: string) => b("/api/auth/sign-in/email", { json: { email: ANA, password } });
+  const waiting = async (password: string) => {
+    const thief = browser(t);
+    expect((await read(await signInWith(thief, password))).twoFactorRedirect).toBe(true);
+    return thief;
+  };
+  const ended = async (thief: Browser) => {
+    expect((await totp(thief, await code(secret))).status).toBe(401);
+    expect(await whoIs(thief)).toBeNull();
+  };
+  let thief = await waiting(PASSWORD);
+  expect((await ana("/api/app/me/password", { json: { password: NEW } })).status).toBe(204);
+  await ended(thief);
+  thief = await waiting(NEW);
+  expect((await ana("/api/app/me/sessions", { method: "DELETE" })).status).toBe(204);
+  await ended(thief);
+
+  // The reset signs everybody out: the device remembered before is asked for a code as well.
+  const laptop = await waiting(NEW);
+  expect((await totp(laptop, await code(secret), true)).status).toBe(200);
+  await laptop("/api/auth/sign-out", { json: {} });
+  thief = await waiting(NEW);
+  await resetPassword();
+  await ended(thief);
+  expect((await read(await signIn(laptop))).twoFactorRedirect).toBe(true);
+});
+
+test("an address never confirmed can't have it: its mailbox takes the account back, and nobody else is let in", async () => {
+  t = await createTestServer({ unconfirmedSignUps: true, env: { ...GOOGLE_ENV, ALLOW_SIGNUP: "true" } });
+  const eve = browser(t);
+  await signUp(eve, ANA);
+  expect(await read(await eve("/api/app/me/two-step", { json: {} }))).toMatchObject({
+    error: { code: "two_step.confirm_email" },
+  });
+  // A provider of her own, joined while the address was nobody's, signs in to it.
+  const [user] = await t.db.select().from(schema.users);
+  const google = { providerId: "google", accountId: "g-eve@example.com", userId: user?.id ?? "" };
+  const join = () => t.db.insert(schema.accounts).values({ id: crypto.randomUUID(), ...google });
+  const asEve = async () => whoIs((await googleSignIn(t, "web", "eve@example.com")).browser);
+  await join();
+  expect(await asEve()).toBe(ANA);
+
+  await resetPassword("the owner's own one");
+  expect(await whoIs(eve)).toBeNull();
+  expect(await asEve()).toBe("eve@example.com");
+  const ana = browser(t);
+  const mine = { email: ANA, password: "the owner's own one" };
+  expect((await ana("/api/auth/sign-in/email", { json: mine })).status).toBe(200);
+  expect(await whoIs(ana)).toBe(ANA);
+  // Confirmed now: it can be turned on, and what is linked from here on stays through a reset.
+  await turnOn(ana);
+  await t.db.delete(schema.accounts).where(eq(schema.accounts.accountId, google.accountId));
+  await join();
+  await resetPassword();
+  expect(await asEve()).toBe(ANA);
+});
+
+test("an emailed code that first confirms the address does the same", async () => {
+  t = await createTestServer({ unconfirmedSignUps: true, env: { ...GOOGLE_ENV, ALLOW_SIGNUP: "true" } });
+  const eve = browser(t);
+  await signUp(eve, ANA);
+  await t.db.update(schema.accounts).set({ providerId: "google", accountId: "g-eve@example.com", password: null });
+  const ana = browser(t);
+  expect((await emailCode(ana)).status).toBe(200);
+  expect(await whoIs(ana)).toBe(ANA);
+  expect(await whoIs(eve)).toBeNull();
+  expect(await whoIs((await googleSignIn(t, "web", "eve@example.com")).browser)).toBe("eve@example.com");
+  // Only the first time: another device's code signs nobody out.
+  expect((await emailCode(browser(t))).status).toBe(200);
+  expect(await whoIs(ana)).toBe(ANA);
+});
+
+test("wrong codes that lock the second step are told by email, once a day", async () => {
+  t = await createTestServer();
+  const ana = browser(t);
+  await signUp(ana, ANA);
+  await seedOrg(ana);
+  await turnOn(ana);
+  const locked = async () => (await mailSubjects()).filter((s) => s === "Códigos errados travaram sua segunda etapa");
+  /** Two sign-ins with 5 wrong codes each, one of them a recovery code: the tenth locks it. */
+  const lock = async () => {
+    for (const round of [1, 2]) {
+      const b = browser(t);
+      await signIn(b);
+      for (let i = 1; i < 5; i++) expect((await totp(b, `${round}0000${i}`)).status).toBe(401);
+      expect((await recovery(b, "AAAA-AAAA")).status).toBe(401);
+    }
+    const b = browser(t);
+    await signIn(b);
+    expect((await totp(b, "300000")).status).toBe(429);
+  };
+  await lock();
+  expect(await locked()).toHaveLength(1);
+  later(16 * 60_000);
+  await lock();
+  expect(await locked()).toHaveLength(1);
+  later(86_400_000);
+  await lock();
+  expect(await locked()).toHaveLength(2);
+  // Nobody of the account did anything: the workspace's audit log has no line for it.
+  expect(await audited()).toEqual(["on"]);
+});
+
 test("an owner asks it of everybody: who has none is told so, and nobody is refused anything", async () => {
   t = await createTestServer();
   const ana = browser(t);
@@ -437,6 +556,13 @@ test("an owner asks it of everybody: who has none is told so, and nobody is refu
   };
   expect(me.user.twoStep).toBe(false);
   expect(me.organizations[0]?.twoStepRequired).toBe(true);
+  // Who can't set it up yet isn't led to it: the address first.
+  const verified = (emailVerified: boolean) =>
+    t.db.update(schema.users).set({ emailVerified }).where(eq(schema.users.email, "bia@example.com"));
+  await verified(false);
+  const unconfirmed = (await (await bia("/api/app/me")).json()) as typeof me;
+  expect(unconfirmed.organizations[0]?.twoStepRequired).toBeUndefined();
+  await verified(true);
   expect((await bia(`/api/app/organizations/${orgId}/members`)).status).toBe(200);
   const lines = await t.db
     .select()
@@ -533,6 +659,23 @@ test("a right password alone leaves no trace of a sign-in; the right code leaves
     address: "198.51.100.9",
   });
   expect((await other("/api/app/push/devices", { json: phone })).status).toBe(204);
+});
+
+test("what the request says of itself never names the way in", async () => {
+  t = await createTestServer({ env: GOOGLE_ENV });
+  keepAccessRecords(180, t.config.AGENTES_SECRET);
+  const ana = program(CHROME);
+  await signUp(ana, ANA);
+  const claimed = { email: ANA, password: PASSWORD, provider: "google", id: "google" };
+  expect((await program(FIREFOX)("/api/auth/sign-in/email?provider=google", { json: claimed })).status).toBe(200);
+  expect(await ways(ana)).toEqual(["firefox password", "chrome password"]);
+  await t.db.update(schema.accounts).set({ password: null });
+  await browser(t)("/api/auth/sign-in/email-code/send", { json: { email: ANA } });
+  await t.drain();
+  const typed = { email: ANA, code: lastCode(t), provider: "apple" };
+  later(60_000);
+  expect((await program(FIREFOX)("/api/auth/sign-in/email-code", { json: typed })).status).toBe(200);
+  expect((await ways(ana))[0]).toBe("firefox email_code");
 });
 
 test("an emailed code alone leaves no trace either, nor does a confirmation link", async () => {

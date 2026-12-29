@@ -385,6 +385,17 @@ export const ptBR: Words = {
       ],
       keep: "Não foi você, ou achou o app? Abra Sua conta antes desse dia e aperte Manter ligada. Se não foi você, troque também sua senha.",
     },
+    locked: {
+      subject: "Códigos errados travaram sua segunda etapa",
+      body: (email) => [
+        "Alguém passou da primeira etapa para entrar na conta ",
+        { b: email },
+        " e digitou 10 códigos errados. Essa pessoa não entrou. Por 15 minutos nenhum código funciona, nem o certo.",
+      ],
+      notYou:
+        "Não foi você? Alguém pode saber sua senha. Crie uma nova: se você estiver fora da conta, aperte Esqueci a senha na página de entrada.",
+      why: "Você recebeu este e-mail por causa de códigos errados na segunda etapa da sua conta do agentes.chat.",
+    },
     provider: {
       subject: (provider) => `${provider} agora entra na sua conta`,
       body: (email, provider) => [

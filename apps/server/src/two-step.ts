@@ -9,6 +9,7 @@ import {
   generateConnectCode,
   hasPassword,
   isAgentesCloud,
+  isEmailVerified,
   keepTwoStep,
   normalizeUserCode,
   RECOVERY_CODES,
@@ -72,11 +73,15 @@ export const TWO_STEP_CLOSED_PATHS = [
   "/two-factor/verify-otp",
 ];
 
+/** Turning it on with an address never confirmed (mirrored in packages/client errors.ts). */
+const TWO_STEP_CONFIRM_EMAIL = "two_step.confirm_email";
 /** An authenticator's code is good for the 30 seconds before and after its own: used once, it is spent for all of them. */
 const CODE_LIVES_MS = 90_000;
 /** A right code of the app's, used already (`spendAppCode`): the next one works. */
 const CODE_USED = "two_step.code_used";
 const CODE_USED_MESSAGE = "This code was already used. Wait for the app's next one.";
+/** How often an account is told that wrong codes closed its second step: whoever closes it can again every 15 minutes. */
+const LOCK_TOLD = { limit: 1, windowMs: 86_400_000 };
 /** Codes a signed-in person may try in 15 minutes to change their second step. */
 const PROOF_TRIES = { limit: 5, windowMs: 15 * 60_000 };
 
@@ -232,7 +237,13 @@ export function twoStepSignIn(deps: {
                 const { returned } = ctx.context;
                 if (!isAPIError(returned) || !WRONG_CODES.has(returned.body?.code)) return;
                 const user = await heldUser(ctx);
-                if (user) deps.refused(user.email, ctx.headers);
+                if (!user) return;
+                deps.refused(user.email, ctx.headers);
+                // The one that closes it for a while: whoever typed them got past the password, so its owner hears it.
+                const lockedUntil = (await twoStepRow(db, user.id))?.lockedUntil;
+                if (!lockedUntil || lockedUntil <= new Date()) return;
+                if ((await rateLimiter.consume(`two-step-locked:${user.id}`, LOCK_TOLD)).allowed)
+                  await tellTwoStep(db, told, user.id, "locked");
                 return;
               }
               await keepTwoStep(told, userId);
@@ -419,6 +430,10 @@ export function twoStepAccount(auth: Auth, told: TwoStepDeps, rateLimiter: RateL
       headers: Headers,
       proof: { password?: string; code?: string },
     ) {
+      // Whoever made an account with somebody else's address must not lock its owner out: until the address is
+      // confirmed, a reset by email gives the account to who holds the mailbox (ADR 0006), and a second step stops it.
+      if (told.emailDelivers && !(await isEmailVerified(db, userId)))
+        throw new ForbiddenError("Confirm your email first", TWO_STEP_CONFIRM_EMAIL);
       if (!(await signedInLately(auth, headers, userId))) {
         if (await hasPassword(db, userId)) {
           const { password } = proof;

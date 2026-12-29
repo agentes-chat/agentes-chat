@@ -450,6 +450,17 @@ export const words: EmailWords = {
       ],
       keep: "To nie ty albo aplikacja się znalazła? Otwórz Twoje konto przed tym dniem i naciśnij Zostaw włączone. Jeśli to nie ty, zmień też hasło.",
     },
+    locked: {
+      subject: "Błędne kody zablokowały twój drugi krok",
+      body: (email) => [
+        "Ktoś przeszedł pierwszy krok logowania na konto ",
+        { b: email },
+        " i wpisał 10 błędnych kodów. Nie udało mu się wejść. Przez 15 minut nie działa żaden kod, nawet poprawny.",
+      ],
+      notYou:
+        "To nie ty? Ktoś może znać twoje hasło. Ustaw nowe: jeśli nie masz otwartej sesji, naciśnij Nie pamiętam hasła na stronie logowania.",
+      why: "Otrzymujesz tę wiadomość z powodu błędnych kodów w drugim kroku logowania na twoje konto agentes.chat.",
+    },
     provider: {
       subject: (provider) => `Na Twoje konto można teraz zalogować się przez ${provider}`,
       body: (email, provider) => [

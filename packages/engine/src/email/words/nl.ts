@@ -424,6 +424,17 @@ export const words: EmailWords = {
       ],
       keep: "Was jij dit niet, of heb je de app gevonden? Open vóór die dag Je account en druk op Aan laten. Was jij dit niet, wijzig dan ook je wachtwoord.",
     },
+    locked: {
+      subject: "Verkeerde codes hebben je tweede stap geblokkeerd",
+      body: (email) => [
+        "Iemand is voorbij de eerste stap van het inloggen op het account ",
+        { b: email },
+        " gekomen en typte daarna 10 verkeerde codes. Diegene is niet binnengekomen. 15 minuten lang werkt geen enkele code, ook de juiste niet.",
+      ],
+      notYou:
+        "Was jij dit niet? Misschien kent iemand je wachtwoord. Stel een nieuw in: ben je uitgelogd, druk dan op de inlogpagina op Wachtwoord vergeten.",
+      why: "Je krijgt deze e-mail vanwege verkeerde codes bij de tweede stap van je agentes.chat-account.",
+    },
     provider: {
       subject: (provider) => `Met ${provider} kan nu worden ingelogd op je account`,
       body: (email, provider) => [

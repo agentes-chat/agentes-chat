@@ -408,6 +408,17 @@ export const words: EmailWords = {
       ],
       keep: "Non sei stato tu, o hai ritrovato l'app? Apri Il tuo account prima di quel giorno e premi Mantieni attiva. Se non sei stato tu, cambia anche la password.",
     },
+    locked: {
+      subject: "Codici sbagliati hanno bloccato il tuo secondo passaggio",
+      body: (email) => [
+        "Qualcuno ha superato il primo passaggio dell'accesso all'account ",
+        { b: email },
+        " e poi ha inserito 10 codici sbagliati. Non è entrato. Per 15 minuti nessun codice funziona, nemmeno quello giusto.",
+      ],
+      notYou:
+        "Non sei stato tu? Qualcuno potrebbe conoscere la tua password. Creane una nuova: se non hai effettuato l'accesso, premi Ho dimenticato la password nella pagina di accesso.",
+      why: "Hai ricevuto questa email per via dei codici sbagliati al secondo passaggio del tuo account agentes.chat.",
+    },
     provider: {
       subject: (provider) => `Ora si può accedere al tuo account con ${provider}`,
       body: (email, provider) => [

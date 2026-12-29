@@ -1,4 +1,4 @@
-import { and, asc, type Database, type Executor, eq, isNotNull, like, lte, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, isNotNull, like, lte, or, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
 import { emailLocale, queueEmail, type TwoStepChange } from "./email";
@@ -38,7 +38,7 @@ export async function twoStepOn(db: Executor, userId: string, now = new Date()) 
 
 /**
  * A change to `userId`'s second step, told: a line in each of their workspaces' audit logs, and an email to them (none
- * for `kept`, which leaves things as they were).
+ * for `kept`, which leaves things as they were). `locked` changes nothing and wasn't them: the email alone.
  */
 export async function tellTwoStep(
   tx: Executor,
@@ -52,7 +52,7 @@ export async function tellTwoStep(
     .from(organizationMembers)
     .where(eq(organizationMembers.userId, userId))
     .orderBy(asc(organizationMembers.createdAt));
-  for (const { orgId } of memberships) {
+  for (const { orgId } of change === "locked" ? [] : memberships) {
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -105,15 +105,23 @@ export async function turnTwoStepOn(deps: TwoStepDeps, userId: string, backupCod
 export async function dropTwoStep(tx: Executor, userId: string) {
   const [row] = await tx.delete(twoFactors).where(eq(twoFactors.userId, userId)).returning({ id: twoFactors.id });
   await tx.update(users).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(users.id, userId));
-  await forgetRememberedDevices(tx, userId);
+  await forgetSecondSteps(tx, userId);
   return row !== undefined;
 }
 
-/** Every "Remember this device" of `userId`: the next sign-in on each asks for a code again. */
-export async function forgetRememberedDevices(tx: Executor, userId: string) {
+/**
+ * Every "Remember this device" of `userId`, and every sign-in of theirs that waits for its code (Better Auth's rows): the
+ * next one on each device takes the password of now and a code.
+ */
+export async function forgetSecondSteps(tx: Executor, userId: string) {
   await tx
     .delete(verifications)
-    .where(and(eq(verifications.value, userId), like(verifications.identifier, "trust-device-%")));
+    .where(
+      and(
+        eq(verifications.value, userId),
+        or(like(verifications.identifier, "trust-device-%"), like(verifications.identifier, "2fa-%")),
+      ),
+    );
 }
 
 export async function turnTwoStepOff(deps: TwoStepDeps, userId: string) {
