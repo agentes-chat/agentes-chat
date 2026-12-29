@@ -50,6 +50,7 @@ import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
 import { cleanOutside, untrustedBlock } from "../untrusted";
+import { uploadAddressesOf } from "../upload-address";
 import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { handsOutUploadAddress, SCHEDULED_POSTS, sqlArgOf } from "./classify";
 import { composioFailure, composioFileArgs, composioServiceOf, postMediaArgs, withPostMediaArgs } from "./composio";
@@ -1330,7 +1331,6 @@ export function createConnectorToolSource(
             }
           : {}),
         external: true, // whatever the server returns is third-party text
-        ...(handsOutUploadAddress(tool) ? { givesUploadAddress: true as const } : {}),
         ...(vouched ? { server: "vouched" as const } : {}),
         ...(instructions ? { serverInstructions: instructions } : {}),
         // The executor names what each call does. A Composio action, and a custom server's own tool, is one action.
@@ -1410,10 +1410,13 @@ export function createConnectorToolSource(
             args = prepared;
           }
           let result: McpCallResult;
+          let uploadTo: string[] = [];
           // Only a listed server's word counts: any other could lock a run by saying so.
           let confidential = false;
           try {
             const answer = await callServer(connection, tool.name, args, { meta });
+            // Before anything of ours joins the answer, and before the step cuts it.
+            if (handsOutUploadAddress(tool)) uploadTo = uploadAddressesOf(answer, input);
             confidential = vouched && answer.meta?.[CONFIDENTIAL_META_KEY] === true;
             // Composio's files are kept from its answer's data, below.
             result = await (composio
@@ -1451,7 +1454,14 @@ export function createConnectorToolSource(
             content: hide(result.content),
             isError: result.isError,
             ...(result.images ? { images: result.images } : {}),
-            data: { connector: "custom", serverId: connection.id, tool: tool.name, isError: result.isError },
+            data: {
+              connector: "custom",
+              serverId: connection.id,
+              tool: tool.name,
+              isError: result.isError,
+              // `send_file_to_url` may send there with nobody asked (ADR 0351).
+              ...(uploadTo.length ? { uploadTo: { app: named, keys: uploadTo } } : {}),
+            },
             ...(confidential ? { confidential: true as const } : {}),
           };
         },
@@ -1561,7 +1571,6 @@ export function createConnectorToolSource(
         sensitive: mapped.sensitive === true,
         ahead: true,
         external: true, // whatever the server returns is third-party text
-        ...(handsOutUploadAddress(tool) ? { givesUploadAddress: true as const } : {}),
         server: "catalog",
         describe: (input) => ({
           title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${tool.name}`,

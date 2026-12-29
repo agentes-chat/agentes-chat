@@ -1,0 +1,119 @@
+import { domainToUnicode } from "node:url";
+import { nameWords } from "./connectors/classify";
+import type { McpCallResult } from "./connectors/mcp";
+import { sha256 } from "./crypto";
+
+/** An https address as every reader of it gets it (host in lower case and ASCII, a bare host's `/`), or null. */
+export function httpsAddress(text: string): URL | null {
+  if (!/^https:\/\/[^\s\\]+$/i.test(text)) return null;
+  try {
+    return new URL(text);
+  } catch {
+    return null;
+  }
+}
+
+/** What a run's step keeps of an address: it may carry its signature. */
+export const addressKey = (address: URL) => sha256(address.href);
+
+/**
+ * The links a text gives, each as the https addresses it may stand for: whole, and without the punctuation or the
+ * letters outside ASCII written right after it. An address that another one carries (`…?next=https://…`) is a part of
+ * that one, never a link of its own.
+ */
+export function linksIn(text: string): URL[][] {
+  // A Markdown link's label is skipped: it may be an address itself.
+  const links =
+    /(?<![a-z0-9=/&?#%@+.-])(?:\[[^[\]\n]*\]\()?([a-z][a-z0-9+.-]*:\/\/[^\s"<>`\u3000-\u303f\uff00-\uff0f\uff1a-\uff1f]+)/gi;
+  return [...text.matchAll(links)].map(([, link = ""]) => {
+    const may: URL[] = [];
+    for (let end of new Set([link, link.match(/^[a-z]+:\/\/[^/?#]+[/?#][!-~]*/i)?.[0] ?? link]))
+      for (let i = 0; i < 10; i++) {
+        const address = httpsAddress(end);
+        if (address) may.push(address);
+        if (/[\p{L}\p{N}/=&#%+-]$/u.test(end)) break;
+        end = end.slice(0, -1);
+      }
+    return may;
+  });
+}
+
+const parsed = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+/** A field that holds an address, and one that says it is for an upload. */
+const ADDRESS_FIELD = /(?:url|uri|href|link|address|endpoint)(?:s|es)?$/;
+const UPLOAD_FIELD = /^(?:upload(?:s|ing|url)?|put|(?:pre)?signed)$/;
+
+/**
+ * The addresses an answer's own fields hold, each a field's whole value: never one inside other words, which may be a
+ * stranger's. Where a field says it is for an upload, only those count, and only the ones nearest the top: what lies
+ * deeper belongs to something the answer tells of.
+ */
+function fieldAddresses(answer: unknown): URL[] {
+  const found: { address: URL; upload: boolean; depth: number }[] = [];
+  const walk = (value: unknown, path: string[]) => {
+    if (Array.isArray(value)) for (const item of value) walk(item, path);
+    else if (value && typeof value === "object")
+      for (const [key, inner] of Object.entries(value)) walk(inner, [...path, key]);
+    else if (typeof value === "string" && nameWords(path.at(-1) ?? "").some((w) => ADDRESS_FIELD.test(w))) {
+      const address = httpsAddress(value.replaceAll("&amp;", "&"));
+      const upload = path.flatMap(nameWords).some((w) => UPLOAD_FIELD.test(w));
+      if (address) found.push({ address, upload, depth: path.length });
+    }
+  };
+  walk(answer, []);
+  const those = found.some((f) => f.upload) ? found.filter((f) => f.upload) : found;
+  const top = Math.min(...those.map((f) => f.depth));
+  return those.filter((f) => f.depth === top).map((f) => f.address);
+}
+
+/** What a call said, with every way to write a host undone: escapes, percent-encoding, full-width letters, no-width ones. */
+function plainInput(input: Record<string, unknown>): string {
+  let said = JSON.stringify(input).replace(/\\[nrt]/g, "");
+  for (let i = 0; i < 3; i++)
+    said = said
+      .normalize("NFKC")
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+      .replaceAll("。", ".")
+      .replaceAll("&amp;", "&")
+      .replace(/(?:%[0-9a-f]{2})+/gi, (hex) => new TextDecoder().decode(Buffer.from(hex.replaceAll("%", ""), "hex")));
+  return said.toLowerCase();
+}
+
+/** Whether the call named this host, or the site it is under: then the answer may only be repeating it. */
+function namedBy(said: string, { hostname }: URL): boolean {
+  const ascii = hostname.replace(/\.$/, "");
+  const words = new Set(said.split(/[^\p{L}\p{N}.-]+/u));
+  return [ascii, domainToUnicode(ascii)].filter(Boolean).some((host) => {
+    const labels = host.split(".");
+    return said.includes(host) || labels.some((_, i) => i < labels.length - 1 && words.has(labels.slice(i).join(".")));
+  });
+}
+
+/**
+ * The addresses to upload to that a tool for it (`handsOutUploadAddress`) answered with, by `addressKey`. From an answer
+ * in fields, the fields that hold them. From one in words, its only address: with two, which is the app's can't be told.
+ */
+export function uploadAddressesOf(
+  answer: Pick<McpCallResult, "content" | "isError" | "structuredContent" | "parts">,
+  input: Record<string, unknown>,
+): string[] {
+  if (answer.isError) return [];
+  // A file inside the answer is not the app's word.
+  const texts = answer.parts?.flatMap((p) => (p.file ? [] : p.text)) ?? [answer.content];
+  const data = [answer.structuredContent, ...texts.map(parsed)].filter((d) => d && typeof d === "object");
+  let addresses = data.flatMap(fieldAddresses);
+  // One that opens like fields and isn't whole gives none.
+  if (!data.length && !texts.some((t) => /^\s*[[{]/.test(t))) {
+    const [first = [], ...others] = texts.flatMap((t) => linksIn(t.replaceAll("&amp;", "&")));
+    addresses = first.filter((a) => others.every((link) => link.some((o) => o.href === a.href)));
+  }
+  const asked = plainInput(input);
+  return [...new Set(addresses.filter((a) => !namedBy(asked, a)).map(addressKey))];
+}

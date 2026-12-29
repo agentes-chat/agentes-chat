@@ -167,29 +167,35 @@ export function verbIndex(words: string[], known: (w: string) => boolean = isVer
   return words.findIndex(known);
 }
 
-/**
- * Words of a tool that reads what others wrote, takes its file from somewhere, runs what its input says, or follows an
- * upload: none hands out an address, whatever else it says.
- */
-const HANDS_OUT_NOTHING = new Set(
-  "search list read find fetch query view show describe lookup browse scrape crawl download export import from by check status wait confirm complete finish finalize commit cancel abort delete remove run exec execute eval shell bash script command code workbench proxy raw http webhook".split(
-    " ",
-  ),
+/** Verbs of a tool that makes what it names. */
+const MAKES = new Set(
+  "create make request start begin init initiate initialize prepare generate presign sign".split(" "),
 );
+/** Verbs that read and that a level doesn't need to know: "retrieve_request_upload" makes no request. */
+const ALSO_READS = new Set(["retrieve", "load", "inspect", "review"]);
+/** What an upload is of, in a name or right before the word in a sentence ("a URL for media uploads"). */
+const UPLOADED = "file|files|media|image|images|photo|video|videos|audio|asset|assets|document|attachment";
 const ADDRESS = "(?:url|uri|link|address|endpoint)(?:s|es)?";
-const UPLOAD = "(?:upload|uploads|uploading|put)";
-/** What a tool says when its answer is an address to upload to: "upload URL", "presigned URL for uploading". */
-const SAYS_UPLOAD_ADDRESS = [
-  new RegExp(`\\bupload ${ADDRESS}\\b`),
-  new RegExp(`\\b${ADDRESS}(?: \\w+){0,3} ${UPLOAD}\\b`),
-];
-const SAYS_SIGNED_ADDRESS = new RegExp(`\\b(?:pre ?)?signed(?: \\w+){0,2} ${ADDRESS}\\b`);
+const TO_UPLOAD = `(?:upload ${ADDRESS}|(?:${ADDRESS}|(?:pre)?signed post) (?:for|to) (?:(?:${UPLOADED}|direct|directly) )*upload(?:s|ing)?)`;
+/** The words between the verb and what it hands out: "get a file from an upload link" hands out a file. */
+const NO_TURN = "(?:(?!(?:and|at|by|for|from|in|of|on|or|to|with)\\b)\\w+ )*";
+const LAST = "(?: (?:by|for)(?: \\w+)+)?$";
+const FOR_ADDRESS = new RegExp(`^${NO_TURN}${TO_UPLOAD}${LAST}`);
+const FOR_SIGNED = new RegExp(`^${NO_TURN}(?:pre)?signed (?:\\w+ )?(?:${ADDRESS}|post)${LAST}`);
+const FOR_UPLOAD = new RegExp(`^${NO_TURN}uploads?${LAST}`);
+const ONLY_UPLOAD = new RegExp(`^(?:(?:${UPLOADED}) )+upload$`);
+const SAYS_ADDRESS = new RegExp(`\\b${TO_UPLOAD}\\b`);
+const OPENS_WITH_ADDRESS = new RegExp(`^${NO_TURN}${TO_UPLOAD}\\b`);
+/** Enough where the name already says that it makes an upload. */
+const SAYS_SIGNED = new RegExp(`\\b(?:(?:pre ?)?signed(?: \\w+){0,2} ${ADDRESS}|${ADDRESS} to put)\\b`);
 
 /**
  * Whether a connected app's tool exists to hand out an address to upload a file to, by what it says of itself: its own
- * name, its description and its answer's field names. Never by an answer, which may hold what a stranger wrote. The
- * name must speak of an upload or of a signed address and of nothing that reads, runs or follows, and the rest must say
- * the answer is that address: a tool that only mentions uploads in its description isn't one.
+ * name, its description and its answer's field names. Never by an answer, which may hold what a stranger wrote.
+ *
+ * The name decides first, by its verb: one that makes something, and what it makes is an upload or a signed address, or
+ * one that gets, and what it gets is an address to upload to: what it gets may have been there before. Any other verb
+ * reads, changes or follows an upload. Where the name doesn't say "upload URL" itself, one sentence or field must.
  */
 export function handsOutUploadAddress(tool: {
   name: string;
@@ -197,18 +203,34 @@ export function handsOutUploadAddress(tool: {
   outputFields?: readonly string[];
 }): boolean {
   const name = nameWords(tool.name);
-  if (name.some((w) => HANDS_OUT_NOTHING.has(w))) return false;
-  const named = name.join(" ");
-  const signed = SAYS_SIGNED_ADDRESS.test(named);
-  // "get_upload" and "issue_uploads" look some up; "get_upload_url" and "get_presigned_url" hand one out.
-  const handsOut =
-    signed || SAYS_UPLOAD_ADDRESS.some((r) => r.test(named)) || (name.includes("upload") && !name.includes("get"));
-  if (!handsOut) return false;
   const sentences = (tool.description ?? "").split(/[.;:!?]\s|\n/).map(nameWords);
-  if (HANDS_OUT_NOTHING.has(sentences[0]?.[0]?.replace(/s$/, "") ?? "")) return false;
-  const says = [name, ...sentences, ...(tool.outputFields ?? []).map(nameWords)].map((words) => words.join(" "));
-  if (says.some((s) => SAYS_UPLOAD_ADDRESS.some((r) => r.test(s)))) return true;
-  return says.some((s) => SAYS_SIGNED_ADDRESS.test(s)) && says.some((s) => new RegExp(`\\b${UPLOAD}\\b`).test(s));
+  const said = [...sentences, ...(tool.outputFields ?? []).map(nameWords)].map((words) => words.join(" "));
+  const saysAddress = said.some((s) => SAYS_ADDRESS.test(s));
+  const saysUpload = saysAddress || said.some((s) => SAYS_SIGNED.test(s));
+  // "issue" is a verb only at the start of a name with no other: "issue_upload_url", not "issue_create_upload".
+  const at = Math.max(
+    name.findIndex((w) => MAKES.has(w) || w === "get"),
+    name[0] === "issue" ? 0 : -1,
+  );
+  if (at < 0) {
+    // "media_upload": the description's first word is the verb.
+    const [verb = "", ...rest] = sentences[0] ?? [];
+    const does = verb.replace(/s$/, "");
+    return (
+      ONLY_UPLOAD.test(name.join(" ")) &&
+      saysUpload &&
+      (does === "upload" ||
+        MAKES.has(does) ||
+        (/^(?:get|return)$/.test(does) && OPENS_WITH_ADDRESS.test(rest.join(" "))))
+    );
+  }
+  const verb = name[at] ?? "";
+  // "list_request_uploads": the uploads of a request.
+  if (verb === "request" && name.slice(0, at).some((w) => isVerb(w) || ALSO_READS.has(w))) return false;
+  const what = name.slice(at + 1).join(" ");
+  if (FOR_ADDRESS.test(what)) return true;
+  if (FOR_SIGNED.test(what)) return saysAddress;
+  return MAKES.has(verb) && FOR_UPLOAD.test(what) && saysUpload;
 }
 
 const ruleVerb = (w: string) => READ_VERBS.has(w) || WRITE_VERBS.has(w) || SENSITIVE_VERBS.has(w);

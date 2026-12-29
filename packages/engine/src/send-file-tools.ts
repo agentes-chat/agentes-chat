@@ -1,11 +1,13 @@
-import { and, eq, gte, inArray, schema, sql } from "@agenteschat/db";
+import { domainToUnicode } from "node:url";
+import { and, desc, eq, gte, isNull, schema, sql } from "@agenteschat/db";
 import { type ArtifactActor, type ArtifactDeps, sentFileOf } from "./artifacts";
 import { recordAudit } from "./audit";
 import { SENT_DOCUMENT_HINT } from "./connectors/native/types";
-import { ownBodySql } from "./message-origin";
+import { asksAsPersonSql, cardReplyOf, wordsOf } from "./message-origin";
 import { replyThreadOf } from "./runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { quotedUntrusted } from "./untrusted";
+import { addressKey, httpsAddress, linksIn } from "./upload-address";
 
 /** The largest file `send_file_to_url` sends: more than any app's upload address takes for a picture or a video. */
 export const SEND_FILE_MAX_BYTES = 100 * 1024 * 1024;
@@ -14,87 +16,60 @@ const PERSON_WROTE_DAYS = 7;
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-/** The address as JSON and HTML write it (`\/`, `&`, `&amp;`), so an app's answer is read as the text it says. */
-const plain = (text: string) =>
-  // `&amp;` first: an escape the JSON step makes is never unescaped a second time.
-  text.replaceAll("&amp;", "&").replaceAll("\\/", "/").replaceAll("\\u0026", "&").replaceAll("\\u003d", "=");
-
-/**
- * `url` is in `text` whole, not a part of a longer address: `https://storage.example.co` is in
- * `https://storage.example.com/…` but is another host, and so is one another address carries (`…?next=https://…`).
- * Sentence punctuation after it may end it.
- */
-const givenWhole = (text: string, url: string) => {
-  for (let at = text.indexOf(url); at >= 0; at = text.indexOf(url, at + 1)) {
-    const inside = /:\/\/[^\s"'<>()[\]{}]*$/.test(text.slice(Math.max(0, at - 4000), at));
-    if (!inside && !/^[.,;:!?)]*[\w~/#@$&*+=%-]/.test(text.slice(at + url.length))) return true;
-  }
-  return false;
-};
-
 /** The host the file would go to, or null for what isn't an https address. */
-function hostOf(url: string): string | null {
-  if (!/^https:\/\/[^\s\\]+$/i.test(url)) return null;
-  try {
-    return new URL(url).host;
-  } catch {
-    return null;
-  }
-}
+const hostOf = (url: string) => httpsAddress(url)?.host ?? null;
 
 /**
  * Where this address came from, or null when a file may go there only with a person's yes. Two places count: a tool
- * whose job is to hand out an upload address (`givesUploadAddress`, kept on its call's step) answered with it in this
- * run, or a person wrote it in this conversation. Any other answer may hold what a stranger wrote (an issue, a comment,
- * a document, a page), and so may this one's where it repeats what the call itself said.
+ * whose job is to hand out an upload address (`handsOutUploadAddress`) answered with it in this run, or a person wrote
+ * it in this conversation. Any other answer may hold what a stranger wrote (an issue, a comment, a document, a page).
  */
 async function addressFrom(ctx: ToolContext, url: string): Promise<{ app: string | null } | null> {
-  const host = hostOf(url);
-  if (!host) return null;
-  // As it is read and as it is written: `exämple.com` is read `xn--exmple-cua.com`.
-  const hosts = [host, url.toLowerCase().split("/")[2] ?? host];
-  const steps = ctx.runId
-    ? await ctx.db
-        .select({ kind: schema.agentRunSteps.kind, data: schema.agentRunSteps.data })
-        .from(schema.agentRunSteps)
-        .where(
-          and(
-            eq(schema.agentRunSteps.orgId, ctx.orgId),
-            eq(schema.agentRunSteps.runId, ctx.runId),
-            inArray(schema.agentRunSteps.kind, ["tool_call", "tool_result"]),
-          ),
-        )
-        .orderBy(schema.agentRunSteps.seq)
-    : [];
-  const apps = new Map<string, string>();
-  for (const { kind, data } of steps) {
-    const id = typeof data.toolUseId === "string" ? data.toolUseId : "";
-    if (kind === "tool_call" && data.givesUploadAddress === true) {
-      const input = JSON.stringify(data.input ?? {}).toLowerCase();
-      if (!hosts.some((h) => input.includes(h))) apps.set(id, String(data.connector ?? ""));
-    } else if (
-      kind === "tool_result" &&
-      apps.has(id) &&
-      data.isError !== true &&
-      givenWhole(plain(String(data.content ?? "")), url)
-    ) {
-      return { app: apps.get(id) || null };
-    }
+  const address = httpsAddress(url);
+  if (!address) return null;
+  const { agentRunSteps, messages } = schema;
+  if (ctx.runId) {
+    const [given] = await ctx.db
+      .select({ app: sql<string | null>`${agentRunSteps.data}->'data'->'uploadTo'->>'app'` })
+      .from(agentRunSteps)
+      .where(
+        and(
+          eq(agentRunSteps.orgId, ctx.orgId),
+          eq(agentRunSteps.runId, ctx.runId),
+          eq(agentRunSteps.kind, "tool_result"),
+          sql`${agentRunSteps.data}->'data'->'uploadTo'->'keys' ? ${addressKey(address)}`,
+        ),
+      )
+      .limit(1);
+    if (given) return given;
   }
+  const hostIn = (host: string) => sql`strpos(lower(${messages.body}), ${host}) > 0`;
   const wrote = await ctx.db
-    .select({ body: ownBodySql() })
-    .from(schema.messages)
+    .select({ body: messages.body, meta: messages.meta, origin: messages.origin, authorType: messages.authorType })
+    .from(messages)
     .where(
       and(
-        eq(schema.messages.orgId, ctx.orgId),
-        eq(schema.messages.channelId, ctx.channelId),
-        eq(schema.messages.authorType, "person"),
-        gte(schema.messages.createdAt, new Date(Date.now() - PERSON_WROTE_DAYS * 86_400_000)),
-        sql`strpos(${schema.messages.body}, ${url}) > 0`,
+        eq(messages.orgId, ctx.orgId),
+        eq(messages.channelId, ctx.channelId),
+        isNull(messages.deletedAt),
+        asksAsPersonSql(),
+        gte(messages.createdAt, new Date(Date.now() - PERSON_WROTE_DAYS * 86_400_000)),
+        sql`(${hostIn(address.hostname)} or ${hostIn(domainToUnicode(address.hostname))})`,
       ),
     )
+    .orderBy(desc(messages.createdAt))
     .limit(50);
-  return wrote.some((m) => givenWhole(m.body, url)) ? { app: null } : null;
+  // Their own words alone: never a line they quoted, a message they passed on, or an option of a card, whose words are
+  // the agent's. What they wrote on a card instead of picking is theirs, whosever words the card held.
+  const typed = (m: (typeof wrote)[number]) =>
+    cardReplyOf(m.meta)?.others?.filter(Boolean).join("\n") ?? wordsOf(m).typed;
+  return wrote.some((m) =>
+    linksIn(typed(m))
+      .flat()
+      .some((a) => a.href === address.href),
+  )
+    ? { app: null }
+    : null;
 }
 
 const refused = (content: string): ToolOutput => ({ content, isError: true });
