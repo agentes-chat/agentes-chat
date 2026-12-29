@@ -1182,6 +1182,9 @@ export function createSandboxToolSource(
       name: "run_code",
       description: runCodeSays(computerInfo, execTimeout, maxTimeout),
       unnamed: { description: runCodeSays(unnamedComputer(computerInfo), execTimeout, maxTimeout) },
+      ...(computerInfo.kind === "machine" && computerInfo.execAllowed && !computerInfo.managed
+        ? { claudeCodeSession: true }
+        : {}),
       scope: SANDBOX_SCOPE,
       readsOutside: true,
       sensitive: requireApproval,

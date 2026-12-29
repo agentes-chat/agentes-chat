@@ -114,7 +114,7 @@ import { personLocale, wikiPersonOf } from "./requester";
 import { isRightHand, readsAlone, rightHandPerson } from "./right-hand";
 import { autoPostNote } from "./right-hand-proactive";
 import { rightHandPrompt } from "./right-hand-prompt";
-import { seatPlace, toolMachineId } from "./right-hand-seats";
+import { seatPlace } from "./right-hand-seats";
 import {
   isHiddenRoomKey,
   isMailRoomKey,
@@ -1007,6 +1007,12 @@ interface RunContextOptions {
   mayPass?: boolean;
   /** Computers' status (the machine hub): what the other agents' computers serve them (`rosterScopeNames`). */
   machines?: Pick<MachineCaller, "status"> | null;
+  /**
+   * `run_code`'s description points to the conversation's Claude Code session id in `# This turn`: give the turn that
+   * id (`claudeCodeSessionText`). The executor passes this from the `run_code` it listed, so the block and the
+   * description always follow the same condition.
+   */
+  claudeCodeSession?: boolean;
   /** What tells whether an agent has an AI: with it, the agents listed get their state now (`teammatesNowPrompt`). */
   ai?: Omit<AiStatusDeps, "db">;
   /** Each workspace gets its own computer here; absent: people connect theirs. */
@@ -1333,22 +1339,6 @@ export async function buildRunContext(
   const machineAccess = agent.machineId
     ? machineAccessOf(db, run.orgId, agent, agent.machineId).catch(() => null)
     : null;
-  // Claude Code's session id for this conversation, when run_code offers `claude` on a connected computer: the
-  // thread's root id, or the channel's when replies stay in the main timeline, so a DM keeps one session across
-  // messages. It goes in "# This turn", never in the tool description, which must be the same in every conversation
-  // (ADR 0050).
-  const claudeSession = (async () => {
-    const machineId = threadInfo?.missionId
-      ? (threadInfo.missionMachineId ?? null)
-      : await toolMachineId(db, agent, {
-          channelId: run.channelId,
-          runId: run.id,
-          triggerMessageId: run.triggerMessageId,
-        });
-    if (!machineId || !options.machines) return null;
-    const status = await options.machines.status(machineId).catch(() => null);
-    return status?.execAllowed && status.kind !== "managed" ? (replyThreadOf(run) ?? run.channelId) : null;
-  })().catch(() => null);
   // The secrets people already gave it (names only), so it uses them instead of asking again. In a mission's
   // thread its tools act on the mission's computer (ADR 0029): that one's secrets, none when it has no computer.
   const heldSecrets = threadInfo?.missionId
@@ -2041,7 +2031,9 @@ export async function buildRunContext(
       ),
       now: nowFor,
     },
-    ...(await claudeSession.then((id) => (id ? [{ turn: true, text: claudeCodeSessionText(id) }] : []))),
+    ...(options.claudeCodeSession
+      ? [{ turn: true, text: claudeCodeSessionText(replyThreadOf(run) ?? run.channelId) }]
+      : []),
     ...(routine ? [{ turn: true, text: routine.timeLine }] : []),
     ...personBlocks,
     // Brought in without being named, by another agent or by a mention of everyone (reply-policy.ts): staying quiet
