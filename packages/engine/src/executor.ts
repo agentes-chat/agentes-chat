@@ -376,7 +376,15 @@ import { type Feedback, queueFeedback } from "./feedback";
 import type { PendingFeedbackOffer } from "./feedback-offers";
 import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
-import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
+import {
+  cancelRunReturns,
+  comesBackHere,
+  FOLLOW_UP_TOOL,
+  runReturns,
+  shownSinceLastMessage,
+  taskStillRuns,
+  wakesLater,
+} from "./follow-through";
 import { cutMarked, cutText, dropRestated, hasQuestionMark, isJsonObject, withoutShown } from "./format";
 import { wordsGone } from "./forwarded";
 import { type ModelGateway, ownKeysOnly } from "./gateway";
@@ -540,6 +548,7 @@ import { noteUpdateWay } from "./runner-update";
 import {
   type AgentRun,
   addRunStep,
+  beatNow,
   brainFailureText,
   COMPUTER_RECOVERING,
   COMPUTER_TOOLS,
@@ -570,7 +579,16 @@ import {
   transitionRun,
 } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
-import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
+import {
+  isSayNow,
+  isWorkCall,
+  linesSaid,
+  SAY_NOW_TOOL,
+  type SaidNow,
+  sayNowApplies,
+  sayNowText,
+  withoutSaidNow,
+} from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { savedKeyNames, secretResult } from "./secrets";
 import type { SiteIcons } from "./site-icons";
@@ -626,7 +644,7 @@ import {
   turnMeans,
 } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
-import { isOwnMail, toolKind } from "./tools/run-policy";
+import { isOwnMail, toolOnlyReads } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
@@ -1713,7 +1731,7 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
   const beat = () =>
     deps.db
       .update(agentRuns)
-      .set({ heartbeatAt: new Date() })
+      .set(beatNow())
       .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, "running")))
       .catch(() => undefined);
   const heartbeat = setInterval(() => {
@@ -1962,7 +1980,7 @@ async function executeRunInner(
       // recovery sweep can't take it from this worker. A sweep that took it first ended this job.
       await db
         .update(agentRuns)
-        .set({ heartbeatAt: new Date() })
+        .set(beatNow())
         .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
       if (options.owned && !(await options.owned())) return;
       // The attempt before this one may have done more than the transcript says (`sentBeforeCut`).
@@ -4725,7 +4743,11 @@ async function executeRunInner(
     transcript.decided = decided.join("\n");
     // The last turn's verdict no longer holds a mission; a person's answer starts the extra turns over.
     delete transcript.followThroughVerdict;
-    if (byPerson) delete transcript.continuation;
+    // So does what it owed: their answer is what it goes on from, and a no may leave nothing to tell.
+    if (byPerson) {
+      delete transcript.continuation;
+      delete transcript.promisedAt;
+    }
     // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
     if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
     delete transcript.pending;
@@ -7806,7 +7828,8 @@ async function executeRunInner(
       /** Calls the computer brain said it ran in this turn (through the bridge or on its own). */
       const executedNow: { id: string; name: string; input: unknown; result?: ToolResult }[] = [];
       /** How many of them were its own (not ours through the bridge, which counts those itself). */
-      const ownExecutedNow = () => executedNow.filter((c) => !turnTools.some((t) => t.name === c.name)).length;
+      const ownExecutedNow = () =>
+        executedNow.filter((c) => isWorkCall(c.name) && !turnTools.some((t) => t.name === c.name)).length;
       const reviewImages =
         turnPlan.kind === "codex" && canReviewImages && ((await runnerThen)?.protocol ?? 0) >= MCP_IMAGES_PROTOCOL;
       const drafts = transcript.imageDrafts ?? [];
@@ -8201,8 +8224,8 @@ async function executeRunInner(
         });
         traceEnd = "done";
         const ownExecuted = turnPlan.kind === "model" ? result.executedCount : ownExecutedNow();
-        // Its line on the way (`say_now`) is talk: never counted as progress (a nudged run must do the work).
-        const worked = result.toolCalls.filter((c) => !isSayNow(c.name)).length;
+        // Never its talk nor a `pass` as progress (`isWorkCall`): a nudged run must do the work.
+        const worked = result.toolCalls.filter((c) => isWorkCall(c.name)).length;
         transcript.executedCalls = (transcript.executedCalls ?? 0) + worked + ownExecuted;
         callsCounted = true;
         // A turn ran: a later limit is a new wait, with its own note.
@@ -8974,7 +8997,7 @@ async function executeRunInner(
         // tool the turn's list doesn't know) runs alone. Their results still go in in the order the model called them.
         const readsOnly = (use: { name: string }) => {
           const def = toolScope.turnTools?.find((t) => t.name === use.name);
-          return def !== undefined && !def.sensitive && toolKind(def).kind === "read";
+          return def !== undefined && toolOnlyReads(def);
         };
         const groups: (typeof toolUses)[] = [];
         for (const use of ordered) {
@@ -9638,6 +9661,8 @@ async function executeRunInner(
             }
           : null,
         comesBack: () => comesBackHere(db, run),
+        taskRuns: () => taskStillRuns(db, run),
+        shownElsewhere: () => shownSinceLastMessage(db, run),
         prepare: () => void judging.gather().catch(() => {}),
         verdict: checker
           ? async () => {
@@ -9826,8 +9851,9 @@ async function executeRunInner(
         const nudge = withLanguageLine(
           // A call it owes is told whole: "that reply already gives them what they asked" is how it was missed.
           shown && decision.rule !== "uncalled"
-            ? // Its words were dropped as a repeat of its last message (`heldWords`): nobody read them.
-              !text && t.lastPosted
+            ? // Its words were dropped as a repeat of its last message (`heldWords`): nobody read them. What it posted
+              // itself is its answer (`silent`: a mission's report) and was read.
+              !text && !silent && t.lastPosted
               ? droppedNudge(decision.nudge, t.lastPosted)
               : shownNudge(decision.nudge)
             : decision.rule === "untried" && !decision.judgeError
