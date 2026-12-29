@@ -93,13 +93,7 @@ export interface SkillReviewLine {
 }
 
 const findingText = (t: TFunction, f: SkillFinding) =>
-  f.kind === "address"
-    ? t("skills.change.finding.address", { value: f.value ?? "" })
-    : f.kind === "script"
-      ? t("skills.change.finding.script", { value: f.value ?? "" })
-      : f.kind === "permissions"
-        ? t("skills.change.finding.permissions")
-        : null;
+  f.kind === "meaning" || f.kind === "test" ? null : t(`skills.change.finding.${f.kind}`, { value: f.value ?? "" });
 
 const quoted = (t: TFunction, test: SkillTest) => t("skills.one.quoted", { words: test.ask });
 const sentences = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" ") || null;

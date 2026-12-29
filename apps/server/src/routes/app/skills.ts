@@ -148,9 +148,9 @@ const SkillChange = z
         by: z.enum(["code", "ai"]),
         findings: z.array(
           z.object({
-            kind: z.enum(["address", "script", "permissions", "meaning", "test"]).openapi({
+            kind: z.enum(["address", "script", "unread", "outside", "permissions", "meaning", "test"]).openapi({
               description:
-                "For a person to look at: `address`, one the skill didn't have; `script`, a file that runs; `permissions`, words on what agents may do. Failed: `meaning`, the AI didn't pass it; `test`, an agent no longer does its work with it (`tests`).",
+                "For a person to look at: `address`, a link, a site, an email address or a phone number the skill didn't have; `script`, a file that runs; `unread`, a file nothing could read; `outside`, the agent had read content from outside the workspace; `permissions`, words on what agents may do. Failed: `meaning`, the AI didn't pass it; `test`, an agent no longer does its work with it (`tests`).",
             }),
             value: z.string().optional().openapi({ description: "The address or the file." }),
           }),

@@ -6394,7 +6394,7 @@ export interface SkillViewer {
 
 /** One thing a change's evaluation found; `value` is the address or the file. */
 export interface SkillFinding {
-  kind: "address" | "script" | "permissions" | "meaning" | "test";
+  kind: "address" | "script" | "unread" | "outside" | "permissions" | "meaning" | "test";
   value?: string;
 }
 

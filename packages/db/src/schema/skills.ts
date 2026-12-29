@@ -65,7 +65,7 @@ export type SkillEveryone = SkillLevel | "none";
  * and `test` are failures, which go back to who made it; the others are for a person to look at.
  */
 export interface SkillFinding {
-  kind: "address" | "script" | "permissions" | "meaning" | "test";
+  kind: "address" | "script" | "unread" | "outside" | "permissions" | "meaning" | "test";
   value?: string;
 }
 

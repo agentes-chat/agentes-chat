@@ -177,7 +177,7 @@ describe("what was found about it", () => {
     expect(
       said(change({ hold: "found", check: { ok: false, by: "code", findings, unchecked: true, at: "" } })),
     ).toEqual([
-      ["look", "The check found something", "New address: https://example.com. A file that agents run: post.sh."],
+      ["look", "The check found something", "New destination: https://example.com. A file that agents run: post.sh."],
       ["look", "No AI could check it", "Read it before you approve."],
     ]);
   });
@@ -216,7 +216,7 @@ describe("what was found about it", () => {
 test("the line under a change's title: when, then its summary, which a list trades for what there is to look at", () => {
   const c = change({ createdAt: new Date().toISOString() });
   expect(skillChangeLine(t, "en", c)).toBe("Now · Posts earlier");
-  expect(skillChangeLine(t, "en", c, "New address")).toBe("Now · New address");
+  expect(skillChangeLine(t, "en", c, "New destination")).toBe("Now · New destination");
   expect(skillChangeLine(t, "en", change({ createdAt: c.createdAt, check: null }))).toBe("Now");
 });
 
@@ -271,7 +271,7 @@ describe("access", () => {
     expect(rows({ responsibleUserId: null, access: access({ everyone: "none" }) })).toEqual([
       ["Who manages agents", "Responsible"],
     ]);
-    expect(rows({ ownerUserId: "marina" })).toEqual([["You", "Only you see it"]]);
+    expect(rows({ ownerUserId: "marina" })).toEqual([["You", "Only visible to you"]]);
   });
   test("the agents' level follows the workspace until the skill has its own", () => {
     expect(agentsSkillLevel({ agents: null }, true)).toBe("edit");
