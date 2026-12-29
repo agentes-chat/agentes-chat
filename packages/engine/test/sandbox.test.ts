@@ -168,18 +168,22 @@ describe("a file longer than one read", () => {
 
     // Codex drops the middle of a result past 48,000 bytes: in Japanese that is 16,000 characters.
     const japanese = Array.from({ length: 2000 }, (_, i) => `[${i}] 次の会議で合計を確認する。\n`).join("");
-    runner.files.set(key, new TextEncoder().encode(japanese));
+    const english = Array.from({ length: 1500 }, (_, i) => `[${i}] The total is checked tomorrow.\n`).join("");
     const onComputer = { ...ctx, bridge: { machineId: "m1" } };
-    const bridged = await readAll(onComputer, "reuniao.txt");
-    for (const part of bridged) expect(Buffer.byteLength(part)).toBeLessThan(40_000);
-    expect(bridged.map(wordsOf).join("")).toBe(japanese);
+    for (const text of [japanese, english + japanese, japanese + english]) {
+      runner.files.set(key, new TextEncoder().encode(text));
+      const bridged = await readAll(onComputer, "reuniao.txt");
+      for (const part of bridged) expect(Buffer.byteLength(part)).toBeLessThan(40_000);
+      expect(bridged.map(wordsOf).join("")).toBe(text);
 
-    // Claude asks for the rest all at once, counting the offsets by the first part's length: nothing is skipped.
-    const size = wordsOf(bridged[0] as string).length;
-    const ahead = await Promise.all(
-      bridged.map((_, i) => call(onComputer, "read_file", { path: "reuniao.txt", offset: i * size })),
-    );
-    expect(ahead.map((part) => wordsOf(part.content)).join("")).toBe(japanese);
+      // Claude asks for the rest all at once, counting the offsets by the first part's length: nothing is skipped,
+      // also where the text starts in English and goes on in Japanese, which weighs three times as much.
+      const size = wordsOf(bridged[0] as string).length;
+      const ahead = await Promise.all(
+        bridged.map((_, i) => call(onComputer, "read_file", { path: "reuniao.txt", offset: i * size })),
+      );
+      expect(ahead.map((part) => wordsOf(part.content)).join("")).toBe(text);
+    }
   });
 });
 

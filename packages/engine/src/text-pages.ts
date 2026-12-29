@@ -4,12 +4,10 @@ import type { ToolContext } from "./tools/types";
 /** The most characters of a long text one call shows: with its header it stays under the gateway's `MAX_RESULT_CHARS`. */
 const PAGE_CHARS = 40_000;
 /**
- * A page for a computer brain, in bytes of UTF-8: Codex keeps 10,000 tokens of a tool's result, counted as 4 bytes
- * each, and drops the middle of a longer one. A page aims at the first (`pageChars`) and, where its text is denser than
- * the rest, may go up to the second: both leave room for what goes around it.
+ * The same for a computer brain, in bytes of UTF-8: Codex keeps 10,000 tokens of a tool's result, counted as 4 bytes
+ * each, and drops the middle of a longer one. It leaves room for what goes around the page.
  */
-const BRIDGE_PAGE_BYTES = 30_000;
-const BRIDGE_PAGE_MAX_BYTES = 35_000;
+const BRIDGE_PAGE_BYTES = 35_000;
 
 /** The `offset` of a tool that shows a long text in parts. */
 export const OFFSET_INPUT = { type: "integer", minimum: 0, maximum: 2_147_483_647 };
@@ -21,15 +19,21 @@ const cutBytes = (text: string, max: number) =>
   });
 
 /**
- * How many characters of `text` one call shows. For a computer brain, what weighs `BRIDGE_PAGE_BYTES` in this text, in
- * whole thousands: with every part as long, a model that asks for several at once, counting the offsets ahead by
- * itself, skips nothing.
+ * How many characters of `text` one call shows. For a computer brain, the most whole thousands that weigh no more than
+ * `BRIDGE_PAGE_BYTES` anywhere in this text, its heaviest stretch included: with every part as long, a model that asks
+ * for several at once, counting the offsets ahead by itself, skips nothing.
  */
 function pageChars(text: string, ctx: Pick<ToolContext, "bridge">): number {
-  const bytes = ctx.bridge ? Buffer.byteLength(text) : 0;
-  if (bytes <= BRIDGE_PAGE_BYTES) return PAGE_CHARS;
-  const fits = Math.floor((text.length * BRIDGE_PAGE_BYTES) / bytes / 1000) * 1000;
-  return Math.min(fits, PAGE_CHARS);
+  if (!ctx.bridge || Buffer.byteLength(text) <= BRIDGE_PAGE_BYTES) return PAGE_CHARS;
+  // What the text weighs up to each whole thousand of its characters.
+  const upTo = [0];
+  for (let at = 0; at < text.length; at += 1000) {
+    upTo.push((upTo.at(-1) as number) + Buffer.byteLength(text.slice(at, at + 1000)));
+  }
+  let thousands = PAGE_CHARS / 1000;
+  // Ends by 11: a character weighs 3 bytes at most (one outside the basic plane is two, of 4 bytes together).
+  while (upTo.some((bytes, i) => bytes - (upTo[i - thousands] ?? 0) > BRIDGE_PAGE_BYTES)) thousands--;
+  return thousands * 1000;
 }
 
 /** One part of a long text, and our own words around it: outside the block that marks an untrusted text. */
@@ -55,7 +59,7 @@ export function textPage(text: string, input: Record<string, unknown>, ctx: Pick
   }
   const size = pageChars(text, ctx);
   const page = cutText(text.slice(offset, offset + size + 1), size);
-  const part = ctx.bridge ? cutBytes(page, BRIDGE_PAGE_MAX_BYTES) : page;
+  const part = ctx.bridge ? cutBytes(page, BRIDGE_PAGE_BYTES) : page;
   const next = offset + part.length;
   const left = text.length - next;
   if (left <= 0) return { part, before: "", after: "" };
