@@ -9984,6 +9984,10 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .agp-addacct__open {
   align-self: flex-start;
 }
+/* A setting drawn under a step's words: apart from them as the step's button is from it. */
+.agp-addacct__text > .dv-setting {
+  margin-block-start: var(--space-1);
+}
 .agp-addacct__text {
   flex: 1;
   min-width: 0;

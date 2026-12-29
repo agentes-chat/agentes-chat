@@ -6,7 +6,7 @@ export function SettingRowDrawing({ title, sub, taps }: { title: string; sub: st
   return (
     <div className="dv-setting" role="img" aria-label={`${title}, ${sub}`}>
       <span className="dv-setting__text">
-        <b>{title}</b>
+        <span className="dv-setting__name">{title}</span>
         <small>{sub}</small>
       </span>
       {taps ? (

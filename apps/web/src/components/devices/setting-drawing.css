@@ -20,7 +20,7 @@
   flex: 1;
   min-width: 0;
 }
-.dv-setting__text > b {
+.dv-setting__name {
   font-size: var(--text-sm);
   line-height: 18px;
   font-weight: 600;
