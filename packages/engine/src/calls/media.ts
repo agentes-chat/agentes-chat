@@ -72,8 +72,11 @@ export async function callMediaStep(
     ...(request.op === "open" ? { locale: await personLocale(deps.db, userId) } : {}),
     publish: meeting ? WATCH_ONLY : PERSON_PUBLISH,
     request,
-  }).catch((error) => {
-    if (moved && error instanceof ConflictError && error.code === "call.media_gone") throw mediaReplaced();
+  }).catch(async (error) => {
+    if (!(error instanceof ConflictError && error.code === "call.media_gone")) throw error;
+    if (moved) throw mediaReplaced();
+    // Taken out while this step was on its way: `media_gone` would have their app join again by itself.
+    if (await takenOut(deps, call.id, userId)) throw notInCall();
     throw error;
   });
   if (answer.op === "open") {
@@ -83,6 +86,14 @@ export async function callMediaStep(
   if (answer.op === "answer" && call.agentRing?.personId === userId) await followAgentRing(deps, call.id);
   if (answer.op === "state") await clearGone(deps, call, people, answer.members, seatedBy);
   return answer;
+}
+
+async function takenOut(deps: Pick<CallsDeps, "db">, callId: string, userId: string) {
+  const [seat] = await deps.db
+    .select({ state: callParticipants.state, dropped: callParticipants.dropped })
+    .from(callParticipants)
+    .where(and(eq(callParticipants.callId, callId), eq(callParticipants.userId, userId)));
+  return seat?.state === "left" && !seat.dropped;
 }
 
 /** Notes the session a device opened. One that rebuilt `replaces` while another device took the seat isn't the seat's. */

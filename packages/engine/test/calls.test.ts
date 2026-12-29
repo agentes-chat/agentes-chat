@@ -649,6 +649,20 @@ test("taken out while their device was silent: it is out, whatever the media ser
   await endCall(calls, at.call.id, "empty");
 });
 
+test("taken out while a step of their device is on its way: it is out, never told to join again", async () => {
+  const at = await sleeping("step-removed");
+  const media = voice.media;
+  // The media server drops the session in the middle of the step, and answers that it knows none.
+  voice.media = async (orgId, callId, input) => {
+    voice.media = media;
+    await removePerson(calls, f.owner.id, f.org.id, at.call.id, at.bia.id);
+    await media(orgId, callId, { ...input, request: { op: "close" } });
+    return media(orgId, callId, input);
+  };
+  expect(await at.beat(at.laptop)).toBe("call.not_in");
+  await endCall(calls, at.call.id, "empty");
+});
+
 test("a silent device whose person joined on another one never takes the call from it, nor brings back who then left", async () => {
   const at = await sleeping("sleep-moved");
   await at.unheard();
