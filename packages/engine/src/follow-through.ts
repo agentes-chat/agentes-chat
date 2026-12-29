@@ -24,7 +24,7 @@ import { mailFed, mailWriterLeft, messageRoot, runAuthority, samePrincipal } fro
 import { askStillOpen, unrequested } from "./brakes";
 import { caches } from "./cache";
 import { requireChannelAccess } from "./channels";
-import { POST_MESSAGE_TOOL, SEND_DM_TOOL } from "./chat-tools";
+import { POST_MESSAGE_TOOL, SEND_DM_TOOL } from "./chat-tool-names";
 import { confidentialThreadSql } from "./confidential";
 import { handOffsFrom, sentOpen } from "./consultations";
 import { getChannelCached } from "./context";
@@ -35,7 +35,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishMessageCreated } from "./events";
 import { cutText, cutTextEnd, numberRefs } from "./format";
 import type { Judge } from "./judge";
-import { liveTaskWhere } from "./machine-tasks";
+import { liveTaskWhere } from "./live-tasks";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
 import { isWithdrawnHandoff } from "./open-requests";
 import { can } from "./organizations";
