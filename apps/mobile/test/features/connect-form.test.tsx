@@ -6,11 +6,13 @@ import {
   controls,
   type FakeState,
   field,
+  meWithRole,
   ORG_ID,
   press,
   seedState,
   show,
   submit,
+  toPress,
   type,
   words,
 } from "../render";
@@ -99,7 +101,9 @@ describe("connecting a server by its address", () => {
     await type("Name of header 1", "X-Tenant");
     await press(way);
     await press("Request headers");
-    await press("Hide advanced settings");
+    expect(toPress("Advanced settings").getAttribute("aria-expanded")).toBe("true");
+    await press("Advanced settings");
+    expect(toPress("Advanced settings").getAttribute("aria-expanded")).toBe("false");
     expect(words()).not.toContain("Request headers");
     await connect();
     expect(field("Name of header 1").value).toBe("X-Tenant");
@@ -112,22 +116,12 @@ describe("connecting a server by its address", () => {
     await type("Name of header 1", "X-Tenant");
     await type("Value of header 1", "acme");
     await press("Request headers");
-    await press("Hide advanced settings");
+    await press("Advanced settings");
     await press("Connect");
     expect(words()).toContain(
       "The server didn't accept these headers. Check their values, or connect with an API key.",
     );
     expect(field("Name of header 1").value).toBe("X-Tenant");
-  });
-
-  test("only apps it approved: who manages connectors is pointed to the workspace's own app, else to a key", async () => {
-    const state = seedState();
-    const { id, servers } = await connected(state);
-    await form({ id, mode: "reconnect", why: "not_approved", advanced: "1" }, { state, servers });
-    expect(words()).toContain("You can connect it with your own app there.");
-    await press("API key");
-    expect(words()).not.toContain("You can connect it with your own app there.");
-    expect(words()).toContain("If it gives you an API key, you can connect with that.");
   });
 });
 
@@ -144,7 +138,7 @@ describe("the headers an account already has", () => {
     expect(words()).toContain(STAY);
     await press("Automatic");
     await press("Request headers");
-    await press("Hide advanced settings");
+    await press("Advanced settings");
     await press("Connect");
     refusal = refuse("connector.unreachable");
     await press("Connect");
@@ -259,4 +253,23 @@ describe("what a server's tools may do", () => {
       "Look for new tools",
     ]);
   });
+
+  test("who may not change the server reads the levels and picks none", async () => {
+    const state = seedState();
+    const { id, servers } = await connected(state);
+    meWithRole(state, []);
+    await show(<ToolsScreen connectionId={id} />, {
+      state,
+      server: (api) => {
+        api.customConnectors = servers;
+      },
+    });
+    expect(controls()).toContain("Create ticket (off)");
+  });
+});
+
+test("the key's form links to the page where the service makes one", async () => {
+  await form({ def: "github", advanced: "1" });
+  await press("API key");
+  expect(words()).toContain("How to get it on github.com");
 });

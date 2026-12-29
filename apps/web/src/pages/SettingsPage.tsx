@@ -5,6 +5,7 @@ import {
   useComposioUsage,
   useCredentials,
   useJoinRequests,
+  useLinksShown,
   usePlatformKey,
   useRemoveCredential,
   useRemoveCredentialCopies,
@@ -12,7 +13,6 @@ import {
   useServerTelemetry,
   useSetServerTelemetry,
   useSettings,
-  useSurfaceLinks,
   useUpdateSettings,
   useUsageReport,
   useWorkspaceUsesApi,
@@ -37,7 +37,6 @@ import {
 } from "@agenteschat/client/lib/providers";
 import type { RoleTab } from "@agenteschat/client/lib/roles";
 import { settingsTabs } from "@agenteschat/client/lib/settings-nav";
-import { linksShown } from "@agenteschat/client/lib/surface-links";
 import { parseAmount } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -71,6 +70,7 @@ import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccountSection } from "@/components/AccountSettings";
+import { AgentEmailSettings } from "@/components/AgentEmailSettings";
 import { AgentsAccessSection } from "@/components/AgentsAccess";
 import { AiAppsSection } from "@/components/AiApps";
 import { AppearanceSection } from "@/components/AppearanceSettings";
@@ -92,7 +92,7 @@ import { DevicesSection } from "@/components/devices/DevicesSection";
 import { ImportExportSection } from "@/components/ImportFlow";
 import { IntegrationAppsSection } from "@/components/IntegrationApps";
 import { BillingMeters } from "@/components/Limits";
-import { ErrorState, LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingCards, LoadingList } from "@/components/Loading";
 import { MediaSettingsSection } from "@/components/MediaSettings";
 import { useNavDrawer } from "@/components/NavDrawer";
 import { NoticePrefsSection } from "@/components/NoticePrefs";
@@ -158,6 +158,7 @@ function Settings({
   tab,
   create,
   service,
+  forAgentId,
 }: {
   /** The section a link names; none (`/settings`): Geral for who opens it, else their first one. */
   section?: SettingsSection;
@@ -185,13 +186,13 @@ function Settings({
   create?: boolean;
   /** Conectores: the service whose page is open. */
   service?: string;
+  forAgentId?: string;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const server = useAuthConfig().data;
-  // Linked accounts, for an account some bridged surface lets link: while its list loads, only when it is the one open.
-  const links = useSurfaceLinks().data;
-  const linksOpen = links ? linksShown(links) : section === "links";
+  // Linked accounts, for who has anything there: until that is known, only when it is the one open.
+  const linksOpen = useLinksShown() ?? section === "links";
   const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server) && (s.id !== "links" || linksOpen));
   // A section a link names that this person can't open: their first one, their account, saying why. Opening the
   // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre and Voz on
@@ -202,6 +203,7 @@ function Settings({
     (section === "billing" && !server?.billingUrl) ||
     (section === "about" && !showsAbout(server)) ||
     (section === "voice" && !selfHosted(server)) ||
+    (section === "email" && !org.agentMail) ||
     section === "links";
   const refused = section && current !== section && !serverLacks ? section : null;
   // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
@@ -265,6 +267,7 @@ function Settings({
       {current === "approvals" && <ApprovalsSection />}
       {current === "apps" && <AiAppsSection />}
       {current === "general" && <GeneralSection />}
+      {current === "email" && <AgentEmailSettings />}
       {current === "members" && <MembersPage embedded />}
       {current === "invites" && <InvitesPage />}
       {current === "roles" && <RolesSection roleId={role} tab={tab} create={create} />}
@@ -282,6 +285,7 @@ function Settings({
           mail={mail}
           account={account}
           service={service}
+          forAgentId={forAgentId}
         />
       )}
       {current === "storage" && <StorageSection />}
@@ -356,12 +360,15 @@ function Settings({
       <div className="settings__body" data-scroll-restoration-id="settings-section">
         {refused && <Alert tone="neutral">{t("settings.notOpen", { section: sectionName(refused) })}</Alert>}
         {/* One header for every entry, its title first and then its tabs, so moving between entries moves neither;
-            a section's own actions go on it (`SettingsHeadActions`). */}
-        <PageHeader
-          level={2}
-          title={entryName(marked)}
-          actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
-        />
+            a section's own actions go on it (`SettingsHeadActions`). A role's page or a device's has its own title,
+            the way back over it. */}
+        {!((current === "roles" && role) || (current === "devices" && device)) && (
+          <PageHeader
+            level={2}
+            title={entryName(marked)}
+            actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
+          />
+        )}
         <SettingsHeadSlot.Provider value={headActs}>
           {tabs.length > 0 ? (
             <Tabs
@@ -415,17 +422,16 @@ function SettingsPart({ id, here, children }: { id: "billing"; here: boolean; ch
 function BillingSection() {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const title = t(settingsSectionNameKey(org, "billing"));
   return (
     <Card>
       <CardHeader
         id="settings-part-billing"
-        title={title}
-        hint={{ name: t("common.about", { label: title }), text: t(settingsSectionTextKey(org, "billing")) }}
+        title={t(settingsSectionNameKey(org, "billing"))}
+        subtitle={t(settingsSectionTextKey(org, "billing"))}
       />
       <BillingMeters />
       <div className="ac-acts">
-        <BillingLinkButton orgId={org.id} from="settings" variant="primary" icon="external">
+        <BillingLinkButton orgId={org.id} from="settings" icon="external">
           {t("billing.open")}
         </BillingLinkButton>
       </div>
@@ -440,31 +446,57 @@ function BillingSection() {
  * the time zone, name, checks and mode, and no tiles.
  */
 function GeneralSection() {
-  const { t } = useTranslation();
   const { org } = useOrg();
   const settings = useSettings(org.id);
+  return (
+    <>
+      {settings.data ? (
+        <GeneralForm key={org.id} settings={settings.data} />
+      ) : settings.isError ? (
+        <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+      ) : (
+        <LoadingCards count={2} />
+      )}
+      {/* Once the form's place has its first answer, so the form never pushes these down. */}
+      {settings.isFetched && (
+        <>
+          <TeamMemoryCard />
+          <UsageStatisticsCard />
+          <ProblemReportCard />
+          {org.role === "owner" && !org.deletion && <WorkspaceDangerCard org={org} />}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * What the settings fill. Drawn only once they are here: each field saves by itself, so one typed in while empty would
+ * replace what the workspace has.
+ */
+function GeneralForm({ settings }: { settings: OrgSettings }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
   const update = useUpdateSettings(org.id);
+  const nameSave = useUpdateSettings(org.id);
+  const contextSave = useUpdateSettings(org.id);
   const editable = can(org, "configure");
   const personal = isPersonal(org);
-  const [name, setName] = useState("");
-  const [context, setContext] = useState("");
-  const [timezone, setTimezone] = useState("");
+  // Only what is typed here and not saved yet: an untouched field follows the settings, so leaving it never puts an old
+  // copy back over a change made elsewhere.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [contextDraft, setContextDraft] = useState<string | null>(null);
+  const name = nameDraft ?? settings.name;
+  const context = contextDraft ?? settings.context;
+  // What the server is about to keep: undone back to the saved text while a save is on its way, that text goes too.
+  const contextKept = (contextSave.isPending ? contextSave.variables.context : undefined) ?? settings.context;
   const [logo, setLogo] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [saved, setSaved] = useState(false);
-  const loaded = useRef<string | null>(null);
   const contextTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const contextRef = useRef<HTMLTextAreaElement>(null);
   const contextLimit = useTextLimit(FIELD_LIMITS.workspaceContext);
-  // Filled once per org: a refetch after a save must not undo what is being typed.
-  useEffect(() => {
-    if (!settings.data || loaded.current === org.id) return;
-    loaded.current = org.id;
-    setName(settings.data.name);
-    setContext(settings.data.context);
-    setTimezone(settings.data.timezone);
-  }, [settings.data, org.id]);
   useEffect(
     () => () => {
       clearTimeout(contextTimer.current);
@@ -473,33 +505,38 @@ function GeneralSection() {
     [],
   );
 
-  const save = (patch: Partial<OrgSettings>) => {
+  const save = (patch: Partial<OrgSettings>, onSaved?: () => void, by = update) => {
     if (!editable) return;
-    update.mutate(patch, {
-      onSuccess: () => {
+    // Its promise, not `mutate`'s callbacks: those are dropped when another field is saved before the answer.
+    by.mutateAsync(patch).then(
+      () => {
+        onSaved?.();
         setSaved(true);
         clearTimeout(savedTimer.current);
         savedTimer.current = setTimeout(() => setSaved(false), 1800);
       },
-    });
+      () => {},
+    );
   };
   const saveName = () => {
     const next = name.trim();
-    if (!next) {
-      setName(settings.data?.name ?? "");
-      return;
-    }
-    if (next !== settings.data?.name) save({ name: next });
+    if (!next) return setNameDraft(null);
+    // Shown as saved while its save is on its way: the words stay until the answer, which may be a refusal.
+    if (next === settings.name) return nameSave.isPending ? undefined : setNameDraft(null);
+    save({ name: next }, () => setNameDraft((now) => (now === nameDraft ? null : now)), nameSave);
   };
+  const saveContext = (value: string) =>
+    save({ context: value }, () => setContextDraft((now) => (now === value ? null : now)), contextSave);
   const changeContext = (value: string) => {
-    setContext(value);
     clearTimeout(contextTimer.current);
+    if (!contextSave.isPending && value === settings.context) return setContextDraft(null);
+    setContextDraft(value);
     if (overLimit(value, contextLimit)) return;
-    contextTimer.current = setTimeout(() => save({ context: value }), 800);
+    contextTimer.current = setTimeout(() => saveContext(value), 800);
   };
   const flushContext = () => {
     clearTimeout(contextTimer.current);
-    if (settings.data && context !== settings.data.context && !overLimit(context, contextLimit)) save({ context });
+    if (context !== contextKept && !overLimit(context, contextLimit)) saveContext(context);
   };
   const addIdea = (label: string) => {
     const value = `${context.replace(/\s*$/, "")}${context.trim() ? "\n\n" : ""}${label}: `;
@@ -535,7 +572,7 @@ function GeneralSection() {
         id="set-name"
         spellCheck={false}
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => setNameDraft(e.target.value)}
         onBlur={saveName}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -547,10 +584,9 @@ function GeneralSection() {
   const zoneRow = (
     <SettingRow title={t("settings.timezone")} hint={t("settings.timezoneHelp")}>
       <ZoneSelect
-        value={timezone || "UTC"}
+        value={settings.timezone || "UTC"}
         onChange={(zone) => {
-          setTimezone(zone);
-          if (zone !== settings.data?.timezone) save({ timezone: zone });
+          if (zone !== settings.timezone) save({ timezone: zone });
         }}
         disabled={!editable}
         aria-label={t("settings.timezone")}
@@ -561,9 +597,9 @@ function GeneralSection() {
     <SettingRow title={actionCheck} hint={t(modeKey(org, "settings.actionCheckHelp"))}>
       <Switch
         id="set-action-check"
-        checked={settings.data?.actionCheck ?? true}
+        checked={settings.actionCheck}
         onCheckedChange={(on) => save({ actionCheck: on })}
-        disabled={!editable || !settings.data}
+        disabled={!editable}
       />
     </SettingRow>
   ); // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
@@ -648,17 +684,12 @@ function GeneralSection() {
       {personal ? contextCard : workspaceCard}
       {personal ? workspaceCard : contextCard}
 
-      <TeamMemoryCard />
-
-      <UsageStatisticsCard />
-      <ProblemReportCard />
-      {org.role === "owner" && !org.deletion && <WorkspaceDangerCard org={org} />}
       <OrgLogoDialog open={logo} onClose={() => setLogo(false)} />
       <WorkspaceModeDialog
         open={switching}
         to={personal ? "team" : "personal"}
         onClose={() => setSwitching(false)}
-        onSwitched={(next) => setName(next.name)}
+        onSwitched={() => setNameDraft(null)}
       />
     </>
   );
@@ -710,7 +741,7 @@ function UsageStatisticsCard() {
             inApp && (
               <span>
                 <OpenThisMacButton section="server" focus="telemetry">
-                  {t("machines.thisMac.openServers")}
+                  {t("machines.thisMac.openApp")}
                 </OpenThisMacButton>
               </span>
             )
@@ -793,6 +824,8 @@ function KeyRows() {
     );
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
+  if (credentials.isError && !credentials.data)
+    return <ErrorState error={credentials.error} onRetry={() => void credentials.refetch()} />;
   if (live.length === 0) return null;
   const usersOf = (c: Credential) => keyAgents(c, dir.agents);
   return (
@@ -828,7 +861,7 @@ function KeyRows() {
                 </MenuItem>
               ) : null}
               <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
-                {t("settings.remove")}
+                {t("aiAccounts.page.disconnect")}
               </MenuItem>
             </MoreMenu>
           </AiRow>
@@ -853,7 +886,7 @@ function KeyRows() {
       <Dialog
         open={dialog?.type === "remove"}
         onOpenChange={(o) => !o && setDialog(null)}
-        title={t("settings.removeTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
+        title={t("aiAccounts.page.disconnectTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
         description={
           dialog?.type === "remove"
             ? keyRemovalText(t, { ...dialog.cred, usedBy: usersOf(dialog.cred) }, all, platform.data === true)
@@ -873,7 +906,7 @@ function KeyRows() {
               remove.mutate({ id: dialog.cred.id, purge: true, release: true }, { onSuccess: () => setDialog(null) });
             }}
           >
-            {t("settings.remove")}
+            {t("aiAccounts.page.disconnect")}
           </Button>
         </DialogFooter>
       </Dialog>
@@ -1053,7 +1086,7 @@ function UsageSection() {
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
   const allowed = can(org, "view_usage") && usesApi;
-  const report = useUsageReport(org.id, allowed);
+  const report = useUsageReport(org.id, allowed, true);
   // Calls, not money: every member sees them.
   const composio = useComposioUsage(org.id);
   return (

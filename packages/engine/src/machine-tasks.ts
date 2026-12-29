@@ -20,11 +20,14 @@ import { isAutoModel } from "@agenteschat/providers";
 import { autoPlanModel, claudeCodeModel, planOf } from "@agenteschat/providers/plans";
 import { getAgentCached } from "./agents";
 import { recordAudit } from "./audit";
+import { UUID } from "./authority";
+import { briefOfMessage } from "./background";
 import { WRITE_HOLDING_STATUSES } from "./code-session-write";
 import { createAgentRuns, eligibleChannelAgents } from "./dispatch";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutText } from "./format";
 import { routineDeliveryBlock } from "./hand-off";
+import { isLiveTaskRow, LIVE_TASK_STATUSES, liveTaskSqlAs, liveTaskWhere } from "./live-tasks";
 import { taskEndLine, taskEndText } from "./machine-task-text";
 import {
   getMachineById,
@@ -44,7 +47,6 @@ import { enqueue } from "./outbox";
 import { place } from "./places";
 import { lineLocale, personBehindCall } from "./requester";
 import { seatLive } from "./right-hand-seats";
-import { routineBriefOf } from "./routine-brief";
 import { issueRunToolToken } from "./run-tool-tokens";
 import { runnerUpdateWay } from "./runner-update";
 import { replyThreadOf } from "./runs";
@@ -81,20 +83,9 @@ export const RESUME_PROMPT =
   "You were interrupted (the computer went offline). Look at your folder (git status when it is a git repository) and continue where you stopped.";
 export const TASK_TEXT_LIMITS = { title: 120, command: 2000, prompt: 20_000, wakeResult: 4000 } as const;
 
-/**
- * A live task: it runs or may (queued, in our queue or being started;
- * running; interrupted and may come back) and hasn't ended. The one
- * predicate for "a task of the mission is live" (ADR 0044): rows
- * (`isLiveTaskRow`), Drizzle queries (`liveTaskWhere`) and raw SQL over an
- * alias (`liveTaskSqlAs`).
- */
-export const LIVE_TASK_STATUSES: readonly MachineTaskStatus[] = ["queued", "running", "interrupted"];
+export { isLiveTaskRow, LIVE_TASK_STATUSES, liveTaskSqlAs, liveTaskWhere };
+
 const ACTIVE = LIVE_TASK_STATUSES as MachineTaskStatus[];
-export const isLiveTaskRow = (t: Pick<MachineTaskRow, "status" | "endedAt"> | null | undefined) =>
-  Boolean(t && LIVE_TASK_STATUSES.includes(t.status) && !t.endedAt);
-export const liveTaskWhere = () => and(isNull(machineTasks.endedAt), inArray(machineTasks.status, ACTIVE));
-export const liveTaskSqlAs = (alias: string) =>
-  sql.raw(`${alias}.ended_at is null and ${alias}.status in (${ACTIVE.map((s) => `'${s}'`).join(", ")})`);
 /** Its start was cut by a drop (`launchTask`): never seen running, it may run there or may never have started. */
 export const isCutStart = (t: Pick<MachineTaskRow, "status" | "startedAt" | "endedAt">) =>
   t.status === "interrupted" && !t.startedAt && !t.endedAt;
@@ -247,6 +238,11 @@ export interface StartTaskInput {
   command?: string;
   prompt?: string;
   sessionId?: string | null;
+  /**
+   * Claude Code or Codex in a new session of its own, named by the task's id (and kept by the tasks that resume it):
+   * an agent's `start_task` never shares a transcript with its conversation or another task. Instead of `sessionId`.
+   */
+  ownSession?: boolean;
   branch?: string | null;
   maxSeconds?: number;
   resumedFromId?: string | null;
@@ -459,9 +455,11 @@ async function insertTask(
   options: { createdAt?: Date } = {},
 ) {
   const now = new Date();
+  const own = input.ownSession ? Bun.randomUUIDv7() : null;
   const [row] = await db
     .insert(machineTasks)
     .values({
+      ...(own ? { id: own } : {}),
       orgId: input.orgId,
       agentId: input.agent.id,
       scopeId: input.scopeId ?? null,
@@ -475,7 +473,7 @@ async function insertTask(
       executor: input.executor,
       command: (input.command ?? "").slice(0, TASK_TEXT_LIMITS.command),
       prompt: input.prompt ? input.prompt.slice(0, TASK_TEXT_LIMITS.prompt) : null,
-      sessionId: input.sessionId ?? null,
+      sessionId: own ?? input.sessionId ?? null,
       branch: input.branch ?? input.worktreeBranch ?? null,
       cwd: input.cwd ?? null,
       mode: input.mode ?? null,
@@ -533,6 +531,7 @@ export async function launchTask(
             taskId: row.id,
           })
         : null;
+    const session = input.ownSession ? row.id : input.sessionId;
     const started = await deps.call<"task.start">(input.machineId, {
       agent: input.scopeId ? { ...input.agent, id: input.scopeId } : input.agent,
       op: "task.start",
@@ -540,7 +539,7 @@ export async function launchTask(
       executor: input.executor,
       ...(input.command ? { command: input.command } : {}),
       ...(input.prompt ? { prompt: input.prompt } : {}),
-      ...(input.sessionId ? { session: input.sessionId } : {}),
+      ...(session ? { session } : {}),
       ...(input.resume ? { resume: true } : {}),
       ...(input.branch ? { branch: input.branch } : {}),
       ...(input.maxSeconds ? { maxSeconds: input.maxSeconds } : {}),
@@ -944,12 +943,27 @@ export const enqueueWake = (tx: Executor, row: Pick<MachineTaskRow, "id" | "orgI
 
 /**
  * A task the agent started itself with `start_task` (a shell command, or
- * Claude Code in the conversation's session), not one of a mission
- * executor's sessions (those have their own session id, in the mission's
- * thread). Started from the main timeline, it reports to no thread.
+ * Claude Code or Codex in a session of its own, named by the task that
+ * started it, `ownSession`; tasks from before that were in the conversation's
+ * session, the thread's id), not one of a mission executor's sessions (those
+ * have the mission's session ids, in the mission's thread). Started from the
+ * main timeline, it reports to no thread.
  */
-export const isAgentTask = (row: Pick<MachineTaskRow, "sessionId" | "threadRootId">) =>
-  !row.sessionId || row.threadRootId === null || row.sessionId === row.threadRootId;
+export async function isAgentTask(
+  db: Executor,
+  row: Pick<MachineTaskRow, "id" | "sessionId" | "threadRootId" | "resumedFromId">,
+) {
+  const { sessionId } = row;
+  if (!sessionId || row.threadRootId === null || sessionId === row.threadRootId || sessionId === row.id) return true;
+  // A resumed task keeps the session of the first task of its chain: an agent's names that task.
+  if (!row.resumedFromId || !UUID.test(sessionId)) return false;
+  const [first] = await db
+    .select({ id: machineTasks.id })
+    .from(machineTasks)
+    .where(and(eq(machineTasks.id, sessionId), eq(machineTasks.sessionId, sessionId)))
+    .limit(1);
+  return Boolean(first);
+}
 
 /** Starts a task on the machine whose socket is here (resume after an interruption). */
 export type LocalTaskStarter = (input: StartTaskInput) => Promise<MachineTaskRow>;
@@ -1053,7 +1067,7 @@ export async function settleInterruptedTask(
               ? { commit: { message: `agentes: ${claimed.title}` }, worktreeBranch: mission.branch }
               : {}),
             // The main session's own task: only tagged; an item session gets the mission's tools again.
-            ...(mission && isAgentTask(claimed)
+            ...(mission && (await isAgentTask(deps.db, claimed))
               ? { missionId: mission.id }
               : {
                   mission: mission
@@ -1507,9 +1521,7 @@ export async function wakeConversationForTask(deps: TaskDeps, taskId: string, op
   // A routine's task ends where the routine reports, like its approval cards: nobody reads its room (ADR 0053 §4).
   // Only while the routine may still speak there (deleted, paused, or its creator can't post there: its room keeps
   // the record and nobody is woken), and the run it wakes follows the routine's report policy.
-  const brief = origin?.background
-    ? routineBriefOf((await getMessage(deps.db, row.orgId, origin.triggerMessageId))?.meta)
-    : null;
+  const brief = origin?.background ? await briefOfMessage(deps.db, row.orgId, origin.triggerMessageId) : null;
   const blocked = brief ? await routineDeliveryBlock(deps.db, brief) : null;
   const report = brief && !blocked ? brief.deliverTo : undefined;
   const channelId = report?.channelId ?? row.channelId;
@@ -1576,7 +1588,7 @@ async function claimMissionTaskEnd(deps: TaskDeps, row: MachineTaskRow) {
   const machine = await getMachineById(deps.db, row.machineId);
   const computer = machine?.name ?? "the computer";
   // The main session's own task (its run's start_task): the mission posts the end itself, as the notice that wakes it.
-  const agentLike = isAgentTask(row);
+  const agentLike = await isAgentTask(deps.db, row);
   // Commands it was refused: the people see them and can allow them ("Liberar e repetir").
   const blocked = row.missionId && !agentLike ? await blockedOfTask(deps.db, row.missionId, row.id) : [];
   // A setup task's end is the mission's own card (ADR 0044): no task notice.
