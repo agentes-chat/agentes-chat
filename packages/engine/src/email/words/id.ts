@@ -79,6 +79,20 @@ export const words: EmailWords = {
     next: "Kalau kamu memang menunggunya, kirim undangan baru.",
     button: "Kirim undangan baru",
     why: (org) => `Kamu menerima email ini karena kamu membuat undangan ini, atau mengelola anggota ${org}.`,
+    full: {
+      seats: {
+        headline: "Seseorang menunggu tempat",
+        body: (email) => [{ b: email }, " membuka undangan ke ruang kerjamu, tetapi tidak ada tempat tersisa."],
+        next: "Buka satu tempat dan orang itu bisa bergabung lewat tautan yang sama.",
+      },
+      link: {
+        headline: "Tautan undangan sudah mencapai batas",
+        body: () =>
+          "Seseorang membuka tautan undangan ke ruang kerjamu, tetapi tautan itu sudah menerima semua orang yang diizinkan.",
+        next: "Naikkan batasnya dan tautan yang sama berfungsi lagi.",
+      },
+      button: "Buka anggota",
+    },
     personal: {
       body: (email) =>
         email

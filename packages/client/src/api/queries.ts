@@ -622,6 +622,20 @@ export const invitationStateQuery = (api: ApiClient, token: string) =>
     retry: false,
   });
 
+/**
+ * Tells whoever invited me that the invitation expired or has no room left (an email from the server). Refused where it
+ * was replaced, cancelled or works again: what the link says is read again, and the page shows the error itself.
+ */
+export function useTellInviter(token: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.invites.requestNew(token),
+    onError: () => void qc.invalidateQueries({ queryKey: keys.invitation(token) }),
+    meta: { silent: true },
+  });
+}
+
 // ── Account ─────────────────────────────────────────────────────────────────
 
 /**

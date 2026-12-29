@@ -1,4 +1,4 @@
-import type { ApiClient, EndedTask, ManagedTask, TaskManagerView } from "@agenteschat/client";
+import type { ApiClient, EndedTask, InvitationPreview, ManagedTask, TaskManagerView } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
@@ -92,6 +92,12 @@ const PAUSED_WAIT: NonNullable<ManagedTask["wait"]> = {
   canContinue: false,
 };
 const held = { status: "waiting_input", held: "computer_busy", work: null, wait: PAUSED_WAIT } as const;
+
+const invited = (state: FakeState, preview: Partial<InvitationPreview>) => {
+  state.previews = {
+    "tok-1": { orgName: "Acme", email: "rafael@example.com", role: "member", kind: "email", agents: [], ...preview },
+  };
+};
 
 export const SAMPLES: Record<string, Sample> = {
   /** `/task-manager`: work going on, the pause in the bar's "…". */
@@ -339,6 +345,9 @@ export const SAMPLES: Record<string, Sample> = {
       };
     },
   },
+  /** `/invite/tok-1`: an invitation to a workspace with no seat left, and one to a workspace that takes nobody now. */
+  "invitation-full": { state: (state) => invited(state, { full: true, invitedBy: "João Prado" }) },
+  "invitation-paused": { state: (state) => invited(state, { closed: true, paused: true, invitedBy: null }) },
   /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
   "skill-installed": { server: skillJustInstalled },
   /** `/settings/skills`, New › Bring from a GitHub link: why some repositories are missing, with an account to connect. */

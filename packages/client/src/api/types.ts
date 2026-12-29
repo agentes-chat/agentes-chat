@@ -934,6 +934,8 @@ export interface InvitationPreview {
    * deleted: nobody can ask or join with it (ADR 0068).
    */
   closed?: true;
+  /** With `closed`: its workspace takes nobody now, so a new invitation wouldn't open either. */
+  paused?: true;
   /** A link opened signed in: where that person stands (on a link that no longer works, only a member's). */
   you?: JoinStatus;
   /** An email invitation: until when it works. */

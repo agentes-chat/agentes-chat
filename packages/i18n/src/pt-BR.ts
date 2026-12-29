@@ -783,6 +783,11 @@ export const ptBR = {
     accept: "Aceitar e entrar na {{org}}",
     signedInAs: "Você entrou como {{email}}.",
     askNew: "Pedir um novo convite",
+    /** No convite de um workspace cheio e num link cheio: um e-mail para quem convidou (`name`: o primeiro nome). */
+    tell: "Avisar {{name}}",
+    tellNoName: "Avisar quem te convidou",
+    /** Embaixo do botão, depois do aviso. */
+    tellComes: "Quando houver lugar, este mesmo link funciona.",
     askedNew: "Pedido enviado",
     askNewFailed:
       "Não deu para pedir por aqui. Alguém pode ter cancelado este link ou mandado um convite mais novo. Procure o e-mail de convite mais recente ou fale com quem convidou você.",
@@ -824,7 +829,10 @@ export const ptBR = {
     expiredComes: "Quando mandarem, o convite novo chega no seu e-mail.",
     expiredNoEmail: "Peça um novo a {{name}}.",
     goneTitle: "Este convite não vale mais.",
-    goneLead: "Pode ter sido cancelado. Fale com quem te convidou.",
+    goneLead: "Pode ter sido cancelado, ou o workspace não existe mais. Fale com quem te convidou.",
+    /** Um convite ou link de um workspace que não recebe ninguém agora. */
+    pausedTitle: "Este workspace não está recebendo ninguém agora.",
+    pausedLead: "Não há nada errado com o seu link. Fale com quem o enviou.",
     entering: "Entrando na {{org}}",
     enteringReady: "Sua conta já está pronta.",
     personalName: "Workspace de {{name}}",

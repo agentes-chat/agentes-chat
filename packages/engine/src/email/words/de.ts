@@ -88,6 +88,23 @@ export const words: EmailWords = {
     button: "Neue Einladung senden",
     why: (org) =>
       `Du erhältst diese E-Mail, weil du diese Einladung erstellt hast oder die Mitglieder von ${org} verwaltest.`,
+    full: {
+      seats: {
+        headline: "Jemand wartet auf einen Platz",
+        body: (email) => [
+          { b: email },
+          " hat die Einladung zu deinem Workspace geöffnet, aber es ist kein Platz mehr frei.",
+        ],
+        next: "Gib einen Platz frei, dann klappt der Beitritt über denselben Link.",
+      },
+      link: {
+        headline: "Ein Einladungslink hat sein Limit erreicht",
+        body: () =>
+          "Jemand hat einen Einladungslink zu deinem Workspace geöffnet, der schon alle erlaubten Personen hereingelassen hat.",
+        next: "Erhöhe das Limit, dann funktioniert derselbe Link wieder.",
+      },
+      button: "Mitglieder öffnen",
+    },
     personal: {
       body: (email) =>
         email

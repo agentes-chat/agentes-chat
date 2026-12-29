@@ -1760,6 +1760,15 @@
   "invite.askNew": {
     "value": "Ask for a new invitation"
   },
+  "invite.tell": {
+    "value": "Tell {{name}}"
+  },
+  "invite.tellNoName": {
+    "value": "Tell whoever invited you"
+  },
+  "invite.tellComes": {
+    "value": "Once there's room, this same link works."
+  },
   "invite.askedNew": {
     "value": "Request sent"
   },
@@ -1869,7 +1878,13 @@
     "value": "This invitation no longer works."
   },
   "invite.goneLead": {
-    "value": "It may have been cancelled. Talk to whoever invited you."
+    "value": "It may have been cancelled, or its workspace is gone. Talk to whoever invited you."
+  },
+  "invite.pausedTitle": {
+    "value": "This workspace isn't taking anyone in right now."
+  },
+  "invite.pausedLead": {
+    "value": "There's nothing wrong with your link. Talk to whoever sent it."
   },
   "invite.entering": {
     "value": "Joining {{org}}"

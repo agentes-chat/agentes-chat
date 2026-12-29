@@ -146,7 +146,16 @@ export type EmailTemplate =
    * Someone opened an expired email invitation and asked for a new one. `email` is empty only in jobs queued
    * from an invitation link before links asked to join instead.
    */
-  | { kind: "invite_request"; locale?: EmailLocale; orgName: string; email: string; url: string; personal?: true }
+  | {
+      kind: "invite_request";
+      locale?: EmailLocale;
+      orgName: string;
+      email: string;
+      /** It didn't expire: the workspace has no seat left, or the link (no `email`) took all the people it may. */
+      full?: "seats" | "link";
+      url: string;
+      personal?: true;
+    }
   /**
    * Someone asks to join through the workspace's invitation link (ADR 0068), to its owners and admins at most
    * once an hour. Approve and Refuse open the request in the app: a link in an email never acts by itself, because
@@ -779,6 +788,16 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
     case "invite_request": {
       const c = inMode(w.inviteRequest, t.personal);
       const org = inertText(t.orgName);
+      if (t.full) {
+        const f = c.full[t.full];
+        return doc(
+          f.headline,
+          f.next,
+          f.headline,
+          [{ p: f.body(inertText(t.email)) }, { p: f.next }, { button: c.full.button, url: t.url }],
+          c.why(org),
+        );
+      }
       return doc(
         c.subject,
         c.preheader,

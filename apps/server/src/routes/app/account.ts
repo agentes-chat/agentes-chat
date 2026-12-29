@@ -769,6 +769,9 @@ export function accountRoutes(deps: AppDeps) {
                 description:
                   "An email invitation: how its address signs in (ADR 0090), so the page asks only what is missing.",
               }),
+            paused: z.literal(true).optional().openapi({
+              description: "With `closed`: its workspace takes nobody now, so a new invitation wouldn't open either.",
+            }),
             full: z
               .literal(true)
               .optional()

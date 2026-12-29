@@ -807,6 +807,11 @@ export const en = {
     accept: "Accept and join {{org}}",
     signedInAs: "You're signed in as {{email}}.",
     askNew: "Ask for a new invitation",
+    /** On a full workspace's invitation and a full link: an email to whoever invited (`name`: their first name). */
+    tell: "Tell {{name}}",
+    tellNoName: "Tell whoever invited you",
+    /** Under the button once they were told. */
+    tellComes: "Once there's room, this same link works.",
     askedNew: "Request sent",
     askNewFailed:
       "We couldn't ask from here. Someone may have cancelled this link or sent a newer invitation. Look for the latest invitation email, or ask whoever invited you.",
@@ -850,7 +855,10 @@ export const en = {
     expiredComes: "Once they send it, the new invitation comes to your email.",
     expiredNoEmail: "Ask {{name}} for a new one.",
     goneTitle: "This invitation no longer works.",
-    goneLead: "It may have been cancelled. Talk to whoever invited you.",
+    goneLead: "It may have been cancelled, or its workspace is gone. Talk to whoever invited you.",
+    /** An invitation or a link of a workspace that takes nobody now. */
+    pausedTitle: "This workspace isn't taking anyone in right now.",
+    pausedLead: "There's nothing wrong with your link. Talk to whoever sent it.",
     entering: "Joining {{org}}",
     enteringReady: "Your account is ready.",
     /**
