@@ -4511,6 +4511,8 @@ export const en = {
     },
     locked: "Who connects {{name}}'s AI: an admin, with an API key, or {{owner}}, with their own plan.",
     lockedAdmins: "Only an admin can connect an AI.",
+    /** Wherever an agent that has an AI stands still for it (its plan's limit, a refused key): its Who thinks opens. */
+    useAnother: "Use another AI",
     /** One click: the agent moves to the person's computer whose own Claude or ChatGPT sign-in is there. */
     useOwn: "Use {{plan}} on {{computer}}",
     /** The agent's owner is a role: whoever holds it connects the AI too. */
@@ -7693,12 +7695,19 @@ export const en = {
       rightHandDecided: "Requests <b>{{name}}</b> approved for you today: {{count}}",
       rightHandPaused: "<b>{{name}}</b> stopped approving for you: you undid 3 of their decisions this week",
       /** "Pedir a um admin" (`admin_ask`): who asked, and what. */
-      adminAskChannel: "<b>{{name}}</b> asks you to add <b>{{agent}}</b> to #{{label}}",
+      adminAskChannel_one: "<b>{{names}}</b> asks you to add <b>{{agent}}</b> to #{{label}}",
+      adminAskChannel_other: "<b>{{names}}</b> ask you to add <b>{{agent}}</b> to #{{label}}",
       talkRequest: "<b>{{name}}</b> wants to talk to <b>{{agent}}</b>",
       adminAskCreate: "<b>{{name}}</b> asks to be able to create agents",
-      adminAskWebhook: "<b>{{name}}</b> asks you to set up the {{service}} webhook for routines",
-      adminAskVoice: "<b>{{name}}</b> asks you to turn on voice messages",
-      adminAskConnector: "<b>{{name}}</b> asks you to connect {{service}}",
+      adminAskWebhook_one: "<b>{{names}}</b> asks you to set up the {{service}} webhook for routines",
+      adminAskWebhook_other: "<b>{{names}}</b> ask you to set up the {{service}} webhook for routines",
+      adminAskVoice_one: "<b>{{names}}</b> asks you to turn on voice messages",
+      adminAskVoice_other: "<b>{{names}}</b> ask you to turn on voice messages",
+      adminAskConnector_one: "<b>{{names}}</b> asks you to connect {{service}}",
+      adminAskConnector_other: "<b>{{names}}</b> ask you to connect {{service}}",
+      /** The agent stands still for its AI: a plan's limit, a sign-in that ended, a refused key, or none at all. */
+      adminAskAi_one: "<b>{{names}}</b> asks for an AI for <b>{{agent}}</b>, who can't answer now",
+      adminAskAi_other: "<b>{{names}}</b> ask for an AI for <b>{{agent}}</b>, who can't answer now",
       invitationAccepted: "<b>{{name}}</b> accepted your invitation and joined {{org}}",
       invitationAcceptedAny: "<b>{{name}}</b> accepted your invitation",
       reaction_one: "<b>{{names}}</b> reacted to your message",

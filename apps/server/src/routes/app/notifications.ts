@@ -482,6 +482,7 @@ export function notificationRoutes(deps: AppDeps) {
               messageId: z.uuid().optional(),
               connector: z.string().min(1).max(1000).optional(),
             }),
+            z.object({ what: z.literal("agent_ai"), agentId: z.uuid() }),
           ]),
         ),
       },

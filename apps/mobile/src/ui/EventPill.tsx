@@ -309,6 +309,7 @@ export function EventPillAction({
           tone={muted ? "muted" : "ink2"}
           numberOfLines={1}
           maxFontSizeMultiplier={CHROME_MAX_SCALE}
+          style={under ? undefined : styles.onBaseline}
         >
           {label}
         </Text>
@@ -399,6 +400,8 @@ const styles = StyleSheet.create({
   // The button beside the sentence keeps the line's middle, and under it stands a step off the sentence.
   primary: { justifyContent: "center", paddingLeft: 4 },
   primaryUnder: { justifyContent: "center", paddingTop: 4, paddingBottom: 8 },
+  // Smaller letters on the sentence's middle end half a point over its baseline.
+  onBaseline: { transform: [{ translateY: 0.5 }] },
   onLine: { height: 18, justifyContent: "center" },
   spinner: { transform: [{ scale: 0.7 }] },
   dim: { opacity: 0.6 },

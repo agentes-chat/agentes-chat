@@ -6034,6 +6034,8 @@ export interface RoutineRun {
   calls?: number;
   /** What its script did (ADR 0317); absent when it has none. */
   script?: RoutineRunScript;
+  /** The routine's newest run failed, and its agent has answered with its AI since (its runs' own list only). */
+  aiBack?: true;
   finishedAt: string | null;
 }
 
@@ -7079,7 +7081,9 @@ export type AdminAsk =
   /** Who manages connectors, to connect what an agent's Connect card (its message) names. */
   | { what: "connector"; messageId: string }
   /** The same, for a service by its id in the catalog, or a server by its address. */
-  | { what: "connector"; connector: string };
+  | { what: "connector"; connector: string }
+  /** The agent's owner, else who manages it, to get it an AI that answers. */
+  | { what: "agent_ai"; agentId: string };
 
 /** A switch on a computer (`RunnerTools`' keys): `POST …/access/allow` turns one on, `…/access/reduce` off. */
 export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal";

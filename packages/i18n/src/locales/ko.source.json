@@ -9617,6 +9617,9 @@
   "noAi.lockedAdmins": {
     "value": "Only an admin can connect an AI."
   },
+  "noAi.useAnother": {
+    "value": "Use another AI"
+  },
   "noAi.useOwn": {
     "value": "Use {{plan}} on {{computer}}"
   },
@@ -16398,7 +16401,10 @@
     "value": "<b>{{name}}</b> stopped approving for you: you undid 3 of their decisions this week"
   },
   "notifications.what.adminAskChannel": {
-    "value": "<b>{{name}}</b> asks you to add <b>{{agent}}</b> to #{{label}}"
+    "value": {
+      "one": "<b>{{names}}</b> asks you to add <b>{{agent}}</b> to #{{label}}",
+      "other": "<b>{{names}}</b> ask you to add <b>{{agent}}</b> to #{{label}}"
+    }
   },
   "notifications.what.talkRequest": {
     "value": "<b>{{name}}</b> wants to talk to <b>{{agent}}</b>"
@@ -16407,13 +16413,28 @@
     "value": "<b>{{name}}</b> asks to be able to create agents"
   },
   "notifications.what.adminAskWebhook": {
-    "value": "<b>{{name}}</b> asks you to set up the {{service}} webhook for routines"
+    "value": {
+      "one": "<b>{{names}}</b> asks you to set up the {{service}} webhook for routines",
+      "other": "<b>{{names}}</b> ask you to set up the {{service}} webhook for routines"
+    }
   },
   "notifications.what.adminAskVoice": {
-    "value": "<b>{{name}}</b> asks you to turn on voice messages"
+    "value": {
+      "one": "<b>{{names}}</b> asks you to turn on voice messages",
+      "other": "<b>{{names}}</b> ask you to turn on voice messages"
+    }
   },
   "notifications.what.adminAskConnector": {
-    "value": "<b>{{name}}</b> asks you to connect {{service}}"
+    "value": {
+      "one": "<b>{{names}}</b> asks you to connect {{service}}",
+      "other": "<b>{{names}}</b> ask you to connect {{service}}"
+    }
+  },
+  "notifications.what.adminAskAi": {
+    "value": {
+      "one": "<b>{{names}}</b> asks for an AI for <b>{{agent}}</b>, who can't answer now",
+      "other": "<b>{{names}}</b> ask for an AI for <b>{{agent}}</b>, who can't answer now"
+    }
   },
   "notifications.what.invitationAccepted": {
     "value": "<b>{{name}}</b> accepted your invitation and joined {{org}}"
