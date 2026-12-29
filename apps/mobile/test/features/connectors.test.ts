@@ -12,7 +12,7 @@ import {
 } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { connectedItems } from "@agenteschat/client/lib/connected";
-import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
+import { isServerUrl, ownServerUrl } from "@agenteschat/client/lib/custom-tools";
 import { knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
 import {
   appAccountsText,
@@ -33,7 +33,6 @@ import type { TFunction } from "i18next";
 import {
   accountActions,
   authAnswerOf,
-  brandOf,
   capabilityLines,
   catalogShelves,
   codingTiles,
@@ -52,12 +51,12 @@ import {
   packageHandoffLink,
   searchStore,
   serviceFacts,
-  shelfColumns,
+  shelfState,
   shownMailboxes,
   stateOf,
   storeDetails,
   suggestionsOf,
-  tileConnected,
+  tilesAcross,
 } from "../../src/features/connectors/logic";
 import { connectorsHref } from "../../src/features/connectors/nav";
 import { translator } from "./fixtures";
@@ -132,7 +131,7 @@ describe("coding apps in the store", () => {
     expect(catalogShelves(apps).map(({ key, defs }) => [key, defs.map((d) => d.label)])).toEqual([
       ["dev", ["T3 Code", "Orca", "Maestri"]],
     ]);
-    expect(apps.some(tileConnected)).toBe(false);
+    expect(apps.map(shelfState)).toEqual([null, null, null]);
     const t = await translator("pt-BR");
     const search = (query: string) =>
       searchStore(
@@ -217,9 +216,11 @@ describe("coding apps in the store", () => {
     const [app] = codingTiles({ ...base, servers, pair: false });
     expect(app?.targets).toEqual([{ id: t3.id, name: t3.label, reconnect: true }]);
     expect(app?.connected).toBe(false);
+    // The store shows it as one that waits for the person, not as an app nobody connected yet.
+    expect(app && shelfState(app)).toBe("reconnect");
     expect(
       codingTiles({ ...base, servers: [personal, t3] })
-        .filter(tileConnected)
+        .filter(shelfState)
         .map((d) => d.id),
     ).toEqual(["coding:t3"]);
   });
@@ -234,7 +235,7 @@ describe("coding apps in the store", () => {
     ];
     expect(codingTiles({ ...base, team: false, devices })[0]?.connected).toBe(false);
     const existing = codingTiles({ ...base, team: false, pair: false, devices: [...devices, orca] });
-    expect(existing.filter(tileConnected).map((d) => d.targets)).toEqual([[{ id: orca.id, name: orca.name }]]);
+    expect(existing.filter(shelfState).map((d) => d.targets)).toEqual([[{ id: orca.id, name: orca.name }]]);
   });
 
   test("a Wire pairing is separate from Orca, and a pairing ID never opens the computer's settings", () => {
@@ -243,7 +244,7 @@ describe("coding apps in the store", () => {
       devices: [computer({ orca: "1" })],
       pairings: { maestri: [{ id: "link", label: "My laptop" }] },
     };
-    const listed = codingTiles(data).filter(tileConnected);
+    const listed = codingTiles(data).filter(shelfState);
     expect(listed.map((app) => [app.provider, app.targets[0]?.id])).toEqual([
       ["orca", "mac-1"],
       ["maestri", "link"],
@@ -285,9 +286,21 @@ describe("connectors gallery", () => {
       ["payments", ["stripe"]],
     ]);
     expect(catalogShelves([])).toEqual([]);
-    // Columns of three, sliding sideways.
-    expect(shelfColumns([1, 2, 3, 4, 5, 6, 7])).toEqual([[1, 2, 3], [4, 5, 6], [7]]);
-    expect(shelfColumns([])).toEqual([]);
+  });
+
+  test("the store's apps never touch one another, nor their names, from the narrowest phone to a tablet", () => {
+    const tile = 70;
+    const apart = [false, true].flatMap((large) =>
+      Array.from({ length: 1024 - 320 + 1 }, (_, i) => {
+        const inner = 320 + i - 40;
+        const { across, room } = tilesAcross(inner, tile, large);
+        return (inner - across * tile) / (across - 1) - 2 * room;
+      }),
+    );
+    expect(Math.min(...apart)).toBeGreaterThanOrEqual(4);
+    // As a phone's own home screen: four to a row, three where the letters are large.
+    expect([350, 390].map((inner) => tilesAcross(inner, tile, false).across)).toEqual([4, 4]);
+    expect(tilesAcross(350, tile, true).across).toBe(3);
   });
 
   test("'Em breve': a vendor that hasn't approved agentes.chat yet is last, greyed with a lock, and opens nothing", () => {
@@ -397,6 +410,30 @@ describe("connectors gallery", () => {
     expect(connectHow(def("sentry", { oauthConfigured: false }))).toBe("key");
     expect(connectHow(def("drive", { auth: ["oauth"] }))).toBe("signIn");
     expect(connectHow(def("linear", { kind: "remote_mcp" }))).toBe("signIn");
+  });
+
+  test("Executor on the phone: found as a gateway, its plain lines, one click or an address of one's own", async () => {
+    const pt = await translator("pt-BR");
+    const executor = def("executor", {
+      label: "Executor",
+      kind: "remote_mcp",
+      category: "dev",
+      description: "Your MCP servers and APIs in Executor, through one connection.",
+      serverUrl: "https://mcp.executor.sh/mcp",
+      auth: ["oauth", "api_key"],
+      address: "optional",
+    });
+    expect(ids(searchStore(pt, existsIn(pt), rows([def("github"), executor]), "gateway"))).toEqual(["executor"]);
+    const tr = pt as unknown as (k: string) => string;
+    const exists = (k: string) => tr(k) !== k;
+    expect(capabilityLines(tr, exists, executor, () => "", "risky")).toEqual([
+      { text: "Achar e ler as ferramentas dos seus apps lá", asks: false },
+      { text: "Chamar essas ferramentas e rodar código com elas", asks: false },
+      { text: "Por padrão, rodar ferramentas e código pede sua aprovação", asks: true, said: true },
+    ]);
+    expect(connectHow(executor)).toBe("signIn");
+    expect(ownServerUrl(executor.serverUrl, "https://executor.example.com")).toBe("https://executor.example.com/mcp");
+    expect(tr("connectFlow.ownAddress.label")).toBe("Seu próprio endereço");
   });
 
   test("what agents could do: our plain lines when we have them (ask last), else the scopes", () => {
@@ -550,8 +587,6 @@ test("icons only from our own path; brand colors only as #rrggbb; https addresse
   expect(ownMarkUri("https://app.agentes.chat", "/connectors/github.svg")).toBeNull();
   expect(ownMarkUri("https://app.agentes.chat", "/brands/../x.svg")).toBeNull();
   expect(ownMarkUri("https://app.agentes.chat", "https://evil.example/brands/x.svg")).toBeNull();
-  expect(brandOf("#1a2b3c")).toBe("#1a2b3c");
-  expect(brandOf("red")).toBeNull();
   expect(isHttpsUrl("https://mcp.acme.dev/sse")).toBe(true);
   expect(isHttpsUrl("http://mcp.acme.dev")).toBe(false);
   // A custom server's address may be http:// too: a self-hosted server reaches one on a host its operator listed.

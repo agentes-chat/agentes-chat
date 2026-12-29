@@ -46,7 +46,7 @@ import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
 
-const { messages, channelMembers, channels, contextItems, organizationMembers, routines } = schema;
+const { messages, channelMembers, channels, contextItems, organizationMembers, routines, searchDocuments } = schema;
 
 export interface SearchDeps {
   db: Database;
@@ -114,6 +114,16 @@ export async function enqueueIndex(tx: Executor, input: { orgId: string; kind: S
   });
 }
 
+/**
+ * `enqueueIndex` for several whose words changed or went: out of the index with the caller's change, so nobody finds
+ * the old ones meanwhile, and in it again by the job with what is left (it also sees to an index kept elsewhere).
+ */
+export async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[]) {
+  if (ids.length > 0)
+    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
+  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
+}
+
 /** Job `search.index`: builds the document (or removes it), embeds it if possible, upserts. */
 export async function indexSource(deps: SearchDeps, input: { orgId: string; kind: SearchKind; sourceId: string }) {
   const builder = builders.get(input.kind);
@@ -158,9 +168,14 @@ async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: Searc
   }
   const index = await deps.search.forOrg(orgId);
   await index.upsert(withVectors);
-  // What was deleted since `docs` were built may have left the index before they went in: nothing else takes it out.
+  // What was deleted or changed since `docs` were built may have been indexed again before they went in: nothing else
+  // takes its old words out.
   const gone: SearchDocument[] = [];
-  for (const d of docs) if (!(await builders.get(d.kind)?.(deps.db, orgId, d.sourceId))) gone.push(d);
+  for (const d of docs) {
+    const now = await builders.get(d.kind)?.(deps.db, orgId, d.sourceId);
+    if (!now) gone.push(d);
+    else if (now.body !== d.body || now.title !== d.title) await enqueueIndex(deps.db, d);
+  }
   if (gone.length > 0) await index.delete(gone.map(({ kind, sourceId }) => ({ kind, sourceId })));
   if (failed) throw failure;
 }
@@ -366,13 +381,13 @@ async function routineReportChannel(db: Database, orgId: string, agentId: string
 /**
  * Channels a person can read: the ones they belong to and, for an administrator, every channel (never a DM).
  * `archived`: archived ones too; `"code"`: closed code sessions too, whose memory is still recalled where everyone
- * reads them (ADR 0215 §19), and no other archived channel.
+ * reads them (ADR 0215 §19), and no other archived channel. `dms: false`: no direct conversation.
  */
 export async function userVisibleChannels(
   db: Database,
   orgId: string,
   userId: string,
-  options: { archived?: boolean | "code" } = {},
+  options: { archived?: boolean | "code"; dms?: boolean } = {},
 ) {
   const archived =
     options.archived === "code"
@@ -388,6 +403,7 @@ export async function userVisibleChannels(
       and(
         eq(channels.orgId, orgId),
         archived,
+        options.dms === false ? ne(channels.kind, "dm") : undefined,
         or(isNotNull(channelMembers.id), adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`)),
       ),
     );
@@ -551,7 +567,16 @@ export async function searchVisible(
     queryEmbedding?: () => Promise<QueryEmbedding>;
   } & Pick<
     SearchQuery,
-    "after" | "before" | "messages" | "sort" | "visibleIssueScopes" | "visibleFileScopes" | "minTextRank"
+    | "after"
+    | "before"
+    | "messages"
+    | "sort"
+    | "visibleIssueScopes"
+    | "visibleFileScopes"
+    | "hiddenSourceIds"
+    | "minTextRank"
+    | "link"
+    | "typos"
   >,
 ): Promise<SearchHit[]> {
   // A list by date ranks by no vector: no embedding to pay for. A provider that fails or is slow leaves the words.
@@ -574,10 +599,13 @@ export async function searchVisible(
     visibleChannelIds: input.visibleChannelIds,
     visibleIssueScopes: input.visibleIssueScopes,
     visibleFileScopes: input.visibleFileScopes,
+    hiddenSourceIds: input.hiddenSourceIds,
     kinds: input.kinds,
     limit: input.limit,
     match: input.match,
     minTextRank: input.minTextRank,
+    link: input.link,
+    typos: input.typos,
     after: input.after,
     before: input.before,
     messages: input.messages,
@@ -609,6 +637,8 @@ export interface UserSearchFilters extends Pick<SearchQuery, "after" | "before" 
   channelIds?: string[];
   /** What an agent reads for them, in place of `userVisibleChannels` (`personReach`). */
   reach?: string[];
+  /** False: no message of a direct conversation. */
+  dms?: boolean;
   messages?: MessageFilter;
 }
 
@@ -618,11 +648,11 @@ export async function searchForUser(
   userId: string,
   orgId: string,
   input: { text: string; kinds?: SearchKind[]; limit?: number; wordsOnly?: boolean } & UserSearchFilters &
-    Pick<SearchQuery, "match" | "minTextRank">,
+    Pick<SearchQuery, "match" | "minTextRank" | "link" | "typos">,
 ) {
   const membership = await requirePermission(deps.db, userId, orgId, "read");
-  const { channelIds, reach, ...rest } = input;
-  let visible = reach ?? (await userVisibleChannels(deps.db, orgId, userId));
+  const { channelIds, reach, dms, ...rest } = input;
+  let visible = reach ?? (await userVisibleChannels(deps.db, orgId, userId, { dms }));
   if (channelIds) {
     const wanted = new Set(channelIds);
     visible = visible.filter((id) => wanted.has(id));

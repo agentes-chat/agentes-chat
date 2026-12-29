@@ -1,7 +1,7 @@
 import {
   isPluginId,
   type PluginId,
-  pluginBusy,
+  resumesPlugin,
   useCatalog,
   useConnections,
   useCustomServers,
@@ -186,7 +186,11 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
     const only = id && items.find((item) => item.server?.id === id);
     if (only) return setFlow({ step: "open", item: only });
     setShown(false);
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "connectors" } });
+    void navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: org.id, section: "connectors" },
+      search: { for: request.forAgentId },
+    });
   };
   const manageComputer = (deviceId?: string) => {
     setShown(false);
@@ -246,6 +250,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
       choices: mailChoices(mailProviders.data),
       connected: new Set(boxes.map(choiceOf)),
       onPick: (choice) => setMailFlow({ step: 0, choice }),
+      providers: mailProviders.data,
     },
     // Databases are the team's.
     database: admin
@@ -261,9 +266,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
   });
   // Back from a service's sign-in page (X): the install that waits for it, mine, picks up where it was.
   const resumable = app?.startsWith("plugin:")
-    ? (installs.data ?? []).find(
-        (p) => `plugin:${p.plugin}` === app && p.installedByUserId === me.user.id && pluginBusy(p),
-      )
+    ? (installs.data ?? []).find((p) => `plugin:${p.plugin}` === app && resumesPlugin(p, me.user.id))
     : undefined;
   useEffect(() => {
     if (!resumable) return;
@@ -373,6 +376,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
             <Link
               to="/org/$orgId/settings/$section"
               params={{ orgId: org.id, section: "connectors" }}
+              search={{ for: request.forAgentId }}
               onClick={() => setShown(false)}
             >
               {t("appStore.manage")}

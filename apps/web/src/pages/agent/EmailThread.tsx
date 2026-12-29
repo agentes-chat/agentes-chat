@@ -7,24 +7,30 @@ import {
   useAgentEmailThread,
 } from "@agenteschat/client";
 import {
+  type EmailAsk,
   type EmailFolder,
   type EmailNames,
+  emailAsk,
   emailFolderOf,
   emailLine,
   emailWho,
   firstShown,
   heldLine,
   unansweredLine,
+  waitsLine,
 } from "@agenteschat/client/lib/agent-email";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { clockAt, formatShortDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { isEmail, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
+import { messagePath } from "@agenteschat/client/lib/message-links";
+import { isEmail, savedFileName, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
 import { Avatar, Button, Card, CardHeader, Icon, type IconName, MoreMenu } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppLink } from "@/chat/AppLink";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
+import { saveBlob } from "@/components/artifacts/fileSaver";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { DetailsLink } from "@/components/details-link";
 import { useOpenEmailFile } from "@/components/EmailFiles";
@@ -73,14 +79,33 @@ export function useMoveToSpam() {
     );
 }
 
-/** What waits for the person's decision, in one line that opens that very request over the page. */
-export const AsksLine = ({ approvalId, children }: { approvalId: string; children: ReactNode }) => (
-  <DetailsLink item={{ kind: "approval", id: approvalId }} className="agp-mail__asks ac-iconline">
-    <Icon name="waiting" size={16} className="agp-mail__waits" />
-    <span>{children}</span>
-    <Icon name="chevronRight" size={16} className="agp-mail__go" />
-  </DetailsLink>
-);
+/**
+ * What waits for the person, in one line: a request opens over the page, a question at its card in their own
+ * conversation with the agent.
+ */
+export function AsksLine({ ask, children }: { ask: EmailAsk; children: ReactNode }) {
+  const { org } = useOrg();
+  const className = "agp-mail__asks ac-iconline";
+  const line = (
+    <>
+      <Icon name="waiting" size={16} className="agp-mail__waits" />
+      <span>{children}</span>
+      <Icon name="chevronRight" size={16} className="agp-mail__go" />
+    </>
+  );
+  if (!("question" in ask))
+    return (
+      <DetailsLink item={{ kind: "approval", id: ask.approvalId }} className={className}>
+        {line}
+      </DetailsLink>
+    );
+  const { channelId, messageId } = ask.question;
+  return (
+    <AppLink path={messagePath(org.id, { id: messageId, channelId, threadId: null })} className={className}>
+      {line}
+    </AppLink>
+  );
+}
 
 /**
  * One conversation, the oldest email first. Opened, it is read. Every name, subject and text in it was typed by a
@@ -134,6 +159,7 @@ export function EmailThread({
   const now = thread.data ?? row;
   const subject = sentWords(now?.subject ?? "") || t("approval.email.noSubject");
   const items = thread.data?.items ?? [];
+  const ask = thread.data?.mine ? emailAsk(thread.data) : null;
   const from = folder ?? emailFolderOf(items);
   const goBack = () => onBack(from);
   useEscClose(goBack);
@@ -210,12 +236,14 @@ export function EmailThread({
             }
           />
           {now?.state === "waiting" &&
-            (thread.data?.mine && thread.data.approvalId ? (
+            (ask ? (
               <div className="agp-mail__notes">
-                <AsksLine approvalId={thread.data.approvalId}>{t("agentEmail.waits", g)}</AsksLine>
+                <AsksLine ask={ask}>{waitsLine(t, ask, agent.name)}</AsksLine>
               </div>
             ) : (
-              <FactLine icon="waiting">{t(now.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}</FactLine>
+              <FactLine icon="waiting">
+                {now.mine ? t("agentEmail.waitingYou") : t("agentEmail.waitsOther", g)}
+              </FactLine>
             ))}
           {thread.isPending ? (
             <LoadingList count={2} />
@@ -397,20 +425,85 @@ function EmailItem({
             </p>
           )
         )}
-        {item.attachments.map((file, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
-          <FactLine key={i} icon="file">
-            {file.id ? (
-              <SentFile file={{ ...file, id: file.id }} />
-            ) : (
-              <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi>
-            )}{" "}
-            {formatBytes(i18n.language, file.size)}
-          </FactLine>
-        ))}
+        <EmailFiles email={{ threadId, itemId: item.id }} files={item.attachments} agentId={agent.id} />
         {line && <FactLine icon={line.sign}>{line.text}</FactLine>}
       </div>
     </li>
+  );
+}
+
+type EmailFileOf = AgentEmailItem["attachments"][number];
+
+/** The files of an email: buttons for the ones that came in, a line each for the agent's own. */
+function EmailFiles({
+  email,
+  files,
+  agentId,
+}: {
+  email: { threadId: string; itemId: string };
+  files: EmailFileOf[];
+  agentId: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const received = files.flatMap((file) => (file.n === undefined ? [] : [{ ...file, n: file.n }]));
+  if (received.length > 0)
+    return (
+      <span className="ac-acts agp-mail__acts">
+        {received.map((file) => (
+          <ReceivedFile key={file.n} email={email} file={file} agentId={agentId} />
+        ))}
+      </span>
+    );
+  return files.map((file, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
+    <FactLine key={i} icon="file">
+      {file.id ? (
+        <SentFile file={{ ...file, id: file.id }} />
+      ) : (
+        <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi>
+      )}{" "}
+      {formatBytes(i18n.language, file.size)}
+    </FactLine>
+  ));
+}
+
+/** Pressed, it is saved on the person's device, never opened here. */
+function ReceivedFile({
+  email,
+  file,
+  agentId,
+}: {
+  email: { threadId: string; itemId: string };
+  file: EmailFileOf & { n: number };
+  agentId: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const { file: get } = useAgentEmailActions(org.id, agentId);
+  const untitled = t("live.conversation.untitled");
+  const name = sentWords(file.name) || untitled;
+  const size = formatBytes(i18n.language, file.size);
+  return (
+    <Button
+      size="sm"
+      icon="download"
+      wrap
+      className="ac-iconline agp-mail__file"
+      loading={get.isPending}
+      aria-label={t("agentEmail.downloadFile", { name: `\u2068${name}\u2069 ${size}` })}
+      onClick={() =>
+        // Not in the call's own callbacks, which go with the screen that made it. A failure is said by itself.
+        void get.mutateAsync({ ...email, n: file.n }).then(
+          (bytes) =>
+            saveBlob(new Blob([bytes], { type: "application/octet-stream" }), savedFileName(file.name) || untitled),
+          () => {},
+        )
+      }
+    >
+      <span>
+        <bdi>{name}</bdi> <span className="agp-mail__size">{size}</span>
+      </span>
+    </Button>
   );
 }
 

@@ -1,6 +1,7 @@
 import {
   type BrowserTraffic,
   HEARTBEAT_MS,
+  isEgressHost,
   type MachineEgress,
   type MachineLoad,
   type MachineRequest,
@@ -115,6 +116,8 @@ export interface ConnectionOptions {
   context: HandlerContext;
   /** Tests: `HELD_TURN_MS`. */
   heldTurnMs?: number;
+  /** Tests: `HELD_STOP_MS`. */
+  heldStopMs?: number;
   dial?: Dial;
   log?: (line: string) => void;
   random?: () => number;
@@ -125,7 +128,9 @@ export interface ConnectionOptions {
    * `welcome` re-sends every `task.done` not yet acknowledged, `task.ack`
    * marks one delivered. Defaults to `context.tasks`.
    */
-  tasks?: Pick<NonNullable<HandlerContext["tasks"]>, "list" | "attach" | "detach" | "ack">;
+  tasks?: Pick<NonNullable<HandlerContext["tasks"]>, "list" | "attach" | "ack"> & {
+    detach(serverLeft?: boolean): void;
+  };
   /** Protocol 5: the local MCP endpoint of mission tasks; its calls go out while connected. */
   mcp?: Pick<McpBridge, "attach" | "detach" | "result"> & Partial<Pick<McpBridge, "tools">>;
   /** Protocol 7: the coding CLIs on the machine, looked up for each `hello` (cached by the caller). */
@@ -149,6 +154,8 @@ export interface ConnectionOptions {
     proxy: string | null;
     /** `EGRESS_ONLY_PROTOCOL`: its workspace uses only the lending computer's internet. */
     egressOnly: boolean;
+    /** The host of the server's public address; null: an older server, or not a host. */
+    publicHost: string | null;
   }) => void;
   /** Protocol 9: the server's `agents` frame (the agents that use this machine). */
   onAgents?: (agents: unknown, deleted: unknown) => void;
@@ -199,7 +206,7 @@ export class RunnerConnection {
 
   constructor(private readonly opts: ConnectionOptions) {
     this.log = opts.log ?? (() => {});
-    this.held = new HeldTurns(opts.heldTurnMs);
+    this.held = new HeldTurns(opts.heldTurnMs, false, opts.heldStopMs);
     this.heldCommands = new HeldTurns(opts.heldTurnMs, true);
   }
 
@@ -330,6 +337,8 @@ export class RunnerConnection {
       let finished = false;
       let outcome: ConnectionOutcome | undefined;
       let serverStop = false;
+      /** The server closed the link itself: it stops, or hands the computer over to the next one. */
+      let serverLeft = false;
       let heartbeatMs = HEARTBEAT_MS;
       let watchdog: ReturnType<typeof setTimeout> | undefined;
       let sentLoad: MachineLoad | null = null;
@@ -370,8 +379,8 @@ export class RunnerConnection {
         finished = true;
         if (watchdog) clearTimeout(watchdog);
         if (this.live === send) this.live = null;
-        runner.close();
-        tasks?.detach();
+        runner.close(serverLeft);
+        tasks?.detach(serverLeft);
         opts.mcp?.detach();
         if (this.stopped) socket?.close(RUNNER_STOPPED_CLOSE, "stopped");
         else socket?.close();
@@ -409,6 +418,7 @@ export class RunnerConnection {
             if (typeof frame.heartbeatMs === "number" && frame.heartbeatMs > 0) heartbeatMs = frame.heartbeatMs;
             log(`connected as ${frame.name}`);
             this.live = send;
+            this.held.welcomed();
             opts.onState?.("online");
             opts.onWelcome?.({
               machineId: frame.machineId,
@@ -419,6 +429,7 @@ export class RunnerConnection {
               egressProxy: frame.egressProxy === true,
               proxy: typeof frame.proxy === "string" ? frame.proxy : null,
               egressOnly: frame.egressOnly === true,
+              publicHost: isEgressHost(frame.publicHost) ? frame.publicHost : null,
             });
             // First: a supervisor passes what this server does with a repeated call on to its workers' welcome.
             opts.mcp?.attach(send, { mcpOnce: frame.mcpOnce === true });
@@ -502,6 +513,7 @@ export class RunnerConnection {
           },
           onClose: (code, reason) => {
             serverStop = code === 1001;
+            serverLeft = serverStop || code === 1012;
             retryAfterMs = retryAfterFromReason(reason);
             if (!finished && !welcomed && code !== 1000) {
               log(`could not connect${reason ? ` (${reason})` : code ? ` (code ${code})` : ""}`);

@@ -1,17 +1,29 @@
 import { providerAppealUrl } from "@agenteschat/adapters";
-import { and, type Executor, eq, inArray, isNull, notInArray, or, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Executor,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  notInArray,
+  or,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
 import { wakeLineOfRun } from "./approval-order";
-import { contextFull, emptyAnswer } from "./brains/failure-causes";
+import { contextFull, emptyAnswer, modelStopped } from "./brains/failure-causes";
 import { BRAIN_NAMES, type ComputerBrainKind, planName, SYSTEM_REFUSED } from "./brains/types";
 import { kickSignInLine } from "./computer-queue";
 import { UNREADABLE_KEY } from "./errors";
 import { cutText, pgSafeJson } from "./format";
 import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
 import { BILLING_HOLDS, standingErrorDetail, standingText } from "./standing";
 import { cliErrorWords, redactCredentials } from "./tool-detail";
@@ -40,6 +52,14 @@ export function outageParkedOf(run: Pick<AgentRun, "status" | "waitingMachineId"
   return run.status === "waiting_input" && !run.waitingMachineId && Boolean(t?.outage) && !t?.waitingForBrain;
 }
 
+/** For a select over `agent_runs`: parked by an admin's pause of all agents (`agents-pause.ts`), until Resume. */
+export const pausedByAdminSql = sql<boolean>`(${agentRuns.status} = 'waiting_input'
+  and coalesce(${runState}->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
+/** `pausedByAdminSql` for a raw select over `agent_runs r`. */
+export const pausedRowSql = sql`(r.status = 'waiting_input'
+  and coalesce(coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
 /**
  * For a select over `agent_runs`: it ended without answering, so its receipt reads "didn't reply": it passed and posted
  * nothing anywhere (the `passed` step is `silent`, `endQuietly`), or it was canceled before it started.
@@ -53,7 +73,8 @@ export const passedSql = sql<boolean>`((${agentRuns.status} = 'done' and ${agent
 
 /**
  * For a select over `agent_runs`: waiting for its computer, in line for room (`queued`) or for it to be back (`away`),
- * or long work waiting in the agent's line of work (`line`, ADR 0121): nobody is asked anything.
+ * or long work waiting in the agent's line of work (`line`, ADR 0121): nobody is asked anything. A run an admin's pause
+ * of all agents parked reads as in line too, a word every app has: it goes on by itself on Resume.
  */
 export const computerWaitSql = sql<
   "queued" | "away" | "line" | "offline" | "reconnecting" | null
@@ -63,6 +84,7 @@ export const computerWaitSql = sql<
   when ${runState}->'waitingForBrain' ? 'noInternet' then 'offline'
   when ${runState}->'waitingForBrain'->>'restart' = 'true' then 'reconnecting' else 'away' end)
   when ${agentRuns.status} = 'running' and ${agentRuns.waitingMachineId} is not null then 'queued'
+  when ${pausedByAdminSql} then 'queued'
   when ${agentRuns.status} = 'waiting_input' and ${runState}->'waitingForBrain'->>'code' = 'work_queue' then 'line' end)`;
 
 /**
@@ -389,7 +411,7 @@ export function stoppedForTools(message: string): string {
  * (`provider_error: cause@Claude: …`, `gave_up: …` after the outage's waits), else `cli_failed: Claude Code: what it
  * said`, `cli_sandbox: Grok Build` when its sandbox didn't start, `cli_empty: Codex` when it ended its turn with nothing
  * in it, `cli_full: Claude Code` when its session couldn't hold the work, or `cli_closed: Claude Code: exit 1` when it
- * ended without a word. Null for any other code.
+ * ended without a word; `model_refused` when its model's safeguards stopped it. Null for any other code.
  */
 export function cliFailureText(
   failure: CliFailure,
@@ -405,6 +427,8 @@ export function cliFailureText(
     return brain && PLAN_BRAINS.has(brain) && refused ? text.replace(/^(\w+): \w+@/, "$1: plan_no_access@") : text;
   }
   if (SANDBOX_FAILED.test(failure.message)) return `cli_sandbox: ${of.brain}`;
+  // No failure of the CLI's: the model said no, and sending the same again gets the same answer.
+  if (modelStopped(failure.message)) return "model_refused";
   // It ended its turn with nothing in it: a CLI that answers nothing says why nowhere, so the line says what to do.
   if (contextFull(failure.message)) return `cli_full: ${of.brain}`;
   if (emptyAnswer({ message: failure.message, cause: failure.provider?.cause })) return `cli_empty: ${of.brain}`;
@@ -730,6 +754,7 @@ export type SystemStopReason = (typeof SYSTEM_STOP_REASONS)[number];
 
 const WORKSPACE_STOPS: Record<string, SystemStopReason> = {
   "run.org_paused": "workspace_paused",
+  "run.org_agents_paused": "workspace_paused",
   "run.org_suspended": "workspace_suspended",
   "run.org_deleting": "workspace_deleting",
 };
@@ -775,7 +800,8 @@ export const canceledBySql = (error: SQL) =>
  * background work off. A work that ended any other way is followed up instead (`endWork`).
  */
 export function continuableEnd(run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">) {
-  if (!run.transcript) return false;
+  // Its conversation was dropped (`pruneEndedRunTranscripts`): nothing to go on from.
+  if (!run.transcript || run.transcript.pruned) return false;
   if (run.status === "canceled") return canceledBy(run.error) !== null;
   return run.status === "failed" && Boolean(run.workId) && providerFailure(run.error) !== null;
 }
@@ -805,6 +831,9 @@ const inFlightSql = sql`(${agentRuns.transcript} -> ${BOUNDARY_IN_FLIGHT}::text)
 const foldedInboxSql = sql`(case when jsonb_typeof(${inFlightSql}) = 'array' then array(
   select u.id from unnest(array(select jsonb_array_elements_text(${inFlightSql})::uuid) || ${agentRuns.pendingMessageIds})
   with ordinality as u(id, n) group by u.id order by min(u.n)) else ${agentRuns.pendingMessageIds} end)`;
+
+/** A sign of life of the worker executing a run, which takes what the bridge keeps in `agent_runs.bridge`. */
+export const beatNow = (now = new Date()) => ({ heartbeatAt: now, bridgeBeat: now });
 
 /**
  * Compare-and-set transition: succeeds only if the run is still in `from`.
@@ -839,13 +868,21 @@ export async function transitionRun(
           ? sql`((${t}) - ${BOUNDARY_IN_FLIGHT}::text)`
           : Object.fromEntries(Object.entries(t).filter(([k]) => k !== BOUNDARY_IN_FLIGHT));
   }
-  const [row] = await db
+  // What the run held before this move, read under its row's lock: a move that waits for another write of the row
+  // (`roomGate` letting it in) finds what that write left, where an unlocked read would still see the row before it.
+  const held = db
+    .select({ id: agentRuns.id, asked: sql<unknown>`${agentRuns.state} -> 'roomAsk'`.as("asked") })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, from)))
+    .for("no key update")
+    .as("held");
+  const [moved] = await db
     .update(agentRuns)
     .set({
       status: to,
       updatedAt: now,
       ...(to === "running"
-        ? { startedAt: sql`coalesce(${agentRuns.startedAt}, ${now.toISOString()}::timestamptz)`, heartbeatAt: now }
+        ? { startedAt: sql`coalesce(${agentRuns.startedAt}, ${now.toISOString()}::timestamptz)`, ...beatNow(now) }
         : {}),
       // Back to work after waiting (a person, an approval, its computer): its "thinking for …" counts from here. A
       // first start keeps counting from when the run was created, as the person who wrote to it saw it.
@@ -855,13 +892,20 @@ export async function transitionRun(
       waitingMachineId: null,
       ...set,
     })
-    .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, from)))
-    .returning();
-  // Out of work on a plan sign-in that has runs waiting for it: the first of them takes the slot now.
-  const ask = (row?.transcript as { roomAsk?: { machineId?: string; signIn?: string } } | null)?.roomAsk;
-  if (row && from === "running" && ask?.machineId && ask.signIn)
+    .from(held)
+    .where(eq(agentRuns.id, held.id))
+    .returning({ ...getTableColumns(agentRuns), asked: held.asked });
+  if (!moved) return null;
+  const { asked, ...row } = moved;
+  // Out of work on a plan sign-in that has runs waiting for it: the first of them takes the slot now. A worker that ends
+  // or parks its run says in the transcript what the run held; for one stopped by anyone else, the row does.
+  const ask = (patch.transcript === undefined ? asked : row.transcript?.roomAsk) as
+    | { machineId?: string; signIn?: string }
+    | null
+    | undefined;
+  if (from === "running" && ask?.machineId && ask.signIn)
     await kickSignInLine(db, ask.machineId, ask.signIn).catch(() => {});
-  if (row && isTerminal(to)) {
+  if (isTerminal(to)) {
     await recordRunFinished(
       db,
       row,
@@ -889,7 +933,7 @@ export async function transitionRun(
       await queueTaskWorkEnded(db, row);
     }
   }
-  return row ?? null;
+  return row;
 }
 
 /** A run's browser profile turns end with it (done, failed or canceled; ADR 0110 §4). */
@@ -948,6 +992,10 @@ export async function runAtWork(db: Executor, runId: string): Promise<boolean> {
  * Appends a step to a run's trail (numbered in order). Two at once read the same last number, and the unique
  * `(run_id, seq)` would fail the whole run: the loser takes the next one.
  *
+ * The run's row is locked before the step is written, as its foreign key would only after: a transaction that holds the
+ * run and adds a step of its own would wait on this one for the number, and this one on it for the run. So a transaction
+ * that writes a step and also locks its run (`for update`) locks it first.
+ *
  * `tokenId`: the bridge token of the call this step records. False: it was revoked, the call's turn ended, and the call
  * must not run. The token's row stays share-locked until the step is committed, so whoever revokes it and then reads
  * the steps finds this one, or this call finds it revoked. A plain read in the same statement would let both miss: its
@@ -962,6 +1010,10 @@ export async function addRunStep(
 ): Promise<boolean> {
   const safe = pgSafeJson(data);
   const next = sql`(select coalesce(max(${agentRunSteps.seq}), 0) + 1 from ${agentRunSteps} where ${agentRunSteps.runId} = ${run.id})`;
+  const held = db
+    .$with("held")
+    .as(db.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.id, run.id)).for("key share"));
+  const afterRun = sql`0 * (select count(*) from ${held})::int`;
   const token =
     tokenId !== undefined
       ? db.$with("token").as(
@@ -976,16 +1028,17 @@ export async function addRunStep(
     const step = { orgId: run.orgId, runId: run.id, kind, data: safe };
     const [added] = token
       ? await db
-          .with(token)
+          .with(token, held)
           .insert(agentRunSteps)
-          // Read among the row's own values, so it is locked before the step is written: the other way round, a
-          // transaction that revoked it and adds a step of its own would wait on this one, and this one on it.
-          .values({ ...step, seq: sql`${next} + 0 * (select count(*) from ${token})::int` })
+          // Both are read among the row's own values, so they are locked before the step is written. The token first, as
+          // whoever revokes one in a transaction takes them: the run first would wait on it, and it on this one.
+          .values({ ...step, seq: sql`${next} + 0 * (select count(*) from ${token})::int + ${afterRun}` })
           .onConflictDoNothing()
           .returning({ live: sql<boolean>`coalesce((select ${token.live} from ${token}), false)` })
       : await db
+          .with(held)
           .insert(agentRunSteps)
-          .values({ ...step, seq: next })
+          .values({ ...step, seq: sql`${next} + ${afterRun}` })
           .onConflictDoNothing()
           .returning({ live: sql<boolean>`true` });
     if (added) return added.live;

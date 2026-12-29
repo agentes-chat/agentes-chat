@@ -3,6 +3,7 @@ import { and, count, desc, eq, isNotNull, isNull, or, schema, sql } from "@agent
 import { type ArtifactDeps, shareArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { channelNameIs, typedChannelName } from "./channels";
+import { POST_MESSAGE_TOOL, SEND_DM_TOOL } from "./chat-tool-names";
 import { answersAgentsOnly, answersQuestion, askerSpeaksIn } from "./consultations";
 import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/feedback";
 import { openPersonAgentDm } from "./dms";
@@ -23,6 +24,7 @@ import {
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
 import { readThreadOf } from "./outsider";
+import { requireContact } from "./person-blocks";
 import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
@@ -47,8 +49,8 @@ import { withWikiLinks } from "./wiki-links";
 import { movableRun, moveRun } from "./works";
 import { inWorkspaceWords } from "./workspace-mode";
 
-export const POST_MESSAGE_TOOL = "post_message";
-export const SEND_DM_TOOL = "send_dm";
+export { POST_MESSAGE_TOOL, SEND_DM_TOOL };
+
 /** DMs one run may send: enough to tell a few people, never a mailing. */
 const MAX_DMS_PER_RUN = 5;
 export const REACT_TOOL = "react";
@@ -411,7 +413,7 @@ export function createChatToolSource(deps: {
             if (input.move_here === true)
               return { content: "Give `reply_to` or `move_here`, not both.", isError: true };
             const id = messageIdOf(str(input.reply_to), ctx.orgId);
-            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
+            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id], { roots: true }) : [];
             if (target?.channelId !== channel.id) {
               return { content: `\`reply_to\`: no such message in #${channel.name}.`, isError: true };
             }
@@ -612,6 +614,7 @@ export function createChatToolSource(deps: {
               isError: true,
             };
           }
+          if (requester) await requireContact(ctx.db, ctx.orgId, requester, to.userId);
           const spent = await dmsSpent(ctx);
           if (spent) return spent;
           const dm = await openPersonAgentDm(ctx.db, ctx.orgId, to.userId, ctx.agentId);

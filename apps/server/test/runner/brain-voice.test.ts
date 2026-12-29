@@ -177,6 +177,8 @@ function setup(kind: "own" | "shared", over: Partial<VoiceBrainsOptions> = {}) {
       cwd: room,
     }),
     carry: never("a transcript"),
+    setAside: never("a transcript"),
+    writing: never("a tool"),
     bridge: never("a bridge"),
     cancel: never("a cancel"),
     detach: never("a detach"),

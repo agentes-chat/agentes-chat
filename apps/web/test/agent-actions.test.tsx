@@ -125,16 +125,16 @@ describe("receipts under the agent's reply", () => {
     expect(article().querySelector(".ag-rcs + .ac-msg__bubble-end > .ac-msg__bubble-face")).toBeTruthy();
   });
 
-  test("a work update after the changes keeps the only face, above the reactions", async () => {
+  test("a job's line after the changes leaves the only face on them, above the reactions", async () => {
     const state = workConversation(seedState());
     const message = state.messages.find((m) => m.id === "import");
     if (!message) throw new Error("Missing work update");
     message.actions = [action({ messageId: message.id }), page({ messageId: message.id })];
     await open(state);
     const turn = document.querySelector('article[data-message-id="import"]') as HTMLElement;
-    expect(turn.querySelector(".ac-msg__text + .ag-rcg.ac-msgcard--bubble + .work-card")).toBeTruthy();
+    expect(turn.querySelector(".ac-msg__text + .ag-rcg.ac-msgcard--bubble + .ac-msg__bubble-end")).toBeTruthy();
     expect(turn.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
-    expect(turn.querySelector(".work-card + .ac-msg__bubble-end + .ac-reacts")).toBeTruthy();
+    expect(turn.querySelector(".ac-msg__bubble-end ~ .task-lines + .ac-reacts")).toBeTruthy();
   });
 
   test("one change: a quiet row, its words whole with no tip repeating them, the target links to the issue, nothing else", async () => {
@@ -253,6 +253,22 @@ describe("receipts under the agent's reply", () => {
     expect(state.calls.find((c) => c.method === "actions.undo")?.args).toEqual([ORG_ID, "act-1"]);
     expect(within(receipts()).queryByRole("button", { name: "Desfazer" })).toBeNull();
     expect(receipts().textContent).toContain("Desfeito por você");
+  });
+
+  test("a post set for its time says when, and one press of Desfazer takes it back", async () => {
+    const at = new Date(Date.now() + 60_000).toISOString();
+    const set = action({
+      kind: "routine.created",
+      target: { type: "routine", id: "rt-1", title: "Foto da padaria" },
+      params: { name: "Foto da padaria", active: true, scheduledFor: at },
+      undoableUntil: at,
+    });
+    const { state } = await open(withActions([set]));
+    expect(receipts().querySelector(".ag-rc__sentence")?.textContent).toMatch(
+      /^Agendado para (hoje|amanhã) \d\d:\d\d: Foto da padaria$/,
+    );
+    await click(within(receipts()).getByRole("button", { name: "Desfazer" }));
+    expect(state.calls.find((c) => c.method === "actions.undo")?.args).toEqual([ORG_ID, "act-1"]);
   });
 
   test("who may not undo a routine's end, or came too late, reads it with nothing to press", async () => {

@@ -1,4 +1,4 @@
-import { and, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, planOnce, rowsOf, schema, sql } from "@agenteschat/db";
 import { planOf as codingPlan, PLAN_IDS, planModel } from "@agenteschat/providers/plans";
 import { CONSULT_SUBJECT_CHARS, consultSubject } from "@agenteschat/ui/agent-talk";
 import {
@@ -10,6 +10,7 @@ import {
   waitsOnViewerIn,
   workStateOf,
 } from "./agent-work";
+import { agentsPauseOf } from "./agents-pause";
 import { ACCESS_COLUMNS, managesAgentSql, managesRoutinesOf, ownsAgent, ownsAgentSql } from "./audience";
 import { runAuthorityById } from "./authority";
 import type { ModelScope } from "./brains/select";
@@ -23,6 +24,7 @@ import { type ShownMaintenance, shownMaintenance } from "./machines";
 import { replyExcerpt } from "./messages";
 import { requireActiveMembership } from "./organizations";
 import { pendingIds } from "./recovery";
+import { AGENTS_PAUSED_WAIT } from "./run-state";
 import { canceledBySql, creditStopSql, personStopOf, replyThreadOf, shownStatusSql, wentOnSql } from "./runs";
 import { channelReaderSql } from "./task-access";
 import { mayContinuePause } from "./usage-pause";
@@ -73,7 +75,10 @@ export type TaskStatus = "queued" | "running" | "waiting_approval" | "waiting_in
 
 /** What a `waiting_input` run waits on, as its transcript has it (`waitingForBrain`), for the apps to say why. */
 export interface TaskWait {
-  /** The wait's code: `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, or what keeps its computer away. */
+  /**
+   * The wait's code: `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, `agents_paused` (an admin paused every
+   * agent), or what keeps its computer away.
+   */
   code: string;
   /** Runs with the same key wait on the same plan or budget (`usageWaitKey`). */
   key: string | null;
@@ -239,6 +244,8 @@ export interface HiddenTasks {
 }
 
 export interface TaskManagerView {
+  /** An admin paused every agent and routine: since when and who; null while they work. */
+  paused: { at: string; by: { userId: string; name: string } | null } | null;
   tasks: ManagedTask[];
   ended: EndedTask[];
   /**
@@ -411,8 +418,7 @@ async function visibleRuns(
           where sm.org_id = r.org_id and sm.channel_id = r.channel_id and sm.created_at >= r.created_at
             and sm.meta->'stoppedRunIds' @> to_jsonb(r.id::text)))`;
   const limit = which.active ? TASK_MANAGER_MAX : TASK_MANAGER_ENDED_MAX;
-  return rowsOf<Row>(
-    await db.execute(sql`select r.id, r.agent_id, r.channel_id, ${shownStatusSql} as status, r.thread_root_id, r.trigger_message_id,
+  const read = sql`select r.id, r.agent_id, r.channel_id, ${shownStatusSql} as status, r.thread_root_id, r.trigger_message_id,
         r.reply_in_thread,
         r.started_at, r.created_at, r.finished_at, r.error, c.kind, c.name, c.dm_key, t.title,
         array_to_json(r.pending_message_ids || r.after_message_ids) as pending, r.background, r.brain,
@@ -480,8 +486,9 @@ async function visibleRuns(
       ) pause on ${which.active ? sql`coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = 'usage_pause'` : sql`false`}
       where r.org_id = ${orgId}::uuid and ${status} and ${seesSql(userId, orgId)}
       order by ${which.active ? sql`r.created_at desc` : sql`r.finished_at desc`}, r.id desc
-      limit ${limit}`),
-  );
+      limit ${limit}`;
+  // Only the tasks still on: those that ended are a range of time, whose plan depends on it.
+  return rowsOf<Row>(await db.execute(which.active ? planOnce(read) : read));
 }
 
 /** How many of the runs the caller sees ended done since `since`. */
@@ -501,7 +508,8 @@ async function doneSince(db: Database, userId: string, orgId: string, since: Dat
 /** The tasks still on that `visibleRuns` leaves out, as counts: the computers' rows count them all. */
 async function hiddenTasks(db: Database, userId: string, orgId: string): Promise<HiddenTasks> {
   const rows = rowsOf<{ agent_id: string; n: number | string; working: number | string }>(
-    await db.execute(sql`select r.agent_id, count(*) as n, count(*) filter (where ${shownStatusSql} = 'running') as working
+    await db.execute(
+      planOnce(sql`select r.agent_id, count(*) as n, count(*) filter (where ${shownStatusSql} = 'running') as working
       from ${agentRuns} r
       join ${channels} c on c.id = r.channel_id and c.org_id = ${orgId}::uuid
       join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
@@ -509,6 +517,7 @@ async function hiddenTasks(db: Database, userId: string, orgId: string): Promise
         and (c.archived_at is not null or c.kind not in ('channel', 'dm')
           or not ${seesSql(userId, orgId)})
       group by r.agent_id`),
+    ),
   );
   return {
     total: rows.reduce((sum, r) => sum + Number(r.n), 0),
@@ -569,7 +578,8 @@ async function handedFrom(db: Database, userId: string, orgId: string, runIds: s
     reply_message_id: string | null;
     title: string | null;
   }>(
-    await db.execute(sql`with ${anchorsSql(orgId, runIds)}
+    await db.execute(
+      planOnce(sql`with ${anchorsSql(orgId, runIds)}
       select an.run_id, c.id as channel_id, c.kind, c.name, a.thread_root_id, a.trigger_message_id, a.reply_in_thread,
         a.reply_message_id,
         t.title
@@ -579,6 +589,7 @@ async function handedFrom(db: Database, userId: string, orgId: string, runIds: s
       left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = a.thread_root_id
       where a.id <> an.run_id and not a.background and c.archived_at is null and not ${agentsOnlyIn("c")}
         and ${channelReaderSql(sql`c.id`, sql`${userId}::text`)}`),
+    ),
   );
   return new Map(
     rows.map((r) => [
@@ -648,7 +659,8 @@ function runsBelow(edges: Map<string, string[]>, runId: string) {
 function heldOf(r: Row): ManagedTask["held"] {
   const wait = parsed(r.wait);
   if (r.status !== "waiting_input" || !wait?.code) return null;
-  if (wait.code === "busy") return "computer_busy";
+  // Paused with every other agent (`wait.code` says so): in line, for apps that don't know the pause.
+  if (wait.code === "busy" || wait.code === AGENTS_PAUSED_WAIT) return "computer_busy";
   if (wait.code === "plan_limit") return "plan";
   if (wait.code === "budget") return "budget";
   if (wait.code === "usage_pause") return wait.source === "budget" ? "budget" : "plan";
@@ -750,16 +762,18 @@ export async function taskManager(
   const now = options.now ?? new Date();
   const since = options.since ?? new Date(now.getTime() - 24 * 3600_000);
   const stops = await creditStops(db, orgId);
-  const [active, ended, creditStopped, hidden, asks, followUps, canceledFollowUps, doneToday] = await Promise.all([
-    visibleRuns(db, userId, orgId, { active: true }),
-    visibleRuns(db, userId, orgId, { active: false, since }),
-    stops.length > 0 ? visibleRuns(db, userId, orgId, { active: false, ids: stops }) : [],
-    hiddenTasks(db, userId, orgId),
-    openAsks(db, orgId),
-    pendingReturns(db, userId, orgId),
-    canceledReturns(db, userId, orgId, since),
-    options.doneToday ? doneSince(db, userId, orgId, since) : undefined,
-  ]);
+  const [pause, active, ended, creditStopped, hidden, asks, followUps, canceledFollowUps, doneToday] =
+    await Promise.all([
+      agentsPauseOf(db, orgId),
+      visibleRuns(db, userId, orgId, { active: true }),
+      visibleRuns(db, userId, orgId, { active: false, since }),
+      stops.length > 0 ? visibleRuns(db, userId, orgId, { active: false, ids: stops }) : [],
+      hiddenTasks(db, userId, orgId),
+      openAsks(db, orgId),
+      pendingReturns(db, userId, orgId),
+      canceledReturns(db, userId, orgId, since),
+      options.doneToday ? doneSince(db, userId, orgId, since) : undefined,
+    ]);
   const delegations = await delegationsOf(db, userId, orgId, active);
   const { edges, waking } = asks;
   const on = new Set([...(await runsStillOn(db, orgId, [...edges.values()].flat())), ...waking]);
@@ -867,6 +881,7 @@ export async function taskManager(
   };
   const listed = new Set(ended.map((r) => r.id));
   return {
+    paused: pause && { at: pause.at.toISOString(), by: pause.by },
     tasks,
     ended: ended.map(endedTask),
     stoppedEarlier: creditStopped.filter((r) => !listed.has(r.id) && mayContinue(r)).map(endedTask),

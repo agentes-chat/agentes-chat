@@ -23,8 +23,9 @@ import { plainLines, stripInvisible } from "../email/inert";
 import { publishListChanged } from "../events";
 import { saveMailAttachment } from "../mail/attachment";
 import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, withFilesWords } from "../mail/files";
+import { mailedLinks } from "../mail/mailed-links";
 import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/preview";
-import { isEmailAddress, oneLine } from "../mail/text";
+import { isEmailAddress, oneLine, withoutHalfLink } from "../mail/text";
 import { runReadOutsideById } from "../outside";
 import { approvalsLevelOf } from "../tools/run-policy";
 import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -204,6 +205,14 @@ function ownMailTools(o: {
   // Who was set aside is the workspace's to know: never in a run somebody outside feeds.
   const tellsAside = !stranger && authority !== null && !fedByWebhook(authority) && !fedByInbound(authority);
 
+  /** What the outbound check is told of the links in these emails, as shown. */
+  const linksIn = (emails: { item: AgentMailItem; text: string }[]) =>
+    mailedLinks(
+      reader.ctx,
+      [address.address],
+      emails.map(({ item, text }) => ({ at: item.storedAt, text })),
+    );
+
   const make = (
     name: string,
     description: string,
@@ -260,9 +269,13 @@ function ownMailTools(o: {
               str(input.from).trim(),
             )
           : ASIDE_UNTOLD;
-        const found = items.map((item) => `Thread id: ${item.threadId ?? "none yet"}\n${checked(item, snippet(item))}`);
+        const found = items.map((item) => ({ item, text: snippet(item) }));
+        const lines = found.map(
+          ({ item, text }) => `Thread id: ${item.threadId ?? "none yet"}\n${checked(item, text)}`,
+        );
         return {
-          content: [own, ...(found.length > 0 ? found : ["No emails found."]), aside].filter(Boolean).join("\n\n"),
+          content: [own, ...(lines.length > 0 ? lines : ["No emails found."]), aside].filter(Boolean).join("\n\n"),
+          data: await linksIn(found),
         };
       },
     },
@@ -289,7 +302,8 @@ function ownMailTools(o: {
           if (item?.threadId !== threadId) return { content: NO_EMAIL, isError: true };
           if (start > 0 && start >= (item.text ?? "").length)
             return { content: "This email's text ends before that.", isError: true };
-          return { content: checked(item, shown(item, EMAIL_CHARS, start), stranger) };
+          const text = shown(item, EMAIL_CHARS, start);
+          return { content: checked(item, text, stranger), data: await linksIn([{ item, text }]) };
         }
         const newest = !UUID.test(threadId)
           ? []
@@ -301,9 +315,10 @@ function ownMailTools(o: {
               .limit(THREAD_EMAILS);
         if (newest.length === 0) return { content: "There is no such thread here.", isError: true };
         const max = Math.max(1000, Math.min(EMAIL_CHARS, Math.floor(THREAD_CHARS / newest.length)));
-        const emails = newest.reverse().map((item) => checked(item, shown(item, max), stranger));
+        const thread = newest.reverse().map((item) => ({ item, text: shown(item, max) }));
+        const emails = thread.map(({ item, text }) => checked(item, text, stranger));
         const aside = tellsAside ? await setAside(db, agentId, eq(agentMailItems.threadId, threadId)) : null;
-        return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n") };
+        return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n"), data: await linksIn(thread) };
       },
     },
   );
@@ -491,7 +506,8 @@ function ownMailTools(o: {
       email,
       () => toAttach(input, ctx),
     );
-    if (result.state !== "refused") await publishListChanged(o.pubsub, ctx.orgId, "email");
+    // Refused too: one the provider turned down is in Sent.
+    await publishListChanged(o.pubsub, ctx.orgId, "email");
     return said(result, email);
   };
 
@@ -536,10 +552,12 @@ const checked = (item: AgentMailItem, text: string, stranger = false) =>
   item.direction === "in" ? `${stranger ? checksForYou(checksLine(item)) : checksLine(item)}\n${text}` : text;
 
 /** A search result: enough of the text to hold a code. */
-const snippet = (item: AgentMailItem) =>
-  item.direction === "in"
-    ? untrustedBlock("email", mailLines({ ...item, text: oneLine(item.text ?? "", SNIPPET_CHARS) }))
-    : shown({ ...item, text: oneLine(item.text ?? "", SNIPPET_CHARS) }, SNIPPET_CHARS);
+const snippet = (item: AgentMailItem) => {
+  const text = withoutHalfLink(oneLine(item.text ?? "", SNIPPET_CHARS));
+  return item.direction === "in"
+    ? untrustedBlock("email", mailLines({ ...item, text }))
+    : shown({ ...item, text }, SNIPPET_CHARS);
+};
 
 function said(result: SendResult, email: OwnEmail): ToolOutput {
   const to = everyone(email).join(", ");

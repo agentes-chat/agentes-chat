@@ -3,6 +3,7 @@
 - Status: Accepted (built)
 - Date: 2026-11-02
 - Extends: ADR 0008 (runs), 0015 (tool gateway: `tool_call` steps), 0032 ("Calm waits": the computer's line), 0053 (routines' background runs), 0084 (agent status), 0121 (long work)
+- Amended by: 0339 (§5: on the phone Agentes opens on who works now, a card each with what it has open and its steps, ending on the task manager)
 - Code: engine `packages/engine/src/task-manager.ts` (`taskManager`, `agentActivity`, `taskSteps`), `run-stopped.ts` (`tellAgentStopped`, `stoppedText`), `cancel.ts` (`cancelRun` takes `reason` and `tell`), `notices.ts` (`run_stopped`), `notification-producers.ts`; server `routes/app/management.ts` (`GET …/task-manager`, `GET …/task-manager/{id}/steps`, `reason` on `POST …/runs/{id}/cancel`); client `lib/task-manager.ts`, `lib/notices.ts` (`stoppedNoticeOf`), `api/queries.ts` (`useTaskManager`, `useStopTasks`); web and phone screens and the chat's strip
 
 ## Context
@@ -169,3 +170,10 @@ finish", with no reason and no way on.
   counts as worked, since what the CLI did there by itself leaves no step. Long work goes on from its end; a routine's
   run as its "Run now".
 - A run that another went on from keeps a `context` step with `continuedRunId`, and is no task that ended.
+
+## Addendum (2026-12-25): pausing every agent
+
+An admin pauses every agent and routine from this page, and resumes them (ADR 0340). `paused` in the read says since
+when and who; null while they work, absent on an older server. Paused, that is the first row of what holds the work,
+with Resume for admins. A task it parked has `wait.code` `agents_paused` and reads "Paused"; its `held` is
+`computer_busy`, so an app that doesn't know the pause says it waits its turn, never that someone must answer.

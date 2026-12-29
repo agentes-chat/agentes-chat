@@ -985,6 +985,8 @@ test("a chat turn (protocol 41): no user config nor rules, every feature that ad
     "--ignore-rules",
   ]);
   for (const c of CODEX_CHAT_CONFIG) expect(args).toContain(c);
+  // Nobody answers it in `exec`.
+  expect(args).toContain("tools.experimental_request_user_input.enabled=false");
   for (const feature of [
     "shell_tool",
     "unified_exec",
@@ -1021,6 +1023,16 @@ test("a chat turn offers our bridge's tools outside code mode, whose host stays 
   const disabled = args.flatMap((a, i) => (args[i - 1] === "--disable" ? [a] : []));
   expect(overrides).toContain(`features.code_mode.direct_only_tool_namespaces=["mcp__${CODEX_MCP_SERVER}"]`);
   expect(disabled).toContain("code_mode_host");
+});
+
+test("every turn on exec says once that it never asks, a new conversation or a resumed one", () => {
+  const base = { cwd: "/c", lastFile: "/l.txt", runId: RUN, mcp: {} };
+  for (const turn of [{}, { profile: "plan" as const }, { thread: THREAD }, { chat: true }, { windows: true }]) {
+    const args = codexTurnArgs({ ...base, ...turn });
+    const said = args.flatMap((a, i) => (a.startsWith("approval_policy") ? [`${args[i - 1]} ${a}`] : []));
+    expect(said).toEqual(['-c approval_policy="never"']);
+    if (turn.thread) expect(args.indexOf('approval_policy="never"')).toBeLessThan(args.indexOf("resume"));
+  }
 });
 
 test("a chat turn has no sub-agents: the catalog's collaboration tools are off", () => {
@@ -1071,6 +1083,15 @@ test("a chat turn's kill: anything but the model's words or our bridge's calls",
     expect(codexChatBreach(item(type))).toContain(type);
   }
   expect(codexChatBreach(item("mcp_tool_call", { server: "someone_elses" }))).toContain("mcp_tool_call");
+  // Listing with no server named comes under the server name `codex`; a read names its server.
+  for (const tool of ["list_mcp_resources", "list_mcp_resource_templates"]) {
+    expect(codexChatBreach(item("mcp_tool_call", { server: "codex", tool }))).toBeNull();
+    expect(codexChatBreach(item("mcp_tool_call", { server: "someone_elses", tool }))).toContain(tool);
+    expect(codexChatBreach(item("mcp_tool_call", { server: "codex", tool }), false)).toContain(tool);
+  }
+  expect(codexChatBreach(item("mcp_tool_call", { server: "codex", tool: "read_mcp_resource" }))).toContain(
+    "read_mcp_resource",
+  );
   expect(codexChatBreach({ type: "item.completed", item: {} })).toContain("unknown");
 });
 

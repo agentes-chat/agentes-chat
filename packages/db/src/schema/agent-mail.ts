@@ -243,7 +243,7 @@ export const agentMailItems = pgTable(
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
     /**
-     * Null while the provider hasn't taken an outgoing email. Null with `address_id` on what is kept a while after its
+     * Null while a new outgoing email is on its way. Null with `address_id` on what is kept a while after its
      * agent is deleted: outgoing rows, blanked, so its bounces and complaints still count.
      */
     threadId: uuid().references(() => agentMailThreads.id, { onDelete: "set null" }),
@@ -274,8 +274,9 @@ export const agentMailItems = pgTable(
     verified: boolean().notNull().default(false),
     /**
      * In: what the provider's screening said of it, as its codes (`override`, `credential_lure`…): of one it let through
-     * after setting it aside, also why it had. `not_addressed` is ours: its To does not name the agent. Shown as words
-     * of ours, so a code nobody here knows says nothing.
+     * after setting it aside, also why it had. Ours: `not_addressed`, its To does not name the agent, and
+     * `left_out`, who decides for the agent is told of it. Shown as words of ours, so a code nobody here knows says
+     * nothing. Out: which of its To and Cc were from outside as it left.
      */
     flags: text().array().notNull().default(sql`'{}'::text[]`),
     /**

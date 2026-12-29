@@ -3,7 +3,7 @@ import { DRIVE_LINK_DEFAULT_MINUTES } from "@agenteschat/tokens/files";
 import type { TFunction } from "i18next";
 import type { Approval, RunStep } from "../api/types";
 import { approvalAction, approvalTraits } from "./approval-kind";
-import { approvalLetter, approvalReadsOnly } from "./approval-words";
+import { approvalLetter, approvalReadsOnly, postOf } from "./approval-words";
 import { sentLine } from "./text";
 import { toolKey } from "./tool-labels";
 
@@ -16,11 +16,14 @@ import { toolKey } from "./tool-labels";
 const TEXT_KEYS = ["body", "text", "content", "comment", "message", "markdown", "description", "note"];
 
 /** The text the action will publish, when one of its values is it (an email shows as the email instead). */
-export function approvalText(a: Pick<Approval, "params" | "email">): { key: string; text: string } | null {
+export function approvalText(
+  a: Pick<Approval, "params" | "email"> & Parameters<typeof postOf>[0],
+): { key: string; text: string } | null {
   if (a.email) return null;
+  const keys = postOf(a) ? [...TEXT_KEYS, "caption"] : TEXT_KEYS;
   let best: { key: string; text: string } | null = null;
   for (const [key, value] of Object.entries(a.params ?? {})) {
-    if (!TEXT_KEYS.includes(key.toLowerCase()) || typeof value !== "string") continue;
+    if (!keys.includes(key.toLowerCase()) || typeof value !== "string") continue;
     const text = value.trim();
     if (text && (!best || text.length > best.text.length)) best = { key, text };
   }
@@ -207,7 +210,7 @@ export type ApprovalChangeKind = "description" | "comment" | "message" | "text";
  * description, a comment, a message; an email and a letter show as themselves instead. Null when it writes no text.
  */
 export function approvalChange(
-  a: Pick<Approval, "tool" | "params" | "email"> & Partial<Pick<Approval, "connector">>,
+  a: Pick<Approval, "tool" | "params" | "email"> & Partial<Pick<Approval, "title" | "connector" | "detail">>,
 ): { kind: ApprovalChangeKind; key: string; text: string } | null {
   if (a.email || approvalLetter(a)) return null;
   const found = approvalText(a);
@@ -254,17 +257,19 @@ export function approvalWarning(
 }
 
 /**
- * The command a `run_code` request runs, for its details to show as one block of code under its language, and the
- * values that block already says (left out of the rows: the timeout too, which only the technical details keep).
+ * The command a request runs, for its details to show as one block of code under its language, and the values that block
+ * already says (left out of the rows: the timeout too, which only the technical details keep). An agent that asks before
+ * everything asks with all the lines it wrote for its person's browser: these are one too.
  */
 export function approvalCommand(
   a: Pick<Approval, "tool" | "params"> & Partial<Pick<Approval, "connector">>,
 ): { code: string; language: string; keys: string[] } | null {
-  if (a.connector || a.tool !== "run_code") return null;
-  const code = typeof a.params?.code === "string" ? a.params.code.trim() : "";
-  if (!code) return null;
+  if (a.connector) return null;
+  const said = (key: string) => (typeof a.params?.[key] === "string" ? (a.params[key] as string).trim() : "");
+  if (a.tool === "personal_browser") return said("do") ? { code: said("do"), language: "", keys: ["do"] } : null;
+  if (a.tool !== "run_code" || !said("code")) return null;
   const language = typeof a.params?.language === "string" ? a.params.language : "";
-  return { code, language, keys: ["code", "language", "timeout_seconds"] };
+  return { code: said("code"), language, keys: ["code", "language", "timeout_seconds"] };
 }
 
 /** Values a request's details already say in words above its rows: the agent's why, when it gave one. */

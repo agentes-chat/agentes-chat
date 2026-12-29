@@ -651,7 +651,7 @@ export async function requireBrowserControl(
   const access = await requireBrowserAccess(db, userId, orgId, agentId, open, screen, shared);
   // A seat's browser has no view of its own: its window is on the seat's desktop, driven there.
   if (access.seat && screen === "browser") {
-    throw new ForbiddenError("Its browser shows on its desktop: take control of the desktop instead");
+    throw new ForbiddenError("The agent's browser shows on their desktop: take control of the desktop instead");
   }
   if (access.admin || access.owns) return access;
   if (open && OPEN.includes(open.status) && open.requestedForUserId === userId) return access;
@@ -661,7 +661,7 @@ export async function requireBrowserControl(
     if (machine && drivesComputer(machine, { userId, admin: false, own: true, owner: false })) return access;
   }
   throw new ForbiddenError(
-    `Only an admin, the agent's owner or the person it asked can control its ${SCREENS[screen].what}`,
+    `Only an admin, the agent's owner or the person the agent asked can control this ${SCREENS[screen].what}`,
   );
 }
 
@@ -733,7 +733,7 @@ class SameWindowError extends ConflictError {
     super(
       open.status === "active"
         ? `Someone is using the agent's ${SCREENS[open.screen].what}, which shows the same window: wait for them to hand it back`
-        : `The agent is waiting for help with its ${SCREENS[open.screen].what}, which shows the same window: answer it there`,
+        : `The agent is waiting for help with their ${SCREENS[open.screen].what}, which shows the same window: answer it there`,
       "handoff.same_window",
     );
   }
@@ -882,7 +882,7 @@ export async function getHandoff(db: Database, userId: string, orgId: string, ha
  */
 const cardView = async (db: Executor, row: BrowserHandoffRow): Promise<BrowserHandoffView> => ({
   ...(await handoffViewFor(db, row)),
-  note: row.status === "failed" ? row.note : null,
+  note: row.status === "failed" ? row.note || null : null,
 });
 
 /** Writes the handoff's state into its chat card (`meta.browserHandoff`); takeovers have no card of their own. */
@@ -1309,7 +1309,7 @@ export function createBrowserHandoffToolSource(
       "browser",
       BROWSER_SCOPE,
       BROWSER_TOOL_INFO.browser_ask_person.label,
-      "Hand a person the step only they can do in your browser (sign in, scan a QR code with their phone, pick where a code is sent, solve a captcha, confirm on their phone) and wait until they're done. Open the page and get to that step first, so it is ready for them, and call it as soon as the task reaches it: it is never a reason to stop or to say you can't. Write what to do in one short sentence in the language of your replies to the person you work for, never the page's or the app's. Before asking, try what you can yourself. A password or a code the page wants is never a hand-over: ask for it with request_secret (its private card, with `site`, and `code` for a code sent to the person), then type it with browser_type_secret. A link or a code the site sent to a mailbox you can read, you get there yourself. Passkeys and security keys don't work in your browser: when a site asks for one, ask the person to choose another way to sign in (like a password and a code). End your turn after calling it: you are woken with the result, then read the page again and check.",
+      "Hand a person the step only they can do in your browser (sign in, scan a QR code with their phone, pick where a code is sent, solve a captcha, confirm on their phone) and wait until they're done. Open the page and get to that step first, so it is ready for them, and call it as soon as the task reaches it: it is never a reason to stop or to say you can't. Write what to do in one short sentence in the language of your replies to the person you work for, never the page's or the app's. Before asking, try what you can yourself. A password or a code the page wants is never a hand-over: ask for it with request_secret (its private card, with `site`, and `code` for a code sent to the person), then type it with browser_type_secret. A link or a code the site sent to a mailbox you can read, you get there yourself. Passkeys and security keys don't work in your browser: when a site asks for one, choose its other way in yourself (a link like \"Try another method\" or \"Use your password\"), then use the Vault's password and code or request_secret; hand it over only when the site offers no other way. End your turn after calling it: you are woken with the result, then read the page again and check.",
     ),
     desktop: tool(
       "desktop",
@@ -1455,7 +1455,7 @@ export async function finishHandoff(
   if (current.controllerUserId && current.controllerUserId !== actorId && current.status === "active") {
     throw new ConflictError("Someone else is in control");
   }
-  const note = input.note?.trim().slice(0, MAX_MESSAGE_LENGTH) || null;
+  const note = noteOf(input.note) || null;
   const ended = await deps.db.transaction(async (tx) => {
     const [row] = await tx
       .update(browserHandoffs)
@@ -1486,6 +1486,37 @@ export async function finishHandoff(
   }
   await settle(deps, ended, actorId);
   return handoffViewFor(deps.db, ended);
+}
+
+const noteOf = (words: string | undefined) => words?.trim().slice(0, MAX_MESSAGE_LENGTH) ?? "";
+
+/**
+ * A message these runs took changed from `before` to `after` (its words, "" while deleted): where it ended an asked
+ * help, it is that help's note, on its card when it failed, and follows.
+ */
+export async function rewriteHandoffNotes(
+  deps: HandoffDeps,
+  orgId: string,
+  runIds: string[],
+  [before, after]: [string, string],
+) {
+  const rows = await deps.db
+    .update(browserHandoffs)
+    .set({ note: noteOf(after) })
+    .where(
+      and(
+        eq(browserHandoffs.orgId, orgId),
+        inArray(browserHandoffs.runId, runIds),
+        eq(browserHandoffs.kind, "ask"),
+        inArray(browserHandoffs.status, ["done", "failed"]),
+        eq(browserHandoffs.note, noteOf(before)),
+      ),
+    )
+    .returning();
+  for (const row of rows) {
+    await syncCard(deps.db, row);
+    await afterChange(deps, row);
+  }
 }
 
 /**
@@ -1970,7 +2001,7 @@ export async function stopAgentBrowser(
     .catch(() => {});
 }
 
-/** What a run waiting on a person's turn in the browser reads when the agent restarted its browser meanwhile. */
+/** What a run waiting on a person's turn in the browser reads when the agent restarted their browser meanwhile. */
 const RESTARTED_TEXT =
   "Your browser was restarted (browser_close), so the person's turn in it ended. Open a page again (browser_open) and check where things are before going on.";
 
@@ -2014,7 +2045,7 @@ export async function endHandoffForRestart(deps: HandoffDeps, ctx: { orgId: stri
   return row;
 }
 
-/** "Ada restarted its browser. Marta's control ended.", where the turn was (else the restarting run's conversation). */
+/** "Ada restarted their browser. Marta's control ended.", where the turn was (else the restarting run's conversation). */
 async function postRestarted(deps: HandoffDeps, row: BrowserHandoffRow, controller: string, runId: string) {
   const where = (await handoffPlace(deps.db, row)) ?? (await runPlace(deps.db, row.orgId, runId));
   const agent = await getAgentCached(deps.db, row.orgId, row.agentId);
@@ -2026,7 +2057,7 @@ async function postRestarted(deps: HandoffDeps, row: BrowserHandoffRow, controll
     channelId: where.channelId,
     threadId: where.threadId,
     author: { type: "agent", agentId: row.agentId, runId: null, hop: 0, stretchId: null },
-    body: `${params.agent} restarted its browser. ${params.person}'s control ended.`,
+    body: `${params.agent} restarted their browser. ${params.person}'s control ended.`,
     meta: bodyCode("browser_restarted", params),
   });
   if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(message));
@@ -2108,7 +2139,7 @@ export async function showsDesktop(db: Executor, orgId: string, agentId: string)
 /** People drive an agent's screen only while the agent itself may use it (`browser:use`, ADR 0040 §3). */
 async function requireAgentBrowserSwitch(db: Database, orgId: string, agentId: string, screen: ScreenKind = "browser") {
   if (!(await agentUsesScreen(db, orgId, agentId, screen))) {
-    throw new ForbiddenError(`This agent can't use its ${SCREENS[screen].what}`);
+    throw new ForbiddenError(`This agent can't use their ${SCREENS[screen].what}`);
   }
 }
 
@@ -2138,7 +2169,7 @@ export async function openPageInControl(
   // Its computer's switch too, as for its browser tools: the runner checks only the computer's.
   await requireAgentBrowserSwitch(deps.db, orgId, agentId);
   if (!(await agentBrowserStatus(deps.db, hub, orgId, agentId, open.machineId)).available) {
-    throw new ForbiddenError("This agent can't use its browser");
+    throw new ForbiddenError("This agent can't use their browser");
   }
   const agent = await getAgentCached(deps.db, orgId, agentId);
   if (!agent) throw new NotFoundError("Agent not found");

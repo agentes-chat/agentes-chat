@@ -11,7 +11,7 @@ import { plainWords } from "./format";
 import { insertMessage, messageView } from "./messages";
 import { missionOfThread } from "./missions";
 import { runReadOutside } from "./outside";
-import { endsWithSentinel, isSentinelOnly } from "./reply-policy";
+import { endsWithSentinel, isSentinelOnly, PASS_TOOL } from "./reply-policy";
 import { personAmong } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, isTerminal, replyThreadOf } from "./runs";
@@ -35,6 +35,13 @@ export const SAY_NOW_MAX = 200;
 
 /** A call of `say_now`, by its name as a computer brain's bridge or the gateway records it. */
 export const isSayNow = (name: string) => name === SAY_NOW_TOOL || name.endsWith(`__${SAY_NOW_TOOL}`);
+
+/**
+ * A call that did some of the run's work. Its line on the way (`say_now`) is talk, and a `pass` says it has nothing to
+ * do: refused because a person wrote meanwhile, it found nothing the people weren't told.
+ */
+export const isWorkCall = (name: string) =>
+  !isSayNow(name) && name !== PASS_TOOL && name !== `mcp__agentes__${PASS_TOOL}`;
 
 /** What a run told them on the way (`Transcript.saidNow`): the line, its message, and its assistant turn (model loop). */
 export interface SaidNow {
@@ -257,6 +264,18 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
         const said = await linesSaid(tx, locked, 50);
         // Messages they sent meanwhile that it takes in with this line (one more line for them, then none).
         const took = await linesOwed(tx, locked, said);
+        // The opening line only ever leads: not once anything of the run is in the chat, such as an answer posted
+        // mid-turn while this call was on its way.
+        if (
+          ctx.openingLine &&
+          (locked.status !== "running" ||
+            locked.workId ||
+            said.length ||
+            took.length ||
+            ctx.signal?.aborted ||
+            (await hasPosted(tx, locked)))
+        )
+          return { kind: "ended" } as const;
         const before = said.at(-1);
         // Long work may say how it goes, now and then (`progressDue`); otherwise the first line stands.
         const progress = Boolean(before) && took.length === 0 && progressDue(locked, said, Date.now());
@@ -313,6 +332,25 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
       return (listsEveryTool(ctx) ? !(await answersQuestion(ctx)) : !(await inAgentOnlyDm(ctx))) ? [tool] : [];
     },
   };
+}
+
+/** Whether a message of the run is in the chat. Its own lines don't count: they carry no run on the row. */
+async function hasPosted(db: Executor, run: RunRow) {
+  const [row] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, run.orgId),
+        eq(messages.channelId, run.channelId),
+        eq(messages.authorAgentId, run.agentId),
+        // The monthly partitions before the run aren't read.
+        gte(messages.createdAt, run.createdAt),
+        eq(messages.agentRunId, run.id),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 /**

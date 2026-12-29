@@ -3501,6 +3501,118 @@
       "when": 1798194806470,
       "tag": "0540_machine_holds_restart",
       "breakpoints": true
+    },
+    {
+      "idx": 541,
+      "version": "7",
+      "when": 1798221369357,
+      "tag": "0541_public_link_ended",
+      "breakpoints": true
+    },
+    {
+      "idx": 542,
+      "version": "7",
+      "when": 1798231819576,
+      "tag": "0542_message_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 543,
+      "version": "7",
+      "when": 1798237075837,
+      "tag": "0543_agents_paused",
+      "breakpoints": true
+    },
+    {
+      "idx": 544,
+      "version": "7",
+      "when": 1798253690635,
+      "tag": "0544_call_seat_dropped",
+      "breakpoints": true
+    },
+    {
+      "idx": 545,
+      "version": "7",
+      "when": 1798262680617,
+      "tag": "0545_connection_preset",
+      "breakpoints": true
+    },
+    {
+      "idx": 546,
+      "version": "7",
+      "when": 1798265164923,
+      "tag": "0546_approval_unasked_for",
+      "breakpoints": true
+    },
+    {
+      "idx": 547,
+      "version": "7",
+      "when": 1798273380232,
+      "tag": "0547_computer_wait_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 548,
+      "version": "7",
+      "when": 1798295583168,
+      "tag": "0548_widget_words_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 552,
+      "version": "7",
+      "when": 1798353243524,
+      "tag": "0552_thread_writer_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 554,
+      "version": "7",
+      "when": 1798376081733,
+      "tag": "0554_sharing_and_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 555,
+      "version": "7",
+      "when": 1798410005574,
+      "tag": "0555_notification_alerted_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 556,
+      "version": "7",
+      "when": 1798415815584,
+      "tag": "0556_browser_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 558,
+      "version": "7",
+      "when": 1798472124988,
+      "tag": "0558_telegram_update_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 559,
+      "version": "7",
+      "when": 1798477370377,
+      "tag": "0559_connection_coding_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 560,
+      "version": "7",
+      "when": 1798482215905,
+      "tag": "0560_version_sender_sha256",
+      "breakpoints": true
+    },
+    {
+      "idx": 561,
+      "version": "7",
+      "when": 1798499979598,
+      "tag": "0561_run_bridge",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,7 @@ import type {
   Agent,
   AgentAccess,
   AgentAction,
+  AgentAudience,
   AgentBrain,
   AgentBrowserSettings,
   AgentChannel,
@@ -82,6 +83,7 @@ import type {
   AgentSkill,
   AgentStatus,
   AgentStyle,
+  AgentsPause,
   AgentUsage,
   AiAccounts,
   AiStatus,
@@ -222,7 +224,9 @@ import type {
   Message,
   MessageCard,
   MessageCards,
+  MessageChanges,
   MessagePin,
+  MessageVersion,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -367,6 +371,8 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+/** Who talks to an agent made from a card, for its body: nothing when the person chose nobody. */
+const withAudience = (audience: AgentAudience | undefined) => (audience ? { audience } : {});
 /** A view page's secret on its request: the page has no session cookie to send. */
 const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${session}` } });
 /** `?others=1`: a list that also holds everyone else's personal connections (who manages connectors gets them). */
@@ -513,6 +519,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       taskSteps: (orgId, runId) => request<TaskSteps>(`${org(orgId)}/task-manager/${enc(runId)}/steps`),
       continueTasks: (orgId, runIds) =>
         request<{ continued: number }>(`${org(orgId)}/task-manager/continue`, { json: { runIds } }),
+      pauseAgents: (orgId) => request<{ paused: AgentsPause | null }>(`${org(orgId)}/agents-pause`, { json: {} }),
+      resumeAgents: (orgId) => request<{ resumed: number }>(`${org(orgId)}/agents-pause`, { method: "DELETE" }),
     },
     mail: {
       providers: (orgId) => request<MailProviders>(`${org(orgId)}/mail/providers`),
@@ -664,6 +672,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       heldText: (orgId, agentId, threadId, itemId) =>
         request<{ text: string }>(
           `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/text`,
+        ),
+      file: (orgId, agentId, threadId, itemId, n) =>
+        files.bytes(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/files/${n}`,
         ),
       release: (orgId, agentId, threadId, itemId) =>
         request<AgentEmailConversation>(
@@ -867,6 +879,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       updateMe: (input) => request<void>("/api/app/me", { method: "PATCH", json: input }),
       setWorkArea: (area) => request<void>("/api/app/me/work-area", { method: "PUT", json: { area } }),
+      setAiSharing: (on) => request<void>("/api/app/me/ai-sharing", { method: "PUT", json: { on } }),
       setProductAnalytics: (on) => request<void>("/api/app/me/product-analytics", { method: "PUT", json: { on } }),
       track: (call, body) => request<unknown>(`/api/app/t/${call}`, { json: body, keepalive: true }),
       phoneSignIn: () => request<PhoneSignIn>("/api/app/phone-sign-in", { json: {} }),
@@ -1218,13 +1231,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       createProposed: (orgId, messageId, options) =>
         request<{ agent: Agent; proposal: AgentProposal; ai: SuggestedAi["kind"]; testChannelId?: string | null }>(
           `${org(orgId)}/agent-proposals/${enc(messageId)}/create`,
-          { json: options?.test ? { test: true } : {} },
+          { json: { ...(options?.test ? { test: true } : {}), ...withAudience(options?.audience) } },
         ),
       askProposal: (orgId, messageId) =>
         request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}/ask`, { json: {} }),
-      createTeam: (orgId, messageId) =>
+      createTeam: (orgId, messageId, audience) =>
         request<{ card: TeamProposalCard; noAi?: string[] }>(`${org(orgId)}/team-proposals/${enc(messageId)}/create`, {
-          json: {},
+          json: withAudience(audience),
         }),
       denyTeam: (orgId, messageId) =>
         request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/deny`, { json: {} }),
@@ -1241,13 +1254,15 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             ...(locale ? { query: { locale } } : {}),
           })
         ).templates,
-      applyTeamTemplate: (orgId, templateId, locale) =>
+      applyTeamTemplate: (orgId, templateId, locale, audience) =>
         request<{
           channelId: string;
           messageId: string;
           state: TeamProposalCard["state"];
           error: TeamProposalCard["error"] | null;
-        }>(`${org(orgId)}/team-templates/${enc(templateId)}/use`, { json: locale ? { locale } : {} }),
+        }>(`${org(orgId)}/team-templates/${enc(templateId)}/use`, {
+          json: { ...(locale ? { locale } : {}), ...withAudience(audience) },
+        }),
       decideCostly: (orgId, signalId, decision) =>
         request<{ state: CostlyDecision }>(`${org(orgId)}/autonomy-proposals/${enc(signalId)}`, {
           json: { decision },
@@ -1452,6 +1467,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.attachments?.length) form.set("attachments", JSON.stringify(input.attachments));
         if (input.liveRef) form.set("liveRef", JSON.stringify(input.liveRef));
         if (input.openThread) form.set("openThread", "true");
+        if (input.quotes?.length) form.set("quotes", JSON.stringify(input.quotes));
         return files.upload<{ clipId: string }>(`${org(orgId)}/channels/${enc(channelId)}/voice`, form);
       },
     },
@@ -1467,6 +1483,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       idRef: (orgId, id) => request<IdRef>(`${org(orgId)}/refs/${enc(id)}`),
       update: (orgId, channelId, input) =>
         request<Channel>(`${org(orgId)}/channels/${enc(channelId)}`, { method: "PATCH", json: input }),
+      editMessage: (orgId, messageId, body) =>
+        request<Message>(`${org(orgId)}/messages/${enc(messageId)}`, { method: "PATCH", json: { body } }),
+      deleteMessage: (orgId, messageId) =>
+        request<void>(`${org(orgId)}/messages/${enc(messageId)}`, { method: "DELETE" }),
+      restoreMessage: (orgId, messageId) =>
+        request<Message>(`${org(orgId)}/messages/${enc(messageId)}/restore`, { json: {} }),
+      messageVersions: async (orgId, messageId) =>
+        (await request<{ versions: MessageVersion[] }>(`${org(orgId)}/messages/${enc(messageId)}/versions`)).versions,
       reactions: async (orgId, messageId) =>
         (await request<{ reactions: ReactionCount[] }>(`${org(orgId)}/messages/${enc(messageId)}/reactions`)).reactions,
       react: async (orgId, messageId, reaction) =>
@@ -1540,18 +1564,26 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         })) ?? null,
       messages: async (orgId, channelId, options = {}) => {
         const path = `${org(orgId)}/channels/${enc(channelId)}/messages`;
-        const { threadId, before, after, around, limit, onCards } = options;
-        const query = { threadId, before, after, around, limit, include: onCards ? "cards" : undefined };
+        const { threadId, before, after, around, limit, onCards, onChanges } = options;
+        const include = [onCards && "cards", onChanges && "changes"].filter(Boolean).join(",") || undefined;
+        const query = { threadId, before, after, around, limit, include };
         const asked = performance.now();
-        const { messages, cards } = await request<{ messages: Message[]; cards?: MessageCards }>(path, { query });
+        const askedAt = Date.now();
+        const { messages, cards, changed } = await request<{
+          messages: Message[];
+          cards?: MessageCards;
+          changed?: MessageChanges;
+        }>(path, { query });
         if (before && !threadId) sampleVital("historyPageMs", performance.now() - asked);
-        steerStore.seed(channelId, messages);
+        steerStore.seed(channelId, messages, askedAt);
         if (cards) onCards?.(cards);
+        if (changed) onChanges?.(changed);
         return messages;
       },
       post: async (orgId, channelId, input) => {
+        const askedAt = Date.now();
         const message = await request<Message>(`${org(orgId)}/channels/${enc(channelId)}/messages`, { json: input });
-        steerStore.seed(channelId, [message]);
+        steerStore.seed(channelId, [message], askedAt);
         return message;
       },
     },
@@ -1690,6 +1722,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: { page, content },
         }),
+    },
+    moderation: {
+      report: (orgId, messageId, reason) =>
+        request<void>(`${org(orgId)}/messages/${enc(messageId)}/report`, { json: { reason } }),
+      blocks: (orgId) => request<{ userIds: string[] }>(`${org(orgId)}/me/blocks`),
+      block: (orgId, userId) => request<void>(`${org(orgId)}/me/blocks/${enc(userId)}`, { method: "PUT", json: {} }),
+      unblock: (orgId, userId) => request<void>(`${org(orgId)}/me/blocks/${enc(userId)}`, { method: "DELETE" }),
     },
     dms: {
       list: async (orgId) => (await request<{ dms: DirectMessage[] }>(`${org(orgId)}/dms`)).dms,
@@ -2549,6 +2588,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<CustomServer>(`${org(orgId)}/connectors/custom/${enc(serverId)}/tools`, {
           method: "PUT",
           json: input,
+        }),
+      setCodingMode: (orgId, serverId, mode) =>
+        request<CustomServer>(`${org(orgId)}/connectors/custom/${enc(serverId)}/coding-mode`, {
+          method: "PUT",
+          json: { mode },
         }),
       disconnect: (orgId, serverId) =>
         request<void>(`${org(orgId)}/connectors/custom/${enc(serverId)}`, { method: "DELETE" }),

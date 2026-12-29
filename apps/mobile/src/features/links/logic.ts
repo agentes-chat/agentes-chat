@@ -27,6 +27,8 @@ export type AppHref =
   | `/chat/${string}?thread=${string}&handoff=${string}`
   | `/agent/${string}`
   | `/agent-model/${string}`
+  | `/agent-email/${string}`
+  | `/agent-email-thread/${string}?thread=${string}`
   | `/computer/${string}`
   | `/handoff/${string}`
   | `/issues/${number}`
@@ -327,9 +329,9 @@ export function notificationHref(
   if (n.kind === "plan_model_dropped") return isSafeId(s.agentId) ? `/agent-model/${s.agentId}` : null;
   // An agent paused on its budget: its page, where its budget is raised.
   if (n.kind === "budget_paused") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : "/usage";
-  // Someone gave an agent the person's plan: their AI accounts, where the agents on each plan are.
-  // Whom a plan serves is the account's own: AI accounts too, where each account opens its usage.
-  if (n.kind === "plan_lent" || n.kind === "plan_serves") return "/ai-accounts";
+  // Someone gave an agent the person's plan, or one is almost at its limit: their AI accounts, each with its use and
+  // the agents on it. Whom a plan serves is the account's own: AI accounts too, where each account opens its usage.
+  if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_near_limit") return "/ai-accounts";
   // What the right hand found (ADR 0177 §1) opens where it is fixed: the AI accounts, the agent whose budget it is,
   // the computer, the connections. A database is reconnected on the web alone, and a cause this build doesn't know
   // has no screen: neither opens anything here, so the tap goes to its web page (`notificationWebPath`).
@@ -370,6 +372,11 @@ export function notificationHref(
   if (n.kind === "composio_limit") return "/usage";
   // Sending email stopped for the whole workspace, or its own domain went (ADR 0333).
   if (n.kind === "mail_paused" || n.kind === "mail_domain") return "/settings/email";
+  // Email from outside that an agent left without an answer: that conversation, or its email with several.
+  if (n.kind === "mail_unanswered" && isSafeId(s.agentId))
+    return isSafeId(s.mailThreadId)
+      ? `/agent-email-thread/${s.agentId}?thread=${s.mailThreadId}`
+      : `/agent-email/${s.agentId}`;
   // Small decisions refused past the platform AI (ADR 0079): Uso, where the month's AI is (no purchase on the phone).
   if (n.kind === "platform_ai_refused") return "/usage";
   // A person's monthly limit (ADR 0141): IA e uso › Pessoas, where the people's months and one's own are.

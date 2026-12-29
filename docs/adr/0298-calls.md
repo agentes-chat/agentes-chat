@@ -31,9 +31,9 @@ down (503 `call.service_down`).
 
 **Off by default.** Calls exist only with `VOICE_SERVICE_URL`, `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN` set
 (all three or none). Even then, a workspace may call only when the service's switch lists it (`GET /v1/config`, read
-at most once a minute per process, its last answer kept while it is away) and it may work (`standingRefusal`).
-Otherwise `GET /calls/available` answers false, the apps show no call button, and every call route answers 409
-`call.unavailable`.
+at most once a minute per process, its last answer kept while it is read again or away; only letting a guest in waits
+for a current one) and it may work (`standingRefusal`). Otherwise `GET /calls/available` answers false, the apps show no
+call button, and every call route answers 409 `call.unavailable`.
 
 **Calls.** At most one live call per conversation (a partial unique index); starting one where a call is live joins
 it. Regular channels and DMs only; a voice channel is a regular channel with `voice` set, whose page is its call. A
@@ -41,6 +41,21 @@ call is one more way of posting in a conversation: the person needs its access a
 its other people (`call.ringing` on their own topic, a `call_incoming` notification) for 45 s, then marks them
 `missed` (`call_missed`); a person-to-person DM call whose other person declines or misses it ends. A DM with an agent
 brings that agent in.
+
+**The ring waits on nobody.** The voice service may take seconds to open a room. A call that rings people rings them as
+soon as its row is there, with the room opening meanwhile; the caller's answer, which needs the room, comes after. The
+call is announced with the ring, so the caller can hang up before that answer: the app looks for the seat it has on its
+way (`leaveUnanswered`). A room that can't be opened ends the call: the ring stops as a missed call, and the caller reads
+503 `call.service_down`. One declined or left meanwhile answers 409 `call.ended`. A call that rings nobody, in a channel
+or with an agent, still opens its room first. Nor does a hang-up wait for the room to close: a phone waits for that
+answer before it calls again.
+
+So a join can be asked for before the room is there: the other person answers at once, or both call each other in the same
+moment. A service may open the room for it, or answer 404: the server then opens it (`POST /v1/calls` again for the same
+call changes nothing) and asks once more (`joinFor`), so a 404 to a join must not end the call. A call that is over by the
+time the service answers gives no join (409 `call.ended`), and its room is closed again, as asking may have opened it
+behind the end. For the same reason an agent takes a seat only in a live call (`seatAgent`), and one the service brought
+in as its call ended, or as someone took it out, is sent away (`voiceAgent`).
 
 **Inviting people.** Invite in a call (`POST …/calls/{id}/people`) rings a person the same way, on every device of
 theirs: the ring dialog and its sound on the web; in the desktop app its window in front too, without the keyboard
@@ -61,7 +76,13 @@ and says `call.ring_over` only then, so a join that ends no ring says nothing. A
 recap and the voice service, which may take seconds; only a recording is stopped first. Someone taken out of the
 workspace mid-ring hears no end, as their rows go with them: that ring stops at `endsAt`. An app that opened mid-ring, or
 holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
-whichever way it hears of it first, and stops it by itself at `endsAt`.
+whichever way it hears of it first, and stops it by itself at `endsAt`. On a phone that may be the press on the ring's
+notification (`ringOfPush` in the phone's `features/calls/push.ts`): the push says who calls, why and until when, so the
+ring's page has Decline and Answer before the server says a word, and closes if the call, read then, no longer rings
+them. Answer on the notification of a ring the app hasn't heard of joins before that read only where the push has
+`endsAt`: that phone is told when the ring ends and takes the notification down. Any other phone (every iPhone) may still
+show one answered on another device, whose seat a join would take, so it says Connecting and joins once the call says it
+still rings them. A call the phone knows nothing of shows its page while it is read, with Close.
 
 **A call's pushes.** On a phone a ring, and that ring again, show under the ring's id (Android's `tag`, an iPhone's
 `collapseId`), and its missed call takes the same place (`line` in its push's data), so "is calling" goes away on apps
@@ -80,43 +101,146 @@ sent what only that version understands.
 
 **An Android phone rings by itself** (`apps/mobile/modules/push-faces`: `RingBook` decides, `CallRings` does it). A
 ring's push with `endsAt`, the app away, is one notification in the system's call style that Android itself keeps
-sounding (`FLAG_INSISTENT`, on the `calls_ring` channel, whose sound is the phone's ringtone) and stops
-(`setTimeoutAfter`): silent mode, Do Not Disturb, a normal call and the volume are Android's to follow, and it goes on
-and stops with the app's process gone (Android 7 can't stop one by itself: there it sounds once). A volume key silences
-it, as any notification from Android 11, and so does a call beginning on the phone (from Android 12). No Telecom, no
-foreground service. `calls_ring` is made at the first such ring and takes over what the person chose on `calls` (off,
-quieter, no sound, their own sound, no vibration). What they chose to hide on a locked phone an app can't copy, so each
-ring reads it: hidden there, it never shows in full. `calls` stays, for servers that push again and again. In front, the
-app's ring screen sounds instead, and each side gives the ring to the other as the app comes and goes. Decline ends it
+sounding (`FLAG_INSISTENT`, on the `calls_ring` channel, whose sound is the phone's ringtone): silent mode, Do Not
+Disturb, a normal call and the volume are Android's to follow, and it goes on and stops with the app's process gone
+(`setTimeoutAfter`; Android 7 can't stop one by itself: there it sounds once). With the process there the app takes it
+down, 2 s before Android would: from Android 15 a notification taken down as its time runs out has Android time out the
+next one instead, the other call that rings or a message. A volume key silences it, as any notification from Android 11,
+and so does a call beginning on the phone (from Android 12). No Telecom. One silenced stays quiet to its end: a
+notification of it that goes up again (swiped away while the server still pushes it, or given back by the app's screen)
+goes up without sound.
+A server that gives no `endsAt` pushes the ring again and again: only the first push posts it, the others keep it going
+(also those that waited for a phone offline and come together, since Android silences a ring posted twice in a second),
+and it stops 12 s after the last, which is how a phone so rung hears of an answer elsewhere. Up to Android 11 the
+notification outlives the app's process, and the next one takes it down then, from what the book kept. `calls_ring` is
+made at the first such ring and takes over what the person chose on `calls` (off, quieter, no sound, their own sound, no
+vibration).
+What they chose to hide on a locked phone an app can't copy, so each ring reads it: hidden there, it never shows in
+full. `calls` stays, for the choices made there and older apps. In front, the app's ring screen sounds instead, and each
+side gives the ring to the other as the app comes and goes. Decline ends it
 on the phone at once, then runs the app's code with no screen, on the push's own server and account, until the server
-takes it or the ring's time is up; an Answer on a locked phone is tried again as long. Over the lock screen go two
+takes it or the ring's time is up; an Answer on a locked phone is tried again as long, and one given up before its call
+began is told by the same task: a seat it asked for is given back, a ring still going is declined. Over the lock screen go two
 activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
 activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity,
 so the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses
-none of its open sheets as the call ends. The ring over the lock screen is the open app's ring screen (`RingPage`) drawn
-again in Android's views (`RingScene`), as none of the app's code runs yet: the same sky, face, sizes and icons. What it
-can't work out there the app saves ahead beside the push faces: an agent's drawings, as numbers for the drawer the app's
-faces use, and the app's own light or dark. The answered call keeps that sky, face and name, and the app's code draws
-only what is under them. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared:
-`RINGS_FULL_SCREEN` in `app.config.ts` gives it to the preview app only. Android throws at a call style from an app that
-doesn't ask for it, so there the ring is a plain notification with the same two buttons. The release that brings this
-sets `ANDROID_RINGS_ALONE_SINCE` to its own Android version (`apps/mobile/versions.json`), in the server released with
-it.
+none of its open sheets as the call ends. Nor does Reanimated know that window: it mounts what waits as it hears of an
+event, but not while the app's own window is drawn. So an icon tells its size once the drawing is over
+(`patches/react-native-svg@15.16.0.patch`), or it would take views away from under it, which closes the app. The ring
+over the lock screen is the open app's ring screen (`RingPage`) drawn again in Android's views (`RingScene`), as none of
+the app's code runs yet: the same sky, face, sizes and icons. What it can't work out there the app saves ahead beside
+the push faces: an agent's drawings, as numbers for the drawer the app's faces use, the app's own light or dark, and its
+words in its language. Why an agent calls shows there only where the phone lets notifications show what they say on the
+lock screen. The answered call keeps that sky, face and name, and the app's code draws only what is under them: what
+happens to the call, or its clock, or that the caller speaks or thinks, the workspace and how many are in it, never who.
+Once the phone is unlocked with that page in front, and the call connected, the app's own page of the call takes over.
+The swipe that unlocks a phone puts that page away first, and Android lets no app out of sight open a screen, nor one
+still in view once its launcher has said the person goes home (`stopAppSwitches`, which One UI's does on that swipe and
+the Home button everywhere). What the system itself opens is never refused: so as the page is swiped away on a locked
+phone, a notification with no sound asks for it full screen (`CallRings.comeBack`), and it waits behind the lock for 15
+s, in front if the phone is unlocked by then. Left for longer, or by Back or the Home button, nothing comes up. Where
+Android may not open it (no full screen for the app, that notification's channel turned down, Do Not Disturb) the page
+starts itself as well, which some phones allow. Where they don't, the way back is the call's ongoing notification, as in
+any calling app. The open app is told that a call records on its connection, which the lock closes: there the call is
+asked every 10 s. Full screen needs
+`USE_FULL_SCREEN_INTENT`, which Google Play wants declared by each Play account for its own app and then grants at
+install. Every build asks for it, but one made with `RINGS_FULL_SCREEN=0` (`app.config.ts`). From Android 14 the person
+or the phone may withhold it: the ring is then a notification alone and asks for none, as in a build that never asks,
+and the app's page of notifications has a row that opens the phone's switch. A ring that asks and is refused keeps its
+banner for a minute, on the lock screen too, and on Android 17 what comes up as the phone is unlocked (below) waits
+behind it.
+
+Android takes a call's style only with full screen or from a foreground service, and the style matters for the sound:
+from Android 16 a ring without it counts as a notification's, never a ringtone's, and any message that comes while it
+rings ends it. And an app that showed a screen before is frozen some 10 s after the push without such a service: it
+hears of nothing until it is thawed. So from Android 14 the ring is the notification of `RingService`, a foreground
+service the urgent push lets start, to its end, whether the phone gives full screen or not: the page may be left, or
+full screen taken back, and the ring still has to come up as the phone is unlocked (below). The app's process is then
+one Android doesn't end by itself. Killed all the same, the ring goes with it: Android neither lets such a notification
+go to ring on by itself nor starts this kind of service again. From Android 12 a ring with no end in its pushes is the
+service's too, since only the app's process can tell when they stop. Android gives no service's notification a time, so
+the service takes it down, and keeps the phone awake until then. Nor does it leave one hidden: on a channel that is off
+it turns the channel on. So with calls turned off the ring isn't the service's, and Android drops it. The service's type
+is `shortService`, the only one with no permission of its own: Google Play exempts it from its policy and asks for no
+declaration. `phoneCall` would need a declaration and `MANAGE_OWN_CALLS`, and is for a call that goes on. The app
+doesn't play the ringtone itself: from Android 17 an app away from the screen is silent, whatever service a push started
+for it.
+
+Two more of Android's rules would hush a ring. From Android 15, in part, a notification is lowered or muted, to its end,
+when others of its app sounded within a minute, and calls aren't spared, only alarms: so the ring's category is `alarm`,
+and `call` while Do Not Disturb is on, for a call's rules to decide there. And whatever an app posts within a second of
+its last sound is muted: a ring waits that second out. Up to Android 10 any notification's sound ends a ring's, so
+`RingService` posts it again as it finds it silent, never after a volume key, which it hears there.
+
+Two calls at once: from Android 11 a ring posted while another sounds is mute, and Android decides again only as it is
+posted. So once the first is over, what rang after it is posted anew. What rang before it isn't, as that had its sound,
+nor what the person silenced. One that sounds as the service takes it over goes down first, or its own sound would keep
+it mute. From Android 11 no app is told of the volume key, nor of the opened shade, which silences a notification too.
+So as a ring ends the app looks: with nothing playing on a phone that isn't on silent or vibrate, every ring up for 5 s
+was silenced, and stays so. It doesn't judge while it has rings to post anew, 1.5 s after it took one down: nothing
+plays then because of the app itself. One is spared: a ring still mute behind the first as the person declines that,
+which is done from the shade. A ring counts as behind another that sounds, or that went up within the last 5 s: a sound
+takes a moment to start. In vibrate mode there is nothing to look at: a second call silenced there buzzes again once the
+first is over. From Android 16 the app looks as another ring comes, too, at the one that holds the service alone, since
+the others may be mute behind one yet to sound: a silenced one gives the service up, without which any message would end
+the new one's sound.
+
+Two calls on the full-screen page: Android shows the second as a banner over the first one's page, which is the
+second's once the first is over. It is posted anew then, also where it sounds already or was silenced, and asks for no
+full screen over its own page: with it, its banner would stay there to the ring's end.
+
+A phone unlocked while it rings: without full screen, or with its page left by Back, the ring is a notification alone,
+which some phones show on the lock screen as a small icon, and Android brings one up over the screen only as it is
+posted. `RingService` hears the unlocking (`ACTION_USER_PRESENT`), and the ring comes up with Decline and Answer
+(`CallRings.unlocked`), the same as the screen comes on where a phone has no lock screen. A ring that sounds is posted
+again, which from Android 13 leaves its sound as it is. Any other would then ring or vibrate anew, since Android doesn't
+tell whether a volume key silenced it, and up to Android 12, or with two calls at once, the sound would start over or
+end. So that one is left as it is, and a second notification of it, on a channel with no sound (`calls_banner`), comes
+up and goes 8 s later. Nor does Android tell whose ringtone plays, which may be the phone's own call after the key
+silenced ours. So the app listens to what plays (`RingBook.heard`), and takes the sound for the ring's own only while
+one ringtone has played, alone and without a break, since just after the ring went up. Nothing comes up over the ring's
+own page, nor over the app itself, which has its own ring screen, nor once Answer was pressed on the lock screen, nor
+where the person turned calls down. In Do Not Disturb Android says whether it does, as on an unlocked phone.
+
+Where Android refuses the service (a push it didn't take as urgent, an app the person restricted) the ring is a plain
+notification with the same two buttons, from Android 15 a message of its caller's conversation: for 2 min after a
+restart, a change of user or the end of airplane mode Android lets such a message be heard and shown, and no plain one.
+That one a message still cuts off from Android 16, unless the phone gives full screen: it has a call's style then.
+From Android 10, Answer on a locked phone without full screen has the person unlock it, and only then opens the app on
+the call. `ANDROID_RINGS_ALONE_SINCE` is set to the first Android version (`apps/mobile/versions.json`) with all of
+this, in the server released with it or later.
 
 **The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
 account it was joined as, its workspace and its name; its requests go there with that session, and it has a live
 connection of its own for as long as it lasts, whatever the app has on screen or in the background. Opened from anywhere
-(its notification, Android's chip, the line over the tabs), the app first goes to the call's workspace, account or
+(its notification, Android's chip, its bar over the pages), the app first goes to the call's workspace, account or
 server; until it is there, and where something not saved keeps the person, a small page shows what the call itself knows.
 Signing out of its account leaves it first. On Android a foreground service (`modules/call-service`) keeps the
 microphone, and a task of the app's code beside it keeps the timers: React Native stops them as the app's screen goes,
-and the heartbeat with them. Its notification has Mute and Hang up on the locked phone too, unless the person hid calls
-there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
+and the heartbeat with them. Those timers fire on Android's frames, and Samsung's One UI gives an app none from 4 s
+after its last window went away, whatever services it runs. So React Native gets its frames from `CallClock`, given to
+it as the application starts: Android's own, and a stand-in for one that hasn't come in 100 ms, only while the call's
+service runs, or its page over the lock screen or a Decline is at work. The preview app's frames stop the same way on an
+emulator, where the walk of a call sees it go on. Its notification has Mute and Hang up on the locked phone too, unless
+the person hid calls there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
 sound where the call's page isn't in front, and pressing it is the answer. A call that couldn't reconnect ends by itself
 a minute later, or then as the app goes behind, and says so: on Android alone, as an iPhone stops the app once the call's
-sound is closed. With nobody signed in on screen (adding an account), a line at the foot shows the call, with the way
-back to it and Leave. Its clock counts from this phone's connection, or from the
-pick-up of a call it placed.
+sound is closed. Its clock counts from this phone's connection, or from the pick-up of a call it placed.
+
+**The call's page and its bar on the phone** (`CallScreen.tsx`, `CallBar.tsx`). While a call is on, a green bar stands
+over every page with the call's name, its clock, the microphone and Leave; a tap opens the call. The pages are laid
+out under it, native bars too, as under a taller status bar (`CallTop`): once around the workspace's own pages, and
+once around the whole app for the sign-in, the first run, an invitation or a suspended workspace. A sheet, the call's
+page among them, comes over it, and slides shown or a computer lying down have the screen to themselves
+(`useNoCallBar`). There is one call page at most (`page.ts`): every way to a call, a link or a notification too, finds
+the one that is up, or on its way, and shows the call in it, and a second ring waits for the first. One on its way out
+takes no call: the next one opens a page of its own. The app has no screens yet as a call's link starts it: another call
+asked for then shows in the page they bring, or opens once they are up. One other person or agent fills the page, their
+face, name and state where the ring had them (`RingPage`, `RingScene`), so answering or unlocking the phone moves
+nothing. An agent's room isn't drawn there, as a phone held upright has no place for it; from two others on everybody
+has a tile, agents in their rooms. A person's camera is the whole page. The screen stays on only with a camera or a
+shared screen to watch. A call that ends keeps that page: the same sky and face where they were, why under the name, and
+Close, Try again, Call again or Join here where its controls stood. An ordinary end closes by itself after 3 seconds.
 
 **On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
 all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
@@ -151,12 +275,22 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so a call to the
   person the work is for, or to a routine's maker, also one on a schedule that read a page, or from what a routine's
   report woke (it may tell of a page), is held as one nobody asked for: under the switches, the three a day and the one a
-  night, though not said to be urgent. A firing that read nothing itself is held the same when it began with such words
+  night, though not said to be urgent. Unless what the person wrote, that message or the routine's instructions, asks for
+  a call by itself: the server's judge reads it alone (`asksForCall`), only what they typed or said (`wordsOf`: no quoted line,
+  and no button, block or pick in words an agent wrote), so an agent
+  that reads somebody's email all day still calls when they ask, at any hour. No judge, or an unsure one, leaves the
+  limits. A firing that read nothing itself is held the same when it began with such words
   (`firingGivenOutside`): the record of a last firing that read some, or was given some, and what was said where it
   reports. So a routine's firings hand this on for as long as they hand on the words.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
   whether its words are left, so nothing is sent twice. An agent that always asks has a card first (ADR 0173). With
   `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.
+- **Asked means called.** A piece of work and a call with its result are two asks, and a small model at low effort takes the
+  answer it wrote for both. So a run that has the tool holds it from its first round, on Claude Code too (`upFront`, never behind
+  its tool search); reads one line on it (`CALL_WHEN_ASKED_LINE`, with the conversation, outside the text agents share, told again to a session already going when it comes or goes):
+  the work, then the ring, what is written being no call, and what it sets for later (a follow-up's note, a routine's
+  prompt) saying who asked, in their words; and the judgment at its turn's end reads whether a call is due and wasn't
+  made (`uncalled`, ADR 0097). No list of phrases anywhere: the model and the judge read any language.
 - **The switches.** A person's (`agentCalls`, with their notifications in that workspace) and an agent's
   (`callPeople`, with its brakes, ADR 0131), both on. Off, a call the person asked for still rings, unless the work read
   something from outside, and anything else is left as a message. The agent's leaves alone what somebody asked for
@@ -242,7 +376,15 @@ any agent gets exactly one; "go on" right after an agent spoke gives it the floo
 is theirs; a line that names an agent of the call and gives it something to do is for that agent, also when it sounds
 like an aside; a line said to a name that isn't in the call is for nobody. Recorded as usage kind `router` with the workspace and the agent the service expected, within the
 workspace's standing. The server waits 2.8 s, the service 3.5 s (a live call's judge took up to 2.5 s end to end); no
-answer in time, or an error, means nobody answers that turn (logged). When the
+answer in time, an error, or a reply that can't be read is a decision that failed, never "nobody". The one agent the
+turn calls or asks then answers it (`calledAgent`): its name set off by punctuation, opening a sentence or a clause, or
+anywhere in a question, in that order. The turn's last sentence with such a name decides; a question with none goes to
+the name the service heard. When two names fit alike there, or the name is a person's too, nobody answers. Nor does
+anyone for a name inside a statement ("I sent it to Ada"), so such a mention doesn't end a keep-out. A statement that
+opens with a name ("Ada sent it") can't be told from a request, and goes to that agent, whose own prompt lets it keep
+quiet. In an outside meeting nobody answers a turn whose decision failed: an agent that cuts in on outsiders is worse
+than one asked twice. Each pick is logged ("voice who") with its time and whether the turn names an agent, and a failed
+one with why (`failed`: `late`, `unreadable`, or the error's code or name), never with words of the call. When the
 service hangs up on the request, the model call stops with it. The service decides alone only for the app's "talk to"
 pick and one person alone with one agent. It asks early, at the first pause inside a turn, and once more at a later
 pause only after about six more words of speech; it uses that answer when the turn ends with the same words and
@@ -354,8 +496,11 @@ plan never leaves its computer.
 - **Who answers next** is decided the same way (`decideOnOwnAi`), on the first agent to have joined whose AI answers at
   once: the workspace's key, on its small model, or a plan whose CLI's process stays open, on its everyday model, in a
   process apart from those that speak and only where the plan serves who brought that agent. When none can now, as when
-  the processes that speak take all the room there is, or the one asked refuses, a rule picks: the agent the line names,
-  else the one whose words came last, else the only one there, else nobody. The agent's seat shows nothing of it. Usage
+  the processes that speak take all the room there is, or the one asked refuses, a rule picks: the agent the line calls,
+  else the first it names, else the one whose words came last, else the only one there, else nobody. An AI that refuses
+  once, or fails twice in a row (late, or a reply that can't be read), isn't asked for a while, and another agent's
+  decides; an unreadable reply counts only with another agent in the call, and in an outside meeting neither counts. The
+  agent's seat shows nothing of it. Usage
   is kind `voice`. Any process of the server may be asked, and each remembers only what it opened itself. So the one told
   that an agent left tells the others (`shareCallAgents`), and closes the session that decides by its id too, in case
   whoever opened it stopped since. That id is found from the AI the agent has as it leaves: where that changed since, as
@@ -402,6 +547,18 @@ At the limit an agent stops speaking but keeps listening, taking notes and answe
 a call the right hand says so once in that conversation (`chat.body.call_voice_capped`, with the day voice comes
 back). Nothing shows usage before that.
 
+**Hanging up.** Either of the two of a direct call hangs up and it is over for both, at once, as on any phone: the server
+ends it (`personLeft`, `hung_up`), so apps from before this show an ended call too. It also ends where the other is still
+on their way in. It goes on while whoever is left has company there: another person, one who only dropped and may be back
+(`REJOIN_GRACE_MS`), one it still rings, or an agent, since a person and the right hand they brought in can go on
+talking. Somebody taken out hung up on nobody. A channel's call is a room and goes on. Only a Leave is a hang-up: the
+media server's word that a device is gone, a silent phone, a closed app and a seat another device took are not, nor is a
+leave with `failed`, by which an app gives back a seat it couldn't join or reconnect with. An app from before `failed`
+says a plain leave there, which the server can't tell from a hang-up. So its failed answer ends a direct call, and so
+does a phone's that, behind, gives up by itself on a call it couldn't reconnect, three minutes after the drop. A Leave
+pressed with no signal is told again (`ago`, below) and counts though the server took the person for dropped meanwhile.
+The app that hung up shows no call to join from that moment (`hungUp` in `my-seat.ts`), before the server has answered.
+
 **Idle end.** A call ends at once when its last person presses Leave, and with one person who said nothing for five
 minutes (their app asks "Still here?" a minute before). An agent in the call speaking, thinking or at work on a job
 handed over in the call counts as that person's activity: their app pings for it, so neither the prompt nor the end
@@ -409,7 +566,23 @@ comes while they wait on it. When the last person only dropped (the service repo
 gone, they never pressed Leave), the call stays live for two minutes (`REJOIN_GRACE_MS`, the apps' own reconnect
 limit) so their app can rejoin it with a fresh token; the sweep ends it after that. A person core still has in the call but the
 service's own list doesn't, a minute after they last took a seat, left too: every device's heartbeat brings that list
-(`callMediaStep`), which a short drop stays on through the service's presence window. Two or more people stay connected in silence. The apps' activity pings
+(`callMediaStep`), which a short drop stays on through the service's presence window (30 s with nothing heard of a
+device). A device let go that way, because it slept or its app was paused, learns it from its next step and joins anew
+by itself, its microphone as it was. Core tells it which it is, as silence alone says nothing: the seat's `dropped` is
+set only by the service's word, never by a Leave or a removal, and answers `call.media_gone` where those answer
+`call.not_in`, which ends the call there. The seat also keeps its device's session (`media_sessions`): a device whose
+seat another one took while it was silent is told `call.media_replaced`, even once the person left on that other one. So
+only one nobody took out, left or replaced comes back. After a pause longer than a reconnect goes on for (two
+minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Core holds
+to that for an app from before all this, which joins anew at any `call.media_gone`: past that time it answers
+`call.not_in`, with `dropped` in its details for the app that knows it. Closing
+that leaves a seat their other device holds alone. While a device gives its seat up or asks for one, the lists of calls
+still have the person the other way: every answer passes `my-seat.ts` (`packages/client/src/calls`) on its way into the
+web's and the phone's caches, which leaves that seat out until the server answers, so nothing reads it as another
+device's. A leave with no answer is told again for up to two minutes, by when the server has dropped the seat by itself,
+with how long ago the person left (`ago`): a seat a device of theirs took since stays. On the phone a join whose answer was
+lost gives back the seat the server may have kept for it the same way. A server from before `ago` takes it as a plain leave.
+Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.

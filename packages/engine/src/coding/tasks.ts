@@ -30,7 +30,15 @@ import { publishChannelEvent, publishMessageCreated } from "../events";
 import { followThread } from "../follows";
 import { cutText, plainWords } from "../format";
 import { ownTyped } from "../message-origin";
-import { getMessage, insertMessage, insertMessageWithRuns, isThreadArchived, messageView } from "../messages";
+import {
+  getMessage,
+  holdsThreadSql,
+  insertMessage,
+  insertMessageWithRuns,
+  isThreadArchived,
+  messageView,
+  threadRoot,
+} from "../messages";
 import { can } from "../organizations";
 import { enqueue } from "../outbox";
 import { type AgentQuestionRow, QUESTION_TTL_MS } from "../questions";
@@ -45,6 +53,7 @@ import {
   type CodingTask,
   codingTargetLabel,
   type Destination,
+  launchCodingMode,
   resolveCoding,
 } from "./access";
 import { mayMergePull, mergePull, readChecks } from "./github";
@@ -54,6 +63,7 @@ import {
   CodingLaunchRejected,
   type CodingModelQuestion,
   type CodingProject,
+  CodingRefused,
   type CodingSession,
   type PendingCodingLaunch,
 } from "./provider";
@@ -170,8 +180,8 @@ export async function requireVisibleOrigin(db: Database, task: CodingTask) {
     .where(and(match(task.orgId, task.id), visibleCodingTask));
   if (!visible) throw new NotFoundError();
   if (task.threadId) {
-    const root = await getMessage(db, task.orgId, task.threadId);
-    if (!root || root.channelId !== task.channelId || root.deletedAt || root.threadId) throw new NotFoundError();
+    const root = await threadRoot(db, task.orgId, task.threadId);
+    if (root?.channelId !== task.channelId) throw new NotFoundError();
   }
 }
 
@@ -530,8 +540,8 @@ export async function startCodingTask(
   const existingThread = ctx.threadRootId === ctx.triggerMessageId ? null : ctx.threadRootId;
   if (existingThread) {
     if (await isThreadArchived(deps.db, orgId, existingThread)) throw new ForbiddenError();
-    const root = await getMessage(deps.db, orgId, existingThread);
-    if (!root || root.channelId !== channelId || root.threadId || root.deletedAt) throw new NotFoundError();
+    const root = await threadRoot(deps.db, orgId, existingThread);
+    if (root?.channelId !== channelId) throw new NotFoundError();
     // Tasks launched inside an ordinary discussion keep the person's message as their thread root.
     const [bound] = await deps.db
       .select({ id: tasks.id })
@@ -670,9 +680,12 @@ async function launch(
 ) {
   const fresh = await accessOrDisconnect(deps, row);
   if (!fresh) throw new ForbiddenError();
+  // Read at each launch, a resumed one too: a mode narrowed since the request applies at once (ADR 0320 addendum).
+  const mode = await launchCodingMode(deps.db, row);
   let session: CodingSession;
   try {
     session = await fresh.provider.start({
+      mode,
       requestId: row.id,
       title: row.title,
       projectId: project.id,
@@ -684,7 +697,7 @@ async function launch(
     const launchFailure = error instanceof CodingLaunchRejected ? error.reason : "unconfirmed";
     // T3 alone knows whether an environment default applies. This exact refusal precedes thread creation.
     if (row.provider === "t3" && launchFailure === "missingModel" && !modelSelection && row.createdBy) {
-      const choices = await fresh.listModels?.().catch(() => []);
+      const choices = await fresh.listModels?.(undefined, mode).catch(() => []);
       const locale = await lineLocale(deps.db, row.orgId, row.createdBy, row.runId);
       return {
         row: await settle(deps, row, { state: "waiting", session: null }),
@@ -754,7 +767,13 @@ export async function resumeCodingLaunch(
     (row.threadId && (await isThreadArchived(deps.db, row.orgId, row.threadId)))
   )
     return stop();
-  const model = await chosenT3Model(question.answer.trim(), question.choices, access.listModels);
+  const mode = await launchCodingMode(deps.db, row);
+  const { listModels } = access;
+  const model = await chosenT3Model(
+    question.answer.trim(),
+    question.choices,
+    listModels && ((search?: string) => listModels(search, mode)),
+  );
   if (!model) return stop("The model is unavailable or ambiguous. An exact provider/model is needed.");
   const projects = await access.provider.projects().catch(() => []);
   const project = projects.find((p) => p.id === row.projectId);
@@ -853,7 +872,12 @@ async function changeTask(
     if (input.action === "send") session = await provider.send(prior, input.prompt, Bun.randomUUIDv7());
     else if (input.action === "stop") session = await provider.stop(prior);
     else session = poll && task.state === "completed" ? prior : await provider.read(prior);
-  } catch {
+  } catch (error) {
+    if (error instanceof CodingRefused) {
+      // The session is where it was. Free the task for whoever asks next, with nothing to announce.
+      await settle(deps, row, { state: task.state, session: prior });
+      throw error;
+    }
     // A lost acknowledgement is ambiguous. Reconcile with reads only. Never resend a command in the worker.
     const saved = await settle(deps, row, { state: "disconnected", session: prior });
     if (input.action !== "refresh")
@@ -1040,7 +1064,7 @@ export async function channelCodingTasks(db: Database, actorId: string, orgId: s
         sql`${threads.state} is distinct from 'archived'`,
         or(
           isNull(tasks.threadId),
-          and(sql`${messages.id} is not null`, isNull(messages.deletedAt), isNull(messages.threadId)),
+          and(sql`${messages.id} is not null`, holdsThreadSql(orgId), isNull(messages.threadId)),
         ),
         or(
           running,

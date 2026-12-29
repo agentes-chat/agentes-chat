@@ -17,18 +17,21 @@ import {
   mcpPreset,
   NotFoundError,
   ownOAuthClient,
-  presetForServer,
+  presetOf,
   refreshCustomServer,
   removeOwnOAuthClient,
   requirePermission,
   revokeConnection,
   saveCustomTools,
+  setConnectionCodingMode,
   setOwnOAuthClient,
   settleConnectCards,
   syncCustomTools,
   ValidationError,
   withComposio,
 } from "@agenteschat/engine";
+import { CODING_MODES } from "@agenteschat/providers/coding";
+import { markSurface } from "@agenteschat/tokens/mark-surface";
 import { createRoute, z } from "@hono/zod-openapi";
 import { imageFile } from "../../http/image-file";
 import { trustedLoopbackOrigin } from "../../http/native-hosts";
@@ -69,6 +72,11 @@ export const OthersQuery = z.object({
     .openapi({ description: "`1`: also everyone else's personal ones, for who manages connectors." }),
 });
 
+const CodingMode = z.enum(CODING_MODES).openapi("CodingMode", {
+  description:
+    "A coding app's connection (ADR 0320 addendum of 2026-12-26): how much the app does on its own in a session an agent starts, `ask` asks in the app before each action, `edits` accepts file edits, `auto` (the default) lets the AI approve routine actions and ask about risky ones, `full` runs everything. When the app refuses `auto`, the session starts in `edits`, or in `ask` if it refuses that too, never in anything looser. When it refuses `full`, it starts in the app's own default.",
+});
+
 const CustomServer = z
   .object({
     id: z.uuid(),
@@ -88,6 +96,9 @@ const CustomServer = z
       .openapi({ description: "The server's own icon (`/api/app/connector-icons/…`); null = a monogram." }),
     via: z.literal("composio").optional().openapi({
       description: "A service through Composio (ADR 0107): its address means nothing to people, so the apps hide it.",
+    }),
+    preset: z.string().optional().openapi({
+      description: "The one-click server it is at an address of one's own (`address` in the catalog): its id.",
     }),
     status: z.enum(["active", "needs_reconnect"]).openapi({
       description:
@@ -145,6 +156,7 @@ const CustomServer = z
     useInstructions: z.boolean().openapi({
       description: "Agents granted its tools get `instructions`, after their own (on unless turned off).",
     }),
+    codingMode: CodingMode,
     reviewedAt: z.string().nullable(),
     createdAt: z.string(),
     ownerUserId: z.string().nullable().openapi({
@@ -237,7 +249,7 @@ export function customDepsOf(deps: AppDeps): CustomDeps {
 export async function afterOAuthConnected(custom: CustomDeps, connection: ConnectorConnection, userId: string) {
   if (!isCustom(connection)) return;
   await syncCustomTools(custom, connection).catch(() => {});
-  if (presetForServer(connection.serverUrl)) {
+  if (presetOf(connection)) {
     await acceptCustomSuggestion(custom, userId, connection.orgId, connection.id).catch(() => {});
   }
 }
@@ -257,17 +269,21 @@ export function customConnectorRoutes(deps: AppDeps) {
   const custom = customDepsOf(deps);
 
   // A server's icon, for the org's members.
-  app.get("/connector-icons/:orgId/:connectionId/:file", async (c) =>
-    imageFile(
+  app.get("/connector-icons/:orgId/:connectionId/:file", async (c) => {
+    const on = markSurface(c.req.query("on"));
+    return imageFile(
       await connectorIconFile(
         { db, blobs: adapters.platformBlobs },
         c.get("user").id,
         c.req.param("orgId"),
         c.req.param("connectionId"),
         c.req.param("file"),
+        on,
       ),
-    ),
-  );
+      // Its name is the file's hash, but how it is drawn for a surface can change with the server.
+      on && { "cache-control": "private, max-age=86400" },
+    );
+  });
 
   app.openapi(
     createRoute({
@@ -311,6 +327,10 @@ export function customConnectorRoutes(deps: AppDeps) {
             personal: Personal,
             initialAgentIds: InitialAgentIds,
             viaComputer: ViaComputer,
+            preset: z.string().max(80).optional().openapi({
+              description:
+                "A one-click server typed at an address of one's own (`address` in the catalog): its id. The connection keeps it, so its tools are classed as that server's.",
+            }),
             headers: z
               .array(z.object({ name: z.string(), value: z.string() }))
               .optional()
@@ -446,7 +466,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       security,
       summary: "Save the label and the classification of each tool",
       description:
-        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` applies a level but leaves a guessed tool marked new. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
+        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` applies a level but leaves a guessed tool marked new, and one the server marks destructive goes on asking. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
       request: {
         params: ServerParams,
         body: body(
@@ -471,6 +491,25 @@ export function customConnectorRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, serverId } = c.req.valid("param");
       return c.json(await saveCustomTools(custom, c.get("user").id, orgId, serverId, c.req.valid("json")), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/connectors/custom/{serverId}/coding-mode",
+      tags,
+      security,
+      summary: "Set how much a coding app does on its own in the sessions agents start through this connection",
+      description:
+        "Only on a connection whose server launches coding work (400 otherwise), by who may change it. An agent whose approvals level is `always` still launches as `ask`.",
+      request: { params: ServerParams, body: body(z.object({ mode: CodingMode }).strict()) },
+      responses: { 200: json(CustomServer), ...errors },
+    }),
+    async (c) => {
+      const { orgId, serverId } = c.req.valid("param");
+      const { mode } = c.req.valid("json");
+      return c.json(await setConnectionCodingMode(deps.db, c.get("user").id, orgId, serverId, mode), 200);
     },
   );
 

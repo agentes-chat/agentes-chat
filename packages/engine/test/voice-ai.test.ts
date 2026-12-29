@@ -14,6 +14,7 @@ import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { usdToNanoUsd } from "@agenteschat/providers";
 import {
   applyVoiceEvents,
+  assertMayStart,
   brainSessionId,
   CALL_AI_JOB,
   type CallAgentAi,
@@ -32,12 +33,14 @@ import {
   isLockedTurn,
   leaveCall,
   lookAtCallAis,
+  type MachineCallOptions,
   MachineDroppedError,
   type MachineHub,
   MachineOfflineError,
   MachineRequestError,
   type MachineStatus,
   openDm,
+  pauseAgents,
   processOutbox,
   RIGHT_HAND,
   setPersonLimits,
@@ -150,7 +153,12 @@ async function world(
   const hub = {
     status: async () => ({ ...status }),
     wake: async (_: string, why: string) => void woken.push(why),
-    call: async (id: string, request: MachineRequest, opts: { signal?: AbortSignal } = {}) => {
+    call: async (
+      id: string,
+      request: MachineRequest,
+      opts: Pick<MachineCallOptions, "signal" | "whilePaused"> = {},
+    ) => {
+      await assertMayStart(fx.db, fx.org.id, request, opts);
       if (request.op === "brain.warm") {
         warms.push(request);
         return { open: request.voice?.end !== true, started: true };
@@ -1121,7 +1129,8 @@ test("a refused decision: the rule at once, nothing on the seat, and another age
     clearPlanLimits();
     w.turns.length = 0;
     w.run(async (turn, io, n) => (turn.account === OWNS ? failed(code) : listing('["a1"]')(turn, io, n)));
-    expect(await w.who("and the site", both)).toEqual({ answer: [max], reason: "rule" });
+    const refused = code === "no_slot" ? "busy" : code;
+    expect(await w.who("and the site", both)).toEqual({ answer: [max], reason: "rule", failed: refused });
     expect(await w.who("and the site", both)).toEqual({ answer: [w.agentId], reason: "plan 1" });
     expect(w.turns.map((t) => t.account)).toEqual([OWNS, SECOND]);
     expect(await w.seat()).toBeNull();
@@ -1147,6 +1156,130 @@ test("too slow is a conflict in its time and nothing on the seat; twice in a row
   }
   expect((await w.who("is it out")).reason).toBe("plan 1");
   expect(await w.seat()).toBeNull();
+});
+
+test("a decision that is late or can't be read: the agent the line calls answers, and the log is told which it was", async () => {
+  const w = await world();
+  const max = await bring(w, "Max");
+  const both = {
+    agents: [
+      { agentId: w.agentId, name: "Dev", role: "" },
+      { agentId: max, name: "Max", role: "" },
+    ],
+  };
+  const texts = ["", "Max should answer.", '["Max"]', 'A remark gets [], but it asks him: ["a2"]'];
+  for (const text of texts) {
+    const failed = `unreadable ${text.length}`;
+    // Two in a row would have the rule decide: one it can read comes before each.
+    const unread = async (turn: string, possiblySaid?: string) => {
+      w.run(listing("[]"));
+      await w.who("is the site up", both);
+      w.run(listing(text));
+      return w.who(turn, { ...both, ...(possiblySaid ? { possiblySaid } : {}) });
+    };
+    expect(await unread("max is the site up")).toEqual({ answer: [max], reason: "named", failed });
+    // Its name misheard, as the voice service heard it.
+    expect(await unread("Macs, is the site up?", "Max")).toEqual({ answer: [max], reason: "named", failed });
+    const nobody = { code: "call.who_failed", params: { why: failed } };
+    await expect(unread("is the site up")).rejects.toMatchObject(nobody);
+    // Only said about it: no decision is no answer.
+    await expect(unread("I sent it to max yesterday")).rejects.toMatchObject(nobody);
+  }
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 150 };
+  w.run((_, io) => canceled(io.signal));
+  expect(await w.who("max is the site up", both)).toEqual({ answer: [max], reason: "named", failed: "late" });
+  // The service gave up on it: nobody waits for an answer.
+  const hangUp = new AbortController();
+  const gone = w.who("max is the site up", { ...both, signal: hangUp.signal });
+  hangUp.abort();
+  await expect(gone).rejects.toMatchObject({ code: "call.who_failed" });
+
+  // A decision is one, though the line says a name: a mention, and agents told to keep out.
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 2000 };
+  w.run(listing("[]"));
+  expect(await w.who("max sent it already", both)).toEqual({ answer: [], reason: "plan 0" });
+  w.run(listing('["aside"]'));
+  expect(await w.who("max we decide this one", both)).toEqual({ answer: [], aside: true, reason: "plan aside" });
+});
+
+test("in an outside meeting a decision that fails is nobody's, though the line names the agent", async () => {
+  const w = await world({ lodi: true });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS }, w.agentId);
+  await sentOut(w, w.fx.owner.id);
+  await w.look();
+  w.run(listing("Dev should answer."));
+  // However many in a row: with no other agent to decide, no rule gives it their lines either.
+  for (const turn of ["Did Dev send the notes?", "Dev will take notes today", "Did Dev send the notes?"])
+    await expect(w.who(turn, { speaker: "Bo Dias" })).rejects.toMatchObject({
+      code: "call.who_failed",
+      params: { why: "unreadable 18" },
+    });
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 150 };
+  w.run((_, io) => canceled(io.signal));
+  for (let i = 0; i < 3; i++) {
+    const ended = w.ended.length;
+    await expect(w.who("Dev will take notes today", { speaker: "Bo Dias" })).rejects.toMatchObject({
+      params: { why: "late" },
+    });
+    await w.until(() => w.ended.length > ended);
+  }
+});
+
+test("an AI whose decisions can't be read twice in a row gives way to another agent's", async () => {
+  const w = await world();
+  await w.account(SECOND, w.fx.owner.id);
+  await bring(w, "Max", { brainAccountId: SECOND });
+  const by = (first: string) =>
+    w.run(async (turn, io, n) => listing(turn.account === OWNS ? first : '["a1"]')(turn, io, n));
+  by("Dev should answer.");
+  await expect(w.who("is it out")).rejects.toMatchObject({ code: "call.who_failed" });
+  // One it can read in between starts the count over.
+  by("[]");
+  expect((await w.who("is it out")).reason).toBe("plan 0");
+  by("Dev should answer.");
+  for (let i = 0; i < 2; i++) await expect(w.who("is it out")).rejects.toMatchObject({ code: "call.who_failed" });
+  expect((await w.who("is it out")).reason).toBe("plan 1");
+  expect(w.turns.map((t) => t.account)).toEqual([OWNS, OWNS, OWNS, OWNS, SECOND]);
+  expect(await w.seat()).toBeNull();
+});
+
+test("on a key, an answer refused or cut before its list is no decision either", async () => {
+  let reply: { chunks: string[]; stopReason: "refusal" | "max_tokens" } = { chunks: [], stopReason: "refusal" };
+  const w = await world({ reply: () => reply });
+  await w.onKey();
+  expect(await w.who("dev is it out")).toEqual({
+    answer: [w.agentId],
+    reason: "named",
+    failed: "unreadable 0 refusal",
+  });
+  reply = { chunks: ["The line names Dev"], stopReason: "max_tokens" };
+  expect((await w.who("dev is it out")).failed).toBe("unreadable 18 max_tokens");
+});
+
+test("a named agent's turn doesn't wait to know whether the others could answer", async () => {
+  const w = await world();
+  const max = await bring(w, "Max", { brainAccountId: null });
+  w.run(listing('["a1"]'));
+  const agents = [
+    { agentId: w.agentId, name: "Dev", role: "" },
+    { agentId: max, name: "Max", role: "" },
+  ];
+  await w.who("dev is it out", { agents });
+  const { status } = w.calls.hub as MachineHub;
+  let release!: () => void;
+  const slow = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Only what the speaker's look at Max asks waits: the one that decides was looked at just now.
+  await w.join(w.bia.id);
+  (w.calls.hub as { status: unknown }).status = async (id: string) => {
+    await slow;
+    return status(id);
+  };
+  const asked = w.who("dev is it out", { agents, speaker: w.bia.name });
+  expect(await Promise.race([asked, Bun.sleep(1000)])).toMatchObject({ answer: [w.agentId] });
+  release();
+  await asked;
 });
 
 test("two lines late at once are one slow moment: its agent goes on deciding", async () => {
@@ -1680,6 +1813,24 @@ test("the recap is written on the plan of an agent of the call, in one locked tu
     { agentId: w.agentId, billedTo: "plan", brainAccountId: OWNS, costNanoUsd: 0 },
   ]);
   expect(w.fx.provider.calls).toHaveLength(0);
+});
+
+test("a recap due while an admin has every agent paused is written all the same: no agent acts in it", async () => {
+  const w = await world();
+  w.run(async () => done(JSON.stringify(RECAP)));
+  const recap = await after(w);
+  await pauseAgents({ db: w.fx.db, pubsub: w.fx.pubsub }, w.fx.owner.id, w.fx.org.id);
+  expect(await recap.run()).toBeNull();
+  expect(await recap.card()).toMatchObject({ state: "posted", decisions: ["Ship on Friday"] });
+  expect(w.turns).toHaveLength(1);
+
+  const key = await world({ reply: () => ({ chunks: [JSON.stringify(RECAP)] }) });
+  await key.onKey();
+  const onKey = await after(key);
+  await pauseAgents({ db: key.fx.db, pubsub: key.fx.pubsub }, key.fx.owner.id, key.fx.org.id);
+  expect(await onKey.run()).toBeNull();
+  expect(await onKey.card()).toMatchObject({ state: "posted", decisions: ["Ship on Friday"] });
+  expect(key.fx.provider.calls).toHaveLength(1);
 });
 
 test("an answer that isn't the card's JSON is asked for once more; still not, the job tries again and then gives up", async () => {

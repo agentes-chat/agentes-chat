@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { AUTO_MODEL } from "@agenteschat/providers";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
-import { type AgentActionParams, recordAgentActions } from "./agent-actions";
+import { type AgentActionParams, recordAgentActions, SCHEDULED_APPROVAL, scheduledFor } from "./agent-actions";
 import { routineRow, routineSnapshot } from "./agent-undo";
 import { agentsByHandle, currentHandles, getAgentCached } from "./agents";
 import { decidesAgentApprovals } from "./approval-rules";
@@ -10,6 +10,7 @@ import { canTalkTo, NO_OWNER, OWNER_COLUMNS, speakerFor } from "./audience";
 import { runAuthorityById } from "./authority";
 import { ASK_CHOICES_TOOL, someoneAnswers } from "./blocks";
 import { channelNameIs, typedChannelName } from "./channels";
+import { preparesPost } from "./connectors/presets";
 import { cardPlace } from "./consultations";
 import { getChannelCached } from "./context";
 import { schedulesOf } from "./context/summaries";
@@ -245,7 +246,7 @@ const EVENT_WORDS: Record<RoutineEvent, string> = {
   "github.pr_updated": "new commits are pushed to a pull request on GitHub",
   "github.pr_comment": "someone comments on a pull request on GitHub",
   "github.pr_closed": "a pull request is merged or closed on GitHub",
-  "issue.created": "a task is created here",
+  "issue.created": "a task is created here (not the card an agent's own background work gets)",
   "issue.updated": "a task here is changed (its description, status, assignees…) by a person or another routine",
   "deploy.succeeded": "a deploy succeeds",
   "email.received": "new mail arrives",
@@ -548,6 +549,17 @@ async function performerOf(ctx: ToolContext, raw: unknown): Promise<{ id: string
   return { id: row.id, handle: row.id === ctx.agentId ? "" : row.handle };
 }
 
+/** Whether `schedule_action` made the run of this approval for it alone, with its line and Undo in the conversation. */
+async function scheduledPost(ctx: ToolContext, approvalId: string) {
+  const { agentActions } = schema;
+  const [row] = await ctx.db
+    .select({ id: agentActions.id })
+    .from(agentActions)
+    .where(and(eq(agentActions.orgId, ctx.orgId), scheduledFor([approvalId])))
+    .limit(1);
+  return row !== undefined;
+}
+
 /** Whether this agent is in that conversation (a routine reports only where its agent is). */
 async function inConversation(ctx: ToolContext, agentId: string, channelId: string) {
   const { channelMembers } = schema;
@@ -574,7 +586,7 @@ export const SCHEDULE_INPUT = {
   minLength: 1,
   maxLength: 300,
   description:
-    'When it runs, in the workspace\'s time zone: words in any language ("dias úteis às 9h") or a 5-field cron expression ("0 9 * * 1-5"). Cron always works for what repeats; one date goes in words ("25/12 às 9h"), since a cron with a day and a month runs again every year.',
+    'When it runs, in the workspace\'s time zone: a 5-field cron expression, "0 9 * * 1" for Mondays at 9am, "0 18 * * 1-5" for weekdays at 6pm. Only what cron can\'t say goes in words, in any language: "every 2 weeks on Monday at 9am", or one date ("25/12 às 9h"), since a cron with a day and a month runs again every year.',
 };
 
 const TRIGGER_SCHEMA = {
@@ -638,6 +650,22 @@ function routineOwnActions(input: Record<string, unknown>, current: readonly str
     ? stringsOf(input.keys).map((k) => vaultAction(k.trim()))
     : current.filter((a) => vaultKeyOf(a));
   return [...apps, ...keys];
+}
+
+/**
+ * An agent never lets a routine prepare posts by itself: that is a standing yes to any text and any file, and what the
+ * person asked for is one post, or work whose posts nobody saw yet. A person gives it on the card or the routine's page.
+ */
+const withoutPosts = (own: string[], had: readonly string[] = []) =>
+  own.filter((a) => !preparesPost(a) || had.some((h) => h.toLowerCase() === a.toLowerCase()));
+
+/** What was left out of `own_actions` (`withoutPosts`), for the agent: only where the list decides what asks. */
+async function postsLeftOut(ctx: ToolContext, input: Record<string, unknown>, r: RoutineView) {
+  const kept = new Set(r.ownActions.map((a) => a.toLowerCase()));
+  const left = stringsOf(input.own_actions).filter((a) => preparesPost(a) && !kept.has(a.toLowerCase()));
+  return left.length === 0 || (await approvalsLevelOf(ctx.db, ctx.orgId, r.agentId)) !== "risky"
+    ? ""
+    : ` Not among them: ${left.join(", ")}. You can't let a routine prepare posts without asking. For one post at a set time, delete this routine and call schedule_action with that action, whole. For posts that repeat, the first one asks and the person can allow it there for every run. Tell them that.`;
 }
 
 /** What the routine does without asking, for the agent to tell the person: by its agent's approvals level (ADR 0173). */
@@ -775,8 +803,15 @@ const summaryOf = async (ctx: ToolContext, r: RoutineView) => {
  * A routine is the agent's background work (ADR 0053): it speaks only by
  * handing its findings off to the conversation it reports to.
  */
-export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSource {
+export function createScheduleToolSource(
+  /** `askedMeansApproved` (`ASKED_MEANS_APPROVED`): a post set for later may need no card (ADR 0338). */
+  deps: Omit<RoutineDeps, "db"> & { askedMeansApproved?: boolean },
+): ToolSource {
   const routineDeps = (ctx: ToolContext): RoutineDeps => ({ ...deps, db: ctx.db });
+  const ownActionsOf = (input: Record<string, unknown>, had?: readonly string[]) => {
+    const own = routineOwnActions(input, had);
+    return deps.askedMeansApproved ? withoutPosts(own, had) : own;
+  };
   const tools: ToolDefinition[] = [
     {
       name: "schedule_reminder",
@@ -839,12 +874,13 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
     {
       name: "create_routine",
       description:
-        'Create a routine: work you do on your own, in the background, on a schedule ("toda segunda às 9h", "dias úteis às 18h", "every hour") or when something happens (`trigger`). Each run gets `prompt` as its instructions and nobody watches it: it reports by handing its findings off to the conversation it reports to, where you then tell the people. It can do what you can (search the web, use your computer and browser, tell or ask other agents, post where the person can); in connected apps its ordinary writes run without asking, and a send, a delete, a payment or an invite asks a person first, except the ones its job needs that you list in `own_actions` (the person asked for them, so setting it up approves them). That is this conversation by default; set `channel` (its name, with or without #) when the person wants it in a channel ("manda no #general"). `report` says when it speaks. Choose who performs it: when the person wants a specific other agent to do the work ("faz o @theo postar…", "have @theo send…"), set `agent` to that agent, so the routine is its own work, never yours relaying the ask each run. When the person says "when a new email arrives" or "when a new error comes in", use `trigger` (an email filter or an event), never a schedule that checks again and again; "when another service calls it" or "by webhook" is a webhook trigger. A routine that waits for one thing says in its `prompt` what that is and to end the routine once it happened. A routine runs at most every 15 minutes. Only admins or your owner can create routines; the person sees it with Undo.',
+        'Create a routine: work you do on your own, in the background, on a schedule (every Monday at 9am, every hour) or when something happens (`trigger`). Each run gets `prompt` as its instructions and nobody watches it: it reports by handing its findings off to the conversation it reports to, where you then tell the people. It can do what you can (search the web, use your computer and browser, tell or ask other agents, post where the person can); in connected apps its ordinary writes run without asking, and a send, a delete, a payment or an invite asks a person first, except the ones its job needs that you list in `own_actions` (the person asked for them, so setting it up approves them). That is this conversation by default; set `channel` (its name, with or without #) when the person wants it in a channel ("manda no #general"). `report` says when it speaks. Choose who performs it: when the person wants a specific other agent to do the work ("faz o @theo postar…", "have @theo send…"), set `agent` to that agent, so the routine is its own work, never yours relaying the ask each run. When the person says "when a new email arrives" or "when a new error comes in", use `trigger` (an email filter or an event), never a schedule that checks again and again; "when another service calls it" or "by webhook" is a webhook trigger. A routine that waits for one thing says in its `prompt` what that is and to end the routine once it happened. A routine runs at most every 15 minutes. Only admins or your owner can create routines; the person sees it with Undo.',
       scope: SCHEDULE_SCOPE,
       inputSchema: {
         type: "object",
         properties: {
           schedule: SCHEDULE_INPUT,
+          timezone: { type: "string", maxLength: 64, description: 'Another time zone than theirs ("Europe/Lisbon")' },
           trigger: TRIGGER_SCHEMA,
           prompt: { type: "string", minLength: 1, maxLength: ROUTINE_PROMPT_MAX },
           title: { type: "string", maxLength: 120 },
@@ -882,9 +918,10 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               isError: true,
             };
           }
+          const timezone = str(input.timezone).trim();
           const trigger: RoutineTriggerInput = rawTrigger
             ? await triggerOf(ctx, rawTrigger)
-            : { type: "schedule", phrase: str(input.schedule) };
+            : { type: "schedule", phrase: str(input.schedule), ...(timezone ? { timezone } : {}) };
           const never = await neverFires(ctx, trigger, "Not created");
           if (never) return never;
           const performer = await performerOf(ctx, input.agent);
@@ -929,7 +966,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
                   : { type: "conversation", ...conv, reminder: false },
               trigger,
               report: routineReportOf(input.report),
-              ownActions: routineOwnActions(input),
+              ownActions: ownActionsOf(input),
               ...(str(input.model)
                 ? {
                     model: await pickedModel(routineDeps(ctx), ctx.orgId, requester, str(input.model), {
@@ -964,7 +1001,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           }
           const by = performer.handle ? ` on @${performer.handle} (it does the work itself, each run)` : "";
           return {
-            content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${needsText(routine)}${
+            content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${deps.askedMeansApproved ? await postsLeftOut(ctx, input, routine) : ""}${needsText(routine)}${
               routine.trigger.type === "webhook" ? WEBHOOK_HINT : ""
             }${str(input.model) ? modelSetText(routine) : await suggestModelText(ctx, routineDeps(ctx), requester, routine.id)}`,
             data: { routine: { id: routine.id } },
@@ -1030,7 +1067,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           if (list.length === 0) {
             if (str(input.id))
               return {
-                content: `No routine ${str(input.id)} that you can see${handle && handle !== "all" ? ` among @${handle}'s` : ""}: it was deleted, it isn't a routine, or its agent isn't one the person can talk to. list_routines with agent "all" and no id shows the ones you can, with their ids.`,
+                content: `No routine ${str(input.id)} that you can see${handle && handle !== "all" ? ` among @${handle}'s` : ""}: it was deleted, it isn't a routine, its agent isn't one the person can talk to, or it reports to a conversation they aren't in. list_routines with agent "all" and no id shows the ones you can, with their ids.`,
                 isError: true,
               };
             return {
@@ -1076,7 +1113,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
     {
       name: "update_routine",
       description:
-        'Change a routine (id from list_routines) when the person asks: yours, or another agent\'s when the person may manage it. `title` renames it, `channel` moves where it reports ("manda no #general" — then nothing comes to the old conversation; "dm" is the direct message with the person), `prompt` replaces its instructions (that routine\'s only: a person\'s rule that holds beyond it, a permission or where to send things, is `remember` kind rule), `schedule` its time ("dias úteis às 9h", "weekdays at 9am") or `trigger` what starts it (an email filter, a webhook with the HTTP `methods` it answers, or an event instead of a schedule), `report` when it speaks, `own_actions` what it does in connected apps without asking, `model` what its runs think with, once the person picked one, `active` pauses or resumes it, `agent` hands it to another agent that should do the work. Only who created it, the agent\'s owner or an admin can change it; the person sees it with Undo.',
+        "Change a routine (id from list_routines) when the person asks: yours, or another agent's when the person may manage it. `title` renames it, `channel` moves where it reports (\"manda no #general\" — then nothing comes to the old conversation; \"dm\" is the direct message with the person), `prompt` replaces its instructions (that routine's only: a person's rule that holds beyond it, a permission or where to send things, is `remember` kind rule), `schedule` its time or `trigger` what starts it (an email filter, a webhook with the HTTP `methods` it answers, or an event instead of a schedule), `report` when it speaks, `own_actions` what it does in connected apps without asking, `model` what its runs think with, once the person picked one, `active` pauses or resumes it, `agent` hands it to another agent that should do the work. Only who created it, the agent's owner or an admin can change it; the person sees it with Undo.",
       scope: SCHEDULE_SCOPE,
       inputSchema: {
         type: "object",
@@ -1151,7 +1188,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               ...(input.report !== undefined ? { report: routineReportOf(input.report) } : {}),
               ...(typeof input.active === "boolean" ? { active: input.active } : {}),
               ...(Array.isArray(input.own_actions) || Array.isArray(input.keys)
-                ? { ownActions: routineOwnActions(input, ownActions) }
+                ? { ownActions: ownActionsOf(input, ownActions) }
                 : {}),
               ...(str(input.model)
                 ? {
@@ -1249,7 +1286,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           return {
             content: `Updated routine ${routine.id} ${await summaryOf(ctx, routine)}. Tell the person what changed.${
               Array.isArray(input.own_actions) || Array.isArray(input.keys) ? await ownActionsText(ctx, routine) : ""
-            }${str(input.model) ? modelSetText(routine) : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
+            }${deps.askedMeansApproved ? await postsLeftOut(ctx, input, routine) : ""}${str(input.model) ? modelSetText(routine) : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
             data: { routine: { id: routine.id } },
           };
         } catch (error) {
@@ -1361,8 +1398,9 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
     },
     {
       name: "schedule_action",
-      description:
-        "Prepare a connected app's action for later (a post at a set time, a message to send tomorrow): the person approves that exact action now, on a card that says when it runs, and at that time it goes out by itself without asking again. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. Your turn waits for their decision. To change its content or time later, call it again with `replaces`: that needs a new approval. Never for merge, deploy, rollback and the like: those follow your approvals at the time.",
+      description: deps.askedMeansApproved
+        ? "Set a connected app's action for later (a post at a set time, a message to send tomorrow): at that time it goes out by itself. A post they asked for is set at once, with one line and Undo under your reply; any other action they approve now, on a card that says when it runs. The answer says which. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. When there is a card, your turn waits for it. To change its content or time later, call it again with `replaces`. Never move it to another day because the time they said has passed: ask them. Never for merge, deploy, rollback and the like: those follow your approvals at the time."
+        : "Prepare a connected app's action for later (a post at a set time, a message to send tomorrow): the person approves that exact action now, on a card that says when it runs, and at that time it goes out by itself without asking again. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. Your turn waits for their decision. To change its content or time later, call it again with `replaces`: that needs a new approval. Never for merge, deploy, rollback and the like: those follow your approvals at the time.",
       scope: SCHEDULE_SCOPE,
       inputSchema: {
         type: "object",
@@ -1413,6 +1451,9 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           }
           // The run it is for: one of the agent's routines, a new one-off at `when`, else the run it replaces.
           let slot: AheadRequest["slot"];
+          let at: Date;
+          let hourPassed = false;
+          let undoable = deps.askedMeansApproved === true;
           const routineId = str(input.routine) || (str(input.when) ? "" : (replaced?.routineId ?? ""));
           if (routineId) {
             const own = await ownRoutine(ctx, routineId);
@@ -1422,12 +1463,15 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               return { content: `Routine ${routineId} doesn't run you (a reminder).`, isError: true };
             }
             const runAt = str(input.routine) ? own.row.nextRunAt : replaced?.runAt;
+            // Only one this tool made for a post: Undo stops the whole run.
+            undoable = undoable && !str(input.routine) && replaced !== null && (await scheduledPost(ctx, replaced.id));
             if (!own.row.active || !runAt || runAt.getTime() <= Date.now()) {
               return {
                 content: `Routine ${routineId} has no run coming (paused, done or starting now).`,
                 isError: true,
               };
             }
+            at = runAt;
             slot = async () => ({ routineId, runAt });
           } else if (str(input.when)) {
             const timezone = await routineTimezone(ctx.db, requester, ctx.orgId);
@@ -1436,8 +1480,10 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             if (!when.ok) {
               return { content: `${when.error} Ask the person (ask_user) for a clear date and time.`, isError: true };
             }
+            at = when.at;
+            hourPassed = when.hourPassed === true;
             const conv = await conversationOf(ctx);
-            slot = async () => {
+            slot = async (unasked) => {
               const r = await createReminder(routineDeps(ctx), requester, ctx.orgId, {
                 agentId: ctx.agentId,
                 ...conv,
@@ -1446,6 +1492,8 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
                 description: when.description,
                 message: str(input.title),
                 askAgent: true,
+                // No card holds how it went: its run always tells, a failure too.
+                ...(unasked ? { report: "always" as const } : {}),
               });
               return { routineId: r.id, runAt: when.at };
             };
@@ -1459,13 +1507,37 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             tool: str(input.tool),
             input: args,
             why: str(input.why),
+            at,
             slot,
             once: !routineId && !replaced && input.again !== true,
+            undoable,
+            hourPassed,
           });
           if (!prepared.ok) return { content: prepared.message, isError: true };
           // Changed content or time: the earlier approval covers nothing any more.
-          if (replaced) await cancelAheadApproval(routineDeps(ctx), requester, ctx.orgId, replaced.id);
-          if (prepared.scheduled) return { content: prepared.scheduled };
+          if (replaced)
+            await cancelAheadApproval(
+              routineDeps(ctx),
+              requester,
+              ctx.orgId,
+              replaced.id,
+              deps.askedMeansApproved ? prepared.approval.id : undefined,
+            );
+          if (prepared.scheduled) {
+            const { id: approvalId, routineId: id, runAt } = prepared.approval;
+            const row = undoable && id && runAt ? await routineRow(ctx.db, ctx.orgId, id) : null;
+            if (row && runAt)
+              await recordAgentActions(ctx.db, ctx, [
+                {
+                  kind: "routine.created",
+                  target: { type: "routine", id: row.id, title: row.name },
+                  params: { name: row.name, active: true, scheduledFor: runAt.toISOString() },
+                  after: { [SCHEDULED_APPROVAL]: approvalId },
+                  undoMs: runAt.getTime() - Date.now(),
+                },
+              ]);
+            return { content: prepared.scheduled };
+          }
           return {
             content: `Waiting for a person to approve «${prepared.approval.title}» ahead.`,
             waitForApproval: prepared.approval,
@@ -1493,5 +1565,10 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
       isError: true,
     }),
   };
-  return { name: "schedule", tools: async (ctx) => (ctx.background ? [...tools, runApproved] : tools) };
+  return {
+    name: "schedule",
+    // Not `runApproved`: the action it stands for is another source's.
+    serves: tools.map((t) => t.name),
+    tools: async (ctx) => (ctx.background ? [...tools, runApproved] : tools),
+  };
 }

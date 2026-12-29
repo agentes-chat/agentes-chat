@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, expect, mock, setSystemTime, test } from "bun:test";
+import { NetworkError } from "@agenteschat/client";
 import { setSoundPlayer } from "@agenteschat/client/lib/sounds";
+import { act } from "react";
 import { FakeSocket } from "../../../web/test/fake-socket";
-import type { RoomHandlers } from "../../src/features/calls/room-sfu";
+import type { RoomHandlers, SfuRoomInput } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { Sound, SoundKind } from "../../src/lib/call-audio";
 import { goTo } from "../native";
-import { ORG_ID, until } from "../render";
+import { ORG_ID, settle, show, until } from "../render";
 
 /** A call and the phone's sound together: the session and `audio-route.ts` as they are, the phone and the media not. */
 
@@ -15,6 +17,8 @@ const at = (now: SoundKind, kinds = OWN): Sound => ({ now, outputs: kinds.map((k
 let phone: Sound;
 let onSound: ((sound: Sound) => void) | null = null;
 let onOtherCall: ((on: boolean) => void) | null = null;
+/** The calls that listen for a phone call now. */
+let watches = 0;
 /** What the call asked of the phone, in order. */
 const asked: string[] = [];
 mock.module("../../src/lib/call-audio", () => ({
@@ -27,8 +31,10 @@ mock.module("../../src/lib/call-audio", () => ({
   },
   watchOtherCall: (hear: typeof onOtherCall) => {
     onOtherCall = hear;
+    watches++;
     return () => {
       onOtherCall = null;
+      watches--;
     };
   },
   setNearEar: (on: boolean) => void asked.push(on ? "dark at the ear" : "never dark"),
@@ -70,13 +76,16 @@ mock.module("expo-notifications", () => ({
 const { Platform } = await import("react-native");
 const { startCallAudioSession, stopCallAudioSession } = await import("../../src/features/calls/audio-route");
 let room: RoomHandlers | undefined;
+/** What the last room asks the server. */
+let steps: Pick<SfuRoomInput, "media" | "refresh"> | undefined;
 /** The next rooms never connect. */
 let broken = false;
 /** Each microphone the media was told, and each voice's volume. */
 const mics: boolean[] = [];
 const volumes = new Map<string, number>();
 mock.module("../../src/features/calls/room-sfu", () => ({
-  connectSfuRoom: async (o: { speaker?: boolean; again?: boolean; muted: boolean }, h: RoomHandlers) => {
+  connectSfuRoom: async (o: SfuRoomInput, h: RoomHandlers) => {
+    steps = o;
     await startCallAudioSession(o);
     if (broken) throw new Error("The call's media didn't connect in time");
     room = h;
@@ -91,25 +100,26 @@ mock.module("../../src/features/calls/room-sfu", () => ({
   },
 }));
 const s = await import("../../src/features/calls/session");
-const { endRing, forgetRings, startRing } = await import("../../src/features/calls/rings");
+const { forgetRings, holdRing } = await import("../../src/features/calls/rings");
 const { placeKey } = await import("../../src/lib/server");
 globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
 
+const server = {
+  get: async () => ({ participants: [] }),
+  token: async () => ({ kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" }),
+  activity: async () => undefined,
+  marks: async () => undefined,
+  leave: async () => undefined,
+};
 const join = async (more: Partial<Parameters<typeof s.joinCall>[0]> = {}) => {
-  const expiresAt = "2030-01-01T00:00:00Z";
   await s.joinCall({
     place: placeKey(),
-    calls: {
-      token: async () => ({ kind: "sfu", iceServers: [], expiresAt }),
-      activity: async () => undefined,
-      marks: async () => undefined,
-      leave: async () => undefined,
-    } as unknown as CallsApi,
+    calls: server as unknown as CallsApi,
     orgId: ORG_ID,
     callId: "call",
     channelId: "channel",
     meId: "me",
-    join: { kind: "sfu", iceServers: [], expiresAt },
+    join: { kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" },
     ...more,
   });
   room?.onStatus("connected");
@@ -162,13 +172,11 @@ test("a ring answered and a direct call placed start at the ear, a channel's cal
     kind: "channel",
     from: null,
   } as const;
-  startRing({ ...ring, ringId: "r1" });
-  // Stopped by the server, as the answer reaches it.
-  endRing({ ...ring, ringId: "r1" });
+  // Its page is up until the call is on, however long the join takes.
+  const close = holdRing(() => ({ ...ring, ringId: "r1" }));
   expect(await starts()).toBe("prefers earpiece");
-  setSystemTime(Date.now() + 60_000);
+  close();
   expect(await starts()).toBe("prefers speaker");
-  setSystemTime();
   // Nothing to hold to the ear.
   phone = at("speaker", ["speaker"]);
   expect(await starts({ kind: "dm" })).toBe("prefers speaker");
@@ -200,6 +208,20 @@ test("the screen goes dark at the ear for as long as the call runs with nothing 
   await s.setCamera(false);
   await s.leaveCall();
   expect(asked.slice(-3)).toEqual(["dark at the ear", "never dark", "stop"]);
+});
+
+test("slides shown, then the call's page over them: the screen may go dark at the ear again", async () => {
+  await join({ kind: "dm" });
+  await says(at("earpiece"));
+  const { ShowScreen } = await import("../../src/features/live-files/slides/ShowScreen");
+  await show(<ShowScreen id="deck" at={null} follow={null} />);
+  expect(asked.slice(-2)).toEqual(["never dark", "speaker"]);
+  await act(async () => goTo({ focused: false }));
+  await settle();
+  expect(asked.at(-1)).toBe("dark at the ear");
+  await act(async () => goTo({ focused: true }));
+  await settle();
+  expect(asked.slice(-2)).toEqual(["never dark", "speaker"]);
 });
 
 test("a call that drops at the ear comes back there: never the loudspeaker, never a phone with no call between", async () => {
@@ -234,6 +256,66 @@ test("a call that couldn't reconnect gives the phone back, and takes it again wi
   await s.leaveCall();
   expect(asked.at(-1)).toBe("stop");
 }, 10_000);
+
+/** Runs with the wait for an answer from the server, 30 s, cut to nothing. */
+async function unanswered(run: () => Promise<void>) {
+  const later = globalThis.setTimeout;
+  globalThis.setTimeout = ((then: () => void, ms?: number) => later(then, ms === 30_000 ? 5 : ms)) as typeof setTimeout;
+  try {
+    await run();
+  } finally {
+    globalThis.setTimeout = later;
+  }
+}
+const never = () => new Promise<never>(() => undefined);
+
+test("a rejoin the server never answers gives up in time too, and the phone back", async () => {
+  let tokens = 0;
+  const token = () => {
+    tokens++;
+    return never();
+  };
+  await join({ kind: "dm", calls: { ...server, token } as unknown as CallsApi });
+  await says(at("earpiece"));
+  asked.length = 0;
+  await unanswered(async () => {
+    room?.onStatus("lost");
+    await until(() => expect(tokens).toBe(1));
+    expect(s.callNow()?.status).toBe("reconnecting");
+    setSystemTime(Date.now() + 121_000);
+    await until(() => expect(s.callNow()?.status).toBe("lost"));
+  });
+  expect(asked).toEqual(["never dark", "stop"]);
+}, 10_000);
+
+test("whatever else of a call the server never answers fails in time, and the call goes on from there", async () => {
+  const calls = { ...server, get: never, media: never, token: never } as unknown as CallsApi;
+  await join({ calls });
+  await unanswered(async () => {
+    for (const req of [
+      { op: "close", sessionId: "s" },
+      { op: "open", sessionId: "s" },
+    ] as const)
+      await expect(steps?.media(req)).rejects.toBeInstanceOf(NetworkError);
+    await expect(steps?.refresh?.()).rejects.toBeInstanceOf(NetworkError);
+    // Let go by the media server, and nobody says why.
+    room?.onStatus("removed");
+    await until(() => expect(s.callNow()?.end).toBe("ended"));
+    // The room is gone, and nobody says whether the call is over: it is rejoined.
+    await join({ calls });
+    room?.onStatus("gone");
+    await until(() => expect(s.callNow()?.status).toBe("reconnecting"));
+  });
+});
+
+test("two joins pressed during a call: the last one is the call, and nothing is left of the other", async () => {
+  await join();
+  await Promise.all([join({ callId: "second" }), join({ callId: "third" }), join({ callId: "third" })]);
+  expect(s.callNow()).toMatchObject({ callId: "third", status: "connected" });
+  expect(watches).toBe(1);
+  await s.leaveCall();
+  expect(watches).toBe(0);
+});
 
 test("Try again on a microphone nobody hears opens the audio session anew, and the call sounds where it did", async () => {
   await join({ kind: "dm" });

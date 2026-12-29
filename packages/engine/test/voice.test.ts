@@ -14,19 +14,24 @@ import {
   attachedLine,
   createChannel,
   createFileArtifact,
+  createJobHandlers,
   createLiveFile,
   createLocalKeyWrapper,
   createSpeechSettings,
+  deleteMessage,
   envSpeechEngines,
   fileBytesOf,
   MAX_MESSAGE_LENGTH,
   openFileConversation,
+  postPersonMessage,
   previewMediaKind,
   previewMeta,
+  pruneMessageVersions,
   publishTyping,
   readableBody,
   renderPush,
   replyExcerpt,
+  restoreMessage,
   shareArtifact,
   storedBytes,
   storedFileById,
@@ -585,6 +590,61 @@ describe("typed text and files beside the take", () => {
   });
 });
 
+describe("recorded over quoted passages", () => {
+  const plan = "Two halves, ten minutes apart.";
+  const said = (channelId: string, body = plan) =>
+    postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, channelId, { body });
+  /** The recording's message, posted from its own job as the workers do. */
+  const posted = async (deps: VoiceDeps, over: Parameters<typeof recording>[0]) => {
+    const { clipId } = await accept(deps, over);
+    const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "voice.transcribe"));
+    const job = jobs.find((j) => j.payload.clipId === clipId);
+    const run = createJobHandlers({ ...f.jobDeps, voice: deps })["voice.transcribe"];
+    await run?.(job as never, { finalAttempt: false } as never);
+    return messageOf(clipId);
+  };
+
+  test("the message has each passage's source, and an app that sends none still posts", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("is that enough?", "and this one?")]);
+    const from = await said(f.general.id);
+    const message = await posted(deps, { text: `> ${plan}`, quotes: [{ text: plan, messageId: from.id }] });
+    expect(message?.body).toBe(`> ${plan}\n\nis that enough?`);
+    expect(message?.meta.quotes).toEqual([
+      {
+        text: plan,
+        source: {
+          kind: "message",
+          messageId: from.id,
+          threadId: null,
+          author: { type: "person", id: f.owner.id },
+          authorName: f.owner.name,
+        },
+      },
+    ]);
+    const older = await posted(deps, { text: `> ${plan}` });
+    expect(older?.body).toBe(`> ${plan}\n\nand this one?`);
+    expect(older?.meta).not.toHaveProperty("quotes");
+  });
+
+  test("a message that can't be quoted here gives no source, and the recording still goes", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("ok")]);
+    const other = await createChannel(f.db, f.owner.id, f.org.id, { name: "elsewhere" });
+    const [here, there] = [await said(f.general.id), await said(other.id, "Said in another channel.")];
+    const message = await posted(deps, {
+      text: `> ${plan}\n\n> Said in another channel.\n\n> Never said.`,
+      quotes: [
+        { text: plan, messageId: here.id },
+        { text: "Said in another channel.", messageId: there.id },
+        { text: "Never said.", messageId: here.id },
+      ],
+    });
+    expect(message?.meta.quotes).toMatchObject([{ text: plan, source: { messageId: here.id } }]);
+    expect(message?.body).toContain("> Said in another channel.");
+  });
+});
+
 describe("in a live file's conversation (ADR 0199)", () => {
   test("a take keeps what was selected in the file and its thread panel's reply, as a typed message does", async () => {
     f = await setup();
@@ -692,6 +752,24 @@ describe("retention", () => {
     expect((await messageOf(old))?.body).toBe("oi");
     expect((await clipOf(fresh)).audioDeletedAt).toBeNull();
     expect(await sweepExpiredVoice(deps)).toEqual({ swept: 0, failed: 0 });
+  });
+
+  test("a deleted message's recording is heard by nobody, waits for Undo, and leaves storage when its words are erased", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("oi")]);
+    const clipId = await sent(deps);
+    const message = await messageOf(clipId);
+    if (!message) throw new Error("no message");
+    const change = { db: f.db, pubsub: f.pubsub };
+    await deleteMessage(change, f.owner.id, f.org.id, message.id);
+    await expect(voiceClipAudio(deps, f.owner.id, f.org.id, clipId)).rejects.toMatchObject({ code: "not_found" });
+    await restoreMessage(change, f.owner.id, f.org.id, message.id);
+    expect(await voiceClipAudio(deps, f.owner.id, f.org.id, clipId)).not.toHaveProperty("expired");
+    await deleteMessage(change, f.owner.id, f.org.id, message.id);
+    await pruneMessageVersions({ db: f.db, blobs: deps.blobs }, new Date(Date.now() + 31 * DAY));
+    const clip = await clipOf(clipId);
+    expect(clip.audioDeletedAt).not.toBeNull();
+    expect(await (await deps.blobs.forConfig(f.org.id, clip.storageConfigId)).get(clip.blobKey)).toBeNull();
   });
 
   test("goes through every page", async () => {
