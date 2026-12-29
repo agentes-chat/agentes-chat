@@ -4861,6 +4861,34 @@ export const ptBR = {
       done: "Pronto",
     },
     /** After the agent's @ changed. */
+    signature: {
+      title: "Assinatura",
+      of: "Assinatura de {{name}}",
+      everyones: "Assinatura de todos os agentes",
+      made: "Feita para {{name}}",
+      madeEach: "Feita para cada agente",
+      picture: "Sua imagem",
+      text: "Só texto",
+      workspaces: "A do workspace",
+      locked: "O workspace usa uma só para todos os agentes",
+      sample: "Quinta às 10h está ótimo para nós. As cadeiras chegam na véspera.",
+      sky: { color: "A cor do agente", light: "Claro", day: "Dia", night: "Noite" },
+      line: "Sua linha",
+      example: "Pedidos e entregas",
+      words: "Seu texto",
+      twoLines: "Cabem duas linhas no máximo.",
+      choose: "Escolher uma imagem",
+      change: "Trocar imagem",
+      remove: "Remover",
+      size: "Uma imagem larga fica melhor, como 800 por 200 pixels.",
+      drag: "Arraste para escolher a parte que aparece",
+      use: "Usar esta imagem",
+      follow: "Usar a do workspace",
+      follows: "{{name}} assina como o workspace",
+      everyone: "Todos os agentes assinam com",
+      madeForIt: "Uma imagem feita para o agente",
+      ownAllowed: "Um agente pode ter a própria",
+    },
     addressStays: "O endereço de e-mail de {{name}} continua sendo {{address}}.",
     /** Settings, Workspace, Agents' email. */
     workspace: {
@@ -19521,6 +19549,13 @@ export const ptBR = {
       fileTooLarge:
         "Este arquivo passa de {{maxMb}} MB, grande demais para abrir aqui. Peça um link dele a quem enviou.",
       serviceDown: "O serviço de e-mail não está respondendo agora. Tente de novo em um minuto.",
+      signature: {
+        money: "Isto parece um pedido de dinheiro ou de senha, então não pode ir na assinatura. Mude para salvar.",
+        poses: "Isto parece ser de outra empresa ou pessoa, então não pode ir na assinatura. Mude para salvar.",
+        link: "A assinatura não pode ter endereço de site, e-mail, telefone nem código QR. Tire para salvar.",
+        unsafe: "Isto pode ofender ou prejudicar alguém, então não pode ir na assinatura. Mude para salvar.",
+      },
+      signatureUnchecked: "Não deu para verificar isto agora, então nada mudou. Tente de novo em um minuto.",
     },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",
