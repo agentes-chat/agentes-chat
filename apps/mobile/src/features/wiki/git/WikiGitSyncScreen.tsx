@@ -43,7 +43,7 @@ import {
 import { SPACE } from "@/ui/rhythm";
 import { openLink } from "../../links/open-link";
 import { useFailed } from "../../routines/hooks";
-import { Gap, moreAction, ReadOnlyNote, SettingsPage } from "../../settings/parts";
+import { Folded, Gap, moreAction, ReadOnlyNote, SettingsPage } from "../../settings/parts";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useOrgId } from "../../shared/hooks";
 import { successHaptic } from "../../shared/parts";
@@ -305,36 +305,38 @@ function Connected({ sync, title, refresh }: { sync: WikiGitSync; title: string;
         />
       ) : null}
       <ToChoose syncs={[sync]} />
-      <GroupedHeader>{t("wiki.gitSync.whereTo")}</GroupedHeader>
-      <GroupedList>
-        {gone ? null : (
+      <Folded label={t("connectorUse.advanced")}>
+        <Gap />
+        <GroupedList>
+          {gone ? null : (
+            <GroupedRow
+              label={t("wiki.gitSync.branch")}
+              value={branch}
+              menu
+              disabled={busy || !target.branches.isSuccess}
+              onPress={chooseBranch}
+            />
+          )}
           <GroupedRow
-            label={t("wiki.gitSync.branch")}
-            value={branch}
+            label={t("wiki.gitSync.directory")}
+            value={repositoryFolder(t, directory)}
             menu
-            disabled={busy || !target.branches.isSuccess}
-            onPress={chooseBranch}
+            disabled={busy || gone || !target.branches.isSuccess}
+            onPress={() => places.chooseFolder(directory, (to) => to !== directory && move({ directory: to }))}
           />
-        )}
-        <GroupedRow
-          label={t("wiki.gitSync.directory")}
-          value={repositoryFolder(t, directory)}
-          menu
-          disabled={busy || gone || !target.branches.isSuccess}
-          onPress={() => places.chooseFolder(directory, (to) => to !== directory && move({ directory: to }))}
-        />
-        <GroupedRow
-          label={t("wiki.gitSync.how")}
-          value={often.said(sync.enabled ? sync.intervalMinutes : 0)}
-          menu
-          disabled={action.isPending}
-          onPress={() =>
-            void often.choose(sync.enabled ? sync.intervalMinutes : 0, (minutes) =>
-              submit({ type: "interval", sync, minutes }, () => t("common.saved")),
-            )
-          }
-        />
-      </GroupedList>
+          <GroupedRow
+            label={t("wiki.gitSync.how")}
+            value={often.said(sync.enabled ? sync.intervalMinutes : 0)}
+            menu
+            disabled={action.isPending}
+            onPress={() =>
+              void often.choose(sync.enabled ? sync.intervalMinutes : 0, (minutes) =>
+                submit({ type: "interval", sync, minutes }, () => t("common.saved")),
+              )
+            }
+          />
+        </GroupedList>
+      </Folded>
       <Activity sync={sync} />
     </SettingsPage>
   );

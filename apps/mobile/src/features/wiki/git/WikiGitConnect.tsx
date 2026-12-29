@@ -12,7 +12,7 @@ import { accessIn, foldersIn, wikiPlaces } from "@agenteschat/client/lib/wiki-pl
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, GroupedFooter, GroupedList, GroupedRow, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
-import { Gap, ReadOnlyNote, SettingsPage } from "../../settings/parts";
+import { Folded, Gap, ReadOnlyNote, SettingsPage } from "../../settings/parts";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useOrgId } from "../../shared/hooks";
 import { pickOne } from "../../shared/PickerSheet";
@@ -172,6 +172,7 @@ function Connect({
           wide
           variant="primary"
           disabled={!form.ready}
+          loading={branches.isLoading}
           label={t("wiki.gitSync.seeChanges")}
           onPress={() =>
             sheet.open(
@@ -222,44 +223,43 @@ function Connect({
       {branches.isError ? <GroupedFooter>{errorText(t, branches.error)}</GroupedFooter> : null}
       {repoPath && !branches.isError ? (
         <>
-          <Gap />
-          <GroupedList>
-            <GroupedRow
-              label={t("wiki.gitSync.branch")}
-              value={listed ? branch : (reading ?? "")}
-              menu
-              disabled={!listed}
-              onPress={() => places.chooseBranch(branch, target.setBranch)}
-            />
-            <GroupedRow
-              label={t("wiki.gitSync.directory")}
-              value={listed ? repositoryFolder(t, target.folder) : (reading ?? "")}
-              menu
-              disabled={!listed}
-              onPress={() => places.chooseFolder(target.folder, target.setFolder)}
-            />
-          </GroupedList>
-          {listed && (target.newBranch || target.emptyRepository) ? (
-            <GroupedFooter>
-              {target.emptyRepository
-                ? t("wiki.gitSync.repositoryIsEmpty", { branch })
-                : t("wiki.gitSync.branchIsNew", {
-                    repository: repoPath,
-                    branch,
-                    from: branches.data?.defaultBranch,
-                  })}
-            </GroupedFooter>
+          {listed && target.emptyRepository ? (
+            <GroupedFooter>{t("wiki.gitSync.repositoryIsEmpty", { branch })}</GroupedFooter>
           ) : null}
-          <Gap />
-          <GroupedList>
-            <GroupedRow
-              label={t("wiki.gitSync.interval")}
-              labelLines={0}
-              value={often.said(form.interval)}
-              menu
-              onPress={() => void often.choose(form.interval, form.setInterval)}
-            />
-          </GroupedList>
+          <Folded label={t("connectorUse.advanced")}>
+            <Gap />
+            <GroupedList>
+              <GroupedRow
+                label={t("wiki.gitSync.branch")}
+                value={listed ? branch : (reading ?? "")}
+                menu
+                disabled={!listed}
+                onPress={() => places.chooseBranch(branch, target.setBranch)}
+              />
+              <GroupedRow
+                label={t("wiki.gitSync.directory")}
+                value={listed ? repositoryFolder(t, target.folder) : (reading ?? "")}
+                menu
+                disabled={!listed}
+                onPress={() => places.chooseFolder(target.folder, target.setFolder)}
+              />
+            </GroupedList>
+            {listed && target.newBranch ? (
+              <GroupedFooter>
+                {t("wiki.gitSync.branchIsNew", { repository: repoPath, branch, from: branches.data?.defaultBranch })}
+              </GroupedFooter>
+            ) : null}
+            <Gap />
+            <GroupedList>
+              <GroupedRow
+                label={t("wiki.gitSync.how")}
+                labelLines={0}
+                value={often.said(form.interval)}
+                menu
+                onPress={() => void often.choose(form.interval, form.setInterval)}
+              />
+            </GroupedList>
+          </Folded>
         </>
       ) : null}
     </SettingsPage>

@@ -106,6 +106,7 @@ describe("connecting", () => {
         limited: false,
       },
     });
+    await press("Advanced settings");
     await press(/^Folder in the repository/);
     expect(words()).toContain("3 Markdown files");
     await press(/^docs/);
@@ -124,6 +125,7 @@ describe("connecting", () => {
 
   test("a branch that isn't there is named by hand, never one Git refuses, and says where it starts", async () => {
     const state = await connecting();
+    await press("Advanced settings");
     await press(/^Branch/);
     await press("New branch");
     await type("New branch", "wiki sync");
@@ -165,6 +167,7 @@ describe("a connected wiki", () => {
 
   test("another branch shows what the change does before anything goes", async () => {
     const { state } = await at({});
+    await press("Advanced settings");
     await press(/^Branch/);
     await press("next");
     expect(words()).toContain("Nothing has changed yet.");

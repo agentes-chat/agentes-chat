@@ -2,6 +2,7 @@ import { useCatalog } from "@agenteschat/client";
 import {
   branchToCreate,
   folderToCreate,
+  howOften,
   repositoryFolder,
   type SyncSomeone,
   type SyncTarget,
@@ -57,10 +58,10 @@ export function useSomeoneName() {
 /** How often it runs by itself, or only when someone asks (0). */
 export function useHowOften() {
   const { t } = useTranslation();
-  const said = (count: number) => (count ? t("wiki.gitSync.minutes", { count }) : t("wiki.gitSync.manual"));
+  const said = (minutes: number) => howOften(t, minutes);
   const choose = async (minutes: number, set: (minutes: number) => void) => {
     const key = await pickOne({
-      title: t("wiki.gitSync.interval"),
+      title: t("wiki.gitSync.how"),
       value: String(minutes),
       options: [...syncIntervals, 0].map((n) => ({ key: String(n), label: said(n) })),
     });
