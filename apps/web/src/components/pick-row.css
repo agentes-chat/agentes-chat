@@ -79,7 +79,7 @@
     width: var(--control-h-sm);
     padding-inline: 0;
   }
-  .pick-row__word {
+  .pick-row__end .pick-row__word {
     position: absolute;
     width: 1px;
     height: 1px;

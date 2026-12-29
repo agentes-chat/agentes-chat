@@ -258,7 +258,7 @@ function AgentItem({
           </Field>
           <div>
             <Button size="sm" onClick={() => setEditing(false)}>
-              <span className="pick-row__word">{t("agentPackage.done")}</span>
+              {t("agentPackage.done")}
             </Button>
           </div>
         </div>
