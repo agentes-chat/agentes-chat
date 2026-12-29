@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { ApiError, NetworkError } from "../api/http";
+import { ApiError, NetworkError, noRoute } from "../api/http";
 import type { AuthConfig, OrgStanding } from "../api/types";
 import { widgetWaitOf, widgetWaitText } from "../dashboards/lib";
 import { refusalText } from "./audience";
@@ -1416,6 +1416,7 @@ const noAnswerText = (t: TFunction) => t(deviceOffline() ? "common.offline" : "c
 function untranslatedText(t: TFunction, error: ApiError): string {
   const told = error.status < 500 || (error.code.startsWith("machine.") && error.code !== "machine.internal");
   if (!told || !error.message) return t("common.ourSide");
+  if (noRoute(error)) return t("errors.said.oldServer");
   if (isGone(error)) return t("errors.said.gone");
   if (readsEnglish(t)) return error.message;
   // An agent's card (`cardRefusal`): the person filled nothing in there.

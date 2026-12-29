@@ -19538,6 +19538,8 @@ export const ptBR = {
     /** Refusals in plain words: each server code that needs no line of its own shares one of these. */
     said: {
       gone: "Isso não está mais aqui. Volte e tente de novo.",
+      oldServer:
+        "Isso precisa de uma versão do agentes.chat mais nova que a daqui. Tente de novo depois da atualização.",
       alreadyDone: "Isso já foi respondido ou encerrado. Abra de novo para ver como ficou.",
       changed: "Isso mudou nesse meio-tempo. Abra de novo e tente outra vez.",
       tooLateUndo: "Não dá mais para desfazer. Mude à mão.",

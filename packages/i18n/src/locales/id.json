@@ -18038,6 +18038,7 @@
     },
     "said": {
       "gone": "Ini sudah tidak ada di sini. Kembali dan coba lagi.",
+      "oldServer": "Ini butuh versi agentes.chat yang lebih baru daripada yang ada di sini. Coba lagi setelah diperbarui.",
       "alreadyDone": "Ini sudah dijawab atau selesai. Buka lagi untuk melihat statusnya.",
       "changed": "Ini berubah sementara itu. Buka lagi dan coba sekali lagi.",
       "tooLateUndo": "Ini tidak bisa dibatalkan lagi. Ubah secara manual.",

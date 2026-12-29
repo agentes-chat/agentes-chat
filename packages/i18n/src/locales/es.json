@@ -19239,6 +19239,7 @@
     },
     "said": {
       "gone": "Esto ya no está aquí. Vuelve atrás e inténtalo de nuevo.",
+      "oldServer": "Esto necesita una versión de agentes.chat más nueva que la de aquí. Inténtalo de nuevo cuando se actualice.",
       "alreadyDone": "Esto ya se respondió o terminó. Ábrelo de nuevo para ver cómo quedó.",
       "changed": "Esto cambió mientras tanto. Ábrelo de nuevo e inténtalo otra vez.",
       "tooLateUndo": "Esto ya no se puede deshacer. Cámbialo a mano.",

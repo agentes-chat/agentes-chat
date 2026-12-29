@@ -698,8 +698,9 @@ by agents through `read_call_transcript`, both with the reader's access to the c
 with 40 words or more, the `call.recap` job (quick lane, once per call) sums it up on an agent's own AI, or on the
 workspace's summary model where the switch leaves it out, and the right hand posts one card in the conversation
 (`meta.callRecap`: action items with owners first, then decisions and the call's parts). Each names the time of the line it comes from, as the transcript shows it: the server
-turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Create tasks" asks which items first, with what each will hold, and (`POST /calls/{id}/recap/tasks`) makes a task of each item
-sent (`items`, each with what the person changed), or of every one without a task, in that conversation. Each item is
+turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Create tasks" asks which items first, with what each will hold, and (`PUT /calls/{id}/recap/tasks`) makes a task of each item
+sent (`items`, each with what the person changed) in that conversation. It is a method of its own because a server from
+before the choice would read no list on the `POST`, which makes a task of every item without one, as installed apps ask. Each item is
 claimed on its own under the message's lock and its task's source names it (`itemId`), so two people never make one
 twice, what is left out can be made later, and a press that stopped halfway is taken over after a minute: one slower than that
 then makes no task (the claim is read again, under the same lock, in the transaction that stores it) and changes nothing on

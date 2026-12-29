@@ -18604,6 +18604,7 @@
     },
     "said": {
       "gone": "Bu artık burada değil. Geri dönüp tekrar deneyin.",
+      "oldServer": "Bunun için buradakinden daha yeni bir agentes.chat sürümü gerekiyor. Güncellemeden sonra tekrar deneyin.",
       "alreadyDone": "Bu zaten yanıtlandı veya bitti. Durumu görmek için yeniden açın.",
       "changed": "Bu arada bu değişti. Yeniden açıp tekrar deneyin.",
       "tooLateUndo": "Bu artık geri alınamaz. Elle değiştirin.",
