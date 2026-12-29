@@ -128,7 +128,7 @@ export const connectorConnections = pgTable(
      */
     ownerUserId: text().references(() => users.id, { onDelete: "cascade" }),
     /**
-     * Who a team connection is for (ADR 0349): everyone, or the people who hold one of these roles or are named here.
+     * Who a team connection is for (ADR 0350): everyone, or the people who hold one of these roles or are named here.
      * Agents use it only for them, whoever gave it to the agent. A personal connection is its person's, whatever these say.
      */
     audienceEveryone: boolean().notNull().default(true),

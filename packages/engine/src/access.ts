@@ -511,7 +511,7 @@ export interface AccessTree {
  * Every tool the org offers, from the catalogs (no network): built-ins, catalog connectors, classified custom tools.
  * Without `viewer`, the team's connections alone. With it, also the viewer's own personal ones, and everyone else's
  * with no scopes or tools (only their name and person: an agent's page shows that it holds one). A team connection for
- * some people only (ADR 0349) is there for them and for who manages connectors.
+ * some people only (ADR 0350) is there for them and for who manages connectors.
  */
 export async function orgToolCatalog(db: Database, orgId: string, options: { viewer?: string } = {}) {
   const connections = await db
@@ -901,7 +901,7 @@ export async function setConnectionLevel(
  * `PUT …/scopes`: giving an agent a connector, a tool or a built-in is an admin's call, and "Quem pode editar" doesn't
  * give it. Approvals never change: sensitive tools still ask a person.
  */
-/** Refusing to give an agent an app that isn't for the person who gives it (ADR 0349). */
+/** Refusing to give an agent an app that isn't for the person who gives it (ADR 0350). */
 const NOT_FOR_YOU = "Only the people an app is for can give it to an agent";
 
 export async function setAgentAccess(
@@ -978,7 +978,7 @@ export async function setAgentAccess(
   const unique = new Map(rows.map((r) => [grantKey(r.connectionId, r.scope), r]));
   // Someone else's personal connection: only its person gives it to an agent. What a save says of one (its page shows
   // no tools of it) keeps what the agent holds, unless it turns the connection off (`connectors[id]: false`). A team
-  // one for others only (ADR 0349) that they don't know of is kept the same way.
+  // one for others only (ADR 0350) that they don't know of is kept the same way.
   const theirs = new Set(
     live.filter((c) => othersPersonal(c, actorId) || !knowsOf(c, actorId, membership)).map((c) => c.id),
   );

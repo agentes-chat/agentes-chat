@@ -100,7 +100,7 @@ const Audience = z
   .object({ everyone: z.boolean(), roleIds: z.array(z.uuid()), userIds: z.array(z.string()) })
   .openapi("ConnectionAudience", {
     description:
-      "Who a team connection is for (ADR 0349): everyone, or the people who hold one of the roles or are named. Agents use it only in work for them.",
+      "Who a team connection is for (ADR 0350): everyone, or the people who hold one of the roles or are named. Agents use it only in work for them.",
   });
 
 const Connection = z

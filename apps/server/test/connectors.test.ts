@@ -807,7 +807,7 @@ test("connector accounts: another Stripe account, the outcome back from OAuth, R
   expect(((await taken.json()) as { error: { code: string } }).error.code).toBe("connector.label_taken");
 });
 
-test("who a team app is for (ADR 0349): set by who manages apps, gone from everyone else's list, an unknown role refused", async () => {
+test("who a team app is for (ADR 0350): set by who manages apps, gone from everyone else's list, an unknown role refused", async () => {
   t = await createTestServer();
   const owner = browser(t);
   await signUp(owner, "owner@example.com");

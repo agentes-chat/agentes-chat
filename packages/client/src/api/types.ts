@@ -3189,7 +3189,7 @@ export interface Connection {
   agentIds?: string[];
 }
 
-/** Who a team connection is for (ADR 0349): everyone, or the people named and the ones with one of the roles. */
+/** Who a team connection is for (ADR 0350): everyone, or the people named and the ones with one of the roles. */
 export interface ConnectionAudience {
   everyone: boolean;
   roleIds: string[];

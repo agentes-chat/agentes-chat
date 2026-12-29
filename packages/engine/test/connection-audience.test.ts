@@ -37,7 +37,7 @@ import {
 import { addMember, type Fixture, setup } from "./fixtures";
 
 /**
- * Who a team connection is for (ADR 0349): the workspace has a CRM everyone uses (Linear here) and one with its money (Sentry),
+ * Who a team connection is for (ADR 0350): the workspace has a CRM everyone uses (Linear here) and one with its money (Sentry),
  * only for the partners.
  */
 

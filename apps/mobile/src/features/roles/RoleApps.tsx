@@ -45,7 +45,7 @@ function whoUses(t: TFunction, a: ConnectionAudience, roles: OrgRole[], people: 
   return names.length === 0 ? t("rolesPage.apps.nobody") : t("rolesPage.only", { names: namesText(t, names, 3) });
 }
 
-/** "Aplicativos" under the cargos, the web's list (ADR 0349): each of the team's apps with who may use it. */
+/** "Aplicativos" under the cargos, the web's list (ADR 0350): each of the team's apps with who may use it. */
 export function RoleApps({ roles, people }: { roles: OrgRole[]; people: Person[] }) {
   const { t } = useTranslation();
   const orgId = useOrgId();

@@ -21,7 +21,7 @@ type ConnectorConnection = typeof connectorConnections.$inferSelect;
  * its person's: only they see its details, rename, reconnect, classify its tools or give it to agents. Who manages
  * connectors sees that it exists and may remove it or take it off an agent (`remove`), never read it. Moving it to the
  * team is its person's, when they also manage connectors. A team connection: every member sees it, who manages
- * connectors changes and removes it; one for some people only (ADR 0349, `audience.ts`) is seen by them and by who
+ * connectors changes and removes it; one for some people only (ADR 0350, `audience.ts`) is seen by them and by who
  * manages connectors.
  */
 export type ConnectionAct = "read" | "change" | "remove" | "move";

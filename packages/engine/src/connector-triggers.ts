@@ -218,7 +218,7 @@ export async function checkConnectorTrigger(
 /**
  * Why a routine made by `creatorId` may not wait on a person's own connection, or do anything in its account such as
  * registering a webhook (ADR 0099 addendum): only that person's own routine, while they are a member. Nor on one of the
- * team for some people only (ADR 0349) that `creatorId` isn't one of. Null: it may.
+ * team for some people only (ADR 0350) that `creatorId` isn't one of. Null: it may.
  */
 export async function connectorNotYours(db: Database, orgId: string, connection: AudienceOf, creatorId: string | null) {
   if (isLimited(connection)) {

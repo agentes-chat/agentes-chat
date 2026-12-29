@@ -373,7 +373,7 @@ export function ConnectorDialog({
   );
 }
 
-/** "Quem pode usar" (ADR 0349): everyone or some cargos and people, the same choice Settings › Cargos lists. */
+/** "Quem pode usar" (ADR 0350): everyone or some cargos and people, the same choice Settings › Cargos lists. */
 function AudienceRow({ id }: { id: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();

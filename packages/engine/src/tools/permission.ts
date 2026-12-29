@@ -125,7 +125,7 @@ async function connectionsToGive(
         isNull(schema.connectorConnections.ownerUserId),
       ),
     );
-  // One for some people only is offered to them alone (ADR 0349).
+  // One for some people only is offered to them alone (ADR 0350).
   const closed = ctx.runId ? await closedToRun({ ...ctx, runId: ctx.runId }) : null;
   const free = connections.filter((c) => !held.has(c.id) && !closed?.has(c.id));
   const own = await mailConnectionIds(

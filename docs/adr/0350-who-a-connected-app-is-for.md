@@ -1,4 +1,4 @@
-# 0349. A connected app can be only for some roles and people
+# 0350. A connected app can be only for some roles and people
 
 - Status: Accepted
 - Date: 2026-12-29

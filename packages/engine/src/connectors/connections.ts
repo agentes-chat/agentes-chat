@@ -759,7 +759,7 @@ export async function renameConnection(db: Database, actorId: string, orgId: str
   return row;
 }
 
-/** Who a team connection is for (ADR 0349), any kind, by who manages connectors. */
+/** Who a team connection is for (ADR 0350), any kind, by who manages connectors. */
 export async function setConnectionAudience(
   db: Database,
   actorId: string,

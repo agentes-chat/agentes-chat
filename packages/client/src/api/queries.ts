@@ -4770,7 +4770,7 @@ export function useRenameConnection(orgId: string) {
   });
 }
 
-/** The team's connected apps with who each is for (ADR 0349), for who manages connectors. */
+/** The team's connected apps with who each is for (ADR 0350), for who manages connectors. */
 export function useAppAudiences(orgId: string, enabled = true) {
   const api = useApi();
   return useQuery({

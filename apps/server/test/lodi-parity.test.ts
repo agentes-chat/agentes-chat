@@ -31,7 +31,7 @@ const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation co
 const PUBLIC_LINK = "the person changes or revokes an existing public URL in Share (ADR 0300)";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
-const APP_AUDIENCE = "who may use a connected app: a person alone opens it to more people, never an agent (ADR 0349)";
+const APP_AUDIENCE = "who may use a connected app: a person alone opens it to more people, never an agent (ADR 0350)";
 const HELD_EMAIL = "Spam of an agent's email: a person alone looks at an email held there and lets it out (ADR 0333)";
 const AGENTS_PAUSE =
   "an admin's own switch over every agent, pressed in the task manager: no program or agent stops or starts them all (ADR 0340)";

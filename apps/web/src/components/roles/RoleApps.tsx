@@ -28,7 +28,7 @@ const APPS_SHOWN = 6;
 const subjectOf = (id: string): AudienceSubject => ({ kind: id.startsWith("r:") ? "role" : "person", id: id.slice(2) });
 
 /**
- * "Aplicativos", under the cargos (ADR 0349): every app the team connected with who may use it, one connected later
+ * "Aplicativos", under the cargos (ADR 0350): every app the team connected with who may use it, one connected later
  * among them by itself. For who manages connectors.
  */
 export function RoleApps({ roles, people }: { roles: OrgRole[]; people: Person[] }) {

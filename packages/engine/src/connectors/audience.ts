@@ -10,7 +10,7 @@ const { connectorConnections, organizationMemberRoles } = schema;
 type ConnectorConnection = typeof connectorConnections.$inferSelect;
 
 /**
- * Who a team connection is for (ADR 0349): everyone, or the people who hold one of its roles or are named on it. An
+ * Who a team connection is for (ADR 0350): everyone, or the people who hold one of its roles or are named on it. An
  * agent uses it only for them, whoever gave it to the agent (`closedToRun` in `personal-use.ts`, asked by the Tool
  * Gateway for every tool of a connection), and only they give it to an agent. Who manages connectors sets it and still
  * sees the connection, to change or remove it, without being one of them: an administrator isn't let in by that key.

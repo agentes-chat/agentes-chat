@@ -66,7 +66,7 @@ export async function destination(db: Database, orgId: string, agentId: string) 
   return row && isCodingApp(row.provider) ? row : undefined;
 }
 
-/** The team's servers a coding task can start on, of those that are for this person (ADR 0349). */
+/** The team's servers a coding task can start on, of those that are for this person (ADR 0350). */
 async function mcpConnections(db: Database, orgId: string, userId: string) {
   const advertised = await db
     .select({ id: connectorConnections.id, label: connectorConnections.label, tool: customTools.name })

@@ -1093,7 +1093,7 @@ export function createToolGateway(deps: {
     for (const id of closed.keys()) ctx.unlistedConnection?.(id, "audience");
     for (const list of lists) {
       for (const tool of list) {
-        // An app of the team for some people only, in a run that works for others (ADR 0349): whatever source lists it.
+        // An app of the team for some people only, in a run that works for others (ADR 0350): whatever source lists it.
         if (tool.connectionId && closed.has(tool.connectionId)) continue;
         if (!TOOL_NAME.test(tool.name)) continue;
         if (rightHand && RIGHT_HAND_NOT_OFFERED.has(tool.name)) continue;

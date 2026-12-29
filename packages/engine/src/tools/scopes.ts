@@ -473,7 +473,7 @@ export async function setAgentScopes(
           ne(schema.connectorConnections.ownerUserId, actorId),
         ),
       );
-    // Nor one of the team for some people only, by who isn't one of them (ADR 0349).
+    // Nor one of the team for some people only, by who isn't one of them (ADR 0350).
     const closed = await db
       .select({ id: schema.connectorConnections.id })
       .from(schema.connectorConnections)
