@@ -1,0 +1,67 @@
+# 0349. A connected app can be only for some roles and people
+
+- Status: Accepted
+- Date: 2026-12-29
+- Extends [0016](0016-connectors.md) (connectors in two layers) and [0085](0085-workspace-roles.md)
+  (roles).
+- Code: `packages/engine/src/connectors/audience.ts` (the rule), `personal-use.ts` (who is behind a run),
+  `tools/gateway.ts` (where it is enforced), Settings › Roles and the app's own dialog on the web, the phone's Roles.
+
+## Context
+
+An app is connected once for the team and then given to agents. Whoever could create an agent could give it every
+connected app, and whoever could talk to an agent used what that agent had. A workspace that connects its finance
+system and its support desk had no way to open one to a role and keep the other closed: the only answers were not
+connecting it, or trusting nobody would ask the wrong agent.
+
+## Decision
+
+### 1. Each team connection says who it is for
+
+`connector_connections.audience_everyone` (true unless changed), `audience_role_ids` and `audience_user_ids`: everyone,
+or the people who hold one of the roles or are named. It is a list of who may, never of who may not: with a list of
+refusals, a person with two roles would need a rule for which one wins, and a new role would start with everything.
+
+An app connected later starts as everyone's and is in the list by itself. A personal connection has no audience, it is
+its person's.
+
+### 2. What it closes
+
+For who isn't on the list:
+
+- the app isn't there: not among the connections, not in the catalog of what an agent may get;
+- they can't give it to an agent, of theirs or anyone's, nor through the assistant, a template or a copy of an agent;
+- **an agent doesn't use it in work for them**, whoever gave it the app. The Tool Gateway asks on every call, on every
+  brain, and the tools aren't listed in that run. The git proxy asks the same for a computer.
+
+"In work for them" is the person behind the run (ADR 0144) and everyone who steered it since: one of them outside the
+list closes the app for the rest of that run, or a message sent mid-run would borrow someone else's access. With nobody
+behind it (an event, a webhook), only an app that is everyone's is used. A routine has its creator behind it. The agent
+is told the app isn't open to who asked, so it says so instead of looking broken.
+
+An agent keeps the app in its settings when the list narrows: it goes on using it for who is on the list.
+
+### 3. Who decides, and that they aren't let in by it
+
+Who manages connectors (`manage_connectors`), the owner and administrators included, sees every app and sets who it is
+for. They don't use one, or give it to an agent, without being on its list. They may add themselves, and that is in the
+audit log (`connector.audience_changed`), which is the point: access to a closed app is a decision someone took, not a
+side effect of being an administrator. They may always take an app off an agent or give it less.
+
+### 4. Where it is set
+
+In Settings › Roles, under the roles, every app of the team with who it is for in words, and the same choice in the
+app's own dialog. It is the kit's `AccessDialog`: everyone or only some, then the roles and the people.
+
+## Not covered
+
+- Mailboxes (`mail_accounts`) and databases have their own rules per agent and keep them.
+- Someone on the list may post what an agent read for them where others read it. The list says who may ask, not who
+  may see an answer.
+- A per-action list by role (read for one, write for another): levels stay on the agent (ADR 0016).
+
+## Consequences
+
+Every workspace starts as it was: every connection is everyone's. A tool of a closed app refuses with
+`tool.not_for_person`, giving one to an agent with `connector.not_for_you`, and a routine waiting on its events with
+`routine.connector_not_for_you`.
