@@ -278,6 +278,45 @@ export const PlanLimitAskOwner: StoryObj = screen(ENG, {
   }),
 });
 
+const pausedWork = said("w-paused", { type: "agent", id: ATLAS_ID }, "Atlas paused this work", 5, {
+  agentRunId: "r-w-paused",
+  meta: {
+    bodyCode: "usage_paused",
+    bodyParams: { agent: "Atlas", plan: "Claude", percent: "96", window: "five_hour" },
+    actionCard: {
+      kind: "usage_paused",
+      state: "paused",
+      runId: "r-w-paused",
+      agentId: ATLAS_ID,
+      forUserId: "u-joao",
+      source: "plan",
+      percent: 96,
+      window: "five_hour",
+      plan: "Claude",
+      resetsAt: at(120),
+    },
+  },
+} as Partial<Message>);
+
+/** Long work paused near its plan's limit: it goes on now, or with another AI, behind its ⋯. */
+export const LongWorkPaused: StoryObj = screen(ENG, {
+  state: edited((s) => s.messages.push(pausedWork)),
+  play: async () => {
+    const line = await onPage('article[data-message-id="w-paused"] .rq-open');
+    await userEvent.click(within(line).getByRole("button", { name: "More options" }));
+    await expect(await page().findByRole("menuitem", { name: "Use another AI" }, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+/** The same for a member who may not continue it: whom to ask for another AI. */
+export const LongWorkPausedAskOwner: StoryObj = screen(ENG, {
+  state: edited((s) => {
+    s.messages.push(pausedWork);
+    s.agents = s.agents.map((a) => (a.id === ATLAS_ID ? { ...a, ownerUserId: "u-joao", canManage: false } : a));
+    meWithRole(s, []);
+  }),
+});
+
 /** An agent at its plan's limit: what it picks up when the plan is back, in order. */
 export const UsageQueue: StoryObj = screen(ENG, {
   state: withQueue,

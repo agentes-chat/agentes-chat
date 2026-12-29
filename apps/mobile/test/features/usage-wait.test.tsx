@@ -1,6 +1,18 @@
 import { expect, test } from "bun:test";
 import type { Message } from "@agenteschat/client";
-import { ATLAS_ID, asked, controls, GENERAL_ID, meWithRole, phone, press, pressable, seedState, show } from "../render";
+import {
+  ATLAS_ID,
+  asked,
+  controls,
+  GENERAL_ID,
+  meWithRole,
+  phone,
+  press,
+  pressable,
+  seedState,
+  show,
+  words,
+} from "../render";
 
 const { UsagePauseCard, UsageWaitCancel } = await import("../../src/features/ai/UsagePauseCard");
 
@@ -48,4 +60,30 @@ test("whoever holds the role that answers for the agent decides as their owner d
   const card = { kind: "usage_paused", agentId: ATLAS_ID, percent: 96, runId: "r1", plan: "Claude" };
   await show(<UsagePauseCard message={with_({ actionCard: card })} />, { state });
   expect(pressable("Continue now")).not.toBeNull();
+});
+
+test("long work paused near its plan's limit: another AI behind Continue, its owner to ask for who may not continue it", async () => {
+  const pause = (over: object = {}) => {
+    const card = { kind: "usage_paused", agentId: ATLAS_ID, percent: 96, runId: "r1", plan: "Claude", ...over };
+    return <UsagePauseCard message={{ ...waiting, meta: { actionCard: card } } as unknown as Message} />;
+  };
+  await show(pause());
+  await press("More options");
+  expect(controls().slice(0, 2)).toEqual(["Use another AI", "Don't run it"]);
+  await show(pause({ source: "budget" }));
+  await press("More options");
+  expect(controls()).not.toContain("Use another AI");
+
+  const state = seedState();
+  for (const a of state.agents) a.ownerUserId = "u-joao";
+  meWithRole(state, []);
+  await show(pause(), { state });
+  expect(controls()).toEqual(["Ask João"]);
+  expect(words()).not.toContain("can continue now");
+  await press("Ask João");
+  expect(controls()).toEqual(["Ask João (off)"]);
+  expect(asked(state, "notifications.askAdmins")).toHaveLength(1);
+  await show(pause({ source: "budget" }), { state });
+  expect(controls()).toEqual([]);
+  expect(words()).toContain("can continue now");
 });

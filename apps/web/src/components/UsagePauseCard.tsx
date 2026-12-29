@@ -286,7 +286,8 @@ export function UsageWaitClosed({ message, wait }: { message: Message; wait: Usa
 /**
  * Long work paused near its plan's or budget's limit (ADR 0118), in place of its text, as a waiting pill: when it
  * picks up by itself under it, and "Continue now" (primary) for the person behind the work, the agent's owner and
- * admins, "Don't run it" behind its ⋯. Anyone else sees "Continue now" greyed, with who may press it. Continued, resumed, ended or
+ * admins, another AI at a plan's limit (`useAiWayOut`) and "Don't run it" behind its ⋯. Anyone else has "Ask Ana" for
+ * another AI, or, at a budget's limit, "Continue now" greyed with who may press it. Continued, resumed, ended or
  * canceled, it turns into a decided pill saying so.
  */
 export function UsagePauseCardView({ message, card }: { message: Message; card: UsagePauseCard }) {
@@ -297,6 +298,8 @@ export function UsagePauseCardView({ message, card }: { message: Message; card: 
   const toast = useToast();
   const [pending, setPending] = useState(false);
   const dontRun = useDontRun(card.runId);
+  const out = useAiWayOut(card.agentId);
+  const way = card.source === "plan" ? out : null;
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const { title, line } = usagePauseText(t, i18n.language, card, name);
@@ -304,6 +307,7 @@ export function UsagePauseCardView({ message, card }: { message: Message; card: 
   const may = mayContinueUsage(card, me.user.id, owns ? me.user.id : null, managesAgent(agent));
   const by = card.continuedByUserId;
   const time = card.continuedAt ? clockAt(i18n.language, card.continuedAt) : "";
+  const busy = pending || dontRun.pending;
   const go = async () => {
     setPending(true);
     try {
@@ -334,30 +338,43 @@ export function UsagePauseCardView({ message, card }: { message: Message; card: 
       icon="pause"
       label={title}
       action={
-        <Locked when={pending || dontRun.pending}>
-          <EventPillAction
-            primary={may}
-            disabled={!may}
-            title={
-              may ? t(card.source === "budget" ? "usageCard.hintBudget" : "usageCard.hint") : t("usageCard.forbidden")
-            }
-            onClick={go}
-          >
-            {t("usageCard.continue")}
-          </EventPillAction>
-        </Locked>
+        !may && way ? (
+          <WayOutPill way={way} />
+        ) : (
+          <Locked when={busy}>
+            <EventPillAction
+              primary={may}
+              disabled={!may}
+              title={
+                may ? t(card.source === "budget" ? "usageCard.hintBudget" : "usageCard.hint") : t("usageCard.forbidden")
+              }
+              onClick={go}
+            >
+              {t("usageCard.continue")}
+            </EventPillAction>
+          </Locked>
+        )
       }
       menu={
-        may && card.runId ? (
-          <MenuItem disabled={pending || dontRun.pending} onSelect={() => void dontRun.run()}>
-            {t("usageCard.dontRun")}
-          </MenuItem>
+        may && (way || card.runId) ? (
+          <>
+            {way && (
+              <MenuItem disabled={busy || way.off} onSelect={way.run}>
+                {way.label}
+              </MenuItem>
+            )}
+            {card.runId && (
+              <MenuItem disabled={busy} onSelect={() => void dontRun.run()}>
+                {t("usageCard.dontRun")}
+              </MenuItem>
+            )}
+          </>
         ) : undefined
       }
       below={
         <>
           <span>{line}</span>
-          {!may && <span>{t("usageCard.forbidden")}</span>}
+          {!may && !way && <span>{t("usageCard.forbidden")}</span>}
         </>
       }
     >

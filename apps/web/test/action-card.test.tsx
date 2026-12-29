@@ -764,7 +764,7 @@ describe("what waits on a plan's limit: Não rodar", () => {
       .getAllByRole("article")
       .filter((a) => a.querySelector(".rq-open, .rq-done"));
     const paused = cards.find((a) => within(a).queryByRole("button", { name: "Continuar agora" })) as HTMLElement;
-    await pillMenu(paused);
+    expect(menuItems(await pillMenu(paused))).toEqual(["Usar outra IA", "Não rodar"]);
     await click(screen().getByRole("menuitem", { name: "Não rodar" }));
     expect(state.calls.some((c) => c.method === "agents.cancelRun" && c.args[1] === "r-u-open")).toBe(true);
     expect(cards.some((a) => a.textContent?.includes("Cancelado. Não vai rodar quando o limite voltar."))).toBe(true);
@@ -782,6 +782,25 @@ describe("what waits on a plan's limit: Não rodar", () => {
     await click(screen().getByRole("menuitem", { name: "Não rodar" }));
     const go = within(waiting as HTMLElement).getByRole("button", { name: "Continuar agora" });
     expect(go.closest("fieldset[disabled]")).not.toBeNull();
+    cleanup();
+
+    // Whoever may not continue it asks its owner for another AI, or, at a budget's limit, reads who may.
+    const theirs = seedState();
+    theirs.agents = theirs.agents.map((a) =>
+      a.id === ATLAS_ID ? { ...a, ownerUserId: "u-joao", canManage: false } : a,
+    );
+    const mine = theirs.me?.organizations[0];
+    if (mine) Object.assign(mine, { role: "member", permissions: ["read", "talk_to_agents"] });
+    theirs.messages.push(
+      usageCard("u-ask", { forUserId: "u-joao" }),
+      usageCard("u-budget", { forUserId: "u-joao", source: "budget" }, 1),
+    );
+    await open(theirs);
+    const ask = screen().getByRole("button", { name: "Pedir a João" }) as HTMLButtonElement;
+    expect((screen().getByRole("button", { name: "Continuar agora" }) as HTMLButtonElement).disabled).toBe(true);
+    await click(ask, 4);
+    expect(theirs.calls.filter((c) => c.method === "notifications.askAdmins")).toHaveLength(1);
+    expect(ask.disabled).toBe(true);
   });
 });
 

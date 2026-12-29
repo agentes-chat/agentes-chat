@@ -9,6 +9,7 @@ import {
   isStoppable,
   routineStateTime,
   routineStateWords,
+  runOutcome,
   stopWordsKey,
   usageContinueBlock,
   usageContinueOffered,
@@ -35,7 +36,8 @@ type Controls = ReturnType<typeof useRoutineControls>;
 /**
  * How a routine stands, as a card: what keeps it from running, if something does, with what one may do about it, and
  * its switch. Null where there is neither to say. `waits`: the run of it that waits for a person's yes; `newest`: its
- * latest, which says whether its agent's AI is what it stands still for (`runNeedsAi`).
+ * latest, which says whether its agent's AI is what it stands still for (`runNeedsAi`). One on again after such a run
+ * says what became of it, beside the way out.
  */
 export function useStanding(
   r: Routine,
@@ -60,6 +62,13 @@ export function useStanding(
   const paused = r.state === "usage_paused";
   const block = paused ? usageContinueBlock(r) : null;
   const offered = paused && usageContinueOffered(r);
+  const ai = useAiStatus(useOrgId()).data?.agents.find((a) => a.agentId === r.agentId);
+  const way = useAiWayOut(r.agentId);
+  const out = newest && runNeedsAi(newest, ai) ? way : null;
+  const goOn =
+    offered && r.canManage
+      ? { label: t("usageCard.continue"), disabled: block !== null || busy, onPress: controls.continueUsage }
+      : null;
   // Its one-tap fix, "Take over" only for who may make a routine for its agent. Resuming it is the switch's.
   const fix = fixFor(r, agent);
   const action =
@@ -67,12 +76,9 @@ export function useStanding(
       ? { label: t(`routines.fix.${fix}`), disabled: busy, onPress: () => controls.fix(fix) }
       : outage
         ? { label: t("outage.switch"), onPress: () => openSwitchComputer(outage.machineId) }
-        : offered && r.canManage
-          ? { label: t("usageCard.continue"), disabled: block !== null || busy, onPress: controls.continueUsage }
-          : null;
-  const way = useAiWayOut(r.agentId);
-  const ai = useAiStatus(useOrgId()).data?.agents.find((a) => a.agentId === r.agentId);
-  const needsAi = newest ? runNeedsAi(newest, ai) : false;
+        : block
+          ? (out ?? goOn)
+          : (goOn ?? out);
   const approval = r.state === "waiting_person" ? waits?.approvalId : null;
   const trouble = useTrouble()(r);
   const telegram = telegramTrouble(r);
@@ -80,7 +86,7 @@ export function useStanding(
   const ended = r.state === "paused" && r.pausedReason === "done";
   const looks = !isDoneOnce(r) && (paused || ended || state.tone === "waiting");
   const switched = r.canManage && !hasFired(r);
-  if (!looks && !trouble && !switched) return null;
+  if (!looks && !out && !trouble && !switched) return null;
   return (
     <GroupedList>
       {looks ? (
@@ -92,9 +98,11 @@ export function useStanding(
           {...(paused
             ? { sub: t(`routines.usagePause.${block ?? (offered ? "line" : "lineLimit")}`), subLines: 0 }
             : {})}
-          {...(action ? { action } : needsAi && way ? { action: way } : {})}
+          {...(action ? { action } : {})}
           {...(approval ? { chevron: true, onPress: () => router.push(`/approval/${approval}`) } : {})}
         />
+      ) : newest && out ? (
+        <GroupedRow key="ai" icon="brain" label={say(runOutcome(newest))} labelLines={0} action={out} />
       ) : null}
       {trouble ? (
         <GroupedRow

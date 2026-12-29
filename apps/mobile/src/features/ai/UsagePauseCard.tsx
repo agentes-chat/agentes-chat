@@ -245,8 +245,9 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
 /**
  * The web's pause of long work near its plan's or budget's limit (ADR 0118), in place of its text, as a waiting pill:
  * when it picks up by itself under it, and "Continue now" (tinted) for the person behind the work, the agent's owner and
- * admins, "Don't run it" behind its ⋯ (anyone else reads who may press them). Then a decided request's pill: who let it go
- * on, or that it picked up, ended or was canceled.
+ * admins, another AI at a plan's limit (`useAiWayOut`) and "Don't run it" behind its ⋯. Anyone else has "Ask Ana" for
+ * another AI, or, at a budget's limit, reads who may continue it. Then a decided request's pill: who let it go on, or
+ * that it picked up, ended or was canceled.
  */
 export function UsagePauseCard({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -259,6 +260,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
   const [pending, setPending] = useState(false);
   const card = usagePauseCardOf(m.meta);
   const dontRun = useDontRun(card?.runId ?? null);
+  const out = useAiWayOut(card?.agentId ?? "");
   if (!card || m.author.type !== "agent") return null;
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
@@ -290,6 +292,8 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
   if (card.state === "resumed" || card.state === "ended" || card.state === "canceled")
     return <AskDone done={card.state === "resumed"} words={t(`usageCard.${card.state}`, { agent: name })} />;
   const busy = pending || dontRun.pending;
+  // A plan's pause ends with another AI too: beside Continue in its ⋯, or the one button for who may not continue it.
+  const way = card.source === "plan" ? out : null;
   return (
     <AskWaiting
       forMe={may}
@@ -304,11 +308,16 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
             disabled={busy}
             onPress={() => void go()}
           />
+        ) : way ? (
+          <EventPillAction primary label={way.label} disabled={way.disabled} onPress={way.onPress} />
         ) : null
       }
       more={
-        may && card.runId && !busy
-          ? [{ label: t("usageCard.dontRun"), destructive: true, onPress: dontRun.go }]
+        may && !busy
+          ? [
+              ...(way ? [{ label: way.label, disabled: way.disabled, onPress: way.onPress }] : []),
+              ...(card.runId ? [{ label: t("usageCard.dontRun"), destructive: true, onPress: dontRun.go }] : []),
+            ]
           : undefined
       }
       below={
@@ -316,7 +325,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
           <Text variant="footnote" tone="muted">
             {line}
           </Text>
-          {may ? null : (
+          {may || way ? null : (
             <Text variant="footnote" tone="muted">
               {t("usageCard.forbidden")}
             </Text>
