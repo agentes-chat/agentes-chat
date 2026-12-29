@@ -4,6 +4,7 @@
 // line, no `jsonrpc` field).
 // Each start and each request is appended to $FAKE_CODEX_LOG (JSON lines).
 // $FAKE_CODEX_NO_APP: `app-server` is an unknown subcommand (an older CLI).
+// $FAKE_CODEX_HANG: `app-server` starts and never answers (a computer under load).
 // The turn's prompt drives the app-server: "TOOLS" (a command, an edit, our
 // bridge's call, a message whole and one streamed), "WAIT" (stays in progress
 // until steered or interrupted), "WAIT_END" (ends the turn when steered, then
@@ -14,6 +15,7 @@
 // change of that file), "RATE" (the plan's windows moved:
 // `account/rateLimits/updated`), "LEAK" (quotes $FAKE_SECRET in two deltas apart), "FAST_REFUSED" (a turn with
 // `serviceTier: "fast"` fails as the provider's refusal comes back); anything else answers "pong".
+// $FAKE_CODEX_LISTS: opening a thread asks our bridge for its tools first, over the runner's socket, and logs their names.
 // `account/rateLimits/read` answers the 5 hours at 12% and the week at 55%. `account/read` answers a ChatGPT Plus
 // sign-in, or as $FAKE_CODEX_ACCOUNT says: `apiKey`, `provider` (no account, none needed) or `none` (signed out).
 // `model/list` answers only with $FAKE_CODEX_MODELS set (codex-cli 0.169's shape: a hidden one, one by `id` alone).
@@ -23,6 +25,7 @@
 // $FAKE_CODEX_SANDBOXES lists the mode, else fails as Codex does without it; "old" refuses the check's command line,
 // as a Codex older than the check does.
 import { appendFileSync } from "node:fs";
+import { connect } from "node:net";
 import { createInterface } from "node:readline";
 
 const THREAD = "01a1463b-6712-7b53-9f12-2499fb614d2d";
@@ -78,7 +81,8 @@ if (args.includes("sandbox")) {
     process.stderr.write("error: unrecognized subcommand 'app-server'\n");
     process.exit(2);
   }
-  appServer();
+  if (process.env.FAKE_CODEX_HANG) process.stdin.resume();
+  else appServer();
 } else {
   process.exit(2);
 }
@@ -149,9 +153,22 @@ function appServer() {
     note("turn/completed", { threadId: THREAD, turn: { id, items: [], status, error } });
   };
 
-  const handle = (req) => {
+  const listTools = () =>
+    new Promise((resolve) => {
+      const taskId = /"--run","([^"]+)"/.exec(args.join(" "))?.[1];
+      const socket = connect(process.env.AGENTES_MCP_SOCKET);
+      let said = "";
+      socket.on("data", (c) => {
+        said += c;
+      });
+      socket.on("end", () => resolve((JSON.parse(said).tools ?? []).map((t) => t.name)));
+      socket.write(`${JSON.stringify({ kind: "list", taskId, token: process.env.AGENTES_MCP_TOKEN })}\n`);
+    });
+
+  const handle = async (req) => {
     const { id, method, params } = req;
     log({ rpc: method, params });
+    if (process.env.FAKE_CODEX_LISTS && /^thread\/(start|resume)$/.test(method)) log({ listed: await listTools() });
     const ok = (result) => send({ id, result });
     const fail = (message) => send({ id, error: { code: -32600, message } });
     if (method !== "initialize" && !initialized) return fail("Not initialized");
