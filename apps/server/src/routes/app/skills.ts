@@ -95,7 +95,11 @@ const SkillAccess = z
     }),
     approverAgentId: z.uuid().nullable().openapi({
       description:
-        "The agent that lets in what others suggest, once it passes; null: the person responsible does. What adds an address, a permission or a file that runs waits for the person either way.",
+        "The agent that lets in what others suggest, once it passes; null: a person does. What adds an address, a permission or a file that runs waits for the person responsible either way.",
+    }),
+    approverRoleId: z.uuid().nullable().openapi({
+      description:
+        "The role whose people decide what waits, beside the person responsible: the first to answer does, never on their own change. It takes the place of an agent, and an agent of it; null: the person responsible, or the agent.",
     }),
   })
   .openapi("SkillAccess");
@@ -103,7 +107,9 @@ const SkillViewer = z
   .object({
     level: SkillLevel,
     manages: z.boolean().openapi({ description: "Sets its levels, passes it on, deletes it." }),
-    answers: z.boolean().openapi({ description: "Decides what waits, and their own change is live at once." }),
+    answers: z.boolean().openapi({
+      description: "Their own change is live at once, and what waits is theirs to decide (each change's `mayDecide`).",
+    }),
   })
   .openapi("SkillViewer");
 const SkillOpinion = z

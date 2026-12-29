@@ -44,7 +44,7 @@ import { withoutBlockers } from "./person-blocks";
 import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
-import { skillDeciders } from "./skill-access";
+import { skillChangeDeciders, skillDeciders } from "./skill-access";
 import { type SkillCheck, skillFailure } from "./skill-check-result";
 import { adminChannelSql, fileConversationReaderSql, taskReaderSql, taskReadersAmong } from "./task-access";
 
@@ -2045,8 +2045,8 @@ const skillChangeGroup = (changeId: string, state: "waiting" | "returned" = "wai
   `skill_change:${state}:${changeId}`;
 
 /**
- * A change to a team skill by someone who doesn't answer for it (ADR 0348). `waiting`: who decides it is asked, until
- * someone does (`resolveSkillChange`). `live`: it passed its evaluation, and the person responsible hears it, one row
+ * A change to a team skill by someone who doesn't answer for it (ADR 0348). `waiting`: who decides it is asked (`skillChangeDeciders`),
+ * until someone does (`resolveSkillChange`). `live`: it passed its evaluation, and the person responsible hears it, one row
  * per skill while unread. `returned`: it failed the evaluation, and only its author hears it, with why. `approved` and
  * `refused` (with the word left, if any): its author hears how it ended. An agent's own change has no author to tell.
  * `statusTo` is the closest state builds from before this know, and `reason` says which it is.
@@ -2060,6 +2060,7 @@ export async function notifySkillChange(
     title: string | null;
     ownerUserId: string | null;
     responsibleUserId: string | null;
+    approverRoleId: string | null;
   },
   change: {
     id: string;
@@ -2072,6 +2073,8 @@ export async function notifySkillChange(
     check: SkillCheck | null;
   },
   state: "waiting" | "live" | "returned" | "approved" | "refused",
+  /** Only these of the people it would tell. */
+  only?: (userId: string) => boolean,
 ) {
   const decided = state === "approved" || state === "refused";
   const returned = state === "returned";
@@ -2080,7 +2083,9 @@ export async function notifySkillChange(
       ? [change.byUserId]
       : state === "live"
         ? [skill.responsibleUserId]
-        : await skillDeciders(skill, () => adminsOf(deps, skill.orgId, "manage_agents"));
+        : await skillChangeDeciders(deps.db, skill, change.byUserId, () =>
+            adminsOf(deps, skill.orgId, "manage_agents"),
+          );
   const [by, agent] = decided
     ? [change.decidedByUserId, change.decidedByAgentId]
     : returned
@@ -2094,7 +2099,7 @@ export async function notifySkillChange(
       : agent
         ? { actor: { type: "agent" as const, id: agent } }
         : {}),
-    userIds: to.filter((id): id is string => !!id),
+    userIds: to.filter((id): id is string => !!id && (!only || only(id))),
     kind: "skill_update",
     groupKey:
       state === "waiting" || state === "returned"
@@ -2112,6 +2117,27 @@ export async function notifySkillChange(
       ...(said ? { text: notificationSnippet(said) } : {}),
     },
   });
+}
+
+/** Who decides on a change that waits isn't who it was: it leaves the inbox of whoever isn't asked now, and reaches the others. */
+export async function reaskSkillChange(
+  deps: NotificationDeps,
+  skill: Parameters<typeof notifySkillChange>[1],
+  change: Parameters<typeof notifySkillChange>[2],
+) {
+  const groupKey = skillChangeGroup(change.id, "waiting");
+  const holding = await deps.db
+    .select({ userId: notifications.userId })
+    .from(notifications)
+    .where(
+      and(eq(notifications.orgId, skill.orgId), eq(notifications.groupKey, groupKey), isNull(notifications.doneAt)),
+    );
+  const held = new Set(holding.map((h) => h.userId));
+  const now = new Set(
+    await skillChangeDeciders(deps.db, skill, change.byUserId, () => adminsOf(deps, skill.orgId, "manage_agents")),
+  );
+  await resolveNotifications(deps, skill.orgId, { groupKey, userIds: [...held].filter((id) => !now.has(id)) });
+  await notifySkillChange(deps, skill, change, "waiting", (id) => !held.has(id));
 }
 
 /** The change was decided, taken back or replaced: nobody is asked about it, nor told to fix it, any more. */

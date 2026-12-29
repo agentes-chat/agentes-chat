@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
-import { organizations } from "./tenancy";
+import { organizations, orgRoles } from "./tenancy";
 
 /**
  * Skills in Markdown (Agent Skills `SKILL.md` format), per organization:
@@ -150,6 +150,11 @@ export const skills = pgTable(
      * What it doesn't let in, and what the code flags, still waits for the person.
      */
     approverAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    /**
+     * The role whose people decide what waits, beside the person responsible: the first of them to answer does, never on
+     * their own change. Null with an agent, or when the person responsible decides alone.
+     */
+    approverRoleId: uuid().references(() => orgRoles.id, { onDelete: "set null" }),
     /** What every member may do with it (`SkillLevel`); the highest level a person gets from any of these is theirs. */
     everyoneLevel: text().$type<SkillEveryone>().notNull().default("suggest"),
     editorUserIds: text().array().notNull().default(sql`'{}'::text[]`),

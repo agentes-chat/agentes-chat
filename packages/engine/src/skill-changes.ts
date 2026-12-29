@@ -1,5 +1,5 @@
 import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, desc, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, desc, eq, inArray, isNotNull, isNull, lt, schema, sql } from "@agenteschat/db";
 import { appLocale } from "@agenteschat/i18n/locale";
 import { recordAgentActions } from "./agent-actions";
 import { getAgent } from "./agents";
@@ -9,10 +9,10 @@ import type { ContextDeps } from "./context/summaries";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
 import { publishAgentsChanged } from "./events";
 import { cutText, cutTextEnd } from "./format";
-import { notifySkillChange, resolveSkillChange } from "./notification-producers";
+import { notifySkillChange, reaskSkillChange, resolveSkillChange } from "./notification-producers";
 import { type Membership, requirePermission } from "./organizations";
 import { BusyJobError, enqueue } from "./outbox";
-import { answersForSkill, personSkillLevel, type SkillLevel, seesSkill } from "./skill-access";
+import { answersForSkill, decidesForSkill, personSkillLevel, type SkillLevel, seesSkill } from "./skill-access";
 import { assertNoSecretAdded, checkSkillChange, type SkillFileChange } from "./skill-check";
 import { failedCheck, flaggedCheck, type SkillCheck } from "./skill-check-result";
 import { queueSkillDescribe } from "./skill-library";
@@ -153,11 +153,11 @@ export interface SkillChangeDetail extends SkillChangeView {
 }
 
 /**
- * Only who answers for the skill decides, their own change from before included. With nobody responsible, who manages
- * agents does, but never what they made themselves.
+ * Who answers for the skill decides, their own change from before included, and so do the people of the role that
+ * approves. With nobody responsible, who manages agents does. None but the person responsible decides what they made.
  */
 const mayDecide = (c: SkillChangeRow, s: SkillRow, userId: string, membership: Membership) =>
-  answersForSkill(s, userId, membership) && (c.byUserId !== userId || s.responsibleUserId === userId);
+  decidesForSkill(s, userId, membership) && (c.byUserId !== userId || s.responsibleUserId === userId);
 
 export function skillChangeView(
   c: SkillChangeRow,
@@ -165,8 +165,8 @@ export function skillChangeView(
   viewer: { userId: string; membership: Membership } | null,
 ): SkillChangeView {
   const mine = !!viewer && c.byUserId === viewer.userId;
-  // What each agent did and said is for the two it concerns: who sees the skill may not even see the agent.
-  const inside = mine || (!!viewer && answersForSkill(s, viewer.userId, viewer.membership));
+  // What each agent did and said is for who made the change and who decides it: others may not even see the agent.
+  const inside = mine || (!!viewer && decidesForSkill(s, viewer.userId, viewer.membership));
   const { tests, ...check } = c.check ?? {};
   return {
     id: c.id,
@@ -385,7 +385,7 @@ async function evaluate(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, o
   });
 }
 
-/** What the agent that approves this skill's changes says about one; null: none does, or it couldn't read it. */
+/** What the agent that approves this skill's changes says about one; null: people do, or it couldn't read it. */
 async function approverSays(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, check: SkillCheck) {
   const agentId = s.approverAgentId;
   // Its own change it doesn't let in: the person does.
@@ -979,9 +979,9 @@ async function waitingFor(deps: SkillChangeDeps, actorId: string, orgId: string,
 
 function requireDecider(c: SkillChangeRow, s: SkillRow, actorId: string, membership: Membership) {
   if (mayDecide(c, s, actorId, membership)) return;
-  throw c.byUserId === actorId && answersForSkill(s, actorId, membership)
+  throw c.byUserId === actorId && decidesForSkill(s, actorId, membership)
     ? new ForbiddenError("Someone else approves your own change", "skill.own_change")
-    : new ForbiddenError("Only the person responsible for this skill decides its changes", "skill.not_decider");
+    : new ForbiddenError("Only who approves this skill's changes decides them", "skill.not_decider");
 }
 
 /**
@@ -1192,7 +1192,7 @@ const auditDecision = (db: Database, s: SkillRow, c: SkillChangeRow, actorId: st
  */
 export async function changeUndone(
   deps: SkillChangeDeps,
-  s: Pick<SkillRow, "id" | "orgId" | "name" | "title" | "ownerUserId" | "responsibleUserId">,
+  s: Pick<SkillRow, "id" | "orgId" | "name" | "title" | "ownerUserId" | "responsibleUserId" | "approverRoleId">,
   changeId: string,
 ) {
   const [row] = await deps.db
@@ -1217,7 +1217,7 @@ export async function changeRedone(db: Database, changeId: string, version: numb
     .where(and(eq(skillChanges.id, changeId), inArray(skillChanges.status, ["undone", "waiting"])));
 }
 
-/** Someone else answers for these skills now: they are asked about what waits there, and who was asked before isn't. */
+/** Someone else decides on these skills now: they are asked about what waits there, and who was asked before isn't. */
 export async function reaskSkillChanges(deps: SkillChangeDeps, orgId: string, skillIds: string[]) {
   if (skillIds.length === 0) return;
   const rows = await deps.db
@@ -1233,10 +1233,21 @@ export async function reaskSkillChanges(deps: SkillChangeDeps, orgId: string, sk
       ),
     )
     .orderBy(skillChanges.createdAt);
-  for (const { change, skill } of rows) {
-    await resolveSkillChange(deps, orgId, change.id).catch(() => {});
-    await notifySkillChange(deps, skill, change, "waiting").catch(() => {});
-  }
+  for (const { change, skill } of rows) await reaskSkillChange(deps, skill, change).catch(() => {});
+}
+
+/** Who holds a role changed: what waits on the skills a role approves is asked of whoever holds it now. */
+export async function reaskRoleSkillChanges(deps: SkillChangeDeps, orgId: string) {
+  const rows = await deps.db
+    .selectDistinct({ id: skills.id })
+    .from(skills)
+    .innerJoin(skillChanges, and(eq(skillChanges.skillId, skills.id), eq(skillChanges.status, "waiting")))
+    .where(and(eq(skills.orgId, orgId), isNotNull(skills.approverRoleId), isNull(skills.deletedAt)));
+  await reaskSkillChanges(
+    deps,
+    orgId,
+    rows.map((r) => r.id),
+  );
 }
 
 /** The skill was deleted: nothing waits on it, and nobody is asked about it. Call it with the delete. */

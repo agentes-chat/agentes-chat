@@ -6360,6 +6360,11 @@ export interface SkillAccess {
    * null: the person.
    */
   approverAgentId: string | null;
+  /**
+   * The role whose people decide what waits, beside the person responsible, never on their own change; null: the person
+   * responsible, or the agent.
+   */
+  approverRoleId: string | null;
 }
 
 /** What `setAccess` changes; what is absent stays. `responsibleUserId`: who answers for it from now on. */
@@ -6369,7 +6374,7 @@ export interface SkillViewer {
   level: SkillLevel;
   /** Sets its levels, passes it on, deletes it. */
   manages: boolean;
-  /** Decides what waits; their own change is live at once. */
+  /** Their own change is live at once, and what waits is theirs to decide (a change's `mayDecide` says who else). */
   answers: boolean;
 }
 

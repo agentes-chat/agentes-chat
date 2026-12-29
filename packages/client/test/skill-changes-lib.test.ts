@@ -42,6 +42,7 @@ const access = (over: Partial<SkillAccess> = {}): SkillAccess => ({
   users: nobody,
   agents: null,
   approverAgentId: null,
+  approverRoleId: null,
   ...over,
 });
 const change = (over: Partial<SkillChange> = {}): SkillChange => ({
@@ -139,6 +140,19 @@ describe("whose change it is and where it stands", () => {
     expect(skillChangeTitle(t, skill, change(mine), names)).toBe("Your change is waiting for Marina");
     const byAgent = { ...skill, access: access({ approverAgentId: "lodi" }) };
     expect(skillChangeTitle(t, byAgent, change(mine), names)).toBe("Your change is waiting for Lodi");
+    // A role reads whatever waits, unless it is gone since: the person is who is left.
+    for (const [approverRoleId, who] of [
+      ["sales", "Sales"],
+      ["gone", "Marina"],
+    ] as const)
+      expect(
+        skillChangeTitle(
+          t,
+          { ...skill, access: access({ approverRoleId }) },
+          change({ ...mine, hold: "found" }),
+          names,
+        ),
+      ).toBe(`Your change is waiting for ${who}`);
     for (const hold of ["found", "agent", "unchecked"] as const)
       expect(skillChangeTitle(t, byAgent, change({ ...mine, hold }), names)).toBe("Your change is waiting for Marina");
     expect(skillChangeTitle(t, { ...skill, responsibleUserId: null }, change(mine), names)).toBe(
@@ -250,7 +264,7 @@ describe("access", () => {
     expect(rows({})).toEqual([
       ["You", "Responsible"],
       ["Lodi", "Approves"],
-      ["Everyone", "Suggests"],
+      ["Everyone", "Edits with approval"],
       ["Júlia", "Edits"],
       ["Sales", "Edits"],
     ]);

@@ -1643,8 +1643,9 @@ async function takeOut(
       );
     }
   }
-  const { reaskSkillChanges } = await import("./skill-changes");
+  const { reaskRoleSkillChanges, reaskSkillChanges } = await import("./skill-changes");
   await reaskSkillChanges({ db, pubsub: options.pubsub }, orgId, passed).catch(() => {});
+  await reaskRoleSkillChanges({ db, pubsub: options.pubsub }, orgId).catch(() => {});
   await announceReleasedAccounts({ db, pubsub: options.pubsub }, released);
   const by = remover ? { type: "person" as const, id: remover } : SYSTEM;
   for (const { computer, freed } of removed) {

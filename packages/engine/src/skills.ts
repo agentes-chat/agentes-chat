@@ -549,7 +549,8 @@ export const skillsOf = (owner: string | null): SQL =>
  * Who may do what with a skill (the Vault's split, ADR 0144). A personal skill is its person's alone: only they read
  * or change it. Who manages agents may remove it without reading it, and turn it off for an agent (`setAgentSkills`).
  * A team skill (ADR 0348): `personSkillLevel` says who reads it (every member, unless it is only of who is named), who
- * suggests and who changes it, `answersForSkill` who decides what goes in, and `managesSkill` who sets the levels.
+ * suggests and who changes it, `answersForSkill` who changes it at once and settles its link and its versions (what
+ * waits is also for the role that approves, `decidesForSkill`), and `managesSkill` who sets the levels.
  */
 export function maySkill(s: SkillRow, actorId: string, membership: Membership, act: SkillAct) {
   if (s.ownerUserId) return s.ownerUserId === actorId || (act === "remove" && can(membership, "manage_agents"));
@@ -693,6 +694,7 @@ export const NEW_ACCESS = {
   viewerRoleIds: [],
   agentsLevel: null,
   approverAgentId: null,
+  approverRoleId: null,
 } satisfies Partial<SkillRow>;
 
 /**
@@ -2335,7 +2337,7 @@ export async function setSkillSettings(
 
 /**
  * Saves who sees and edits a skill, and who answers for it ("Quem pode editar", ADR 0348). Someone made responsible by
- * another person hears it, and is asked about what waits on it.
+ * another person hears it. Whoever decides from now on, that person or the people of a role, is asked about what waits.
  */
 export async function changeSkillAccess(
   db: Database,
@@ -2348,10 +2350,9 @@ export async function changeSkillAccess(
   const s = await skillFor(db, actorId, orgId, id, "manage");
   const row = await setSkillAccess(db, actorId, s, input);
   const passed = row.responsibleUserId !== s.responsibleUserId;
-  if (passed) {
-    await notifySkillGiven({ db, pubsub }, row, actorId).catch(() => {});
+  if (passed) await notifySkillGiven({ db, pubsub }, row, actorId).catch(() => {});
+  if (passed || row.approverRoleId !== s.approverRoleId)
     await reaskSkillChanges({ db, pubsub }, orgId, [row.id]).catch(() => {});
-  }
   if (passed || JSON.stringify(skillAccessOf(row)) !== JSON.stringify(skillAccessOf(s)))
     await notifySkillAccess({ db, pubsub }, s, actorId, passed ? "taken" : "access").catch(() => {});
   // Open screens read the skill again.

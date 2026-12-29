@@ -31,8 +31,10 @@ stays its person's alone and none of this applies to it, but how its agents chan
 | Level | What it does |
 | --- | --- |
 | Edits | The change is live once the evaluation passes |
-| Suggests | Once it passes, the change waits for who approves |
+| Edits with approval | Once it passes, the change waits for who approves |
 | Only uses | Reads it and gives it to their agents |
+
+The second level is `suggest` in the code, the API and below.
 
 - **Everyone** (`everyone_level`): suggests, unless changed.
 - **People and roles named** (`editor_*_ids`, `suggester_*_ids`): the highest level a person gets, from any of them, is
@@ -51,8 +53,8 @@ asking (the person behind a run, ADR 0144), nor when nobody is. Who edits an age
 finds its name there and may only turn it off, as with someone else's personal skill. Who manages agents sees every team
 skill. Opening it to everyone again clears the list.
 
-Deciding what waits, choosing whether it updates by itself from its link and undoing what others changed are the person
-responsible's. Whether new agents get it goes with the levels. Installing a team skill still takes `manage_agents`.
+Deciding what waits (§4), choosing whether it updates by itself from its link and undoing what others changed are the
+person responsible's. Whether new agents get it goes with the levels. Installing a team skill still takes `manage_agents`.
 
 ### 3. The evaluation
 
@@ -101,6 +103,10 @@ actions.
 - **Or by an agent** (`approver_agent_id`), when the person responsible chooses one: it reads each suggestion that passed
   with its own role, instructions and AI (`readChangeAsAgent`) and lets it in, or leaves it to the person with what it
   thinks. A flagged change is always the person's, and an agent never lets in its own. The person hears what went in.
+- **Or by a role** (`approver_role_id`), in the agent's place: everyone who holds it is asked, whatever the evaluation
+  flagged, and the first to decide settles it for all. Never their own change: another of them, or the person
+  responsible, who still may decide any. They read a skill closed to everyone else, may undo what they let in, and set
+  none of its levels. A role that is deleted, or that nobody but the author holds, leaves it to the person responsible.
 - **An opinion**: before deciding, the person asks any agent they may talk to what it thinks (`skills.opinion`). It says
   whether it would let the change in and why, and decides nothing.
 - **Approve**, as it is or edited first; **refuse**, with a word on why or none. Its author hears either. Undo on an

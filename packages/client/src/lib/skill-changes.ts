@@ -25,6 +25,8 @@ export interface SkillNames {
   me: string;
   person: (userId: string) => string;
   agent: (agentId: string) => string;
+  /** Null: a role that is gone. */
+  role: (roleId: string) => string | null;
 }
 
 /** What the person reading it may do with a skill; an older server says nothing, so its rule then: who manages agents. */
@@ -42,7 +44,7 @@ type By = SkillChange["by"];
 const nameOf = (t: TFunction, by: By, names: SkillNames) =>
   by?.type === "agent" ? names.agent(by.id) : by ? names.person(by.id) : t("channel.unknownPerson");
 
-/** Who decides what waits on it, as its author reads it: the agent that approves, the person, or who manages agents. */
+/** Who decides what waits on it, as its author reads it: the agent or the role that approves, else the person. */
 export function skillApprover(
   s: Pick<Skill, "responsibleUserId" | "access">,
   c: Pick<SkillChange, "hold">,
@@ -50,6 +52,9 @@ export function skillApprover(
 ): string | null {
   const agent = s.access?.approverAgentId;
   if (agent && c.hold === "suggested") return names.agent(agent);
+  const role = s.access?.approverRoleId;
+  const team = role && names.role(role);
+  if (team) return team;
   return s.responsibleUserId ? names.person(s.responsibleUserId) : null;
 }
 
@@ -308,6 +313,13 @@ export const skillChangeLine = (
   says: string | null | undefined = skillChangeSays(t, c),
 ): string => [upperFirst(relativeTime(t, lang, c.createdAt)), says].filter(Boolean).join(" · ");
 
+/** Whether the reader may take this version back: who answers for the skill, who made it and who let it in. */
+export const mayUndoVersion = (
+  e: Pick<SkillEvent, "undoable" | "by" | "approvedByUserId">,
+  you: Pick<SkillViewer, "answers">,
+  me: string,
+) => e.undoable && (you.answers || (e.by?.type === "person" && e.by.id === me) || e.approvedByUserId === me);
+
 /** What is known of a version past who did it: when, what it changed and who let it in. */
 export function skillVersionFacts(t: TFunction, lang: string, e: SkillEvent, names: SkillNames): string {
   const approved = e.approvedByUserId
@@ -397,7 +409,7 @@ export interface SkillAccessRow {
 export function skillAccessRows(
   t: TFunction,
   s: Pick<Skill, "ownerUserId" | "responsibleUserId" | "access">,
-  names: SkillNames & { role: (roleId: string) => string | null },
+  names: SkillNames,
 ): SkillAccessRow[] {
   const person = (id: string, level: string): SkillAccessRow => ({
     key: `u:${id}`,
@@ -422,6 +434,15 @@ export function skillAccessRows(
       name: names.agent(a.approverAgentId),
       level: t("skills.access.level.approves"),
     });
+  const approves = a.approverRoleId ? names.role(a.approverRoleId) : null;
+  if (a.approverRoleId && approves)
+    rows.push({
+      key: `a:${a.approverRoleId}`,
+      kind: "role",
+      id: a.approverRoleId,
+      name: approves,
+      level: t("skills.access.level.approves"),
+    });
   if (a.everyone !== "none")
     rows.push({
       key: "everyone",
@@ -439,6 +460,23 @@ export function skillAccessRows(
   }
   return rows;
 }
+
+/** Who approves what waits, as "Quem aprova" picks it: the person responsible (null), a role or an agent. */
+export type SkillApprover = { kind: "role" | "agent"; id: string } | null;
+
+export const skillApproverOf = (a: SkillAccess): SkillApprover =>
+  a.approverAgentId
+    ? { kind: "agent", id: a.approverAgentId }
+    : a.approverRoleId
+      ? { kind: "role", id: a.approverRoleId }
+      : null;
+
+/** One approves: picking a role or an agent takes the place of the other. */
+export const withSkillApprover = <A extends SkillAccess>(a: A, by: SkillApprover): A => ({
+  ...a,
+  approverAgentId: by?.kind === "agent" ? by.id : null,
+  approverRoleId: by?.kind === "role" ? by.id : null,
+});
 
 /** What the skill's text changes between two texts of it, or null when only its files do. */
 export const skillTextChanged = (a: { description: string; body: string }, b: { description: string; body: string }) =>

@@ -230,6 +230,7 @@ export const KNOWLEDGE_FIELDS = z
         users: PEOPLE.describe("Who only sees and uses it, with everyone none"),
         agents: z.enum(["edit", "suggest", "use"]).nullable(),
         approverAgentId: ID.nullable().describe("The agent that approves what others suggest; null: the person"),
+        approverRoleId: ID.nullable().describe("The role whose people approve it, in place of an agent"),
         responsibleUserId: ID,
       })
       .partial()

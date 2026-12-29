@@ -6,6 +6,8 @@ import {
   askSkillOpinion,
   ConflictError,
   changeSkillAccess,
+  createRole,
+  deleteRole,
   deleteSkill,
   getSkill,
   getSkillChange,
@@ -23,6 +25,7 @@ import {
   saveSkill,
   saveSkillText,
   setAgentSkills,
+  setMemberRoles,
   settleSkillChange,
   skillHistory,
   submitSkillChange,
@@ -363,6 +366,81 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     await expect(
       changeSkillAccess(f.db, marina.id, f.org.id, skill.id, { approverAgentId: crypto.randomUUID() }),
     ).rejects.toMatchObject({ code: "skill.approver_not_here" });
+  });
+
+  /** Marina's skill, closed to all but Rafa and approved by the Review cargo, which Luz and Bia hold. */
+  async function reviewed() {
+    const { marina, rafa, skill } = await marinasSkill("suggest");
+    const luz = await addMember(f.db, f.org.id, "member", "luz");
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const review = await createRole(f.db, f.owner.id, f.org.id, { name: "Review", permissions: [] });
+    for (const { id } of [luz, bia]) await setMemberRoles(f.db, f.owner.id, f.org.id, id, [review.id]);
+    await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, { everyone: "none", approverRoleId: review.id });
+    return { marina, rafa, luz, bia, skill, review };
+  }
+  const asked = async (userId: string) =>
+    (await notices(userId)).filter((n) => n.reason === "change" && !n.resolved).length;
+
+  test("where a cargo approves: its people are asked, any one of them settles it, and undoes it", async () => {
+    const { marina, rafa, luz, bia, skill } = await reviewed();
+    const id = (await save(rafa.id, skill.id, `${BODY}\n4. Um.`)).change?.id as string;
+    expect([await asked(luz.id), await asked(bia.id), await asked(marina.id)]).toEqual([1, 1, 0]);
+    expect((await waitingSkillChanges(f.db, bia.id, f.org.id)).decide.get(skill.id)).toBe(1);
+    // Closed to them, the skill is still theirs to read: they decide on it.
+    expect((await openSkillChanges(f.db, luz.id, f.org.id, skill.id))[0]).toMatchObject({ id, mayDecide: true });
+    await approveSkillChange(deps(), luz.id, f.org.id, id);
+    const now = await read(luz.id, skill.id);
+    expect(now.version).toBe(2);
+    expect(now.body).toContain("4. Um.");
+    expect([await asked(luz.id), await asked(bia.id)]).toEqual([0, 0]);
+    await expect(approveSkillChange(deps(), bia.id, f.org.id, id)).rejects.toBeInstanceOf(ConflictError);
+    await undoSkillUpdate(deps(), luz.id, f.org.id, skill.id);
+    expect((await read(marina.id, skill.id)).body).toBe(BODY);
+  });
+
+  test("nobody in the cargo approves their own change; the person responsible still may", async () => {
+    const { marina, luz, bia, skill } = await reviewed();
+    const id = (await save(luz.id, skill.id, `${BODY}\n4. Um.`)).change?.id as string;
+    expect([await asked(luz.id), await asked(bia.id)]).toEqual([0, 1]);
+    await expect(approveSkillChange(deps(), luz.id, f.org.id, id)).rejects.toMatchObject({ code: "skill.own_change" });
+    await approveSkillChange(deps(), marina.id, f.org.id, id);
+    expect((await read(marina.id, skill.id)).body).toContain("4. Um.");
+  });
+
+  test("who holds the cargo changes: whoever does now is asked, without asking the others twice", async () => {
+    const { marina, rafa, luz, bia, skill, review } = await reviewed();
+    await save(rafa.id, skill.id, `${BODY}\n4. Um.`);
+    const hold = (userId: string, roleIds: string[]) =>
+      setMemberRoles(f.db, f.owner.id, f.org.id, userId, roleIds, { pubsub: f.pubsub });
+    await hold(luz.id, []);
+    expect([await asked(luz.id), await asked(bia.id), await asked(marina.id)]).toEqual([0, 1, 0]);
+    expect(await notices(bia.id)).toHaveLength(1);
+    await hold(bia.id, []);
+    expect([await asked(bia.id), await asked(marina.id)]).toEqual([0, 1]);
+    await hold(luz.id, [review.id]);
+    await removeMember(f.db, f.owner.id, f.org.id, luz.id, { pubsub: f.pubsub });
+    expect(await asked(marina.id)).toBe(1);
+  });
+
+  test("the cargo gone, or an agent chosen instead: what waits is asked of who decides now", async () => {
+    const { marina, rafa, luz, skill, review } = await reviewed();
+    await save(rafa.id, skill.id, `${BODY}\n4. Um.`);
+    await deleteRole(f.db, f.owner.id, f.org.id, review.id, { pubsub: f.pubsub });
+    expect([await asked(luz.id), await asked(marina.id)]).toEqual([0, 1]);
+    const other = await createRole(f.db, f.owner.id, f.org.id, { name: "Other", permissions: [] });
+    const set = (patch: Parameters<typeof changeSkillAccess>[4]) =>
+      changeSkillAccess(f.db, marina.id, f.org.id, skill.id, patch, f.pubsub);
+    await set({ approverRoleId: other.id });
+    // Nobody holds it yet: the person responsible isn't left out.
+    expect(await asked(marina.id)).toBe(1);
+    await set({ approverAgentId: f.agent.id });
+    expect((await read(marina.id, skill.id)).access).toMatchObject({
+      approverAgentId: f.agent.id,
+      approverRoleId: null,
+    });
+    await expect(set({ approverRoleId: crypto.randomUUID() })).rejects.toMatchObject({
+      code: "skill.approver_not_here",
+    });
   });
 
   test("who decides asks an agent what it thinks: it reads the change and says so", async () => {

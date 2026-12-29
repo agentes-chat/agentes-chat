@@ -5,7 +5,7 @@ import { dailySlot } from "./format";
 import { notifySkillUpdate, resolveSkillWaiting } from "./notification-producers";
 import { requirePermission } from "./organizations";
 import { enqueueBatch } from "./outbox";
-import { answersForSkill } from "./skill-access";
+import { answersForSkill, decidesForSkill } from "./skill-access";
 import { changeUndone } from "./skill-changes";
 import {
   githubFor,
@@ -228,6 +228,16 @@ export async function reopenSkillUpdate(deps: SkillDeps, actorId: string, orgId:
 export const restoreSkillSnapshot = (db: Database, s: SkillRow, to: SkillSnapshot) =>
   writeSkillVersion(db, s, { body: to.body, description: to.description, metadata: to.metadata }, to.version);
 
+/** Whether the person approved the change the skill's last update came from, and still decides on the skill. */
+async function letIn(db: Database, actorId: string, s: SkillRow) {
+  if (!s.lastUpdate?.changeId) return false;
+  const [change] = await db
+    .select({ by: schema.skillChanges.decidedByUserId })
+    .from(schema.skillChanges)
+    .where(and(eq(schema.skillChanges.id, s.lastUpdate.changeId), eq(schema.skillChanges.orgId, s.orgId)));
+  return change?.by === actorId && decidesForSkill(s, actorId, await requirePermission(db, actorId, s.orgId, "read"));
+}
+
 /**
  * Back to the version before its last update from its link (a new version with its text and files), while the skill
  * is still at the version that update made. Its link isn't read: the next update applies only what changes there.
@@ -235,8 +245,9 @@ export const restoreSkillSnapshot = (db: Database, s: SkillRow, to: SkillSnapsho
  */
 export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
   const s = await skillFor(deps.db, actorId, orgId, id, "read");
-  // Its author takes back their own change; anyone else's, who answers for the skill does.
-  if (s.lastUpdate?.byUserId !== actorId) await skillFor(deps.db, actorId, orgId, id, "decide");
+  // Its author takes back their own change, and who approved one what they let in; else who answers for the skill does.
+  if (s.lastUpdate?.byUserId !== actorId && !(await letIn(deps.db, actorId, s)))
+    await skillFor(deps.db, actorId, orgId, id, "decide");
   if (!s.lastUpdate || s.lastUpdate.version !== s.version)
     throw new ValidationError("There is no update from its link to undo", "skill.nothing_to_undo");
   const row = await restoreSkillSnapshot(deps.db, s, s.lastUpdate.from);
