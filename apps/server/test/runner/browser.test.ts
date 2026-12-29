@@ -3946,6 +3946,7 @@ function fakeRelay(answer: (body: Record<string, unknown>) => Record<string, unk
     port: 0,
     hostname: "127.0.0.1",
     async fetch(req) {
+      if (req.method !== "POST") return new Response(null, { status: 404 });
       const body = (await req.json()) as Record<string, unknown>;
       received.push({
         body,
