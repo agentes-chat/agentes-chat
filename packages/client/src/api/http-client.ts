@@ -1618,6 +1618,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules`, { json: input }),
       removeRule: (orgId, agentId, ruleId) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules/${enc(ruleId)}`, { method: "DELETE" }),
+      restoreRule: (orgId, agentId, ruleId) =>
+        request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules/${enc(ruleId)}`, {
+          method: "PUT",
+          json: {},
+        }),
       covers: (orgId) => request<ApprovalCovers>(`${org(orgId)}/me/approval-cover`),
       setCover: (orgId, input) =>
         request<ApprovalCovers>(`${org(orgId)}/me/approval-cover`, { method: "PUT", json: input }),

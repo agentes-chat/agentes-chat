@@ -90,6 +90,7 @@ import { learnPlanModels } from "../lib/plans";
 import { postedQuotes, quotedSources, requoteDrafts, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { goneReply, replyLine, replyOf } from "../lib/reply";
+import { type RepoChange, undoRepos } from "../lib/repos";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
 import type { RoutineRunRef } from "../lib/routine-run-line";
@@ -4579,6 +4580,45 @@ export function useRemoveApprovalRule(orgId: string, agentId: string) {
   });
 }
 
+/**
+ * What an agent does without asking, switched at once: `keep` a connected app's tool, `takeOff` a rule. Each resolves
+ * to its Undo, which works after the screen that made the change is gone.
+ */
+export function useApprovalRuleSwitch(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const add = useAddApprovalRule(orgId, agentId);
+  const remove = useRemoveApprovalRule(orgId, agentId);
+  const onSettled = () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) });
+  const restore = useMutation({
+    mutationFn: (ruleId: string) => api.approvals.restoreRule(orgId, agentId, ruleId),
+    onSettled,
+  });
+  // The rule is found by what it covers, inside the mutation: a failed read is a failed Undo, said as any other.
+  const unkeep = useMutation({
+    mutationFn: async ({ connectionId, tool }: { connectionId: string; tool: string }) => {
+      const kept = (await api.approvals.rules(orgId, agentId)).find(
+        (r) => r.connectionId === connectionId && r.tool === tool && r.action === "",
+      );
+      if (kept) await api.approvals.removeRule(orgId, agentId, kept.id);
+    },
+    onSettled,
+  });
+  return {
+    saving: add.isPending || remove.isPending || restore.isPending || unkeep.isPending,
+    /** The tool on its way to being kept. */
+    keeping: add.isPending ? add.variables.tool : undefined,
+    keep: async (input: { connectionId: string; tool: string }) => {
+      await add.mutateAsync(input);
+      return () => unkeep.mutateAsync(input);
+    },
+    takeOff: async (ruleId: string) => {
+      await remove.mutateAsync(ruleId);
+      return () => restore.mutateAsync(ruleId);
+    },
+  };
+}
+
 /** "Quem aprova por mim" (ADR 0139): who covers me, and whom I cover. */
 export const useApprovalCovers = (orgId: string) => {
   const api = useApi();
@@ -4975,6 +5015,17 @@ export const useAgentRepos = (orgId: string, agentId: string, enabled = true) =>
   });
 };
 
+/** Saves an agent's repositories (empty = every one), one save after another: each sends the whole list. */
+export function useSetAgentRepos(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    scope: { id: `agent-repos:${orgId}:${agentId}` },
+    mutationFn: (repositories: string[]) => api.repositories.set(orgId, agentId, repositories),
+    onSuccess: (repositories) => qc.setQueryData(keys.agentRepos(orgId, agentId), repositories),
+  });
+}
+
 /** Where the agent merges with no approval card ("Pode fazer merge sem perguntar"). */
 export const useAgentMergeRepos = (orgId: string, agentId: string, enabled = true) => {
   const api = useApi();
@@ -4990,8 +5041,35 @@ export function useSetAgentMergeRepos(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    scope: { id: `agent-merge-repos:${orgId}:${agentId}` },
     mutationFn: (repositories: string[]) => api.repositories.setMerge(orgId, agentId, repositories),
     onSuccess: (repositories) => qc.setQueryData(keys.agentMergeRepos(orgId, agentId), repositories),
+  });
+}
+
+/**
+ * "Desfazer" of one save of the agent's repositories, or of where it merges without asking (`merge`): that change alone
+ * goes back, over the list as it is by then (`undoRepos`).
+ */
+export function useUndoAgentRepos(orgId: string, agentId: string, merge = false) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const queryKey = (merge ? keys.agentMergeRepos : keys.agentRepos)(orgId, agentId);
+  return useMutation({
+    scope: { id: `${merge ? "agent-merge-repos" : "agent-repos"}:${orgId}:${agentId}` },
+    mutationFn: async (change: RepoChange) => {
+      const { repositories } = api;
+      const now = await (merge ? repositories.merge(orgId, agentId) : repositories.get(orgId, agentId));
+      const list = undoRepos(now, change);
+      if (merge) return repositories.setMerge(orgId, agentId, list);
+      // An empty list is every repository, so nothing can be put back into it, or out of it, by name.
+      const changedSince = now.join("\n") !== change.after.join("\n");
+      if (changedSince && [now, list, change.before, change.after].some((l) => l.length === 0))
+        throw new ApiError(409, "repositories.changed", "The repositories changed since");
+      return repositories.set(orgId, agentId, list);
+    },
+    onSuccess: (repositories) => qc.setQueryData(queryKey, repositories),
+    onError: () => qc.invalidateQueries({ queryKey }),
   });
 }
 
@@ -8614,8 +8692,8 @@ export const useAgentAccess = (orgId: string, agentId: string, enabled = true, {
 };
 
 /**
- * Levels saved at once, outside a page's save bar (the web's built-in tools, Settings › Agents and access, the phone
- * profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
+ * Levels saved at once, outside a page's save bar (the agent page's apps and built-in tools, Settings › Agents and
+ * access, the phone profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
  * back (the toast's "Undo"), tools picked one by one included. Both show the saved tree at once and read again who
  * uses each connection. One agent's saves go one after another, each over the grants the last one left, so a level
  * picked while another saves is never lost: `asked` holds every level still on its way.

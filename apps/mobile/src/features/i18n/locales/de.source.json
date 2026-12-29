@@ -447,10 +447,10 @@
     "value": "{{name}} will remember next time."
   },
   "approval.alwaysUndoF": {
-    "value": "To undo it, go to Always approved on their profile."
+    "value": "To undo it, go to \"Does without asking\" on their profile."
   },
   "approval.alwaysUndoM": {
-    "value": "To undo it, go to Always approved on their profile."
+    "value": "To undo it, go to \"Does without asking\" on their profile."
   },
   "approval.via": {
     "value": "Through"

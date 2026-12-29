@@ -7169,6 +7169,9 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
       opacity var(--dur-base) var(--out),
       transform var(--dur-base) var(--out);
   }
+  .ac-toasts {
+    transition: translate var(--dur-base) var(--out);
+  }
   @starting-style {
     .ac-toast {
       opacity: 0;
@@ -14968,6 +14971,10 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto;
   }
+  /* A sheet whose one button closes it saves each change as it is made: the toast stands over the button, never on it. */
+  body:has(> .ac-dialog[data-state="open"] > .ac-dialog__foot > .ac-btn:only-child) .ac-toasts {
+    translate: 0 calc(-1 * (var(--control-h-md) + var(--space-3)));
+  }
   .ac-toast {
     left: 0;
   }
@@ -16100,9 +16107,10 @@ label.ac-setrow__title {
 .ac-setrow--lead > .ac-setrow__text:has(> .ac-setrow__head > .ac-hintline) {
   flex-basis: 200px;
 }
-/* A switch or a chevron is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line of its
-   own under them. */
-.ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text {
+/* A switch, a chevron or an × is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line
+   of its own under them. */
+.ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text,
+.ac-setrow:has(> .ac-setrow__end > .ac-btn--glyph:only-child) > .ac-setrow__text {
   flex-basis: 160px;
 }
 /* What opens under the row: its own line, from the row's start edge, the row's full width, its parts 12 apart. */
@@ -16127,6 +16135,10 @@ label.ac-setrow__title {
   flex: none;
   max-width: 100%;
   margin-left: auto;
+}
+/* An × at the end: its ink ends on the row's edge, as in a row of actions (`.ac-acts`). */
+.ac-setrow__end > .ac-btn--glyph:last-child {
+  margin-inline-end: calc(-1 * (var(--ghost-plate) + var(--glyph-air, 0px)));
 }
 /* A lone select at the end grows to the row's whole width once it goes under the words (a control is as wide as its
    stack), and keeps its own width beside them: the words take a line's spare room first, by a grow far over its. */
