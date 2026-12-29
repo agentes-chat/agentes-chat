@@ -2,6 +2,9 @@ import type { SignatureOf, SignaturePictureInput } from "@agenteschat/client";
 import { router } from "@/ui/navigation";
 import type { PickedPhoto } from "../chat/wallpaper-photo";
 
+/** What the server says of words or a picture it doesn't let under an email: sent again as they are, they get the same. */
+export const SIGNATURE_REFUSED = "agent_mail.signature_refused";
+
 /** A photo picked for a signature, on its way to the page that frames it (too big for a route's params). */
 export interface PickedSignaturePhoto {
   photo: PickedPhoto;

@@ -1,6 +1,6 @@
 import { useAgentEmailMutations } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
-import { Canvas, Fill, Group, Image, rect, rrect } from "@shopify/react-native-skia";
+import { errorCode, errorText } from "@agenteschat/client/lib/errors";
+import { Canvas, Group, Image, rect, rrect } from "@shopify/react-native-skia";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -15,7 +15,12 @@ import { PaperScreen } from "../shared/PaperScreen";
 import { errorHaptic, successHaptic } from "../shared/parts";
 import { usePhotoFrame } from "../shared/photo-frame";
 import { SIGNATURE_ASPECT } from "./SignatureParts";
-import { type PickedSignaturePhoto, pickedSignaturePhoto, setPickedSignaturePhoto } from "./signature-photo";
+import {
+  type PickedSignaturePhoto,
+  pickedSignaturePhoto,
+  SIGNATURE_REFUSED,
+  setPickedSignaturePhoto,
+} from "./signature-photo";
 
 /** The photo around what shows of it, wider than tall: room for a finger to drag it. */
 const STAGE_ASPECT = 4 / 3;
@@ -35,7 +40,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
   const { gesture, draw, focus } = usePhotoFrame(photo.image, box);
   const stage = width / STAGE_ASPECT;
   const top = (stage - box.height) / 2;
-  const [wrong, setWrong] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<unknown>(null);
   const send = async () => {
     setWrong(null);
     try {
@@ -51,7 +56,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
       goBack();
     } catch (error) {
       errorHaptic();
-      setWrong(errorText(t, error, i18n.language));
+      setWrong(error);
     }
   };
   return (
@@ -63,6 +68,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
           wide
           label={t("agentEmail.signature.use")}
           loading={signaturePicture.isPending}
+          disabled={errorCode(wrong) === SIGNATURE_REFUSED}
           onPress={() => void send()}
         />
       }
@@ -70,15 +76,14 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
       <View style={styles.body}>
         <GestureDetector gesture={gesture}>
           <View
-            style={[styles.stage, { height: stage || undefined, backgroundColor: c.sunken }]}
+            style={[styles.stage, { height: stage || undefined, backgroundColor: c.raised }]}
             onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           >
             {width > 0 ? (
               <Canvas style={{ width, height: stage }}>
-                <Group transform={[{ translateY: top }]}>
+                <Group transform={[{ translateY: top }]} opacity={0.35}>
                   <Image image={photo.image} {...draw} />
                 </Group>
-                <Fill color="black" opacity={0.55} />
                 <Group
                   transform={[{ translateY: top }]}
                   clip={rrect(rect(0, 0, box.width, box.height), width * CORNER, width * CORNER)}
@@ -92,7 +97,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
         <Text variant="footnote" tone="muted" style={styles.hint}>
           {t("agentEmail.signature.drag")}
         </Text>
-        {wrong ? <GroupedFooter wrong>{wrong}</GroupedFooter> : null}
+        {wrong ? <GroupedFooter wrong>{errorText(t, wrong, i18n.language)}</GroupedFooter> : null}
       </View>
     </PaperScreen>
   );
@@ -110,7 +115,7 @@ export function SignaturePhotoScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: SCREEN_X, gap: SPACE[3] },
+  body: { paddingHorizontal: SCREEN_X, paddingTop: SPACE[4], gap: SPACE[3] },
   stage: { borderRadius: SOFT_RADIUS, borderCurve: "continuous", overflow: "hidden" },
   hint: { textAlign: "center" },
 });

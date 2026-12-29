@@ -336,6 +336,7 @@ describe("the page that frames a picture", () => {
     });
     await press("Use this picture");
     expect(words()).toContain("A signature can't have a web address");
+    expect(controls()).toContain("Use this picture (off)");
     expect(added).toEqual([]);
     expect(phone.back).toBe(0);
   });

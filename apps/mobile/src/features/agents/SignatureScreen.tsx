@@ -1,7 +1,6 @@
 import {
   type Agent,
   type AgentSignature,
-  ApiError,
   type SignatureOf,
   useAgentEmailMutations,
   useAgentEmailSettings,
@@ -17,10 +16,9 @@ import {
 } from "@agenteschat/client/lib/agent-email";
 import { editsAgent } from "@agenteschat/client/lib/audience";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { can } from "@agenteschat/client/lib/permissions";
-import { clipText } from "@agenteschat/ui/widgets/spec";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -51,8 +49,8 @@ import { overLimit, TextArea } from "../shared/TextArea";
 import { NoAgentEmail } from "./AgentEmailScreen";
 import { sampleSigners } from "./agent-email";
 import { SignatureBackgrounds } from "./SignatureBackgrounds";
-import { EmailSignature, signaturePlace } from "./SignatureParts";
-import { frameSignaturePhoto } from "./signature-photo";
+import { EmailSignature, madeFor, signaturePlace } from "./SignatureParts";
+import { frameSignaturePhoto, SIGNATURE_REFUSED } from "./signature-photo";
 
 export const openAgentSignature = (id: string) =>
   router.push({ pathname: "/agent-email-signature/[id]", params: { id } });
@@ -138,8 +136,6 @@ function NoSignature({
   );
 }
 
-/** The most of a name one of three kinds has room for. */
-const KIND_NAME = 12;
 /** The least its words' field is tall. */
 const ONE_LINE = 50;
 const TWO_LINES = 72;
@@ -170,7 +166,7 @@ function SignatureEditor({
   const { org } = useOrg();
   const toast = useToast();
   const [draft, setDraft] = useState(() => signatureDraft(now));
-  const [wrong, setWrong] = useState<{ text: string; refused: boolean } | null>(null);
+  const [wrong, setWrong] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
   const signature = draftedSignature(draft);
@@ -192,10 +188,7 @@ function SignatureEditor({
       goBack();
     } catch (error) {
       errorHaptic();
-      setWrong({
-        text: errorText(t, error, i18n.language),
-        refused: error instanceof ApiError && error.code === "agent_mail.signature_refused",
-      });
+      setWrong(error);
       setSaving(false);
     }
   };
@@ -224,7 +217,7 @@ function SignatureEditor({
   const label = t(alone ? "agentEmail.signature.words" : "agentEmail.signature.line");
   const limit = { max: alone ? FIELD_LIMITS.signatureText : FIELD_LIMITS.signatureLine };
   const tooMany = signatureWords(written).length > SIGNATURE_LINES;
-  const error = tooMany ? t("agentEmail.signature.twoLines") : wrong?.text;
+  const error = tooMany ? t("agentEmail.signature.twoLines") : wrong ? errorText(t, wrong, i18n.language) : null;
   return (
     <SettingsPage
       title={title}
@@ -232,7 +225,8 @@ function SignatureEditor({
       busy={saving}
       action={{
         label: t("common.save"),
-        disabled: !signature || !dirty || tooMany || overLimit(written, limit) || wrong?.refused === true,
+        disabled:
+          !signature || !dirty || tooMany || overLimit(written, limit) || errorCode(wrong) === SIGNATURE_REFUSED,
         onPress: () => void send(() => onSave(signature as AgentSignature)),
       }}
     >
@@ -246,12 +240,7 @@ function SignatureEditor({
         value={kind}
         onChange={(next) => change({ kind: next as SignatureDraft["kind"] })}
         items={[
-          {
-            key: "made",
-            label: everyone
-              ? t("agentEmail.signature.madeEach")
-              : t("agentEmail.signature.made", { name: clipText(agent.name, KIND_NAME) }),
-          },
+          { key: "made", label: everyone ? t("agentEmail.signature.madeEach") : madeFor(t, agent.name) },
           { key: "picture", label: t("agentEmail.signature.picture") },
           { key: "text", label: t("agentEmail.signature.text") },
         ]}

@@ -1,5 +1,6 @@
 import { type Agent, type AgentSignature, type SignatureOf, useSignaturePreview } from "@agenteschat/client";
 import { Image } from "expo-image";
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -13,6 +14,11 @@ import { usePersonPhoto } from "../shared/photo";
 export const SIGNATURE_ASPECT = 4;
 /** Where the picture stands: as wide as its reader sees it at most. */
 export const signaturePlace = { width: "100%", maxWidth: 400, aspectRatio: SIGNATURE_ASPECT } as const;
+
+/** One of the editor's three kinds side by side, and a row, have room for a name of so many letters. */
+const SHORT_NAME = 12;
+export const madeFor = (t: TFunction, name: string) =>
+  name.length > SHORT_NAME ? t("agentEmail.signature.madeOne") : t("agentEmail.signature.made", { name });
 
 /** One the server just drew, or one an email left with, behind the session. Never one from anywhere else. */
 function SignaturePicture({ uri, agent, width }: { uri: string; agent: string; width?: number }) {

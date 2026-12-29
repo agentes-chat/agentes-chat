@@ -25,7 +25,7 @@ import { Loaded } from "../shared/parts";
 import { EmailHealthNotice, NoAgentEmail, useAnswersLine } from "./AgentEmailScreen";
 import { ApprovalsLevelRow } from "./ApprovalsLevelRow";
 import { withWriters } from "./agent-email";
-import { SignatureThumb } from "./SignatureParts";
+import { madeFor, SignatureThumb } from "./SignatureParts";
 import { openAgentSignature } from "./SignatureScreen";
 
 const WRITERS: readonly AgentEmailWriters[] = ["anyone", "team", "list"];
@@ -207,7 +207,7 @@ function SignatureRow({
             locked
               ? t("agentEmail.signature.locked")
               : used.kind === "made"
-                ? t("agentEmail.signature.made", { name: agent.name })
+                ? madeFor(t, agent.name)
                 : t(own ? `agentEmail.signature.${used.kind}` : "agentEmail.signature.workspaces")
           }
           subLines={0}
