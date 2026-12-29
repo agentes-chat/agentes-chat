@@ -3710,7 +3710,7 @@
       "set_approvals_level_every": "Passer les approbations de tous les agents à <b>{{level}}</b>, leurs propres choix aussi",
       "set_agent_approvals_level": "Passer les approbations de <b>{{agent}}</b> à <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Faire suivre à <b>{{agent}}</b> les approbations du workspace",
-      "approve_always": "Toujours approuver <b>{{actions}}</b> pour <b>{{agent}}</b>",
+      "approve_always": "Laisser <b>{{agent}}</b> faire <b>{{actions}}</b> sans demander",
       "approve_always_off": "Redemander avant <b>{{actions}}</b> pour <b>{{agent}}</b>",
       "invite_people": "Inviter <b>{{emails}}</b> dans l'espace de travail.",
       "invite_roles_one": "Avec le rôle {{roles}}.",
@@ -7903,11 +7903,12 @@
       "connectorsPersonal": "Vos apps",
       "builtin": "Outils intégrés",
       "always": {
-        "title": "Toujours approuvé",
+        "title": "Fait sans demander",
         "help": "S'exécute sans demander, avec n'importe quelles valeurs.",
         "by": "Approuvé par {{name}} · {{when}}",
         "byNobody": "Approuvé · {{when}}",
         "remove": "Redemander : {{what}}",
+        "added": "{{name}} ne demandera plus pour ceci.",
         "removed": "{{name}} demandera de nouveau pour ceci."
       }
     },
@@ -16299,7 +16300,6 @@
     "label": "Quels dépôts",
     "all": "Tous les dépôts",
     "none": "Aucun dépôt",
-    "noneChosen": "Aucun dépôt choisi.",
     "wholeAccount": "Tout {{owner}}",
     "wholeAccountHelp_one": "{{count}} dépôt aujourd'hui, et ceux ajoutés plus tard",
     "wholeAccountHelp_many": "{{count}} dépôts aujourd'hui, et ceux ajoutés plus tard",
@@ -16316,7 +16316,6 @@
     "options": "Options de {{repo}}",
     "gone": "{{repo}} n'existe plus",
     "goneHelp": "Il n'existe plus ou a quitté le GitHub connecté",
-    "emptyError": "Choisissez au moins un dépôt ou revenez à Tous.",
     "dialogTitle": "Dépôts de {{name}}",
     "dialogTitle_female": "Dépôts de {{name}}",
     "search": "Rechercher des dépôts",

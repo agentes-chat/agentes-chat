@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { type ApiClient, ApiError } from "@agenteschat/client";
 import { createFakeApi } from "../../../web/test/fake-api";
 import { giveAdaApps } from "../../../web/test/fakes/agent-apps";
-import { ADA_ID, asked, controls, meWithRole, press, seedState, settle, show, words } from "../render";
+import { ADA_ID, asked, controls, meWithRole, press, seedState, settle, show, until, words } from "../render";
 
 const { AgentProfileScreen } = await import("../../src/features/agents/AgentProfileScreen");
 const { AlwaysApproved } = await import("../../src/features/agents/AlwaysApproved");
@@ -34,7 +34,7 @@ test("an app's row says what asks, and its sheet has a switch for each action th
   expect(controls()).toEqual([
     "Close",
     "Access, Read and write",
-    "About Always approve",
+    "About Does without asking",
     "Send message",
     "Archive channel",
     "Delete message",
@@ -49,6 +49,26 @@ test("an app's row says what asks, and its sheet has a switch for each action th
   expect(await tools(state)).toEqual(["archive_channel"]);
   await press("Close");
   expect(rowOf("Slack")).toBe("Slack, Asks before 2 actions, Read and write");
+});
+
+test("a switch says what it did, and Undo takes it back once the sheet is gone", async () => {
+  const { state, server } = await withApps();
+  await show(page, { state, server });
+  for (const [action, said, after] of [
+    ["Archive channel", "Ada won't ask for this again.", ["send_message", "archive_channel"]],
+    ["Send message", "Ada will ask for this again.", []],
+  ] as const) {
+    await press(/^Slack/);
+    await press(action);
+    await settle();
+    // The last toast leaves before the next one shows.
+    await until(() => expect(words()).toContain(said));
+    expect(await tools(state)).toEqual([...after]);
+    await press("Close");
+    await press("Undo");
+    await settle();
+    expect(await tools(state)).toEqual(["send_message"]);
+  }
 });
 
 test("while one switch saves all of them wait, and a refusal puts it back and says why", async () => {
@@ -101,7 +121,7 @@ test("rules that didn't load draw no switch and nothing is said to ask", async (
   await show(page, { state, server });
   expect(rowOf("Slack")).toBe("Slack, Read and write");
   await press(/^Slack/);
-  expect(controls()).toEqual(["Close", "Access, Read and write", "About Always approve", "Try again"]);
+  expect(controls()).toEqual(["Close", "Access, Read and write", "About Does without asking", "Try again"]);
 });
 
 test("an agent that always asks has the actions named with no switch, and a rule kept can be taken back", async () => {
@@ -127,8 +147,8 @@ test("who decides nothing of an agent reads the sheet", async () => {
   await press(/^Slack/);
   expect(controls().slice(1)).toEqual([
     "Access, Read and write (off)",
-    "About Always approve",
-    "Send message, Always approved (off)",
+    "About Does without asking",
+    "Send message, Does without asking (off)",
     "Archive channel, Asks for approval (off)",
     "Delete message, Asks for approval (off)",
   ]);
@@ -142,13 +162,13 @@ test("what an agent runs in an app they use is in its sheet alone, and what is l
     </SheetHostProvider>,
     { state, server },
   );
-  expect(words()).not.toContain("Always approved");
+  expect(words()).not.toContain("Does without asking");
   await press(/^Slack/);
   await press(/^Access, /);
   await press("No access");
   await settle();
   await press("Close");
-  expect(words()).toContain("Always approved");
+  expect(words()).toContain("Does without asking");
 });
 
 test("nothing an app's sheet holds shows in the list while the apps are still coming", async () => {
@@ -167,8 +187,8 @@ test("nothing an app's sheet holds shows in the list while the apps are still co
   });
   await show(<AlwaysApproved agentId={ADA_ID} name="Ada" mayRemove />, { state, server });
   expect(await tools(state)).toEqual(["send_message"]);
-  expect(words()).not.toContain("Always approved");
+  expect(words()).not.toContain("Does without asking");
   letGo();
   await settle();
-  expect(words()).not.toContain("Always approved");
+  expect(words()).not.toContain("Does without asking");
 });

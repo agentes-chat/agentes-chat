@@ -3425,7 +3425,7 @@
       "set_approvals_level_every": "すべてのエージェントの承認を<b>{{level}}</b>にする（個別の設定も含む）",
       "set_agent_approvals_level": "<b>{{agent}}</b>の承認を<b>{{level}}</b>にする",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b>をワークスペースの承認に従わせる",
-      "approve_always": "<b>{{agent}}</b>の<b>{{actions}}</b>を常に承認",
+      "approve_always": "<b>{{agent}}</b>が<b>{{actions}}</b>を確認なしで実行できるようにする",
       "approve_always_off": "<b>{{agent}}</b>の<b>{{actions}}</b>の前に再び承認を求める",
       "invite_people": "<b>{{emails}}</b>をワークスペースに招待します。",
       "invite_roles_other": "{{roles}}のロールで招待します。",
@@ -7323,11 +7323,12 @@
       "connectorsPersonal": "あなたのアプリ",
       "builtin": "組み込みツール",
       "always": {
-        "title": "常に承認",
+        "title": "確認なしで実行",
         "help": "値にかかわらず、確認なしで実行します。",
         "by": "{{name}}が承認 · {{when}}",
         "byNobody": "承認済み · {{when}}",
         "remove": "再度確認する: {{what}}",
+        "added": "{{name}}は今後これについて確認しません。",
         "removed": "{{name}}は今後これについて再び確認します。"
       }
     },
@@ -15086,7 +15087,6 @@
     "label": "対象のリポジトリ",
     "all": "すべてのリポジトリ",
     "none": "リポジトリなし",
-    "noneChosen": "リポジトリが選択されていません。",
     "wholeAccount": "{{owner}}のすべて",
     "wholeAccountHelp_other": "現在{{count}}件のリポジトリと、今後追加されるもの",
     "choose": "選択",
@@ -15101,7 +15101,6 @@
     "options": "{{repo}}のオプション",
     "gone": "{{repo}}はもう存在しません",
     "goneHelp": "削除されたか、接続中のGitHubから外れました",
-    "emptyError": "リポジトリを1つ以上選ぶか、「すべて」に戻してください。",
     "dialogTitle": "{{name}}のリポジトリ",
     "dialogTitle_female": "{{name}}のリポジトリ",
     "search": "リポジトリを検索",

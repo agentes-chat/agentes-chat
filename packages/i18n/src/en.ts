@@ -4122,8 +4122,8 @@ export const en = {
       set_approvals_level_every: "Set every agent's approvals to <b>{{level}}</b>, their own choices too",
       set_agent_approvals_level: "Set <b>{{agent}}</b>'s approvals to <b>{{level}}</b>",
       set_agent_approvals_level_workspace: "Make <b>{{agent}}</b> follow the workspace's approvals",
-      /** "Aprovar sempre" from the conversation: `actions`, what it covers, as the approval card's button says it. */
-      approve_always: "Always approve <b>{{actions}}</b> for <b>{{agent}}</b>",
+      /** "Aprovar sempre" from the conversation: `actions`, what the agent then does without asking. */
+      approve_always: "Let <b>{{agent}}</b> do <b>{{actions}}</b> without asking",
       /** Takes an "Aprovar sempre" back: `actions`, what it covered. */
       approve_always_off: "Ask again before <b>{{actions}}</b> for <b>{{agent}}</b>",
       /** `emails`: every address on the card, in a list ("ana@example.com, bia@example.com"). */
@@ -8719,12 +8719,14 @@ export const en = {
       setAll: "Change all",
       connectorsPersonal: "Your apps",
       builtin: "Built-in tools",
+      /** `title`: a heading over the actions the agent does without asking first, and the word beside one of them. */
       always: {
-        title: "Always approved",
+        title: "Does without asking",
         help: "Runs without asking, with any values.",
         by: "Approved by {{name}} · {{when}}",
         byNobody: "Approved · {{when}}",
         remove: "Ask again: {{what}}",
+        added: "{{name}} won't ask for this again.",
         removed: "{{name}} will ask for this again.",
       },
     },
@@ -17268,7 +17270,6 @@ export const en = {
     label: "Which repositories",
     all: "All repositories",
     none: "No repositories",
-    noneChosen: "No repositories chosen.",
     wholeAccount: "All of {{owner}}",
     wholeAccountHelp_one: "{{count}} repository today, and any added later",
     wholeAccountHelp_other: "{{count}} repositories today, and any added later",
@@ -17283,7 +17284,6 @@ export const en = {
     options: "Options for {{repo}}",
     gone: "{{repo}} no longer exists",
     goneHelp: "It no longer exists or left the connected GitHub",
-    emptyError: "Choose at least one repository or go back to All.",
     dialogTitle: "{{name}}'s repositories",
     search: "Search repositories",
     noMatchHelp:

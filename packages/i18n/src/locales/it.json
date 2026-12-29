@@ -3704,7 +3704,7 @@
       "set_approvals_level_every": "Imposta le approvazioni di tutti gli agenti su <b>{{level}}</b>, anche le loro scelte",
       "set_agent_approvals_level": "Imposta le approvazioni di <b>{{agent}}</b> su <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Fai seguire a <b>{{agent}}</b> le approvazioni del workspace",
-      "approve_always": "Approva sempre <b>{{actions}}</b> per <b>{{agent}}</b>",
+      "approve_always": "Lascia che <b>{{agent}}</b> faccia <b>{{actions}}</b> senza chiedere",
       "approve_always_off": "Chiedere di nuovo prima di <b>{{actions}}</b> per <b>{{agent}}</b>",
       "invite_people": "Invita <b>{{emails}}</b> nello spazio di lavoro.",
       "invite_roles_one": "Con il ruolo {{roles}}.",
@@ -7914,11 +7914,12 @@
       "connectorsPersonal": "Le tue app",
       "builtin": "Strumenti integrati",
       "always": {
-        "title": "Sempre approvato",
+        "title": "Fa senza chiedere",
         "help": "Viene eseguito senza chiedere, con qualsiasi valore.",
         "by": "Approvato da {{name}} · {{when}}",
         "byNobody": "Approvato · {{when}}",
         "remove": "Chiedi di nuovo: {{what}}",
+        "added": "{{name}} non chiederà più per questo.",
         "removed": "{{name}} chiederà di nuovo per questo."
       }
     },
@@ -16326,7 +16327,6 @@
     "label": "Quali repository",
     "all": "Tutti i repository",
     "none": "Nessun repository",
-    "noneChosen": "Nessun repository scelto.",
     "wholeAccount": "Tutto {{owner}}",
     "wholeAccountHelp_one": "{{count}} repository oggi, più quelli aggiunti in seguito",
     "wholeAccountHelp_many": "{{count}} repository oggi, più quelli aggiunti in seguito",
@@ -16342,7 +16342,6 @@
     "options": "Opzioni per {{repo}}",
     "gone": "{{repo}} non esiste più",
     "goneHelp": "Non esiste più o è uscito dal GitHub collegato",
-    "emptyError": "Scegli almeno un repository o torna a Tutti.",
     "dialogTitle": "Repository di {{name}}",
     "search": "Cerca repository",
     "noMatchHelp": "Compaiono solo i repository degli account collegati a GitHub. Se è in un altro account, installa lì l'app GitHub.",

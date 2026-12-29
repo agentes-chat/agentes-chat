@@ -3424,7 +3424,7 @@
       "set_approvals_level_every": "将所有智能体的审批设为<b>{{level}}</b>，包括它们自己的选择",
       "set_agent_approvals_level": "将 <b>{{agent}}</b> 的审批设为<b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "让 <b>{{agent}}</b> 跟随工作区的审批",
-      "approve_always": "始终批准 <b>{{agent}}</b> 的<b>{{actions}}</b>",
+      "approve_always": "允许 <b>{{agent}}</b> 无需询问即可执行<b>{{actions}}</b>",
       "approve_always_off": "<b>{{agent}}</b> 在 <b>{{actions}}</b> 前重新请求批准",
       "invite_people": "邀请 <b>{{emails}}</b> 加入工作区。",
       "invite_roles_other": "角色为 {{roles}}。",
@@ -7353,11 +7353,12 @@
       "connectorsPersonal": "你的应用",
       "builtin": "内置工具",
       "always": {
-        "title": "始终批准",
+        "title": "无需询问直接执行",
         "help": "无论参数如何，都无需询问直接运行。",
         "by": "由 {{name}} 批准 · {{when}}",
         "byNobody": "已批准 · {{when}}",
         "remove": "重新询问：{{what}}",
+        "added": "{{name}} 不会再询问这项操作。",
         "removed": "{{name}} 会再次询问这项操作。"
       }
     },
@@ -15157,7 +15158,6 @@
     "label": "哪些仓库",
     "all": "所有仓库",
     "none": "没有仓库",
-    "noneChosen": "未选择仓库。",
     "wholeAccount": "{{owner}} 的全部仓库",
     "wholeAccountHelp_other": "目前有 {{count}} 个仓库，以后新增的也包括在内",
     "choose": "选择",
@@ -15171,7 +15171,6 @@
     "options": "{{repo}} 的选项",
     "gone": "{{repo}} 已不存在",
     "goneHelp": "它已不存在，或已不在已连接的 GitHub 中",
-    "emptyError": "请至少选择一个仓库，或改回“全部”。",
     "dialogTitle": "{{name}} 的仓库",
     "search": "搜索仓库",
     "noMatchHelp": "只会显示已连接到 GitHub 的账号下的仓库。如果仓库在其他账号下，请在那里安装 GitHub 应用。",

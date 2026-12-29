@@ -3851,7 +3851,7 @@
       "set_approvals_level_every": "Ustaw zatwierdzenia wszystkich agentów na <b>{{level}}</b>, także ich własne wybory",
       "set_agent_approvals_level": "Ustaw zatwierdzenia <b>{{agent}}</b> na <b>{{level}}</b>",
       "set_agent_approvals_level_workspace": "Niech <b>{{agent}}</b> stosuje zatwierdzenia workspace",
-      "approve_always": "Zawsze zatwierdzaj <b>{{actions}}</b> dla <b>{{agent}}</b>",
+      "approve_always": "Pozwól, by <b>{{agent}}</b> wykonywał(a) <b>{{actions}}</b> bez pytania",
       "approve_always_off": "Znowu pytaj przed <b>{{actions}}</b> dla <b>{{agent}}</b>",
       "invite_people": "Zaproś <b>{{emails}}</b> do przestrzeni roboczej.",
       "invite_roles_one": "Z rolą {{roles}}.",
@@ -8203,11 +8203,12 @@
       "connectorsPersonal": "Twoje aplikacje",
       "builtin": "Wbudowane narzędzia",
       "always": {
-        "title": "Zawsze zatwierdzone",
+        "title": "Robi bez pytania",
         "help": "Działa bez pytania, z dowolnymi wartościami.",
         "by": "Zatwierdził(a) {{name}} · {{when}}",
         "byNobody": "Zatwierdzono · {{when}}",
         "remove": "Znowu pytaj: {{what}}",
+        "added": "{{name}} już nie będzie o to pytać.",
         "removed": "{{name}} znowu będzie o to pytać."
       }
     },
@@ -16914,7 +16915,6 @@
     "label": "Które repozytoria",
     "all": "Wszystkie repozytoria",
     "none": "Brak repozytoriów",
-    "noneChosen": "Nie wybrano repozytoriów.",
     "wholeAccount": "Całe konto {{owner}}",
     "wholeAccountHelp_one": "{{count}} repozytorium dziś i każde dodane później",
     "wholeAccountHelp_few": "{{count}} repozytoria dziś i każde dodane później",
@@ -16931,7 +16931,6 @@
     "options": "Opcje dla {{repo}}",
     "gone": "{{repo}} już nie istnieje",
     "goneHelp": "Już nie istnieje albo zniknęło z podłączonego GitHuba",
-    "emptyError": "Wybierz co najmniej jedno repozytorium albo wróć do opcji Wszystkie.",
     "dialogTitle": "Repozytoria: {{name}}",
     "search": "Szukaj repozytoriów",
     "noMatchHelp": "Widać tylko repozytoria kont podłączonych do GitHuba. Jeśli jest na innym koncie, zainstaluj tam aplikację GitHub.",

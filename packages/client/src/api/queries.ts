@@ -4564,6 +4564,39 @@ export function useRemoveApprovalRule(orgId: string, agentId: string) {
   });
 }
 
+/**
+ * What an agent does without asking, switched at once: `keep` a connected app's tool, `takeOff` a rule. Each resolves
+ * to its Undo, which works after the screen that made the change is gone.
+ */
+export function useApprovalRuleSwitch(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const add = useAddApprovalRule(orgId, agentId);
+  const remove = useRemoveApprovalRule(orgId, agentId);
+  const restore = useMutation({
+    mutationFn: (ruleId: string) => api.approvals.restoreRule(orgId, agentId, ruleId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) }),
+  });
+  return {
+    saving: add.isPending || remove.isPending || restore.isPending,
+    /** The tool on its way to being kept. */
+    keeping: add.isPending ? add.variables.tool : undefined,
+    keep: async (input: { connectionId: string; tool: string }) => {
+      await add.mutateAsync(input);
+      return async () => {
+        const kept = (await api.approvals.rules(orgId, agentId)).find(
+          (r) => r.connectionId === input.connectionId && r.tool === input.tool && r.action === "",
+        );
+        if (kept) await remove.mutateAsync(kept.id);
+      };
+    },
+    takeOff: async (ruleId: string) => {
+      await remove.mutateAsync(ruleId);
+      return () => restore.mutateAsync(ruleId);
+    },
+  };
+}
+
 /** "Quem aprova por mim" (ADR 0139): who covers me, and whom I cover. */
 export const useApprovalCovers = (orgId: string) => {
   const api = useApi();
@@ -4957,6 +4990,17 @@ export const useAgentRepos = (orgId: string, agentId: string, enabled = true) =>
     retry: false,
   });
 };
+
+/** Saves an agent's repositories (empty = every one), one save after another: each sends the whole list. */
+export function useSetAgentRepos(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    scope: { id: `agent-repos:${orgId}:${agentId}` },
+    mutationFn: (repositories: string[]) => api.repositories.set(orgId, agentId, repositories),
+    onSuccess: (repositories) => qc.setQueryData(keys.agentRepos(orgId, agentId), repositories),
+  });
+}
 
 /** Where the agent merges with no approval card ("Pode fazer merge sem perguntar"). */
 export const useAgentMergeRepos = (orgId: string, agentId: string, enabled = true) => {
@@ -8586,8 +8630,8 @@ export const useAgentAccess = (orgId: string, agentId: string, enabled = true, {
 };
 
 /**
- * Levels saved at once, outside a page's save bar (the web's built-in tools, Settings › Agents and access, the phone
- * profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
+ * Levels saved at once, outside a page's save bar (the agent page's apps and built-in tools, Settings › Agents and
+ * access, the phone profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
  * back (the toast's "Undo"), tools picked one by one included. Both show the saved tree at once and read again who
  * uses each connection. One agent's saves go one after another, each over the grants the last one left, so a level
  * picked while another saves is never lost: `asked` holds every level still on its way.

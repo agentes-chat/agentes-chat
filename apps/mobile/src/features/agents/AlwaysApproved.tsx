@@ -1,4 +1,4 @@
-import { useAgentAccess, useApprovalRules, useRemoveApprovalRule } from "@agenteschat/client";
+import { useAgentAccess, useApprovalRuleSwitch, useApprovalRules } from "@agenteschat/client";
 import { approvalRuleServer, approvalRuleWords } from "@agenteschat/client/lib/approval-words";
 import { useTranslation } from "react-i18next";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
@@ -10,8 +10,8 @@ import { usesOf } from "./logic";
 import { useAgentRights } from "./rights";
 
 /**
- * "Aprovado sempre", as on the web's Aplicativos: what the agent runs without asking, approved for good
- * from a request, by whom and when. Its owner and whoever decides approvals take one back with its ×, at once.
+ * "Faz sem perguntar", as on the web's Aplicativos: what the agent runs without asking, approved for good from a
+ * request, by whom and when. Its owner and whoever decides approvals take one back with its ×, at once, with Undo.
  * What they run in an app they use is in that app's own sheet, so here are the rest: commands on their computer, and
  * what was kept in an app they no longer use. Shown only when there is something.
  */
@@ -24,7 +24,7 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
   const dir = useDirectory();
   const connected = useConnectedById();
   const rules = useApprovalRules(orgId, agentId);
-  const remove = useRemoveApprovalRule(orgId, agentId);
+  const { takeOff, saving } = useApprovalRuleSwitch(orgId, agentId);
   const { details } = useAgentRights(agentId);
   const access = useAgentAccess(orgId, agentId, details);
   const inApps = new Set(usesOf(access.data).flatMap((line) => line.connectionId ?? []));
@@ -65,15 +65,20 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
               }
               subLines={2}
               // Its × takes it back at once (gone while a removal is on its way).
-              {...(mayRemove && !remove.isPending
+              {...(mayRemove && !saving
                 ? {
                     remove: {
                       label: t("agentPage.access.always.remove", { what }),
                       onPress: () =>
-                        remove.mutate(rule.id, {
-                          onSuccess: () => toast({ title: t("agentPage.access.always.removed", { name }), agentId }),
-                          onError: failed,
-                        }),
+                        void takeOff(rule.id).then(
+                          (undo) =>
+                            toast({
+                              title: t("agentPage.access.always.removed", { name }),
+                              agentId,
+                              action: { label: t("agentPage.undo"), onPress: () => void undo().catch(failed) },
+                            }),
+                          failed,
+                        ),
                     },
                   }
                 : {})}

@@ -8790,7 +8790,7 @@
     "value": "Make <b>{{agent}}</b> follow the workspace's approvals"
   },
   "rightHand.action.approve_always": {
-    "value": "Always approve <b>{{actions}}</b> for <b>{{agent}}</b>"
+    "value": "Let <b>{{agent}}</b> do <b>{{actions}}</b> without asking"
   },
   "rightHand.action.approve_always_off": {
     "value": "Ask again before <b>{{actions}}</b> for <b>{{agent}}</b>"
@@ -18782,7 +18782,7 @@
     "value": "Built-in tools"
   },
   "agentPage.access.always.title": {
-    "value": "Always approved"
+    "value": "Does without asking"
   },
   "agentPage.access.always.help": {
     "value": "Runs without asking, with any values."
@@ -18795,6 +18795,9 @@
   },
   "agentPage.access.always.remove": {
     "value": "Ask again: {{what}}"
+  },
+  "agentPage.access.always.added": {
+    "value": "{{name}} won't ask for this again."
   },
   "agentPage.access.always.removed": {
     "value": "{{name}} will ask for this again."
@@ -38162,9 +38165,6 @@
   "repos.none": {
     "value": "No repositories"
   },
-  "repos.noneChosen": {
-    "value": "No repositories chosen."
-  },
   "repos.wholeAccount": {
     "value": "All of {{owner}}"
   },
@@ -38206,9 +38206,6 @@
   },
   "repos.goneHelp": {
     "value": "It no longer exists or left the connected GitHub"
-  },
-  "repos.emptyError": {
-    "value": "Choose at least one repository or go back to All."
   },
   "repos.dialogTitle": {
     "value": "{{name}}'s repositories"

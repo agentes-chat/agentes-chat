@@ -3566,7 +3566,7 @@
       "set_approvals_level_every": "Goedkeuringen van alle agents op <b>{{level}}</b> zetten, ook hun eigen keuzes",
       "set_agent_approvals_level": "Goedkeuringen van <b>{{agent}}</b> op <b>{{level}}</b> zetten",
       "set_agent_approvals_level_workspace": "<b>{{agent}}</b> de goedkeuringen van de workspace laten volgen",
-      "approve_always": "<b>{{actions}}</b> voor <b>{{agent}}</b> altijd goedkeuren",
+      "approve_always": "<b>{{agent}}</b> <b>{{actions}}</b> laten doen zonder te vragen",
       "approve_always_off": "Weer vragen vóór <b>{{actions}}</b> voor <b>{{agent}}</b>",
       "invite_people": "<b>{{emails}}</b> uitnodigen voor de werkruimte.",
       "invite_roles_one": "Met de rol {{roles}}.",
@@ -7654,11 +7654,12 @@
       "connectorsPersonal": "Je apps",
       "builtin": "Ingebouwde tools",
       "always": {
-        "title": "Altijd goedgekeurd",
+        "title": "Doet zonder te vragen",
         "help": "Wordt uitgevoerd zonder te vragen, met elke waarde.",
         "by": "Goedgekeurd door {{name}} · {{when}}",
         "byNobody": "Goedgekeurd · {{when}}",
         "remove": "Weer vragen: {{what}}",
+        "added": "{{name}} vraagt hier niet meer om.",
         "removed": "{{name}} vraagt hier weer om."
       }
     },
@@ -15789,7 +15790,6 @@
     "label": "Welke repositories",
     "all": "Alle repositories",
     "none": "Geen repositories",
-    "noneChosen": "Geen repositories gekozen.",
     "wholeAccount": "Alles van {{owner}}",
     "wholeAccountHelp_one": "{{count}} repository nu, en alle die later worden toegevoegd",
     "wholeAccountHelp_other": "{{count}} repositories nu, en alle die later worden toegevoegd",
@@ -15804,7 +15804,6 @@
     "options": "Opties voor {{repo}}",
     "gone": "{{repo}} bestaat niet meer",
     "goneHelp": "Hij bestaat niet meer of zit niet meer in de gekoppelde GitHub",
-    "emptyError": "Kies minstens één repository of ga terug naar Alle.",
     "dialogTitle": "Repositories van {{name}}",
     "search": "Repositories zoeken",
     "noMatchHelp": "Alleen repositories van accounts die aan GitHub gekoppeld zijn, verschijnen hier. Staat hij in een ander account, installeer de GitHub-app daar.",

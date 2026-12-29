@@ -93,6 +93,18 @@ export const AppDialog: StoryObj = {
   ...screen(page("?tab=access"), { prepare: apps("normal"), play: async () => openRow("Slack") }),
   tags: ["narrow"],
 };
+/** One of its switches turned on, saved at once: the toast says it, with Undo, over the open dialog. */
+export const AppDialogSwitched: StoryObj = {
+  ...screen(page("?tab=access"), {
+    prepare: apps("normal"),
+    play: async () => {
+      await openRow("Slack");
+      await userEvent.click(await body().findByRole("switch", { name: "Archive channel" }, { timeout: 5000 }));
+      await expect(await body().findByText("Ada won't ask for this again.", {}, { timeout: 5000 })).toBeVisible();
+    },
+  }),
+  tags: ["narrow"],
+};
 /** A mailbox's: its level and rules, saved together. */
 export const AppDialogMailbox: StoryObj = screen(page("?tab=access"), {
   prepare: apps("normal"),

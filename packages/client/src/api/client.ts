@@ -1496,6 +1496,8 @@ export interface ApiClient {
     addRule(orgId: string, agentId: string, input: { connectionId: string; tool: string }): Promise<void>;
     /** The agent asks again for that kind (admins, the agent's owner, a personal connection's person). */
     removeRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
+    /** Undo of `removeRule` by whoever took it off: the same rule again, under an id of its own. */
+    restoreRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
     /** Who approves for me, and whom I approve for (ADR 0139). */
     covers(orgId: string): Promise<ApprovalCovers>;
     setCover(orgId: string, input: ApprovalCoverInput): Promise<ApprovalCovers>;

@@ -443,6 +443,11 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
     await settle(6);
   };
 
+  const undo = async () => {
+    await click(screen().getByRole("button", { name: "Desfazer" }));
+    await settle(6);
+  };
+
   test("a switch for each action that asks: on approves it for good, off asks again, both at once", async () => {
     const state = await page();
     expect(slack()).toBe("Pergunta antes de 2 ações");
@@ -483,6 +488,27 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
     expect(state.calls.find((c) => c.method === "approvals.removeRule")?.args).toEqual([ORG_ID, ADA_ID, "rule-gh"]);
     expect(document.body.textContent).toContain("Ada volta a pedir para isso.");
     expect(switches(dialog)).toHaveLength(4);
+    // Its row went with it, so the toast is the way back: the same action again.
+    await undo();
+    expect(state.calls.find((c) => c.method === "approvals.restoreRule")?.args).toEqual([ORG_ID, ADA_ID, "rule-gh"]);
+    expect(switches(dialog)).toContainEqual(["Comentar numa issue (GitHub)", "true"]);
+  });
+
+  test("the block says what the agent does, never who approves, and Desfazer takes back either way of a switch", async () => {
+    await page();
+    const dialog = await openAgentApp("Slack");
+    expect(within(dialog).getByRole("region", { name: "Faz sem perguntar" })).toBeTruthy();
+    expect(dialog.textContent).not.toContain("Aprovar sempre");
+    await flip(dialog, "Arquivar canal");
+    expect(screen().getByRole("status").textContent).toContain("Ada não pede mais para isso.");
+    await undo();
+    expect(switches(dialog)[1]).toEqual(["Arquivar canal", "false"]);
+    await flip(dialog, "Enviar mensagem");
+    await undo();
+    expect(switches(dialog)[0]).toEqual(["Enviar mensagem", "true"]);
+    // Pronto only closes: the page has nothing waiting.
+    await click(within(dialog).getByRole("button", { name: "Pronto" }));
+    expect(screen().queryByRole("region", { name: "Alterações não salvas" })).toBeNull();
   });
 
   test("the commands kept for its computer are with its built-in tools", async () => {
@@ -556,9 +582,6 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
       ["Sem acesso", undefined],
     ] as const) {
       await click(within(dialog).getByRole("radio", { name: level }));
-      // The row says what it was while the change waits for Salvar.
-      expect(slack()).toContain("Antes:");
-      await click(within(document.body).getByRole("button", { name: /^Salvar/, hidden: true }));
       await settle(8);
       expect(slack()).toBe(status);
       expect(agentAppRow("Slack")?.querySelector(".ac-setrow__value")?.textContent).toBe(level);
@@ -596,7 +619,7 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
     };
     const member = await as("u-joao");
     expect(within(member).queryByRole("switch")).toBeNull();
-    expect(member.textContent).toContain("Enviar mensagemAprovado sempre");
+    expect(member.textContent).toContain("Enviar mensagemFaz sem perguntar");
     expect(member.textContent).toContain("Arquivar canalPede aprovação");
     expect(within(await as("u-walter")).getAllByRole("switch")).toHaveLength(3);
   });

@@ -1,5 +1,5 @@
 import type { AccessTool, ApprovalRule } from "@agenteschat/client";
-import { useAddApprovalRule, useApprovalRules, useRemoveApprovalRule } from "@agenteschat/client";
+import { useApprovalRuleSwitch, useApprovalRules } from "@agenteschat/client";
 import { ruleOfTool } from "@agenteschat/client/lib/access-levels";
 import { approvalRuleWords } from "@agenteschat/client/lib/approval-words";
 import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
@@ -12,11 +12,11 @@ import { useToast } from "@/lib/toast";
 import { useAgentEdit } from "./context";
 
 /**
- * "Aprovar sempre" for one connection, in its dialog: a switch for each action that asks at its level, and one, on, for
- * every other rule kept from a card (an action, a branch, a SQL target), which turned off is gone. No connection: the
- * commands on the agent's computer. A switch saves at once, outside the page's save bar. Rules are read only at "Só o
- * arriscado": at "Sempre perguntar" the actions that ask are named with no switch, and the rules kept stay to be taken
- * back. `mine`: the viewer's own personal connection, whose person alone decides.
+ * "Faz sem perguntar" for one connection, in its dialog: a switch for each action that asks at its level, and one, on,
+ * for every other rule kept from a card's "Aprovar sempre" (an action, a branch, a SQL target), which turned off is
+ * gone. No connection: the commands on the agent's computer. A switch saves at once and its toast takes it back. Rules
+ * are read only at "Só o arriscado": at "Sempre perguntar" the actions that ask are named with no switch, and the rules
+ * kept stay to be taken back. `mine`: the viewer's own personal connection, whose person alone decides.
  */
 export function AlwaysApprove({
   connectionId,
@@ -35,8 +35,7 @@ export function AlwaysApprove({
   const toast = useToast();
   const { agent, viewer } = useAgentEdit();
   const rules = useApprovalRules(org.id, agent.id);
-  const add = useAddApprovalRule(org.id, agent.id);
-  const remove = useRemoveApprovalRule(org.id, agent.id);
+  const { keep, takeOff, keeping, saving } = useApprovalRuleSwitch(org.id, agent.id);
   const level = approvalsLevelOf(agent);
   const kept = (rules.data ?? []).filter((r) => r.connectionId === connectionId);
   // Which are approved is not known without the rules: no row, never a switch that may say otherwise.
@@ -48,9 +47,19 @@ export function AlwaysApprove({
   const others = kept.filter((r) => !covered.has(r));
   const failed = rules.isError && !rules.data;
   if (rows.length + others.length === 0 && !failed) return null;
-  const saving = add.isPending || remove.isPending;
   const may = mine || can(org, "approve_actions") || viewer === "owner";
-  const title = t("approval.always.button");
+  const title = t("agentPage.access.always.title");
+  // A failure says itself (the app's one toast for a save that failed), and the switch is back where it was.
+  const failure = () => {};
+  const flip = (change: Promise<() => Promise<unknown>>, said: "added" | "removed") =>
+    void change.then(
+      (undo) =>
+        toast.show(t(`agentPage.access.always.${said}`, { name: agent.name }), "info", {
+          label: t("agentPage.undo"),
+          run: () => void undo().catch(failure),
+        }),
+      failure,
+    );
   const row = (key: string, label: string, rule: ApprovalRule | undefined, tool?: string) => {
     const switches = may && Boolean(rule || (tool && level === "risky"));
     return (
@@ -69,17 +78,11 @@ export function AlwaysApprove({
       >
         {switches && (
           <Switch
-            checked={Boolean(rule) || (add.isPending && add.variables.tool === tool)}
+            checked={Boolean(rule) || (keeping !== undefined && keeping === tool)}
             disabled={saving}
             onCheckedChange={(on) => {
-              if (on && tool && connectionId) add.mutate({ connectionId, tool });
-              else if (rule)
-                remove.mutate(rule.id, {
-                  // Its row goes with it, so the words say what happened; a tool's switch says it itself.
-                  onSuccess: () => {
-                    if (!tool) toast.show(t("agentPage.access.always.removed", { name: agent.name }));
-                  },
-                });
+              if (on && tool && connectionId) flip(keep({ connectionId, tool }), "added");
+              else if (rule) flip(takeOff(rule.id), "removed");
             }}
           />
         )}
