@@ -319,12 +319,7 @@ function SectorCard({
         )}
         {has("budget") && (
           <>
-            <dt className="ac-hintline">
-              {t("rightHand.settings.budget")}
-              <InfoHint name={t("common.about", { label: t("rightHand.settings.budget") })}>
-                {t("team.sectors.budgetHelp")}
-              </InfoHint>
-            </dt>
+            <dt>{t("agentPage.fields.budget")}</dt>
             <dd className="team-sector-card__budget">
               {setsBudget ? (
                 <>
@@ -337,13 +332,17 @@ function SectorCard({
                   />
                   {budget && (
                     <span className="muted small">
-                      {t("usageOverview.apiShare", { percent: formatPercent(i18n.language, budget.percent) })}
+                      {t("profile.budgetUsed", { percent: formatPercent(i18n.language, budget.percent) })}
                     </span>
                   )}
                 </>
               ) : (
                 budget?.text
               )}
+              {/* After the value: beside its name it would widen the column every other row shares. */}
+              <InfoHint name={t("common.about", { label: t("team.sectors.budgetOf", { name: group.name }) })}>
+                {t("team.sectors.budgetHelp")}
+              </InfoHint>
             </dd>
           </>
         )}

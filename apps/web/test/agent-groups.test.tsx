@@ -194,7 +194,7 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
 
   test("a monthly budget is set from the menu and changed or taken off on the card; who sees no money reads the share", async () => {
     const { state } = await team(withGroups());
-    expect(view().textContent).not.toContain("Orçamento mensal");
+    expect(view().textContent).not.toContain("Orçamento");
     await click(
       within(await openMenu("Opções de Integrations")).getByRole("menuitem", { name: "Definir orçamento mensal" }),
     );
