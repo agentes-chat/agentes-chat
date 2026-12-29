@@ -54,6 +54,7 @@ import {
   skillPersonMayChange,
   skillsOf,
   validateSkill,
+  visibleSkillText,
   writeSkillBody,
   writeSkillChange,
 } from "../skills";
@@ -188,7 +189,7 @@ const RANK: Record<SkillLevel, number> = { use: 0, suggest: 1, edit: 2 };
 /**
  * An agent changes a skill it loaded in this run (ADR 0120): its body and its text files (references, templates,
  * data), each existing file read first with `read_skill_file`. Read before write: only a skill this run loaded with
- * `load_skill`. Credentials and permission rules never go in. `trust` is the run's (`learnTrust`); `asked`: who is
+ * `load_skill`. Credentials and permission rules never go in. `read` is the run's (`learnTrust`); `asked`: who is
  * behind the run and, in `words`, who asked for this in their own (`ownWords`, ADR 0092 §5).
  * A team skill (ADR 0348 §5): live at once when who asked answers for it, files that run included. Else it is a change
  * like a person's (`submitSkillChange`). What a person asked for in their words is their change, at their level. What
@@ -203,9 +204,10 @@ export async function changeSkillAsAgent(
   ctx: RunCtx & { db: Database; threadRootId?: string },
   slug: string,
   change: string | { body?: string; files?: SkillFileEdit[] },
-  trust: "high" | "low",
+  read: { trust: "high" | "low"; outside: boolean },
   asked?: { person: string | null; decides: boolean; words?: string | null },
 ): Promise<SkillChange> {
+  const { trust } = read;
   const name = slug.trim().toLowerCase();
   const { body: rawBody, files = [] } = typeof change === "string" ? { body: change } : change;
   const edits = files.map((e) => ({ ...e, path: cleanSkillPath(e.path.trim()) }));
@@ -320,6 +322,7 @@ export async function changeSkillAsAgent(
       level: level as "edit" | "suggest",
       userId: theyAsked ? words : null,
       outside: trust === "low",
+      readOutside: read.outside,
       words: await askedWords(ctx.db, ctx, asked?.person),
       body: bodyChanged ? (text as string) : undefined,
       textFiles: textFiles.map(toFile),
@@ -408,19 +411,20 @@ async function submitAsAgent(
     level: "edit" | "suggest";
     userId: string | null;
     outside: boolean;
+    readOutside: boolean;
     words: string | null;
     body: string | undefined;
     textFiles: SkillFileInput[];
     scripts: SkillFileInput[];
   },
 ): Promise<SkillChange> {
-  const { level, userId, outside, words, body, textFiles, scripts } = change;
+  const { level, userId, outside, readOutside, words, body, textFiles, scripts } = change;
   const at = { ...deps, db: ctx.db };
   const submit = (s: SkillRow, text: string | undefined, files: SkillFileInput[]) =>
     submitSkillChange(
       at,
       s,
-      { userId, agentId: ctx.agentId, runId: ctx.runId, level, outside },
+      { userId, agentId: ctx.agentId, runId: ctx.runId, level, outside, readOutside },
       {
         kind: "agent",
         baseVersion: s.version,
@@ -488,8 +492,7 @@ export async function createSkillAsAgent(
   },
 ) {
   const name = input.name.trim().toLowerCase();
-  const description = input.description.trim();
-  const body = input.body.trim();
+  const { description, body } = visibleSkillText({ description: input.description.trim(), body: input.body.trim() });
   if (!body) throw new ValidationError("Write the skill's body: the steps first, then the pitfalls.");
   validateSkill({ name, description, body });
   if (looksLikeSecret(`${description}\n${body}`))

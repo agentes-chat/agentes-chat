@@ -32,6 +32,7 @@ import {
   skillFor,
   storeFiles,
   validateSkill,
+  visibleSkillText,
   writeSkillVersion,
 } from "./skills";
 import { mergeWikiText } from "./wiki-git-merge";
@@ -110,9 +111,18 @@ export interface SkillChangeAuthor {
   runId?: string | null;
   /** Edits: live once it passes. Suggests: it waits whatever the evaluation says. */
   level: Exclude<SkillLevel, "use">;
-  /** The agent had read outside content before making it. */
+  /** The agent had read outside content before making it, or nobody typed the request behind it. */
   outside?: boolean;
+  /** It had read outside content (the web, mail, a connected app). */
+  readOutside?: boolean;
 }
+
+/** What a change's evaluation knows of the run that made it. */
+type MadeAfter = Pick<SkillChangeAuthor, "outside" | "readOutside">;
+const madeAfter = (a: MadeAfter) => ({
+  ...(a.outside ? { outside: true } : {}),
+  ...(a.readOutside ? { readOutside: true } : {}),
+});
 
 /** A change as people see it, with what the reader may do. */
 export interface SkillChangeView {
@@ -372,18 +382,25 @@ async function changeTexts(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow
   };
 }
 
-async function evaluate(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, outside: boolean) {
-  return checkSkillChange(deps.context, {
+async function evaluate(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, after: MadeAfter) {
+  const holders = await holdersOf(deps.db, s);
+  const check = await checkSkillChange(deps.context, {
     ...(await changeTexts(deps, s, c)),
     userId: c.byUserId,
-    agentIds: [...new Set([...(c.byAgentId ? [c.byAgentId] : []), ...(await holdersOf(deps.db, s))])],
+    agentIds: [...new Set([...(c.byAgentId ? [c.byAgentId] : []), ...holders])],
     testers: await skillTesters(deps.db, s, {
       userId: c.byUserId,
       agentId: c.byAgentId,
       waits: c.hold === "suggested",
     }),
-    outside,
+    outside: after.outside,
   });
+  // A page or an email may have written it, and a model that reads it can be fooled as the agent was: what other agents
+  // will follow goes in by a person.
+  const eyes = after.readOutside && !c.byUserId && (c.hold === "suggested" || holders.some((id) => id !== c.byAgentId));
+  return check === "busy" || !eyes
+    ? check
+    : { ...check, ok: false, findings: [...check.findings, { kind: "outside" as const }] };
 }
 
 /** What the agent that approves this skill's changes says about one; null: people do, or it couldn't read it. */
@@ -720,12 +737,12 @@ async function recordChange(
  * decided by the code's checks alone (ADR 0219), unless it had read outside content. Does nothing for a change already
  * settled, and goes on from the evaluation a server that stopped left, so its save and its job may both try.
  */
-export async function settleSkillChange(deps: SkillChangeDeps, orgId: string, changeId: string, outside = false) {
+export async function settleSkillChange(deps: SkillChangeDeps, orgId: string, changeId: string, after: MadeAfter = {}) {
   const found = await loadChange(deps.db, orgId, changeId).catch(() => null);
   if (found?.change.status !== "checking") return;
   const { change: c, skill: s } = found;
   const patient = Date.now() - c.createdAt.getTime() < PLAN_WAIT_MS;
-  const answer = c.check ?? (await evaluate(deps, s, c, outside));
+  const answer = c.check ?? (await evaluate(deps, s, c, after));
   if (answer === "busy" && patient) throw new BusyJobError("every plan is busy", PLAN_AGAIN_MS);
   const check: SkillCheck =
     answer === "busy" ? { by: "code", ok: false, unchecked: true, findings: [], at: new Date().toISOString() } : answer;
@@ -750,7 +767,7 @@ export async function settleSkillChange(deps: SkillChangeDeps, orgId: string, ch
     if (held) await tellHeld(deps, s, held);
   };
   const suggested = c.hold === "suggested";
-  const agentsOwn = !c.byUserId && !outside;
+  const agentsOwn = !c.byUserId && !after.outside;
   if (flaggedCheck(check)) return wait("found");
   if (check.unchecked && !(agentsOwn && !suggested)) return wait("unchecked");
   let decision: Decision | null = null;
@@ -792,7 +809,7 @@ export async function submitSkillChange(
 ): Promise<SkillChangeRow | null> {
   const { db } = deps;
   if (s.ownerUserId) throw new ForbiddenError("Only its person changes a personal skill");
-  const text = { description: input.description ?? s.description, body: input.body ?? s.body };
+  const text = visibleSkillText({ description: input.description ?? s.description, body: input.body ?? s.body });
   validateSkill({ name: s.name, ...text });
   const same = text.description === s.description && text.body === s.body;
   if (same && !input.files && !input.source && input.kind !== "restore") return null;
@@ -875,7 +892,7 @@ export async function submitSkillChange(
     await enqueue(t, {
       orgId: s.orgId,
       kind: SKILL_CHECK_JOB,
-      payload: { changeId: change.id, ...(author.outside ? { outside: true } : {}) },
+      payload: { changeId: change.id, ...madeAfter(author) },
       dedupeKey: `${SKILL_CHECK_JOB}:${change.id}`,
       runAt: new Date(Date.now() + TAKE_OVER_MS),
     });
@@ -883,8 +900,8 @@ export async function submitSkillChange(
   });
   for (const r of replaced) await resolveSkillChange(deps, s.orgId, r.id).catch(() => {});
   // A failure here leaves it to the job, which a busy plan brings forward: the person is told it is being checked.
-  const settled = settleSkillChange(deps, s.orgId, change.id, author.outside).catch(async (error) => {
-    if (error instanceof BusyJobError) await queueCheck(db, s.orgId, change.id, author.outside).catch(() => {});
+  const settled = settleSkillChange(deps, s.orgId, change.id, author).catch(async (error) => {
+    if (error instanceof BusyJobError) await queueCheck(db, s.orgId, change.id, author).catch(() => {});
   });
   await Promise.race([settled, Bun.sleep(author.agentId ? ANSWER_WITHIN_MS.agent : ANSWER_WITHIN_MS.person)]);
   const [now] = await db.select().from(skillChanges).where(eq(skillChanges.id, change.id));
@@ -892,11 +909,11 @@ export async function submitSkillChange(
 }
 
 /** Has the job evaluate a change in a moment, apart from the one its save queued. */
-const queueCheck = (db: Database, orgId: string, changeId: string, outside = false) =>
+const queueCheck = (db: Database, orgId: string, changeId: string, after: MadeAfter) =>
   enqueue(db, {
     orgId,
     kind: SKILL_CHECK_JOB,
-    payload: { changeId, ...(outside ? { outside } : {}) },
+    payload: { changeId, ...madeAfter(after) },
     dedupeKey: `${SKILL_CHECK_JOB}:${changeId}:${Date.now()}`,
     runAt: new Date(Date.now() + PLAN_AGAIN_MS),
   });
@@ -1204,7 +1221,8 @@ export async function reopenSkillChange(deps: SkillChangeDeps, actorId: string, 
   await auditDecision(deps.db, s, row, actorId, "skill.change_reopened");
   if (status === "waiting") await tellHeld(deps, s, row);
   else {
-    if (status === "checking") await queueCheck(deps.db, orgId, c.id);
+    // What an agent had read when it wrote it isn't kept, so it counts as if it had.
+    if (status === "checking") await queueCheck(deps.db, orgId, c.id, { outside: !!c.byAgentId });
     await publishAgentsChanged(deps.pubsub, orgId);
   }
   return skillChangeView(row, s, { userId: actorId, membership });

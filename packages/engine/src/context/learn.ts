@@ -883,7 +883,7 @@ export async function learnRun(
         ctx,
         slug,
         fix.body,
-        runTrust.trust,
+        runTrust,
       );
       out.skills.push({ slug, action: change.action });
     } catch {

@@ -1662,7 +1662,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // A change to a skill whose evaluation its save didn't wait for, or a suggestion's (ADR 0348).
     [SKILL_CHECK_JOB]: async (job) => {
       const skills = { ...deps.skills, db: deps.db, pubsub: deps.pubsub, context: deps.context };
-      await settleSkillChange(skills, orgOf(job), String(job.payload.changeId), job.payload.outside === true);
+      await settleSkillChange(skills, orgOf(job), String(job.payload.changeId), {
+        outside: job.payload.outside === true,
+        readOutside: job.payload.readOutside === true,
+      });
     },
     // An agent reads a change that waits, asked by who decides it (ADR 0348 §4).
     [SKILL_OPINION_JOB]: async (job) => {

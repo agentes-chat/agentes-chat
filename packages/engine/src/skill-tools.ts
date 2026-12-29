@@ -620,7 +620,7 @@ export function createSkillToolSource(
             ctx,
             str(input.name),
             { body: typeof input.body === "string" ? input.body : undefined, files },
-            asked ? "high" : trust,
+            { trust: asked ? "high" : trust, outside: outside && !asked },
             { person, decides, words: asked },
           );
           const who = change.waitsFor

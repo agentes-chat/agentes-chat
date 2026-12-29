@@ -1,4 +1,4 @@
-import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
+import { type BlobStoreResolver, cleanOutside, type PubSub } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -180,7 +180,7 @@ function lineFields(yaml: string): Record<string, unknown> {
  * fields are kept as metadata, nested ones included.
  */
 export function parseSkillMarkdown(text: string): ParsedSkill {
-  const src = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  const src = cleanOutside(text.replace(/^﻿/, "").replace(/\r\n?/g, "\n"));
   const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(src);
   if (!m) {
     throw new ValidationError("SKILL.md needs a frontmatter block (--- name/description ---)", "skill.no_frontmatter");
@@ -214,6 +214,23 @@ export function validateSkill(s: { name: string; description: string; body: stri
   if (s.body.length > SKILL_LIMITS.bodyChars) {
     throw new ValidationError("The skill body is too long", "skill.body_too_long", { max: SKILL_LIMITS.bodyChars });
   }
+}
+
+/**
+ * A skill's text without the characters that hide or reorder it (`cleanOutside`): whoever reads a change wouldn't see
+ * them, and the agents that follow the skill would.
+ */
+export const visibleSkillText = <T extends { description?: string; body: string }>(text: T): T => ({
+  ...text,
+  body: cleanOutside(text.body),
+  ...(text.description === undefined ? {} : { description: cleanOutside(text.description) }),
+});
+
+/** The same for a file of a skill that holds text; the bytes as they came when nothing in it hides. */
+function visibleFile(data: Uint8Array) {
+  const text = new TextDecoder().decode(data);
+  const clean = cleanOutside(text);
+  return clean === text ? data : new TextEncoder().encode(clean);
 }
 
 /** Scripts we keep (never shown to the model) so `run_skill_script` can run them on the agent's computer (ADR 0021). */
@@ -622,7 +639,10 @@ export async function planFiles(deps: Pick<SkillDeps, "db" | "blobs">, orgId: st
   assertSkillSize(files.map((f) => ({ path: f.path, size: f.skippedSize ?? f.data.byteLength })));
   // Two entries that normalize to the same path would share one blob key: the second's bytes overwrite
   // the first on disk while its row insert is dropped on the unique key, so the stored size stops matching disk.
-  const normalized = files.map((f) => ({ ...f, path: safePath(f.path) }));
+  const normalized = files.map((f) => {
+    const path = safePath(f.path);
+    return { ...f, path, data: classifyFile(path).kind === "binary" ? f.data : visibleFile(f.data) };
+  });
   const seen = new Set<string>();
   for (const { path } of normalized) {
     if (seen.has(path)) throw new ValidationError(`Two files share the path ${path}`, "skill.duplicate_path");
@@ -706,7 +726,7 @@ export async function saveSkill(
   deps: SkillDeps,
   actorId: string,
   orgId: string,
-  input: ParsedSkill & {
+  given: ParsedSkill & {
     source: "upload" | "url" | "manual";
     /** An edit or fetch of an existing skill must still find it in the same library. */
     expected?: Pick<SkillRow, "id" | "scopeVersion">;
@@ -726,6 +746,7 @@ export async function saveSkill(
     responsibleUserId?: string;
   },
 ): Promise<SkillDetail> {
+  const input = visibleSkillText(given);
   const owner = input.owner ?? null;
   const responsibleUserId = owner ? null : (input.responsibleUserId ?? actorId);
   if (owner && owner !== actorId) throw new ForbiddenError("Only its person changes a personal skill");
@@ -2254,7 +2275,7 @@ export async function writeSkillVersion(
   if (filesOf < s.scopeVersion) throw new NotFoundError("Skill version not found");
   const [row] = await db
     .update(skills)
-    .set({ ...text, version: sql`${skills.version} + 1`, updatedAt: new Date() })
+    .set({ ...visibleSkillText(text), version: sql`${skills.version} + 1`, updatedAt: new Date() })
     .where(sameSkillScope(s))
     .returning();
   if (!row) throw new NotFoundError("Skill not found");
