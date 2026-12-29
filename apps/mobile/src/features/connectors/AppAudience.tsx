@@ -1,15 +1,20 @@
 import type { AppAudience, ConnectionAudience, OrgRole, Person } from "@agenteschat/client";
-import { useAppAudiences, useCatalog, useSetAppAudience } from "@agenteschat/client";
-import { type AudienceSubject, inAudience, sameAudience, withInAudience } from "@agenteschat/client/lib/app-audience";
-import { namesText } from "@agenteschat/client/lib/format";
+import { useAppAudiences, usePeople, useRoles, useSetAppAudience } from "@agenteschat/client";
+import {
+  type AudienceSubject,
+  audienceText,
+  inAudience,
+  sameAudience,
+  withInAudience,
+} from "@agenteschat/client/lib/app-audience";
+import { can } from "@agenteschat/client/lib/permissions";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
-import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useOrg } from "@/providers/org";
 import {
   Button,
   GROUPED_ROW,
-  GroupedHeader,
   GroupedList,
   GroupedRow,
   Locked,
@@ -20,7 +25,7 @@ import {
   useSheetWay,
   useToast,
 } from "@/ui";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { useFailed } from "../routines/hooks";
 import { useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { Face } from "../shared/Face";
@@ -30,65 +35,37 @@ import { pickSeveral } from "../shared/PickerSheet";
 import { successHaptic, Tile } from "../shared/parts";
 import { inGroup } from "../shared/pick-options";
 import { useSheet } from "../shared/SheetHost";
-import { useFail } from "./parts";
 
-/** Past this many apps the list opens folded, with a row for the rest. */
-const APPS_SHOWN = 6;
-
-/** Who may use an app in a few words: "Todos", "Só Suporte e Ana", "Ninguém". */
-function whoUses(t: TFunction, a: ConnectionAudience, roles: OrgRole[], people: Person[]) {
-  if (a.everyone) return t("rolesPage.apps.all");
-  const names = [
-    ...roles.filter((r) => a.roleIds.includes(r.id)).map((r) => r.name),
-    ...people.filter((p) => a.userIds.includes(p.userId)).map((p) => p.name),
-  ];
-  return names.length === 0 ? t("rolesPage.apps.nobody") : t("rolesPage.only", { names: namesText(t, names, 3) });
+/**
+ * Who each team app is for (ADR 0350), with the names it is read by. Only who manages connectors reads it; `apps` stays
+ * empty for anyone else, and with a server that has no lists.
+ */
+export function useAudiences() {
+  const orgId = useOrgId();
+  const apps = useAppAudiences(orgId, can(useOrg().org, "manage_connectors"));
+  const roles = useRoles(orgId);
+  const people = usePeople(orgId);
+  const loading = apps.isLoading || roles.isLoading || people.isLoading;
+  return { loading, apps: apps.data ?? [], roles: roles.data?.roles ?? [], people: people.data ?? [] };
 }
 
-/** "Aplicativos" under the cargos, the web's list (ADR 0350): each of the team's apps with who may use it. */
-export function RoleApps({ roles, people }: { roles: OrgRole[]; people: Person[] }) {
+/**
+ * "Pessoas com acesso", a row of an app's screen and of connecting's last step: everyone, or some cargos and people. Its
+ * tray opens over the screen (`SheetHostProvider`).
+ */
+export function AudienceRow({ id }: { id: string }) {
   const { t } = useTranslation();
-  const orgId = useOrgId();
   const sheet = useSheet();
-  const catalog = useCatalog().data?.connectors;
-  const list = useAppAudiences(orgId).data ?? [];
-  const [all, setAll] = useState(false);
-  if (list.length === 0) return null;
-  const shown = all ? list : list.slice(0, APPS_SHOWN);
+  const { loading, apps, roles, people } = useAudiences();
+  const app = apps.find((a) => a.id === id);
+  if (loading || !app) return null;
   return (
-    <>
-      <GroupedHeader
-        note={String(list.length)}
-        hint={{ name: t("common.about", { label: t("rolesPage.apps.title") }), text: t("rolesPage.apps.hint") }}
-      >
-        {t("rolesPage.apps.title")}
-      </GroupedHeader>
-      <GroupedList>
-        {shown.map((a) => (
-          <GroupedRow
-            key={a.id}
-            leading={
-              <ConnectorIcon
-                def={catalog?.find((d) => d.id === a.connector) ?? null}
-                image={a.icon}
-                label={a.label}
-                size={GROUPED_ROW.lead}
-              />
-            }
-            label={a.label}
-            labelLines={0}
-            sub={whoUses(t, a.audience, roles, people)}
-            subLines={2}
-            media
-            chevron
-            onPress={() => sheet.open(<AppAudienceTray app={a} roles={roles} people={people} />)}
-          />
-        ))}
-        {shown.length < list.length ? (
-          <GroupedRow label={t("rolesPage.apps.showAll", { count: list.length })} onPress={() => setAll(true)} />
-        ) : null}
-      </GroupedList>
-    </>
+    <GroupedRow
+      label={t("connectors.audience.people")}
+      value={audienceText(t, app.audience, roles, people)}
+      chevron
+      onPress={() => sheet.open(<AppAudienceTray app={app} roles={roles} people={people} />)}
+    />
   );
 }
 
@@ -107,7 +84,7 @@ function AppAudienceTray({ app, roles, people }: { app: AppAudience; roles: OrgR
   const me = useMeId();
   const { close } = useSheetWay();
   const toast = useToast();
-  const fail = useFail();
+  const failed = useFailed();
   const save = useSetAppAudience(orgId);
   const cargos = sortRoles(roles.filter((r) => !isEveryone(r)));
   // A cargo deleted or a person gone since is no longer on the list, and saving takes them out for good.
@@ -141,7 +118,7 @@ function AppAudienceTray({ app, roles, people }: { app: AppAudience; roles: OrgR
     key: "everyone",
     icon: "members",
     leading: <Tile icon="members" size={GROUPED_ROW.lead} />,
-    label: t("rolesPage.apps.row"),
+    label: t("connectors.audience.people"),
     level: draft.everyone ? "all" : "some",
     levels: ["all", "some"],
     onChange: (l) => setDraft((d) => ({ ...d, everyone: l === "all" })),
@@ -176,22 +153,22 @@ function AppAudienceTray({ app, roles, people }: { app: AppAudience; roles: OrgR
   const submit = () =>
     void save.mutateAsync({ id: app.id, audience: draft }).then(() => {
       successHaptic();
-      toast({ title: t("rolesPage.apps.saved", { name: app.label }), icon: "check" });
+      toast({ title: t("connectors.audience.saved", { name: app.label }), icon: "check" });
       leave();
       saved(close);
-    }, fail);
-  const levelName = (l: Level) => (l === "remove" ? t("rolesPage.remove") : t(`rolesPage.apps.${l}`));
+    }, failed);
+  const levelName = (l: Level) => (l === "remove" ? t("rolesPage.remove") : t(`connectors.audience.${l}`));
   return (
     <>
-      <SheetTitle title={t("rolesPage.apps.dialogTitle", { name: app.label })} />
+      <SheetTitle title={t("connectors.audience.dialogTitle", { name: app.label })} />
       <Locked when={save.isPending}>
         <Text variant="small" tone="muted">
-          {t(draft.everyone ? "rolesPage.apps.open" : "rolesPage.apps.closed")}
+          {t(draft.everyone ? "connectors.audience.open" : "connectors.audience.closed")}
         </Text>
         <AccessList levelName={levelName} rows={[base]} />
         {draft.everyone ? null : (
           <>
-            <AccessList title={t("rolesPage.apps.listed")} levelName={levelName} rows={rows} />
+            <AccessList title={t("connectors.audience.listed")} levelName={levelName} rows={rows} />
             <GroupedList>
               <GroupedRow icon="plus" label={t("skills.access.add")} onPress={add} />
             </GroupedList>

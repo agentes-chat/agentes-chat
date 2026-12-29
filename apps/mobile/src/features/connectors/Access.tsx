@@ -50,7 +50,8 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useMyRoleIds, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack, successHaptic } from "../shared/parts";
-import { useSheet } from "../shared/SheetHost";
+import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { AudienceRow, useAudiences } from "./AppAudience";
 import { ConnectionCover } from "./ConnectionCover";
 import { openWhoPick, useSayConnected } from "./connect";
 import {
@@ -409,7 +410,15 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
  * only, as every picker of the app: a row has one tap, so an agent's level is picked on "Who uses it", in its row
  * there, and only an agent with part of it says so here.
  */
-export function WhoPickScreen({ connectionId, fresh = false }: { connectionId: string; fresh?: boolean }) {
+export function WhoPickScreen(props: { connectionId: string; fresh?: boolean }) {
+  return (
+    <SheetHostProvider>
+      <WhoPick {...props} />
+    </SheetHostProvider>
+  );
+}
+
+function WhoPick({ connectionId, fresh = false }: { connectionId: string; fresh?: boolean }) {
   const { t } = useTranslation();
   const { item, loading, failed, retry, error } = useConnectionItem(connectionId);
   // Connecting's last step says it connected; its screen's line, who uses it.
@@ -438,7 +447,8 @@ export function WhoPickScreen({ connectionId, fresh = false }: { connectionId: s
 
 /**
  * The checks. As connecting's last step (`fresh`) the agents' access is read again first (trees cached from before
- * don't list the new connection), and leaving, by "Done" or back, says it connected and who uses it
+ * don't list the new connection, nor does the list of who each app is for), over them who may ask an agent to use it,
+ * for who sets that; leaving, by "Done" or back, says it connected and who uses it
  * (`useSayConnected`); with nobody to choose, or a connection their access doesn't list yet, it leaves at once.
  */
 function WhoPickList({ item, fresh }: { item: ConnectedItem; fresh: boolean }) {
@@ -446,14 +456,19 @@ function WhoPickList({ item, fresh }: { item: ConnectedItem; fresh: boolean }) {
   const qc = useQueryClient();
   const orgId = useOrgId();
   const who = useWhoAccess(item);
+  const audiences = useAudiences();
   const say = useSayConnected();
   // Only the first read is waited for: each check reads the agents' access again too, and the list stays up meanwhile.
   const [read, setRead] = useState(!fresh);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (fresh) void qc.invalidateQueries({ queryKey: keys.access(orgId) }).finally(() => setRead(true));
+    if (!fresh) return;
+    void Promise.all([
+      qc.invalidateQueries({ queryKey: keys.access(orgId) }),
+      qc.invalidateQueries({ queryKey: keys.appAudiences(orgId) }),
+    ]).finally(() => setRead(true));
   }, [fresh, qc, orgId]);
-  if (!ready && read && !who.loading && !(fresh && who.fetching)) setReady(true);
+  if (!ready && read && !who.loading && !(fresh && (who.fetching || audiences.loading))) setReady(true);
   const leave = useRef(() => {});
   leave.current = () =>
     void say(
@@ -478,7 +493,17 @@ function WhoPickList({ item, fresh }: { item: ConnectedItem; fresh: boolean }) {
     ) : (
       <SkeletonList rows={3} />
     );
-  return <AgentChecks who={who} />;
+  if (!fresh) return <AgentChecks who={who} />;
+  return (
+    <>
+      {audiences.apps.some((a) => a.id === item.id) ? (
+        <GroupedList>
+          <AudienceRow id={item.id} />
+        </GroupedList>
+      ) : null}
+      <AgentChecks who={who} />
+    </>
+  );
 }
 
 /**

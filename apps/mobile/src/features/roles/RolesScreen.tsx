@@ -12,10 +12,8 @@ import { router } from "@/ui/navigation";
 import { SettingsPage } from "../settings/parts";
 import { NoMatch } from "../shared/FirstUse";
 import { successHaptic } from "../shared/parts";
-import { SheetHostProvider } from "../shared/SheetHost";
 import { moveRole, OWNER_ROLE, orderChanged, orderSteps, ROLES_MAX, ROLES_SEARCH_FROM, reachLine } from "./logic";
 import { CargoMark, rolesHref, useFail, useRolesData, Waiting } from "./parts";
-import { RoleApps } from "./RoleApps";
 
 /** How long "Salvo" stays where Ordenar was after the order is saved. */
 const SAVED_MS = 1800;
@@ -26,14 +24,6 @@ const SAVED_MS = 1800;
  * the viewer may move ▲ and ▼, and OK saves the order once.
  */
 export function RolesScreen() {
-  return (
-    <SheetHostProvider>
-      <RolesList />
-    </SheetHostProvider>
-  );
-}
-
-function RolesList() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const fail = useFail();
@@ -227,9 +217,6 @@ function RolesList() {
       {/* Why the bar's + is off, under the list it counts. */}
       {full && manages ? <GroupedFooter>{t("mobile.roles.tooMany")}</GroupedFooter> : null}
       {list.length === 0 ? <GroupedFooter>{t("mobile.roles.none")}</GroupedFooter> : null}
-      {!query.trim() && !ordering && can(org, "manage_connectors") ? (
-        <RoleApps roles={data.roles} people={people} />
-      ) : null}
       {query.trim() && shown.length === 0 && !showOwner ? <NoMatch q={query} onClear={() => setQuery("")} /> : null}
     </SettingsPage>
   );
