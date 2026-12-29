@@ -12,6 +12,7 @@ import type { TFunction } from "i18next";
 import { createI18n } from "@/i18n";
 import { type AgentFile, ImportError } from "@/lib/import";
 import {
+  accessWords,
   agentsArrived,
   agentsSince,
   applyInChunks,
@@ -26,6 +27,7 @@ import {
   importFailureText,
   isGithubLink,
   NOT_GITHUB,
+  notHere,
   PER_APPLY,
   picksOf,
   retryable,
@@ -191,6 +193,36 @@ describe("what comes", () => {
   });
 });
 
+describe("who will be able to use each agent", () => {
+  const t = ((key: string, values?: Record<string, unknown>) =>
+    `${key.split(".").at(-1)}${values ? ` ${JSON.stringify(Object.values(values))}` : ""}`) as unknown as TFunction;
+  const access = (mode: "everyone" | "people" | "owner", people: string[] = [], missing: string[] = []) => ({
+    ...item("agent:a"),
+    access: { mode, people, missing },
+  });
+
+  test("in few words, the names and who isn't here behind them; only the importer when it isn't kept", () => {
+    expect(accessWords(t, access("everyone"), true)).toEqual({ text: "everyone", more: [] });
+    const some = access("people", ["Ana"], ["bia@example.com"]);
+    expect(accessWords(t, some, true)?.text).toBe("people [1]");
+    expect(accessWords(t, some, true)?.more).toHaveLength(2);
+    expect(accessWords(t, some, false)).toEqual({ text: "onlyYou", more: [] });
+    expect(accessWords(t, access("owner", [], ["bia@example.com"]), true)).toMatchObject({ text: "onlyYou" });
+    expect(accessWords(t, { ...some, action: "unchanged" }, true)).toBeNull();
+    expect(accessWords(t, item("agent:a"), true)).toBeNull();
+  });
+
+  test("who isn't here, each once, of the agents that come", () => {
+    const of = (id: string, ...missing: string[]) => ({ ...access("owner", [], missing), ...item(id) });
+    const items = [
+      of("agent:a", "x@example.com"),
+      of("agent:b", "x@example.com", "y@example.com"),
+      of("agent:c", "z@example.com"),
+    ];
+    expect(notHere(items, new Set(["agent:a", "agent:b"]))).toEqual(["x@example.com", "y@example.com"]);
+  });
+});
+
 describe("applying in chunks", () => {
   const many = bundle({
     notes: Array.from({ length: 450 }, (_, i) => ({ key: `n${i}`, agent: null, kind: "note", content: `${i}` })),
@@ -223,7 +255,7 @@ describe("applying in chunks", () => {
     const progress: number[] = [];
     const report = await applyInChunks(api, "org", { bundle: many, pick: ids }, new Map(), (n) => progress.push(n));
     expect(inputs.map((i) => i.pick?.length)).toEqual([200, 200, 50]);
-    expect(inputs.every((i) => i.dryRun === false)).toBe(true);
+    expect(inputs.every((i) => i.dryRun === false && !i.keepAccess)).toBe(true);
     expect(inputs[1]?.bundle.notes.map((n) => n.key)).toEqual(ids.slice(200, 400).map((id) => id.slice(5)));
     expect(progress).toEqual([200, 400, 450]);
     expect(report.map((i) => `${i.kind}:${i.key}`)).toEqual(ids);
@@ -233,10 +265,11 @@ describe("applying in chunks", () => {
   test("after a chunk fails, trying again keeps what the first try made as made", async () => {
     const { api, inputs } = server((call) => call === 2);
     const done = new Map<string, ImportItemResult>();
-    const input = { bundle: many, pick: ids };
+    const input = { bundle: many, pick: ids, keepAccess: true };
     await expect(applyInChunks(api, "org", input, done)).rejects.toThrow("down");
     const report = await applyInChunks(api, "org", input, done);
     expect(inputs).toHaveLength(5);
+    expect(inputs.every((i) => i.keepAccess)).toBe(true);
     expect(report).toHaveLength(450);
     // The first 200 come back unchanged from the server on the second try: still counted as made.
     expect(report.every((i) => i.action === "create")).toBe(true);

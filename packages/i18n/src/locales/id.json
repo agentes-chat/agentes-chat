@@ -1016,7 +1016,7 @@
         "leadDots": "MCP memberi dot-mu akses ke ruang kerja ini lewat plugin yang kamu tambahkan di ChatGPT, jadi ia membuat agen di sini sendiri.",
         "howTo": "Cara menghubungkan, per aplikasi",
         "paste": "Tempel permintaan ini di aplikasi:",
-        "prompt": "Gunakan server MCP agentes.chat yang baru kamu hubungkan ({{url}}) untuk memindahkan yang kamu punya ke agentes.chat. Pertama panggil import_summary untuk melihat apa yang sudah ada di sana, agar tidak ada yang ganda. Lalu, untuk setiap agen, instruksi, skill, dan rutinitas yang kamu punya, buat padanannya dengan create_agent, create_skill, dan create_routine, dan simpan apa yang harus diingat setiap agen dengan add_memory.",
+        "prompt": "Gunakan server MCP agentes.chat yang baru kamu hubungkan ({{url}}) untuk memindahkan yang kamu punya ke agentes.chat. Pertama panggil import_summary untuk melihat apa yang sudah ada di sana, agar tidak ada yang ganda. Lalu, untuk setiap agen, instruksi, skill, dan rutinitas yang kamu punya, buat padanannya dengan create_agent, create_skill, dan create_routine, dan simpan apa yang harus diingat setiap agen dengan add_memory. Pertahankan siapa yang bisa memakai tiap agen, dengan audience di create_agent: everyone kalau sekarang seluruh timku bisa memakai agen itu, people untuk orang-orang yang bisa, masing-masing dicari dengan email lengkapnya lewat list_people, dan owner kalau hanya aku yang bisa atau kamu tidak tahu. Jangan pernah menebak. Di akhir, beri tahu aku siapa yang bisa memakai suatu agen dan belum ada di workspace.",
         "promptLabel": "Permintaan untuk aplikasi AI-mu",
         "copy": "Salin permintaan",
         "copied": "Sekarang tempel di aplikasi AI-mu.",
@@ -1366,6 +1366,14 @@
       "systemFilesHelp": "Dependensi, cache, dan folder seperti node_modules dan .git. Kami hanya membaca milik agen.",
       "never": "Kunci, kata sandi, dan riwayat chat tidak pernah ikut dibawa.",
       "private": "Agen baru hanya menjawabmu sampai kamu membagikan masing-masing dari halamannya.",
+      "access": {
+        "keep": "Pertahankan siapa yang bisa memakai tiap agen",
+        "onlyYou": "Hanya kamu",
+        "everyone": "Semua orang di sini",
+        "people_other": "Kamu dan {{count}} orang",
+        "notHere": "Belum ada di sini: {{names}}",
+        "left": "Yang kamu impor jadi milikmu. Penanggung jawab dan peran ini tidak ikut: {{names}}"
+      },
       "go_other": "Impor {{count}} item",
       "nothingNew": "Semua ini sudah ada di sini.",
       "nothingToBring": "Tidak ada yang bisa dibawa dari sini. Tiap item menjelaskan alasannya.",

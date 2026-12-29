@@ -1142,7 +1142,7 @@ export const en = {
         howTo: "How to connect, app by app",
         paste: "Paste this request into the app:",
         prompt:
-          "Use the agentes.chat MCP server you just connected ({{url}}) to move what you have to agentes.chat. First call import_summary to see what is already there, so nothing is duplicated. Then, for every agent, instruction, skill and routine you have, create the equivalent with create_agent, create_skill and create_routine, and save what each agent should remember with add_memory.",
+          "Use the agentes.chat MCP server you just connected ({{url}}) to move what you have to agentes.chat. First call import_summary to see what is already there, so nothing is duplicated. Then, for every agent, instruction, skill and routine you have, create the equivalent with create_agent, create_skill and create_routine, and save what each agent should remember with add_memory. Keep who can use each agent, with the audience of create_agent: everyone if my whole team can use the agent today, people for the ones who can, each found by their whole email with list_people, and owner if only I can or you can't tell. Never guess it. At the end, tell me who could use an agent and isn't in the workspace yet.",
         promptLabel: "Request for your AI app",
         copy: "Copy the request",
         copied: "Now paste it into your AI app.",
@@ -1551,6 +1551,22 @@ export const en = {
       never: "Keys, passwords and chat history never come along.",
       /** Under the preview, when it makes new agents. */
       private: "New agents answer only you until you share each one on their page.",
+      /** Who will be able to use each agent, kept from the other app. */
+      access: {
+        /** The switch under the agents. */
+        keep: "Keep who could use each agent",
+        /** At the end of an agent's line, after their role: "Answers customers · Only you". */
+        onlyYou: "Only you",
+        /** Same place: the whole workspace. */
+        everyone: "Everyone here",
+        /** Same place: {{count}} is the other people. */
+        people_one: "You and {{count}} person",
+        people_other: "You and {{count}} people",
+        /** People the other app lists who aren't in this workspace. {{names}}: their emails. */
+        notHere: "Not here yet: {{names}}",
+        /** {{names}}: "Finance (Nina)", a role or an owner and the agent. */
+        left: "You own what you import. These owners and roles don't come: {{names}}",
+      },
       go_one: "Import {{count}} item",
       go_other: "Import {{count}} items",
       nothingNew: "All of this is already here.",

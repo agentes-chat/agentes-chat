@@ -352,6 +352,21 @@ label.imp-row__text {
   color: var(--ink2);
   font-size: var(--text-sm);
 }
+/* Who will be able to use an agent, where there are names to see. */
+.imp-who {
+  text-decoration: underline dotted var(--line2);
+  text-underline-offset: 3px;
+  cursor: default;
+}
+.imp-who__tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* On the rows' own inset, under them. */
+.imp-access {
+  padding-inline: 14px;
+}
 .imp-row[data-off] .imp-row__title {
   color: var(--muted);
 }

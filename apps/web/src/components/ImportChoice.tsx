@@ -19,6 +19,7 @@ import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { failedOffline } from "@/chat/offline";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { accessOf, ImportAccess, WithAccess } from "@/components/ImportAccess";
 import type { ImportFlowState } from "@/components/ImportFlow";
 import { SectorChip } from "@/components/SectorSelect";
 import type { FlowStep, ImportWorkflow } from "@/lib/import";
@@ -196,6 +197,11 @@ export function useChoiceSheet({
   };
   const sectorOf = (i: ImportItemResult) =>
     i.department && <SectorChip orgId={orgId} name={i.department} className="imp-row__chip ac-tail" />;
+  /** An agent's line, with who will be able to use them at its end. */
+  const withAccess = (i: ImportItemResult, line: string): ReactNode => {
+    const who = accessOf(flow, i, t);
+    return who ? <WithAccess who={who}>{codeAndBold(line)}</WithAccess> : codeAndBold(line);
+  };
   const row = (i: ImportItemResult) => (
     <PickRow
       key={itemId(i)}
@@ -204,7 +210,7 @@ export function useChoiceSheet({
       reason={blocked.get(itemId(i))}
       lead={leadOf(i)}
       title={titleOf(i)}
-      line={lineOf(i)}
+      line={withAccess(i, lineOf(i))}
       sector={sectorOf(i)}
     />
   );
@@ -290,7 +296,7 @@ export function useChoiceSheet({
         radio={pickable.length > 1}
         lead={leadOf(i)}
         title={titleOf(i)}
-        line={ownLine(i.key)}
+        line={withAccess(i, ownLine(i.key))}
         sector={sectorOf(i)}
       />
     ));
@@ -310,6 +316,7 @@ export function useChoiceSheet({
           ) : (
             <div className="imp-rows imp-choice">{rows}</div>
           )}
+          <ImportAccess flow={flow} />
           {others.length > 0 && (
             <p className="imp-sheet__text">
               {others.length > NAMED_OTHERS
@@ -388,7 +395,12 @@ export function useChoiceSheet({
   let body: ReactNode;
   if (steps[step] === "who") {
     title = nothing ? t("onboarding.import.nothingNew") : t("onboarding.import.choose.who");
-    body = <ul className="imp-rows imp-choice">{agents.map(row)}</ul>;
+    body = (
+      <>
+        <ul className="imp-rows imp-choice">{agents.map(row)}</ul>
+        <ImportAccess flow={flow} />
+      </>
+    );
   } else if (steps[step] === "with") {
     title = t("onboarding.import.choose.with");
     body = (
@@ -539,7 +551,7 @@ function PickRow({
   reason: ImportSkipReason | undefined;
   lead: ReactNode;
   title: string;
-  line: string;
+  line: ReactNode;
   /** The department an agent comes to, at the row's end. */
   sector: ReactNode;
 }) {
@@ -563,7 +575,7 @@ function PickRow({
       </span>
       <label htmlFor={rowId} className="imp-row__text ac-actrow__text">
         <span className="imp-row__title">{title}</span>
-        <span className="imp-row__line">{why ?? codeAndBold(line)}</span>
+        <span className="imp-row__line">{why ?? line}</span>
       </label>
       {can && sector}
     </li>
@@ -583,7 +595,7 @@ function OneRow({
   radio: boolean;
   lead: ReactNode;
   title: string;
-  line: string;
+  line: ReactNode;
   sector: ReactNode;
 }) {
   const rowId = useId();

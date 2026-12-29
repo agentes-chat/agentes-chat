@@ -33,6 +33,7 @@ import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import {
   type ComponentProps,
+  Fragment,
   type ReactNode,
   Suspense,
   useCallback,
@@ -47,6 +48,7 @@ import { failedOffline } from "@/chat/offline";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { HelpLink } from "@/components/HelpLink";
+import { accessOf, ImportAccess, WithAccess } from "@/components/ImportAccess";
 import {
   type ImportFocus,
   ImportSheet,
@@ -57,7 +59,6 @@ import {
 import { arrivals } from "@/components/lodi-cursor/arrivals";
 import { useOrg } from "@/components/org-context";
 import { SectorChip } from "@/components/SectorSelect";
-import { usePersonalView } from "@/hooks/usePersonalView";
 import { useZipDownload } from "@/hooks/useZipDownload";
 import {
   type AgentFile,
@@ -182,6 +183,8 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
   const [report, setReport] = useState<ImportItemResult[] | null>(null);
   // "Copiar os arquivos para o Drive", on until turned off; then the copy, which runs after the import.
   const [copyFiles, setCopyFiles] = useState(true);
+  // "Keep who could use each agent", on until turned off.
+  const [keepAccess, setKeepAccess] = useState(true);
   const [copy, setCopy] = useState<{
     done: number;
     total: number;
@@ -283,7 +286,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       if (!current()) return;
       step = "plan";
       setBusy("planning");
-      const plan = await api.imports.apply(orgId, { bundle, dryRun: true });
+      const plan = await api.imports.apply(orgId, { bundle, dryRun: true, keepAccess: true });
       if (!current()) return;
       done.current = new Map();
       agentIds.current = new Map();
@@ -301,6 +304,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       setPick(new Set(plan.items.filter(choosable).map(itemId)));
       setReport(null);
       setCopyFiles(parsed.files.filter((f) => !f.skip).length <= MANY_FILES);
+      setKeepAccess(true);
       setCopy(null);
       setCard(bundleOrigin(bundle).card);
     } catch (cause) {
@@ -323,7 +327,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
     setFailure(null);
     setBusy("planning");
     try {
-      const plan = await api.imports.apply(orgId, { bundle, dryRun: true });
+      const plan = await api.imports.apply(orgId, { bundle, dryRun: true, keepAccess: true });
       if (mine !== run.current) return;
       done.current = new Map();
       agentIds.current = new Map();
@@ -333,6 +337,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       setPick(new Set(plan.items.filter(choosable).map(itemId)));
       setReport(null);
       setCopyFiles(false);
+      setKeepAccess(true);
       setCopy(null);
       setCard(bundleOrigin(bundle).card);
     } catch (cause) {
@@ -396,7 +401,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       const items = await applyInChunks(
         api,
         orgId,
-        { bundle: prepare ? prepare(planned.bundle) : planned.bundle, pick: ids },
+        { bundle: prepare ? prepare(planned.bundle) : planned.bundle, pick: ids, keepAccess },
         done.current,
         (n) => setProgress({ done: n, total: ids.length }),
       );
@@ -474,6 +479,8 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
     only,
     copyFiles,
     setCopyFiles,
+    keepAccess,
+    setKeepAccess,
     copy,
     /** The agents here after the import, by key (for links to their files). */
     agentIds: agentIds.current,
@@ -708,7 +715,6 @@ const RANK: Record<ImportItemResult["action"], number> = { create: 0, update: 0,
 /** The dry run, to pick from: groups with a status per row, then what to do after and what stays behind. */
 export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: string; level: 2 | 3 }) {
   const { t } = useTranslation();
-  const { solo } = usePersonalView();
   const heading = useFocusOn<HTMLHeadingElement>(flow, "preview");
   const index = useBundleIndex(flow);
   const planned = flow.planned;
@@ -757,16 +763,10 @@ export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: 
         {IMPORT_KINDS.map((kind) => {
           const rows = items.filter((i) => i.kind === kind).sort((a, b) => RANK[a.action] - RANK[b.action]);
           return rows.length > 0 ? (
-            <Group
-              key={kind}
-              kind={kind}
-              rows={rows}
-              flow={flow}
-              blocked={blocked}
-              index={index}
-              orgId={orgId}
-              level={sub}
-            />
+            <Fragment key={kind}>
+              <Group kind={kind} rows={rows} flow={flow} blocked={blocked} index={index} orgId={orgId} level={sub} />
+              {kind === "agent" && <ImportAccess flow={flow} />}
+            </Fragment>
           ) : null;
         })}
         <FilesGroup flow={flow} index={index} level={sub} />
@@ -790,12 +790,6 @@ export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: 
           >
             {t("onboarding.import.systemFiles", { count: junk })}
           </HintLine>
-        </p>
-      )}
-      {!solo && items.some((i) => i.kind === "agent" && i.action === "create") && (
-        <p className="imp-note ac-iconline">
-          <Icon name="audienceOwner" size={16} />
-          <span>{t("onboarding.import.private")}</span>
         </p>
       )}
       <p className="imp-note ac-iconline">
@@ -1081,6 +1075,10 @@ function Row({
     );
   }
 
+  // Who will be able to use a new agent goes on their first line.
+  const who = reason ? null : accessOf(flow, item, t);
+  if (who && lines.length === 0) lines.push("");
+
   const notes: string[] = [];
   if (reason) notes.push(whyText(t, item.kind, reason));
   // A channel's update only brings agents in: its name and topic stay as people here left them.
@@ -1106,9 +1104,9 @@ function Row({
   const text = (
     <>
       <span className="imp-row__title">{title}</span>
-      {lines.map((l) => (
+      {lines.map((l, i) => (
         <span key={l} className="imp-row__line">
-          {l}
+          {i === 0 && who ? <WithAccess who={who}>{l}</WithAccess> : l}
         </span>
       ))}
       {notes.map((n) => (

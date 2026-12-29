@@ -4326,6 +4326,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         };
         for (const s of bundle.skills) add("skill", s.key, /^name:\s*(.+)$/m.exec(s.markdown)?.[1]?.trim() ?? s.key);
         const taken = new Set(state.agents.map((a) => a.handle));
+        const importAccess = (said: (typeof bundle.agents)[number]["access"]): ImportItemResult["access"] => {
+          if (said === "everyone") return { mode: "everyone", people: [], missing: [] };
+          const emails = Array.isArray(said) ? said : [];
+          const here = state.members.filter((m) => emails.includes(m.email));
+          const people = here.filter((m) => m.userId !== state.me?.user.id).map((m) => m.name);
+          const missing = emails.filter((e) => !here.some((m) => m.email === e));
+          return { mode: people.length > 0 ? "people" : "owner", people, missing };
+        };
         for (const a of bundle.agents) {
           let handle = a.handle;
           for (let i = 2; taken.has(handle); i++) handle = `${a.handle}${i}`;
@@ -4336,6 +4344,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           add("agent", a.key, a.name, {
             ...(handle === a.handle ? {} : { renamedTo: handle }),
             ...(department ? { department } : {}),
+            ...(input.keepAccess ? { access: importAccess(a.access) } : {}),
           });
           const created = items.at(-1);
           if (input.dryRun || created?.kind !== "agent" || created.key !== a.key) continue;

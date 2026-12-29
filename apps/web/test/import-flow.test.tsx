@@ -663,6 +663,68 @@ describe("Configurações → Importar e exportar", () => {
     expect(chips()).toEqual(said);
   });
 
+  test("who could use each agent is kept unless turned off: each row says who, the names behind it, and who isn't here", async () => {
+    const team = (...access: unknown[]) => {
+      const reply = exportReply("claude", "Time");
+      const [newsy] = reply.agents;
+      const agents = access.map((a, i) => ({
+        ...newsy,
+        key: `bot${i}`,
+        handle: `bot${i}`,
+        name: `bot${i}`,
+        access: a,
+      }));
+      return { ...reply, agents, leftOut: [{ kind: "role", label: "Finanças (bot1)" }] };
+    };
+    const lines = () => [...document.querySelectorAll(".imp-choice .imp-row__line")].map((l) => l.textContent);
+    const paste = async (reply: object) => {
+      await openFile();
+      const field = screen().getByLabelText("Ou cole um link do GitHub ou a resposta do outro app");
+      await act(async () => fireEvent.paste(field, { clipboardData: { getData: () => JSON.stringify(reply) } }));
+      await settle(10);
+    };
+    const { state } = await go();
+    await paste(team("everyone", ["joao@acme.com.br", "nina@example.com"], "private", null));
+    expect(lines()).toEqual([
+      "Notícias do dia · Todos daqui",
+      "Notícias do dia · Você e 1 pessoa",
+      "Notícias do dia · Só você",
+      "Notícias do dia · Só você",
+    ]);
+    const some = document.querySelector(".imp-choice .imp-who") as HTMLElement;
+    expect([some.tabIndex, some.getAttribute("aria-description")]).toEqual([
+      0,
+      "João. Ainda não estão aqui: nina@example.com",
+    ]);
+    const sheet = screen().getByRole("dialog");
+    expect(sheet.textContent).toContain("Ainda não estão aqui: nina@example.com");
+    expect(sheet.textContent).toContain("Finanças (bot1)");
+    const keep = within(sheet).getByRole("switch", { name: "Manter quem podia usar cada agente" });
+    expect(keep.getAttribute("aria-checked")).toBe("true");
+    await click(keep);
+    expect(new Set(lines())).toEqual(new Set(["Notícias do dia · Só você"]));
+    await click(within(sheet).getByRole("button", { name: "Trazer os 4 agentes" }), 10);
+    expect(applies(state).map((i) => [i.dryRun, i.keepAccess ?? false])).toEqual([
+      [true, true],
+      [false, false],
+    ]);
+    cleanup();
+
+    // Left on, the import asks the server to keep it.
+    const kept = await go();
+    await paste(team("everyone"));
+    await click(within(screen().getByRole("dialog")).getByRole("button", { name: "Trazer o agente" }), 10);
+    expect(applies(kept.state).at(-1)).toMatchObject({ dryRun: false, keepAccess: true });
+    cleanup();
+
+    // A file that doesn't say: no switch, nothing on the rows, one line.
+    await go();
+    await paste(team(null, undefined));
+    expect(lines()).toEqual(["Notícias do dia", "Notícias do dia"]);
+    expect(within(screen().getByRole("dialog")).queryByRole("switch")).toBeNull();
+    expect(screen().getByRole("dialog").textContent).toContain("Os agentes novos atendem só você");
+  });
+
   test("dropping a file, or a whole folder (walked through its entries), reads it the same way", async () => {
     await go();
     await drop({ files: [fixture("sales-desk.openmaus.json")], items: [] });
