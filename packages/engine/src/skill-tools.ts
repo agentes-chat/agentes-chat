@@ -1060,5 +1060,5 @@ export function createSkillToolSource(
       },
     },
   ];
-  return { name: "skills", tools: async () => tools };
+  return { name: "skills", serves: tools.map((t) => t.name), tools: async () => tools };
 }
