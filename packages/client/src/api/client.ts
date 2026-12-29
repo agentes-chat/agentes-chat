@@ -185,6 +185,7 @@ import type {
   CustomConnectStart,
   CustomServer,
   DatabaseActionName,
+  DatabaseConnected,
   DatabaseConnection,
   DatabaseConnectionInput,
   DatabaseTable,
@@ -393,6 +394,7 @@ import type {
   SecretBox,
   SecretRequest,
   SeriesScope,
+  ServerId,
   ServerTelemetry,
   SetupStep,
   SharedLocationInput,
@@ -508,6 +510,12 @@ export interface ApiClient {
     /** `null` unless I am the installation's owner (and not on agentes.chat itself). */
     telemetry(): Promise<ServerTelemetry | null>;
     setTelemetry(enabled: boolean): Promise<ServerTelemetry>;
+    /** `null` unless I am the installation's owner on a self-hosted server whose calls can go through agentes.chat. */
+    serverId(): Promise<ServerId | null>;
+    /** I copied it: from here the server asks agentes.chat whether it has calls. */
+    copiedServerId(): Promise<ServerId>;
+    /** The server asks now; nothing unless `waiting`. */
+    checkServerId(): Promise<ServerId>;
     /** How fast this app ran (`ClientVitalsReport`); absent from fakes that don't take it. */
     reportVitals?(report: ClientVitalsReport): Promise<void>;
     /** A problem report to show in full before it's sent (self-hosted servers; 404 on agentes.chat itself). */
@@ -806,11 +814,12 @@ export interface ApiClient {
     }): Promise<{ organization: Organization; generalChannelId: string } & OpenedWorkspace>;
     /**
      * Its owner's progress in setting it up: the furthest step reached (it only moves forward), or `finished`, whose
-     * answer says where it opens and carries `/me`. Null from a server that doesn't keep it.
+     * answer says where it opens and carries `/me` (`planByEmail`: a workspace waiting for its first plan has its
+     * owner emailed about it now). Null from a server that doesn't keep it.
      */
     saveOnboarding(
       orgId: string,
-      input: { step: OnboardingStepId } | { finished: true },
+      input: { step: OnboardingStepId } | { finished: true; planByEmail?: true },
     ): Promise<({ step: OnboardingStepId; finished: boolean } & OpenedWorkspace) | null>;
     /** Owners: emails me the code that deleting this workspace takes (as `account.deletionCode`). */
     deletionCode(orgId: string): Promise<CodeSent>;
@@ -1496,6 +1505,8 @@ export interface ApiClient {
     addRule(orgId: string, agentId: string, input: { connectionId: string; tool: string }): Promise<void>;
     /** The agent asks again for that kind (admins, the agent's owner, a personal connection's person). */
     removeRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
+    /** Undo of `removeRule` by whoever took it off: the same rule again, under an id of its own. */
+    restoreRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
     /** Who approves for me, and whom I approve for (ADR 0139). */
     covers(orgId: string): Promise<ApprovalCovers>;
     setCover(orgId: string, input: ApprovalCoverInput): Promise<ApprovalCovers>;
@@ -2813,7 +2824,7 @@ export interface ApiClient {
   databases: {
     list(orgId: string): Promise<DatabaseConnection[]>;
     /** Tested first; a `422` carries `DatabaseConnectError` as its code. */
-    connect(orgId: string, input: DatabaseConnectionInput): Promise<DatabaseConnection>;
+    connect(orgId: string, input: DatabaseConnectionInput): Promise<DatabaseConnected>;
     /** A new name, tools on or off, or a new address or password (tested first). */
     update(
       orgId: string,

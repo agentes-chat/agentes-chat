@@ -107,6 +107,7 @@ import type {
   ScopeGrant,
   SearchHit,
   SecretRequest,
+  ServerId,
   ServerTelemetry,
   SidebarItem,
   SidebarItems,
@@ -908,6 +909,8 @@ export interface FakeState {
   setupResults?: Record<string, Omit<AgentSetupResult, "agentId">>;
   /** `system.telemetry`: the usage report's switch; unset = I'm not the installation's owner (null). */
   telemetry?: ServerTelemetry;
+  /** The server's id (`system.serverId`): unset for everyone but the installation's owner, and where the feature is off. */
+  serverId?: ServerId;
   /** `system.previewProblemReport`: the report shown; unset = a small one with sending on. A function may wait or throw. */
   problemReport?: ProblemReportPreview | (() => Promise<ProblemReportPreview>);
   /** `system.sendProblemReport`: its code, or what it throws; unset = `R-7K3QXM`. */
@@ -1858,6 +1861,7 @@ function presenceOf(state: FakeState, userId: string): Pick<Person, "online" | "
 }
 
 export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
+  const removedRules = new Map<string, ApprovalRule>();
   const log = (method: string, ...args: unknown[]): void => {
     state.calls.push({ method, args });
   };
@@ -2099,6 +2103,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (!state.telemetry) throw new ApiError(404, "not_found", "Not found");
         state.telemetry = { ...state.telemetry, enabled };
         return state.telemetry;
+      },
+      serverId: async () => state.serverId ?? null,
+      copiedServerId: async () => {
+        log("system.copiedServerId");
+        if (!state.serverId) throw new ApiError(404, "not_found", "Not found");
+        state.serverId = { ...state.serverId, waiting: !state.voiceCalls?.available };
+        return state.serverId;
+      },
+      checkServerId: async () => {
+        log("system.checkServerId");
+        if (!state.serverId) throw new ApiError(404, "not_found", "Not found");
+        state.serverId = { ...state.serverId, waiting: state.serverId.waiting && !state.voiceCalls?.available };
+        return state.serverId;
       },
       previewProblemReport: async (input) => {
         log("system.previewProblemReport", input);
@@ -5163,6 +5180,17 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const list = state.approvalRules?.[agentId] ?? [];
         if (!list.some((r) => r.id === ruleId)) throw new ApiError(404, "not_found", "Rule not found");
         if (state.approvalRules) state.approvalRules[agentId] = list.filter((r) => r.id !== ruleId);
+        const gone = list.find((r) => r.id === ruleId);
+        if (gone) removedRules.set(ruleId, gone);
+      },
+      restoreRule: async (orgId, agentId, ruleId) => {
+        log("approvals.restoreRule", orgId, agentId, ruleId);
+        const gone = removedRules.get(ruleId);
+        if (!gone) throw new ApiError(404, "not_found", "Rule not found");
+        state.approvalRules = {
+          ...state.approvalRules,
+          [agentId]: [...(state.approvalRules?.[agentId] ?? []), { ...gone, id: id("rule") }],
+        };
       },
       covers: async (orgId) => {
         log("approvals.covers", orgId);
