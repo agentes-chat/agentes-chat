@@ -339,7 +339,7 @@ export const SAMPLES: Record<string, Sample> = {
       };
     },
   },
-  /** `/chat/<eng>`: its agents answer only João, and the last message, mine, names nobody. */
+  /** `/chat/<eng>`: its agents answer only João, and the last message, mine, names nobody (after the sample file). */
   "silent-agents": {
     state: (state) => {
       for (const a of state.agents) {
@@ -355,7 +355,7 @@ export const SAMPLES: Record<string, Sample> = {
         body: "Has anyone seen the report?",
         mentionedAgentIds: [],
         agentRunId: null,
-        createdAt: ago(1),
+        createdAt: ago(-1),
       });
     },
   },

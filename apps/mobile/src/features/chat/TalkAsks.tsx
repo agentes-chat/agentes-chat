@@ -145,14 +145,14 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
         </View>
       </View>
       {share && share.actions.length > 0 ? (
-        <View style={[styles.act, styles.acts]}>
+        <View style={[styles.act, styles.acts, styles.said]}>
           {share.actions.map((a) => (
             <RowAction key={a.label} label={a.label} strong={a.primary} disabled={share.busy} onPress={a.onPress} />
           ))}
         </View>
       ) : null}
       {line.kind === "locked" || nobody ? (
-        <View style={styles.act}>
+        <View style={[styles.act, styles.said]}>
           <RowAction
             label={nobody?.ask ? t("audience.plan.ask", { owner: nobody.ask }) : t("talkAsk.ask")}
             strong
@@ -312,6 +312,8 @@ const styles = StyleSheet.create({
   detail: { marginTop: 2 },
   // The text column: the icon's 15 and the 8 after it.
   act: { paddingLeft: 15 + 8, alignItems: "flex-start" },
+  // A `RowAction` keeps 4 around its word: the word, not its room, stands on the sentence's edge.
+  said: { marginLeft: ROW_CARD_INSET.paddingRight - ROW_CARD_INSET.paddingLeft },
   acts: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
 });
