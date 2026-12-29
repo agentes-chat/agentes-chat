@@ -30,6 +30,7 @@ import {
   signInAgainPlan,
   standInKey,
   thinkOnOwnSignIn,
+  withPlanNext,
 } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -37,7 +38,7 @@ import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { paysHere } from "@/lib/store";
+import { planNextHere } from "@/lib/store";
 import { useOrg } from "@/providers/org";
 import { Button, EventPill, EventPillAction, EventPillText, Text } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -350,15 +351,15 @@ function KeptCard({ message: m, card, hold }: { message: Message; card: NoAiCard
       />
     );
   }
-  // Paying has no button here: the sentence says where, or who can.
+  // Paying has no button here: the sentence says what comes next for who pays, or who can.
   return (
     <AskNote
       agentId={card.agentId}
       title={t("noAi.kept.title")}
       hint={t(code === "payment" ? "noAi.kept.plan" : "standing.billing.sub")}
       text={
-        paysHere(can(org, "manage_billing"))
-          ? t("common.joinSentences", { a: t(`noAi.kept.wait.${code}`), b: t("connectAi.billingWeb") })
+        can(org, "manage_billing")
+          ? withPlanNext(t, t(`noAi.kept.wait.${code}`), planNextHere(org))
           : t("noAi.kept.askAdmin")
       }
       action={

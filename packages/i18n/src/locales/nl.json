@@ -4058,6 +4058,7 @@
     },
     "billing": "Een abonnement meldt zich aan op de computer van de workspace, en die computer hoort bij een actief agentes.chat-abonnement.",
     "billingWeb": "Kies er een op het web, op agentes.chat.",
+    "billingEmail": "De details van het abonnement komen per e-mail.",
     "offSystem": "Werkt nog niet op {{system}}",
     "offSystemSome_one": "{{names}} werkt nog niet op {{system}}",
     "offSystemSome_other": "{{names}} werken nog niet op {{system}}",

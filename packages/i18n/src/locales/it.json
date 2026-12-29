@@ -4217,6 +4217,7 @@
     },
     "billing": "Un piano accede sul computer del workspace, e il computer arriva con un piano agentes.chat attivo.",
     "billingWeb": "Scegline uno sul web, su agentes.chat.",
+    "billingEmail": "I dettagli del piano arrivano via email.",
     "offSystem": "Non funziona ancora su {{system}}",
     "offSystemSome_one": "{{names}} non funziona ancora su {{system}}",
     "offSystemSome_many": "{{names}} non funzionano ancora su {{system}}",

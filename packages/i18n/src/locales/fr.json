@@ -4208,6 +4208,7 @@
     },
     "billing": "Un forfait se connecte sur l'ordinateur du workspace, et l'ordinateur vient avec un forfait agentes.chat actif.",
     "billingWeb": "Choisissez-en un sur le web, sur agentes.chat.",
+    "billingEmail": "Les détails de l'abonnement arrivent par e-mail.",
     "offSystem": "Ne fonctionne pas encore sous {{system}}",
     "offSystemSome_one": "{{names}} ne fonctionne pas encore sous {{system}}",
     "offSystemSome_many": "{{names}} ne fonctionnent pas encore sous {{system}}",

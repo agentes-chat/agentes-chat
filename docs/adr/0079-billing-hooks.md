@@ -284,3 +284,19 @@ its own, says when it ends, and names it in the answer the plan step already rea
 - Without a billing service nothing is asked, so a self-hosted server changes nothing. The desktop app's window never
   holds the billing service's cookie, so it shows the recommended plan. The phone app shows no plan (§6).
 - Deploy order: the billing service first, then this server. An older app ignores `choice`.
+
+## Amendment (2026-12-29): an iPhone's owner is never told to wait for an admin (§6, §7)
+
+The iPhone app names no place where the plan is chosen (App Store 3.1.3(f): no call to buy outside the app), so its
+owner read what a member reads: that whoever runs the workspace can sort it out. That person is the owner, who had
+nothing to press and nobody to wait for.
+
+- **What the iPhone says to who pays** (`planNextKey` in `apps/mobile/src/lib/store-rules.ts`, every place on the
+  phone that speaks of a hold): that the plan's details come by email, on a first plan, the one hold with an email of
+  its own (`plan.waiting`). On `unpaid` and `ended` it says what waits and stops there. It is a statement, never "the
+  next step", a link or a place to pay: guideline 3.1.3 lets an email tell people what the app may not. Android says
+  where, as before, and a member still reads who can.
+- **The email goes at once.** Ending the setup on an iPhone sends `planByEmail` with `finished`. The server queues both
+  `plan.waiting` emails and makes the first due now (`queuePlanEmailNow`), or brings forward the hour's one already
+  queued. Their keys stay the same, so it goes once, and the second keeps its third day. An owner whose address isn't
+  confirmed keeps the hour. An older server ignores the field and sends the first after the hour, as before.
