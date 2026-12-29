@@ -24,7 +24,7 @@ import {
 } from "@agenteschat/client/lib/access-levels";
 import { canEditAudience, managesAgent } from "@agenteschat/client/lib/audience";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
-import { connectRoutineFound, connectRoutineName, connectRoutineOf } from "@agenteschat/client/lib/connect-routines";
+import { connectRoutineFound, connectRoutineOf, connectRoutineOffer } from "@agenteschat/client/lib/connect-routines";
 import {
   type ConnectedItem,
   connectedItems,
@@ -1150,7 +1150,7 @@ function RoutineRow({ app }: { app: string | null }) {
   const start = useStartRoutine();
   const found = connectRoutineOf(app);
   if (!found || !routines.data || agents.isPending) return null;
-  const name = connectRoutineName(t, found);
+  const { title, text } = connectRoutineOffer(t, i18n.language, found, { agent: offer.agent?.name });
   const made = connectRoutineFound(t, found, routines.data);
   const agentName = (id: string) => agents.data?.find((a) => a.id === id)?.name ?? "";
   const when =
@@ -1165,10 +1165,10 @@ function RoutineRow({ app }: { app: string | null }) {
         })
       : agentName(made.agentId)
     : offer.agent
-      ? t(`connectFlow.routine.${found.template}`, { name: offer.agent.name })
+      ? text
       : t("connectFlow.routine.noAgent");
   return (
-    <SettingRow title={name} sub={line} htmlFor="conn-routine">
+    <SettingRow title={title} sub={line} htmlFor="conn-routine">
       {made ? (
         <MadeRoutineSwitch routine={made} />
       ) : (

@@ -19091,22 +19091,51 @@
       "ok": "Gotowe"
     },
     "routine": {
-      "inbox": "{{name}} czyta Twoje e-maile i wysyła Ci w wiadomości bezpośredniej to, co wymaga odpowiedzi, już z wersją roboczą.",
-      "dayPlan": "{{name}} sprawdza Twój kalendarz i wysyła Ci w wiadomości bezpośredniej dzisiejsze spotkania i to, co przygotować.",
-      "failed": "{{name}} sprawdza odmowy, zwroty i spory i pisze do Ciebie w wiadomości bezpośredniej.",
-      "leads": "{{name}} sprawdza, kto pojawił się w CRM, i pisze Ci w wiadomości bezpośredniej, od kogo zacząć.",
-      "tickets": "{{name}} znajduje zgłoszenia czekające na odpowiedź i wysyła Ci je w wiadomości bezpośredniej, z sugerowaną odpowiedzią.",
-      "late": "{{name}} znajduje zaległe zadania i pisze Ci w wiadomości bezpośredniej, kto zajmuje się każdym z nich.",
-      "traffic": "{{name}} sprawdza liczby strony i pisze Ci w wiadomości bezpośredniej, co zmieniło się w porównaniu z poprzednim tygodniem.",
-      "openPrs": "{{name}} sprawdza PR czekające na przegląd i pisze Ci w wiadomości bezpośredniej, na co spojrzeć najpierw.",
-      "errors": "{{name}} sprawdza nowe błędy i pisze Ci w wiadomości bezpośredniej, co wymaga uwagi.",
+      "offer": {
+        "inbox": {
+          "title": "Mów mi, które e-maile czekają na odpowiedź",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z tymi e-mailami i wersją roboczą każdej odpowiedzi."
+        },
+        "dayPlan": {
+          "title": "Mów mi, jaki jest plan dnia",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z dzisiejszymi spotkaniami, zadaniami na dziś i tym, co jest najpilniejsze."
+        },
+        "failed": {
+          "title": "Mów mi o problemach z płatnościami",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z odmowami, zwrotami i sporami."
+        },
+        "leads": {
+          "title": "Mów mi, kto pojawił się w CRM",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z nowymi kontaktami i kolejnym krokiem dla każdego."
+        },
+        "tickets": {
+          "title": "Mów mi, które zgłoszenia czekają na odpowiedź",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z tymi zgłoszeniami i sugerowaną odpowiedzią na każde."
+        },
+        "late": {
+          "title": "Mów mi, które zadania są po terminie",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z tymi zadaniami, z tym, kto się nimi zajmuje i ile są spóźnione."
+        },
+        "traffic": {
+          "title": "Mów mi, jak radzi sobie moja strona",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z liczbami z ostatniego tygodnia i tym, co zmieniło się od poprzedniego."
+        },
+        "openPrs": {
+          "title": "Mów mi, które PR czekają na przegląd",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z tymi PR i tym, na co spojrzeć najpierw."
+        },
+        "errors": {
+          "title": "Mów mi o nowych błędach",
+          "text": "{{when}} {{name}} wysyła Ci wiadomość bezpośrednią z tymi błędami i miejscem w kodzie, w którym występują."
+        }
+      },
+      "picked": "wybrany agent",
       "noAgent": "Daj dostęp agentowi powyżej, a on się tym zajmie.",
       "preparing": "Przygotowuję rutynę…",
       "who": "Kto to robi",
       "when": "Kiedy",
-      "on": "Utwórz rutynę {{name}}",
       "created": "Rutyna utworzona: {{name}}",
-      "createdDetail": "{{agent}} już zaczyna: pierwsze podsumowanie przyjdzie w Twojej wiadomości bezpośredniej.",
+      "createdDetail": "{{agent}} już zaczyna: pierwsze podsumowanie przyjdzie w wiadomości bezpośredniej.",
       "undo": "Cofnij",
       "undone": "Rutyna cofnięta",
       "notCreated": "Nie udało się utworzyć rutyny. Możesz ją utworzyć w Rutynach.",

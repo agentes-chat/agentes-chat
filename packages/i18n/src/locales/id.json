@@ -17217,22 +17217,51 @@
       "ok": "Selesai"
     },
     "routine": {
-      "inbox": "{{name}} membaca email kamu dan mengirim lewat DM mana yang perlu dibalas, sudah dengan draf.",
-      "dayPlan": "{{name}} melihat kalendermu dan mengirim lewat DM rapat hari ini dan apa yang perlu disiapkan.",
-      "failed": "{{name}} memeriksa penolakan, pengembalian dana, dan sengketa lalu mengirim DM ke kamu.",
-      "leads": "{{name}} melihat siapa yang masuk ke CRM dan memberi tahu lewat DM harus mulai dari siapa.",
-      "tickets": "{{name}} mencari tiket yang menunggu balasan dan mengirimnya lewat DM, dengan saran balasan.",
-      "late": "{{name}} mencari tugas yang terlambat dan memberi tahu lewat DM siapa yang mengurus masing-masing.",
-      "traffic": "{{name}} melihat angka situs dan memberi tahu lewat DM apa yang berubah dibanding minggu sebelumnya.",
-      "openPrs": "{{name}} melihat PR yang menunggu ditinjau dan memberi tahu lewat DM apa yang perlu dilihat lebih dulu.",
-      "errors": "{{name}} memeriksa error baru dan memberi tahu lewat DM apa yang perlu diperhatikan.",
+      "offer": {
+        "inbox": {
+          "title": "Beri tahu aku email mana yang perlu dibalas",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi email itu dan draf setiap balasan."
+        },
+        "dayPlan": {
+          "title": "Beri tahu aku rencana hari ini",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi rapat hari ini, tugas yang jatuh tempo, dan apa yang didahulukan."
+        },
+        "failed": {
+          "title": "Beri tahu aku soal masalah pembayaran",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi penolakan, pengembalian dana, dan sengketa."
+        },
+        "leads": {
+          "title": "Beri tahu aku siapa yang baru di CRM",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi kontak baru dan langkah berikutnya untuk masing-masing."
+        },
+        "tickets": {
+          "title": "Beri tahu aku tiket mana yang perlu dibalas",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi tiket itu dan saran balasan untuk masing-masing."
+        },
+        "late": {
+          "title": "Beri tahu aku tugas mana yang terlambat",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi tugas itu, siapa yang mengurusnya, dan berapa lama terlambatnya."
+        },
+        "traffic": {
+          "title": "Beri tahu aku kabar situsku",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi angka minggu lalu dan apa yang berubah dibanding minggu sebelumnya."
+        },
+        "openPrs": {
+          "title": "Beri tahu aku PR mana yang menunggu ditinjau",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi PR itu dan apa yang perlu dilihat lebih dulu."
+        },
+        "errors": {
+          "title": "Beri tahu aku soal error baru",
+          "text": "{{when}}, {{name}} mengirimimu pesan langsung berisi error itu dan letaknya di kode."
+        }
+      },
+      "picked": "agen yang kamu pilih",
       "noAgent": "Beri akses ke agen di atas dan ia akan mengurus ini untukmu.",
       "preparing": "Menyiapkan rutinitas…",
       "who": "Siapa yang mengerjakan",
       "when": "Kapan",
-      "on": "Buat rutinitas {{name}}",
       "created": "Rutinitas dibuat: {{name}}",
-      "createdDetail": "{{agent}} sudah mulai: ringkasan pertama masuk ke DM kamu.",
+      "createdDetail": "{{agent}} sudah mulai: ringkasan pertama datang lewat pesan langsung.",
       "undo": "Urungkan",
       "undone": "Rutinitas diurungkan",
       "notCreated": "Rutinitas tidak bisa dibuat. Kamu bisa membuatnya di Rutinitas.",

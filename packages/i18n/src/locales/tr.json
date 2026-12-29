@@ -17758,22 +17758,51 @@
       "ok": "Tamam"
     },
     "routine": {
-      "inbox": "{{name}} e-postalarınızı okur ve yanıt gerektirenleri taslağıyla birlikte size doğrudan mesajla gönderir.",
-      "dayPlan": "{{name}} takviminize bakar ve günün toplantılarını ve neyin hazırlanacağını size doğrudan mesajla gönderir.",
-      "failed": "{{name}} retleri, iadeleri ve itirazları kontrol eder ve size doğrudan mesajla yazar.",
-      "leads": "{{name}} CRM'e kimlerin geldiğine bakar ve size doğrudan mesajla kimden başlayacağınızı söyler.",
-      "tickets": "{{name}} yanıt bekleyen talepleri bulur ve önerilen bir yanıtla size doğrudan mesajla gönderir.",
-      "late": "{{name}} geciken görevleri bulur ve her biriyle kimin ilgilendiğini size doğrudan mesajla söyler.",
-      "traffic": "{{name}} sitenin rakamlarına bakar ve önceki haftaya göre neyin değiştiğini size doğrudan mesajla söyler.",
-      "openPrs": "{{name}} inceleme bekleyen PR'lara bakar ve önce neye bakacağınızı size doğrudan mesajla söyler.",
-      "errors": "{{name}} yeni hataları kontrol eder ve neyin ilgi gerektirdiğini size doğrudan mesajla söyler.",
+      "offer": {
+        "inbox": {
+          "title": "Yanıt bekleyen e-postaları bana bildir",
+          "text": "{{when}}, {{name}} size bu e-postaları ve her yanıtın taslağını içeren bir doğrudan mesaj gönderir."
+        },
+        "dayPlan": {
+          "title": "Günün planını bana bildir",
+          "text": "{{when}}, {{name}} size bugünkü toplantıları, süresi dolan görevleri ve neyin önce geldiğini içeren bir doğrudan mesaj gönderir."
+        },
+        "failed": {
+          "title": "Ödeme sorunlarını bana bildir",
+          "text": "{{when}}, {{name}} size retleri, iadeleri ve itirazları içeren bir doğrudan mesaj gönderir."
+        },
+        "leads": {
+          "title": "CRM'e yeni gelenleri bana bildir",
+          "text": "{{when}}, {{name}} size yeni kişileri ve her biri için sonraki adımı içeren bir doğrudan mesaj gönderir."
+        },
+        "tickets": {
+          "title": "Yanıt bekleyen talepleri bana bildir",
+          "text": "{{when}}, {{name}} size bu talepleri ve her biri için önerilen bir yanıtı içeren bir doğrudan mesaj gönderir."
+        },
+        "late": {
+          "title": "Geciken görevleri bana bildir",
+          "text": "{{when}}, {{name}} size bu görevleri, kimin ilgilendiğini ve ne kadar geciktiklerini içeren bir doğrudan mesaj gönderir."
+        },
+        "traffic": {
+          "title": "Sitemin durumunu bana bildir",
+          "text": "{{when}}, {{name}} size geçen haftanın rakamlarını ve önceki haftaya göre neyin değiştiğini içeren bir doğrudan mesaj gönderir."
+        },
+        "openPrs": {
+          "title": "İnceleme bekleyen PR'ları bana bildir",
+          "text": "{{when}}, {{name}} size bu PR'ları ve önce neye bakacağınızı içeren bir doğrudan mesaj gönderir."
+        },
+        "errors": {
+          "title": "Yeni hataları bana bildir",
+          "text": "{{when}}, {{name}} size bu hataları ve kodun neresinde oluştuklarını içeren bir doğrudan mesaj gönderir."
+        }
+      },
+      "picked": "seçtiğiniz ajan",
       "noAgent": "Yukarıda bir ajana erişim verin, bununla o ilgilensin.",
       "preparing": "Rutin hazırlanıyor…",
       "who": "Kim yapacak",
       "when": "Ne zaman",
-      "on": "{{name}} rutinini oluştur",
       "created": "Rutin oluşturuldu: {{name}}",
-      "createdDetail": "{{agent}} başladı: ilk özet doğrudan mesajınıza gelecek.",
+      "createdDetail": "{{agent}} başladı: ilk özet doğrudan mesajla gelecek.",
       "undo": "Geri al",
       "undone": "Rutin geri alındı",
       "notCreated": "Rutin oluşturulamadı. Rutinler'den oluşturabilirsiniz.",

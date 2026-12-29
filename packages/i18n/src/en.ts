@@ -19213,28 +19213,61 @@ export const en = {
       adjust: "Adjust",
       ok: "Done",
     },
-    /** The routine that comes on with the connection (ADR 0242): what it does, with the agent's name in it. */
+    /** The routine that comes on with the connection (ADR 0242). */
     routine: {
-      inbox: "{{name}} reads your emails and sends you a DM with what needs a reply, plus a draft.",
-      dayPlan: "{{name}} looks at your calendar and sends you a DM with today's meetings and what to prepare.",
-      failed: "{{name}} checks declines, refunds and disputes and sends you a DM.",
-      leads: "{{name}} sees who came into the CRM and sends you a DM with who to start with.",
-      tickets: "{{name}} finds tickets waiting for a reply and sends them to you in a DM, with a suggested reply.",
-      late: "{{name}} finds overdue tasks and sends you a DM with who looks after each one.",
-      traffic: "{{name}} looks at your site's numbers and sends you a DM with what changed from the week before.",
-      openPrs: "{{name}} looks at the PRs waiting for review and sends you a DM with what to look at first.",
-      errors: "{{name}} checks the new errors and sends you a DM with what needs attention.",
+      /**
+       * Per app: its switch, told to the agent as the person would, and its line. `{{when}}` is the rule's own sentence
+       * ("Monday to Friday, at 9:00 AM and 2:00 PM"), so no time is written here. The routine keeps its template's name.
+       */
+      offer: {
+        inbox: {
+          title: "Tell me which emails need a reply",
+          text: "{{when}}, {{name}} sends you a direct message with them and a draft of each reply.",
+        },
+        dayPlan: {
+          title: "Tell me the plan for the day",
+          text: "{{when}}, {{name}} sends you a direct message with today's meetings, the tasks due and what comes first.",
+        },
+        failed: {
+          title: "Tell me about payment problems",
+          text: "{{when}}, {{name}} sends you a direct message with the declined payments, refunds and disputes.",
+        },
+        leads: {
+          title: "Tell me who's new in the CRM",
+          text: "{{when}}, {{name}} sends you a direct message with the new contacts and the next step for each.",
+        },
+        tickets: {
+          title: "Tell me which tickets need a reply",
+          text: "{{when}}, {{name}} sends you a direct message with them and a suggested reply for each.",
+        },
+        late: {
+          title: "Tell me which tasks are overdue",
+          text: "{{when}}, {{name}} sends you a direct message with them, who owns each one and how late it is.",
+        },
+        traffic: {
+          title: "Tell me how my site is doing",
+          text: "{{when}}, {{name}} sends you a direct message with last week's numbers and what changed from the week before.",
+        },
+        openPrs: {
+          title: "Tell me which PRs are waiting for review",
+          text: "{{when}}, {{name}} sends you a direct message with them and what to look at first.",
+        },
+        errors: {
+          title: "Tell me about new errors",
+          text: "{{when}}, {{name}} sends you a direct message with them and where in the code they happen.",
+        },
+      },
+      /** In `{{name}}`'s place while no agent is picked: it follows "when" and precedes the verb. */
+      picked: "the agent you pick",
       /** Nobody may read the mailbox yet: no routine is made. */
       noAgent: "Give an agent access above and they take care of this for you.",
       /** Its line while the routines and the agents load. */
       preparing: "Getting the routine ready…",
       who: "Who does it",
       when: "When",
-      /** Its switch, for a screen reader. */
-      on: "Create the routine {{name}}",
       created: "Routine created: {{name}}",
       /** Its first run starts at once. */
-      createdDetail: "{{agent}} has started: the first summary arrives in your DM.",
+      createdDetail: "{{agent}} has started: the first summary arrives in a direct message.",
       undo: "Undo",
       undone: "Routine undone",
       notCreated: "Couldn't create the routine. You can create it in Routines.",

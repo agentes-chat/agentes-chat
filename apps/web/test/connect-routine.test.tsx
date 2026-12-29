@@ -46,7 +46,8 @@ async function connected(api: ApiClient, connector = "stripe") {
 
 const made = async (api: ApiClient) => (await api.routines.list(ORG_ID)).filter((r) => r.name === ROUTINE);
 /** The connection's routine row, in its dialog. */
-const routineSwitch = () => within(connectorDialog() as HTMLElement).getByRole("switch", { name: ROUTINE });
+const routineSwitch = () =>
+  within(connectorDialog() as HTMLElement).getByRole("switch", { name: "Me avise de problemas com pagamentos" });
 
 describe("the routine an app brings, started as it connects (ADR 0242)", () => {
   test("made in my DM with the first agent that may run it and started at once; the one notice says so, with Ajustar", async () => {
@@ -126,14 +127,14 @@ describe("the routine an app brings, started as it connects (ADR 0242)", () => {
     await openConnection("stripe");
     expect(routineSwitch().getAttribute("aria-checked")).toBe("false");
     expect(routineSwitch().closest(".ac-setrow")?.textContent).toContain(
-      "Ada confere recusas, reembolsos e contestações e te manda no privado.",
+      "De segunda a sexta, às 10:00, Ada te manda uma mensagem direta com as recusas, os reembolsos e as contestações.",
     );
     await click(routineSwitch());
     await settle(8);
     const [routine] = await made(api);
     expect(routine).toMatchObject({ agentId: ADA_ID, target: { type: "dm" }, state: "running" });
     expect(document.body.textContent).toContain(`Rotina criada: ${ROUTINE}`);
-    expect(document.body.textContent).toContain("Ada já começou: o primeiro resumo chega no seu privado.");
+    expect(document.body.textContent).toContain("Ada já começou: o primeiro resumo chega por mensagem direta.");
     expect(routineSwitch().getAttribute("aria-checked")).toBe("true");
 
     await click(screen().getByRole("button", { name: "Desfazer" }));
@@ -245,8 +246,7 @@ describe("a mailbox's routine, where its readers are chosen", () => {
     const { api } = mailbox();
     await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });
     await settle(8);
-    const routineSwitch = () =>
-      within(flow()).getByRole("switch", { name: "Criar a rotina E-mails que pedem resposta" });
+    const routineSwitch = () => within(flow()).getByRole("switch", { name: "Me diga quais e-mails pedem resposta" });
     await click(routineSwitch());
     await click(within(flow()).getByRole("button", { name: "Pronto" }));
     await settle(6);
@@ -267,14 +267,15 @@ describe("a mailbox's routine, where its readers are chosen", () => {
     await click(screen().getByRole("button", { name: "Ajustar" }));
     await settle(4);
     const who = screen().getByRole("dialog", { name: "Quem pode usar vendas@acme.example" });
-    const routineSwitch = () => within(who).getByRole("switch", { name: "Criar a rotina E-mails que pedem resposta" });
+    const routineSwitch = () => within(who).getByRole("switch", { name: "Me diga quais e-mails pedem resposta" });
     expect(routineSwitch().getAttribute("aria-checked")).toBe("false");
     expect(routineSwitch().hasAttribute("disabled")).toBe(true);
-    expect(who.textContent).toContain("Dê acesso a um agente acima e ele cuida disso para você.");
+    expect(who.textContent).toContain("o agente que você escolher te manda uma mensagem direta com eles");
     await click(
       within(within(who).getByRole("radiogroup", { name: "Nível de Ada" })).getByRole("radio", { name: "Ler" }),
     );
     expect(routineSwitch().getAttribute("aria-checked")).toBe("true");
+    expect(who.textContent).toContain("Ada te manda uma mensagem direta com eles");
     // Only who reads it may run it.
     expect(within(who).getByRole("combobox", { name: "Quem faz" }).textContent).toContain("Ada");
     await click(within(who).getByRole("button", { name: "Continuar" }));

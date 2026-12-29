@@ -18369,22 +18369,51 @@
       "ok": "Listo"
     },
     "routine": {
-      "inbox": "{{name}} lee tus correos y te manda por MD lo que necesita respuesta, ya con borrador.",
-      "dayPlan": "{{name}} mira tu calendario y te manda por MD las reuniones del día y qué preparar.",
-      "failed": "{{name}} revisa rechazos, reembolsos y disputas y te avisa por MD.",
-      "leads": "{{name}} ve quién llegó al CRM y te dice por MD por quién empezar.",
-      "tickets": "{{name}} busca tickets que esperan respuesta y te los manda por MD, con una respuesta sugerida.",
-      "late": "{{name}} busca tareas atrasadas y te dice por MD quién se ocupa de cada una.",
-      "traffic": "{{name}} mira los números del sitio y te dice por MD qué cambió respecto a la semana anterior.",
-      "openPrs": "{{name}} mira los PRs que esperan revisión y te dice por MD qué mirar primero.",
-      "errors": "{{name}} revisa los errores nuevos y te dice por MD qué necesita atención.",
+      "offer": {
+        "inbox": {
+          "title": "Dime qué correos piden respuesta",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y un borrador de cada respuesta."
+        },
+        "dayPlan": {
+          "title": "Dime el plan del día",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con las reuniones de hoy, las tareas que vencen y qué va primero."
+        },
+        "failed": {
+          "title": "Avísame de problemas con los pagos",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con los rechazos, los reembolsos y las disputas."
+        },
+        "leads": {
+          "title": "Dime quién llegó al CRM",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con los contactos nuevos y el siguiente paso con cada uno."
+        },
+        "tickets": {
+          "title": "Dime qué tickets piden respuesta",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y una respuesta sugerida para cada uno."
+        },
+        "late": {
+          "title": "Dime qué tareas están atrasadas",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellas, quién se ocupa de cada una y cuánto llevan de retraso."
+        },
+        "traffic": {
+          "title": "Dime cómo va mi sitio",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con los números de la última semana y qué cambió respecto a la anterior."
+        },
+        "openPrs": {
+          "title": "Dime qué PRs esperan revisión",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y qué mirar primero."
+        },
+        "errors": {
+          "title": "Avísame de errores nuevos",
+          "text": "{{when}}, {{name}} te envía un mensaje directo con ellos y en qué parte del código ocurren."
+        }
+      },
+      "picked": "el agente que elijas",
       "noAgent": "Da acceso a un agente arriba y él se encarga de esto por ti.",
       "preparing": "Preparando la rutina…",
       "who": "Quién lo hace",
       "when": "Cuándo",
-      "on": "Crear la rutina {{name}}",
       "created": "Rutina creada: {{name}}",
-      "createdDetail": "{{agent}} ya empezó: el primer resumen llega a tu MD.",
+      "createdDetail": "{{agent}} ya empezó: el primer resumen llega por mensaje directo.",
       "undo": "Deshacer",
       "undone": "Rutina deshecha",
       "notCreated": "No se pudo crear la rutina. Puedes crearla en Rutinas.",

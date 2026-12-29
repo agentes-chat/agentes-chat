@@ -17896,22 +17896,51 @@
       "ok": "Klaar"
     },
     "routine": {
-      "inbox": "{{name}} leest je e-mails en stuurt je in een DM wat een antwoord nodig heeft, al met een concept.",
-      "dayPlan": "{{name}} kijkt in je agenda en stuurt je in een DM de afspraken van vandaag en wat je moet voorbereiden.",
-      "failed": "{{name}} controleert weigeringen, terugbetalingen en geschillen en stuurt je een DM.",
-      "leads": "{{name}} ziet wie er in het CRM is binnengekomen en zegt je in een DM met wie je begint.",
-      "tickets": "{{name}} zoekt tickets die op een antwoord wachten en stuurt ze je in een DM, met een voorgesteld antwoord.",
-      "late": "{{name}} zoekt achterstallige taken en zegt je in een DM wie elke taak oppakt.",
-      "traffic": "{{name}} bekijkt de cijfers van de site en zegt je in een DM wat er veranderde ten opzichte van de week ervoor.",
-      "openPrs": "{{name}} bekijkt de PR's die op een review wachten en zegt je in een DM waar je eerst naar moet kijken.",
-      "errors": "{{name}} controleert de nieuwe fouten en zegt je in een DM wat aandacht nodig heeft.",
+      "offer": {
+        "inbox": {
+          "title": "Vertel me welke e-mails een antwoord nodig hebben",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze e-mails en een concept van elk antwoord."
+        },
+        "dayPlan": {
+          "title": "Vertel me het plan voor vandaag",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de afspraken van vandaag, de taken die af moeten en wat eerst komt."
+        },
+        "failed": {
+          "title": "Vertel me over betaalproblemen",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de weigeringen, terugbetalingen en geschillen."
+        },
+        "leads": {
+          "title": "Vertel me wie er nieuw is in het CRM",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de nieuwe contacten en de volgende stap voor elk."
+        },
+        "tickets": {
+          "title": "Vertel me welke tickets een antwoord nodig hebben",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze tickets en een voorgesteld antwoord voor elk."
+        },
+        "late": {
+          "title": "Vertel me welke taken te laat zijn",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze taken, wie ze oppakt en hoe laat ze zijn."
+        },
+        "traffic": {
+          "title": "Vertel me hoe mijn site het doet",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met de cijfers van vorige week en wat er veranderde ten opzichte van de week ervoor."
+        },
+        "openPrs": {
+          "title": "Vertel me welke PR's op een review wachten",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze PR's en waar je eerst naar moet kijken."
+        },
+        "errors": {
+          "title": "Vertel me over nieuwe fouten",
+          "text": "{{when}} stuurt {{name}} je een direct bericht met deze fouten en waar in de code ze optreden."
+        }
+      },
+      "picked": "de agent die je kiest",
       "noAgent": "Geef hierboven een agent toegang en die regelt dit voor je.",
       "preparing": "Routine wordt klaargezet…",
       "who": "Wie het doet",
       "when": "Wanneer",
-      "on": "De routine {{name}} maken",
       "created": "Routine gemaakt: {{name}}",
-      "createdDetail": "{{agent}} is begonnen: de eerste samenvatting komt in je DM.",
+      "createdDetail": "{{agent}} is begonnen: de eerste samenvatting komt in een direct bericht.",
       "undo": "Ongedaan maken",
       "undone": "Routine ongedaan gemaakt",
       "notCreated": "De routine kon niet worden gemaakt. Je kunt hem maken bij Routines.",

@@ -18443,22 +18443,51 @@
       "ok": "Terminé"
     },
     "routine": {
-      "inbox": "{{name}} lit vos e-mails et vous envoie en message direct ce qui demande une réponse, avec un brouillon.",
-      "dayPlan": "{{name}} regarde votre agenda et vous envoie en message direct les réunions du jour et ce qu'il faut préparer.",
-      "failed": "{{name}} vérifie les refus, remboursements et litiges et vous écrit en message direct.",
-      "leads": "{{name}} voit qui est arrivé dans le CRM et vous dit en message direct par qui commencer.",
-      "tickets": "{{name}} trouve les tickets qui attendent une réponse et vous les envoie en message direct, avec une réponse suggérée.",
-      "late": "{{name}} trouve les tâches en retard et vous dit en message direct qui s'occupe de chacune.",
-      "traffic": "{{name}} regarde les chiffres du site et vous dit en message direct ce qui a changé par rapport à la semaine précédente.",
-      "openPrs": "{{name}} regarde les PR en attente de relecture et vous dit en message direct quoi regarder en premier.",
-      "errors": "{{name}} vérifie les nouvelles erreurs et vous dit en message direct ce qui demande de l'attention.",
+      "offer": {
+        "inbox": {
+          "title": "Me dire quels e-mails attendent une réponse",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec ces e-mails et un brouillon de chaque réponse."
+        },
+        "dayPlan": {
+          "title": "Me donner le plan de la journée",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec les réunions du jour, les tâches à rendre et ce qui passe en premier."
+        },
+        "failed": {
+          "title": "Me signaler les problèmes de paiement",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec les refus, les remboursements et les litiges."
+        },
+        "leads": {
+          "title": "Me dire qui est arrivé dans le CRM",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec les nouveaux contacts et la prochaine étape pour chacun."
+        },
+        "tickets": {
+          "title": "Me dire quels tickets attendent une réponse",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec ces tickets et une réponse suggérée pour chacun."
+        },
+        "late": {
+          "title": "Me dire quelles tâches sont en retard",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec ces tâches, qui s'en occupe et leur retard."
+        },
+        "traffic": {
+          "title": "Me dire comment va mon site",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec les chiffres de la semaine passée et ce qui a changé par rapport à la précédente."
+        },
+        "openPrs": {
+          "title": "Me dire quelles PR attendent une relecture",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec ces PR et quoi regarder en premier."
+        },
+        "errors": {
+          "title": "Me signaler les nouvelles erreurs",
+          "text": "{{when}}, {{name}} vous envoie un message direct avec ces erreurs et où elles se produisent dans le code."
+        }
+      },
+      "picked": "l'agent que vous choisissez",
       "noAgent": "Donnez accès à un agent ci-dessus et il s'en occupe pour vous.",
       "preparing": "Préparation de la routine…",
       "who": "Qui s'en charge",
       "when": "Quand",
-      "on": "Créer la routine {{name}}",
       "created": "Routine créée : {{name}}",
-      "createdDetail": "{{agent}} a commencé : le premier résumé arrive dans votre message direct.",
+      "createdDetail": "{{agent}} a commencé : le premier résumé arrive en message direct.",
       "undo": "Annuler",
       "undone": "Routine annulée",
       "notCreated": "Impossible de créer la routine. Vous pouvez la créer dans Routines.",

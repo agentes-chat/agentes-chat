@@ -43397,32 +43397,62 @@
   "connectFlow.done.ok": {
     "value": "Done"
   },
-  "connectFlow.routine.inbox": {
-    "value": "{{name}} reads your emails and sends you a DM with what needs a reply, plus a draft."
+  "connectFlow.routine.offer.inbox.title": {
+    "value": "Tell me which emails need a reply"
   },
-  "connectFlow.routine.dayPlan": {
-    "value": "{{name}} looks at your calendar and sends you a DM with today's meetings and what to prepare."
+  "connectFlow.routine.offer.inbox.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with them and a draft of each reply."
   },
-  "connectFlow.routine.failed": {
-    "value": "{{name}} checks declines, refunds and disputes and sends you a DM."
+  "connectFlow.routine.offer.dayPlan.title": {
+    "value": "Tell me the plan for the day"
   },
-  "connectFlow.routine.leads": {
-    "value": "{{name}} sees who came into the CRM and sends you a DM with who to start with."
+  "connectFlow.routine.offer.dayPlan.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with today's meetings, the tasks due and what comes first."
   },
-  "connectFlow.routine.tickets": {
-    "value": "{{name}} finds tickets waiting for a reply and sends them to you in a DM, with a suggested reply."
+  "connectFlow.routine.offer.failed.title": {
+    "value": "Tell me about payment problems"
   },
-  "connectFlow.routine.late": {
-    "value": "{{name}} finds overdue tasks and sends you a DM with who looks after each one."
+  "connectFlow.routine.offer.failed.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with the declined payments, refunds and disputes."
   },
-  "connectFlow.routine.traffic": {
-    "value": "{{name}} looks at your site's numbers and sends you a DM with what changed from the week before."
+  "connectFlow.routine.offer.leads.title": {
+    "value": "Tell me who's new in the CRM"
   },
-  "connectFlow.routine.openPrs": {
-    "value": "{{name}} looks at the PRs waiting for review and sends you a DM with what to look at first."
+  "connectFlow.routine.offer.leads.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with the new contacts and the next step for each."
   },
-  "connectFlow.routine.errors": {
-    "value": "{{name}} checks the new errors and sends you a DM with what needs attention."
+  "connectFlow.routine.offer.tickets.title": {
+    "value": "Tell me which tickets need a reply"
+  },
+  "connectFlow.routine.offer.tickets.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with them and a suggested reply for each."
+  },
+  "connectFlow.routine.offer.late.title": {
+    "value": "Tell me which tasks are overdue"
+  },
+  "connectFlow.routine.offer.late.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with them, who owns each one and how late it is."
+  },
+  "connectFlow.routine.offer.traffic.title": {
+    "value": "Tell me how my site is doing"
+  },
+  "connectFlow.routine.offer.traffic.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with last week's numbers and what changed from the week before."
+  },
+  "connectFlow.routine.offer.openPrs.title": {
+    "value": "Tell me which PRs are waiting for review"
+  },
+  "connectFlow.routine.offer.openPrs.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with them and what to look at first."
+  },
+  "connectFlow.routine.offer.errors.title": {
+    "value": "Tell me about new errors"
+  },
+  "connectFlow.routine.offer.errors.text": {
+    "value": "{{when}}, {{name}} sends you a direct message with them and where in the code they happen."
+  },
+  "connectFlow.routine.picked": {
+    "value": "the agent you pick"
   },
   "connectFlow.routine.noAgent": {
     "value": "Give an agent access above and they take care of this for you."
@@ -43436,14 +43466,11 @@
   "connectFlow.routine.when": {
     "value": "When"
   },
-  "connectFlow.routine.on": {
-    "value": "Create the routine {{name}}"
-  },
   "connectFlow.routine.created": {
     "value": "Routine created: {{name}}"
   },
   "connectFlow.routine.createdDetail": {
-    "value": "{{agent}} has started: the first summary arrives in your DM."
+    "value": "{{agent}} has started: the first summary arrives in a direct message."
   },
   "connectFlow.routine.undo": {
     "value": "Undo"

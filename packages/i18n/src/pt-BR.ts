@@ -18712,28 +18712,57 @@ export const ptBR = {
       adjust: "Ajustar",
       ok: "Pronto",
     },
-    /** The routine that comes on with the connection (ADR 0242): what it does, with the agent's name in it. */
+    /** The routine that comes on with the connection (ADR 0242). */
     routine: {
-      inbox: "{{name}} lê seus e-mails e te manda no privado o que precisa de resposta, já com rascunho.",
-      dayPlan: "{{name}} olha sua agenda e te manda no privado as reuniões do dia e o que preparar.",
-      failed: "{{name}} confere recusas, reembolsos e contestações e te manda no privado.",
-      leads: "{{name}} vê quem chegou no CRM e te manda no privado por quem começar.",
-      tickets: "{{name}} procura chamados esperando resposta e te manda no privado, com sugestão de resposta.",
-      late: "{{name}} procura tarefas atrasadas e te manda no privado quem cuida de cada uma.",
-      traffic: "{{name}} olha os números do site e te manda no privado o que mudou contra a semana anterior.",
-      openPrs: "{{name}} vê os PRs esperando revisão e te manda no privado o que olhar primeiro.",
-      errors: "{{name}} confere os erros novos e te manda no privado o que precisa de atenção.",
+      offer: {
+        inbox: {
+          title: "Me diga quais e-mails pedem resposta",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e um rascunho de cada resposta.",
+        },
+        dayPlan: {
+          title: "Me diga o plano do dia",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com as reuniões do dia, as tarefas que vencem e o que vem primeiro.",
+        },
+        failed: {
+          title: "Me avise de problemas com pagamentos",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com as recusas, os reembolsos e as contestações.",
+        },
+        leads: {
+          title: "Me diga quem chegou no CRM",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com os contatos novos e o próximo passo com cada um.",
+        },
+        tickets: {
+          title: "Me diga quais chamados pedem resposta",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e uma sugestão de resposta para cada um.",
+        },
+        late: {
+          title: "Me diga quais tarefas estão atrasadas",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com elas, quem cuida de cada uma e há quanto tempo venceram.",
+        },
+        traffic: {
+          title: "Me diga como vai o meu site",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com os números da última semana e o que mudou contra a anterior.",
+        },
+        openPrs: {
+          title: "Me diga quais PRs esperam revisão",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e o que olhar primeiro.",
+        },
+        errors: {
+          title: "Me avise de erros novos",
+          text: "{{when}}, {{name}} te manda uma mensagem direta com eles e onde no código acontecem.",
+        },
+      },
+      /** In `{{name}}`'s place while no agent is picked: it follows "when" and precedes the verb. */
+      picked: "o agente que você escolher",
       /** Nobody may read the mailbox yet: no routine is made. */
       noAgent: "Dê acesso a um agente acima e ele cuida disso para você.",
       /** Its line while the routines and the agents load. */
       preparing: "Preparando a rotina…",
       who: "Quem faz",
       when: "Quando",
-      /** Its switch, for a screen reader. */
-      on: "Criar a rotina {{name}}",
       created: "Rotina criada: {{name}}",
       /** Its first run starts at once. */
-      createdDetail: "{{agent}} já começou: o primeiro resumo chega no seu privado.",
+      createdDetail: "{{agent}} já começou: o primeiro resumo chega por mensagem direta.",
       undo: "Desfazer",
       undone: "Rotina desfeita",
       notCreated: "Não deu para criar a rotina. Dá para criar em Rotinas.",
