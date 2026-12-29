@@ -154,7 +154,7 @@ function AppAudienceTray({ app, roles, people }: { app: AppAudience; roles: OrgR
       label: s.label,
       level: "some",
       levels: ["some", "remove"],
-      action: t("common.remove"),
+      action: t("rolesPage.remove"),
       onChange: () => setDraft((d) => withInAudience(d, subjectOf(s.key), false)),
     }),
   );
@@ -180,7 +180,7 @@ function AppAudienceTray({ app, roles, people }: { app: AppAudience; roles: OrgR
       leave();
       saved(close);
     }, fail);
-  const levelName = (l: Level) => (l === "remove" ? t("common.remove") : t(`rolesPage.apps.${l}`));
+  const levelName = (l: Level) => (l === "remove" ? t("rolesPage.remove") : t(`rolesPage.apps.${l}`));
   return (
     <>
       <SheetTitle title={t("rolesPage.apps.dialogTitle", { name: app.label })} />

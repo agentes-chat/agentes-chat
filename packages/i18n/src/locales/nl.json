@@ -2194,9 +2194,9 @@
     "failed": "Kon dat niet opslaan. Probeer het opnieuw.",
     "loadFailed": "Kon je keuzes nu niet laden.",
     "level": {
-      "title": "Hoeveel melden",
+      "title": "Meldingsniveau",
       "help": "Wat op je wacht, meldt zich bij elke keuze",
-      "custom": "Je eigen mix, met de keuzes hieronder",
+      "custom": "Aangepast",
       "people": "Alleen personen",
       "agents": "Personen en agents",
       "all": "Alles"
@@ -2236,7 +2236,7 @@
         "help": "Als een agent je als eerste schrijft, ook herinneringen"
       },
       "routineReports": {
-        "title": "Wat routines opleveren",
+        "title": "Resultaten van routines",
         "help": "Het resultaat van een routine, in een direct bericht of met een vermelding"
       },
       "mentionsWhole": {

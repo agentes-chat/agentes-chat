@@ -2193,9 +2193,9 @@
     "failed": "Kaydedilemedi. Tekrar deneyin.",
     "loadFailed": "Seçimleriniz şu an yüklenemedi.",
     "level": {
-      "title": "Ne kadar bildirilsin",
+      "title": "Bildirim düzeyi",
       "help": "Sizi bekleyenler her seçenekte bildirilir",
-      "custom": "Aşağıdaki seçimlerle size özel",
+      "custom": "Özel",
       "people": "Yalnızca kişiler",
       "agents": "Kişiler ve ajanlar",
       "all": "Her şey"
@@ -2235,7 +2235,7 @@
         "help": "Bir ajan size ilk yazdığında, hatırlatıcılar dahil"
       },
       "routineReports": {
-        "title": "Rutinlerin sonuçları",
+        "title": "Rutin sonuçları",
         "help": "Bir rutinin sonucu, doğrudan mesajla veya sizden bahsederek"
       },
       "mentionsWhole": {

@@ -2263,9 +2263,9 @@
     "failed": "Impossibile salvare. Riprova.",
     "loadFailed": "Impossibile caricare le tue scelte adesso.",
     "level": {
-      "title": "Quanto avvisare",
+      "title": "Livello di notifica",
       "help": "Ciò che ti aspetta avvisa con qualsiasi scelta",
-      "custom": "A modo tuo, con le scelte qui sotto",
+      "custom": "Personalizzato",
       "people": "Solo persone",
       "agents": "Persone e agenti",
       "all": "Tutto"
@@ -2305,7 +2305,7 @@
         "help": "Quando un agente ti scrive per primo, promemoria inclusi"
       },
       "routineReports": {
-        "title": "Cosa consegnano le routine",
+        "title": "Risultati delle routine",
         "help": "Il risultato di una routine, in un messaggio diretto o menzionandoti"
       },
       "mentionsWhole": {

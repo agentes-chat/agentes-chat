@@ -2263,9 +2263,9 @@
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar tus opciones ahora.",
     "level": {
-      "title": "Cuánto avisar",
+      "title": "Nivel de notificaciones",
       "help": "Lo que te espera avisa con cualquier opción",
-      "custom": "A tu manera, con las opciones de abajo",
+      "custom": "Personalizado",
       "people": "Solo personas",
       "agents": "Personas y agentes",
       "all": "Todo"
@@ -2305,7 +2305,7 @@
         "help": "Cuando un agente te escribe primero, recordatorios incluidos"
       },
       "routineReports": {
-        "title": "Lo que entregan las rutinas",
+        "title": "Resultados de rutinas",
         "help": "El resultado de una rutina, en un mensaje directo o mencionándote"
       },
       "mentionsWhole": {

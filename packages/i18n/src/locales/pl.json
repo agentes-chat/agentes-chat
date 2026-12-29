@@ -2333,9 +2333,9 @@
     "failed": "Nie udało się tego zapisać. Spróbuj ponownie.",
     "loadFailed": "Nie udało się teraz wczytać twoich wyborów.",
     "level": {
-      "title": "Zakres powiadomień",
+      "title": "Poziom powiadomień",
       "help": "To, co czeka na ciebie, powiadamia przy każdym wyborze",
-      "custom": "Własny zestaw, według wyborów poniżej",
+      "custom": "Własny",
       "people": "Tylko osoby",
       "agents": "Osoby i agenci",
       "all": "Wszystko"

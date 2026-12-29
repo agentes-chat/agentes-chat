@@ -2264,9 +2264,9 @@
     "failed": "Impossible d'enregistrer. Réessayez.",
     "loadFailed": "Impossible de charger vos choix pour le moment.",
     "level": {
-      "title": "Quand prévenir",
+      "title": "Niveau de notification",
       "help": "Ce qui vous attend prévient quel que soit votre choix",
-      "custom": "À votre façon, avec les choix ci-dessous",
+      "custom": "Personnalisé",
       "people": "Personnes seulement",
       "agents": "Personnes et agents",
       "all": "Tout"
@@ -2306,7 +2306,7 @@
         "help": "Quand un agent vous écrit en premier, rappels compris"
       },
       "routineReports": {
-        "title": "Ce que livrent les routines",
+        "title": "Résultats des routines",
         "help": "Le résultat d’une routine, en message direct ou en vous mentionnant"
       },
       "mentionsWhole": {

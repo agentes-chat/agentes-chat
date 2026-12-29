@@ -53,8 +53,8 @@ describe("the skills list", () => {
     expect(line({ origin: "agent", ownerAgentId: "ada" })).toBe("Aprendida pela Ada");
     expect(line({}, [ada], true)).toBe("Só sua · Ada");
     // A change of the reader's own is what they look for: it stands in place of the rest.
-    expect(line({ weekUses: 5, myChange: "returned" })).toBe("Sua mudança voltou");
-    expect(line({ access: { everyone: "none" } as Skill["access"] })).toBe("Ada · só pessoas escolhidas veem");
+    expect(line({ weekUses: 5, myChange: "returned" })).toBe("Sua mudança foi devolvida");
+    expect(line({ access: { everyone: "none" } as Skill["access"] })).toBe("Ada · acesso restrito");
     // An older server tells how many, not who.
     expect(line({ agentIds: undefined, agentsCount: 2 }, [])).toBe("2 agentes usam");
   });

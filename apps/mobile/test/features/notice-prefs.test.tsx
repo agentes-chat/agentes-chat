@@ -10,10 +10,10 @@ test("a level is asked of the server whole, and a kind changed after it reads as
   await show(<NotificationsPage />, { state });
   await press("Only people");
   expect(asked(state, "notifications.setPrefLevel").at(-1)).toEqual([ORG_ID, "people"]);
-  expect(words()).not.toContain("Your own mix, with the choices below");
-  await press("What routines deliver");
+  expect(words()).not.toContain("Custom");
+  await press("Routine results");
   expect(asked(state, "notifications.setPref").at(-1)).toEqual([ORG_ID, "routineReports", true]);
-  expect(words()).toContain("Your own mix, with the choices below");
+  expect(words()).toContain("Custom");
 });
 
 test("on a server from before the split, its switches say all they hold and no level is offered", async () => {

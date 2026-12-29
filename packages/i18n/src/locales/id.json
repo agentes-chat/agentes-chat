@@ -2125,9 +2125,9 @@
     "failed": "Tidak bisa menyimpan. Coba lagi.",
     "loadFailed": "Tidak bisa memuat pilihanmu saat ini.",
     "level": {
-      "title": "Seberapa banyak notifikasi",
+      "title": "Tingkat notifikasi",
       "help": "Yang menunggumu tetap memberi notifikasi, apa pun pilihannya",
-      "custom": "Sesuai pilihanmu di bawah",
+      "custom": "Kustom",
       "people": "Hanya orang",
       "agents": "Orang dan agen",
       "all": "Semua"

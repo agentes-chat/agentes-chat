@@ -2197,9 +2197,9 @@
     "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
     "loadFailed": "Deine Auswahl konnte gerade nicht geladen werden.",
     "level": {
-      "title": "Wie viel gemeldet wird",
+      "title": "Benachrichtigungsstufe",
       "help": "Was auf dich wartet, meldet sich bei jeder Auswahl",
-      "custom": "Deine eigene Mischung, mit der Auswahl unten",
+      "custom": "Individuell",
       "people": "Nur Personen",
       "agents": "Personen und Agenten",
       "all": "Alles"
@@ -2239,7 +2239,7 @@
         "help": "Wenn dir ein Agent zuerst schreibt, auch Erinnerungen"
       },
       "routineReports": {
-        "title": "Was Routinen liefern",
+        "title": "Ergebnisse von Routinen",
         "help": "Das Ergebnis einer Routine, als Direktnachricht oder mit einer Erwähnung"
       },
       "mentionsWhole": {

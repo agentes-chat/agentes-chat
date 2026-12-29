@@ -5388,13 +5388,13 @@
     "value": "Couldn't load your choices right now."
   },
   "noticePrefs.level.title": {
-    "value": "How much to notify"
+    "value": "Notification level"
   },
   "noticePrefs.level.help": {
     "value": "What waits for you notifies whichever you choose"
   },
   "noticePrefs.level.custom": {
-    "value": "Your own mix, with the choices below"
+    "value": "Custom"
   },
   "noticePrefs.level.people": {
     "value": "Only people"
@@ -5457,7 +5457,7 @@
     "value": "When an agent writes to you first, reminders included"
   },
   "noticePrefs.category.routineReports.title": {
-    "value": "What routines deliver"
+    "value": "Routine results"
   },
   "noticePrefs.category.routineReports.help": {
     "value": "A routine's result, in a direct message or mentioning you"

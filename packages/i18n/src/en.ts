@@ -2460,9 +2460,9 @@ export const en = {
     loadFailed: "Couldn't load your choices right now.",
     /** How much notifies, in one choice; `custom` shows under it when the switches below are the person's own mix. */
     level: {
-      title: "How much to notify",
+      title: "Notification level",
       help: "What waits for you notifies whichever you choose",
-      custom: "Your own mix, with the choices below",
+      custom: "Custom",
       people: "Only people",
       agents: "People and agents",
       all: "Everything",
@@ -2490,7 +2490,7 @@ export const en = {
         help: "When an agent writes to you first, reminders included",
       },
       routineReports: {
-        title: "What routines deliver",
+        title: "Routine results",
         help: "A routine's result, in a direct message or mentioning you",
       },
       /** Shown by a server from before these were split: one switch for mentions and direct messages. */
