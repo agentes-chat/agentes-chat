@@ -62,7 +62,7 @@ export async function ownMailNow(db: Executor, agent: Agent, reads = true): Prom
   if (!now.receives)
     return `Your own email address is ${now.address}, but nothing sent to it reaches you now: the domain it is on isn't working. Don't give it out or sign up with it until this says it works again. ${reads && earlier.length > 0 ? `Give what you had before instead, which still reaches you: ${earlier.join(", ")}.` : ASK_WHICH}`;
   if (!reads)
-    return `Your own email address is now ${now.address}. You can't read what is sent to it in this conversation, so don't sign up with it here. ${ASK_WHICH}`;
+    return `Your own email address is now ${now.address}. You can't search what is sent to it in this conversation, so don't sign up with it here. ${ASK_WHICH}`;
   return `Your own email address is now ${now.address}. It is the one to give and to sign up with, whatever an earlier message, a note or a tool says it is.${before}`;
 }
 
@@ -162,6 +162,10 @@ export async function hiddenInRoom(db: Executor, { orgId, channelId }: { orgId: 
 /** For a run somebody outside feeds: the same whether any was set aside or not. */
 export const ASIDE_UNTOLD =
   "Whether an email was set aside for safety isn't told in this work, so don't say that nothing came: someone who may edit you can look in the Email tab of your page.";
+
+/** For the right hand's work for a person who may not edit it. */
+export const ONLY_THEIRS =
+  "Here you read only the emails the person you work for wrote or got, so don't say that nothing else came: someone who may edit you can look in the Email tab of your page.";
 
 const ASIDE_SHOWN = 5;
 
