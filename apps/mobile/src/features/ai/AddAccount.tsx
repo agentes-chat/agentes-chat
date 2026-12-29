@@ -1,10 +1,11 @@
 import type { AccountLoginStart, MachineAccount, MachineAccountKind } from "@agenteschat/client";
 import { keys, useAccountLogin, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
-import { accountInLine, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
+import { accountInLine, reusableAccount, signedInToChatGpt, signInOf } from "@agenteschat/client/lib/ai-accounts";
 import { useStalled } from "@agenteschat/client/lib/devices";
 import { errorText, loginStartErrorText } from "@agenteschat/client/lib/errors";
 import {
   beginLogin,
+  CHATGPT_STALL_MS,
   comingBack,
   freeDuplicate,
   geminiNotShared,
@@ -28,7 +29,7 @@ import { sealSecret } from "@/lib/secret-box";
 import { useOrg } from "@/providers/org";
 import { Button, fonts, InkOrbit, SkeletonList, Text, useTheme } from "@/ui";
 import { copyText, successHaptic } from "../shared/parts";
-import { Note, OpenPage, openPage, PasteField, Step, StepsCard, StepText, Waiting } from "./parts";
+import { Note, OpenPage, openPage, PasteField, SettingDrawing, Step, StepsCard, StepText, Waiting } from "./parts";
 
 /*
  * "Adicionar conta" as on the web (ADR 0041 §2, ADR 0059): the computer starts the provider's own sign-in and its
@@ -94,7 +95,11 @@ export function AddAccount(props: AddAccountProps) {
   // on it first (already chosen when it's signed out), Outra conta beside it. Decided once, so the account signing in
   // doesn't change it.
   const offers = !props.again && !props.email && !props.fresh;
-  const ai = useAiAccounts(orgId, offers);
+  // ChatGPT's own setting comes before its sign-in, as on the web. On, as the person says (kept through a new try), or
+  // as whoever signed in to ChatGPT here before already has it.
+  const asksSetting = props.kind === "codex" && !props.again;
+  const [codeOn, setCodeOn] = useState<boolean>();
+  const ai = useAiAccounts(orgId, offers || asksSetting);
   const [reuse, setReuse] = useState<MachineAccount | null>();
   const [pick, setPick] = useState<"again" | "new">();
   useEffect(() => {
@@ -105,7 +110,7 @@ export function AddAccount(props: AddAccountProps) {
     setReuse(found ?? null);
   }, [reuse, offers, ai.isPending, ai.data, props.machineId, props.kind, props.provider]);
   // Whether there is an account to sign in again first: the steps' shape until it's known.
-  if (reuse === undefined) return <SkeletonList rows={2} />;
+  if (reuse === undefined || (asksSetting && ai.isPending)) return <SkeletonList rows={2} />;
   const chosen = reuse ? (pick ?? (signInOf(reuse) === "signed_out" ? "again" : undefined)) : "new";
   const label = reuse ? accountInLine(t, reuse) : "";
   const another = (
@@ -139,6 +144,8 @@ export function AddAccount(props: AddAccountProps) {
         {...props}
         {...(reuse && chosen === "again" ? { again: reuse.id, email: reuse.email } : {})}
         onRetry={() => setAttempt((n) => n + 1)}
+        codeOn={codeOn ?? (props.again !== undefined || signedInToChatGpt(ai.data?.accounts))}
+        onCodeOn={setCodeOn}
       />
     </>
   );
@@ -158,7 +165,14 @@ function AddAccountFlow({
   onUse,
   onSigningIn,
   onRetry,
-}: AddAccountProps & { onRetry: () => void }) {
+  codeOn,
+  onCodeOn,
+}: AddAccountProps & {
+  onRetry: () => void;
+  /** ChatGPT: sign-in with a code is on in its settings, so its sign-in may start. */
+  codeOn: boolean;
+  onCodeOn: (on: boolean) => void;
+}) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
   const api = useApi();
@@ -182,6 +196,7 @@ function AddAccountFlow({
   // Why the sign-in didn't start, in the person's language.
   const [startFailed, setStartFailed] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
+  const [settingsOpened, setSettingsOpened] = useState(false);
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -265,9 +280,10 @@ function AddAccountFlow({
   // The code or the key on its way to the computer, then the computer signing in with it: a line stands in for the
   // field and Enviar until the sign-in ends.
   const busy = (sending || sent) && !ended;
+  const mayStall = kind === "codex" ? codeOn : kind === "claude_code" && !plan && !busy;
   const stalled = useStalled(
-    kind === "claude_code" && !plan && login && opened && !busy ? login.loginId : null,
-    SIGN_IN_STALL_MS,
+    mayStall && login && opened ? login.loginId : null,
+    kind === "codex" ? CHATGPT_STALL_MS : SIGN_IN_STALL_MS,
   );
   const busyText = plan
     ? sent
@@ -459,7 +475,7 @@ function AddAccountFlow({
   const signInHint = t("agentPage.work.brain.add.stepOneHint", { computer, brand: t(`aiAccounts.connect.${kind}`) });
   let steps: ReactNode;
   // A device sign-in's one-time code (ChatGPT's, Grok's), to type on the provider's page.
-  const deviceCode = (n: number, label: string, code: string) => (
+  const deviceCode = (n: number, label: string, code: string, stuck?: ReactNode) => (
     <Step n={n} divider title={label} side={waiting}>
       <View style={styles.code}>
         <Text variant="title2" selectable accessibilityLabel={label} style={styles.codeText}>
@@ -474,6 +490,7 @@ function AddAccountFlow({
         />
       </View>
       <StepText>{t("agentPage.work.brain.add.deviceCodeText")}</StepText>
+      {stuck}
     </Step>
   );
   if (plan) {
@@ -641,24 +658,72 @@ function AddAccountFlow({
   } else if (kind === "codex") {
     steps = (
       <>
-        <Step
-          n={1}
-          title={t("connectAi.chatgptCode.title")}
-          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} wide />}
-        >
-          <StepText>{t("connectAi.chatgptCode.text")}</StepText>
-        </Step>
+        {codeOn ? (
+          <Step n={1} state="done" title={t("connectAi.chatgptCode.title")} onPress={() => onCodeOn(false)} />
+        ) : (
+          <Step
+            n={1}
+            title={t("connectAi.chatgptCode.title")}
+            side={
+              <>
+                <OpenPage
+                  href={CHATGPT_SECURITY}
+                  label={t("connectAi.chatgptCode.open")}
+                  primary={!settingsOpened}
+                  wide
+                  onOpened={() => setSettingsOpened(true)}
+                />
+                <Button
+                  size="sm"
+                  variant={settingsOpened ? "primary" : "secondary"}
+                  icon="check"
+                  wide
+                  label={t("connectAi.chatgptCode.on")}
+                  onPress={() => onCodeOn(true)}
+                />
+              </>
+            }
+          >
+            <StepText>{t("connectAi.chatgptCode.text")}</StepText>
+            <SettingDrawing title={t("connectAi.chatgptCode.switch")} sub={t("connectAi.chatgptCode.where")} />
+          </Step>
+        )}
         <Step
           n={2}
           divider
-          state={login ? "done" : "now"}
+          state={!codeOn ? "later" : login ? "done" : "now"}
           title={t("agentPage.work.brain.add.stepOne.codex")}
-          hint={signInHint}
-          side={login ? openAgain(login.url) : startButton(t("agentPage.work.brain.add.open.codex"), !ready)}
+          hint={codeOn ? signInHint : undefined}
+          side={
+            !codeOn
+              ? undefined
+              : login
+                ? openAgain(login.url)
+                : startButton(t("agentPage.work.brain.add.open.codex"), !ready)
+          }
         >
           {starting ? <StepText>{startingLine}</StepText> : null}
         </Step>
-        {login?.userCode ? deviceCode(3, t("agentPage.work.brain.add.deviceCode"), login.userCode) : null}
+        {codeOn && login?.userCode
+          ? deviceCode(
+              3,
+              t("agentPage.work.brain.add.deviceCode"),
+              login.userCode,
+              stalled ? (
+                <View style={styles.ended}>
+                  <Note icon="info" live>
+                    {t("connectAi.chatgptCode.off")}
+                  </Note>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    label={t("connectAi.chatgptCode.how")}
+                    onPress={() => onCodeOn(false)}
+                  />
+                </View>
+              ) : null,
+            )
+          : null}
       </>
     );
   } else {

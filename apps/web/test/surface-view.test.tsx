@@ -803,6 +803,7 @@ test("a connect_ai page: a key is checked on its save, never shown, then the way
 test("a connect_ai page signs in to ChatGPT through the app's steps, and closes once the computer is signed in", async () => {
   const { state, app } = await connectAiPage({ what: "chatgpt", canKey: false, agents: [] });
   // The app's own steps: ChatGPT's setting first, then its sign-in on the workspace's computer.
+  await click(screen().getByRole("button", { name: "It's on" }));
   expect(text()).toContain("Acme's computer");
   await withTab(() => click(screen().getByRole("button", { name: "Sign in with ChatGPT" })));
   expect(calls(state, "views.beginSignIn")).toEqual([[{ kind: "codex" }]]);
@@ -816,6 +817,7 @@ test("a connect_ai page signs in to ChatGPT through the app's steps, and closes 
 
 test("a connect_ai page whose sign-in ends with the page, as another phone connected, says it was done", async () => {
   const { state, app } = await connectAiPage({ what: "chatgpt", canKey: false, agents: [] });
+  await click(screen().getByRole("button", { name: "It's on" }));
   await withTab(() => click(screen().getByRole("button", { name: "Sign in with ChatGPT" })));
   expect(text()).toContain("ABCD-1234");
   if (state.view) Object.assign(state.view, { ended: true, done: true });
@@ -830,6 +832,7 @@ test("a connect_ai page whose sign-in ends with the page, as another phone conne
 
 test("a connect_ai page on a computer where someone else adds the accounts offers no sign-in there", async () => {
   await connectAiPage({ what: "chatgpt", canKey: false, computer: { ...VIEW_COMPUTER, canAdd: false } });
+  expect(screen().queryByRole("button", { name: "It's on" })).toBeNull();
   expect(screen().queryByRole("button", { name: "Sign in with ChatGPT" })).toBeNull();
 });
 

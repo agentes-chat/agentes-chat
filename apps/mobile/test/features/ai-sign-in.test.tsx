@@ -6,7 +6,7 @@ import {
   ApiError,
   type MachineAccount,
 } from "@agenteschat/client";
-import { LOGIN_RECONNECT_MS } from "@agenteschat/client/lib/machines";
+import { CHATGPT_STALL_MS, LOGIN_RECONNECT_MS } from "@agenteschat/client/lib/machines";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { fakeAgentBrain, fakeMachinesOf } from "../../../web/test/fake-api";
@@ -410,4 +410,73 @@ test("signed in for nobody in particular, the flow goes on to who uses it, the a
   });
   await press("Sign in with Claude");
   await until(() => expect(phone.opened).toEqual(["/who-uses?account=new&idle=1&added=1"]));
+});
+
+describe("ChatGPT, whose sign-in with a code its settings have to allow first", () => {
+  const chatGpt = async (accounts: MachineAccount[] = []) => {
+    const state = seedState();
+    await show(<AddAccount machineId="office" kind="codex" computer="Office" onAdded={() => {}} />, {
+      state,
+      server: (api) => {
+        api.machines.accountLogin = async () => ({ state: "waiting" });
+        fakeMachinesOf
+          .get(api)
+          ?.setAiAccounts({ accounts: accounts.map((a) => ({ ...a, machineId: "x", computer: "X" })), computers: [] });
+      },
+    });
+    await settle();
+    return state;
+  };
+
+  test("the setting first, drawn, and the sign-in only once the person says it is on", async () => {
+    const state = await chatGpt();
+    expect(words()).toContain("Device code sign-in for Codex");
+    expect(controls()).toEqual(["Open ChatGPT settings", "It's on"]);
+    await press("It's on");
+    expect(words()).not.toContain("Device code sign-in for Codex");
+    expect(controls()).not.toContain("It's on");
+    await press("Sign in with ChatGPT");
+    await settle();
+    expect(asked(state, "machines.beginAccountLogin").map((args) => args.slice(1))).toEqual([["office", "codex"]]);
+    expect(words()).toContain("ABCD-1234");
+  });
+
+  test("40 s with no answer: it is probably off, and seeing how keeps the same sign-in and its code", async () => {
+    const realTimeout = globalThis.setTimeout;
+    let stall = null as (() => void) | null;
+    globalThis.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => {
+      if (ms === CHATGPT_STALL_MS + 100) {
+        stall = fn;
+        return 0;
+      }
+      return realTimeout(fn, ms, ...rest);
+    }) as typeof setTimeout;
+    try {
+      const state = await chatGpt();
+      await press("It's on");
+      await press("Sign in with ChatGPT");
+      await settle();
+      const line = "Nothing yet? Sign-in with a code is probably off in ChatGPT.";
+      expect(words()).not.toContain(line);
+      setSystemTime(new Date(Date.now() + CHATGPT_STALL_MS + 1000));
+      stall?.();
+      await settle();
+      expect(words()).toContain(line);
+      await press("See how to turn it on");
+      expect(words()).not.toContain("ABCD-1234");
+      await press("It's on");
+      expect(words()).toContain("ABCD-1234");
+      expect(asked(state, "machines.beginAccountLogin")).toHaveLength(1);
+      expect(asked(state, "machines.cancelAccountLogin")).toHaveLength(0);
+    } finally {
+      globalThis.setTimeout = realTimeout;
+      setSystemTime();
+    }
+  });
+
+  test("whoever signed in to ChatGPT before starts at the sign-in", async () => {
+    await chatGpt([account("gpt", "ana@example.com", { kind: "codex", label: "ChatGPT", plan: "plus" })]);
+    expect(controls()).toContain("Sign in with ChatGPT");
+    expect(controls()).not.toContain("It's on");
+  });
 });

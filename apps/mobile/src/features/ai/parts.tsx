@@ -26,6 +26,7 @@ import {
   LineIcon,
   ProviderLogo,
   Text,
+  ToggleSwitch,
   textLineOf,
   UnderGroup,
   useTheme,
@@ -380,6 +381,29 @@ export function StepText({ children }: { children: ReactNode }) {
   );
 }
 
+/** A tiny drawing of a setting's own row in its maker's page, its switch on: what to look for there (nothing to press). */
+export function SettingDrawing({ title, sub }: { title: string; sub: string }) {
+  const c = useColors();
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${title}, ${sub}`}
+      style={[styles.setting, { backgroundColor: c.plate }]}
+    >
+      <View style={styles.grow}>
+        <Text variant="small" tone="ink" style={styles.bold}>
+          {title}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {sub}
+        </Text>
+      </View>
+      <ToggleSwitch value />
+    </View>
+  );
+}
+
 /** Opens a maker's own page (a sign-in, its settings, where a key is made) in the in-app browser's sheet (`openLink`). */
 export function openPage(href: string) {
   openLink(href);
@@ -533,6 +557,15 @@ const styles = StyleSheet.create({
   nText: { fontWeight: "700", lineHeight: 14 },
   text: { flex: 1, minWidth: 0, gap: 4 },
   bold: { fontWeight: "600" },
+  setting: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[3],
+    marginTop: SPACE[1],
+    paddingHorizontal: SPACE[3],
+    paddingVertical: SPACE[2],
+    borderRadius: 12,
+  },
   // A column, so a `wide` button takes the words' whole width, as a step's button does on the web's phone layout.
   side: { marginTop: 6, gap: 8 },
   pressed: { opacity: 0.6 },

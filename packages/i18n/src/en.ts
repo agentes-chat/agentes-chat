@@ -4803,8 +4803,16 @@ export const en = {
     },
     chatgptCode: {
       title: "Allow sign-in with a code in ChatGPT",
-      text: "In Settings\u00a0›\u00a0Security, turn on device code sign-in for Codex. On Business or Enterprise, an admin\u00a0does\u00a0it.",
+      text: "On Business or Enterprise, an admin turns\u00a0it\u00a0on.",
+      /** Under the text, a small drawing of the setting's row with its switch on: its name, then where it is. */
+      switch: "Device code sign-in for Codex",
+      where: "Settings\u00a0›\u00a0Security",
       open: "Open ChatGPT settings",
+      /** The person's own word that the setting is on, which lets the sign-in start. */
+      on: "It's on",
+      /** The sign-in has waited 40 s, with a button that shows the first step again. */
+      off: "Nothing yet? Sign-in with a code is probably off in ChatGPT.",
+      how: "See how to turn it on",
     },
     zaiTeam: "On a team plan, use the key from your Team\u00a0Plan\u00a0page.",
     who: {

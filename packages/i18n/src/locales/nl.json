@@ -4159,8 +4159,13 @@
     },
     "chatgptCode": {
       "title": "Sta inloggen met een code toe in ChatGPT",
-      "text": "Zet in Instellingen › Beveiliging inloggen met apparaatcode aan voor Codex. Bij Business of Enterprise doet een beheerder dat.",
-      "open": "ChatGPT-instellingen openen"
+      "text": "Bij Business of Enterprise zet een beheerder het aan.",
+      "switch": "Inloggen met apparaatcode voor Codex",
+      "where": "Instellingen › Beveiliging",
+      "open": "ChatGPT-instellingen openen",
+      "on": "Het staat aan",
+      "off": "Nog niets? Inloggen met een code staat waarschijnlijk uit in ChatGPT.",
+      "how": "Bekijk hoe je het aanzet"
     },
     "zaiTeam": "Gebruik bij een teamabonnement de sleutel van je Team Plan-pagina.",
     "who": {

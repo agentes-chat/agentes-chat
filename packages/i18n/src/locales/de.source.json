@@ -10152,10 +10152,25 @@
     "value": "Allow sign-in with a code in ChatGPT"
   },
   "connectAi.chatgptCode.text": {
-    "value": "In Settings › Security, turn on device code sign-in for Codex. On Business or Enterprise, an admin does it."
+    "value": "On Business or Enterprise, an admin turns it on."
+  },
+  "connectAi.chatgptCode.switch": {
+    "value": "Device code sign-in for Codex"
+  },
+  "connectAi.chatgptCode.where": {
+    "value": "Settings › Security"
   },
   "connectAi.chatgptCode.open": {
     "value": "Open ChatGPT settings"
+  },
+  "connectAi.chatgptCode.on": {
+    "value": "It's on"
+  },
+  "connectAi.chatgptCode.off": {
+    "value": "Nothing yet? Sign-in with a code is probably off in ChatGPT."
+  },
+  "connectAi.chatgptCode.how": {
+    "value": "See how to turn it on"
   },
   "connectAi.zaiTeam": {
     "value": "On a team plan, use the key from your Team Plan page."

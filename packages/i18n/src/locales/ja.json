@@ -3979,8 +3979,13 @@
     },
     "chatgptCode": {
       "title": "ChatGPTでコードによるログインを許可",
-      "text": "設定 › セキュリティで、Codexのデバイスコードによるログインをオンにします。BusinessまたはEnterpriseでは管理者が行います。",
-      "open": "ChatGPTの設定を開く"
+      "text": "BusinessまたはEnterpriseでは管理者がオンにします。",
+      "switch": "Codexのデバイスコードによるログイン",
+      "where": "設定 › セキュリティ",
+      "open": "ChatGPTの設定を開く",
+      "on": "オンになっています",
+      "off": "まだ進みませんか？ChatGPTでコードによるログインがオフになっている可能性があります。",
+      "how": "オンにする方法を見る"
     },
     "zaiTeam": "チームプランでは、Team Planページのキーを使ってください。",
     "who": {

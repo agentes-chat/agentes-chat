@@ -333,3 +333,17 @@ several features. Adding an AI is now one flow (ADR 0061, addendum of the same d
 - **"Quem usa?"** shows on the sky the agents as they are checked.
 - **The phone** has the same screens under its cover (`CoverStep`), one pushed over the other. There a team ends in
   "Quem usa?" with those agents checked.
+
+## Addendum (2026-12-29): ChatGPT's setting before its sign-in
+
+Codex's sign-in with a code works only once it is allowed in ChatGPT's own settings, and no answer tells us that it
+isn't: the page simply never comes back. Both steps used to be live at once, so whoever passed over the first waited
+until the time ran out.
+
+- **One step at a time**, on the web and on the phone. The setting first: a small drawing of its row, in our look, with
+  a button that opens ChatGPT's settings. The sign-in shows as the next step and has no button until the person says
+  "It's on". Only they can tell: nothing we can read does.
+- **Asked once.** Whoever has ever signed in to ChatGPT here, on any computer, or signs in to an account again, starts at
+  the sign-in. The setting stays above it, done, and opens again from its title.
+- **40 seconds with no answer** (`CHATGPT_STALL_MS`), and the step says the setting is probably off, with a button back
+  to it. The sign-in and its code go on meanwhile, so turning the setting on is all that is left to do.

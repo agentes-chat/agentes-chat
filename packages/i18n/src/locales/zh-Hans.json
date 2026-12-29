@@ -3980,8 +3980,13 @@
     },
     "chatgptCode": {
       "title": "在 ChatGPT 中允许用代码登录",
-      "text": "在“设置 › 安全”中，为 Codex 开启设备代码登录。Business 或 Enterprise 套餐需由管理员开启。",
-      "open": "打开 ChatGPT 设置"
+      "text": "Business 或 Enterprise 由管理员开启。",
+      "switch": "Codex 的设备代码登录",
+      "where": "设置 › 安全",
+      "open": "打开 ChatGPT 设置",
+      "on": "已经开启",
+      "off": "还没反应？ChatGPT 里的代码登录可能没有开启。",
+      "how": "查看如何开启"
     },
     "zaiTeam": "如果是团队套餐，请使用 Team Plan 页面上的密钥。",
     "who": {

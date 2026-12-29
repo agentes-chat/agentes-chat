@@ -692,6 +692,9 @@ export const isEmailVerificationCode = (text: string) => /^\d{4,10}$/.test(text.
  */
 export const SIGN_IN_STALL_MS = 3 * 60_000;
 
+/** ChatGPT's page open this long with its code unanswered: most likely sign-in with a code is off in its settings. */
+export const CHATGPT_STALL_MS = 40_000;
+
 /**
  * A pasted address that carries no sign-in code (no `code` in its query): Google's page shows the code and takes it
  * out of its own address, so that address signs nobody in. Said before sending, never sent.
