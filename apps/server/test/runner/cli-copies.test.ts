@@ -1286,6 +1286,7 @@ test.skipIf(process.platform === "win32")(
     );
     const computers = [systemComputer(), systemComputer()];
     const connections: RunnerConnection[] = [];
+    const runners: ReturnType<typeof copies>["cli"][] = [];
     try {
       const owner = browser(t);
       await signUp(owner, "owner@example.com");
@@ -1295,6 +1296,7 @@ test.skipIf(process.platform === "win32")(
       for (const [i, { over, home }] of computers.entries()) {
         const paired = await pairComputer(t, api, { os: "linux", arch: "x64", hostname: `box-${i}`, version: "0.1.0" });
         const { cli } = copies({ ...over, home, pins: undefined });
+        runners.push(cli);
         const connection = new RunnerConnection({
           url: connectUrl(`http://127.0.0.1:${server.port}`),
           token: paired.token,
@@ -1348,10 +1350,16 @@ test.skipIf(process.platform === "win32")(
         });
         expect(res.status).toBe(200);
       };
-      /** What both computers' workers, alive since the start, come to start. */
+      /**
+       * What both computers' workers, alive since the start, come to start. A release that comes while a computer's look
+       * at its CLIs is ending waits for the next one, which the daemon's timer makes: made here at each try.
+       */
       const agentsRun = async (version: string) => {
         const ran = (as: "codex" | "a task's codex") => Promise.all(computers.map(({ runs }) => runs(as)));
-        for (let i = 0; i < 100 && (await ran("a task's codex")).some((v) => v !== version); i++) await Bun.sleep(50);
+        for (let i = 0; i < 100 && (await ran("a task's codex")).some((v) => v !== version); i++) {
+          await Bun.sleep(50);
+          for (const cli of runners) void cli.check();
+        }
         expect(await ran("codex")).toEqual([version, version]);
       };
       const copied = (version: string) =>
