@@ -104,7 +104,7 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
         {(line.kind === "locked" || nobody) && (
           <span className="ac-acts">
             <Button
-              size="sm"
+              variant="link"
               loading={ask.isPending}
               disabled={message.local !== undefined}
               onClick={() =>
