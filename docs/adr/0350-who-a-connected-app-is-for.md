@@ -5,7 +5,8 @@
 - Extends [0016](0016-connectors.md) (connectors in two layers) and [0085](0085-workspace-roles.md)
   (roles).
 - Code: `packages/engine/src/connectors/audience.ts` (the rule), `personal-use.ts` (who is behind a run),
-  `tools/gateway.ts` (where it is enforced), Settings › Roles and the app's own dialog on the web, the phone's Roles.
+  `tools/gateway.ts` (where it is enforced), `packages/client/src/lib/app-audience.ts` (its words), `AppAudience.tsx`
+  in the web's `components` and in the phone's `features/connectors`.
 
 ## Context
 
@@ -50,8 +51,11 @@ side effect of being an administrator. They may always take an app off an agent 
 
 ### 4. Where it is set
 
-In Settings › Roles, under the roles, every app of the team with who it is for in words, and the same choice in the
-app's own dialog. It is the kit's `AccessDialog`: everyone or only some, then the roles and the people.
+With the app, in Settings › Apps: "People with access" is a row of the app's own dialog (on the phone, of its screen),
+beside the agents that use it, and of connecting's last step, so an app can be closed before anyone asks an agent for
+it. The list says whose an app is when it isn't everyone's. It is the kit's `AccessDialog`: everyone or only some, then
+the roles and the people. It was first drawn as a list under Settings › Roles and moved before it shipped: who opens a
+role is thinking of what the role may do in the workspace, and nobody looks for an app there.
 An AI app connected to the workspace reads and sets it with the same permission (`read_connectors` `audiences`,
 `connect` `audience`).
 
