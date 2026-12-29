@@ -86,6 +86,20 @@
     "ownerTitle": "Un espacio de trabajo siempre tiene un propietario"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Aplicaciones",
+      "hint": "Un agente usa una app solo cuando la solicitud viene de alguien que puede usarla. Quien administra las apps lo decide aquí, y solo usa una si también está en la lista.",
+      "nobody": "Nadie",
+      "dialogTitle": "Quién puede usar {{name}}",
+      "row": "Quién puede usarla",
+      "open": "Cualquiera puede pedir a los agentes que usen esta app.",
+      "closed": "Solo quien está en la lista puede pedir a los agentes que usen esta app, o dársela a un agente.",
+      "all": "Todos",
+      "some": "Solo algunos",
+      "listed": "Roles y personas",
+      "saved": "Se guardó quién puede usar {{name}}.",
+      "showAll": "Ver las {{count}}"
+    },
     "create": "Crear rol",
     "base": "Base",
     "everyoneName": "Todos",
@@ -19563,6 +19577,8 @@
     "connector": {
       "labelTaken": "Otra app ya tiene este nombre.",
       "labelInvalid": "El nombre necesita de 1 a 80 caracteres.",
+      "audiencePersonal": "Esta cuenta es personal: solo la usa su propia persona.",
+      "notForYou": "Esta app no está disponible para ti. Pídesela a quien administra las apps.",
       "otherAccount": "Iniciaste sesión en otra cuenta. Para conectarla, usa Agregar otra cuenta.",
       "accountUnknown": "No pudimos confirmar en qué cuenta iniciaste sesión. Intenta de nuevo.",
       "otherServer": "Esa cuenta está en otra dirección.",
@@ -21633,6 +21649,7 @@
       "approvalRuleAdded": "Aprobó para siempre una acción de un agente",
       "approvalRuleRemoved": "Hizo que una acción de un agente vuelva a pedir aprobación",
       "accentChanged": "Cambió el color de acento del espacio de trabajo",
+      "appAudience": "Cambió quién puede usar una app",
       "agentsPaused": "Pausó todos los agentes y rutinas",
       "agentsResumed": "Reanudó todos los agentes y rutinas",
       "publicLinkEnded": "Se dio de baja el enlace público de un archivo",

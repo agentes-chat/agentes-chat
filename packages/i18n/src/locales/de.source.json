@@ -227,6 +227,42 @@
   "roles.ownerTitle": {
     "value": "A workspace always has an owner"
   },
+  "rolesPage.apps.title": {
+    "value": "Apps"
+  },
+  "rolesPage.apps.hint": {
+    "value": "An agent uses an app only when the request comes from someone who can use it. Whoever manages apps decides here, and uses one only if they are on its list too."
+  },
+  "rolesPage.apps.nobody": {
+    "value": "Nobody"
+  },
+  "rolesPage.apps.dialogTitle": {
+    "value": "Who can use {{name}}"
+  },
+  "rolesPage.apps.row": {
+    "value": "Who can use it"
+  },
+  "rolesPage.apps.open": {
+    "value": "Anyone can ask agents to use this app."
+  },
+  "rolesPage.apps.closed": {
+    "value": "Only the people on the list can ask agents to use this app, or give it to an agent."
+  },
+  "rolesPage.apps.all": {
+    "value": "Everyone"
+  },
+  "rolesPage.apps.some": {
+    "value": "Only some"
+  },
+  "rolesPage.apps.listed": {
+    "value": "Roles and people"
+  },
+  "rolesPage.apps.saved": {
+    "value": "Saved who can use {{name}}."
+  },
+  "rolesPage.apps.showAll": {
+    "value": "See all {{count}}"
+  },
   "rolesPage.create": {
     "value": "Create role"
   },
@@ -46475,6 +46511,12 @@
   "errors.connector.labelInvalid": {
     "value": "The name needs 1 to 80 characters."
   },
+  "errors.connector.audiencePersonal": {
+    "value": "This account is personal: only its own person uses it."
+  },
+  "errors.connector.notForYou": {
+    "value": "This app isn't open to you. Ask whoever manages the apps."
+  },
   "errors.connector.otherAccount": {
     "value": "You signed in to another account. To connect it, use Add another account."
   },
@@ -51577,6 +51619,9 @@
   },
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
+  },
+  "audit.change.appAudience": {
+    "value": "Changed who can use an app"
   },
   "audit.change.agentsPaused": {
     "value": "Paused all agents and routines"

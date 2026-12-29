@@ -97,6 +97,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   }
   if (row.action === OPERATOR_REPLIED) return t("audit.operatorReply.sentence", { who: operatorWho(t, row) });
   if (row.action === OPERATOR_DISCLOSED) return t("audit.operatorReview.sentence", { who: operatorWho(t, row) });
+  if (row.action === "connector.audience_changed") return t("audit.change.appAudience");
   if (row.action === "organization.accent_changed") return t("audit.change.accentChanged");
   if (row.action === "organization.agents_paused") return t("audit.change.agentsPaused");
   if (row.action === "organization.agents_resumed") return t("audit.change.agentsResumed");

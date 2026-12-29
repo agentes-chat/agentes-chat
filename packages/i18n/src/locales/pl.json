@@ -88,6 +88,20 @@
     "ownerTitle": "Przestrzeń robocza zawsze ma właściciela"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Aplikacje",
+      "hint": "Agent używa aplikacji tylko wtedy, gdy prosi o to ktoś, kto może z niej korzystać. Osoby zarządzające aplikacjami decydują o tym tutaj i same korzystają z aplikacji tylko wtedy, gdy też są na liście.",
+      "nobody": "Nikt",
+      "dialogTitle": "Kto może używać {{name}}",
+      "row": "Kto może jej używać",
+      "open": "Każdy może poprosić agentów o użycie tej aplikacji.",
+      "closed": "Tylko osoby z listy mogą prosić agentów o użycie tej aplikacji albo dać ją agentowi.",
+      "all": "Wszyscy",
+      "some": "Tylko niektórzy",
+      "listed": "Role i osoby",
+      "saved": "Zapisano, kto może używać {{name}}.",
+      "showAll": "Pokaż wszystkie ({{count}})"
+    },
     "create": "Utwórz rolę",
     "base": "Podstawa",
     "everyoneName": "Wszyscy",
@@ -20330,6 +20344,8 @@
     "connector": {
       "labelTaken": "Inna aplikacja ma już tę nazwę.",
       "labelInvalid": "Nazwa musi mieć od 1 do 80 znaków.",
+      "audiencePersonal": "To konto jest osobiste: korzysta z niego tylko jego właściciel.",
+      "notForYou": "Ta aplikacja nie jest dla ciebie dostępna. Poproś osobę, która zarządza aplikacjami.",
       "otherAccount": "Zalogowano na inne konto. Aby je połączyć, użyj opcji Dodaj kolejne konto.",
       "accountUnknown": "Nie udało się potwierdzić, na które konto się zalogowano. Spróbuj ponownie.",
       "otherServer": "To konto jest pod innym adresem.",
@@ -22427,6 +22443,7 @@
       "approvalRuleAdded": "Zatwierdzono na stałe działanie agenta",
       "approvalRuleRemoved": "Przywrócono pytanie o zgodę dla działania agenta",
       "accentChanged": "Zmieniono kolor akcentu przestrzeni roboczej",
+      "appAudience": "Zmieniono, kto może używać aplikacji",
       "agentsPaused": "Wstrzymano wszystkich agentów i rutyny",
       "agentsResumed": "Wznowiono wszystkich agentów i rutyny",
       "publicLinkEnded": "Publiczny link do pliku został wyłączony",

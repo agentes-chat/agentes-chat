@@ -86,6 +86,20 @@
     "ownerTitle": "Uno spazio di lavoro ha sempre un proprietario"
   },
   "rolesPage": {
+    "apps": {
+      "title": "App",
+      "hint": "Un agente usa un'app solo quando la richiesta arriva da chi può usarla. Chi gestisce le app decide qui, e ne usa una solo se è anche nell'elenco.",
+      "nobody": "Nessuno",
+      "dialogTitle": "Chi può usare {{name}}",
+      "row": "Chi può usarla",
+      "open": "Chiunque può chiedere agli agenti di usare questa app.",
+      "closed": "Solo chi è nell'elenco può chiedere agli agenti di usare questa app, o darla a un agente.",
+      "all": "Tutti",
+      "some": "Solo alcuni",
+      "listed": "Ruoli e persone",
+      "saved": "Salvato chi può usare {{name}}.",
+      "showAll": "Vedi tutte e {{count}}"
+    },
     "create": "Crea ruolo",
     "base": "Base",
     "everyoneName": "Tutti",
@@ -19660,6 +19674,8 @@
     "connector": {
       "labelTaken": "Un'altra app ha già questo nome.",
       "labelInvalid": "Il nome deve avere da 1 a 80 caratteri.",
+      "audiencePersonal": "Questo account è personale: lo usa solo la persona a cui appartiene.",
+      "notForYou": "Questa app non è aperta a te. Chiedi a chi gestisce le app.",
       "otherAccount": "Hai effettuato l'accesso a un altro account. Per collegarlo, usa Aggiungi un altro account.",
       "accountUnknown": "Non siamo riusciti a confermare a quale account hai effettuato l'accesso. Riprova.",
       "otherServer": "Quell'account si trova a un altro indirizzo.",
@@ -21730,6 +21746,7 @@
       "approvalRuleAdded": "Ha approvato per sempre un'azione di un agente",
       "approvalRuleRemoved": "Ha fatto tornare a chiedere approvazione un'azione di un agente",
       "accentChanged": "Ha cambiato il colore di accento dello spazio di lavoro",
+      "appAudience": "Ha cambiato chi può usare un'app",
       "agentsPaused": "Ha messo in pausa tutti gli agenti e le routine",
       "agentsResumed": "Ha fatto riprendere tutti gli agenti e le routine",
       "publicLinkEnded": "Il link pubblico di un file è stato disattivato",

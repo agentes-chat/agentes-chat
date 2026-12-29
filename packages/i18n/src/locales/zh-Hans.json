@@ -82,6 +82,20 @@
     "ownerTitle": "工作区必须有一位所有者"
   },
   "rolesPage": {
+    "apps": {
+      "title": "应用",
+      "hint": "只有能使用某个应用的人提出请求时，智能体才会使用它。管理应用的人在这里决定，而他们自己也要在名单上才能使用。",
+      "nobody": "无人",
+      "dialogTitle": "谁可以使用 {{name}}",
+      "row": "谁可以使用",
+      "open": "任何人都可以让智能体使用此应用。",
+      "closed": "只有名单上的人能让智能体使用此应用，或把它交给智能体。",
+      "all": "所有人",
+      "some": "仅部分人",
+      "listed": "角色和成员",
+      "saved": "已保存谁可以使用 {{name}}。",
+      "showAll": "查看全部 {{count}} 个"
+    },
     "create": "创建角色",
     "base": "基础",
     "everyoneName": "所有人",
@@ -18333,6 +18347,8 @@
     "connector": {
       "labelTaken": "已有其他应用使用这个名称。",
       "labelInvalid": "名称需为 1 到 80 个字符。",
+      "audiencePersonal": "这是个人账号，只有本人能使用。",
+      "notForYou": "此应用没有对你开放。请联系管理应用的人。",
       "otherAccount": "你登录的是另一个账号。要连接它，请使用“添加另一个账号”。",
       "accountUnknown": "我们无法确认你登录的是哪个账号，请重试。",
       "otherServer": "那个账号位于另一个地址。",
@@ -20351,6 +20367,7 @@
       "approvalRuleAdded": "始终批准了智能体的一项操作",
       "approvalRuleRemoved": "让智能体的一项操作重新请求批准",
       "accentChanged": "更改了工作区的强调色",
+      "appAudience": "更改了谁可以使用应用",
       "agentsPaused": "暂停了所有智能体和例行工作",
       "agentsResumed": "恢复了所有智能体和例行工作",
       "publicLinkEnded": "某个文件的公开链接已被停用",

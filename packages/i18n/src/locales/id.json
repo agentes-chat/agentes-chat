@@ -82,6 +82,20 @@
     "ownerTitle": "Ruang kerja selalu punya pemilik"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Aplikasi",
+      "hint": "Agen memakai aplikasi hanya saat permintaannya datang dari orang yang boleh memakainya. Yang mengelola aplikasi menentukannya di sini, dan hanya memakainya jika juga ada di daftar.",
+      "nobody": "Tidak ada",
+      "dialogTitle": "Siapa yang boleh memakai {{name}}",
+      "row": "Siapa yang boleh memakai",
+      "open": "Siapa pun bisa meminta agen memakai aplikasi ini.",
+      "closed": "Hanya yang ada di daftar yang bisa meminta agen memakai aplikasi ini, atau memberikannya ke agen.",
+      "all": "Semua orang",
+      "some": "Hanya sebagian",
+      "listed": "Peran dan orang",
+      "saved": "Siapa yang boleh memakai {{name}} sudah disimpan.",
+      "showAll": "Lihat semua {{count}}"
+    },
     "create": "Buat peran",
     "base": "Dasar",
     "everyoneName": "Semua orang",
@@ -18321,6 +18335,8 @@
     "connector": {
       "labelTaken": "Aplikasi lain sudah memakai nama ini.",
       "labelInvalid": "Nama harus terdiri dari 1 sampai 80 karakter.",
+      "audiencePersonal": "Akun ini pribadi: hanya pemiliknya yang memakainya.",
+      "notForYou": "Aplikasi ini tidak dibuka untukmu. Tanyakan ke yang mengelola aplikasi.",
       "otherAccount": "Kamu masuk ke akun lain. Untuk menghubungkannya, pakai Tambah akun lain.",
       "accountUnknown": "Kami tidak bisa memastikan akun mana yang kamu pakai untuk masuk. Coba lagi.",
       "otherServer": "Akun itu ada di alamat lain.",
@@ -20339,6 +20355,7 @@
       "approvalRuleAdded": "Menyetujui tindakan agen untuk seterusnya",
       "approvalRuleRemoved": "Membuat tindakan agen kembali meminta persetujuan",
       "accentChanged": "Mengubah warna aksen ruang kerja",
+      "appAudience": "Mengubah siapa yang boleh memakai aplikasi",
       "agentsPaused": "Menjeda semua agen dan rutinitas",
       "agentsResumed": "Melanjutkan semua agen dan rutinitas",
       "publicLinkEnded": "Tautan publik sebuah file dihentikan",

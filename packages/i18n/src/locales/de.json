@@ -84,6 +84,20 @@
     "ownerTitle": "Ein Workspace hat immer einen Inhaber"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Apps",
+      "hint": "Ein Agent nutzt eine App nur, wenn die Anfrage von jemandem kommt, der sie nutzen darf. Wer Apps verwaltet, entscheidet das hier und nutzt eine App nur, wenn er selbst auf der Liste steht.",
+      "nobody": "Niemand",
+      "dialogTitle": "Wer {{name}} nutzen darf",
+      "row": "Wer sie nutzen darf",
+      "open": "Alle können Agenten bitten, diese App zu nutzen.",
+      "closed": "Nur wer auf der Liste steht, kann Agenten bitten, diese App zu nutzen, oder sie einem Agenten geben.",
+      "all": "Alle",
+      "some": "Nur einige",
+      "listed": "Rollen und Personen",
+      "saved": "Gespeichert, wer {{name}} nutzen darf.",
+      "showAll": "Alle {{count}} ansehen"
+    },
     "create": "Rolle erstellen",
     "base": "Basis",
     "everyoneName": "Alle",
@@ -18982,6 +18996,8 @@
     "connector": {
       "labelTaken": "Eine andere App hat schon diesen Namen.",
       "labelInvalid": "Der Name braucht 1 bis 80 Zeichen.",
+      "audiencePersonal": "Dieses Konto ist persönlich: Nur die Person selbst nutzt es.",
+      "notForYou": "Diese App ist für dich nicht freigegeben. Frag jemanden, der die Apps verwaltet.",
       "otherAccount": "Du hast dich bei einem anderen Konto angemeldet. Um es zu verbinden, nutze „Weiteres Konto hinzufügen“.",
       "accountUnknown": "Wir konnten nicht bestätigen, bei welchem Konto du dich angemeldet hast. Versuch es noch einmal.",
       "otherServer": "Dieses Konto ist unter einer anderen Adresse.",
@@ -21026,6 +21042,7 @@
       "approvalRuleAdded": "Hat eine Aktion eines Agenten dauerhaft freigegeben",
       "approvalRuleRemoved": "Hat eine Aktion eines Agenten wieder freigabepflichtig gemacht",
       "accentChanged": "Hat die Akzentfarbe des Workspace geändert",
+      "appAudience": "Hat geändert, wer eine App nutzen darf",
       "agentsPaused": "Hat alle Agenten und Routinen pausiert",
       "agentsResumed": "Hat alle Agenten und Routinen fortgesetzt",
       "publicLinkEnded": "Der öffentliche Link einer Datei wurde beendet",

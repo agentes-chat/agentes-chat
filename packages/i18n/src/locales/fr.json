@@ -86,6 +86,20 @@
     "ownerTitle": "Un espace de travail a toujours un propriétaire"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Applications",
+      "hint": "Un agent n'utilise une application que si la demande vient d'une personne qui peut l'utiliser. Les personnes qui gèrent les applications en décident ici, et n'en utilisent une que si elles sont aussi sur la liste.",
+      "nobody": "Personne",
+      "dialogTitle": "Qui peut utiliser {{name}}",
+      "row": "Qui peut l'utiliser",
+      "open": "Tout le monde peut demander aux agents d'utiliser cette application.",
+      "closed": "Seules les personnes de la liste peuvent demander aux agents d'utiliser cette application, ou la donner à un agent.",
+      "all": "Tout le monde",
+      "some": "Certains",
+      "listed": "Rôles et personnes",
+      "saved": "Enregistré : qui peut utiliser {{name}}.",
+      "showAll": "Voir les {{count}}"
+    },
     "create": "Créer un rôle",
     "base": "Base",
     "everyoneName": "Tout le monde",
@@ -19637,6 +19651,8 @@
     "connector": {
       "labelTaken": "Une autre app porte déjà ce nom.",
       "labelInvalid": "Le nom doit compter de 1 à 80 caractères.",
+      "audiencePersonal": "Ce compte est personnel : seule la personne à qui il appartient l'utilise.",
+      "notForYou": "Cette application ne vous est pas ouverte. Demandez à la personne qui gère les applications.",
       "otherAccount": "Vous vous êtes connecté à un autre compte. Pour le connecter, utilisez Ajouter un autre compte.",
       "accountUnknown": "Nous n'avons pas pu confirmer à quel compte vous vous êtes connecté. Réessayez.",
       "otherServer": "Ce compte se trouve à une autre adresse.",
@@ -21707,6 +21723,7 @@
       "approvalRuleAdded": "A approuvé définitivement une action d'un agent",
       "approvalRuleRemoved": "A remis une action d'un agent sous approbation",
       "accentChanged": "A changé la couleur d’accent de l’espace de travail",
+      "appAudience": "A changé qui peut utiliser une application",
       "agentsPaused": "A mis en pause tous les agents et routines",
       "agentsResumed": "A relancé tous les agents et routines",
       "publicLinkEnded": "Le lien public d’un fichier a été désactivé",

@@ -108,6 +108,25 @@ export const en = {
     ownerTitle: "A workspace always has an owner",
   },
   rolesPage: {
+    /** The team's connected apps under the roles: who each one is for, by role and by person. */
+    apps: {
+      title: "Apps",
+      hint: "An agent uses an app only when the request comes from someone who can use it. Whoever manages apps decides here, and uses one only if they are on its list too.",
+      /** An app nobody can use for now. */
+      nobody: "Nobody",
+      dialogTitle: "Who can use {{name}}",
+      row: "Who can use it",
+      open: "Anyone can ask agents to use this app.",
+      closed: "Only the people on the list can ask agents to use this app, or give it to an agent.",
+      /** The two choices for the whole workspace, side by side: everyone, or only the people and roles listed. */
+      all: "Everyone",
+      some: "Only some",
+      /** The heading over the list of who was added. */
+      listed: "Roles and people",
+      saved: "Saved who can use {{name}}.",
+      /** The button under the first apps of a long list. */
+      showAll: "See all {{count}}",
+    },
     create: "Create role",
     base: "Base",
     everyoneName: "Everyone",
@@ -20376,6 +20395,8 @@ export const en = {
     connector: {
       labelTaken: "Another app already has this name.",
       labelInvalid: "The name needs 1 to 80 characters.",
+      audiencePersonal: "This account is personal: only its own person uses it.",
+      notForYou: "This app isn't open to you. Ask whoever manages the apps.",
       otherAccount: "You signed in to another account. To connect it, use Add another account.",
       accountUnknown: "We couldn't confirm which account you signed in to. Try again.",
       otherServer: "That account is at another address.",
@@ -22745,6 +22766,7 @@ export const en = {
       approvalRuleAdded: "Approved an agent's action for good",
       approvalRuleRemoved: "Made an agent's action ask for approval again",
       accentChanged: "Changed the workspace's accent color",
+      appAudience: "Changed who can use an app",
       agentsPaused: "Paused all agents and routines",
       agentsResumed: "Resumed all agents and routines",
       /** Whoever runs the server ended one file's public link, or undid that. Nobody's name comes before it. */

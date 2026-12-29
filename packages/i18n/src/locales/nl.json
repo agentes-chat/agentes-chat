@@ -84,6 +84,20 @@
     "ownerTitle": "Een werkruimte heeft altijd een eigenaar"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Apps",
+      "hint": "Een agent gebruikt een app alleen als de vraag komt van iemand die de app mag gebruiken. Wie apps beheert, bepaalt dat hier en gebruikt een app alleen als die zelf ook op de lijst staat.",
+      "nobody": "Niemand",
+      "dialogTitle": "Wie {{name}} mag gebruiken",
+      "row": "Wie de app mag gebruiken",
+      "open": "Iedereen kan agents vragen deze app te gebruiken.",
+      "closed": "Alleen wie op de lijst staat, kan agents vragen deze app te gebruiken of de app aan een agent geven.",
+      "all": "Iedereen",
+      "some": "Alleen sommigen",
+      "listed": "Rollen en mensen",
+      "saved": "Opgeslagen wie {{name}} mag gebruiken.",
+      "showAll": "Alle {{count}} bekijken"
+    },
     "create": "Rol maken",
     "base": "Basis",
     "everyoneName": "Iedereen",
@@ -19045,6 +19059,8 @@
     "connector": {
       "labelTaken": "Een andere app heeft deze naam al.",
       "labelInvalid": "De naam moet 1 tot 80 tekens hebben.",
+      "audiencePersonal": "Dit account is persoonlijk: alleen de persoon zelf gebruikt het.",
+      "notForYou": "Deze app staat niet voor je open. Vraag het aan wie de apps beheert.",
       "otherAccount": "Je bent ingelogd met een ander account. Gebruik Nog een account toevoegen om het te koppelen.",
       "accountUnknown": "We konden niet bevestigen met welk account je bent ingelogd. Probeer het opnieuw.",
       "otherServer": "Dat account staat op een ander adres.",
@@ -21089,6 +21105,7 @@
       "approvalRuleAdded": "Heeft een actie van een agent voorgoed goedgekeurd",
       "approvalRuleRemoved": "Heeft een actie van een agent weer om goedkeuring laten vragen",
       "accentChanged": "Heeft de accentkleur van de werkruimte gewijzigd",
+      "appAudience": "Heeft gewijzigd wie een app mag gebruiken",
       "agentsPaused": "Heeft alle agents en routines gepauzeerd",
       "agentsResumed": "Heeft alle agents en routines hervat",
       "publicLinkEnded": "De openbare link van een bestand is beëindigd",

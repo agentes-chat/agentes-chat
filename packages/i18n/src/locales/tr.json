@@ -84,6 +84,20 @@
     "ownerTitle": "Bir çalışma alanının her zaman bir sahibi vardır"
   },
   "rolesPage": {
+    "apps": {
+      "title": "Uygulamalar",
+      "hint": "Bir ajan uygulamayı yalnızca onu kullanabilen biri istediğinde kullanır. Buna uygulamaları yönetenler burada karar verir ve bir uygulamayı ancak kendileri de listedeyse kullanır.",
+      "nobody": "Hiç kimse",
+      "dialogTitle": "{{name}}: kimler kullanabilir",
+      "row": "Kimler kullanabilir",
+      "open": "Herkes ajanlardan bu uygulamayı kullanmasını isteyebilir.",
+      "closed": "Yalnızca listedekiler ajanlardan bu uygulamayı kullanmasını isteyebilir veya onu bir ajana verebilir.",
+      "all": "Herkes",
+      "some": "Yalnızca bazıları",
+      "listed": "Roller ve kişiler",
+      "saved": "{{name}}: kimlerin kullanabileceği kaydedildi.",
+      "showAll": "{{count}} uygulamanın tümünü gör"
+    },
     "create": "Rol oluştur",
     "base": "Temel",
     "everyoneName": "Herkes",
@@ -18907,6 +18921,8 @@
     "connector": {
       "labelTaken": "Bu ad başka bir uygulamada zaten var.",
       "labelInvalid": "Ad 1 ile 80 karakter arasında olmalı.",
+      "audiencePersonal": "Bu hesap kişiseldir: onu yalnızca sahibi kullanır.",
+      "notForYou": "Bu uygulama size açık değil. Uygulamaları yöneten kişiye sorun.",
       "otherAccount": "Başka bir hesaba giriş yaptınız. Onu bağlamak için Başka bir hesap ekle seçeneğini kullanın.",
       "accountUnknown": "Hangi hesaba giriş yaptığınızı doğrulayamadık. Tekrar deneyin.",
       "otherServer": "O hesap başka bir adreste.",
@@ -20951,6 +20967,7 @@
       "approvalRuleAdded": "Bir ajanın işlemini kalıcı olarak onayladı",
       "approvalRuleRemoved": "Bir ajanın işleminin yeniden onay istemesini sağladı",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
+      "appAudience": "Bir uygulamayı kimlerin kullanabileceğini değiştirdi",
       "agentsPaused": "Tüm ajanları ve rutinleri duraklattı",
       "agentsResumed": "Tüm ajanları ve rutinleri sürdürdü",
       "publicLinkEnded": "Bir dosyanın herkese açık bağlantısı kapatıldı",
