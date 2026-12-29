@@ -16205,7 +16205,7 @@
         "2": "Woedeklikken, dode klikken en fouten vinden"
       },
       "meta_ads": {
-        "1": "Campagnes en resultaten bekijken",
+        "1": "Campagnes, resultaten en je Pagina's bekijken",
         "2": "Campagnes maken en bijsturen",
         "ask": "Advertenties aanzetten en budgetten wijzigen vraagt altijd om je goedkeuring"
       },
@@ -21092,6 +21092,8 @@
       "rolesPersonal": "Wat ieder hier kan doen. Eigenaren kunnen alles."
     },
     "about": {
+      "serverId": "Server-ID",
+      "callsUpdate": "Werk deze server bij om te kunnen bellen.",
       "basedOn": "Gebaseerd op <site>agentes.chat</site> van AGENTESCHAT, LLC",
       "version": "Versie",
       "license": "Vrije software onder de <license>GNU Affero General Public License v3</license>, zonder garantie.",

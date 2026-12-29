@@ -17348,7 +17348,7 @@
         "2": "Wykrywanie gniewnych kliknięć, martwych kliknięć i błędów"
       },
       "meta_ads": {
-        "1": "Podgląd kampanii i wyników",
+        "1": "Podgląd kampanii, wyników i Twoich stron",
         "2": "Tworzenie i dostosowywanie kampanii",
         "ask": "Włączanie reklam i zmiana budżetów zawsze prosi o Twoje zatwierdzenie"
       },
@@ -22384,6 +22384,8 @@
       "rolesPersonal": "Co może robić każda osoba tutaj. Właściciel może wszystko."
     },
     "about": {
+      "serverId": "ID serwera",
+      "callsUpdate": "Zaktualizuj ten serwer, aby korzystać z rozmów.",
       "basedOn": "Oparte na <site>agentes.chat</site> od AGENTESCHAT, LLC",
       "version": "Wersja",
       "license": "Wolne oprogramowanie na licencji <license>GNU Affero General Public License v3</license>, bez gwarancji.",

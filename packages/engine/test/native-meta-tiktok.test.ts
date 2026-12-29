@@ -44,6 +44,7 @@ const APPS = {
 };
 const SECRET = "fake-fixture-agentes-secret-0123456789";
 const DAY = 24 * 3600;
+const GRAPH = "GET graph.facebook.com/v27.0";
 
 type Answer = (req: { url: URL; body: Record<string, string> }) => Response | undefined;
 
@@ -202,7 +203,11 @@ test("Threads on a server the internet doesn't reach: text goes, a picture says 
 });
 
 test("Meta Ads: Login for Business by its configuration; created paused; spend always asks, archive may be remembered", async () => {
-  const v = fakeVendors();
+  // Meta names a business's system user after the app: the connection says the business.
+  const v = fakeVendors({
+    [`${GRAPH}/me`]: () => Response.json({ id: "88", name: "Example System User", client_business_id: "600" }),
+    [`${GRAPH}/600`]: () => Response.json({ id: "600", name: "Acme Ltd" }),
+  });
   const ctx = await world(v.http);
   const { authorizeUrl, connection } = await connect(v.http, "meta-ads");
   expect(authorizeUrl.searchParams.get("config_id")).toBe("fake-config");
@@ -241,14 +246,15 @@ test("Meta Ads: Login for Business by its configuration; created paused; spend a
   expect((await call(ctx, "meta_ads_archive", { id: "124", why })).type).toBe("result");
 });
 
-const GRAPH = "GET graph.facebook.com/v27.0";
 const acmeAds: Record<string, Answer> = {
   [`${GRAPH}/act_1`]: () => Response.json({ id: "act_1", name: "Acme Ads" }),
 };
 
 test("Meta Ads: what is created says what Meta made and where; one Meta doesn't read back is still created", async () => {
   let readable = true;
+  let silent = false;
   const v = fakeVendors({
+    "POST graph.facebook.com/v27.0/act_1/campaigns": () => (silent ? new Response("") : undefined),
     ...acmeAds,
     [`${GRAPH}/123`]: () =>
       readable
@@ -270,6 +276,10 @@ test("Meta Ads: what is created says what Meta made and where; one Meta doesn't 
   const unread = await result(ctx, "meta_ads_create_campaign", input);
   expect(unread.isError).toBeUndefined();
   expect(unread.data).toMatchObject({ id: "123" });
+  // An answer with no id is no creation.
+  silent = true;
+  const unknown = await result(ctx, "meta_ads_create_campaign", input);
+  expect(unknown).toMatchObject({ isError: true, data: { code: "connector.unknown_result" } });
 });
 
 test("Meta Ads: lists come newest first with their ad account's name and id", async () => {
@@ -283,6 +293,8 @@ test("Meta Ads: lists come newest first with their ad account's name and id", as
     // The ad set's own account, whatever account the agent named.
     [`${GRAPH}/9/adsets`]: () => Response.json({ data: [{ id: "5", created_time: at(1), account_id: "1" }] }),
     [`${GRAPH}/act_1/ads`]: () => Response.json({ data: [] }),
+    [`${GRAPH}/8/adsets`]: () => Response.json({ data: [] }),
+    [`${GRAPH}/8`]: () => Response.json({ id: "8", account_id: "1" }),
   });
   const ctx = await world(v.http);
   await connect(v.http, "meta-ads");
@@ -295,6 +307,11 @@ test("Meta Ads: lists come newest first with their ad account's name and id", as
   expect(await read("list_ad_sets", { account: "act_2", campaign_id: "9" })).toMatchObject({
     ad_account: { id: "act_1", name: "Acme Ads" },
     ad_sets: [{ id: "5" }],
+    more: false,
+  });
+  expect(await read("list_ad_sets", { account: "act_2", campaign_id: "8" })).toEqual({
+    ad_account: { id: "act_1", name: "Acme Ads" },
+    ad_sets: [],
     more: false,
   });
   expect(await read("list_ads", { account: "1" })).toMatchObject({ ad_account: { name: "Acme Ads" }, ads: [] });
@@ -344,6 +361,7 @@ test("Meta Ads: the sign-in's Pages, and a Page's posts under its name, read wit
   const pageToken = "fake-page-token";
   let refusesReactions = false;
   let shared = true;
+  let role = true;
   const v = fakeVendors({
     [`${GRAPH}/me/accounts`]: () =>
       Response.json({
@@ -353,22 +371,24 @@ test("Meta Ads: the sign-in's Pages, and a Page's posts under its name, read wit
     [`${GRAPH}/55`]: () =>
       Response.json({ id: "55", name: "Acme Coffee", ...(shared ? { access_token: pageToken } : {}) }),
     [`${GRAPH}/55/published_posts`]: ({ url }) =>
-      refusesReactions && url.searchParams.get("fields")?.includes("reactions")
-        ? Response.json({ error: { message: "(#283) Requires a permission", code: 283 } }, { status: 403 })
-        : Response.json({
-            data: [
-              {
-                id: "55_1",
-                message: "New beans today",
-                created_time: "2026-05-01T10:00:00+0000",
-                permalink_url: "https://www.facebook.com/55/posts/1",
-                shares: { count: 2 },
-                ...(refusesReactions ? {} : { reactions: { data: [], summary: { total_count: 7 } } }),
-              },
-              { id: "55_2", created_time: "2026-04-30T10:00:00+0000" },
-            ],
-            paging: { next: `https://graph.facebook.com/next?access_token=${pageToken}` },
-          }),
+      !role
+        ? Response.json({ error: { message: "No role on the Page", code: 190, error_subcode: 492 } }, { status: 400 })
+        : refusesReactions && url.searchParams.get("fields")?.includes("reactions")
+          ? Response.json({ error: { message: "(#283) Requires a permission", code: 283 } }, { status: 403 })
+          : Response.json({
+              data: [
+                {
+                  id: "55_1",
+                  message: "New beans today",
+                  created_time: "2026-05-01T10:00:00+0000",
+                  permalink_url: "https://www.facebook.com/55/posts/1",
+                  shares: { count: 2 },
+                  ...(refusesReactions ? {} : { reactions: { data: [], summary: { total_count: 7 } } }),
+                },
+                { id: "55_2", created_time: "2026-04-30T10:00:00+0000" },
+              ],
+              paging: { next: `https://graph.facebook.com/next?access_token=${pageToken}` },
+            }),
   });
   const ctx = await world(v.http);
   await connect(v.http, "meta-ads");
@@ -405,6 +425,12 @@ test("Meta Ads: the sign-in's Pages, and a Page's posts under its name, read wit
   const without = await result(ctx, "meta_ads_list_page_posts", { page_id: "55" });
   expect(without.content).toContain("New beans today");
   expect(without.content).not.toContain('"reactions"');
+
+  // A Page that refuses its own token takes only itself away, not the connection.
+  role = false;
+  const noRole = await result(ctx, "meta_ads_list_page_posts", { page_id: "55" });
+  expect(noRole).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+  expect((await result(ctx, "meta_ads_list_pages", {})).isError).toBeUndefined();
 
   shared = false;
   const refused = await result(ctx, "meta_ads_list_page_posts", { page_id: "55" });

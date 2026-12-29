@@ -17136,7 +17136,7 @@ export const ptBR = {
         "2": "Achar cliques de raiva, cliques mortos e erros",
       },
       meta_ads: {
-        "1": "Ver campanhas e resultados",
+        "1": "Ver campanhas, resultados e suas Páginas",
         "2": "Criar e ajustar campanhas",
         ask: "Ativar anúncios e mudar orçamentos sempre pedem sua aprovação",
       },
@@ -22035,6 +22035,8 @@ export const ptBR = {
       rolesPersonal: "O que cada pessoa daqui pode fazer. Quem é dono pode tudo.",
     },
     about: {
+      serverId: "ID do servidor",
+      callsUpdate: "Atualize este servidor para usar chamadas.",
       basedOn: "Baseado no <site>agentes.chat</site> da AGENTESCHAT, LLC",
       version: "Versão",
       license: "Software livre sob a <license>GNU Affero General Public License v3</license>, sem garantia.",

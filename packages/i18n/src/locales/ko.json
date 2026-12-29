@@ -15491,7 +15491,7 @@
         "2": "분노 클릭, 데드 클릭, 오류 찾기"
       },
       "meta_ads": {
-        "1": "캠페인과 성과 보기",
+        "1": "캠페인, 성과, 내 페이지 보기",
         "2": "캠페인 만들기와 조정",
         "ask": "광고 활성화와 예산 변경은 항상 승인을 요청합니다"
       },
@@ -20302,6 +20302,8 @@
       "rolesPersonal": "여기 있는 사람마다 할 수 있는 일. 소유자는 모든 걸 할 수 있어요."
     },
     "about": {
+      "serverId": "서버 ID",
+      "callsUpdate": "통화를 사용하려면 이 서버를 업데이트하세요.",
       "basedOn": "AGENTESCHAT, LLC의 <site>agentes.chat</site> 기반",
       "version": "버전",
       "license": "<license>GNU Affero General Public License v3</license>에 따른 자유 소프트웨어이며 보증은 없습니다.",

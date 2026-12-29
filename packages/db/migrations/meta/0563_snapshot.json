@@ -1,5 +1,5 @@
 {
-  "id": "cb26511d-85c6-49f0-9e5d-2fcb7580d1cb",
+  "id": "ea21aca0-5d98-436c-a909-f69e21973d32",
   "prevId": "de008e3a-97b2-4065-85b2-3f375ec418f0",
   "version": "7",
   "dialect": "postgresql",
@@ -10851,12 +10851,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'auto'"
-        },
-        "resources": {
-          "name": "resources",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "status": {
           "name": "status",
@@ -34220,6 +34214,25 @@
         "client_vitals": {
           "name": "client_vitals",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_secret": {
+          "name": "server_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_granted": {
+          "name": "calls_granted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "calls_asked_at": {
+          "name": "calls_asked_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }

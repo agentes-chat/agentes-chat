@@ -16067,7 +16067,7 @@
         "2": "Öfke tıklamalarını, ölü tıklamaları ve hataları bulma"
       },
       "meta_ads": {
-        "1": "Kampanyaları ve sonuçları görür",
+        "1": "Kampanyaları, sonuçları ve Sayfalarını görür",
         "2": "Kampanya oluşturur ve ayarlar",
         "ask": "Reklamları etkinleştirmek ve bütçe değiştirmek her zaman onayınızı ister"
       },
@@ -20954,6 +20954,8 @@
       "rolesPersonal": "Buradaki her kişinin neler yapabileceği. Sahip her şeyi yapabilir."
     },
     "about": {
+      "serverId": "Sunucu kimliği",
+      "callsUpdate": "Aramaları kullanmak için bu sunucuyu güncelleyin.",
       "basedOn": "AGENTESCHAT, LLC tarafından geliştirilen <site>agentes.chat</site> tabanlı",
       "version": "Sürüm",
       "license": "<license>GNU Affero General Public License v3</license> kapsamında özgür yazılım, garantisi yoktur.",

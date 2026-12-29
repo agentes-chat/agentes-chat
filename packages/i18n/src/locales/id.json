@@ -15552,7 +15552,7 @@
         "2": "Temukan klik marah, klik mati, dan error"
       },
       "meta_ads": {
-        "1": "Melihat kampanye dan hasilnya",
+        "1": "Melihat kampanye, hasil, dan Halaman kamu",
         "2": "Membuat dan menyesuaikan kampanye",
         "ask": "Mengaktifkan iklan dan mengubah anggaran selalu meminta persetujuan Anda"
       },
@@ -20365,6 +20365,8 @@
       "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya."
     },
     "about": {
+      "serverId": "ID server",
+      "callsUpdate": "Perbarui server ini untuk memakai panggilan.",
       "basedOn": "Berdasarkan <site>agentes.chat</site> oleh AGENTESCHAT, LLC",
       "version": "Versi",
       "license": "Perangkat lunak bebas di bawah <license>GNU Affero General Public License v3</license>, tanpa jaminan.",

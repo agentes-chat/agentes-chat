@@ -15497,7 +15497,7 @@
         "2": "レイジクリック、デッドクリック、エラーを見つける"
       },
       "meta_ads": {
-        "1": "キャンペーンと成果を見る",
+        "1": "キャンペーン、成果、あなたのページを見る",
         "2": "キャンペーンを作成・調整する",
         "ask": "広告の有効化と予算の変更は必ずあなたの承認を求めます"
       },
@@ -20310,6 +20310,8 @@
       "rolesPersonal": "ここで各メンバーができること。オーナーはすべてできます。"
     },
     "about": {
+      "serverId": "サーバー ID",
+      "callsUpdate": "通話を使うには、このサーバーを更新してください。",
       "basedOn": "AGENTESCHAT, LLC の <site>agentes.chat</site> をもとにしています",
       "version": "バージョン",
       "license": "<license>GNU Affero General Public License v3</license> のもとで提供される自由ソフトウェアです。保証はありません。",
