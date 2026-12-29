@@ -94,7 +94,7 @@
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
 }
-.wiki-git-rows > * + * {
+.wiki-git-rows > :where(:not(:first-child)) {
   margin-top: var(--space-3);
 }
 /* The three at the ends of their rows share one width, and on a phone all three go under their titles, not only the one

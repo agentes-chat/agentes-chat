@@ -787,7 +787,7 @@ describe("links everywhere", () => {
       title: "Plano novo",
       source: { kind: "message", channelId: ENG_ID },
     });
-    expect(screen().getByText("Salvo em Plano novo. Só quem está nesta conversa vê.")).toBeTruthy();
+    expect(screen().getByText("Salvo em Plano novo. Visível somente para quem está nesta conversa.")).toBeTruthy();
   });
 
   test("⌘K lists wiki pages and Nova página", async () => {
