@@ -1,7 +1,7 @@
 import { useAppComputers } from "@agenteschat/client";
 import { computerChoices } from "@agenteschat/client/lib/workspace-app-browsers";
 import type { BrowserPiece, useReachTicks } from "@agenteschat/client/lib/workspace-app-reach";
-import { Button, Icon, Select } from "@agenteschat/ui";
+import { Button, Icon, SearchSelect } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 
@@ -23,6 +23,7 @@ export function BrowserPick({
   const { org } = useOrg();
   const computers = useAppComputers(org.id);
   const pick = t("missions.pinned.chooseComputer");
+  const search = t("devices.search");
   const choices = computerChoices(t, computers.data ?? [], hand.showsCertificate);
   const picked = choices.find(({ id }) => id === hand.pickOf(piece));
   if (computers.isLoadingError)
@@ -34,7 +35,7 @@ export function BrowserPick({
   return (
     <>
       <div className="wa-reach__picks">
-        <Select
+        <SearchSelect
           key={pressed}
           defaultOpen={pressed > 0}
           disabled={choices.length === 0}
@@ -43,6 +44,7 @@ export function BrowserPick({
           aria-label={`${pick}: ${piece.label}`}
           value={picked?.id}
           placeholder={computers.data?.length === 0 ? t("computer.target.none") : pick}
+          labels={{ search, searchPlaceholder: search, list: pick }}
           options={choices.map(({ id, name, note, held }) => ({
             value: id,
             label: name,

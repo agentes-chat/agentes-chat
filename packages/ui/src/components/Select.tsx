@@ -41,8 +41,6 @@ export interface SelectProps<V extends string = string> {
   /** Grow with the chosen label when it needs a second line, as a button with `wrap` does. */
   wrap?: boolean;
   disabled?: boolean;
-  /** Starts with its list shown, as `SearchSelect`'s. */
-  defaultOpen?: boolean;
   className?: string;
   /** Accessible name of the listbox; defaults to `aria-label`. */
   listLabel?: string;
@@ -191,7 +189,6 @@ export function Select<V extends string = string>({
   size = "md",
   wrap = false,
   disabled,
-  defaultOpen = false,
   className,
   listLabel,
   renderValue,
@@ -201,7 +198,7 @@ export function Select<V extends string = string>({
 }: SelectProps<V>) {
   const wiring = useFieldControl({ id });
   const chosen = options.find((o) => o.value === value);
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   // Its options whole where the window holds them, as `Menu`'s: on the other side, else over the trigger.
   const fit = usePullToFit("--radix-select-content-available-height", { scroller: "[data-radix-select-viewport]" });
   return (
@@ -212,7 +209,6 @@ export function Select<V extends string = string>({
         value={chosen ? toRadix(chosen.value) : value === undefined ? undefined : ""}
         onValueChange={(v) => onValueChange((v === EMPTY_VALUE ? "" : v) as V)}
         disabled={disabled}
-        defaultOpen={defaultOpen}
         onOpenChange={setOpen}
       >
         <RSelect.Trigger
