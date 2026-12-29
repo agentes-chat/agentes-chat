@@ -502,15 +502,13 @@ function RequestSteps({ card }: { card: "grok-bot" | "chatgpt-dots" | "other" })
   );
 }
 
-/** The department a new agent goes to: the workspace's own with its mark, else the name of one made with it. */
+/** The department a new agent goes to, with its mark: one made by the import gets the mark every new one starts with. */
 function GoesTo({ name, group }: { name: string; group: AgentGroup | undefined }) {
   return (
     <View style={styles.fact}>
-      {group ? (
-        <LineIcon variant="footnote" size={FACT_MARK}>
-          <RoleMark color={group.color ?? "graphite"} icon={group.icon ?? "person"} size={FACT_MARK} />
-        </LineIcon>
-      ) : null}
+      <LineIcon variant="footnote" size={FACT_MARK}>
+        <RoleMark color={group?.color ?? "graphite"} icon={group?.icon ?? "person"} size={FACT_MARK} />
+      </LineIcon>
       <Text variant="footnote" tone="muted" style={styles.shrink}>
         {name}
       </Text>

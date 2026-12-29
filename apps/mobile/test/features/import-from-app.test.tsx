@@ -270,11 +270,13 @@ test("an agent's audience and department have their icon on the first line, howe
       version: 1,
       agents: [
         { key: "bot", handle: "bot", name: "Bot", instructions: "Answer.", department: "Sales", access: "everyone" },
+        // This one is made by the import: it shows the mark it starts with.
+        { key: "ops", handle: "ops", name: "Ops", instructions: "Answer.", department: "Logistics", access: "private" },
       ],
     }),
   );
   await press("Read");
-  for (const said of ["Everyone here", "Sales"]) {
+  for (const said of ["Everyone here", "Sales", "Logistics"]) {
     const line = on().getAllByText(said).at(-1)?.parentElement as Element;
     const icon = line.firstElementChild as Element;
     expect(styleOf(line).alignItems).toBe("flex-start");
