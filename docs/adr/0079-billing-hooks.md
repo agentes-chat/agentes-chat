@@ -293,9 +293,9 @@ nothing to press and nobody to wait for.
 
 - **What the iPhone says to who pays** (`planNextKey` in `apps/mobile/src/lib/store-rules.ts`, every place on the
   phone that speaks of a hold): that the plan's details come by email, on a first plan, the one hold with an email of
-  its own (`plan.waiting`). On `unpaid` and `ended` it says what waits and stops there. It is a statement, never "the
-  next step", a link or a place to pay: guideline 3.1.3 lets an email tell people what the app may not. Android says
-  where, as before, and a member still reads who can.
+  its own (`plan.waiting`). On `unpaid` and `ended` it says what waits and stops there. It is a statement: it
+  asks for nothing and has no link or place to pay. Guideline 3.1.3 lets an email tell people what the app may not.
+  Android says where, as before, and a member still reads who can.
 - **The email goes at once.** Ending the setup on an iPhone sends `planByEmail` with `finished`. The server queues both
   `plan.waiting` emails and makes the first due now (`queuePlanEmailNow`), or brings forward the hour's one already
   queued. Their keys stay the same, so it goes once, and the second keeps its third day. An owner whose address isn't
