@@ -825,3 +825,11 @@ describe("docker-compose.yml", () => {
     expect(mounts(config("BACKUP_PGDATA_MODE=rw\n").backup)).toContain("pgdata:/var/lib/postgresql");
   });
 });
+
+// CI boots docker-compose.yml and orphans a process beside a session; nothing boots Coolify's file. As PID 1, Postgres
+// adopts the pg_isready of a health check Docker killed, and restarts when it exits with 2.
+test("on Coolify, Postgres is not PID 1", () => {
+  const file = readFileSync(join(root, "deploy/coolify/docker-compose.yaml"), "utf8");
+  const compose = Bun.YAML.parse(file) as { services: { postgres: { init?: boolean } } };
+  expect(compose.services.postgres.init).toBe(true);
+});
