@@ -5206,8 +5206,8 @@ export function updateSettingsMutation(api: ApiClient, qc: QueryClient, orgId: s
       // A read on its way would land over the change shown.
       await qc.cancelQueries({ queryKey: key });
       const before = qc.getQueryData<OrgSettings>(key);
-      const shown = before && settingsWith(before, input);
-      if (shown) qc.setQueryData<OrgSettings>(key, shown);
+      // What the cache holds, not what it was given: it keeps a copy of a changed object, and a refusal compares with it.
+      const shown = before && qc.setQueryData<OrgSettings>(key, settingsWith(before, input));
       return { before, shown };
     },
     onError: (_e, input, context) => {

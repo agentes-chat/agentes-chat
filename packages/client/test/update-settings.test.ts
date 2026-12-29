@@ -75,6 +75,18 @@ describe("the workspace's settings save as they change", () => {
     expect(s.shown()?.gifs).toBe(true);
   });
 
+  test("a refused choice of models puts back the earlier ones, also with another change on its way", async () => {
+    const s = setup();
+    const done = s.save({ autoModels: { openrouter: { small: "a/s" } } });
+    await s.tick();
+    expect(s.shown()?.autoModels).toEqual({ openrouter: { small: "a/s" } });
+    void s.save({ gifs: false });
+    await s.tick();
+    s.answers[0]?.reject(new Error("refused"));
+    await expect(done).rejects.toThrow("refused");
+    expect([s.shown()?.autoModels, s.shown()?.gifs]).toEqual([{}, false]);
+  });
+
   test("two in flight: the first answer never flicks the second change back, and the last answer stands", async () => {
     const s = setup();
     const first = s.save({ gifs: false });
