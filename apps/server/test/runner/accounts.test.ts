@@ -1220,6 +1220,53 @@ test.if(posix)(
   20_000,
 );
 
+test.if(posix)("system mode: another organization's Claude login for all agents never takes a turn here", async () => {
+  const { m: mine, root } = sharedLoginSetup(true, { accountsOrg: () => ORG });
+  const { m: theirs } = sharedLoginSetup(true, { root, accountsOrg: () => "0193dddd-0000-7000-8000-000000000002" });
+  const id = LOGIN(94);
+  mkdirSync(path.join(root, "claude_code", id), { recursive: true });
+  writeFileSync(path.join(root, "claude_code", `${id}.method`), "cli_shared");
+  writeFileSync(path.join(root, "claude_code", `${id}.org`), ORG);
+  expect(mine.isCliShared("claude_code", id)).toBe(true);
+  expect(theirs.isCliShared("claude_code", id)).toBe(false);
+});
+
+test.if(posix)(
+  "system mode: an organization's account keeps the models it listed when another's lists its own",
+  async () => {
+    const list = (model: string) => [
+      process.execPath,
+      "-e",
+      `process.stdout.write("Available models\\n\\n${model} - M\\n")`,
+    ];
+    const lending = { chown: async () => {} };
+    const { root } = setup();
+    const runner = (org: string, model: string) =>
+      setup({ root, lending, accountsOrg: () => org, commands: { cursor: list(model) } }).m;
+    const OTHER_ORG = "0193dddd-0000-7000-8000-000000000002";
+    const orgs = [
+      { org: ORG, id: LOGIN(95), model: "model-a" },
+      { org: OTHER_ORG, id: LOGIN(96), model: "model-b" },
+    ];
+    // Both runners are up before either account signs in.
+    const running = orgs.map((o) => ({ ...o, m: runner(o.org, o.model) }));
+    for (const { m } of running) expect(m.listedModels("cursor")).toBeUndefined();
+    for (const { m, org, id } of running) {
+      mkdirSync(path.join(root, "cursor", id), { recursive: true });
+      writeFileSync(path.join(root, "cursor", `${id}.org`), org);
+      expect(await m.lendTo("cursor", id, 21001)).toBe(true);
+    }
+    // A folder lent to an agent is never looked at again, so after a restart only what was kept says its models.
+    for (const { org, model } of orgs) {
+      expect(
+        runner(org, model)
+          .listedModels("cursor")
+          ?.map((x) => x.id),
+      ).toEqual([model]);
+    }
+  },
+);
+
 test.if(posix)("system mode: a sign-in in progress is lent to nobody; without lending nothing is", async () => {
   const chown = async () => {};
   const { m } = setup({ lending: { chown } });

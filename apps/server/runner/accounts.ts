@@ -1933,7 +1933,12 @@ export class AccountManager {
 
   /** Claude's own login for all agents: the CLI's store is its own user's. */
   isCliShared(kind: AccountKind, id: string) {
-    return this.opts.lending !== undefined && isAccountId(id) && this.rawMethod(kind, id) === CLI_SHARED;
+    return (
+      this.opts.lending !== undefined &&
+      isAccountId(id) &&
+      this.rawMethod(kind, id) === CLI_SHARED &&
+      !this.isOthers(kind, id)
+    );
   }
 
   /**
@@ -3169,6 +3174,8 @@ export class AccountManager {
   /** An account's list from its look: kept (the older runner's single list goes), and the server told if it changed. */
   private keepListed(kind: ListingKind, id: string, list: CursorModelInfo[]) {
     if (list.length === 0) return;
+    // Another organization's runner writes this file too: what it added since is read, never written over.
+    if (this.opts.accountsOrg?.()) delete this.listed[kind];
     const before = this.listedBy(kind);
     const next = new Map<string, CursorModelInfo[]>();
     for (const [other, was] of before) {
