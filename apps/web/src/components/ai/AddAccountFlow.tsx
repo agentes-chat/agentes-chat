@@ -1051,6 +1051,11 @@ function AddAccountFlow({
       </>
     );
   } else if (kind === "codex") {
+    const openSettings = (
+      <OpenPage href={CHATGPT_SECURITY} primary={!settingsOpened} onOpened={() => setSettingsOpened(true)}>
+        {t("connectAi.chatgptCode.open")}
+      </OpenPage>
+    );
     const itsOn = (
       <Button
         size={actionsAt ? "md" : "sm"}
@@ -1073,12 +1078,14 @@ function AddAccountFlow({
           <Step
             n={1}
             side={
-              <span className="agp-addacct__acts">
-                <OpenPage href={CHATGPT_SECURITY} primary={!settingsOpened} onOpened={() => setSettingsOpened(true)}>
-                  {t("connectAi.chatgptCode.open")}
-                </OpenPage>
-                {!actionsAt && itsOn}
-              </span>
+              actionsAt ? (
+                openSettings
+              ) : (
+                <span className="agp-addacct__acts">
+                  {openSettings}
+                  {itsOn}
+                </span>
+              )
             }
           >
             <b>{t("connectAi.chatgptCode.title")}</b>

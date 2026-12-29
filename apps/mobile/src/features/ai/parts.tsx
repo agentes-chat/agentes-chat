@@ -26,7 +26,6 @@ import {
   LineIcon,
   ProviderLogo,
   Text,
-  ToggleSwitch,
   textLineOf,
   UnderGroup,
   useTheme,
@@ -389,7 +388,7 @@ export function SettingDrawing({ title, sub }: { title: string; sub: string }) {
       accessible
       accessibilityRole="image"
       accessibilityLabel={`${title}, ${sub}`}
-      style={[styles.setting, { backgroundColor: c.plate }]}
+      style={[styles.setting, { backgroundColor: c.bg }]}
     >
       <View style={styles.grow}>
         <Text variant="small" tone="ink" style={styles.bold}>
@@ -399,7 +398,9 @@ export function SettingDrawing({ title, sub }: { title: string; sub: string }) {
           {sub}
         </Text>
       </View>
-      <ToggleSwitch value />
+      <View style={[styles.track, { backgroundColor: c.ink }]}>
+        <View style={[styles.knob, { backgroundColor: c.bg }]} />
+      </View>
     </View>
   );
 }
@@ -566,6 +567,9 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE[2],
     borderRadius: 12,
   },
+  // Well under a real switch's size, so nobody presses it.
+  track: { width: 28, height: 16, borderRadius: 8, padding: SPACE[1] / 2, alignItems: "flex-end" },
+  knob: { width: 12, height: 12, borderRadius: 6 },
   // A column, so a `wide` button takes the words' whole width, as a step's button does on the web's phone layout.
   side: { marginTop: 6, gap: 8 },
   pressed: { opacity: 0.6 },
