@@ -231,6 +231,25 @@ test("a hold changed while the sweep looks stays live, its old lock's end not re
   expect(fake.locks()).toHaveLength(1);
 });
 
+test("what an agent's holds keep: its programs, its browser, or everything for a time", async () => {
+  const t = setup();
+  t.procs.set(4242, { uid: 20001, cgroup: `${SLICE}/run-u7.scope`, started: "777" });
+  const until = "2026-11-12T13:00:00Z";
+  // Its browser is open.
+  t.populated.add(`${SLICE}/agents-20001-browser.slice`);
+  expect(t.holds.keeps(AGENT.id)).toEqual({ pids: [], browser: false, all: false });
+  await t.holds.start(AGENT, USER, { op: "keep.start", holdId: HOLD, pid: 4242 });
+  expect(t.holds.keeps(AGENT.id)).toEqual({ pids: [4242], browser: false, all: false });
+  await t.holds.start(AGENT, USER, { op: "keep.start", holdId: OTHER, browser: true, until });
+  expect(t.holds.keeps(AGENT.id)).toEqual({ pids: [4242], browser: true, all: false });
+  await t.holds.start(AGENT, USER, { op: "keep.start", holdId: OTHER, until });
+  // Also for a runner started again.
+  for (const holds of [t.holds, t.make()]) {
+    expect(holds.keeps(AGENT.id)).toEqual({ pids: [4242], browser: false, all: true });
+    expect(holds.keeps("another")).toEqual({ pids: [], browser: false, all: false });
+  }
+});
+
 test("a different time takes the lock again, the old one first", async () => {
   const t = setup();
   await t.holds.start(AGENT, USER, { op: "keep.start", holdId: HOLD, until: "2026-11-12T14:00:00Z" });

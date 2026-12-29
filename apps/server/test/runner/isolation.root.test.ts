@@ -34,6 +34,7 @@ import {
 } from "../../runner/browser-bind-policy";
 import { browserBand, browserPortsForUid } from "../../runner/browser-ports";
 import { CallPriority } from "../../runner/call-priority";
+import { freeSlice, fullSlice, SliceFull } from "../../runner/full-slice";
 import { Holds } from "../../runner/holds";
 import { LoopbackGuard, RUNNER_NFT_TABLE } from "../../runner/loopback-guard";
 import {
@@ -1084,6 +1085,65 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
       await until(() => ours()?.length === 0, 10_000);
     } finally {
       holds.close();
+    }
+  });
+
+  test("an agent at its limit of processes is freed of what it left running, and of nothing else", async () => {
+    /** A program `user` left running: a scope of its own, its starter gone. Its pid. */
+    const left = async (user: AgentUser, command: string) => {
+      runAs(user, ["/bin/sh", "-c", `setsid ${command} >/dev/null 2>&1 </dev/null &`]);
+      const found = () => runSync("pgrep", ["-u", String(user.uid), "-x", "-f", command]).output.trim();
+      await until(() => /^\d+$/.test(found()), 10_000);
+      return Number(found());
+    };
+    const alive = (pid: number) => existsSync(`/proc/${pid}`);
+    // Known by its command line, as a real task's is (`isTaskWrapper`; tasks.test.ts holds the two together).
+    const wrapper = path.join(launch(A, []).env.HOME as string, "wrap.mjs");
+    writeFileSync(wrapper, "import time\ntime.sleep(900)\n", { mode: 0o644 });
+    const kept = [
+      await left(A, `${PYTHON} ${wrapper} /task`),
+      // Smaller than what fills the slice: with that gone there is room, so it stays.
+      await left(A, "sleep 901"),
+      await left(B, "sleep 902"),
+    ];
+    const limit = runSync("systemctl", ["show", "--property=TasksMax", "--value", agentSlice(A.uid)]).output.trim();
+    const used = () => Number(readFileSync(path.join(agentCgroup(A.uid), "pids.current"), "utf8"));
+    const max = 2 * used() + 300;
+    must("systemctl", ["set-property", "--runtime", agentSlice(A.uid), `TasksMax=${max}`]);
+    try {
+      expect(fullSlice(A.uid)).toBeNull();
+      // The second time they ignore SIGTERM, so only SIGKILL ends them.
+      for (const trap of ["", "trap '' TERM; "]) {
+        const fill = `${trap}while :; do sleep 900 >/dev/null 2>&1 </dev/null & done`;
+        expect(runAs(A, ["/bin/sh", "-c", fill]).out).toContain("Cannot fork");
+        const full = fullSlice(A.uid);
+        expect(full).toEqual({ slice: agentSlice(A.uid), max, shared: false });
+        if (!full) return;
+        expect(runAs(A, ["/bin/sh", "-c", "/bin/echo works; :"]).out).not.toContain("works");
+        expect(runAs(B, ["/bin/echo", "works"]).out).toBe("works");
+        if (BPF) expect(() => ensureBrowserBindPolicy(A, RUNNER, policy)).toThrow(SliceFull);
+
+        const lines: string[] = [];
+        const started = performance.now();
+        const why = await freeSlice(new SliceFull(A.uid, full, ""), {
+          kept: () => ({}),
+          idle: () => true,
+          log: (line) => lines.push(line),
+        });
+        console.log(`freed in ${Math.round(performance.now() - started)} ms: ${lines.join(" | ")}`);
+        expect(why).toBeNull();
+        expect(lines).toEqual([
+          expect.stringMatching(/ending what it left in \S+\.scope \(\d+ of them, mostly sleep\)$/),
+        ]);
+        expect(runAs(A, ["/bin/sh", "-c", "/bin/echo works; :"]).out).toBe("works");
+        if (BPF) ensureBrowserBindPolicy(A, RUNNER, policy);
+        expect(kept.map(alive)).toEqual([true, true, true]);
+        expect(existsSync(wrapper)).toBe(true);
+      }
+    } finally {
+      must("systemctl", ["set-property", "--runtime", agentSlice(A.uid), `TasksMax=${limit}`]);
+      for (const pid of kept) if (alive(pid)) process.kill(pid, "SIGKILL");
+      runSync("pkill", ["-KILL", "-u", String(A.uid), "-x", "-f", "sleep 900"]);
     }
   });
 

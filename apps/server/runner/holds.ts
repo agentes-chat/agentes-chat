@@ -238,6 +238,16 @@ export class Holds {
     return [...this.holds.values()].some((h) => h.agentId === agentId && h.browser);
   }
 
+  /** What the agent's holds keep: programs, its browser, or everything it runs (`all`: a hold on a time alone). */
+  keeps(agentId: string): { pids: number[]; browser: boolean; all: boolean } {
+    const own = [...this.holds.values()].filter((h) => h.agentId === agentId);
+    return {
+      pids: own.flatMap((h) => (h.pid ? [h.pid.pid] : [])),
+      browser: own.some((h) => h.browser),
+      all: own.some((h) => !h.pid && !h.browser),
+    };
+  }
+
   /** `keep.start`: the hold, taken now, or again with new bounds (its old lock first: the scope's name is the hold's). */
   async start(
     agent: AgentScope,
