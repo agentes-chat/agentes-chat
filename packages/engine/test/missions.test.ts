@@ -14,6 +14,7 @@ import {
   buildRunContext,
   chooseDecision,
   closeMission,
+  countWaitingThreads,
   createAgent,
   createArtifact,
   createJobHandlers,
@@ -1367,7 +1368,15 @@ describe("missions (ADR 0029)", () => {
       expect((await listMissions(md(), f.owner.id, f.org.id, {})).counts.waitingYou).toBe(1);
       const ownerWaiting = await threadWaiting(f.owner.id);
       expect(await threadWaiting(bia.id)).toBe(ownerWaiting - 1);
+      // Its thread is the owner's in Threads while it waits: under "Needs you", and in the menu's count.
+      const needsMe = async (userId: string) =>
+        (await listThreads(f.db, userId, { orgId: f.org.id, needsYou: true })).threads.map((x) => x.id);
+      expect(await needsMe(f.owner.id)).toEqual([view.threadId]);
+      expect(await countWaitingThreads(f.db, f.owner.id, f.org.id)).toBe(1);
+      expect(await needsMe(bia.id)).toEqual([]);
       const decided = await decideCommand(md(), f.owner.id, f.org.id, view.id, id, "always");
+      expect(await needsMe(f.owner.id)).toEqual([]);
+      expect(await countWaitingThreads(f.db, f.owner.id, f.org.id)).toBe(0);
       expect((await getMission(md(), f.owner.id, f.org.id, view.id)).pending.commands).toBe(0);
       expect(await threadWaiting(f.owner.id)).toBe(ownerWaiting - 1);
       expect(decided).toMatchObject({ state: "allowed", always: true, rules: ["Bash(swift build *)"] });

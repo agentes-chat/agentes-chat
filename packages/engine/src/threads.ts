@@ -1338,8 +1338,22 @@ function threadWork(r: Pick<ThreadSqlRow, "needs_you" | "needs_you_since" | "wor
 }
 
 /**
+ * Whether the mission of a thread (`m`, an alias) waits on the actor, who owns it or decides in it: a decision, a review
+ * or a command to answer, or its delivery to conclude. No list of missions says so since they were retired (ADR 0029):
+ * its thread does, as any other that needs them.
+ */
+const missionWaitsSql = (userId: string, m: SQL) => sql`(${m}.status in ('active', 'paused', 'awaiting_close')
+    and (${m}.owner_id = ${userId} or exists (select 1 from ${schema.missionParticipants} mwp
+      where mwp.mission_id = ${m}.id and mwp.user_id = ${userId} and mwp.role = 'decide'))
+    and (${m}.status = 'awaiting_close'
+      or exists (select 1 from ${schema.missionDecisions} mwd where mwd.mission_id = ${m}.id and mwd.status = 'pending')
+      or exists (select 1 from ${schema.missionReviews} mwr where mwr.mission_id = ${m}.id and mwr.status = 'pending')
+      or ${pendingCommandsSql(sql`${m}.id`)} > 0))`;
+
+/**
  * Whether the listed thread `l` is one of the actor's: they follow it, a message in it mentions them, or something in
- * it waits on them (a question, an approval, help on a screen). Muting it takes it out, except while something waits.
+ * it waits on them (a question, an approval, help on a screen, its mission). Muting it takes it out, except while
+ * something waits.
  */
 const mineSql = (orgId: string, userId: string) => sql`(l.following
     or (l.mentions_me and not ${mutedThreadSql(orgId, userId, sql`l.id`)})
@@ -1483,6 +1497,8 @@ async function queryThreads(
             select ${schema.approvals.createdAt} from ${schema.approvals} where ${schema.approvals.orgId} = ${orgId}::uuid
               and ${schema.approvals.status} = 'pending' and ${schema.approvals.threadRootId} = root.id
               and ${askedOfSql(userId)}
+            union all
+            select mi.updated_at where mi.id is not null and ${missionWaitsSql(userId, sql`mi`)}
           ) y) as needs_you_since,
           -- The model's "resolved?" holds while no message came after the one it read.
           (coalesce(t.state, 'open') = 'open' and t.resolved_suggested_at is not null
@@ -1886,8 +1902,9 @@ export async function countUnreadThreads(db: Database, userId: string, orgId: st
 
 /**
  * How many threads wait on me (the Threads entry's red count), at most `MAX_THREAD_UNREAD`: in my channels and DMs, not
- * archived, with an agent's open question for me (as "Precisa de você" reads it), an approval I may decide, or a reply
- * that mentions me I haven't read, in a thread I didn't unfollow (`mineSql`, the list this counts).
+ * archived, with an agent's open question for me (as "Precisa de você" reads it), an approval I may decide, a
+ * mission's decision or delivery, or a reply that mentions me I haven't read, in a thread I didn't unfollow (`mineSql`,
+ * the list this counts).
  */
 export async function countWaitingThreads(db: Database, userId: string, orgId: string): Promise<number> {
   await requirePermission(db, userId, orgId, "read");
@@ -1915,6 +1932,9 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
         select ${code.threadId} from ${code}
         where ${code.orgId} = ${orgId}::uuid and ${waitingOn(userId)}
           and ${code.threadId} is not null and ${code.channelId} in (select id from visible) and ${visibleCodingTask}
+        union
+        select wm.thread_root_id from ${schema.missions} wm
+        where wm.org_id = ${orgId}::uuid and ${missionWaitsSql(userId, sql`wm`)}
         union
         select ur.thread_id from visible v
         join ${messages} ur on ur.channel_id = v.id and ${userId} = any(ur.mentioned_user_ids)
