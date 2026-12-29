@@ -276,7 +276,7 @@ export function PlanAndBilling() {
                   key={f.label}
                   title={f.label}
                   value={f.value}
-                  under={f.note && <p className="small muted">{f.note}</p>}
+                  under={f.note && <span className="small muted">{f.note}</span>}
                 />
               ),
           )}
