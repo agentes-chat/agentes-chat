@@ -130,12 +130,17 @@ async function adAccount(call: NativeCall, id: unknown) {
   return { id: a.id, name: a.name };
 }
 
+/** The ad account a campaign, an ad set or an ad is in. */
+const accountOf = async (call: NativeCall, id: string) =>
+  account((await adsCall<{ account_id?: string }>(call, "GET", `/${id}`, { fields: "account_id" })).account_id);
+
 /**
  * An ad account's (or a parent's) campaigns, ad sets or ads, newest first, under the account they are in.
  * ponytail: Meta documents no order, so these are the newest of the first PAGE_MAX it gives; follow its pages when
  * accounts hold more.
  */
 async function adObjects(call: NativeCall, input: Record<string, unknown>, name: string, path: string, fields: string) {
+  const parent = input.campaign_id ?? input.adset_id;
   const page = await adsCall<{
     data?: { account_id?: string; created_time?: string }[];
     paging?: { next?: string };
@@ -144,7 +149,10 @@ async function adObjects(call: NativeCall, input: Record<string, unknown>, name:
   const rows = (page.data ?? []).sort((a, b) => made(b) - made(a));
   const shown = rows.slice(0, pageSize(input.limit));
   return json({
-    ad_account: await adAccount(call, rows[0]?.account_id ?? input.account),
+    ad_account: await adAccount(
+      call,
+      rows[0]?.account_id ?? (parent ? await accountOf(call, objectId(parent)) : input.account),
+    ),
     [name]: shown,
     more: Boolean(page.paging?.next) || rows.length > shown.length,
   });
@@ -152,6 +160,11 @@ async function adObjects(call: NativeCall, input: Record<string, unknown>, name:
 
 /** What was just created, as Meta has it. It exists whatever happens next: a read that fails is no failure to create. */
 async function created(call: NativeCall, what: string, answer: { id?: string }) {
+  if (!answer.id)
+    throw new NativeError(
+      "connector.unknown_result",
+      `Meta didn't say whether it created the ${what}: it may exist. Check the list before creating it again.`,
+    );
   const read = async () => {
     const item = await adsCall<{ id: string; name?: string; status?: string; account_id?: string }>(
       call,
@@ -162,7 +175,7 @@ async function created(call: NativeCall, what: string, answer: { id?: string }) 
     const ad_account = await adAccount(call, item.account_id);
     return { id: item.id, name: item.name, status: item.status, ad_account };
   };
-  const item = await read().catch(() => ({ id: answer.id ?? null }));
+  const item = await read().catch(() => ({ id: answer.id }));
   return {
     content: `Created the ${what}, paused: nothing spends until a person approves activate. ${JSON.stringify(item)}`,
     data: { ...item },
@@ -235,14 +248,10 @@ const tools: Record<string, NativeTool> = {
         limit: "50",
       });
       const rows = page.data ?? [];
-      const accountId = async () =>
-        id.startsWith("act_")
-          ? id
-          : (await adsCall<{ account_id?: string }>(call, "GET", `/${id}`, { fields: "account_id" })).account_id;
       return json({
         ad_account: rows[0]?.account_id
           ? { id: account(rows[0].account_id), name: rows[0].account_name }
-          : await adAccount(call, await accountId()),
+          : await adAccount(call, id.startsWith("act_") ? id : await accountOf(call, id)),
         results: rows.map(({ account_id, account_name, ...row }) => ({
           ...row,
           // Meta spreads them over its two lists, and may name one in both.
@@ -289,7 +298,15 @@ const tools: Record<string, NativeTool> = {
             shares?: { count?: number };
             reactions?: { summary?: { total_count?: number } };
           }[];
-        }>(asPage, "GET", `/${id}/published_posts`, { fields, limit: String(pageSize(input.limit)) });
+        }>(asPage, "GET", `/${id}/published_posts`, { fields, limit: String(pageSize(input.limit)) }).catch((error) => {
+          // It is the Page's own token that Meta refused (no role there any more): the sign-in still works.
+          if (error instanceof NativeError && error.code === "connector.needs_reconnect")
+            throw new NativeError(
+              "connector.refused",
+              `Meta doesn't let this connection read the posts of the Page ${id}: check that who signed in still has a role on that Page. The other Pages aren't affected.`,
+            );
+          throw error;
+        });
       const fields = "message,created_time,permalink_url,shares";
       const posts = await read(`${fields},reactions.limit(0).summary(total_count)`).catch((error) => {
         if (error instanceof NativeError && error.code === "connector.refused") return read(fields);
@@ -500,6 +517,11 @@ export const metaAds: NativeService = {
   async account(secret, http) {
     const me = await adsCall<{ id?: string; name?: string }>({ http, secret }, "GET", "/me", { fields: "id,name" });
     if (!me.id) throw new NativeError("connector.failed", "Meta didn't say which account signed in. Try again.");
-    return { label: me.name ?? me.id, id: me.id };
+    // A business's system user has the app's own name, the same for every customer: the business says whose it is.
+    const read = <T>(id: string, fields: string) => adsCall<T>({ http, secret }, "GET", `/${id}`, { fields });
+    const business = await read<{ client_business_id?: string }>("me", "client_business_id")
+      .then((user) => read<{ name?: string }>(objectId(user.client_business_id), "name"))
+      .catch(() => null);
+    return { label: business?.name ?? me.name ?? me.id, id: me.id };
   },
 };

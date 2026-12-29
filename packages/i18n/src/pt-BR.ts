@@ -17136,7 +17136,7 @@ export const ptBR = {
         "2": "Achar cliques de raiva, cliques mortos e erros",
       },
       meta_ads: {
-        "1": "Ver campanhas e resultados",
+        "1": "Ver campanhas, resultados e suas Páginas",
         "2": "Criar e ajustar campanhas",
         ask: "Ativar anúncios e mudar orçamentos sempre pedem sua aprovação",
       },

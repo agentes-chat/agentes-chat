@@ -395,10 +395,13 @@ read behind a key, which `ComposioWay.auth` refuses. Clarity is a connector of o
   reactions' total), so an agent can find the post worth turning into an ad. It never reads `/feed` or comments: those
   hold other people's words and need `pages_read_user_content`, which the sign-in doesn't ask for. The posts are read
   with the Page's own token, fetched for that call and never kept, returned or logged. They come as outside content,
-  under the Page's name and id. When Meta refuses the reactions' total, the posts come without it.
+  under the Page's name and id. When Meta refuses the reactions' total, the posts come without it. A Page that refuses
+  its own token is that Page's refusal: the connection stays on.
 - **The account, by name.** Lists of campaigns, ad sets and ads come newest first under the ad account's name and id, and
   results under the same, both read from Meta. What a create call made is read back (id, name, status, ad account). A
-  failed read back still says it was created, or the agent would create it again.
+  failed read back still says it was created, or the agent would create it again; an answer with no id says the result
+  isn't known. The connection goes by the business that signed in: its system user has the app's own name, the same for
+  every customer.
 - **Conversions.** Meta counts one purchase or lead under several action types. Results list, apart, the ones that hold
   the whole count.
 - **Budgets.** Since v24 Meta wants `is_adset_budget_sharing_enabled` on a campaign whose budget is its ad sets'. It goes

@@ -17565,7 +17565,7 @@ export const en = {
         "2": "Spot rage clicks, dead clicks and errors",
       },
       meta_ads: {
-        "1": "See campaigns and results",
+        "1": "See campaigns, results and your Pages",
         "2": "Create and adjust campaigns",
         ask: "Turning ads on and changing budgets always ask for your approval",
       },
