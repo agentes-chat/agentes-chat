@@ -10563,6 +10563,12 @@
       "widget": "Un widget della dashboard",
       "widgetNamed": "Il widget “{{title}}”"
     },
+    "toldThere": {
+      "and": "E su {{surface}}",
+      "where": "{{where}} e su {{surface}}",
+      "stop": "Interrompi su {{surface}}",
+      "stopped": "Questo non arriva più su {{surface}}."
+    },
     "active": "Attiva",
     "activeLabel": "Attiva: {{name}}",
     "next": "Prossima: {{when}}",
@@ -18309,8 +18315,8 @@
     },
     "composioHelp": "Accedi nella pagina di Composio, in inglese, e torni qui. {{name}} mostra il permesso come “Composio”.",
     "withKey": "Collega con una chiave API",
+    "notConnected": "{{name}} non si è collegato.",
     "needsKey": "Questo server non supporta OAuth. Collegalo con una chiave API.",
-    "notApproved": "{{name}} consente l'accesso solo alle app che ha approvato, e agentes.chat non è ancora approvato. Se ti fornisce una chiave API, puoi collegarti con quella.",
     "needsPublicUrl": "{{name}} fa entrare le app che può consultare online, ma l'indirizzo di questo server non è https pubblico. Chi gestisce questo server può impostare `PUBLIC_URL` su un indirizzo https pubblico.",
     "computer": {
       "title": "Collega {{name}} dal tuo computer",
@@ -18366,14 +18372,6 @@
     "ownClient": {
       "title": "Usa la tua app OAuth",
       "addressFirst": "Inserisci prima l'indirizzo https del server.",
-      "notApproved": "{{name}} fa entrare solo le app che ha approvato, e agentes.chat non è ancora tra queste. Puoi collegarlo con la tua app.",
-      "askAdmin": "Un admin può collegarlo con l'app propria del workspace.",
-      "help": "Crea un'app presso il provider, registra lì questo URI di reindirizzamento e incolla il suo ID client. Da quel momento ogni accesso lì dal workspace usa la tua app.",
-      "guide": {
-        "metaAds": "In Meta for Developers, crea un'app con il caso d'uso Marketing API. Aggiungi questo URI di reindirizzamento agli URI di reindirizzamento OAuth validi, poi incolla l'ID app, e la chiave segreta dell'app se la tua app la richiede."
-      },
-      "redirectUri": "URI di reindirizzamento",
-      "copied": "URI di reindirizzamento copiato.",
       "clientId": "ID client",
       "clientIdMissing": "Incolla l'ID client dell'app.",
       "clientSecret": "Segreto client",
@@ -18381,13 +18379,41 @@
       "secretSaved": "C'è un segreto salvato. Lascia vuoto per mantenerlo.",
       "scopes": "Scope",
       "scopesHelp": "Cosa chiede ogni accesso, separato da spazi. Lascia vuoto per usare quello che indica il server.",
-      "save": "Salva e continua",
       "remove": "Rimuovi",
       "removeAsk": {
         "title": "Rimuovere la tua app OAuth?",
         "text": "L'ID client e il segreto vengono eliminati."
       },
       "removed": "La tua app è stata rimossa."
+    },
+    "ownApp": {
+      "why": "{{name}} fa entrare solo le app che ha approvato, e agentes.chat non è ancora tra queste. Crea lì una tua app, una volta sola per tutto lo spazio di lavoro.",
+      "ask": "{{name}} fa entrare solo le app che ha approvato, e agentes.chat non è ancora tra queste. Un admin può collegarlo con un'app propria dello spazio di lavoro.",
+      "afterComputer": "L'accesso dal tuo computer non ha funzionato. Una tua app su {{name}} può entrare. Creala una volta sola per tutto lo spazio di lavoro.",
+      "askAfterComputer": "L'accesso dal tuo computer non ha funzionato. Un admin può collegare {{name}} con un'app propria dello spazio di lavoro.",
+      "away": "{{name}} si è aperto nel tuo browser. Completa l'accesso lì. È comparso un errore? Controlla l'indirizzo e l'ID nella tua app, poi aprilo di nuovo.",
+      "openAgain": "Apri di nuovo",
+      "back": "{{name}} non si è collegato. Se la sua pagina ha mostrato un errore, controlla l'indirizzo e l'ID nella tua app lì.",
+      "check": "Controlla l'app",
+      "composio": "Composio collega {{name}} senza creare nessuna app. Chi gestisce questo server lo attiva con `COMPOSIO_API_KEY` (vedi `SELF_HOSTING.md`).",
+      "remove": "Rimuovi la tua app",
+      "steps": {
+        "app": "Crea un'app su {{name}}",
+        "appText": "Nelle impostazioni per sviluppatori, crea un'app OAuth.",
+        "address": "Dai questo indirizzo all'app",
+        "addressText": "Aggiungilo dove l'app chiede un URI di reindirizzamento.",
+        "id": "Incolla l'ID client dell'app",
+        "idText": "{{name}} lo mostra nella pagina dell'app."
+      },
+      "metaAds": {
+        "app": "Crea un'app su Meta",
+        "appText": "Scegli il caso d'uso **Crea e gestisci inserzioni con l'API Marketing**.",
+        "address": "Dai questo indirizzo all'app",
+        "addressText": "In **Facebook Login for Business → Impostazioni**, aggiungilo a **URI di reindirizzamento OAuth validi**.",
+        "id": "Incolla l'ID dell'app",
+        "idText": "È in cima alla pagina dell'app.",
+        "idMissing": "Incolla l'ID dell'app per continuare."
+      }
     },
     "headers": {
       "title": "Intestazioni della richiesta",
@@ -23517,6 +23543,9 @@
       "surfaceUnlinked": "{{surface}} è stato scollegato perché la sua identità è cambiata. Collegalo di nuovo nelle Impostazioni se sei stato tu.",
       "surfaceShared": "Il tuo {{surface}} è appena stato collegato anche a un altro account agentes.chat. Il tuo collegamento funziona come prima. Se non sei stato tu, scollegalo nelle Impostazioni.",
       "surfaceRelay": "{{name}} mi ha chiesto di dirti:",
+      "toldThereUnlinked": "Questo resta qui: il tuo {{surface}} non è più collegato. Per riceverli di nuovo lì, collegalo nelle Impostazioni e chiedimelo.",
+      "toldThereUnsent": "L'ultimo è rimasto qui: {{surface}} non l'ha ricevuto. Scrivimi lì, o START se avevi chiesto di smettere, e i prossimi potranno arrivare.",
+      "toldThereUnsentNow": "Questo resta qui: {{surface}} non l'ha ricevuto. Scrivimi lì, o START se avevi chiesto di smettere, e i prossimi potranno arrivare.",
       "surfaceVoiceDropped": "Non sono riuscito a capire quel vocale. Puoi rimandarlo o scriverlo?",
       "surfacePlanHold": "Ho tenuto il tuo messaggio. Scegli un piano per {{org}} e ti rispondo proprio qui.",
       "surfacePlanHoldAsk": "Ho tenuto il tuo messaggio. Ti rispondo qui appena un proprietario o un admin dà un piano a {{org}} nell'app.",

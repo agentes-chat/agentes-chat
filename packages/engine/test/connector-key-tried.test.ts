@@ -180,6 +180,38 @@ test("a key that works connects with its tools, asked once; a wrong one on Recon
   expect((await listCustomServers(fx.db, fx.owner.id, fx.org.id))[0]?.status).toBe("active");
 });
 
+test("a tool another listing stores while a new key is tried isn't taken for one the server dropped", async () => {
+  f = await setup();
+  const fx = f;
+  const it = server(() => http(401));
+  let meanwhile = async () => {};
+  const connect: McpConnect = async (...to) => {
+    const session = await it.connect(...to);
+    return { ...session, listTools: () => session.listTools().finally(() => meanwhile()) };
+  };
+  const start = (connectionId?: string) =>
+    connectCustomServer(depsOf(fx, { connect }), fx.owner.id, fx.org.id, {
+      serverUrl: TYPED,
+      apiKey: RIGHT,
+      connectionId,
+    });
+  const started = await start();
+  if (started.status !== "connected") throw new Error(started.status);
+  const connectionId = started.server.id;
+  meanwhile = async () => {
+    await fx.db.insert(schema.customTools).values({
+      orgId: fx.org.id,
+      connectionId,
+      name: "close_ticket",
+      access: "write",
+      label: "Close ticket",
+    });
+  };
+  const again = await start(connectionId);
+  if (again.status !== "connected") throw new Error(again.status);
+  expect(again.server.tools.map((t) => t.name)).toEqual(["close_ticket", "list_tickets"]);
+});
+
 test("headers alone are tried too: refused at the tools, the server asks for a key as when its door refuses them", async () => {
   f = await setup();
   const fx = f;

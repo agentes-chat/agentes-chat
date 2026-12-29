@@ -98,7 +98,8 @@ const CustomServer = z
       description: "A service through Composio (ADR 0107): its address means nothing to people, so the apps hide it.",
     }),
     preset: z.string().optional().openapi({
-      description: "The one-click server it is at an address of one's own (`address` in the catalog): its id.",
+      description:
+        "The catalog id of the one-click server it is at an address of one's own (`address` in the catalog), or of its service through Composio.",
     }),
     status: z.enum(["active", "needs_reconnect"]).openapi({
       description:
@@ -184,6 +185,10 @@ const ConnectStart = z.union([
       .uuid()
       .optional()
       .openapi({ description: "With `via`: the sign-in, for `oauth/relay-open` and the `connector.relay.*` events." }),
+    ifRefused: z.enum(["own_app", "computer"]).optional().openapi({
+      description:
+        "What is left to try should the server's own page refuse this sign-in: `own_app`, the workspace's own app there, which it went with; `computer`, the same sign-in with `viaComputer`. Absent: only this sign-in again.",
+    }),
   }),
   z.object({
     status: z.literal("needs_key"),
@@ -203,7 +208,7 @@ const ConnectStart = z.union([
 /** Shared with `POST …/connectors/{connector}/oauth/start`. */
 export const ViaComputer = z.boolean().optional().openapi({
   description:
-    "Sign in through the person's desktop app (ADR 0299): the server refused our return address. A vendor known to need it gets it anyway.",
+    "Sign in through the person's desktop app (ADR 0299): the server's own page refused our return address. One whose registration refuses it, or a vendor known to need it, gets it anyway.",
 });
 /** The agents a first connection is for. A workspace has no limit of agents, and taking one off names all the rest. */
 export const InitialAgentIds = z.array(z.uuid()).max(10_000).optional().openapi({
@@ -421,7 +426,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       const { orgId, presetId } = c.req.valid("param");
       const preset = mcpPreset(presetId);
       if (!preset) throw new NotFoundError("Unknown connector");
-      const way = connectorListing({ oauthApps: custom.oauthApps ?? {}, composio }).find((e) => e.id === preset.id);
+      const way = connectorListing({ ...custom, oauthApps: custom.oauthApps ?? {} }).find((e) => e.id === preset.id);
       if (way?.soon) {
         throw new ValidationError(`${preset.label} hasn't approved agentes.chat yet`, "connector.not_approved", {
           connector: preset.id,
@@ -466,7 +471,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       security,
       summary: "Save the label and the classification of each tool",
       description:
-        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` applies a level but leaves a guessed tool marked new, and one the server marks destructive goes on asking. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
+        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` gives a level to a tool that has none, which stays marked new, and leaves any other as it is. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
       request: {
         params: ServerParams,
         body: body(
