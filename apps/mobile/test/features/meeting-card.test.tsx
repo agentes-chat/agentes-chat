@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import {
   type ApiClient,
   ApiError,
@@ -291,7 +291,8 @@ test("scrolled away and back while a press is on its way, its button is still of
 });
 
 /** #eng with this card in it, on its screen and socket. */
-const inChannel = (card: CallMeetingCard, server?: (api: ApiClient) => void, state = seedState()) => {
+const inChannel = (card: CallMeetingCard, server?: (api: ApiClient) => void) => {
+  const state = seedState();
   const meta = { bodyCode: "call_meeting", bodyParams: { name: "Lodi" }, callMeeting: card } as Message["meta"];
   state.messages.push({ ...line(meta), channelId: ENG_ID, createdAt: ago(0) });
   return openChat({ state, ...(server ? { server } : {}) });
@@ -307,26 +308,41 @@ test("another link in a channel starts with who takes it there", async () => {
 test("the end of a meeting missed while offline shows once back, and a slower answer never brings it back", async () => {
   const joined = cardOf({ state: "in", stateAt: ago(12 * MIN), joinedAt: ago(12 * MIN) });
   const over = ended("meeting_ended", { joinedAt: joined.joinedAt, stateAt: ago(0) });
-  let now = joined;
+  const list = Promise.withResolvers<void>();
+  const meeting = Promise.withResolvers<CallMeetingCard>();
   const slow = Promise.withResolvers<CallMeetingCard>();
   const shown = { kind: "screen", id: ATLAS_ID } as const;
-  const state = seedState();
-  await inChannel(
-    { ...joined, shown },
-    (api) => {
-      api.calls.meeting = async () => ({ ...now, shown: now.state === "in" ? shown : null });
-      api.calls.showInMeeting = () => slow.promise;
-    },
-    state,
-  );
+  let dropped = false;
+  let held = 0;
+  await inChannel({ ...joined, shown }, (api) => {
+    const read = api.chat.messages;
+    api.chat.messages = async (...asks) => {
+      if (dropped) {
+        held++;
+        await list.promise;
+      }
+      return read(...asks);
+    };
+    api.calls.meeting = async () => (dropped ? meeting.promise : { ...joined, shown });
+    api.calls.showInMeeting = () => slow.promise;
+  });
   await press("Stop showing");
-  now = over;
-  // The conversation is read again at a random moment within seconds of coming back: the server's list has the end too.
-  const message = state.messages.find((m) => m.id === "msg-meeting");
-  if (message) message.meta = { ...message.meta, callMeeting: over } as Message["meta"];
-  await act(async () => sockets.at(-1)?.drop());
-  await until(() => expect(sockets.length).toBe(2));
-  await connect(ENG_ID);
+  dropped = true;
+  // The conversation is read again at a random moment within seconds of coming back: here at once.
+  const random = spyOn(Math, "random").mockReturnValue(0);
+  try {
+    await act(async () => sockets.at(-1)?.drop());
+    await until(() => expect(sockets.length).toBe(2));
+    await connect(ENG_ID);
+  } finally {
+    random.mockRestore();
+  }
+  // The list's answer still has the old card: only the meeting's own brings its end.
+  expect(held).toBeGreaterThan(0);
+  list.resolve();
+  await pass();
+  expect(words()).toContain("Lodi is in the meeting");
+  meeting.resolve(over);
   await until(() => expect(words()).toContain("The meeting ended"));
   slow.resolve(joined);
   await pass();
