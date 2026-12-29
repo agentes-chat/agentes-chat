@@ -3,18 +3,25 @@ import { createFakeErrorReporter, noPlatformCredentials } from "@agenteschat/ada
 import { and, countQueries, eq, isNull, schema, sql } from "@agenteschat/db";
 import {
   archiveAgent,
+  budgetPercent,
+  checkGroupBudget,
   createAgent,
   createAgentGroup,
   createModelGateway,
   createRole,
+  deleteAgent,
   deleteAgentGroup,
+  drainOutbox,
   ForbiddenError,
+  GROUP_BUDGET_JOB,
   groupSpendThisMonth,
+  type JobHandler,
   listAgentGroups,
   type ModelGatewayDeps,
   mergeAgentGroups,
   moveAgentToGroup,
   noticeCategoryOf,
+  orgUsageOverview,
   tellGroupBudget,
   updateAgentGroup,
   ValidationError,
@@ -58,8 +65,13 @@ const spend = (agentId: string, usd: number) =>
       target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
       set: { spentNanoUsd: usd * USD },
     });
-const tell = (groupId: string, usd: number) =>
-  tellGroupBudget({ db: f.db, pubsub: f.pubsub }, { orgId: f.org.id, groupId, budgetNanoUsd: usd * USD });
+/** What a call of the department's agents sets off, its job included. */
+const tell = async (groupId: string, usd: number, now?: Date) => {
+  await checkGroupBudget(f.db, { orgId: f.org.id, groupId, budgetNanoUsd: usd * USD }, now);
+  await drainOutbox(f.db, { [GROUP_BUDGET_JOB]: f.handlers[GROUP_BUDGET_JOB] as JobHandler });
+};
+/** Ten minutes from now or ago, whichever is in this month: the same telling is queued once in ten. */
+const apart = () => new Date(Date.now() + (new Date().getUTCDate() === 1 ? 1 : -1) * 600_000);
 const open = () =>
   f.db
     .select()
@@ -114,12 +126,16 @@ test("departments and the agents in none add up to the workspace's month, an age
       );
     return Number(row?.sum);
   };
+  // What Uso says the API spent this month: the total people see.
+  const page = async () => (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook?.spentUsd ?? -1;
+  const together = (of: Map<string | null, number>) => [...of.values()].reduce((sum, n) => sum + n, 0);
   const parts = await groupSpendThisMonth(f.db, f.org.id);
   expect(await spent(shared.id)).toBeGreaterThan(0);
   expect(parts.get(sales)).toBe((await spent(seller.id)) + (await spent(shared.id)));
   expect(parts.get(support)).toBe(await spent(helper.id));
   expect(parts.get(null)).toBe(await spent(loose.id));
-  expect([...parts.values()].reduce((sum, n) => sum + n, 0)).toBe(await spent());
+  expect(together(parts)).toBe(await spent());
+  expect(await page()).toBeCloseTo(together(parts) / USD, 9);
 
   // Archiving one gives its department no room back. Moving one takes its month along.
   await archiveAgent(f.db, f.owner.id, f.org.id, seller.id);
@@ -127,6 +143,17 @@ test("departments and the agents in none add up to the workspace's month, an age
   const after = await groupSpendThisMonth(f.db, f.org.id);
   expect(after.get(sales)).toBe(await spent(seller.id));
   expect(after.get(support)).toBe((await spent(helper.id)) + (await spent(shared.id)));
+  expect(await page()).toBeCloseTo(together(parts) / USD, 9);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  // Its tokens stay in its department too, and it no longer works on the API.
+  expect(view.agents.find((x) => x.agentId === seller.id)?.departmentId).toBe(sales);
+  expect(view.agents.find((x) => x.agentId === helper.id)).not.toHaveProperty("departmentId");
+  expect(view.outlook?.agents.map((x) => x.agentId)).not.toContain(seller.id);
+
+  // Nor does deleting it.
+  await deleteAgent({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, seller.id);
+  expect(await groupSpendThisMonth(f.db, f.org.id)).toEqual(after);
+  expect(await page()).toBeCloseTo(together(parts) / USD, 9);
 });
 
 test("who leads it and who covers hear 80% and 100% once each, in percent; a new budget ends that and starts again", async () => {
@@ -172,6 +199,46 @@ test("who leads it and who covers hear 80% and 100% once each, in percent; a new
   expect(await heard()).toEqual(both(86));
   await setBudget(id, null);
   expect(await heard()).toEqual([]);
+});
+
+test("a budget raised while a call settles tells of nothing; put back in the same month, it is told again", async () => {
+  f = await setup({});
+  const id = await department("Sales", 100);
+  const agent = await newAgent("Sol", id);
+  await spend(agent.id, 90);
+  // The call read $100, and the budget is $1,000 by the time it is looked at.
+  await checkGroupBudget(f.db, { orgId: f.org.id, groupId: id, budgetNanoUsd: 100 * USD });
+  await setBudget(id, 1_000);
+  await tellGroupBudget({ db: f.db }, { orgId: f.org.id, groupId: id });
+  expect(await heard()).toEqual([]);
+
+  await setBudget(id, 120);
+  await spend(agent.id, 130);
+  await tell(id, 120);
+  expect(await heard()).toEqual([[f.owner.id, 108]]);
+  await setBudget(id, 1_000);
+  expect(await heard()).toEqual([]);
+  await setBudget(id, 120);
+  await tell(id, 120, apart());
+  expect(await heard()).toEqual([[f.owner.id, 108]]);
+});
+
+test("only a budget that is used up says 100%", async () => {
+  f = await setup({});
+  expect(budgetPercent(99.96, 100)).toBe(99.9);
+  expect(budgetPercent(100.2, 100)).toBe(100.2);
+  const id = await department("Sales", 100);
+  const agent = await newAgent("Sol", id);
+  await spend(agent.id, 99.96);
+  await tell(id, 100);
+  expect(await heard()).toEqual([[f.owner.id, 99]]);
+  await spend(agent.id, 100.2);
+  await tell(id, 100);
+  expect(await heard()).toEqual([[f.owner.id, 100]]);
+  // An agent that left took its month along: near the limit again, and no longer at it.
+  await spend(agent.id, 85);
+  await tell(id, 100, apart());
+  expect(await open()).toMatchObject([{ groupKey: expect.stringContaining(":warning"), userId: f.owner.id }]);
 });
 
 test("with nobody leading it, or only who left or doesn't see it, who manages agents hears", async () => {
@@ -228,6 +295,7 @@ test("amounts only for who sees money; setting one takes that right and managing
   await updateAgentGroup({ db: f.db }, member.id, f.org.id, id, { color: "teal" });
   expect(await seenBy(f.owner.id, id)).toMatchObject({ color: "teal", monthlyBudgetNanoUsd: 150 * USD });
   await expect(setBudget(id, 0)).rejects.toBeInstanceOf(ValidationError);
+  await expect(setBudget(id, 10_000_000_000)).rejects.toBeInstanceOf(ValidationError);
 });
 
 test("merging keeps the budget of the one that stays, else takes the other's; a deleted one's notices end", async () => {
@@ -289,13 +357,34 @@ test("a call pays for the check only in a department with a budget, and never fa
   expect(errors.reports).toHaveLength(1);
 });
 
+test("the call that crosses a mark asks for nobody: the telling is a job, queued once", async () => {
+  f = await setup({});
+  const id = await department("Sales", 50);
+  const agent = await newAgent("Sol", id);
+  for (let i = 0; i < 8; i++) await addMember(f.db, f.org.id, "admin", `Admin ${i}`);
+  const gateway = gatewayWith({ onGroupSpend: (e) => checkGroupBudget(f.db, e) });
+  const queries = async () => (await countQueries(() => callAs(gateway, agent.id))).queries;
+  await callAs(gateway, agent.id);
+  const before = await queries();
+  await spend(agent.id, 45);
+  // Whether it was told, and the job.
+  expect(await queries()).toBe(before + 2);
+  const jobs = () => f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, GROUP_BUDGET_JOB));
+  expect(await queries()).toBe(before + 2);
+  expect((await jobs()).length).toBe(1);
+  await tell(id, 50);
+  expect(await heard()).toHaveLength(9);
+  expect(await queries()).toBe(before + 1);
+});
+
 test("a department at its limit stops no agent", async () => {
   f = await setup({});
   const id = await department("Sales", 1);
   const agent = await newAgent("Sol", id);
   await spend(agent.id, 5);
-  const gateway = gatewayWith({ onGroupSpend: (e) => tellGroupBudget({ db: f.db, pubsub: f.pubsub }, e) });
+  const gateway = gatewayWith({ onGroupSpend: (e) => checkGroupBudget(f.db, e) });
   await callAs(gateway, agent.id);
   expect((await callAs(gateway, agent.id)).text).toBeTruthy();
+  await tell(id, 1);
   expect(await heard()).toEqual([[f.owner.id, 500]]);
 });

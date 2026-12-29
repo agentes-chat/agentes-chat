@@ -62,6 +62,8 @@ export interface AgentGroupDeps {
 }
 
 export const MAX_GROUPS = 50;
+/** As the workspace's budget for agents without their own: the column takes no number of any size. */
+const MAX_BUDGET_NANO_USD = 1_000_000 * 1_000_000_000;
 
 const groupNotFound = () => new NotFoundError("Group not found", "agent_group.not_found");
 
@@ -310,7 +312,8 @@ export async function updateAgentGroup(
   const budget = patch.monthlyBudgetNanoUsd;
   if (budget !== undefined) {
     await requirePermission(deps.db, userId, orgId, "view_usage");
-    if (budget !== null && !(budget > 0)) throw new ValidationError("A department's budget is more than zero");
+    if (budget !== null && !(budget > 0 && budget <= MAX_BUDGET_NANO_USD))
+      throw new ValidationError("A department's budget is more than zero and at most US$1,000,000");
   }
   const name = patch.name === undefined ? undefined : cleanName(patch.name);
   const set = {

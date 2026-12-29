@@ -638,6 +638,9 @@ export interface NotificationDeps {
 
 type Row = typeof notifications.$inferSelect;
 
+/** Of the kinds with one row per event, those whose row comes back once the server ended it and it is so again. */
+const COMES_BACK: ReadonlySet<NotificationKind> = new Set(["plan_near_limit", "department_budget"]);
+
 /** Kinds whose events merge into one open row of their group. */
 const MERGING: ReadonlySet<NotificationKind> = new Set([
   "thread_reply",
@@ -915,7 +918,7 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
       .from(notifications)
       .where(sameGroup)
       .limit(1);
-    if (seen?.doneAt && !seen.doneByUser && input.kind === "plan_near_limit") {
+    if (seen?.doneAt && !seen.doneByUser && COMES_BACK.has(input.kind)) {
       // A limit that had room again and filled once more: the row comes back as its person left it, read or not.
       const [back] = await db
         .update(notifications)

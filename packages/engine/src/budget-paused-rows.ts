@@ -20,9 +20,10 @@ export async function resolveBudgetPaused(deps: { db: Database; pubsub?: PubSub 
   for (const id of agentIds) await resolveNotifications(deps, orgId, { groupKeyPrefix: agentPrefix(id) });
 }
 
+export type GroupBudgetLevel = "warning" | "exhausted";
 const groupPrefix = (groupId: string) => `department_budget:${groupId}:`;
 /** One `department_budget` row per department, month, budget and level (`group-budget.ts`). */
-export const groupBudgetGroup = (groupId: string, period: string, budget: number, level: "warning" | "exhausted") =>
+export const groupBudgetGroup = (groupId: string, period: string, budget: number, level: GroupBudgetLevel) =>
   `${groupPrefix(groupId)}${period}:${budget}:${level}`;
 
 /** A department's budget changed or went: what was told of the old one is done. */
