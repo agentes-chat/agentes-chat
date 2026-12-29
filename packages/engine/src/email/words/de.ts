@@ -437,6 +437,15 @@ export const words: EmailWords = {
       ],
       keep: "Du warst das nicht oder hast die App gefunden? Öffne vor diesem Tag Dein Konto und drück auf Anlassen. Wenn du das nicht warst, ändere auch dein Passwort.",
     },
+    provider: {
+      subject: (provider) => `Mit ${provider} kann man sich jetzt bei deinem Konto anmelden`,
+      body: (email, provider) => [
+        "Beim Konto ",
+        { b: email },
+        ` kann man sich jetzt mit ${provider} anmelden. ${provider} hat einen eigenen zweiten Schritt und fragt nicht nach dem Code aus deiner App.`,
+      ],
+      notYou: (provider) => `Du warst das nicht? Trenne ${provider} unter Dein Konto und ändere dein Passwort.`,
+    },
     code: {
       subject: (code) => `${code} ist dein Code zum Ausschalten der Anmeldung in zwei Schritten`,
       preheader: "Gib ihn auf der Anmeldeseite ein. Er gilt 10 Minuten lang.",

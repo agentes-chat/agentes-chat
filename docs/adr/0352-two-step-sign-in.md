@@ -19,9 +19,12 @@ one, a code sent to its mailbox.
 1. **An authenticator app's code (TOTP), or one of ten recovery codes, after the password or the emailed code.** Better
    Auth's two-factor plugin holds the sign-in, counts the tries and remembers the device; we wrote none of that. No codes
    by email or text message as the second step: the mailbox is often the first one.
-2. **Google, Apple and GitHub sign-ins aren't asked.** Each asks for its own second step, which its owner sets there, and
-   two apps' codes in a row would only teach people to turn ours off. It is Better Auth's default, and Slack too sends who
-   signs in with Google to Google's own. Who wants only our step unlinks the provider.
+2. **Google, Apple and GitHub sign-ins aren't asked, once linked.** Each asks for its own second step, which its owner
+   sets there, and two apps' codes in a row would only teach people to turn ours off. It is Better Auth's default, and
+   Slack too sends who signs in with Google to Google's own. **A new one is linked only from inside the account** (Your
+   account): elsewhere a provider joins by its address alone, and whoever holds the mailbox could open one there and skip
+   our step. Its sign-in is refused, saying so, and the person is told by email of each one linked. Who wants only our
+   step unlinks the provider, and it stays unlinked.
 3. **Nor is a sign-in that comes from one that passed**: another device's QR code, link or typed code, the
    browser handing over to the desktop app, and the key or link of a server's owner. API tokens, AI apps, agents'
    connections and computers never sign in, so nothing changes for them.
@@ -29,13 +32,15 @@ one, a code sent to its mailbox.
    mailbox alone.
 5. A sign-in that waits is no sign-in: no session is left, no event says one happened, and the account already open in the
    browser stays open. It lasts 10 minutes.
-6. **"Remember this device for 30 days"** on the web, counted from its last sign-in there. Turning two-step sign-in off
-   forgets every device. The phone doesn't offer it: it stays signed in, and signing out clears what would remember it.
+6. **"Remember this device for 30 days"** on the web, counted from its last sign-in there, for each of the accounts
+   a browser holds. Turning two-step sign-in off forgets every device. The phone doesn't offer it: it stays signed in,
+   and signing out clears what would remember it.
 
 ### Limits
 
 7. 5 wrong codes end the sign-in. 10 in a row, over any number of sign-ins, close the second step for 15 minutes; only
-   somebody with the password gets that far. A code from the app works once. A signed-in person has 5 wrong codes or
+   somebody with the password gets that far. A code from the app works once, whatever for: the one that signed
+   in, or turned it on, neither turns it off nor makes new recovery codes. A signed-in person has 5 wrong codes or
    passwords in 15 minutes to change it, and Better Auth's own paths for that, and for trying a code with a session, are
    closed.
 
@@ -46,17 +51,23 @@ one, a code sent to its mailbox.
    answers the recovery codes, once.
 9. **Turning it off, or new recovery codes, takes a code**, never the password or the session alone.
 10. Every change is a line in the audit log of each of the person's workspaces (`auth.two_step`) and an email to them. A
-    recovery code used to sign in counts as one, with how many are left.
+    recovery code used to sign in counts as one, with how many are left, and so does a provider linked.
 11. The secret and the recovery codes are encrypted (authenticated, XChaCha20-Poly1305, by Better Auth) with a key derived
     from `AGENTES_SECRET`, as the server's own key for its other secrets is. A copy of the database opens none of them. A new
     `AGENTES_SECRET` makes them unreadable, with everything else it protects.
-12. **"This wasn't me"** (ADR 0088) takes back a second step set up since the change of address it undoes.
+12. **"This wasn't me"** (ADR 0088) takes back a second step set up since the change of address it undoes. One set up
+    before stays, even minutes before: its press proves the old mailbox alone, and somebody who sets up two steps and then
+    leaves a mailbox others read would lose both to them. Its cost: a thief with the password who set theirs up first
+    leaves the owner to the 7 days below.
 
 ### The app and the codes are lost
 
 13. A recovery code is the way in. With those lost too, there is one way, the same for everybody: after the password, a
     code emailed to the account's address, then **7 days**. Then the second step goes off by itself. The email says the
-    day, any device still signed in keeps it on with one press, and so does a sign-in with the app.
+    day, every device still signed in shows it over its pages and keeps it on with one press, and so does a sign-in with
+    the app. **The mailbox alone can start it**, since it resets the password too. What holds against a stolen mailbox is
+    the 7 days and that the reset signs every device out: the owner is asked to sign in again, and their app's code then
+    stops it.
 14. **Nobody can make it sooner, support and the operator API included**: there is no screen, call or tool for it. What
     can't be done can't be talked into. Support's answer is to point to "I lost the app and the codes".
 15. On a server that sends no email the way isn't offered. Whoever has the database says so there (`SELF_HOSTING.md`),

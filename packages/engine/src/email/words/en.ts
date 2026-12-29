@@ -452,6 +452,15 @@ export const en = {
       ],
       keep: "Wasn't you, or found the app? Open Your account before that day and press Keep it on. If it wasn't you, change your password too." as Text,
     },
+    provider: {
+      subject: (provider: string) => `${provider} can now sign in to your account`,
+      body: (email: string, provider: string): Text => [
+        "The account ",
+        { b: email },
+        ` can now be opened with ${provider}, which has its own second step. It won't ask for the code from your app.`,
+      ],
+      notYou: (provider: string): Text => `Wasn't you? Unlink ${provider} in Your account and change your password.`,
+    },
     code: {
       subject: (code: string) => `${code} is your code to turn off two-step sign-in`,
       preheader: "Type it on the sign-in page. It works for 10 minutes.",

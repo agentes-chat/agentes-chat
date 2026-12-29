@@ -344,6 +344,16 @@ export const words: EmailWords = {
       ],
       keep: "不是你本人，或者找到了应用？请在那天之前打开“你的账号”并点击“保持开启”。如果不是你本人，也请更改密码。",
     },
+    provider: {
+      subject: (provider) => `现在可以用 ${provider} 登录你的账号`,
+      body: (email, provider) => [
+        "现在可以用 ",
+        `${provider} 登录账号 `,
+        { b: email },
+        "。它有自己的第二步，不会询问你应用中的验证码。",
+      ],
+      notYou: (provider) => `不是你本人？请在“你的账号”中取消关联 ${provider}，并更改密码。`,
+    },
     code: {
       subject: (code) => `${code} 是你关闭两步登录的验证码`,
       preheader: "请在登录页面输入。10 分钟内有效。",

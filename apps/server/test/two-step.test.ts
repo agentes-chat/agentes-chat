@@ -269,14 +269,89 @@ test("the mailbox alone never signs in: a confirmation link confirms the address
   expect(await whoIs(ana)).toBe(ANA);
 });
 
-test("a provider's sign-in asks for its own second step, not ours", async () => {
+test("a provider linked before signs in by its own second step, not ours", async () => {
   t = await createTestServer({ env: GOOGLE_ENV });
   const ana = browser(t);
   await signUp(ana, ANA);
   await t.db.update(schema.users).set({ emailVerified: true });
+  await googleSignIn(t, "web", ANA);
   await turnOn(ana);
   const { browser: b } = await googleSignIn(t, "web", ANA);
   expect(await whoIs(b)).toBe(ANA);
+});
+
+test("whoever holds the mailbox can't join a provider to walk past the second step; its owner can, and is told", async () => {
+  t = await createTestServer({ env: GOOGLE_ENV });
+  const ana = browser(t);
+  await signUp(ana, ANA);
+  await seedOrg(ana);
+  await t.db.update(schema.users).set({ emailVerified: true });
+  await turnOn(ana);
+  const providers = async () => (await t.db.select().from(schema.accounts)).map((a) => a.providerId).sort();
+  for (const app of ["web", "phone"] as const) {
+    const { browser: b, location } = await googleSignIn(t, app, ANA);
+    expect(location).toContain("error=two_step.link_first");
+    expect(await whoIs(b)).toBeNull();
+  }
+  expect(await providers()).toEqual(["credential"]);
+
+  // From inside the account it links, and from then on signs in alone.
+  const { location } = await googleSignIn(t, "web", ANA, { linkFrom: ana });
+  expect(location).not.toContain("error");
+  expect(await providers()).toEqual(["credential", "google"]);
+  expect(await audited()).toEqual(["on", "provider"]);
+  expect(await mailSubjects()).toContain("Google agora entra na sua conta");
+  expect(await whoIs((await googleSignIn(t, "web", ANA)).browser)).toBe(ANA);
+
+  // Unlinked, its next sign-in doesn't link it back.
+  expect((await ana("/api/app/me/sign-ins/google", { method: "DELETE" })).status).toBe(204);
+  expect(await whoIs((await googleSignIn(t, "web", ANA)).browser)).toBeNull();
+  expect(await providers()).toEqual(["credential"]);
+});
+
+test("the code that signed somebody in proves nothing else, nor the one that turned it on", async () => {
+  t = await createTestServer();
+  const ana = browser(t);
+  await signUp(ana, ANA);
+  const started = (await (await ana("/api/app/me/two-step", { json: {} })).json()) as { secret: string };
+  const first = await code(started.secret);
+  expect((await ana("/api/app/me/two-step/confirm", { json: { code: first } })).status).toBe(200);
+  const used = { error: { code: "two_step.code_used" } };
+  expect(await read(await ana("/api/app/me/two-step/off", { json: { code: first } }))).toMatchObject(used);
+
+  const thief = browser(t);
+  await signIn(thief);
+  const seen = await code(started.secret);
+  // Typed with the space the app shows, it is the same code.
+  expect((await totp(thief, `${seen.slice(0, 3)} ${seen.slice(3)}`)).status).toBe(200);
+  for (const path of ["codes", "off"])
+    expect(await read(await thief(`/api/app/me/two-step/${path}`, { json: { code: seen } }))).toMatchObject(used);
+  expect((await read(await ana("/api/app/me/two-step"))).on).toBe(true);
+
+  // One that made new recovery codes neither turns it off nor signs in.
+  const next = await code(started.secret);
+  expect((await ana("/api/app/me/two-step/codes", { json: { code: next } })).status).toBe(200);
+  expect(await read(await ana("/api/app/me/two-step/off", { json: { code: next } }))).toMatchObject(used);
+  const other = browser(t);
+  await signIn(other);
+  expect(await read(await totp(other, next))).toMatchObject({ code: "two_step.code_used" });
+});
+
+test("a browser remembers each of its accounts, and one's sign-in never vouches for another", async () => {
+  t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
+  const ana = browser(t);
+  await signUp(ana, ANA);
+  const anas = await turnOn(ana);
+  const bia = browser(t);
+  await signUp(bia, "bia@example.com");
+  const bias = await turnOn(bia);
+  const shared = browser(t);
+  await signIn(shared);
+  expect((await totp(shared, await code(anas.secret), true)).status).toBe(200);
+  expect((await read(await signIn(shared, "bia@example.com"))).twoFactorRedirect).toBe(true);
+  expect((await totp(shared, await code(bias.secret), true)).status).toBe(200);
+  for (const email of [ANA, "bia@example.com", ANA])
+    expect((await read(await signIn(shared, email))).twoFactorRedirect).toBeUndefined();
 });
 
 test("somebody signed in who adds an account with two steps stays signed in until the code", async () => {
@@ -330,8 +405,11 @@ test("a device still signed in, or the app found again, keeps it on", async () =
   const offIn = () => t.db.update(schema.twoFactors).set({ offAt: new Date(clock + 86_400_000) });
   const offAt = async () => (await t.db.select().from(schema.twoFactors))[0]?.offAt;
   await offIn();
+  const says = async () => ((await read(await ana("/api/app/me"))).user as Json).twoStepOffAt;
+  expect(await says()).toBe(new Date(clock + 86_400_000).toISOString());
   expect((await ana("/api/app/me/two-step/keep", { json: {} })).status).toBe(204);
   expect(await offAt()).toBeNull();
+  expect(await says()).toBeUndefined();
   await offIn();
   const b = browser(t);
   await signIn(b);

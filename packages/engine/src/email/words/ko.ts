@@ -373,6 +373,15 @@ export const words: EmailWords = {
       ],
       keep: "본인이 아니거나 앱을 찾았나요? 그 전에 내 계정을 열고 계속 켜 두기를 누르세요. 본인이 아니라면 비밀번호도 바꾸세요.",
     },
+    provider: {
+      subject: (provider) => `이제 ${provider}로 내 계정에 로그인할 수 있어요`,
+      body: (email, provider) => [
+        "이제 ",
+        { b: email },
+        ` 계정에 ${provider}로 로그인할 수 있어요. ${provider}에는 자체 2단계가 있어서 앱의 코드를 묻지 않아요.`,
+      ],
+      notYou: (provider) => `본인이 아닌가요? 내 계정에서 ${provider} 연결을 해제하고 비밀번호를 바꾸세요.`,
+    },
     code: {
       subject: (code) => `${code}: 2단계 로그인을 끄는 코드예요`,
       preheader: "로그인 페이지에 입력하세요. 10분 동안 쓸 수 있어요.",

@@ -16343,6 +16343,8 @@
     "kept": "La validation en deux étapes reste activée.",
     "startAgain": "Fermez ceci et recommencez.",
     "alreadyOn": "La validation en deux étapes est déjà activée.",
+    "codeUsed": "Ce code a déjà servi. Attendez le suivant dans l'application.",
+    "linkFirst": "Ce compte utilise la validation en deux étapes. Connectez-vous avec votre e-mail, puis associez cette connexion dans Votre compte, sur le web.",
     "signIn": {
       "title": "Quel est le code dans votre application ?",
       "lead": "Ouvrez votre application d'authentification et saisissez les 6 chiffres.",
@@ -21509,6 +21511,7 @@
         "recovery": "S'est connecté avec un code de récupération",
         "ending": "A perdu l'application d'authentification : la validation en deux étapes sera désactivée dans 7 jours",
         "kept": "A gardé la validation en deux étapes activée",
+        "provider": "A associé {{provider}} pour se connecter",
         "required": "A commencé à exiger la validation en deux étapes",
         "notRequired": "N'exige plus la validation en deux étapes"
       },

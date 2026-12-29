@@ -424,6 +424,15 @@ export const words: EmailWords = {
       ],
       keep: "Was jij dit niet, of heb je de app gevonden? Open vóór die dag Je account en druk op Aan laten. Was jij dit niet, wijzig dan ook je wachtwoord.",
     },
+    provider: {
+      subject: (provider) => `Met ${provider} kan nu worden ingelogd op je account`,
+      body: (email, provider) => [
+        "Op het account ",
+        { b: email },
+        ` kan nu worden ingelogd met ${provider}, dat een eigen tweede stap heeft. Daarbij wordt niet om de code uit je app gevraagd.`,
+      ],
+      notYou: (provider) => `Was jij dit niet? Ontkoppel ${provider} in Je account en wijzig je wachtwoord.`,
+    },
     code: {
       subject: (code) => `${code} is je code om inloggen in twee stappen uit te zetten`,
       preheader: "Typ hem op de inlogpagina. Hij werkt 10 minuten.",

@@ -194,6 +194,10 @@ const Me = z
       twoStep: z.boolean().openapi({
         description: "Two-step sign-in is on (`/me/two-step`, ADR 0352).",
       }),
+      twoStepOffAt: z.string().optional().openapi({
+        description:
+          "When two-step sign-in goes off by itself: somebody signing in said the app and the recovery codes are lost. `POST /me/two-step/keep` keeps it on.",
+      }),
       emailVerified: z.boolean().openapi({
         description: "The person opened the link that confirms their email address.",
       }),
@@ -312,6 +316,9 @@ export function accountRoutes(deps: AppDeps) {
         image: account.image,
         hasPassword: password,
         twoStep: account.twoStep,
+        ...(account.twoStepOffAt && account.twoStepOffAt.getTime() > now
+          ? { twoStepOffAt: account.twoStepOffAt.toISOString() }
+          : {}),
         emailVerified: verified,
         emailConfirmation: emailConfirmation({
           emailDelivers: deps.adapters.email.delivers === true,

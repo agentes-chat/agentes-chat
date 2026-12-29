@@ -2363,6 +2363,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       keepTwoStep: async () => {
         log("account.keepTwoStep", {});
         if (state.twoStep) state.twoStep = { ...state.twoStep, offAt: null };
+        if (state.me) state.me = { ...state.me, user: { ...state.me.user, twoStepOffAt: undefined } };
       },
       twoStepPolicy: async () => state.twoStepPolicy ?? { required: false, missing: 0 },
       requireTwoStep: async (_orgId, required) => {

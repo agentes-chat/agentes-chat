@@ -16269,6 +16269,8 @@
     "kept": "La verificación en dos pasos sigue activada.",
     "startAgain": "Cierra esto y empieza de nuevo.",
     "alreadyOn": "La verificación en dos pasos ya está activada.",
+    "codeUsed": "Ese código ya se usó. Espera al siguiente de la app.",
+    "linkFirst": "Esta cuenta tiene la verificación en dos pasos. Entra con tu correo y luego vincula este acceso en Tu cuenta, en la web.",
     "signIn": {
       "title": "¿Cuál es el código en tu app?",
       "lead": "Abre tu app de autenticación y escribe los 6 dígitos.",
@@ -21435,6 +21437,7 @@
         "recovery": "Inició sesión con un código de recuperación",
         "ending": "Perdió la app de autenticación: la verificación en dos pasos se desactiva en 7 días",
         "kept": "Mantuvo activada la verificación en dos pasos",
+        "provider": "Vinculó {{provider}} para entrar",
         "required": "Empezó a exigir la verificación en dos pasos",
         "notRequired": "Dejó de exigir la verificación en dos pasos"
       },

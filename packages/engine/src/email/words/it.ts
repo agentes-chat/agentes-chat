@@ -408,6 +408,15 @@ export const words: EmailWords = {
       ],
       keep: "Non sei stato tu, o hai ritrovato l'app? Apri Il tuo account prima di quel giorno e premi Mantieni attiva. Se non sei stato tu, cambia anche la password.",
     },
+    provider: {
+      subject: (provider) => `Ora si può accedere al tuo account con ${provider}`,
+      body: (email, provider) => [
+        "Ora si può accedere all'account ",
+        { b: email },
+        ` con ${provider}, che ha un proprio secondo passaggio. Questo accesso non chiede il codice della tua app.`,
+      ],
+      notYou: (provider) => `Non sei stato tu? Scollega ${provider} in Il tuo account e cambia la password.`,
+    },
     code: {
       subject: (code) => `${code} è il tuo codice per disattivare la verifica in due passaggi`,
       preheader: "Inseriscilo nella pagina di accesso. Vale 10 minuti.",

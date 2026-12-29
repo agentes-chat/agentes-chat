@@ -1,4 +1,4 @@
-import { keys, useMe, useTwoStep } from "@agenteschat/client";
+import { keys, useKeepTwoStep, useMe, useTwoStep } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
 import { errorCode, errorText, REAUTH_PASSWORD, REAUTH_SIGN_IN } from "@agenteschat/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
@@ -331,13 +331,7 @@ function Manage({
     },
     onError: () => setCode(""),
   });
-  const keep = useMutation({
-    mutationFn: () => api.account.keepTwoStep(),
-    onSuccess: async () => {
-      await changed();
-      toast.show(t("twoStep.kept"));
-    },
-  });
+  const keep = useKeepTwoStep();
   const pick = (next: "codes" | "off" | null) => {
     setDoing(next);
     setCode("");
@@ -350,7 +344,11 @@ function Manage({
           <Alert>
             <span className="ac-actline">
               <span>{t("twoStep.ending", { day: twoStepDay(i18n.language, offAt) })}</span>
-              <Button size="sm" loading={keep.isPending} onClick={() => keep.mutate()}>
+              <Button
+                size="sm"
+                loading={keep.isPending}
+                onClick={() => keep.mutate(undefined, { onSuccess: () => toast.show(t("twoStep.kept")) })}
+              >
                 {t("twoStep.keep")}
               </Button>
             </span>

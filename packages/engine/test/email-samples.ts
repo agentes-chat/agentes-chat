@@ -398,6 +398,14 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     left: 1,
     url: APP,
   },
+  "two_step-provider.en": {
+    kind: "two_step",
+    locale: "en",
+    change: "provider",
+    email: "ana@souzabakery.com",
+    provider: "Google",
+    url: APP,
+  },
   "two_step-ending.en": {
     kind: "two_step",
     locale: "en",
@@ -444,6 +452,14 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     change: "recovery",
     email: "ana@padariasouza.com.br",
     left: 1,
+    url: APP,
+  },
+  "two_step-provider.pt-BR": {
+    kind: "two_step",
+    locale: "pt-BR",
+    change: "provider",
+    email: "ana@padariasouza.com.br",
+    provider: "Google",
     url: APP,
   },
   "two_step-ending.pt-BR": {

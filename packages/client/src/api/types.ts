@@ -580,6 +580,8 @@ export interface User {
   hasPassword?: boolean;
   /** Two-step sign-in is on (ADR 0352). Absent from an older server, which has none. */
   twoStep?: boolean;
+  /** When it goes off by itself, somebody signing in having said the app and the codes are lost. Absent otherwise. */
+  twoStepOffAt?: string;
   /** Opened the link that confirms the email address. */
   emailVerified?: boolean;
   /**

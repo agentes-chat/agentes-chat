@@ -154,6 +154,23 @@ describe("two-step sign-in in Your account", () => {
     await press("Manter ligada");
     expect(state.twoStep?.offAt).toBeNull();
   });
+
+  test("about to turn off: whoever is signed in hears it over any page, and keeps it on there", async () => {
+    const state = withTwoStep(true);
+    if (state.me) state.me = { ...state.me, user: { ...state.me.user, twoStepOffAt: "2027-01-05T18:00:00.000Z" } };
+    await renderApp(`/org/${ORG_ID}/settings/account`, { api: createFakeApi(state) });
+    await settle(8);
+    const said = "a verificação em duas etapas desliga em 5\u00a0jan";
+    expect(document.body.textContent).toContain(said);
+    await press("Manter ligada");
+    expect(state.calls.map((c) => c.method)).toContain("account.keepTwoStep");
+    expect(document.body.textContent).not.toContain(said);
+  });
+});
+
+test("a provider not linked yet to an account with two steps: the sign-in page says how to link it", async () => {
+  await renderApp("/login?error=two_step.link_first", { api: createFakeApi(seedState({ me: null })) });
+  expect(document.body.textContent).toContain("depois vincule este login em Sua conta, na web.");
 });
 
 describe("a workspace that asks for it", () => {

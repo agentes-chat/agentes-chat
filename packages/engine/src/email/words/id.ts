@@ -376,6 +376,15 @@ export const words: EmailWords = {
       ],
       keep: "Bukan kamu, atau aplikasinya ketemu? Buka Akunmu sebelum hari itu dan tekan Tetap aktifkan. Jika bukan kamu, ganti juga kata sandimu.",
     },
+    provider: {
+      subject: (provider) => `${provider} sekarang bisa masuk ke akunmu`,
+      body: (email, provider) => [
+        "Akun ",
+        { b: email },
+        ` sekarang bisa dibuka dengan ${provider}, yang punya langkah kedua sendiri. Cara masuk ini tidak meminta kode dari aplikasimu.`,
+      ],
+      notYou: (provider) => `Bukan kamu? Lepaskan tautan ${provider} di Akunmu dan ganti kata sandimu.`,
+    },
     code: {
       subject: (code) => `${code} adalah kodemu untuk menonaktifkan masuk dua langkah`,
       preheader: "Ketik di halaman masuk. Berlaku 10 menit.",

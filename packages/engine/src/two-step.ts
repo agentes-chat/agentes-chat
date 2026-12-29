@@ -30,6 +30,12 @@ export async function twoStepRow(db: Executor, userId: string) {
   return row ?? null;
 }
 
+/** Whether a sign-in to `userId` waits for a code now. */
+export async function twoStepOn(db: Executor, userId: string, now = new Date()) {
+  const row = await twoStepRow(db, userId);
+  return row?.verified === true && !(row.offAt && row.offAt <= now);
+}
+
 /**
  * A change to `userId`'s second step, told: a line in each of their workspaces' audit logs, and an email to them (none
  * for `kept`, which leaves things as they were).
@@ -39,7 +45,7 @@ export async function tellTwoStep(
   deps: Omit<TwoStepDeps, "db">,
   userId: string,
   change: TwoStepChange | "kept",
-  facts: { left?: number; offAt?: Date } = {},
+  facts: { left?: number; offAt?: Date; provider?: string } = {},
 ) {
   const memberships = await tx
     .select({ orgId: organizationMembers.orgId })
@@ -52,7 +58,7 @@ export async function tellTwoStep(
       actor: { type: "person", id: userId },
       action: "auth.two_step",
       target: { type: "user", id: userId },
-      details: { change },
+      details: { change, ...(facts.provider ? { provider: facts.provider } : {}) },
     });
   }
   if (!deps.emailDelivers || change === "kept") return;
@@ -70,6 +76,7 @@ export async function tellTwoStep(
       change,
       email: user.email,
       ...(facts.left !== undefined ? { left: facts.left } : {}),
+      ...(facts.provider ? { provider: facts.provider } : {}),
       ...(facts.offAt ? { offAt: facts.offAt.toISOString() } : {}),
       url: first ? `${base}/org/${first}/settings/account` : base,
     },

@@ -420,6 +420,15 @@ export const words: EmailWords = {
       ],
       keep: "¿No fuiste tú, o encontraste la app? Abre Tu cuenta antes de ese día y presiona Mantener activada. Si no fuiste tú, cambia también tu contraseña.",
     },
+    provider: {
+      subject: (provider) => `${provider} ahora puede entrar en tu cuenta`,
+      body: (email, provider) => [
+        "Ahora se puede entrar en la cuenta ",
+        { b: email },
+        ` con ${provider}, que tiene su propio segundo paso. Ese acceso no pide el código de tu app.`,
+      ],
+      notYou: (provider) => `¿No fuiste tú? Desvincula ${provider} en Tu cuenta y cambia tu contraseña.`,
+    },
     code: {
       subject: (code) => `${code} es tu código para desactivar la verificación en dos pasos`,
       preheader: "Escríbelo en la página de inicio de sesión. Vale por 10 minutos.",

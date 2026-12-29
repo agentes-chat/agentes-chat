@@ -450,6 +450,15 @@ export const words: EmailWords = {
       ],
       keep: "To nie ty albo aplikacja się znalazła? Otwórz Twoje konto przed tym dniem i naciśnij Zostaw włączone. Jeśli to nie ty, zmień też hasło.",
     },
+    provider: {
+      subject: (provider) => `Na Twoje konto można teraz zalogować się przez ${provider}`,
+      body: (email, provider) => [
+        "Na konto ",
+        { b: email },
+        ` można teraz zalogować się przez ${provider}, które ma własny drugi krok. To logowanie nie pyta o kod z Twojej aplikacji.`,
+      ],
+      notYou: (provider) => `To nie ty? Odłącz ${provider} w sekcji Twoje konto i zmień hasło.`,
+    },
     code: {
       subject: (code) => `${code} to twój kod do wyłączenia logowania dwuetapowego`,
       preheader: "Wpisz go na stronie logowania. Działa przez 10 minut.",

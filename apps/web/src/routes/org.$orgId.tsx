@@ -45,7 +45,7 @@ import { ReconnectPill } from "@/components/ReconnectPill";
 import { RemoveMemberProvider } from "@/components/RemoveMember";
 import { Sidebar } from "@/components/Sidebar";
 import { BootSplash } from "@/components/Sky";
-import { DeletingBanner, HoldBanner, SuspendedScreen, TwoStepScreen } from "@/components/Standing";
+import { DeletingBanner, HoldBanner, SuspendedScreen, TwoStepEndingBanner, TwoStepScreen } from "@/components/Standing";
 import { SupportChatHost } from "@/components/SupportChat";
 import { useWebPushClear, useWebPushRefresh } from "@/components/WebPush";
 import { WereAt } from "@/components/WereAt";
@@ -234,6 +234,7 @@ function OrgLayout() {
                                     <NoticeStack>
                                       {/* Lodi's cursor shows a new team land first, then the page glides under the banner. */}
                                       {!bannerWaits && <HoldBanner />}
+                                      <TwoStepEndingBanner />
                                       <OutageNotices />
                                       <ComputerSetupNotice />
                                       <ConfirmEmailBanner />

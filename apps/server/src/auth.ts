@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/adapters";
 import { systemOfUserAgent } from "@agenteschat/client/lib/machines";
 import { browserFamily } from "@agenteschat/client/lib/problem-report";
+import { SIGN_IN_NAMES } from "@agenteschat/client/lib/sign-ins";
 import { jwtClaims, nameIsPassword } from "@agenteschat/client/lib/text";
 import type { Config } from "@agenteschat/config";
 import { and, type Database, eq, ne, schema } from "@agenteschat/db";
@@ -64,6 +65,8 @@ import {
   spendDeletionCode,
   spendProofCode,
   TooManyError,
+  tellTwoStep,
+  twoStepOn,
   UnauthorizedError,
   undoneSince,
   useEarlyAccess,
@@ -636,11 +639,37 @@ export function createAuth(deps: {
       // fails the sign-in, and a sign-in "This wasn't me" overtook (`undoneMeanwhile`), which fails.
       account: {
         create: {
+          // A provider's sign-in asks for no code of ours, and Better Auth links one by its address alone. With a second
+          // step on, whoever holds the mailbox could open a provider's account there and walk past it: a new one joins
+          // only from inside the account (ADR 0352).
+          before: async (account, context) => {
+            if (!isProvider(account) || (await linkedFromInside(account.userId, context))) return;
+            if (await twoStepOn(db, account.userId)) {
+              throw new APIError("FORBIDDEN", {
+                code: TWO_STEP_LINK_FIRST,
+                message: "This account has two-step sign-in. Sign in another way, then link this one in Your account.",
+              });
+            }
+          },
           // A provider joined (a provider's return from a sign-in begun before the undo included) or a password added.
           after: async (account, context) => {
             if (await undoneMeanwhile(account.userId)) {
               await db.delete(schema.accounts).where(eq(schema.accounts.id, account.id));
               throw new APIError("UNAUTHORIZED", SIGN_IN_UNDONE);
+            }
+            if (isProvider(account) && (await twoStepOn(db, account.userId))) {
+              const provider = SIGN_IN_NAMES[account.providerId as keyof typeof SIGN_IN_NAMES] ?? account.providerId;
+              await db
+                .transaction((tx) =>
+                  tellTwoStep(
+                    tx,
+                    { publicUrl: config.PUBLIC_URL, emailDelivers: emailEnabled },
+                    account.userId,
+                    "provider",
+                    { provider },
+                  ),
+                )
+                .catch((error) => log.error("linked provider not told", { userId: account.userId, error }));
             }
             // Before the sign-up's event, whose job goes by it, and may run before the app asks for `me`.
             if (productEventsOn()) {
@@ -1244,6 +1273,15 @@ export const ACCOUNT_NOT_LINKED = "account_not_linked";
  * address, so it joins no account (`authHandler`, mirrored in packages/client errors.ts).
  */
 export const PROVIDER_EMAIL_UNVERIFIED = "provider_email_unverified";
+/** A provider not linked yet, to an account with two-step sign-in: it is linked from inside (ADR 0352). */
+const TWO_STEP_LINK_FIRST = "two_step.link_first";
+const isProvider = (account: { providerId: string }) => account.providerId !== "credential";
+/** Somebody signed in to `userId` links the provider: the return names them in its state, a phone's token its path. */
+const linkedFromInside = async (userId: string, context: { path?: string } | null | undefined) => {
+  if (context?.path === "/link-social") return true;
+  const flow = await getOAuthState().catch(() => null);
+  return (flow?.link as { userId?: string } | undefined)?.userId === userId;
+};
 /** A sign-in "This wasn't me" overtook (`undoneMeanwhile`): what it made is gone, and a new one starts over. */
 const SIGN_IN_UNDONE = { code: "UNAUTHORIZED", message: "Sign in again." };
 

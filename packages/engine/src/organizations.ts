@@ -1085,11 +1085,13 @@ export async function myAccount(db: Database, userId: string) {
       productAnalytics: users.productAnalytics,
       productAnalyticsAsk: users.productAnalyticsAsk,
       twoStep: users.twoFactorEnabled,
+      twoStepOffAt: schema.twoFactors.offAt,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
       emailUndelivered: users.emailUndelivered,
     })
     .from(users)
+    .leftJoin(schema.twoFactors, eq(schema.twoFactors.userId, users.id))
     .where(eq(users.id, userId));
   return {
     deletionDueAt: row?.deletionDueAt ?? null,
@@ -1103,6 +1105,7 @@ export async function myAccount(db: Database, userId: string) {
     productAnalytics: row?.productAnalytics ?? null,
     productAnalyticsAsk: row?.productAnalyticsAsk ?? true,
     twoStep: row?.twoStep ?? false,
+    twoStepOffAt: row?.twoStepOffAt ?? null,
     emailUndelivered: row?.emailUndelivered ?? null,
   };
 }

@@ -385,6 +385,15 @@ export const ptBR: Words = {
       ],
       keep: "Não foi você, ou achou o app? Abra Sua conta antes desse dia e aperte Manter ligada. Se não foi você, troque também sua senha.",
     },
+    provider: {
+      subject: (provider) => `${provider} agora entra na sua conta`,
+      body: (email, provider) => [
+        "A conta ",
+        { b: email },
+        ` agora abre com ${provider}, que tem sua própria segunda etapa. Esse login não pede o código do seu app.`,
+      ],
+      notYou: (provider) => `Não foi você? Desvincule ${provider} em Sua conta e troque sua senha.`,
+    },
     code: {
       subject: (code) => `${code} é seu código para desligar a verificação em duas etapas`,
       preheader: "Digite na página de entrada. Vale por 10 minutos.",

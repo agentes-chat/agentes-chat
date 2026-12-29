@@ -70,6 +70,16 @@ export const AsksForTwoStep: StoryObj = {
   tags: ["long-text", "narrow"],
 };
 
+/** Two-step sign-in goes off by itself in some days: somebody signing in said the app and the codes are lost. */
+export const TwoStepEnding: StoryObj = {
+  ...screen(path, {
+    state: edited((s) => {
+      if (s.me) s.me.user = { ...s.me.user, twoStep: true, twoStepOffAt: "2027-01-05T18:00:00.000Z" };
+    }),
+  }),
+  tags: ["long-text", "narrow"],
+};
+
 /** The workspace's deletion is scheduled; its owner can restore it. */
 export const DeletionPending: StoryObj = screen(path, {
   state: edited((s) => {

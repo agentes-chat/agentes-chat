@@ -16884,6 +16884,9 @@ export const ptBR = {
     kept: "A verificação em duas etapas continua ligada.",
     startAgain: "Feche e comece de novo.",
     alreadyOn: "A verificação em duas etapas já está ligada.",
+    codeUsed: "Esse código já foi usado. Espere o próximo do app.",
+    linkFirst:
+      "Esta conta tem verificação em duas etapas. Entre com seu e-mail e depois vincule este login em Sua conta, na web.",
     signIn: {
       title: "Qual é o código no seu app?",
       lead: "Abra seu app autenticador e digite os 6 números.",
@@ -21857,6 +21860,7 @@ export const ptBR = {
         recovery: "Entrou com um código de recuperação",
         ending: "Perdeu o app autenticador: a verificação em duas etapas desliga em 7 dias",
         kept: "Manteve a verificação em duas etapas ligada",
+        provider: "Vinculou {{provider}} para entrar",
         required: "Passou a exigir a verificação em duas etapas",
         notRequired: "Deixou de exigir a verificação em duas etapas",
       },

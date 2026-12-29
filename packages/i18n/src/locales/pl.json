@@ -16965,6 +16965,8 @@
     "kept": "Logowanie dwuetapowe pozostaje włączone.",
     "startAgain": "Zamknij to i zacznij od nowa.",
     "alreadyOn": "Logowanie dwuetapowe jest już włączone.",
+    "codeUsed": "Ten kod został już użyty. Poczekaj na następny w aplikacji.",
+    "linkFirst": "To konto ma logowanie dwuetapowe. Zaloguj się e-mailem, a potem połącz ten sposób logowania w sekcji Twoje konto w wersji webowej.",
     "signIn": {
       "title": "Jaki kod pokazuje aplikacja?",
       "lead": "Otwórz aplikację uwierzytelniającą i wpisz 6 cyfr.",
@@ -22210,6 +22212,7 @@
         "recovery": "Logowanie kodem odzyskiwania",
         "ending": "Utrata aplikacji uwierzytelniającej: logowanie dwuetapowe wyłączy się za 7 dni",
         "kept": "Pozostawienie włączonego logowania dwuetapowego",
+        "provider": "Połączono {{provider}} do logowania",
         "required": "Rozpoczęcie wymagania logowania dwuetapowego",
         "notRequired": "Koniec wymagania logowania dwuetapowego"
       },

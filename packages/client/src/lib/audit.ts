@@ -24,7 +24,7 @@ const byOperator = (row: AuditRow) => row.action === OPERATOR_READ || row.action
 export const OPERATOR_DISCLOSED = "operator.content_review_disclosed";
 
 /** What a person changed on their two-step sign-in (`auth.two_step`, ADR 0352). */
-const TWO_STEP_CHANGES = ["on", "off", "codes", "recovery", "ending", "kept"] as const;
+const TWO_STEP_CHANGES = ["on", "off", "codes", "recovery", "ending", "kept", "provider"] as const;
 
 /** The shortcuts over the list: one view at a time. */
 export type AuditShow = "all" | "problems" | "waiting" | "people";
@@ -105,7 +105,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     return t(`audit.change.twoStep.${row.details.on === true ? "required" : "notRequired"}`);
   if (row.action === "auth.two_step") {
     const change = TWO_STEP_CHANGES.find((c) => c === row.details.change);
-    if (change) return t(`audit.change.twoStep.${change}`);
+    if (change)
+      return t(
+        `audit.change.twoStep.${change}`,
+        change === "provider" ? { provider: auditStr(row.details.provider) } : {},
+      );
   }
   if (row.action === "organization.agents_paused") return t("audit.change.agentsPaused");
   if (row.action === "organization.agents_resumed") return t("audit.change.agentsResumed");

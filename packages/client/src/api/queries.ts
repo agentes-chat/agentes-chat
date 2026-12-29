@@ -4947,6 +4947,16 @@ export const useTwoStep = (enabled = true) => {
   return useQuery({ queryKey: keys.twoStep, queryFn: () => api.account.twoStep(), enabled });
 };
 
+/** "Keep it on": two-step sign-in about to go off by itself stays (`Me.user.twoStepOffAt`). */
+export function useKeepTwoStep() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.account.keepTwoStep(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.me }),
+  });
+}
+
 /** Whether the workspace asks everybody for two-step sign-in, for its owners. */
 export const useTwoStepPolicy = (orgId: string, enabled: boolean) => {
   const api = useApi();

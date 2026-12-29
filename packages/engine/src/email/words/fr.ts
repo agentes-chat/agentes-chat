@@ -447,6 +447,16 @@ export const words: EmailWords = {
       ],
       keep: "Ce n'était pas vous, ou vous avez retrouvé l'application ? Ouvrez Votre compte avant ce jour et appuyez sur Garder activée. Si ce n'était pas vous, changez aussi votre mot de passe.",
     },
+    provider: {
+      subject: (provider) => `${provider} permet maintenant de se connecter à votre compte`,
+      body: (email, provider) => [
+        "On peut maintenant se connecter au compte ",
+        { b: email },
+        ` avec ${provider}, qui a sa propre deuxième étape. Cette connexion ne demande pas le code de votre application.`,
+      ],
+      notYou: (provider) =>
+        `Ce n'était pas vous ? Dissociez ${provider} dans Votre compte et changez votre mot de passe.`,
+    },
     code: {
       subject: (code) => `${code} est votre code pour désactiver la validation en deux étapes`,
       preheader: "Saisissez-le sur la page de connexion. Il est valable 10 minutes.",

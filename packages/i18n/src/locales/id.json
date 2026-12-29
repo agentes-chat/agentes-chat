@@ -15171,6 +15171,8 @@
     "kept": "Masuk dua langkah tetap aktif.",
     "startAgain": "Tutup ini dan mulai lagi.",
     "alreadyOn": "Masuk dua langkah sudah aktif.",
+    "codeUsed": "Kode itu sudah dipakai. Tunggu kode berikutnya di aplikasi.",
+    "linkFirst": "Akun ini memakai masuk dua langkah. Masuk dengan emailmu, lalu tautkan cara masuk ini di Akunmu di web.",
     "signIn": {
       "title": "Apa kode di aplikasimu?",
       "lead": "Buka aplikasi autentikatormu dan ketik 6 angkanya.",
@@ -20179,6 +20181,7 @@
         "recovery": "Masuk dengan kode pemulihan",
         "ending": "Kehilangan aplikasi autentikator: masuk dua langkah nonaktif dalam 7 hari",
         "kept": "Tetap mengaktifkan masuk dua langkah",
+        "provider": "Menautkan {{provider}} untuk masuk",
         "required": "Mulai mewajibkan masuk dua langkah",
         "notRequired": "Berhenti mewajibkan masuk dua langkah"
       },

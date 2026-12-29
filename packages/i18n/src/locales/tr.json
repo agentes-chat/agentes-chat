@@ -15688,6 +15688,8 @@
     "kept": "İki adımlı giriş açık kalıyor.",
     "startAgain": "Bunu kapatıp yeniden başlayın.",
     "alreadyOn": "İki adımlı giriş zaten açık.",
+    "codeUsed": "Bu kod zaten kullanıldı. Uygulamadaki bir sonraki kodu bekleyin.",
+    "linkFirst": "Bu hesapta iki adımlı giriş açık. E-postanızla giriş yapın, sonra bu giriş yöntemini web'de Hesabınız bölümünde bağlayın.",
     "signIn": {
       "title": "Uygulamanızdaki kod nedir?",
       "lead": "Kimlik doğrulama uygulamanızı açın ve 6 rakamı yazın.",
@@ -20772,6 +20774,7 @@
         "recovery": "Kurtarma koduyla giriş yaptı",
         "ending": "Kimlik doğrulama uygulamasını kaybetti: iki adımlı giriş 7 gün sonra kapanacak",
         "kept": "İki adımlı girişi açık tuttu",
+        "provider": "Giriş için {{provider}} bağladı",
         "required": "İki adımlı girişi zorunlu kıldı",
         "notRequired": "İki adımlı giriş zorunluluğunu kaldırdı"
       },

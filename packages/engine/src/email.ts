@@ -99,8 +99,11 @@ export interface PlanWaitingPick {
   later?: true;
 }
 
-/** What happened to an account's second step: `ending`, it goes off in some days unless they keep it on. */
-export type TwoStepChange = "on" | "off" | "codes" | "recovery" | "ending";
+/**
+ * What happened to an account's second step: `ending`, it goes off in some days unless they keep it on; `provider`, one
+ * was linked, which signs in without it.
+ */
+export type TwoStepChange = "on" | "off" | "codes" | "recovery" | "ending" | "provider";
 
 /**
  * Transactional emails in pt-BR or English (`locale`, the recipient's; jobs
@@ -255,7 +258,7 @@ export type EmailTemplate =
     }
   /**
    * Two-step sign-in changed on the account `email` (`TwoStepChange`): `left`, the recovery codes left (`recovery`);
-   * `offAt` (ISO), when it goes off (`ending`). `url`: Your account.
+   * `offAt` (ISO), when it goes off (`ending`); `provider`, its name (`provider`). `url`: Your account.
    */
   | {
       kind: "two_step";
@@ -264,6 +267,7 @@ export type EmailTemplate =
       email: string;
       left?: number;
       offAt?: string;
+      provider?: string;
       url: string;
     }
   /** The link that makes this address the account's own, to the new address (`verify_email`'s words are a sign-up's). */
@@ -1142,21 +1146,27 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
     }
     case "two_step": {
       const c = w.twoStep;
-      const { subject } = c[t.change];
+      const provider = t.provider ?? "";
+      const subject = t.change === "provider" ? c.provider.subject(provider) : c[t.change].subject;
       const email = inertText(t.email);
       const body =
-        t.change === "recovery"
-          ? c.recovery.body(email, t.left ?? 0)
-          : t.change === "ending"
-            ? c.ending.body(email, dayAndTime(new Date(t.offAt ?? Date.now()), "UTC", lang).day)
-            : c[t.change].body(email);
+        t.change === "provider"
+          ? c.provider.body(email, provider)
+          : t.change === "recovery"
+            ? c.recovery.body(email, t.left ?? 0)
+            : t.change === "ending"
+              ? c.ending.body(email, dayAndTime(new Date(t.offAt ?? Date.now()), "UTC", lang).day)
+              : c[t.change].body(email);
       return doc(
         subject,
         c.preheader,
         subject,
         [
           { p: body },
-          { note: t.change === "ending" ? c.ending.keep : c.notYou },
+          {
+            note:
+              t.change === "ending" ? c.ending.keep : t.change === "provider" ? c.provider.notYou(provider) : c.notYou,
+          },
           { button: c.button, url: t.url },
           fallback(t.url),
         ],

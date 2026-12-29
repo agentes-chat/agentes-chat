@@ -15826,6 +15826,8 @@
     "kept": "Inloggen in twee stappen blijft aan.",
     "startAgain": "Sluit dit en begin opnieuw.",
     "alreadyOn": "Inloggen in twee stappen staat al aan.",
+    "codeUsed": "Die code is al gebruikt. Wacht op de volgende in de app.",
+    "linkFirst": "Dit account gebruikt inloggen in twee stappen. Log in met je e-mail en koppel deze inlogmethode daarna op het web in Je account.",
     "signIn": {
       "title": "Wat is de code in je app?",
       "lead": "Open je authenticator-app en typ de 6 cijfers.",
@@ -20910,6 +20912,7 @@
         "recovery": "Heeft ingelogd met een herstelcode",
         "ending": "Is de authenticator-app kwijt: inloggen in twee stappen gaat over 7 dagen uit",
         "kept": "Heeft inloggen in twee stappen aan gelaten",
+        "provider": "Heeft {{provider}} gekoppeld om in te loggen",
         "required": "Verplicht inloggen in twee stappen nu",
         "notRequired": "Verplicht inloggen in twee stappen niet meer"
       },

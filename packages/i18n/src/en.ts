@@ -17338,6 +17338,11 @@ export const en = {
     kept: "Two-step sign-in stays on.",
     startAgain: "Close this and start again.",
     alreadyOn: "Two-step sign-in is already on.",
+    /** The app's code was right, but it signed in or proved a change already: each works once. */
+    codeUsed: "That code was already used. Wait for the app's next one.",
+    /** Google, Apple or GitHub pressed on the sign-in page, not linked to this account yet. */
+    linkFirst:
+      "This account has two-step sign-in. Sign in with your email, then link this one in Your account on the web.",
     signIn: {
       title: "What's the code in your app?",
       lead: "Open your authenticator app and type the 6 digits.",
@@ -22613,6 +22618,8 @@ export const en = {
         recovery: "Signed in with a recovery code",
         ending: "Lost the authenticator app: two-step sign-in turns off in 7 days",
         kept: "Kept two-step sign-in on",
+        /** `{{provider}}`: Google, GitHub or Apple. */
+        provider: "Linked {{provider}} to sign in",
         required: "Started requiring two-step sign-in",
         notRequired: "Stopped requiring two-step sign-in",
       },

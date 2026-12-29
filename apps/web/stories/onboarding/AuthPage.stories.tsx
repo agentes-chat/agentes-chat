@@ -122,6 +122,12 @@ export const ProviderRefused: StoryObj = screen("/login?error=account_already_li
   state: out(HAS_PASSWORD, BOTH),
 });
 
+/** A provider not linked yet to an account with two-step sign-in: it is linked from inside. */
+export const ProviderNotLinkedTwoStep: StoryObj = {
+  ...screen("/login?error=two_step.link_first", { state: out(HAS_PASSWORD, BOTH) }),
+  tags: ["long-text", "narrow"],
+};
+
 /** Cancelled at the provider by the person: the sign-in as it was, with no alert, and a toast that says so. */
 export const ProviderCancelled: StoryObj = screen("/login?error=access_denied", { state: out(HAS_PASSWORD, BOTH) });
 

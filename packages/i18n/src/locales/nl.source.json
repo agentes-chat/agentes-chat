@@ -38351,6 +38351,12 @@
   "twoStep.alreadyOn": {
     "value": "Two-step sign-in is already on."
   },
+  "twoStep.codeUsed": {
+    "value": "That code was already used. Wait for the app's next one."
+  },
+  "twoStep.linkFirst": {
+    "value": "This account has two-step sign-in. Sign in with your email, then link this one in Your account on the web."
+  },
   "twoStep.signIn.title": {
     "value": "What's the code in your app?"
   },
@@ -50833,6 +50839,9 @@
   },
   "audit.change.twoStep.kept": {
     "value": "Kept two-step sign-in on"
+  },
+  "audit.change.twoStep.provider": {
+    "value": "Linked {{provider}} to sign in"
   },
   "audit.change.twoStep.required": {
     "value": "Started requiring two-step sign-in"

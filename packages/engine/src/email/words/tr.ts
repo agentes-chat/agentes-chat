@@ -402,6 +402,15 @@ export const words: EmailWords = {
       ],
       keep: "Bu siz değil miydiniz ya da uygulamayı buldunuz mu? O günden önce Hesabınız bölümünü açın ve Açık kalsın düğmesine basın. Siz değildiyseniz şifrenizi de değiştirin.",
     },
+    provider: {
+      subject: (provider) => `Hesabınıza artık ${provider} ile giriş yapılabilir`,
+      body: (email, provider) => [
+        { b: email },
+        ` hesabına artık ${provider} ile giriş yapılabilir. ${provider} kendi ikinci adımını kullanır ve uygulamanızdaki kodu sormaz.`,
+      ],
+      notYou: (provider) =>
+        `Bu siz değil miydiniz? Hesabınız bölümünde ${provider} bağlantısını kaldırın ve şifrenizi değiştirin.`,
+    },
     code: {
       subject: (code) => `${code}, iki adımlı girişi kapatma kodunuz`,
       preheader: "Giriş sayfasına yazın. 10 dakika geçerlidir.",

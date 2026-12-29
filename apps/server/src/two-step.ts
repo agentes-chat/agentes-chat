@@ -43,8 +43,8 @@ import { type Auth, signedInLately } from "./auth";
 type Ctx = Parameters<typeof setSessionCookie>[0];
 
 /**
- * The sign-ins that prove one thing alone. A provider's asks for its own second step, and a sign-in one device hands
- * another already passed ours.
+ * The sign-ins that prove one thing alone. A provider's asks for its own second step (one not linked yet joins such an
+ * account only from inside it: auth.ts `account.create`), and a sign-in one device hands another already passed ours.
  */
 const HELD_PATHS = new Set(["/sign-in/email", "/sign-in/email-code"]);
 export const waitsForSecondStep = (path: string | undefined) => path !== undefined && HELD_PATHS.has(path);
@@ -63,6 +63,9 @@ export const TWO_STEP_CLOSED_PATHS = [
 
 /** An authenticator's code is good for the 30 seconds before and after its own: used once, it is spent for all of them. */
 const CODE_LIVES_MS = 90_000;
+/** A right code of the app's, used already (`spendAppCode`): the next one works. */
+const CODE_USED = "two_step.code_used";
+const CODE_USED_MESSAGE = "This code was already used. Wait for the app's next one.";
 /** Codes a signed-in person may try in 15 minutes to change their second step. */
 const PROOF_TRIES = { limit: 5, windowMs: 15 * 60_000 };
 
@@ -84,7 +87,32 @@ async function keepSessionBefore(ctx: Ctx) {
   if (token) await ctx.setSignedCookie(name, token, ctx.context.secret, attributes);
 }
 
-const wrongCode = () => new APIError("UNAUTHORIZED", { code: "INVALID_CODE", message: "Invalid code" });
+/** The app's 6 digits as typed, some with the space their app shows. */
+const appDigits = (typed: string) => typed.replace(/\s/g, "");
+
+/**
+ * Whether this code of `userId`'s app was still unused, which it no longer is: one code signs in, or proves one change,
+ * never both (RFC 6238 §5.2).
+ */
+const spendAppCode = async (rateLimiter: RateLimiter, userId: string, typed: string) =>
+  (
+    await rateLimiter.consume(`two-step-code:${userId}:${sha256(appDigits(typed))}`, {
+      limit: 1,
+      windowMs: CODE_LIVES_MS,
+    })
+  ).allowed;
+
+/**
+ * Better Auth keeps one "remember this device" a browser, which the next account to sign in there throws away: a browser
+ * holds several (ADR 0183), so each account gets a cookie of its own.
+ */
+const trustCookieOf =
+  (ctx: Ctx, userId: string): Ctx["context"]["createAuthCookie"] =>
+  (name, attributes) =>
+    ctx.context.createAuthCookie(
+      name === "trust_device" ? `trust_device_${sha256(userId).slice(0, 16)}` : name,
+      attributes,
+    );
 
 /**
  * The plugins, first in Better Auth's list: the multi-session one after them must see no session of a sign-in that
@@ -119,9 +147,8 @@ export function twoStepSignIn(deps: {
               const typed = String((ctx.body as { code?: unknown } | undefined)?.code ?? "");
               const user = await heldUser(ctx);
               if (user && ctx.path === VERIFY_TOTP) {
-                const once = { limit: 1, windowMs: CODE_LIVES_MS };
-                const use = await rateLimiter.consume(`two-step-code:${user.id}:${sha256(typed)}`, once);
-                if (!use.allowed) throw wrongCode();
+                if (!(await spendAppCode(rateLimiter, user.id, typed)))
+                  throw new APIError("UNAUTHORIZED", { code: CODE_USED, message: CODE_USED_MESSAGE });
               }
               // Without the browser's session the plugin checks the sign-in that waits, never the account already in:
               // with one it would tell whoever holds it whether a code is right, uncounted.
@@ -129,8 +156,14 @@ export function twoStepSignIn(deps: {
                 .split(/;\s*/)
                 .filter((pair) => !pair.startsWith(`${sessionCookie(ctx).name}=`))
                 .join("; ");
-              const code = ctx.path === VERIFY_RECOVERY ? recoveryCode(typed) : typed;
-              return { context: { headers: new Headers({ cookie }), body: { ...ctx.body, code } } };
+              const code = ctx.path === VERIFY_RECOVERY ? recoveryCode(typed) : appDigits(typed);
+              // A variable: Better Auth merges `context` too, which its type leaves out.
+              const changed = {
+                headers: new Headers({ cookie }),
+                body: { ...ctx.body, code },
+                ...(user ? { context: { createAuthCookie: trustCookieOf(ctx, user.id) } } : {}),
+              };
+              return { context: changed };
             }),
           },
         ],
@@ -152,7 +185,22 @@ export function twoStepSignIn(deps: {
       hooks: {
         after: [
           ...(gate
-            ? [{ matcher: (ctx: { path?: string }) => waitsForSecondStep(ctx.path), handler: gate.handler }]
+            ? [
+                {
+                  matcher: (ctx: { path?: string }) => waitsForSecondStep(ctx.path),
+                  handler: ((ctx: Ctx) => {
+                    const userId = ctx.context.newSession?.user.id;
+                    if (!userId) return gate.handler(ctx);
+                    const context = {
+                      ...ctx.context,
+                      createAuthCookie: trustCookieOf(ctx, userId),
+                      setNewSession: (session: Parameters<Ctx["context"]["setNewSession"]>[0]) =>
+                        ctx.context.setNewSession(session),
+                    };
+                    return gate.handler({ ...ctx, context } as Ctx);
+                  }) as typeof gate.handler,
+                },
+              ]
             : []),
           { matcher: (ctx) => waitsForSecondStep(ctx.path), handler: signedIn },
           {
@@ -274,7 +322,7 @@ async function recoveryCodes(key: SecretKey, db: Database, userId: string): Prom
 }
 
 const isRight = async (key: SecretKey, sealed: string, code: string) =>
-  createOTP(await symmetricDecrypt({ key, data: sealed })).verify(code.replace(/\s/g, ""));
+  createOTP(await symmetricDecrypt({ key, data: sealed })).verify(appDigits(code));
 
 /** A signed-in person's second step (`/api/app/me/two-step`). */
 export function twoStepAccount(auth: Auth, told: TwoStepDeps, rateLimiter: RateLimiter, config: Config) {
@@ -291,12 +339,18 @@ export function twoStepAccount(auth: Auth, told: TwoStepDeps, rateLimiter: RateL
     if (!(await check())) throw wrong();
     await rateLimiter.release(tries);
   };
+  /** Whether the app's `code` is right, spending it. */
+  const appCodeRight = async (userId: string, sealed: string, code: string) => {
+    if (!(await isRight(await key(), sealed, code))) return false;
+    if (!(await spendAppCode(rateLimiter, userId, code))) throw new ValidationError(CODE_USED_MESSAGE, CODE_USED);
+    return true;
+  };
   /** Proves it is them with a code from the app or a recovery code, which is spent. */
   const prove = (userId: string, typed: string) =>
     counted(userId, async () => {
       const row = await twoStepRow(db, userId);
       if (!row?.verified) return false;
-      if (/^\d{6}$/.test(typed.replace(/\s/g, ""))) return isRight(await key(), row.secret, typed);
+      if (/^\d{6}$/.test(appDigits(typed))) return appCodeRight(userId, row.secret, typed);
       const codes = await recoveryCodes(await key(), db, userId);
       const code = recoveryCode(typed);
       if (!codes.includes(code)) return false;
@@ -378,7 +432,7 @@ export function twoStepAccount(auth: Auth, told: TwoStepDeps, rateLimiter: RateL
     async confirm(userId: string, code: string) {
       const row = await twoStepRow(db, userId);
       if (!row || row.verified) throw new ConflictError("Start again to turn it on", "two_step.start_again");
-      await counted(userId, async () => isRight(await key(), row.secret, code));
+      await counted(userId, () => appCodeRight(userId, row.secret, code));
       const codes = newRecoveryCodes();
       if (!(await turnTwoStepOn(told, userId, await sealCodes(await key(), codes))))
         throw new ConflictError("Two-step sign-in is already on", "two_step.on");

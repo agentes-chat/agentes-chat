@@ -53,6 +53,9 @@ describe("Auditoria in words (web and phone)", () => {
     const said = (action: string, details: Record<string, unknown>) =>
       auditPhrase(t, row({ actor, action, details }), "en");
     expect(said("auth.two_step", { change: "recovery" })).toBe("audit.change.twoStep.recovery");
+    expect(said("auth.two_step", { change: "provider", provider: "Google" })).toBe(
+      "audit.change.twoStep.provider(Google)",
+    );
     expect(said("organization.two_step_required", { on: true })).toBe("audit.change.twoStep.required");
     expect(said("organization.two_step_required", { on: false })).toBe("audit.change.twoStep.notRequired");
   });
