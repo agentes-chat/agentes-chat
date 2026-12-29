@@ -37,12 +37,14 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
   const { signaturePicture } = useAgentEmailMutations(useOrg().orgId);
   const [width, setWidth] = useState(0);
   const box = { width, height: width / SIGNATURE_ASPECT };
-  const { gesture, draw, focus } = usePhotoFrame(photo.image, box);
+  const { gesture, drags, draw, focus } = usePhotoFrame(photo.image, box);
   const stage = width / STAGE_ASPECT;
   const top = (stage - box.height) / 2;
-  const [wrong, setWrong] = useState<unknown>(null);
+  const [failed, setFailed] = useState<{ error: unknown; drags: number } | null>(null);
+  // Only the part that showed was refused: another one can be sent.
+  const wrong = failed?.drags === drags ? failed.error : null;
   const send = async () => {
-    setWrong(null);
+    setFailed(null);
     try {
       const { id } = await signaturePicture.mutateAsync({
         of,
@@ -56,7 +58,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
       goBack();
     } catch (error) {
       errorHaptic();
-      setWrong(error);
+      setFailed({ error, drags });
     }
   };
   return (

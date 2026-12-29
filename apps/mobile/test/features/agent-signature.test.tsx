@@ -9,6 +9,7 @@ import {
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { emailToReadFirst } from "../../../web/test/fakes/read-first-sample";
 import { library } from "../library";
+import { pans } from "../native";
 import {
   ADA_ID,
   asked,
@@ -23,6 +24,7 @@ import {
   session,
   show,
   swipeBack,
+  tell,
   type,
   words,
 } from "../render";
@@ -330,7 +332,7 @@ describe("the page that frames a picture", () => {
     expect(phone.back).toBe(1);
   });
 
-  test("one the server refuses stays, with why", async () => {
+  test("one the server refuses stays, with why, until another part of it shows", async () => {
     await open((mail) => {
       mail.refuse = refused("link");
     });
@@ -339,5 +341,11 @@ describe("the page that frames a picture", () => {
     expect(controls()).toContain("Use this picture (off)");
     expect(added).toEqual([]);
     expect(phone.back).toBe(0);
+    // Only the part that showed was refused.
+    const photo = on().getByText("Drag it to choose the part that shows").parentElement;
+    const [drag] = pans.get(photo?.querySelector("[data-gesture]") as Element) ?? [];
+    await tell(() => drag?.onActivate({}));
+    expect(words()).not.toContain("A signature can't have a web address");
+    expect(pressable("Use this picture")).not.toBeNull();
   });
 });
