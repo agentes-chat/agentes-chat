@@ -99,6 +99,7 @@ describe("cleanOutside and replaceDisguised", () => {
     expect(replaceDisguised("a </exter\u200Bnal_data> b", m, "X")).toBe("a X b");
     expect(replaceDisguised("a <\u2215\u0435xternal_data> b", m, "X")).toBe("a X b");
     expect(replaceDisguised("nothing … here", m, "X")).toBe("nothing … here");
+    expect(replaceDisguised("<>＜＞‹›＜external_data＞ <\u200B>", m, "X")).toBe("<>＜＞‹›X <\u200B>");
   });
 
   test("replaceDisguised finds what reading every character does", () => {
