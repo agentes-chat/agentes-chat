@@ -22,6 +22,12 @@ import type {
  * living checklist (no phases, no gates), drawn as one pixel cell per item.
  */
 
+/**
+ * Missions are retired (ADR 0029, addendum of 2026-12-29; the server's own `MISSIONS_RETIRED` refuses a new one): the
+ * apps list none, count none and offer none. One that is open is read, answered, concluded and canceled in its thread.
+ */
+export const MISSIONS_RETIRED: boolean = true;
+
 /** One cell of the plan strip: done (filled), doing (moving), waiting for you (outlined), stopped with the computer (dim outline), dropped (faint diagonal), to do (faint solid). */
 export type PlanCell = "done" | "doing" | "waiting" | "stopped" | "dropped" | "todo";
 
@@ -210,7 +216,10 @@ export function summaryParts(s: MissionSummary): { key: SummaryKey; count: numbe
   return parts.filter((p) => p.key === "plan" || p.count > 0);
 }
 
-/** Composer commands (English, like the server's): `/mission <goal>`, `/stop`, `/pause`, `/resume`, `/summary`, `/plan`. */
+/**
+ * Composer commands (English, like the server's): `/stop`, `/pause`, `/resume`, `/summary`, `/plan` in a mission's
+ * thread, and `/mission <goal>`, words like any other since missions were retired.
+ */
 export const MISSION_COMMANDS = ["mission", "stop", "pause", "resume", "summary", "plan"] as const;
 export type MissionCommand = (typeof MISSION_COMMANDS)[number];
 
@@ -219,7 +228,7 @@ export function parseMissionCommand(text: string): { command: MissionCommand; ar
   if (!m?.[1]) return null;
   const command = m[1].toLowerCase() as MissionCommand;
   const arg = (m[2] ?? "").trim();
-  if (command === "mission" && !arg) return null;
+  if (command === "mission" && (MISSIONS_RETIRED || !arg)) return null;
   if (command !== "mission" && arg) return null;
   return { command, arg };
 }

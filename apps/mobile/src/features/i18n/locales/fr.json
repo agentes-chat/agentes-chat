@@ -3101,7 +3101,7 @@
     },
     "threads": {
       "title": "Chaque sujet dans sa propre discussion",
-      "text": "Maintenez un message pour répondre dans un fil ou en faire une mission.",
+      "text": "Suivez un fil ou soyez mentionné dans un fil, et il apparaît ici.",
       "action": "Aller aux discussions"
     },
     "chats": {
@@ -3435,7 +3435,7 @@
     "orderSub": "À la limite, les agents passent au compte suivant.",
     "orderGroup": "{{plan}} · {{computer}}",
     "keyFallback": "Continuer avec la clé d'API quand tous les abonnements sont à la limite",
-    "keyFallbackHint": "Après le dernier compte, les agents continuent avec la clé d'API du workspace, facturée à l'usage. Les missions ne passent jamais à la clé.",
+    "keyFallbackHint": "Après le dernier compte, les agents continuent avec la clé d'API du workspace, facturée à l'usage.",
     "keyFallbackLocked": "Seul un admin modifie ceci.",
     "limits": "Limites",
     "usage": "Utilisation par agent",

@@ -207,6 +207,7 @@ import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/me
 import { messagePages } from "@agenteschat/client/lib/message-pages";
 import {
   isOpenMission,
+  MISSIONS_RETIRED,
   missionCommandOf,
   missionLinkOf,
   missionPlanChangeOf,
@@ -2839,10 +2840,10 @@ function ChannelView({
         },
       ]
     : [];
-  // Mission commands (English, like the server's): `/mission` anywhere with an agent; the rest in a mission's thread.
+  // Mission commands (English, like the server's), in the thread of an open one; none starts since they were retired.
   const threadMission = useThreadMission(org.id, thread?.id);
   const homeMission = threadMission.data && isOpenMission(threadMission.data) ? threadMission.data : null;
-  if (commandAgent && !homeMission) {
+  if (!MISSIONS_RETIRED && commandAgent && !homeMission) {
     commands.push({
       key: "mission",
       label: "/mission",
@@ -3271,7 +3272,7 @@ function ChannelView({
       edit.save(text, (message) => changeOlder(message, false));
       return;
     }
-    if (attached.length === 0 && parseMissionCommand(text)) {
+    if (attached.length === 0 && (threadMission.data || !MISSIONS_RETIRED) && parseMissionCommand(text)) {
       void runCommand(text);
       return;
     }

@@ -406,9 +406,9 @@
       "short": "widok wszystkich agentów"
     },
     "assign_work": {
-      "title": "Zlecanie agentom misji",
-      "desc": "Zlecanie długiej pracy, która toczy się sama.",
-      "short": "zlecanie misji"
+      "title": "Usuwanie zadań agentów",
+      "desc": "Usuwanie zadań utworzonych przez agenta lub aplikację.",
+      "short": "usuwanie zadań agentów"
     },
     "manage_routines": {
       "title": "Tworzenie rutyn",
@@ -2366,7 +2366,7 @@
         "help": "Zadania dla ciebie, komentarze i zmiany etapu"
       },
       "routines": {
-        "title": "Rutyny i misje",
+        "title": "Rutyny",
         "help": "Gdy się zatrzymają, nie powiodą lub czekają na swój komputer, oraz alerty widżetów"
       },
       "computers": {
@@ -12336,7 +12336,6 @@
     "filterChannel": "Kanał",
     "filterAgent": "Agent",
     "needsYou": "Czeka na ciebie",
-    "mine": "Moje",
     "loadMore": "Wczytaj więcej",
     "dm": "Wiadomość bezpośrednia",
     "dms": "Wiadomości bezpośrednie",
@@ -12403,6 +12402,7 @@
       "missionsTitle": "Na razie brak misji",
       "missions": "Misja to wątek z planem, decyzjami i pracą agenta na jego komputerze.",
       "allTitle": "Nie ma jeszcze wątków",
+      "allText": "Obserwuj wątek albo daj się w nim wspomnieć, a pojawi się tutaj.",
       "workingTitle": "Żaden agent teraz nie pracuje",
       "closedTitle": "Nic tu nie jest zamknięte",
       "archivedTitle": "Brak zarchiwizowanych wątków",
@@ -13574,7 +13574,7 @@
       "oneAgents": "Używa go tylko jeden agent · pominięte",
       "none": "Gdy na jednym komputerze są dwa konta, ich kolejność pojawi się tutaj.",
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
-      "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
+      "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie."
     },
     "credits": {
       "label": "Używaj kredytów ChatGPT po limicie",
@@ -16310,7 +16310,7 @@
     "rule": "Nowa praca zaczyna się, gdy komputer ma wolną pamięć. Ludzie mają pierwszeństwo. Agenci wspomniani razem zaczynają po kolei.",
     "spill": {
       "title": "Twoje komputery",
-      "text": "Gdy ten komputer jest pełny lub niedostępny, twoi agenci mogą zacząć na jednym z twoich komputerów. Ten, którego używasz do ich pracy, dostaje ich prośby, rutyny i długie prace jako pierwszy. Misje, sesje kodu i agenci z repozytoriami zostają tutaj.",
+      "text": "Gdy ten komputer jest pełny lub niedostępny, twoi agenci mogą zacząć na jednym z twoich komputerów. Ten, którego używasz do ich pracy, dostaje ich prośby, rutyny i długie prace jako pierwszy. Sesje kodu i agenci z repozytoriami zostają tutaj.",
       "use": {
         "label": "Jak pomaga {{name}}",
         "off": "Nie pomaga",
@@ -20487,6 +20487,7 @@
     "humanCheckBlocked": "Weryfikacja się nie załadowała. Spróbuj innej przeglądarki lub sieci.",
     "mission": {
       "notFound": "Nie znaleziono misji.",
+      "retired": "Misje nie są już dostępne. Poproś agenta w rozmowie.",
       "notOwner": "Może to zrobić tylko właściciel misji.",
       "notAllowed": "W tej misji może to zrobić tylko jej właściciel albo ktoś, kto może decydować.",
       "notParticipant": "Opinię mogą wyrazić tylko osoby biorące udział w misji.",

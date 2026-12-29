@@ -251,8 +251,11 @@ export async function setup(
     wikiTools?: boolean;
     /** Add the sandbox tools with connected machines (a machine hub on this db). */
     machines?: boolean;
-    /** With `machines`: the mission tools (propose_mission and, in a mission thread, its tools). The hub's mission hooks are always set. */
-    missionTools?: boolean;
+    /**
+     * With `machines`: the mission tools, in a mission's thread. `"propose"` adds `propose_mission`, which no run lists
+     * since missions were retired. The hub's mission hooks are always set.
+     */
+    missionTools?: boolean | "propose";
     /**
      * Answers of the fake judge (judge.ts): by judgment kind and question id. Default: every Noul 0, but an agent's
      * mention needs nothing (`createFakeJudge`).
@@ -384,7 +387,9 @@ export async function setup(
     judge: context.judge,
   };
   const sources = [
-    ...(options.missionTools && machineHub ? [createMissionToolSource(missionDeps)] : []),
+    ...(options.missionTools && machineHub
+      ? [createMissionToolSource(missionDeps, options.missionTools === "propose" ? { proposes: true } : {})]
+      : []),
     ...(options.askUser
       ? [createAskUserToolSource({ judge: context.judge, tools: (): ToolGateway | undefined => tools })]
       : []),

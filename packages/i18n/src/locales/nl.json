@@ -386,9 +386,9 @@
       "short": "alle agents zien"
     },
     "assign_work": {
-      "title": "Agents missies geven",
-      "desc": "Vragen om lang werk dat vanzelf doorloopt.",
-      "short": "missies geven"
+      "title": "Taken van agents verwijderen",
+      "desc": "Taken verwijderen die een agent of app heeft gemaakt.",
+      "short": "taken van agents verwijderen"
     },
     "manage_routines": {
       "title": "Routines maken",
@@ -2227,7 +2227,7 @@
         "help": "Taken voor jou, reacties en als er een van fase verandert"
       },
       "routines": {
-        "title": "Routines en missies",
+        "title": "Routines",
         "help": "Als ze stoppen, mislukken of op hun computer wachten, en widgetmeldingen"
       },
       "computers": {
@@ -11559,7 +11559,6 @@
     "filterChannel": "Kanaal",
     "filterAgent": "Agent",
     "needsYou": "Heeft jou nodig",
-    "mine": "Van mij",
     "loadMore": "Meer laden",
     "dm": "Direct bericht",
     "dms": "Directe berichten",
@@ -11618,6 +11617,7 @@
       "missionsTitle": "Nog geen missies",
       "missions": "Een missie is een thread met een plan, besluiten en het werk van een agent op zijn computer.",
       "allTitle": "Nog geen threads",
+      "allText": "Volg een thread of word erin genoemd, dan verschijnt die hier.",
       "workingTitle": "Er is nu geen agent aan het werk",
       "closedTitle": "Hier is niets gesloten",
       "archivedTitle": "Geen gearchiveerde threads",
@@ -12675,7 +12675,7 @@
       "oneAgents": "Maar één agent gebruikt het · overgeslagen",
       "none": "Met twee accounts op één computer verschijnt hun volgorde hier.",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
-      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
+      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald."
     },
     "credits": {
       "label": "ChatGPT-tegoed gebruiken na de limiet",
@@ -15201,7 +15201,7 @@
     "rule": "Nieuw werk start als de computer vrij geheugen heeft. Mensen gaan voor. Samen genoemde agenten starten een voor een.",
     "spill": {
       "title": "Je computers",
-      "text": "Als deze computer vol of weg is, kunnen je agents op een van jouw computers beginnen. Een computer die je voor hun werk gebruikt, krijgt hun verzoeken, routines en lang werk als eerste. Missies, codesessies en agents met repository's blijven hier.",
+      "text": "Als deze computer vol of weg is, kunnen je agents op een van jouw computers beginnen. Een computer die je voor hun werk gebruikt, krijgt hun verzoeken, routines en lang werk als eerste. Codesessies en agents met repository's blijven hier.",
       "use": {
         "label": "Hoe {{name}} helpt",
         "off": "Helpt niet",
@@ -19202,6 +19202,7 @@
     "humanCheckBlocked": "De controle is niet geladen. Probeer een andere browser of een ander netwerk.",
     "mission": {
       "notFound": "Missie niet gevonden.",
+      "retired": "Missies zijn niet meer beschikbaar. Vraag het de agent in een gesprek.",
       "notOwner": "Alleen de eigenaar van de missie kan dit doen.",
       "notAllowed": "In deze missie kan alleen de eigenaar of iemand die mag beslissen dit doen.",
       "notParticipant": "Alleen mensen die meedoen aan de missie kunnen hun mening geven.",

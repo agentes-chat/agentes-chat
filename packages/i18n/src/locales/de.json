@@ -386,9 +386,9 @@
       "short": "alle Agenten sehen"
     },
     "assign_work": {
-      "title": "Agenten Missionen geben",
-      "desc": "Längere Arbeit anfragen, die von selbst weiterläuft.",
-      "short": "Missionen geben"
+      "title": "Aufgaben der Agenten löschen",
+      "desc": "Aufgaben löschen, die ein Agent oder eine App angelegt hat.",
+      "short": "Aufgaben der Agenten löschen"
     },
     "manage_routines": {
       "title": "Routinen erstellen",
@@ -2230,7 +2230,7 @@
         "help": "Aufgaben für dich, Kommentare und wenn eine die Phase wechselt"
       },
       "routines": {
-        "title": "Routinen und Missionen",
+        "title": "Routinen",
         "help": "Wenn sie anhalten, fehlschlagen oder auf ihren Computer warten, und Widget-Alarme"
       },
       "computers": {
@@ -11520,7 +11520,6 @@
     "filterChannel": "Kanal",
     "filterAgent": "Agent",
     "needsYou": "Braucht dich",
-    "mine": "Meine",
     "loadMore": "Mehr laden",
     "dm": "Direktnachricht",
     "dms": "Direktnachrichten",
@@ -11579,6 +11578,7 @@
       "missionsTitle": "Noch keine Missionen",
       "missions": "Eine Mission ist ein Thread mit einem Plan, Entscheidungen und der Arbeit eines Agenten auf seinem Computer.",
       "allTitle": "Noch keine Threads",
+      "allText": "Folge einem Thread oder werde in einem erwähnt, dann erscheint er hier.",
       "workingTitle": "Gerade arbeitet kein Agent",
       "closedTitle": "Hier ist nichts geschlossen",
       "archivedTitle": "Keine archivierten Threads",
@@ -12636,7 +12636,7 @@
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "none": "Mit zwei Konten auf einem Computer erscheint ihre Reihenfolge hier.",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -15134,7 +15134,7 @@
     "rule": "Neue Arbeit startet, wenn der Computer freien Speicher hat. Menschen zuerst. Zusammen erwähnte Agenten starten nacheinander.",
     "spill": {
       "title": "Deine Computer",
-      "text": "Wenn dieser Computer voll oder weg ist, können deine Agenten auf einem deiner Computer starten. Einer, den du für ihre Arbeit nutzt, bekommt ihre Anfragen, Routinen und langen Arbeiten zuerst. Missionen, Code-Sitzungen und Agenten mit Repositorys bleiben hier.",
+      "text": "Wenn dieser Computer voll oder weg ist, können deine Agenten auf einem deiner Computer starten. Einer, den du für ihre Arbeit nutzt, bekommt ihre Anfragen, Routinen und langen Arbeiten zuerst. Code-Sitzungen und Agenten mit Repositorys bleiben hier.",
       "use": {
         "label": "Wie {{name}} hilft",
         "off": "Hilft nicht",
@@ -19139,6 +19139,7 @@
     "humanCheckBlocked": "Die Prüfung wurde nicht geladen. Versuch es mit einem anderen Browser oder Netzwerk.",
     "mission": {
       "notFound": "Mission nicht gefunden.",
+      "retired": "Missionen gibt es nicht mehr. Frag den Agenten in einer Unterhaltung.",
       "notOwner": "Nur der Inhaber der Mission kann das tun.",
       "notAllowed": "In dieser Mission kann das nur ihr Inhaber oder jemand, der entscheiden darf.",
       "notParticipant": "Nur Personen, die an der Mission teilnehmen, können ihre Meinung abgeben.",

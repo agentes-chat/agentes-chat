@@ -945,13 +945,13 @@
     "value": "see all agents"
   },
   "permissions.assign_work.title": {
-    "value": "Give agents missions"
+    "value": "Delete agents' tasks"
   },
   "permissions.assign_work.desc": {
-    "value": "Ask for long work that carries on by itself."
+    "value": "Delete tasks an agent or an app created."
   },
   "permissions.assign_work.short": {
-    "value": "give missions"
+    "value": "delete agents' tasks"
   },
   "permissions.manage_routines.title": {
     "value": "Create routines"
@@ -5436,7 +5436,7 @@
     "value": "Tasks for you, comments and when one changes stage"
   },
   "noticePrefs.category.routines.title": {
-    "value": "Routines and missions"
+    "value": "Routines"
   },
   "noticePrefs.category.routines.help": {
     "value": "When they stop, fail or wait for their computer, and widget alerts"
@@ -27943,9 +27943,6 @@
   "threads.needsYou": {
     "value": "Needs you"
   },
-  "threads.mine": {
-    "value": "Mine"
-  },
   "threads.loadMore": {
     "value": "Load more"
   },
@@ -30723,7 +30720,7 @@
     "value": "Continue with the API key when every plan is at its limit"
   },
   "aiHub.order.fallbackHint": {
-    "value": "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does."
+    "value": "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use."
   },
   "aiHub.credits.label": {
     "value": "Use ChatGPT credits after the limit"
@@ -37026,7 +37023,7 @@
     "value": "Your computers"
   },
   "queue.spill.text": {
-    "value": "When this computer is full or away, your agents can start on one of yours. A computer you set for their work gets their requests, routines and long jobs first. Missions, code sessions and agents with repositories stay here."
+    "value": "When this computer is full or away, your agents can start on one of yours. A computer you set for their work gets their requests, routines and long jobs first. Code sessions and agents with repositories stay here."
   },
   "queue.spill.use.label": {
     "value": "How {{name}} helps"
@@ -69307,5 +69304,11 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "threads.empty.allText": {
+    "value": "Follow a thread or be mentioned in one, and it shows up here."
+  },
+  "errors.mission.retired": {
+    "value": "Missions are no longer available. Ask the agent in a conversation."
   }
 }

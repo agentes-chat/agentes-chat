@@ -3124,7 +3124,7 @@ export const featureKeysPtBR = {
     },
     threads: {
       title: "Cada assunto na sua própria conversa",
-      text: "Segure uma mensagem para responder em thread ou transformar em missão.",
+      text: "Siga uma thread ou seja mencionado em uma, e ela aparece aqui.",
       action: "Ir para as conversas",
     },
     chats: {
@@ -3453,8 +3453,7 @@ export const featureKeysPtBR = {
     orderSub: "No limite, os agentes passam para a próxima conta.",
     orderGroup: "{{plan}} · {{computer}}",
     keyFallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
-    keyFallbackHint:
-      "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso. Missões nunca passam para a chave.",
+    keyFallbackHint: "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso.",
     keyFallbackLocked: "Só um admin muda isto.",
     limits: "Limites",
     usage: "Uso por agente",

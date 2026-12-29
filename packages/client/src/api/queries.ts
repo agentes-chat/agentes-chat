@@ -297,6 +297,7 @@ import type {
   ThreadAction,
   ThreadAfterReturn,
   ThreadFilters,
+  ThreadFollow,
   ThreadInfo,
   ThreadPage,
   ThreadPatch,
@@ -11431,6 +11432,9 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
   else if (e.type === "thread.read") {
     clearThreadUnread(qc, orgId, e.threadId);
     refreshThreadUnread(qc, orgId);
+  } else if (e.type === "thread.follow") {
+    // Followed or left on any of my devices: Threads lists the ones I follow, and counts them.
+    applyThreadFollow(qc, orgId, e);
   } else if (e.type === "surface_link.changed") void qc.invalidateQueries({ queryKey: keys.surfaceLinks });
   else if (e.type === "place.visited")
     readOncePerBurst(`${orgId}:recents`, () => void qc.invalidateQueries({ queryKey: keys.recents(orgId) }));
@@ -11540,6 +11544,12 @@ export function usePinMessage(orgId: string) {
   });
 }
 
+/** A thread I follow or left: its view, the lists of threads (mine), the Threads marks and the channels' unread. */
+function applyThreadFollow(qc: QueryClient, orgId: string, { threadId, following }: ThreadFollow) {
+  qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) => (t ? { ...t, following } : t));
+  refreshThreadUnread(qc, orgId);
+}
+
 /** Follow or unfollow a thread; the thread views and the channel list (unread) follow. */
 export function useFollowThread(orgId: string) {
   const api = useApi();
@@ -11552,13 +11562,7 @@ export function useFollowThread(orgId: string) {
     ...optimistic(qc, ({ threadId, following }: { threadId: string; following: boolean }) =>
       threadEdits(orgId, threadId, (t) => ({ ...t, following })),
     ),
-    onSuccess: (result) => {
-      qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, result.threadId), (t) =>
-        t ? { ...t, following: result.following } : t,
-      );
-      void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
-      void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
-    },
+    onSuccess: (result) => applyThreadFollow(qc, orgId, result),
   });
 }
 

@@ -419,9 +419,9 @@ export const ptBR = {
       short: "ver todos os agentes",
     },
     assign_work: {
-      title: "Dar missões aos agentes",
-      desc: "Pedir trabalho longo, que segue sozinho.",
-      short: "dar missões",
+      title: "Excluir tarefas dos agentes",
+      desc: "Excluir tarefas que um agente ou um app criou.",
+      short: "excluir tarefas dos agentes",
     },
     manage_routines: {
       title: "Criar rotinas",
@@ -2369,7 +2369,7 @@ export const ptBR = {
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
-        title: "Rotinas e missões",
+        title: "Rotinas",
         help: "Quando param, falham ou esperam o computador, e alertas de widgets",
       },
       computers: { title: "Computadores", help: "Um computador entrou ou ficou pronto" },
@@ -12332,7 +12332,6 @@ export const ptBR = {
     filterChannel: "Canal",
     filterAgent: "Agente",
     needsYou: "Precisa de você",
-    mine: "Minhas",
     loadMore: "Carregar mais",
     dm: "Mensagem direta",
     dms: "Mensagens diretas",
@@ -12393,6 +12392,8 @@ export const ptBR = {
       missionsTitle: "Nenhuma missão ainda",
       missions: "Uma missão é uma thread com plano, decisões e o trabalho de um agente no computador dele.",
       allTitle: "Nenhuma thread ainda",
+      /** What the list holds: only the threads I follow, or that mention me. */
+      allText: "Siga uma thread ou seja mencionado em uma, e ela aparece aqui.",
       workingTitle: "Nenhum agente trabalhando agora",
       closedTitle: "Nada fechado por aqui",
       archivedTitle: "Nenhuma thread arquivada",
@@ -13433,7 +13434,7 @@ export const ptBR = {
       none: "Com duas contas num computador, a ordem delas aparece aqui.",
       fallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
       fallbackHint:
-        "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
+        "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso.",
     },
     /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
     credits: {
@@ -16174,7 +16175,7 @@ export const ptBR = {
     /** The viewer's own computers that may take their replies while this one is full (`machines.spill_own`). */
     spill: {
       title: "Seus computadores",
-      text: "Quando este computador estiver cheio ou fora, seus agentes podem começar num computador seu. Um que você usa para os trabalhos deles recebe primeiro os pedidos, as rotinas e os trabalhos longos. Missões, sessões de código e agentes com repositórios continuam aqui.",
+      text: "Quando este computador estiver cheio ou fora, seus agentes podem começar num computador seu. Um que você usa para os trabalhos deles recebe primeiro os pedidos, as rotinas e os trabalhos longos. Sessões de código e agentes com repositórios continuam aqui.",
       /** How each of the viewer's computers helps (`spill.own`, `spill.first`). */
       use: {
         label: "Como {{name}} ajuda",
@@ -20029,6 +20030,7 @@ export const ptBR = {
     humanCheckBlocked: "A verificação não carregou. Tente outro navegador ou outra rede.",
     mission: {
       notFound: "Missão não encontrada.",
+      retired: "As missões não estão mais disponíveis. Peça ao agente em uma conversa.",
       notOwner: "Só quem é responsável pela missão pode fazer isso.",
       notAllowed: "Só quem é responsável ou pode decidir faz isso nesta missão.",
       notParticipant: "Só quem participa da missão pode dar opinião.",

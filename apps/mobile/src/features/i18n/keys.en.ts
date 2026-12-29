@@ -3362,7 +3362,7 @@ export const featureKeysEn = {
     },
     threads: {
       title: "Every topic in its own conversation",
-      text: "Hold a message to reply in a thread or turn it into a mission.",
+      text: "Follow a thread or be mentioned in one, and it shows up here.",
       action: "Go to Chats",
     },
     chats: {
@@ -3709,8 +3709,7 @@ export const featureKeysEn = {
     /** The order's group of a computer: its maker and the computer ("Claude · Walter's MacBook"). */
     orderGroup: "{{plan}} · {{computer}}",
     keyFallback: "Go on with the API key when every plan is at its limit",
-    keyFallbackHint:
-      "After the last account, agents go on with the workspace's API key, which is paid per use. Missions never move to the key.",
+    keyFallbackHint: "After the last account, agents go on with the workspace's API key, which is paid per use.",
     /** Only admins turn it on or off. */
     keyFallbackLocked: "Only an admin changes this.",
     limits: "Limits",
