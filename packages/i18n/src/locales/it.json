@@ -382,9 +382,9 @@
       "short": "vedere tutti gli agenti"
     },
     "assign_work": {
-      "title": "Affidare missioni agli agenti",
+      "title": "Affidare lavori lunghi agli agenti",
       "desc": "Chiedere lavori lunghi che vanno avanti da soli.",
-      "short": "affidare missioni"
+      "short": "affidare lavori lunghi"
     },
     "manage_routines": {
       "title": "Creare routine",
@@ -2280,7 +2280,7 @@
         "help": "Attività per te, commenti e quando una cambia fase"
       },
       "routines": {
-        "title": "Routine e missioni",
+        "title": "Routine",
         "help": "Quando si fermano, non riescono o aspettano il loro computer, e gli avvisi dei widget"
       },
       "computers": {
@@ -11933,7 +11933,6 @@
     "filterChannel": "Canale",
     "filterAgent": "Agente",
     "needsYou": "Ti aspettano",
-    "mine": "Miei",
     "loadMore": "Carica altri",
     "dm": "Messaggio diretto",
     "dms": "Messaggi diretti",
@@ -11996,6 +11995,7 @@
       "missionsTitle": "Ancora nessuna missione",
       "missions": "Una missione è un thread con un piano, delle decisioni e il lavoro di un agente sul suo computer.",
       "allTitle": "Ancora nessun thread",
+      "allText": "Segui un thread o fatti menzionare in uno, e comparirà qui.",
       "workingTitle": "Nessun agente al lavoro in questo momento",
       "closedTitle": "Niente di chiuso qui",
       "archivedTitle": "Nessun thread archiviato",
@@ -13109,7 +13109,7 @@
       "oneAgents": "Lo usa un solo agente · saltato",
       "none": "Con due account su un computer, il loro ordine compare qui.",
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
-      "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
+      "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo."
     },
     "credits": {
       "label": "Usa i crediti ChatGPT dopo il limite",
@@ -15719,7 +15719,7 @@
     "rule": "Un nuovo lavoro inizia quando il computer ha memoria libera. Le persone vanno prima. Gli agenti menzionati insieme iniziano uno alla volta.",
     "spill": {
       "title": "I tuoi computer",
-      "text": "Quando questo computer è pieno o assente, i tuoi agenti possono iniziare su uno dei tuoi. Uno che usi per il loro lavoro riceve per primo le loro richieste, routine e lavori lunghi. Le missioni, le sessioni di codice e gli agenti con repository restano qui.",
+      "text": "Quando questo computer è pieno o assente, i tuoi agenti possono iniziare su uno dei tuoi. Uno che usi per il loro lavoro riceve per primo le loro richieste, routine e lavori lunghi. Le sessioni di codice e gli agenti con repository restano qui.",
       "use": {
         "label": "Come aiuta {{name}}",
         "off": "Non aiuta",
@@ -19799,6 +19799,7 @@
     "humanCheckBlocked": "La verifica non si è caricata. Prova un altro browser o un'altra rete.",
     "mission": {
       "notFound": "Missione non trovata.",
+      "retired": "Le missioni non sono più disponibili. Chiedi all'agente in una conversazione.",
       "notOwner": "Solo il responsabile della missione può farlo.",
       "notAllowed": "In questa missione può farlo solo il responsabile o chi può decidere.",
       "notParticipant": "Solo chi partecipa alla missione può dare un parere.",

@@ -737,6 +737,7 @@
       "skills.access.roles"
     ],
     "fr": [
+      "noticePrefs.category.routines.title",
       "channel.original",
       "call.voice.noise.standard",
       "connectors.store.suggestions",
@@ -2394,6 +2395,7 @@
       "publicLink.reportLink"
     ],
     "nl": [
+      "noticePrefs.category.routines.title",
       "call.voice.camera",
       "call.camera.device",
       "call.camera.numbered",

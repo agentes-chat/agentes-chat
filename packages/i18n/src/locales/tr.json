@@ -372,9 +372,9 @@
       "short": "tüm ajanları görme"
     },
     "assign_work": {
-      "title": "Ajanlara misyon verme",
+      "title": "Ajanlara uzun iş verme",
       "desc": "Kendi kendine süren uzun işler isteme.",
-      "short": "misyon verme"
+      "short": "uzun iş verme"
     },
     "manage_routines": {
       "title": "Rutin oluşturma",
@@ -2210,7 +2210,7 @@
         "help": "Size atanan görevler, yorumlar ve bir görev aşama değiştirdiğinde"
       },
       "routines": {
-        "title": "Rutinler ve misyonlar",
+        "title": "Rutinler",
         "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde ve widget uyarıları"
       },
       "computers": {
@@ -11438,7 +11438,6 @@
     "filterChannel": "Kanal",
     "filterAgent": "Ajan",
     "needsYou": "Sizi bekliyor",
-    "mine": "Benimkiler",
     "loadMore": "Daha fazla yükle",
     "dm": "Doğrudan mesaj",
     "dms": "Doğrudan mesajlar",
@@ -11497,6 +11496,7 @@
       "missionsTitle": "Henüz misyon yok",
       "missions": "Misyon, bir planı, kararları ve bir ajanın bilgisayarındaki çalışmasını içeren bir ileti dizisidir.",
       "allTitle": "Henüz ileti dizisi yok",
+      "allText": "Bir ileti dizisini takip et ya da birinde senden bahsedilsin, burada görünür.",
       "workingTitle": "Şu anda çalışan ajan yok",
       "closedTitle": "Burada kapalı bir şey yok",
       "archivedTitle": "Arşivlenmiş ileti dizisi yok",
@@ -12554,7 +12554,7 @@
       "oneAgents": "Yalnızca bir ajan kullanıyor · atlandı",
       "none": "Bir bilgisayarda iki hesap olduğunda sıraları burada görünür.",
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
-      "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
+      "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler."
     },
     "credits": {
       "label": "Limitten sonra ChatGPT kredilerini kullan",
@@ -15047,7 +15047,7 @@
     "rule": "Yeni iş, bilgisayarda boş bellek olduğunda başlar. Önce insanlar. Birlikte anılan ajanlar tek tek başlar.",
     "spill": {
       "title": "Bilgisayarlarınız",
-      "text": "Bu bilgisayar dolu ya da uzaktayken ajanların senin bilgisayarlarından birinde başlayabilir. Onların işi için kullandığın bilgisayar isteklerini, rutinlerini ve uzun işlerini önce alır. Görevler, kod oturumları ve depoları olan ajanlar burada kalır.",
+      "text": "Bu bilgisayar dolu ya da uzaktayken ajanların senin bilgisayarlarından birinde başlayabilir. Onların işi için kullandığın bilgisayar isteklerini, rutinlerini ve uzun işlerini önce alır. Kod oturumları ve depoları olan ajanlar burada kalır.",
       "use": {
         "label": "{{name}} nasıl yardım eder",
         "off": "Yardım etmez",
@@ -19046,6 +19046,7 @@
     "humanCheckBlocked": "Doğrulama yüklenmedi. Başka bir tarayıcı veya ağ deneyin.",
     "mission": {
       "notFound": "Misyon bulunamadı.",
+      "retired": "Misyonlar artık kullanılamıyor. Ajandan bir sohbette iste.",
       "notOwner": "Bunu yalnızca misyonun sahibi yapabilir.",
       "notAllowed": "Bu misyonda bunu yalnızca sahibi veya karar verebilen biri yapar.",
       "notParticipant": "Yalnızca misyona katılan kişiler görüş bildirebilir.",

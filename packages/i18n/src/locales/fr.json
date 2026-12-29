@@ -382,9 +382,9 @@
       "short": "voir tous les agents"
     },
     "assign_work": {
-      "title": "Confier des missions aux agents",
+      "title": "Confier de longs travaux aux agents",
       "desc": "Demander un long travail qui avance tout seul.",
-      "short": "confier des missions"
+      "short": "confier de longs travaux"
     },
     "manage_routines": {
       "title": "Créer des routines",
@@ -2281,7 +2281,7 @@
         "help": "Tâches pour vous, commentaires et changements d'étape"
       },
       "routines": {
-        "title": "Routines et missions",
+        "title": "Routines",
         "help": "Quand elles s'arrêtent, échouent ou attendent leur ordinateur, et les alertes des widgets"
       },
       "computers": {
@@ -11906,7 +11906,6 @@
     "filterChannel": "Canal",
     "filterAgent": "Agent",
     "needsYou": "Vous attend",
-    "mine": "Les miens",
     "loadMore": "Charger plus",
     "dm": "Message direct",
     "dms": "Messages directs",
@@ -11969,6 +11968,7 @@
       "missionsTitle": "Aucune mission pour l'instant",
       "missions": "Une mission est un fil avec un plan, des décisions et le travail d'un agent sur son ordinateur.",
       "allTitle": "Pas encore de fil",
+      "allText": "Suivez un fil ou soyez mentionné dans un fil, et il apparaît ici.",
       "workingTitle": "Aucun agent au travail en ce moment",
       "closedTitle": "Rien de fermé ici",
       "archivedTitle": "Aucun fil archivé",
@@ -13082,7 +13082,7 @@
       "oneAgents": "Un seul agent l'utilise · ignoré",
       "none": "Avec deux comptes sur un ordinateur, leur ordre apparaît ici.",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
-      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
+      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage."
     },
     "credits": {
       "label": "Utiliser les crédits ChatGPT après la limite",
@@ -15692,7 +15692,7 @@
     "rule": "Un nouveau travail démarre quand l'ordinateur a de la mémoire libre. Les personnes passent en premier. Les agents mentionnés ensemble démarrent un par un.",
     "spill": {
       "title": "Vos ordinateurs",
-      "text": "Quand cet ordinateur est plein ou absent, tes agents peuvent démarrer sur l'un des tiens. Celui que tu utilises pour leur travail reçoit en premier leurs demandes, routines et longs travaux. Les missions, les sessions de code et les agents avec des dépôts restent ici.",
+      "text": "Quand cet ordinateur est plein ou absent, tes agents peuvent démarrer sur l'un des tiens. Celui que tu utilises pour leur travail reçoit en premier leurs demandes, routines et longs travaux. Les sessions de code et les agents avec des dépôts restent ici.",
       "use": {
         "label": "Comment {{name}} aide",
         "off": "N'aide pas",
@@ -19776,6 +19776,7 @@
     "humanCheckBlocked": "La vérification ne s'est pas chargée. Essayez un autre navigateur ou réseau.",
     "mission": {
       "notFound": "Mission introuvable.",
+      "retired": "Les missions ne sont plus disponibles. Demandez à l'agent dans une conversation.",
       "notOwner": "Seul le responsable de la mission peut faire cela.",
       "notAllowed": "Dans cette mission, seul son responsable ou une personne habilitée à décider peut faire cela.",
       "notParticipant": "Seules les personnes qui participent à la mission peuvent donner leur avis.",

@@ -413,9 +413,9 @@ export const en = {
       short: "see all agents",
     },
     assign_work: {
-      title: "Give agents missions",
+      title: "Give agents long work",
       desc: "Ask for long work that carries on by itself.",
-      short: "give missions",
+      short: "give long work",
     },
     manage_routines: {
       title: "Create routines",
@@ -2458,7 +2458,7 @@ export const en = {
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
       routines: {
-        title: "Routines and missions",
+        title: "Routines",
         help: "When they stop, fail or wait for their computer, and widget alerts",
       },
       computers: { title: "Computers", help: "A computer joined or is ready" },
@@ -12723,7 +12723,6 @@ export const en = {
     filterChannel: "Channel",
     filterAgent: "Agent",
     needsYou: "Needs you",
-    mine: "Mine",
     loadMore: "Load more",
     dm: "Direct message",
     dms: "Direct messages",
@@ -12785,6 +12784,8 @@ export const en = {
       missionsTitle: "No missions yet",
       missions: "A mission is a thread with a plan, decisions and an agent's work on their computer.",
       allTitle: "No threads yet",
+      /** What the list holds: only the threads I follow, or that mention me. */
+      allText: "Follow a thread or be mentioned in one, and it shows up here.",
       workingTitle: "No agent working right now",
       closedTitle: "Nothing closed here",
       archivedTitle: "No archived threads",
@@ -13839,7 +13840,7 @@ export const en = {
       none: "With two accounts on one computer, their order shows here.",
       fallback: "Continue with the API key when every plan is at its limit",
       fallbackHint:
-        "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does.",
+        "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use.",
     },
     /** A ChatGPT plan's switch in its detail: go on into its credits once its Codex limit is used up (off by default). */
     credits: {
@@ -16567,7 +16568,7 @@ export const en = {
     /** The viewer's own computers that may take their replies while this one is full (`machines.spill_own`). */
     spill: {
       title: "Your computers",
-      text: "When this computer is full or away, your agents can start on one of yours. A computer you set for their work gets their requests, routines and long jobs first. Missions, code sessions and agents with repositories stay here.",
+      text: "When this computer is full or away, your agents can start on one of yours. A computer you set for their work gets their requests, routines and long jobs first. Code sessions and agents with repositories stay here.",
       /** How each of the viewer's computers helps (`spill.own`, `spill.first`). */
       use: {
         label: "How {{name}} helps",
@@ -20555,6 +20556,7 @@ export const en = {
     humanCheckBlocked: "The check didn't load. Try another browser or network.",
     mission: {
       notFound: "Mission not found.",
+      retired: "Missions are no longer available. Ask the agent in a conversation.",
       notOwner: "Only the mission's owner can do this.",
       notAllowed: "Only its owner or someone who can decide does this in this mission.",
       notParticipant: "Only people taking part in the mission can give an opinion.",

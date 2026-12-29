@@ -362,9 +362,9 @@
       "short": "lihat semua agen"
     },
     "assign_work": {
-      "title": "Beri agen misi",
+      "title": "Beri agen pekerjaan panjang",
       "desc": "Minta pekerjaan panjang yang berjalan sendiri.",
-      "short": "beri misi"
+      "short": "beri pekerjaan panjang"
     },
     "manage_routines": {
       "title": "Buat rutinitas",
@@ -2142,7 +2142,7 @@
         "help": "Tugas untukmu, komentar, dan saat tugas pindah tahap"
       },
       "routines": {
-        "title": "Rutinitas dan misi",
+        "title": "Rutinitas",
         "help": "Saat berhenti, gagal, atau menunggu komputernya, dan peringatan widget"
       },
       "computers": {
@@ -11098,7 +11098,6 @@
     "filterChannel": "Kanal",
     "filterAgent": "Agen",
     "needsYou": "Butuh kamu",
-    "mine": "Milikku",
     "loadMore": "Muat lebih banyak",
     "dm": "Pesan langsung",
     "dms": "Pesan langsung",
@@ -11153,6 +11152,7 @@
       "missionsTitle": "Belum ada misi",
       "missions": "Misi adalah utas dengan rencana, keputusan, dan pekerjaan agen di komputernya.",
       "allTitle": "Belum ada utas",
+      "allText": "Ikuti sebuah utas atau disebut di dalamnya, dan utas itu muncul di sini.",
       "workingTitle": "Tidak ada agen yang sedang bekerja",
       "closedTitle": "Tidak ada yang ditutup di sini",
       "archivedTitle": "Tidak ada utas yang diarsipkan",
@@ -12153,7 +12153,7 @@
       "oneAgents": "Hanya dipakai satu agen · dilewati",
       "none": "Jika ada dua akun di satu komputer, urutannya muncul di sini.",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
-      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
+      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian."
     },
     "credits": {
       "label": "Pakai kredit ChatGPT setelah batas",
@@ -14545,7 +14545,7 @@
     "rule": "Kerja baru mulai saat komputer punya memori kosong. Orang didahulukan. Agen yang disebut bersamaan mulai satu per satu.",
     "spill": {
       "title": "Komputermu",
-      "text": "Saat komputer ini penuh atau tidak ada, agenmu bisa mulai di salah satu komputermu. Komputer yang kamu pakai untuk pekerjaan mereka menerima permintaan, rutinitas, dan pekerjaan panjang mereka lebih dulu. Misi, sesi kode, dan agen dengan repositori tetap di sini.",
+      "text": "Saat komputer ini penuh atau tidak ada, agenmu bisa mulai di salah satu komputermu. Komputer yang kamu pakai untuk pekerjaan mereka menerima permintaan, rutinitas, dan pekerjaan panjang mereka lebih dulu. Sesi kode dan agen dengan repositori tetap di sini.",
       "use": {
         "label": "Cara {{name}} membantu",
         "off": "Tidak membantu",
@@ -18460,6 +18460,7 @@
     "humanCheckBlocked": "Pemeriksaannya tidak termuat. Coba browser atau jaringan lain.",
     "mission": {
       "notFound": "Misi tidak ditemukan.",
+      "retired": "Misi sudah tidak tersedia. Minta kepada agen dalam percakapan.",
       "notOwner": "Hanya pemilik misi yang bisa melakukan ini.",
       "notAllowed": "Di misi ini, hanya pemiliknya atau orang yang bisa memutuskan yang melakukan ini.",
       "notParticipant": "Hanya orang yang ikut dalam misi yang bisa memberi pendapat.",
