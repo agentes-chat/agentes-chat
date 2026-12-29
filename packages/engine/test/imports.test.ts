@@ -865,7 +865,7 @@ describe("who could use an agent there", () => {
       notes: [{ key: "n", agent, kind: "fact" as const, content }],
     });
     const made = await run({ bundle: file("a0", "For all."), keepAccess: true });
-    const [open, closed] = made.items.map((i) => i.targetId ?? "");
+    const [open = "", closed = ""] = made.items.map((i) => i.targetId ?? "");
     const notes = async () =>
       (await f.db.select().from(schema.contextItems).where(eq(schema.contextItems.status, "active")))
         .map((n) => [n.content, n.agentId])
