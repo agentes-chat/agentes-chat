@@ -6,9 +6,9 @@ import { MEDIA_PIN_H, MEDIA_PIN_W, type MediaPin, pagePins, pinUnder } from "../
 
 /*
  * Where the pages of a PDF stand (ADR 0208, ADR 0339): one under the other on a plane of their own, seen through a
- * camera as a canvas is. The plane counts in parts of a page's width, so the pages stand where they stand whatever shows
- * them: a wider screen only comes closer. Worklets, run on the UI thread by the gestures, and plain functions in the
- * tests.
+ * camera as a canvas is. The plane counts in parts of a page's width, so the pages stand where they stand whatever
+ * shows them: a wider screen only comes closer. Worklets, run on the UI thread by the gestures, and plain functions in
+ * the tests.
  */
 
 /** How wide every page is on the plane: about as many points as a phone shows it whole at. */
@@ -250,8 +250,8 @@ export function pagesOf({ first, last, from, to }: PdfLaid, count: number): numb
 const MOST_ALONG = 8192;
 
 /**
- * How many points a unit of a page `h` tall is drawn at, `times` as large as whole, on a screen of `px` dots a point and
- * with no more than `most` dots in all.
+ * How many points a unit of a page `h` tall is drawn at, `times` as large as whole, on a screen of `px` dots a point
+ * and with no more than `most` dots in all.
  */
 export function drawnAt(h: number, whole: number, times: number, px: number, most: number): number {
   const k = whole * times;

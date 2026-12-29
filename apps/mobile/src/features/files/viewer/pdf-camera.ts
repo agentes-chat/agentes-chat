@@ -241,8 +241,8 @@ function settles(camera: PdfCamera) {
 }
 
 /**
- * The camera of a PDF's page: `over` its bar's height, `lead` how far down the first page begins under the title, `under`
- * what floats at its foot.
+ * The camera of a PDF's page: `over` its bar's height, `lead` how far down the first page begins under the title,
+ * `under` what floats at its foot.
  */
 export function usePdfCamera(
   sheets: readonly PdfSheet[],

@@ -75,8 +75,8 @@ interface PdfPlaneProps extends Tells {
 
 /**
  * The pages of a PDF (ADR 0208, ADR 0339) on the plane their camera moves: each a sheet of paper, white whatever the
- * theme, drawn by the system's own renderer, with its comments pinned on it. Fingers move them and come closer, and once
- * they leave, what is in sight is drawn again as large as it is looked at.
+ * theme, drawn by the system's own renderer, with its comments pinned on it. Fingers move them and come closer, and
+ * once they leave, what is in sight is drawn again as large as it is looked at.
  */
 export const PdfPlane = memo(function PdfPlane({
   camera,
@@ -206,7 +206,7 @@ const Page = memo(function Page({
 /** How long a page that came into sight is there before it is drawn (ms). */
 const GOES_BY = 80;
 
-/** Whether a page stays: the phone draws one at a time, and those a finger only runs by would keep the last one waiting. */
+/** Whether a page stays: the phone draws one at a time, and those a finger only runs by would keep the last waiting. */
 function useStays(atOnce: boolean): boolean {
   const [stays, setStays] = useState(atOnce);
   useEffect(() => {

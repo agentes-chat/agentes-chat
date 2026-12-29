@@ -90,8 +90,8 @@ const GOES = { duration: 160 };
 const RAIL = 4;
 
 /**
- * All of a PDF's pages along one line, the last at its end: a finger on it goes through them as it moves, and a tap goes
- * to one. `children`: the number, at the line's end.
+ * All of a PDF's pages along one line, the last at its end: a finger on it goes through them as it moves, and a tap
+ * goes to one. `children`: the number, at the line's end.
  */
 export function PdfScrub({
   camera,
