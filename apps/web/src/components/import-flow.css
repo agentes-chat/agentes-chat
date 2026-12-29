@@ -358,10 +358,8 @@ label.imp-row__text {
   text-underline-offset: 3px;
   cursor: default;
 }
-.imp-who__tip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
+.imp-who__tip > span {
+  display: block;
 }
 .imp-row[data-off] .imp-row__title {
   color: var(--muted);
