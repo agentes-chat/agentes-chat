@@ -111,7 +111,7 @@ import { personLocale, wikiPersonOf } from "./requester";
 import { isRightHand, readsAlone, rightHandPerson } from "./right-hand";
 import { autoPostNote } from "./right-hand-proactive";
 import { rightHandPrompt } from "./right-hand-prompt";
-import { seatPlace } from "./right-hand-seats";
+import { seatPlace, toolMachineId } from "./right-hand-seats";
 import {
   isHiddenRoomKey,
   isMailRoomKey,
@@ -1273,6 +1273,22 @@ export async function buildRunContext(
   const machineAccess = agent.machineId
     ? machineAccessOf(db, run.orgId, agent, agent.machineId).catch(() => null)
     : null;
+  // Claude Code's session id for this conversation, when run_code offers `claude` on a connected computer: the
+  // thread's root id, or the channel's when replies stay in the main timeline, so a DM keeps one session across
+  // messages. It goes in "# This turn", never in the tool description, which must be the same in every conversation
+  // (ADR 0050).
+  const claudeSession = (async () => {
+    const machineId = threadInfo?.missionId
+      ? (threadInfo.missionMachineId ?? null)
+      : await toolMachineId(db, agent, {
+          channelId: run.channelId,
+          runId: run.id,
+          triggerMessageId: run.triggerMessageId,
+        });
+    if (!machineId || !options.machines) return null;
+    const status = await options.machines.status(machineId).catch(() => null);
+    return status?.execAllowed && status.kind !== "managed" ? (replyThreadOf(run) ?? run.channelId) : null;
+  })().catch(() => null);
   // The secrets people already gave it (names only), so it uses them instead of asking again. In a mission's
   // thread its tools act on the mission's computer (ADR 0029): that one's secrets, none when it has no computer.
   const heldSecrets = threadInfo?.missionId
@@ -1958,6 +1974,7 @@ export async function buildRunContext(
       ),
       now: nowFor,
     },
+    ...(await claudeSession.then((id) => (id ? [{ turn: true, text: claudeCodeSessionText(id) }] : []))),
     ...(routine ? [{ turn: true, text: routine.timeLine }] : []),
     ...personBlocks,
     // Brought in without being named, by another agent or by a mention of everyone (reply-policy.ts): staying quiet
@@ -3232,6 +3249,11 @@ export function heldSecretsText(rows: { name: string; kind: string; path: string
     "People already gave you these; they stay on your computer between conversations (a site's password only for the minutes its line says). Use them by name, never print them, and don't ask for them again (ask again only when one is refused, stopped working or is gone):",
     ...rows.map((r) => `- ${r.name}: ${where(r)}`),
   ].join("\n");
+}
+
+/** The turn block that gives the conversation's Claude Code session id, kept out of `run_code`'s description. */
+export function claudeCodeSessionText(sessionId: string) {
+  return `# Claude Code session\n\`${sessionId}\``;
 }
 
 /** The block about the agent's connected computer: the folders the machine allows it and the tools that are off. */
