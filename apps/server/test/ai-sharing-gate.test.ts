@@ -245,6 +245,7 @@ const NOT_HELD: [RegExp, string][] = [
     /\/(access|audience|permissions|sharing|scopes|repositories|merge-repositories|approval-rules|mail-loss|model|brain|members|participants|transfer|machine|folder-audience|draw)$/,
     "who or what it is for, picked from a list",
   ],
+  [/ \/notification-prefs$/, "whose notifications to get, picked from a list"],
   [
     /^POST \/(dms|agent-imports\/github|wiki\/resolve|wiki\/bulk\/delete)$/,
     "opens, fetches or removes: nothing of theirs is sent",
