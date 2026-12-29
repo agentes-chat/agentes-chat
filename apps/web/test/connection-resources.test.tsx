@@ -52,7 +52,7 @@ describe("which ad accounts and Pages a Meta Ads connection's agents use", () =>
     expect(group("Contas de anúncio").getByText(/^act_\d+ · Empresa: Harbor Books Inc$/)).toBeTruthy();
 
     const pages = group("Páginas");
-    await click(pages.getByRole("checkbox", { name: "Selecionar todos" }));
+    await click(pages.getByRole("checkbox", { name: "Selecionar tudo" }));
     expect(checks("Páginas")).toEqual(["false", "false", "false", "false"]);
     await click(pages.getByRole("checkbox", { name: /^Harbor Books \d/ }));
     expect(pages.getByText("1 de 3 Páginas")).toBeTruthy();
@@ -61,7 +61,7 @@ describe("which ad accounts and Pages a Meta Ads connection's agents use", () =>
     await settle(3);
     expect(checks("Páginas")).toEqual(["false", "false", "false", "false"]);
     // All of them again is no list: what is shared later is on too.
-    await click(pages.getByRole("checkbox", { name: "Selecionar todos" }));
+    await click(pages.getByRole("checkbox", { name: "Selecionar tudo" }));
     const [none, one, undone, all] = saved() as { pages: string[] | null }[];
     expect([none, undone, all]).toEqual([{ pages: [] }, { pages: [] }, { pages: null }]);
     expect(one?.pages).toHaveLength(1);
@@ -90,13 +90,15 @@ describe("which ad accounts and Pages a Meta Ads connection's agents use", () =>
     expect(within(dialog()).getByRole("button", { name: /^Quem usa/ })).toBeTruthy();
   });
 
-  test("one ad account: named, with nothing to check, and no Page says how to share one", async () => {
-    await world(oneAccount(), { search: "?connected=meta-ads&outcome=reconnected" });
+  test("one ad account has its own check too, and no Page says how to share one", async () => {
+    const { saved } = await world(oneAccount(), { search: "?connected=meta-ads&outcome=reconnected" });
     await settle(6);
-    expect(within(dialog()).queryAllByRole("checkbox")).toEqual([]);
-    expect(dialog().textContent).toContain("Nada para escolher");
-    expect(dialog().textContent).toContain("Acme Coffee");
+    expect(group("Contas de anúncio").getByText("1 de 1 conta de anúncio")).toBeTruthy();
+    expect(checks("Contas de anúncio")).toEqual(["true"]);
     expect(dialog().textContent).toContain("Nenhuma Página foi compartilhada");
+    await click(group("Contas de anúncio").getByRole("checkbox", { name: /^Acme Coffee/ }));
+    expect(checks("Contas de anúncio")).toEqual(["false"]);
+    expect(saved()).toEqual([{ adAccounts: [] }]);
   });
 
   test("the only one shared, off from a choice made before, can be turned on", async () => {
@@ -141,19 +143,24 @@ describe("which ad accounts and Pages a Meta Ads connection's agents use", () =>
     expect(all.every((x) => (x as HTMLButtonElement).disabled)).toBe(true);
   });
 
-  test("200 ad accounts and names of any length: a search by name, id or business, and what it finds at once", async () => {
+  test("200 ad accounts: the first ones, with the Pages in sight, and a search by name, id or business for the rest", async () => {
     const { saved } = await world(manyAccounts(), { search: "?connected=meta-ads&outcome=reconnected" });
     await settle(6);
     expect(group("Contas de anúncio").getByText("200 de 200 contas de anúncio")).toBeTruthy();
+    expect(checks("Contas de anúncio")).toHaveLength(7);
+    expect(checks("Páginas")).toHaveLength(3);
     const search = within(dialog()).getByRole("searchbox", { name: "Buscar por nome ou ID" });
     await act(async () => fireEvent.change(search, { target: { value: "store 1" } }));
     await settle(2);
     // Stores 10 to 19 and 100 to 199, under the row that turns them all.
     expect(checks("Contas de anúncio")).toHaveLength(111);
-    await click(group("Contas de anúncio").getByRole("checkbox", { name: "Selecionar todos" }));
+    await click(group("Contas de anúncio").getByRole("checkbox", { name: "Selecionar tudo" }));
     expect((saved().at(-1) as { adAccounts: string[] }).adAccounts).toHaveLength(90);
     await act(async () => fireEvent.change(search, { target: { value: "zzz" } }));
     await settle(2);
     expect(dialog().textContent).toContain("Nada encontrado com “zzz”.");
+    await act(async () => fireEvent.change(search, { target: { value: "" } }));
+    await press("Mostrar mais 194");
+    expect(checks("Contas de anúncio")).toHaveLength(201);
   });
 });

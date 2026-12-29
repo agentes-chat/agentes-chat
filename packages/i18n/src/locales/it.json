@@ -18270,7 +18270,7 @@
     "resources": {
       "title": "Account pubblicitari e Pagine",
       "help": "Gli agenti usano solo ciò che è selezionato.",
-      "nothing": "Niente da scegliere: gli agenti usano tutto ciò che hai condiviso all'accesso.",
+      "all": "Seleziona tutto",
       "search": "Cerca per nome o ID",
       "adAccounts": "Account pubblicitari",
       "pages": "Pagine",

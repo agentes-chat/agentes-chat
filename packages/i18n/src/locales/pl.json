@@ -18886,7 +18886,7 @@
     "resources": {
       "title": "Konta reklamowe i strony",
       "help": "Agenci używają tylko tego, co zaznaczone.",
-      "nothing": "Nie ma czego wybierać: agenci używają wszystkiego, co udostępniono przy logowaniu.",
+      "all": "Zaznacz wszystkie",
       "search": "Szukaj po nazwie lub ID",
       "adAccounts": "Konta reklamowe",
       "pages": "Strony",

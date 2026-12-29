@@ -19,10 +19,6 @@ export function resourcesAfter(list: List, ids: readonly string[], on: boolean):
   return next.length === items.length ? null : next;
 }
 
-/** Nothing to pick: none, or the only one, which agents use already. */
-export const nothingToChoose = (list: List) =>
-  list.items !== null && list.items.length < 2 && list.items.every((r) => resourceOn(list, r.id));
-
 /** "1 of 3 Pages". */
 export const resourcesCount = (t: TFunction, kind: ConnectionResourceKind, list: List) =>
   t(`connectorUse.resources.${kind}Of`, {
@@ -36,7 +32,7 @@ export function resourcesText(t: TFunction, data: ConnectionResources | undefine
     const list = data?.[kind];
     const only = list?.items?.[0];
     if (!list || !only) return [];
-    return [nothingToChoose(list) ? only.name : resourcesCount(t, kind, list)];
+    return [list.items?.length === 1 && resourceOn(list, only.id) ? only.name : resourcesCount(t, kind, list)];
   });
   return parts.length > 0 ? joinNames(parts, t) : null;
 }
@@ -50,6 +46,12 @@ const SEARCH_FROM = 7;
 
 export const resourcesSearched = (data: ConnectionResources) =>
   RESOURCE_KINDS.reduce((n, kind) => n + (data[kind].items?.length ?? 0), 0) >= SEARCH_FROM;
+
+/** How many rows a long list shows at first ("Show 194 more" for the rest), so the list under it is in sight. */
+const FIRST = 6;
+
+/** How many rows wait behind "Show more": two at least. */
+export const resourcesHidden = (rows: number) => (rows > FIRST + 1 ? rows - FIRST : 0);
 
 /** By name, id or business. */
 export function resourcesFound(list: List, query: string) {

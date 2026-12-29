@@ -18247,7 +18247,7 @@
     "resources": {
       "title": "Comptes publicitaires et Pages",
       "help": "Les agents n'utilisent que ce qui est coché.",
-      "nothing": "Rien à choisir : les agents utilisent tout ce que vous avez partagé à la connexion.",
+      "all": "Tout sélectionner",
       "search": "Rechercher par nom ou ID",
       "adAccounts": "Comptes publicitaires",
       "pages": "Pages",

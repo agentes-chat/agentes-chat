@@ -119,7 +119,8 @@ export const connectorConnections = pgTable(
     codingMode: text().$type<"ask" | "edits" | "auto" | "full">().notNull().default("auto"),
     /**
      * Meta Ads (ADR 0170): the ad accounts (`act_…`) and Pages its agents may use, checked on every call. Null, or a
-     * kind absent: all of them, the ones shared later too. The same account connected again keeps it.
+     * kind absent: all of them, the ones shared later too. The same account signed in again keeps it; after a
+     * disconnect it is all of them again.
      */
     resources: jsonb().$type<ConnectionResources>(),
     /** `active`, or `needs_reconnect` (a Composio account that stopped working: no tools until Reconectar). */

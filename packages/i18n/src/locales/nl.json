@@ -17705,7 +17705,7 @@
     "resources": {
       "title": "Advertentieaccounts en pagina's",
       "help": "Agents gebruiken alleen wat is aangevinkt.",
-      "nothing": "Niets te kiezen: agents gebruiken alles wat je bij het inloggen hebt gedeeld.",
+      "all": "Alles selecteren",
       "search": "Zoeken op naam of ID",
       "adAccounts": "Advertentieaccounts",
       "pages": "Pagina's",

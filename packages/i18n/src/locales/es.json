@@ -18173,7 +18173,7 @@
     "resources": {
       "title": "Cuentas publicitarias y páginas",
       "help": "Los agentes solo usan lo que está marcado.",
-      "nothing": "Nada que elegir: los agentes usan todo lo que compartiste al iniciar sesión.",
+      "all": "Seleccionar todo",
       "search": "Buscar por nombre o ID",
       "adAccounts": "Cuentas publicitarias",
       "pages": "Páginas",

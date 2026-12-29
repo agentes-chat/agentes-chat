@@ -6,13 +6,13 @@ import {
 } from "@agenteschat/client";
 import { type ConnectedItem, connectionActs, itemName } from "@agenteschat/client/lib/connected";
 import {
-  nothingToChoose,
   RESOURCE_KINDS,
   resourceLine,
   resourceOn,
   resourcesAfter,
   resourcesCount,
   resourcesFound,
+  resourcesHidden,
   resourcesSearched,
   resourcesText,
 } from "@agenteschat/client/lib/connection-resources";
@@ -56,8 +56,7 @@ export function ResourcesRow({ item }: { item: ConnectedItem }) {
 
 /**
  * Which of the ad accounts and Pages a Meta Ads sign-in shared agents use, as the web's (ADR 0170): everything starts
- * checked, a tap is saved at once, with Undo. A kind with one item has nothing to choose, so no check. Who can't
- * change the connection reads the checks. Connecting opens it by itself (`fresh`): "Done" leaves it.
+ * checked, a tap is saved at once, with Undo. Who can't change the connection reads the checks. Connecting opens it by itself (`fresh`): "Done" leaves it.
  */
 export function ResourcesScreen({ connectionId, fresh = false }: { connectionId: string; fresh?: boolean }) {
   const { t } = useTranslation();
@@ -134,7 +133,6 @@ function Resources({ connectionId, editable }: { connectionId: string; editable:
   };
   const q = query.trim();
   const shared = RESOURCE_KINDS.some((kind) => data[kind].items?.length !== 0);
-  const settled = RESOURCE_KINDS.every((kind) => nothingToChoose(data[kind]));
   return (
     <>
       {resourcesSearched(data) ? (
@@ -149,9 +147,7 @@ function Resources({ connectionId, editable }: { connectionId: string; editable:
           />
         </View>
       ) : null}
-      {shared && !q ? (
-        <GroupedFooter>{t(`connectorUse.resources.${settled ? "nothing" : "help"}`)}</GroupedFooter>
-      ) : null}
+      {shared && !q ? <GroupedFooter>{t("connectorUse.resources.help")}</GroupedFooter> : null}
       {RESOURCE_KINDS.map((kind) => (
         <ResourceGroup
           key={kind}
@@ -191,16 +187,17 @@ function ResourceGroup({
 }) {
   const { t } = useTranslation();
   const reveal = useRevealCount();
+  const [every, setEvery] = useState(false);
   const list = data[kind];
   const shown = resourcesFound(list, query);
   if (query && shown.length === 0) return null;
-  const still = nothingToChoose(list);
+  const hidden = query || every ? 0 : resourcesHidden(shown.length);
   const allOn = shown.every((r) => resourceOn(list, r.id));
   const off = !editable || busy;
   return (
     <>
       <GroupedHeader>
-        {still || !list.items ? t(`connectorUse.resources.${kind}`) : resourcesCount(t, kind, list)}
+        {list.items?.length ? resourcesCount(t, kind, list) : t(`connectorUse.resources.${kind}`)}
       </GroupedHeader>
       {!list.items ? (
         <GroupedList>
@@ -215,7 +212,7 @@ function ResourceGroup({
         <GroupedList>
           {editable && shown.length > 1 ? (
             <GroupedRow
-              label={t("connectorUse.who.all")}
+              label={t("connectorUse.resources.all")}
               checked={allOn}
               many
               disabled={off}
@@ -227,7 +224,7 @@ function ResourceGroup({
               }
             />
           ) : null}
-          {shown.slice(0, reveal).map((r) => {
+          {shown.slice(0, Math.min(reveal, shown.length - hidden)).map((r) => {
             const on = resourceOn(list, r.id);
             return (
               <GroupedRow
@@ -236,10 +233,16 @@ function ResourceGroup({
                 labelLines={0}
                 sub={resourceLine(t, r)}
                 subLines={0}
-                {...(still ? {} : { checked: on, many: true, disabled: off, onPress: () => onCheck([r.id], !on) })}
+                checked={on}
+                many
+                disabled={off}
+                onPress={() => onCheck([r.id], !on)}
               />
             );
           })}
+          {hidden > 0 ? (
+            <GroupedRow label={t("onboarding.import.more", { count: hidden })} onPress={() => setEvery(true)} />
+          ) : null}
         </GroupedList>
       )}
     </>

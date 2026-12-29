@@ -17033,7 +17033,7 @@
     "resources": {
       "title": "Akun iklan dan Halaman",
       "help": "Agen hanya memakai yang dicentang.",
-      "nothing": "Tidak ada yang perlu dipilih: agen memakai semua yang Anda bagikan saat masuk.",
+      "all": "Pilih semua",
       "search": "Cari berdasarkan nama atau ID",
       "adAccounts": "Akun iklan",
       "pages": "Halaman",

@@ -18972,8 +18972,8 @@ export const en = {
     resources: {
       title: "Ad accounts and Pages",
       help: "Agents only use what is checked.",
-      /** In place of `help`, with one of each at most. */
-      nothing: "Nothing to choose: agents use everything you shared when signing in.",
+      /** The check over a list of ad accounts, or of Pages: every one shown, on or off at once. */
+      all: "Select all",
       search: "Search by name or ID",
       adAccounts: "Ad accounts",
       pages: "Pages",

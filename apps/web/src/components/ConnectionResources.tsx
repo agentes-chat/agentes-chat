@@ -1,5 +1,4 @@
 import {
-  type ConnectionResource,
   type ConnectionResourceKind,
   type ConnectionResources,
   useConnectionResources,
@@ -7,17 +6,17 @@ import {
 } from "@agenteschat/client";
 import type { ConnectedItem } from "@agenteschat/client/lib/connected";
 import {
-  nothingToChoose,
   RESOURCE_KINDS,
   resourceLine,
   resourceOn,
   resourcesAfter,
   resourcesCount,
   resourcesFound,
+  resourcesHidden,
   resourcesSearched,
   resourcesText,
 } from "@agenteschat/client/lib/connection-resources";
-import { Checkbox, DialogBody, DialogSearchList } from "@agenteschat/ui";
+import { Button, Checkbox, DialogBody, DialogSearchList } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -34,8 +33,8 @@ export function ResourcesChoice({ item }: { item: ConnectedItem }) {
 
 /**
  * Which of the ad accounts and Pages a Meta Ads sign-in shared agents use (ADR 0170): a page of the connection's
- * dialog, which connecting opens by itself. Everything starts checked, and each check is saved at once, with Undo. A
- * kind with one item has nothing to choose, so no check. Who can't change the connection reads the checks.
+ * dialog, which connecting opens by itself. Everything starts checked, and each check is saved at once, with Undo.
+ * Who can't change the connection reads the checks.
  */
 export function ResourcesPage({ item, editable }: { item: ConnectedItem; editable: boolean }) {
   const { t } = useTranslation();
@@ -72,7 +71,6 @@ export function ResourcesPage({ item, editable }: { item: ConnectedItem; editabl
   };
   const q = query.trim();
   const shared = RESOURCE_KINDS.some((kind) => data[kind].items?.length !== 0);
-  const settled = RESOURCE_KINDS.every((kind) => nothingToChoose(data[kind]));
   return (
     <DialogSearchList
       search={resourcesSearched(data)}
@@ -84,9 +82,7 @@ export function ResourcesPage({ item, editable }: { item: ConnectedItem; editabl
       isEmpty={q !== "" && RESOURCE_KINDS.every((kind) => resourcesFound(data[kind], q).length === 0)}
       emptyText={t("common.noMatch", { q })}
     >
-      {shared && !q && (
-        <p className="conn-res__note small muted">{t(`connectorUse.resources.${settled ? "nothing" : "help"}`)}</p>
-      )}
+      {shared && !q && <p className="conn-res__note small muted">{t("connectorUse.resources.help")}</p>}
       {RESOURCE_KINDS.map((kind) => (
         <ResourceGroup
           key={kind}
@@ -122,16 +118,17 @@ function ResourceGroup({
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
+  const [every, setEvery] = useState(false);
   const list = data[kind];
   const shown = resourcesFound(list, query);
   if (query && shown.length === 0) return null;
-  const still = nothingToChoose(list);
+  const hidden = query || every ? 0 : resourcesHidden(shown.length);
   const on = shown.filter((r) => resourceOn(list, r.id)).length;
   const off = !editable || busy;
   const name = t(`connectorUse.resources.${kind}`);
   return (
     <section className="agp-repogroup" aria-label={name}>
-      <p className="ac-eyebrow">{still || !list.items ? name : resourcesCount(t, kind, list)}</p>
+      <p className="ac-eyebrow">{list.items?.length ? resourcesCount(t, kind, list) : name}</p>
       {!list.items ? (
         <ErrorState message={t("connectorUse.resources.failed")} onRetry={onRetry} />
       ) : list.items.length === 0 ? (
@@ -152,36 +149,28 @@ function ResourceGroup({
               )
             }
           />
-          <span className="scope-row__text">{t("connectorUse.who.all")}</span>
+          <span className="scope-row__text">{t("connectorUse.resources.all")}</span>
         </label>
       )}
-      {shown.map((r) =>
-        still ? (
-          <div key={r.id} className="scope-row--fixed">
-            <ResourceName resource={r} />
-          </div>
-        ) : (
-          <label key={r.id} htmlFor={`res-${r.id}`} className={editable ? "scope-row" : "scope-row scope-row--fixed"}>
-            <Checkbox
-              id={`res-${r.id}`}
-              checked={resourceOn(list, r.id)}
-              disabled={off}
-              onCheckedChange={(next) => onCheck([r.id], next)}
-            />
-            <ResourceName resource={r} />
-          </label>
-        ),
+      {shown.slice(0, shown.length - hidden).map((r) => (
+        <label key={r.id} htmlFor={`res-${r.id}`} className={editable ? "scope-row" : "scope-row scope-row--fixed"}>
+          <Checkbox
+            id={`res-${r.id}`}
+            checked={resourceOn(list, r.id)}
+            disabled={off}
+            onCheckedChange={(next) => onCheck([r.id], next)}
+          />
+          <span className="scope-row__text">
+            <b>{r.name}</b>
+            <span className="small muted">{resourceLine(t, r)}</span>
+          </span>
+        </label>
+      ))}
+      {hidden > 0 && (
+        <Button variant="ghost" size="sm" className="conn-res__more" onClick={() => setEvery(true)}>
+          {t("onboarding.import.more", { count: hidden })}
+        </Button>
       )}
     </section>
-  );
-}
-
-function ResourceName({ resource }: { resource: ConnectionResource }) {
-  const { t } = useTranslation();
-  return (
-    <span className="scope-row__text">
-      <b>{resource.name}</b>
-      <span className="small muted">{resourceLine(t, resource)}</span>
-    </span>
   );
 }

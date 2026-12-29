@@ -17567,7 +17567,7 @@
     "resources": {
       "title": "Reklam hesapları ve Sayfalar",
       "help": "Ajanlar yalnızca işaretli olanları kullanır.",
-      "nothing": "Seçilecek bir şey yok: ajanlar giriş yaparken paylaştığın her şeyi kullanır.",
+      "all": "Tümünü seç",
       "search": "Ada veya kimliğe göre ara",
       "adAccounts": "Reklam hesapları",
       "pages": "Sayfalar",

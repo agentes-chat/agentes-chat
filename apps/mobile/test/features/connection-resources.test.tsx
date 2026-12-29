@@ -3,6 +3,7 @@ import type { ConnectionResources } from "@agenteschat/client";
 import {
   connectMetaAds,
   listMetaAds,
+  manyAccounts,
   META_ADS_CONNECTION,
   oneAccount,
   sharedByMeta,
@@ -52,10 +53,18 @@ describe("which ad accounts and Pages a Meta Ads connection's agents use, on the
     expect(saved(state)).toEqual([{ pages: [expect.any(String), expect.any(String)] }, { pages: null }]);
   });
 
-  test("one ad account has nothing to check, a list Meta didn't send has a retry, and a member only reads", async () => {
+  test("200 ad accounts: the first ones, with the Pages in sight, and the rest behind a tap", async () => {
+    await open(manyAccounts());
+    expect(checked()).toHaveLength(7 + 3);
+    await press("Show 194 more");
+    expect(checked().length).toBeGreaterThan(7 + 3);
+    expect(words()).not.toContain("Show 194 more");
+  });
+
+  test("one ad account has its check, a list Meta didn't send has a retry, and a member only reads", async () => {
     await open(oneAccount());
-    expect(checked()).toEqual([]);
-    expect(words()).toContain("Nothing to choose");
+    expect(checked()).toEqual([true]);
+    expect(words()).toContain("1 of 1 ad account");
     expect(words()).toContain("No Page was shared");
     await open(sharedByMeta(null, twoClients().pages.items));
     expect(words()).toContain("Meta didn't send this list.");

@@ -464,6 +464,7 @@ const twoClients = (extra: Record<string, Answer> = {}) =>
     [`${GRAPH}/20`]: () => Response.json({ id: "20", account_id: "2" }),
     [`${GRAPH}/7`]: () => Response.json({ id: "7", effective_object_story_id: "66_1" }),
     [`${GRAPH}/8`]: () => Response.json({ id: "8", actor_id: "55", effective_object_story_id: "55_1" }),
+    [`${GRAPH}/9`]: () => Response.json({ id: "9" }),
     "POST graph.facebook.com/v27.0/act_1/ads": () => Response.json({ id: "10" }),
     ...extra,
   });
@@ -504,6 +505,13 @@ test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the re
       { ...ad, creative_id: "7" },
       { ...ad, creative: { creative_id: "7" } },
       { ...ad, creative: { title: "No Page said" } },
+      // One Page that is on doesn't carry what can't be read, names no Page, or is of another one.
+      { ...ad, creative: { page_id: "55", object_story_spec: "{page_id:'66'}" } },
+      { ...ad, creative: { page_id: "55", creative_id: "9" } },
+      { ...ad, creative: { page_id: "55", id: "7" } },
+      { ...ad, creative: { page_id: "55", object_story_spec: { page_id: { value: "66" } } } },
+      { ...ad, creative: { ...story("55"), instagram_user_id: "660" } },
+      { ...ad, creative: { object_id: "55", source_instagram_media_id: "6601" } },
     ],
     update: [
       { id: "20", fields: { name: "B" } },
@@ -531,7 +539,8 @@ test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the re
 
   // What is on goes through, by its account and by its own id.
   expect((await run("list_campaigns", { account: "1" })).isError).toBeUndefined();
-  for (const creative of [{ creative: story("55") }, { creative_id: "8" }])
+  const words = { object_story_spec: { page_id: "55", link_data: { message: "[New] beans" } } };
+  for (const creative of [{ creative: story("55") }, { creative: words }, { creative_id: "8" }])
     expect((await run("create_ad", { ...ad, ...creative })).content).toContain("Created the ad");
 
   // All of one kind again, the other as it was.

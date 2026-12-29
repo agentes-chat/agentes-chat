@@ -18511,7 +18511,7 @@ export const ptBR = {
     resources: {
       title: "Contas de anúncio e Páginas",
       help: "Os agentes só usam o que está marcado.",
-      nothing: "Nada para escolher: os agentes usam tudo o que você compartilhou no login.",
+      all: "Selecionar tudo",
       search: "Buscar por nome ou ID",
       adAccounts: "Contas de anúncio",
       pages: "Páginas",

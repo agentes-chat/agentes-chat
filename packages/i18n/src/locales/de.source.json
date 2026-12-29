@@ -42920,8 +42920,8 @@
   "connectorUse.resources.help": {
     "value": "Agents only use what is checked."
   },
-  "connectorUse.resources.nothing": {
-    "value": "Nothing to choose: agents use everything you shared when signing in."
+  "connectorUse.resources.all": {
+    "value": "Select all"
   },
   "connectorUse.resources.search": {
     "value": "Search by name or ID"

@@ -17642,7 +17642,7 @@
     "resources": {
       "title": "Werbekonten und Seiten",
       "help": "Agenten nutzen nur, was angekreuzt ist.",
-      "nothing": "Nichts auszuwählen: Agenten nutzen alles, was du bei der Anmeldung geteilt hast.",
+      "all": "Alle auswählen",
       "search": "Nach Name oder ID suchen",
       "adAccounts": "Werbekonten",
       "pages": "Seiten",

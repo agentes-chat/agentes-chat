@@ -174,16 +174,29 @@ const list =
 /** Where a creative names a Page: `page_id`, `sponsor_page_id`, a call to action's `page`, a post as `<page>_<post>`. */
 const NAMES_PAGE = /(^|_)page(_ids?)?$|^(actor|object)_id$/;
 const NAMES_POST = /(story|post)_id$/;
+/** Where it names an Instagram or Threads account, or a post there: Meta doesn't say which Page those are of. */
+const NAMES_ELSEWHERE = /^(source_)?(instagram|ig|threads)_.*(id|url)$/;
 
-/** Every value a creative holds with its key, however deep, also inside JSON sent as text (Meta reads both). */
+/** An ad's own words, which may start as JSON does ("[New] …"). */
+const WORDS = /^(message|title|body|name|text|caption|(link_)?description)$/;
+
+/**
+ * Every value a creative holds with its key, however deep, also inside JSON sent as text (Meta reads both). Anywhere
+ * but in the ad's words, text that looks like JSON and isn't is refused, and an object in a Page's place stays one
+ * value, no Page's id: Meta may read in them a Page nobody checked.
+ */
 function leaves(value: unknown, key = ""): [key: string, value: string][] {
   if (typeof value === "string" && /^\s*[[{]/.test(value)) {
     try {
       return leaves(JSON.parse(value), key);
-    } catch {}
+    } catch {
+      if (!WORDS.test(key))
+        throw new NativeError("connector.refused", `Nothing was done: ${key || "the creative"} isn't valid JSON.`);
+    }
   }
   if (Array.isArray(value)) return value.flatMap((v) => leaves(v, key));
-  if (value && typeof value === "object") return Object.entries(value).flatMap(([k, v]) => leaves(v, k));
+  if (value && typeof value === "object" && !NAMES_PAGE.test(key))
+    return Object.entries(value).flatMap(([k, v]) => leaves(v, k));
   return [[key, String(value)]];
 }
 
@@ -192,15 +205,30 @@ const pagesNamed = (creative: [key: string, value: string][]) =>
     NAMES_PAGE.test(key) ? [value] : NAMES_POST.test(key) ? [value.split("_")[0] ?? ""] : [],
   );
 
-/** The Pages an ad's creative publishes from. A saved creative it names is asked of Meta. */
+const unnamedPage = () =>
+  new NativeError(
+    "connector.refused",
+    "This connection uses only some Pages, and this creative doesn't say which one it is from: give one that does (object_story_spec.page_id).",
+  );
+
+/** The Pages an ad's creative publishes from. A saved creative it names is asked of Meta, and has to name its own. */
 async function creativePages(call: NativeCall, creative: unknown) {
   const given = leaves(creative);
+  const elsewhere = given.find(([key]) => NAMES_ELSEWHERE.test(key));
+  if (elsewhere)
+    throw new NativeError(
+      "connector.refused",
+      `This connection uses only some Pages, and Meta doesn't say which one ${elsewhere[0]} is of. Leave it out: the ad goes out as the Page.`,
+    );
   const named = pagesNamed(given);
   for (const [key, id] of given) {
-    if (key !== "creative_id") continue;
+    if (key !== "creative_id" && key !== "id") continue;
     const fields = "actor_id,effective_object_story_id,object_story_spec";
-    named.push(...pagesNamed(leaves(await adsCall(call, "GET", `/${objectId(id)}`, { fields }))));
+    const its = pagesNamed(leaves(await adsCall(call, "GET", `/${objectId(id)}`, { fields })));
+    if (its.length === 0) throw unnamedPage();
+    named.push(...its);
   }
+  if (named.length === 0) throw unnamedPage();
   return named;
 }
 
@@ -214,12 +242,7 @@ async function withinResources(input: Record<string, unknown>, call: NativeCall)
     for (const key of IN_ACCOUNT) {
       if (!input[key]) continue;
       const own = key === "account" || str(input[key]).startsWith("act_");
-      const its = own
-        ? account(input[key])
-        : account(
-            (await adsCall<{ account_id?: string }>(call, "GET", `/${objectId(input[key])}`, { fields: "account_id" }))
-              .account_id,
-          );
+      const its = own ? account(input[key]) : await accountOf(call, objectId(input[key]));
       if (!adAccounts.includes(its))
         throw new NativeError(
           "connector.refused",
@@ -235,11 +258,6 @@ async function withinResources(input: Record<string, unknown>, call: NativeCall)
       ...(input.page_id ? [str(input.page_id)] : []),
       ...(creative ? await creativePages(call, creative) : []),
     ];
-    if (creative && named.length === 0)
-      throw new NativeError(
-        "connector.refused",
-        "This connection uses only some Pages: say which one the ad is from (object_story_spec.page_id).",
-      );
     const off = named.find((id) => !pages.includes(id));
     if (off !== undefined)
       throw new NativeError(
