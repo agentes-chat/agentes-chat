@@ -41,7 +41,7 @@ const DATA_ROWS = new Set([
   "components/AgentSwitches.tsx AgentSwitches <Switch>",
   'components/ApprovalCover.tsx {dir.memberById.get(c.userId)?.name ?? ""}',
   "components/ApprovalsLevelDialog.tsx ApprovalsLevelDialog <OptionList>",
-  "components/ConnectorDialog.tsx {name}",
+  "components/ConnectorDialog.tsx {title}",
   "components/ConnectorDialog.tsx {view.title}",
   "components/Limits.tsx {membersFullText(t, full.members, full.limit)}",
   'components/MediaSettings.tsx { <> {agent.name} {agent.role && <span className="ac-mediaro',
