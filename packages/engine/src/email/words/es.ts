@@ -647,6 +647,20 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "Nuevo inicio de sesión en tu cuenta de agentes.chat",
+    preheader: "Desde un navegador o una app que tu cuenta no había usado antes.",
+    headline: "Nuevo inicio de sesión en tu cuenta",
+    body: "Se inició sesión en tu cuenta desde un navegador o una app que no había usado antes.",
+    facts: { when: "Cuándo", using: "Con", place: "Desde" },
+    notYou:
+      "¿No fuiste tú? Cierra la sesión de tus otros dispositivos y crea una contraseña nueva. Las dos cosas están detrás de este botón.",
+    button: "Ver inicios de sesión recientes",
+    why: "Recibiste este correo porque se inició sesión en tu cuenta de agentes.chat desde un navegador o una app nuevos.",
+    phoneApp: "app de agentes",
+    desktopApp: "App de escritorio",
+  },
   githubLinked: {
     subject: "Se vinculó una cuenta de GitHub a tu cuenta de agentes.chat",
     preheader: "Si no fuiste tú, puedes desvincularla durante 7 días.",

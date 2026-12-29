@@ -17313,6 +17313,30 @@ export const en = {
     last: "This is your only way to sign in. Add a password or link another one first.",
     /** The provider's account has another email address: only the same address links (`email_does_not_match`). */
     emailMismatch: "That account uses another email address. Link one with this account's address.",
+    /** The account's last sign-ins, each with what, how and from where, and what to do about one that wasn't theirs. */
+    recent: {
+      title: "Recent sign-ins",
+      refused_one: "{{count, number}} wrong password or code in the last 7 days.",
+      refused_other: "{{count, number}} wrong passwords or codes in the last 7 days.",
+      notYou: "See one that wasn't you? Sign out your other devices and set a new password.",
+      signOutOthers: "Sign out other devices",
+      signedOutOthers: "Your other devices are signed out.",
+      desktop: "Desktop app",
+      /** A browser that said nothing of itself. */
+      unknown: "Unknown browser",
+      /** At the end of the row of the device it is read on. */
+      here: "This device",
+      /** How a sign-in was proven, before its place: "Password · Portugal". Google, GitHub and Apple go by name. */
+      way: {
+        password: "Password",
+        email_code: "Emailed code",
+        second_step: "Second step",
+        /** Another signed-in device of theirs handed the sign-in over (a QR code, a link). */
+        device: "From another device",
+        /** The key of whoever runs the server. */
+        owner: "Owner key",
+      },
+    },
   },
   oauthReturn: {
     cancelled: "The connection was cancelled. Nothing changed.",

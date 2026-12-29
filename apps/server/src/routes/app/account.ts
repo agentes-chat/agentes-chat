@@ -2,6 +2,7 @@ import { retryInSeconds } from "@agenteschat/adapters";
 import { isLoopback } from "@agenteschat/client/lib/server";
 import { isWorkAreaAnswer, WORK_AREA_ANSWERS } from "@agenteschat/client/lib/work-area";
 import { maxFileBytes, productAnalyticsOf, supportChatOf } from "@agenteschat/config";
+import { schema } from "@agenteschat/db";
 import {
   acceptInvitation,
   accountDeletionPlan,
@@ -51,6 +52,7 @@ import {
   previewInvitation,
   queueInvitationEmail,
   queuePlanEmailNow,
+  recentSignIns,
   removalPreview,
   removeAvatar,
   removeMember,
@@ -108,11 +110,13 @@ import {
   sessionUser,
   signedInLately,
   signOutDeviceAccount,
+  signOutOthers,
   signupOpen,
   signupPolicy,
   switchDeviceAccount,
   workspacePolicy,
 } from "../../auth";
+import { programOf } from "../../http/access-from";
 import { requestLimitIp } from "../../http/client-ip";
 import { asksFirst } from "../../http/consent-region";
 import { apiError, errorResponse } from "../../http/errors";
@@ -124,6 +128,7 @@ import { newWorkspace } from "../../new-workspace";
 import { releaseOf } from "../../version";
 import { githubAccess, githubAppOf } from "../github-app";
 import {
+  APP_CLIENT_HEADER,
   type AppDeps,
   body,
   createAppRouter,
@@ -1133,7 +1138,7 @@ export function accountRoutes(deps: AppDeps) {
       path: "/me/sign-ins",
       tags,
       security,
-      summary: "The ways you sign in besides a password, and the ones you can link",
+      summary: "The ways you sign in besides a password, the ones you can link, and your last sign-ins",
       description:
         "Each provider the account is linked to, or that this server lets it link. `link`: how to link it, `social` (Better Auth's `/api/auth/link-social`, the same email only) or `app` (GitHub through this server's GitHub App, `POST /github-app/link`, any GitHub account); null: it can't be linked here. `login`: the linked GitHub account's, null when GitHub didn't say. A linked GitHub account is what lets your comments on GitHub wake agents.",
       responses: {
@@ -1147,6 +1152,26 @@ export function accountRoutes(deps: AppDeps) {
                 link: z.enum(["social", "app"]).nullable(),
               }),
             ),
+            recent: z
+              .array(
+                z.object({
+                  at: z.string(),
+                  client: z.enum(schema.ACCESS_CLIENTS),
+                  program: z.string().nullable(),
+                  os: z.string().nullable(),
+                  address: z.string().nullable(),
+                  country: z.string().nullable(),
+                  way: z.enum(schema.ACCESS_WAYS).nullable(),
+                  current: z.boolean(),
+                }),
+              )
+              .openapi({
+                description:
+                  "Your last sign-ins, the latest first (ADR 0351): with what, from where and how. `way` is null for a session open since before this server kept them. `current`: the one you are asking from.",
+              }),
+            refused: z.number().int().openapi({
+              description: "Sign-ins to your account refused for their password or code in the last 7 days.",
+            }),
           }),
         ),
         401: errors[401],
@@ -1166,7 +1191,36 @@ export function accountRoutes(deps: AppDeps) {
           link: id === "github" && viaApp ? ("app" as const) : social[id] ? ("social" as const) : null,
         }))
         .filter((p) => p.linked || p.link);
-      return c.json({ providers }, 200);
+      const { headers } = c.req.raw;
+      const here = {
+        ...programOf(headers.get("user-agent") ?? "", headers.get(APP_CLIENT_HEADER)),
+        sessionId: (await sessionOf(deps.auth, headers))?.session.id ?? "",
+      };
+      const { signIns, refused } = await recentSignIns(db, config.AGENTES_SECRET, userId, here, programOf);
+      const recent = signIns.map(({ lastAt, firstAt: _, times: __, ...rest }) => ({
+        ...rest,
+        at: lastAt.toISOString(),
+      }));
+      return c.json({ providers, recent, refused }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/me/sessions",
+      tags,
+      security,
+      summary: "Sign out your other devices",
+      description:
+        "Ends every session of yours but this one, everywhere. AI apps and personal tokens stay connected: a new password cuts those too.",
+      responses: { 204: noContent[204], 401: errors[401] },
+    }),
+    async (c) => {
+      const current = await sessionOf(deps.auth, c.req.raw.headers);
+      if (!current) return apiError(c, 401, "unauthorized", "Sign in to continue");
+      await signOutOthers(db, current.user.id, current.session.token);
+      return c.body(null, 204);
     },
   );
 

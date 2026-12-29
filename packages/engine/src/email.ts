@@ -28,6 +28,7 @@ import { agentOwnerIds } from "./audience";
 import { type BrainKind, isComputerBrain, planName } from "./brains/types";
 import { confidentialRoots } from "./confidential";
 import { invitationMailProof } from "./crypto";
+import { osName } from "./device-resolve";
 import { inertSender, inertText } from "./email/inert";
 import {
   ASSISTANT_LOOK,
@@ -254,6 +255,23 @@ export type EmailTemplate =
       login: string;
       at: string;
       timeZone: string;
+      url: string;
+    }
+  /**
+   * The account was signed in from a program new to it (ADR 0351) at `at` (ISO), shown in the reader's `timeZone`: with
+   * what (`program`, a browser's name, and `os`), from where (`address`, and `country`'s two letters where known).
+   * `url` is Your account's recent sign-ins.
+   */
+  | {
+      kind: "new_sign_in";
+      locale: EmailLocale;
+      at: string;
+      timeZone: string;
+      client: schema.AccessClient;
+      program: string | null;
+      os: string | null;
+      address: string | null;
+      country: string | null;
       url: string;
     }
   /**
@@ -1131,6 +1149,38 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         c.headline,
         [
           { p: c.body(inertText(t.login), day, time) },
+          { note: c.notYou },
+          { button: c.button, url: t.url },
+          fallback(t.url),
+        ],
+        c.why,
+      );
+    }
+    case "new_sign_in": {
+      const c = w.newSignIn;
+      const { day, time } = dayAndTime(new Date(t.at), t.timeZone, lang);
+      const name =
+        t.client === "phone"
+          ? c.phoneApp
+          : t.client === "desktop"
+            ? c.desktopApp
+            : t.program && t.program.charAt(0).toUpperCase() + t.program.slice(1);
+      const using = [name, t.os && osName(t.os)].filter(Boolean).join(" · ");
+      const country = t.country && new Intl.DisplayNames([lang], { type: "region" }).of(t.country);
+      const place = [country, t.address].filter(Boolean).join(" · ");
+      return doc(
+        c.subject,
+        c.preheader,
+        c.headline,
+        [
+          { p: c.body },
+          {
+            facts: [
+              [c.facts.when, `${day}, ${time}`],
+              ...(using ? [[c.facts.using, using] as [string, string]] : []),
+              ...(place ? [[c.facts.place, inertText(place)] as [string, string]] : []),
+            ],
+          },
           { note: c.notYou },
           { button: c.button, url: t.url },
           fallback(t.url),

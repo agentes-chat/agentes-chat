@@ -114,6 +114,7 @@ export function AccountPage() {
   const [saving, setSaving] = useState(false);
   const { changePhoto, uploading } = useChangePhoto();
   const blockedPeople = useBlockedPeopleRow();
+  const signIns = useSignIns().data;
   const [error, setError] = useState<string | null>(null);
   const handleField = useRef<TextInputInstance | null>(null);
 
@@ -242,6 +243,14 @@ export function AccountPage() {
       <SharingRow />
       <View style={styles.gapBig} />
       <GroupedList>
+        {signIns?.recent ? (
+          <GroupedRow
+            icon="lock"
+            label={t("signIns.recent.title")}
+            chevron
+            onPress={() => router.push("/me/sign-ins")}
+          />
+        ) : null}
         {blockedPeople}
         <GroupedRow
           icon="laptop"

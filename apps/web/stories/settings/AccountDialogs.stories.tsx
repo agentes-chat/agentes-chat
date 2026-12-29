@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { type FakeState, withChatPrefs } from "../../test/fake-api";
+import { SIGN_INS, WORST_SIGN_INS } from "../../test/sign-ins";
 import { ORG_ID } from "../app";
 import { dialogOpen, press, pressInRow } from "../plays";
 import { settingsScreen } from "./page";
@@ -19,6 +20,7 @@ const meta = {
         "components/DeleteWorkspace.tsx",
         "components/ApprovalsLevelDialog.tsx",
         "components/OpenOnPhone.tsx",
+        "components/RecentSignIns.tsx",
         "components/WallpaperDialog.tsx",
         "components/StorageSettings.tsx",
       ],
@@ -66,6 +68,16 @@ export const AddPassword: StoryObj = rowDialog("Add a password", (s) => {
   if (s.me) s.me.user = { ...s.me.user, hasPassword: false };
   return s;
 });
+
+/** Recent sign-ins: a browser, the phone app and another device's hand-over, one with its country known. */
+export const RecentSignIns: StoryObj = rowDialog("Recent sign-ins", (s) => ({ ...s, recentSignIns: SIGN_INS }));
+
+/** The same at its widest: the longest addresses, a device that said nothing, and tries refused. */
+export const RecentSignInsWorst: StoryObj = rowDialog("Recent sign-ins", (s) => ({
+  ...s,
+  recentSignIns: WORST_SIGN_INS,
+  refusedSignIns: 1284,
+}));
 
 const blocking = (userIds: string[]) => (s: FakeState) => {
   if (s.me) s.me.user = { ...s.me.user, aiSharing: true };

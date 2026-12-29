@@ -15164,7 +15164,24 @@
     "unlinked": "已取消关联 {{provider}}。",
     "linkedToast": "已关联。现在可以用它登录了。",
     "last": "这是你唯一的登录方式。请先添加密码或关联其他方式。",
-    "emailMismatch": "该账号使用的是另一个邮箱地址。请关联一个与本账号地址相同的账号。"
+    "emailMismatch": "该账号使用的是另一个邮箱地址。请关联一个与本账号地址相同的账号。",
+    "recent": {
+      "title": "最近的登录",
+      "refused_other": "过去 7 天内有 {{count, number}} 次错误的密码或验证码。",
+      "notYou": "有不是你本人的登录？请退出其他设备并设置新密码。",
+      "signOutOthers": "退出其他设备",
+      "signedOutOthers": "你的其他设备已退出登录。",
+      "desktop": "桌面应用",
+      "unknown": "未知浏览器",
+      "here": "此设备",
+      "way": {
+        "password": "密码",
+        "email_code": "邮件验证码",
+        "second_step": "第二步验证",
+        "device": "来自其他设备",
+        "owner": "所有者密钥"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "连接已取消。没有任何改动。",

@@ -603,6 +603,19 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "Login baru ke akun agentes.chat kamu",
+    preheader: "Dari browser atau aplikasi yang belum pernah dipakai akunmu.",
+    headline: "Login baru ke akunmu",
+    body: "Akunmu dimasuki dari browser atau aplikasi yang belum pernah dipakai sebelumnya.",
+    facts: { when: "Kapan", using: "Dengan", place: "Dari" },
+    notYou: "Bukan kamu? Keluarkan perangkatmu yang lain, lalu buat kata sandi baru. Keduanya ada di balik tombol ini.",
+    button: "Lihat login terbaru",
+    why: "Kamu menerima email ini karena akun agentes.chat kamu dimasuki dari browser atau aplikasi baru.",
+    phoneApp: "aplikasi agentes",
+    desktopApp: "Aplikasi desktop",
+  },
   githubLinked: {
     subject: "Sebuah akun GitHub ditautkan ke akun agentes.chat kamu",
     preheader: "Kalau bukan kamu, kamu bisa melepas tautannya selama 7 hari.",

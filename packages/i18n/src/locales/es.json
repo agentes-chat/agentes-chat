@@ -16244,7 +16244,26 @@
     "unlinked": "{{provider}} desvinculado.",
     "linkedToast": "Vinculada. Ahora puedes entrar con ella.",
     "last": "Es tu única forma de entrar. Añade una contraseña o vincula otra antes.",
-    "emailMismatch": "Esa cuenta usa otro email. Vincula una con la dirección de esta cuenta."
+    "emailMismatch": "Esa cuenta usa otro email. Vincula una con la dirección de esta cuenta.",
+    "recent": {
+      "title": "Inicios de sesión recientes",
+      "refused_one": "{{count, number}} contraseña o código incorrecto en los últimos 7 días.",
+      "refused_many": "{{count, number}} contraseñas o códigos incorrectos en los últimos 7 días.",
+      "refused_other": "{{count, number}} contraseñas o códigos incorrectos en los últimos 7 días.",
+      "notYou": "¿Alguno no fuiste tú? Cierra la sesión de tus otros dispositivos y crea una contraseña nueva.",
+      "signOutOthers": "Cerrar sesión en los otros dispositivos",
+      "signedOutOthers": "Se cerró la sesión en tus otros dispositivos.",
+      "desktop": "App de escritorio",
+      "unknown": "Navegador desconocido",
+      "here": "Este dispositivo",
+      "way": {
+        "password": "Contraseña",
+        "email_code": "Código por correo",
+        "second_step": "Segundo paso",
+        "device": "Desde otro dispositivo",
+        "owner": "Clave del propietario"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Se canceló la conexión. No cambió nada.",

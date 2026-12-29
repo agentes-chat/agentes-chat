@@ -1,4 +1,5 @@
 export * from "./access";
+export * from "./access-records";
 export * from "./account-contacts";
 export * from "./admin-asks";
 export * from "./agent-actions";
