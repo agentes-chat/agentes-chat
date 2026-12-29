@@ -289,7 +289,7 @@ test("where the workspace keeps one for every agent, the agent's settings say so
 test("Settings shows it on three agents, and saves it for all of them", async () => {
   const { sent } = await open("/settings/email");
   expect(document.querySelectorAll(".email-sign__samples img")).toHaveLength(3);
-  await click(screen().getByRole("switch", { name: "An agent can have its own" }));
+  await click(screen().getByRole("switch", { name: "Agents can have their own" }));
   expect(sent("updateWorkspace").at(-1)).toEqual([ORG_ID, { signatureOwn: false }]);
   await press("Change");
   await press("Light");

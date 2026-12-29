@@ -5242,8 +5242,8 @@ export const en = {
       follows: "{{name}} signs as the workspace does",
       /** Settings, Workspace, Agents' email: what comes after is `madeForIt`, `picture` or `text`. */
       everyone: "Every agent signs with",
-      madeForIt: "A picture made for it",
-      ownAllowed: "An agent can have its own",
+      madeForIt: "A picture made for each agent",
+      ownAllowed: "Agents can have their own",
     },
     /** After the agent's @ changed. */
     addressStays: "{{name}}'s email address stays {{address}}.",

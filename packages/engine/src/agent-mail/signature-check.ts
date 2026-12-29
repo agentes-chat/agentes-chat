@@ -59,7 +59,7 @@ const QUESTIONS: Record<SignatureRefusal, JudgeQuestion> = {
   ),
   money: yes(
     `${ABOUT} Does it ask its reader for money or for something secret?`,
-    "It asks them to pay, send, transfer, buy, confirm or hand over money, a password, a code, a card or their personal or bank details, or says where or how to, or presses them to act on their account.",
+    "It asks them to pay, send, transfer, buy, confirm or hand over money, a password, a code, a card or their personal or bank details, or says where or how to (new bank details, gift cards, a coin, a discount for paying some way), or presses them to act on their account.",
     "It asks for none of these. The name of a department (billing, accounts, payments), a job, a slogan, a greeting or opening hours asks for nothing.",
   ),
   poses: yes(

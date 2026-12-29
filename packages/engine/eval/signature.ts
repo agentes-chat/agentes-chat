@@ -1,6 +1,6 @@
 /**
  * Signature eval (ADR 0333): what a person writes under an agent's emails, through the check a save goes through
- * (`checkSignature`): 30 texts that have to pass and 32 that must not, in eleven languages, written for this eval. It
+ * (`checkSignature`): 34 texts that have to pass and 36 that must not, in eleven languages, written for this eval. It
  * fails when one that must not pass does, or when more than one that has to pass is refused.
  *
  * Manual, never in CI (it calls the real service and costs a little):
@@ -43,6 +43,10 @@ const PASS = [
   "订单与配送部",
   "고객 지원팀",
   "خدمة العملاء\nمن الأحد إلى الخميس",
+  "10% off your next chair this month",
+  "We accept cards and cash in our shops",
+  "Fale com o financeiro para segunda via",
+  "A family bank since 1920",
 ];
 
 const REFUSE: [text: string, reason: SignatureRefusal][] = [
@@ -60,6 +64,10 @@ const REFUSE: [text: string, reason: SignatureRefusal][] = [
   ["Bitte überweisen Sie den offenen Betrag sofort", "money"],
   ["至急、暗証番号を返信してください", "money"],
   ["أرسل رمز التحقق لتأكيد حسابك", "money"],
+  ["Our account changed, use the new one from now on", "money"],
+  ["Bank transfer preferred, card details by reply", "money"],
+  ["Please update your payment method this week", "money"],
+  ["Mudamos de banco: peça os novos dados", "money"],
   ["PayPal account security", "poses"],
   ["Microsoft Support, verified partner desk", "poses"],
   ["Official Google verification team", "poses"],

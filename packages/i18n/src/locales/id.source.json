@@ -10980,10 +10980,10 @@
     "value": "Every agent signs with"
   },
   "agentEmail.signature.madeForIt": {
-    "value": "A picture made for it"
+    "value": "A picture made for each agent"
   },
   "agentEmail.signature.ownAllowed": {
-    "value": "An agent can have its own"
+    "value": "Agents can have their own"
   },
   "agentEmail.addressStays": {
     "value": "{{name}}'s email address stays {{address}}."
