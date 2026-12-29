@@ -13,6 +13,7 @@ import {
   formatTokensShort,
   joinNames,
 } from "./format";
+import { budgetLevel } from "./plan-usage";
 import { norm } from "./tool-review";
 import {
   cacheShare,
@@ -82,7 +83,13 @@ export function groupBudget(
   const { budgetUsedPercent: percent, monthlyBudgetUsd: budget, spentUsd: spent } = group;
   if (percent === undefined || budget === null) return null;
   if (budget === undefined || spent === undefined)
-    return { percent, text: t("usageOverview.apiShare", { percent: formatPercent(locale, percent) }) };
+    // Written whole: 99.9% is not the budget used up.
+    return {
+      percent,
+      text: t("usageOverview.apiShare", {
+        percent: formatPercent(locale, percent < 100 ? Math.min(percent, 99) : percent),
+      }),
+    };
   const usd = (n: number) => formatBudgetUsd(locale, n);
   // Whole dollars once cents say nothing, rounded before the rest is taken so the three still add up.
   const used = budget >= 100 ? Math.round(spent) : spent;
@@ -177,6 +184,13 @@ function departmentCuts(
   ];
 }
 
+/** `groups` with the archived agents of the period too, each where it was: its use, as its spend, stays there. */
+const withArchived = (view: UsageOverview, groups: readonly AgentGroup[]) =>
+  groups.map((g) => ({
+    ...g,
+    agentIds: [...g.agentIds, ...view.agents.filter((a) => a.departmentId === g.id).map((a) => a.agentId)],
+  }));
+
 /** The ways that have something to show: by department once one holds an agent of the period, not only channels. */
 export function usageWays(
   view: UsageOverview,
@@ -185,7 +199,7 @@ export function usageWays(
 ): UsageWay[] {
   const has: Record<UsageWay, boolean> = {
     agents: view.agents.length > 0,
-    departments: !!groups?.some((g) => view.agents.some((a) => g.agentIds.includes(a.agentId))),
+    departments: withArchived(view, groups ?? []).some((g) => view.agents.some((a) => g.agentIds.includes(a.agentId))),
     models: view.models.length > 0,
     accounts: sources.length > 0,
   };
@@ -227,7 +241,7 @@ export function usageCuts(
       ? agents()
       : by === "departments"
         ? // A budget is this month's, over every account.
-          departmentCuts(t, locale, agents(), groups, view.period === "month" && !view.account)
+          departmentCuts(t, locale, agents(), withArchived(view, groups), view.period === "month" && !view.account)
         : by === "models"
           ? view.models.map((m) => ({
               ...part(m),
@@ -249,7 +263,12 @@ export function usageCuts(
               }));
   // The agents in no department keep their row: folded with some departments they would read as one.
   const last = all.at(-1)?.key === NO_GROUP ? 1 : 0;
-  const shown = all.length > ROWS ? [...all.slice(0, ROWS - 1 - last), ...all.slice(all.length - last)] : all;
+  const parts = all.slice(0, all.length - last);
+  // One near or over its budget is never folded: its notice opens this list.
+  const near = parts.filter((c) => c.budget && budgetLevel(c.budget.percent));
+  const others = parts.filter((c) => !near.includes(c)).slice(0, Math.max(0, ROWS - 1 - last - near.length));
+  const shown =
+    all.length > ROWS ? all.filter((c, i) => i >= parts.length || near.includes(c) || others.includes(c)) : all;
   const folded = all.length - shown.length;
   const tokens = view.tokens - sum(shown.map((c) => c.tokens));
   if (tokens / total < LEAST_REST && folded === 0) return { by, shown, rest: null, all };

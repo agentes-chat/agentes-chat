@@ -10750,8 +10750,12 @@ export interface UsageOverview extends UsagePart {
     usd?: number | null;
     estimate?: boolean;
   })[];
-  /** Biggest first; without money, only the agents whose details the viewer sees. */
-  agents: (UsageOverviewNamed & UsagePart & { tokens: number; usd?: number | null; estimate?: boolean })[];
+  /**
+   * Biggest first; without money, only the agents whose details the viewer sees. `departmentId`: where an archived one
+   * was, which the department's own `agentIds` no longer says (absent on an older server).
+   */
+  agents: (UsageOverviewNamed &
+    UsagePart & { tokens: number; usd?: number | null; estimate?: boolean; departmentId?: string })[];
   outlook: UsageOutlook | null;
   /**
    * The workspace's other plan accounts, the ones agents think with now first. Each window says who used it so far
