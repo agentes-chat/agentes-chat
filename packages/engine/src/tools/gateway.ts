@@ -89,6 +89,7 @@ import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
 import { recordRead } from "../outbound";
 import { askedFromOutside } from "../outsider";
+import { withOwnReach } from "../own-reach";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
 import { localizePlaces, namesPlace, place } from "../places";
 import { connectorToolUsed, productEventsOn } from "../product-events";
@@ -1280,7 +1281,7 @@ export function createToolGateway(deps: {
     const done = startInFlight(`tool ${tool.name}`, ctx.runId);
     try {
       deps.beforeTool?.(tool, ctx, input);
-      const output = await tool.execute(input, ctx);
+      const output = await withOwnReach(() => tool.execute(input, ctx));
       if (!output.isError) deps.afterTool?.(tool, ctx, output);
       if (output.outcome) {
         await recordOutcome(ctx.db, {

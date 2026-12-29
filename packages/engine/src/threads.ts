@@ -44,7 +44,7 @@ import { quietNoticeSql, repliesCountSql, threadActivitySql } from "./notices";
 import { readConversationNotifications, relabelThread, resolveNotifications } from "./notifications";
 import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
-import { maySql } from "./permissions";
+import { adminReadsSql } from "./own-reach";
 import { didNotBlockSql } from "./person-blocks";
 import { inChannelRun } from "./run-scope";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
@@ -1395,7 +1395,7 @@ async function queryThreads(
   // One channel's list: an administrator reads it without being in it (ADR 0151). The Threads page stays their own.
   const inList = input.channelId
     ? sql`c.id = ${input.channelId}::uuid and (cm.id is not null
-        or (c.kind = 'channel' and ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}))`
+        or (c.kind = 'channel' and ${adminReadsSql(sql`${orgId}::uuid`, sql`${userId}::text`)}))`
     : sql`cm.id is not null`;
   const read = sql`with visible as (
         select c.id, c.name, c.kind, cm.created_at as joined_at from ${channels} c

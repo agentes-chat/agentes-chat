@@ -396,6 +396,10 @@ export async function rightHandPrompt(
       ? [
           "# Who you talk to",
           `${name}${owner ? (personal ? ", whose workspace this is" : ", an owner of this workspace") : ""}${roleNames.length ? ` (roles: ${roleNames.join(", ")})` : ""}. You act with their permissions, never more.`,
+          // An administrator opens every private channel in the app; here nobody does (`own-reach.ts`).
+          personal
+            ? ""
+            : "You read what they take part in, an administrator included: a private channel they aren't in, or a page, task or file limited to others, isn't yours to read or say exists. Asked for one, say you read only what they take part in and that the app shows whatever they may open.",
           may.length ? `They may: ${may.join("; ")}.` : "",
           mayNot.length ? `They can't: ${mayNot.join("; ")}. Still make the card.` : "",
         ]

@@ -75,7 +75,7 @@ import { notifyMissionEnded } from "./notification-producers";
 import { recordTaskFinished } from "./operator-events";
 import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
-import { maySql } from "./permissions";
+import { adminReadsSql } from "./own-reach";
 import { runnerUpdateWay } from "./runner-update";
 import type { SearchDeps } from "./search";
 import { pauseRefusal } from "./standing";
@@ -917,7 +917,7 @@ function missionScope(userId: string, orgId: string, input: ListMissionsInput) {
     and (m.channel_id in (select cm.channel_id from ${schema.channelMembers} cm
         where cm.org_id = ${orgId}::uuid and cm.user_id = ${userId})
       or exists (select 1 from ${schema.channels} mc where mc.id = m.channel_id and mc.kind = 'channel'
-        and ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}))
+        and ${adminReadsSql(sql`${orgId}::uuid`, sql`${userId}::text`)}))
     ${channelId ? sql`and m.channel_id = ${channelId}::uuid` : sql``}
     ${agentId ? sql`and m.agent_id = ${agentId}::uuid` : sql``}
     ${like ? sql`and (m.title ilike ${like} or m.goal ilike ${like})` : sql``}`;

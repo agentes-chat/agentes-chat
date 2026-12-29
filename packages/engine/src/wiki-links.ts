@@ -1,5 +1,5 @@
 import { and, type Executor, eq, inArray, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
-import { maySql } from "./permissions";
+import { adminReadsSql, inTheApp, ownReachOnly, withOwnReach } from "./own-reach";
 
 const { wikiPages, wikiLinks, channels, channelMembers, organizationMembers } = schema;
 
@@ -35,11 +35,17 @@ export interface ResolvedWikiLink {
  * are still in the private channel it was made in. `userId` may be a column, to ask it for every row of another table.
  */
 export function wikiPageVisibleSql(userId: string | SQL) {
+  // An administrator who limits a page to others isn't put on its list, since they always see it: read for by an agent
+  // (`withOwnReach`), what they wrote is still theirs.
+  const always = ownReachOnly()
+    ? sql`(${wikiPages.createdByType} = 'person' and ${wikiPages.createdById} = ${userId}
+      and ${wikiPages.audienceChannelId} is null)`
+    : adminReadsSql(wikiPages.orgId, userId);
   return sql<boolean>`(not ${wikiPages.restricted}
     or (${userId} = any(${wikiPages.audienceUserIds}) and (${wikiPages.audienceChannelId} is null
       or exists (select 1 from channel_members vm
         where vm.channel_id = ${wikiPages.audienceChannelId} and vm.user_id = ${userId})))
-    or ${maySql(wikiPages.orgId, userId, "administrator")}
+    or ${always}
     or exists (select 1 from organization_member_roles vr
       where vr.org_id = ${wikiPages.orgId} and vr.user_id = ${userId} and vr.role_id = any(${wikiPages.audienceRoleIds})))`;
 }
@@ -67,22 +73,23 @@ export interface WikiRun {
  * read by the whole workspace, members of it or not.
  */
 export function wikiPageRunVisibleSql(run: WikiRun) {
+  const { personId } = run;
   const parts = [
     wikiPageAgentVisibleSql(run.agentId),
-    run.personId ? wikiPageVisibleSql(run.personId) : sql`not ${wikiPages.restricted}`,
+    personId ? withOwnReach(() => wikiPageVisibleSql(personId)) : sql`not ${wikiPages.restricted}`,
   ];
   if (run.channelId) {
     const inChannel = eq(channelMembers.channelId, run.channelId);
     parts.push(
       sql`not exists (select 1 from ${channelMembers} where ${inChannel} and ${channelMembers.userId} is not null
-        and not ${wikiPageVisibleSql(sql`${channelMembers.userId}`)})`,
+        and not ${inTheApp(() => wikiPageVisibleSql(sql`${channelMembers.userId}`))})`,
       sql`not exists (select 1 from ${channelMembers} where ${inChannel} and ${channelMembers.agentId} is not null
         and not ${wikiPageAgentVisibleSql(sql`${channelMembers.agentId}`)})`,
       sql`not exists (select 1 from ${channels}
         join ${organizationMembers} on ${organizationMembers.orgId} = ${channels.orgId}
         where ${channels.id} = ${run.channelId}
         and ${channels.kind} = 'channel' and ${channels.visibility} = 'public'
-        and not ${wikiPageVisibleSql(sql`${organizationMembers.userId}`)})`,
+        and not ${inTheApp(() => wikiPageVisibleSql(sql`${organizationMembers.userId}`))})`,
     );
   }
   return and(...parts) as SQL<unknown>;

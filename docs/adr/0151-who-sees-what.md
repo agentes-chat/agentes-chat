@@ -66,3 +66,18 @@ Search: a limited task's document carries its own id as its scope (`channelIds: 
 - **Rotinas.** Their audience is who may see the run's conversation and its creator; they already follow `requireChannelAccess`.
 - **Missões.** They live in a channel, so they follow §5, in their list too.
 - **Channels.** Not redone: membership, role audiences (ADR 0125) and the exceptions (ADR 0134) stand.
+
+## Addendum, 2026-12-28: an agent answers with what the person takes part in
+
+§5 lets an administrator open every private channel, and an agent acts with the permissions of whoever asks. Together they meant that an administrator's right hand answered with private channels they had never been in, without them having opened anything: a search about one subject brought other people's conversation about it. A team that keeps payroll or a partnership in a private channel reads that as a leak, whoever asked.
+
+So, for an agent working for a person, being an administrator opens nothing. It reads the channels they are in or that a role gives them, the pages, tasks, files and boards that reach them, and what they made themselves. Not even the names of the others are in its turn. The app stays as it was: an administrator still opens any channel, page or task there, and the right hand says so when asked for one.
+
+`packages/engine/src/own-reach.ts` holds the rule. The checks of who reads something ask `adminReads`/`adminReadsSql` and no longer the `administrator` key; the Tool Gateway runs every tool, and `buildRunContext` the text of a turn, inside `withOwnReach`, where those answer no. A new tool can't forget it.
+
+Two questions keep the app's answer, through `inTheApp`:
+
+- **Who would read what the agent writes.** An administrator may open the private channel it answers in, so what it brings there still has to be theirs to read too.
+- **What a change does to other people.** Who hears of it, whose notification goes, who a mention reaches.
+
+What a person may do through an agent doesn't change: an administrator can still tell it to act on a channel, by naming it. The day's and the week's cards of the right hand (ADR 0137 §9, §14) are its words too, so they count what their reader takes part in. A person's own AI app, connected over MCP (ADR 0119), is the person using the app, not an agent of the workspace: it keeps the app's rule.

@@ -403,6 +403,7 @@ export * from "./organizations";
 export * from "./out-of-office";
 export * from "./outbound";
 export * from "./outbox";
+export * from "./own-reach";
 export * from "./package-plugins";
 export * from "./parked-asks";
 export * from "./partner-waitlist";

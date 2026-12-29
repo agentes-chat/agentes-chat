@@ -38,6 +38,7 @@ import {
   threadLabel,
   unaskedGroup,
 } from "./notifications";
+import { inTheApp } from "./own-reach";
 import { maySql, type RolePermission } from "./permissions";
 import { withoutBlockers } from "./person-blocks";
 import { routinePlanWaitGroup } from "./routine-plan-waits";
@@ -96,12 +97,16 @@ async function inChannel(deps: NotificationDeps, channelId: string, userIds: str
   if (ids.length === 0) return [];
   // A task's conversation (ADR 0145) and a live file's (ADR 0199) have no people in them: whoever reads the task or
   // the file is there.
+  // Who hears of it is who reads it in the app, whether or not an agent's turn sent it.
+  const reads = inTheApp(
+    () => sql`${adminChannelSql(sql`${channels.orgId}`, sql`u.id`)}
+        or (${channels.kind} = 'task' and ${taskReaderSql(sql`${channelId}::uuid`, sql`u.id`)})
+        or (${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channelId}::uuid`, sql`u.id`)})`,
+  );
   const rows = rowsOf<{ id: string }>(
     await deps.db.execute(sql`select u.id from ${schema.users} u join ${channels} on ${channels.id} = ${channelId}::uuid
       where u.id = any(${`{${ids.join(",")}}`}::text[]) and (exists (select 1 from ${channelMembers} m
-        where m.channel_id = ${channels.id} and m.user_id = u.id) or ${adminChannelSql(sql`${channels.orgId}`, sql`u.id`)}
-        or (${channels.kind} = 'task' and ${taskReaderSql(sql`${channelId}::uuid`, sql`u.id`)})
-        or (${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channelId}::uuid`, sql`u.id`)}))`),
+        where m.channel_id = ${channels.id} and m.user_id = u.id) or ${reads})`),
   );
   return rows.map((r) => r.id);
 }

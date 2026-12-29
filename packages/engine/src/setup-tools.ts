@@ -49,6 +49,7 @@ import { updateChannel } from "./management";
 import { insertMessage, messageView, parseMentionHandles } from "./messages";
 import { adminsOf, cardAskGroup, notifyCardWaits } from "./notification-producers";
 import { can, getMembership } from "./organizations";
+import { inTheApp } from "./own-reach";
 import type { RolePermission } from "./permissions";
 import { place } from "./places";
 import { offerProxyTool } from "./proxy-card";
@@ -1840,7 +1841,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           if (page === "channel") {
             const forUserId = await personBehindCall(ctx);
             const name = typedChannelName(str(input.channel));
-            const seen = forUserId ? await listChannels(ctx.db, forUserId, ctx.orgId) : [];
+            const seen = forUserId ? await inTheApp(() => listChannels(ctx.db, forUserId, ctx.orgId)) : [];
             const channel = seen.find((c) => namesChannel(c.name, name));
             if (!channel) return { content: `They see no channel #${name}.`, isError: true };
             params.channelId = channel.id;

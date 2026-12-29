@@ -28,6 +28,7 @@ import { cutText, withoutEmbedded } from "./format";
 import { getMessage } from "./messages";
 import { fold } from "./names-in";
 import { can, getMembership, type Membership, requireActiveMembership } from "./organizations";
+import { inTheApp } from "./own-reach";
 import { maySql } from "./permissions";
 import {
   enqueueIndex,
@@ -3357,8 +3358,8 @@ export async function wikiPageReachesPast(db: Database, orgId: string, pageId: s
     .where(
       and(
         eq(organizationMembers.orgId, orgId),
-        wikiPageVisibleSql(reader),
-        sql`not ${channelReaderSql(sql`${channelId}::uuid`, reader)}`,
+        inTheApp(() => wikiPageVisibleSql(reader)),
+        inTheApp(() => sql`not ${channelReaderSql(sql`${channelId}::uuid`, reader)}`),
       ),
     )
     .limit(1);
