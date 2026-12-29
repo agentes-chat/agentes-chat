@@ -2285,8 +2285,8 @@
       "title": "Recevoir les notifications de",
       "allPeople": "Toutes les personnes",
       "allAgents": "Tous les agents",
-      "add": "Ajouter des personnes, des rôles ou des agents",
-      "addSearch": "Rechercher des personnes, des rôles et des agents",
+      "combine": "Combinez des personnes, des rôles et des agents",
+      "search": "Rechercher des personnes, des rôles et des agents",
       "nobody": "Personne"
     },
     "group": {

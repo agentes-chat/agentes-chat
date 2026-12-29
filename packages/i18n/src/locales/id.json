@@ -2145,8 +2145,8 @@
       "title": "Terima notifikasi dari",
       "allPeople": "Semua orang",
       "allAgents": "Semua agen",
-      "add": "Tambahkan orang, peran, atau agen",
-      "addSearch": "Cari orang, peran, dan agen",
+      "combine": "Gabungkan orang, peran, dan agen",
+      "search": "Cari orang, peran, dan agen",
       "nobody": "Tidak ada"
     },
     "group": {

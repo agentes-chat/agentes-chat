@@ -2374,8 +2374,8 @@ export const ptBR = {
       title: "Receber notificações de",
       allPeople: "Todas as pessoas",
       allAgents: "Todos os agentes",
-      add: "Adicionar pessoas, cargos ou agentes",
-      addSearch: "Buscar pessoas, cargos e agentes",
+      combine: "Combine pessoas, cargos e agentes",
+      search: "Buscar pessoas, cargos e agentes",
       nobody: "Ninguém",
     },
     /** Whose notifications a card's switches are for. */

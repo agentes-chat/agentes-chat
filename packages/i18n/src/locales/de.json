@@ -2218,8 +2218,8 @@
       "title": "Benachrichtigungen erhalten von",
       "allPeople": "Alle Personen",
       "allAgents": "Alle Agenten",
-      "add": "Personen, Rollen oder Agenten hinzufügen",
-      "addSearch": "Personen, Rollen und Agenten suchen",
+      "combine": "Personen, Rollen und Agenten kombinieren",
+      "search": "Personen, Rollen und Agenten suchen",
       "nobody": "Niemand"
     },
     "group": {

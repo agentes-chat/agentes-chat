@@ -2215,8 +2215,8 @@
       "title": "Meldingen ontvangen van",
       "allPeople": "Alle personen",
       "allAgents": "Alle agents",
-      "add": "Personen, rollen of agents toevoegen",
-      "addSearch": "Personen, rollen en agents zoeken",
+      "combine": "Combineer personen, rollen en agents",
+      "search": "Personen, rollen en agents zoeken",
       "nobody": "Niemand"
     },
     "group": {

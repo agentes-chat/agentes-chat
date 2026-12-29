@@ -5438,10 +5438,10 @@
   "noticePrefs.from.allAgents": {
     "value": "All agents"
   },
-  "noticePrefs.from.add": {
-    "value": "Add people, roles or agents"
+  "noticePrefs.from.combine": {
+    "value": "Combine people, roles and agents"
   },
-  "noticePrefs.from.addSearch": {
+  "noticePrefs.from.search": {
     "value": "Search people, roles and agents"
   },
   "noticePrefs.from.nobody": {

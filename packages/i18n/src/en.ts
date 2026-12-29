@@ -2494,8 +2494,8 @@ export const en = {
       title: "Get notifications from",
       allPeople: "All people",
       allAgents: "All agents",
-      add: "Add people, roles or agents",
-      addSearch: "Search people, roles and agents",
+      combine: "Combine people, roles and agents",
+      search: "Search people, roles and agents",
       nobody: "Nobody",
     },
     /** Whose notifications a card's switches are for. */

@@ -2356,8 +2356,8 @@
       "title": "Otrzymuj powiadomienia od",
       "allPeople": "Wszystkie osoby",
       "allAgents": "Wszyscy agenci",
-      "add": "Dodaj osoby, role lub agentów",
-      "addSearch": "Szukaj osób, ról i agentów",
+      "combine": "Łącz osoby, role i agentów",
+      "search": "Szukaj osób, ról i agentów",
       "nobody": "Nikt"
     },
     "group": {

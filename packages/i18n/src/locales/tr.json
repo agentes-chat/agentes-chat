@@ -2214,8 +2214,8 @@
       "title": "Bildirim alınacaklar",
       "allPeople": "Tüm kişiler",
       "allAgents": "Tüm ajanlar",
-      "add": "Kişi, rol veya ajan ekle",
-      "addSearch": "Kişi, rol ve ajan ara",
+      "combine": "Kişileri, rolleri ve ajanları birlikte seçin",
+      "search": "Kişi, rol ve ajan ara",
       "nobody": "Hiç kimse"
     },
     "group": {
