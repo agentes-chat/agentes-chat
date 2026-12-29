@@ -284,8 +284,8 @@ still pushed to the phone and the browser, showed on the desktop and played its 
 2. **What still alerts there** is what waits for that person and nobody else can settle: an approval, an agent's
    question, a secret it asks for, a hand-off of the browser or the desktop, any other request (`waiting`), and a call to
    them, with the one they missed. Their own "Waiting for you" switch goes on deciding those. What isn't said in the
-   conversation alerts too: a routine that failed, paused or waits for its computer and a widget's alert, which have no place
-   of their own; tasks (a mention in a task's conversation too); the person's computers and plan; and a notification
+   conversation alerts too: a routine that failed, paused or waits for its computer and a widget's alert, which have no
+   place of their own; tasks (a mention in a task's conversation too); the person's computers and plan; and a notification
    they snoozed, back at the time they chose. The apps say it in one line as a channel is muted, and by the kinds in
    Settings.
 3. **A thread's own choice comes before its channel's** (`mutedPlaceSql`). A thread no longer followed is quiet in a
