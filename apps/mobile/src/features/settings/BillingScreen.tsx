@@ -45,7 +45,7 @@ export function useBillingShown(): boolean {
  * Settings › Plan and billing (ADR 0079), as the web's: the plan and its next charge (or the day it ends) as the billing
  * service answers them, and people and storage against the plan's limits. A late payment, or the workspace held for its
  * plan, leads the page. Words only: Google Play allows no button nor link to a page that takes a payment, but the
- * website may be named, where the plan, the card and the invoices are.
+ * website may be named to whoever pays, where the plan, the card and the invoices are.
  */
 export function BillingScreen() {
   const { t, i18n } = useTranslation();
@@ -77,6 +77,9 @@ export function BillingScreen() {
   // The phone has no banner over the app: a hold is said here.
   const hold = billingHoldOf(org?.standing);
   const payer = limits.data?.members.payer;
+  // A card, invoices and a plan to cancel are only whoever pays': a plan the team set up has no payer (`membersRoomWay`).
+  // An unpaid one names none any more, and on the other holds the notice says where a plan is chosen.
+  const managesOnWeb = hold ? hold === "unpaid" && payer?.you !== false : payer?.you === true;
   const notice = hold ? heldPlan(t, hold, payer) : latePayment(t, i18n.language, plan, payer);
   const meters = limits.data ? billingMeters(t, i18n.language, limits.data, computer?.usedGb ?? null) : [];
   return (
@@ -124,7 +127,7 @@ export function BillingScreen() {
           ))}
         </GroupedList>
       ) : null}
-      <GroupedFooter>{t("billing.onWeb")}</GroupedFooter>
+      {managesOnWeb ? <GroupedFooter>{t("billing.onWeb")}</GroupedFooter> : null}
     </SettingsPage>
   );
 }

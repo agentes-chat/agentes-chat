@@ -70,6 +70,22 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     expect(words()).toContain("6 of 10");
   });
 
+  test("someone else pays, or nobody does: no words about a card to change or a plan to cancel", async () => {
+    const seenBy = (payer: { you: boolean; name: string | null } | null, plan: object = {}) => {
+      const state = billed({ name: "Team", ...plan });
+      if (state.limits) state.limits.members.payer = payer;
+      return state;
+    };
+    for (const state of [seenBy(null), seenBy({ you: false, name: "Ana" })]) {
+      await show(<BillingScreen />, { state });
+      expect(words()).toContain("Team");
+      expect(words()).not.toContain(ON_WEB);
+    }
+    await show(<BillingScreen />, { state: seenBy({ you: false, name: "Ana" }, { late: {} }) });
+    expect(words()).toContain("Ana pays for this workspace and can update it.");
+    expect(words()).not.toContain(ON_WEB);
+  });
+
   test("held for its plan, the page says the hold; whoever pays reads where to choose a plan, anyone else who can", async () => {
     const held = (reason: string, payer: { you: boolean; name: string | null } | null) => {
       const state = billed({ name: "Team", late: {} });
@@ -82,15 +98,22 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     expect(words()).toContain("payment didn't go through, and its agents stopped.");
     expect(words()).not.toContain("The last payment");
     expect(words()).not.toContain(CHOOSE);
+    expect(words()).toContain(ON_WEB);
     expect(presses()).toEqual([]);
+    // An unpaid plan's payer is no longer named.
+    await show(<BillingScreen />, { state: held("unpaid", null) });
+    expect(words()).toContain(ON_WEB);
     await show(<BillingScreen />, { state: held("unpaid", { you: false, name: "Ana" }) });
     expect(words()).toContain("Ana pays for this workspace and can update it.");
     await show(<BillingScreen />, { state: held("ended", { you: false, name: "Ana" }) });
     expect(words()).not.toContain(CHOOSE);
-    // Nobody pays any more: whoever manages billing may.
-    await show(<BillingScreen />, { state: held("ended", null) });
-    expect(words()).toContain(CHOOSE);
-    expect(presses()).toEqual([]);
+    // No plan any more, or none yet: whoever manages billing may choose one, and has no card to change nor plan to cancel.
+    for (const reason of ["ended", "payment"]) {
+      await show(<BillingScreen />, { state: held(reason, null) });
+      expect(words()).toContain(CHOOSE);
+      expect(words()).not.toContain(ON_WEB);
+      expect(presses()).toEqual([]);
+    }
   });
 
   test("paid on the web, the late payment is gone once the app is in front again", async () => {
