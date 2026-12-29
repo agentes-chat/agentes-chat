@@ -11,7 +11,7 @@ import {
   previewType,
 } from "@agenteschat/client/lib/files";
 import { filePath } from "@agenteschat/client/lib/message-links";
-import { cutRoom, type NameShape, nameShape } from "@agenteschat/ui/file-name";
+import { cutRoom, type NameShape } from "@agenteschat/ui/file-name";
 import type { IconName } from "@/ui";
 import { type LiveScreen, liveRoute, opensLive, type PhoneLiveKind } from "../live-files/routes";
 import { albumHeight } from "./mosaic";
@@ -183,9 +183,6 @@ export function nameText(shape: NameShape): string {
   const tail = shape.tail.replace(/ /g, "\u00a0").replace(/-/g, "\u2011").replace(/…/g, `…${JOIN}`);
   return head && !head.endsWith(BREAK) ? `${head}${BREAK}${tail}` : `${head}${tail}`;
 }
-
-/** A name as the title of the file's page: whole, and parted where its card would part it. */
-export const nameTitle = (name: string): string => nameText(nameShape(name));
 
 /**
  * Where the search for a name's longest cut that fits stands (`FileNameText`), in the letters a cut keeps

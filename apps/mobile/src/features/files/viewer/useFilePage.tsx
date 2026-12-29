@@ -14,7 +14,8 @@ import { Face } from "../../shared/Face";
 import { useDirectory, useMeId } from "../../shared/hooks";
 import { useCopyText } from "../../shared/parts";
 import { useFileActions } from "../actions";
-import { type FileActionKey, fileFacts, fileInfo, fileMenuOf, nameTitle } from "../logic";
+import { wrappingName } from "../file-row";
+import { type FileActionKey, fileFacts, fileInfo, fileMenuOf } from "../logic";
 
 /** What stands before a chip's words: a face, a mark. */
 const FACE = 22;
@@ -48,7 +49,7 @@ export function useFilePage(
   const arrange = useFolderActions();
   const { content, shownVersion } = detail;
   const { view, type } = useMemo(() => fileInfo(detail), [detail]);
-  const title = content.kind === "file" ? nameTitle(detail.title) : detail.title;
+  const title = content.kind === "file" ? wrappingName(detail.title) : detail.title;
   /** Null for one the whole workspace sees. */
   const whose = whoSees(t, detail, dir.nameOf, me);
   const facts =
