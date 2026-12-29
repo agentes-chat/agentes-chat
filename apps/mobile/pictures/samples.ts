@@ -8,8 +8,8 @@ import type {
 } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
-import { importedBefore, replyToPaste, widerToPaste } from "./imports";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
+import { importedBefore, replyToPaste, widerToPaste } from "./team-import";
 import { DM_ADA_ID } from "./worlds";
 
 /**
@@ -425,18 +425,18 @@ export const SAMPLES: Record<string, Sample> = {
   /** `/invite/tok-an-invitation`: an invitation to a workspace with no seat left, and one to a workspace that takes nobody now. */
   "invitation-full": { state: (state) => invited(state, { full: true, invitedBy: "João Prado" }) },
   "invitation-paused": { state: (state) => invited(state, { closed: true, paused: true, invitedBy: null }) },
-  /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
-  "skill-installed": { server: skillJustInstalled },
-  /** `/settings/skills`, New › Bring from a GitHub link: why some repositories are missing, with an account to connect. */
-  "skill-repos": { state: reposOfTheApp },
-  /** The same place, for who doesn't manage apps: whom to ask. */
-  "skill-repos-ask": { state: reposOfTheAppToAsk },
   /** `/new-agent/import`, then Paste: who will be able to use each agent, who isn't here yet and what stays behind. */
   "import-access": { server: () => replyToPaste(true) },
   /** The same place, with a reply that doesn't say. */
   "import-access-unsaid": { server: () => replyToPaste(false) },
   /** The same place, with agents that are here already: one more people use here than the reply says starts unticked. */
   "import-wider": { state: importedBefore, server: widerToPaste },
+  /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
+  "skill-installed": { server: skillJustInstalled },
+  /** `/settings/skills`, New › Bring from a GitHub link: why some repositories are missing, with an account to connect. */
+  "skill-repos": { state: reposOfTheApp },
+  /** The same place, for who doesn't manage apps: whom to ask. */
+  "skill-repos-ask": { state: reposOfTheAppToAsk },
   /** `/connect-ai`, then ChatGPT: ChatGPT's sign-in on my computer, where nobody signed in to it yet. */
   "chatgpt-sign-in": {
     server: (api) => {
