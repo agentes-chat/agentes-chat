@@ -204,8 +204,11 @@ export function AddressScreen({
     );
   };
 
+  // Named after its server once there is an address.
+  const keyLabel = host ? t("mobile.connectors.keyLabel", { name: host }) : t("connectorUse.how.key");
   const keyRows = (
     <>
+      <GroupedHeader>{keyLabel}</GroupedHeader>
       <GroupedList>
         <KeyField
           value={key}
@@ -213,8 +216,7 @@ export function AddressScreen({
             setKey(value);
             setKeyError(null);
           }}
-          label={t("mobile.connectors.keyLabel", { name: host })}
-          placeholder={t("mobile.connectors.keyLabel", { name: host })}
+          label={keyLabel}
           onSubmit={() => void submit()}
         />
       </GroupedList>

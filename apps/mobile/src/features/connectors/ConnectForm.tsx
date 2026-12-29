@@ -695,14 +695,12 @@ export function KeyField({
   value,
   onChange,
   label,
-  placeholder,
   onSubmit,
 }: {
   value: string;
   onChange: (value: string) => void;
+  /** What its header says. */
   label: string;
-  /** Under no header of its own: the label inside the empty field (under one, it would say the header again). */
-  placeholder?: string;
   onSubmit: () => void;
 }) {
   return (
@@ -714,7 +712,6 @@ export function KeyField({
       secureTextEntry
       textContentType="none"
       {...CODE_INPUT}
-      {...(placeholder ? { placeholder } : {})}
       returnKeyType="done"
       onSubmitEditing={onSubmit}
       end={value ? null : <PasteKey onPaste={onChange} />}
