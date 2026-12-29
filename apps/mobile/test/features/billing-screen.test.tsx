@@ -39,6 +39,15 @@ const billed = (plan?: unknown, state: FakeState = seedState()) => {
   return state;
 };
 
+/** The same, its agents stopped for its plan. */
+const held = (reason: string, payer: { you: boolean; name: string | null } | null) => {
+  const state = billed({ name: "Team", late: {} });
+  const org = state.me?.organizations[0];
+  if (org) org.standing = { state: "hold", reason } as OrgStanding;
+  if (state.limits) state.limits.members.payer = payer;
+  return state;
+};
+
 describe("Plan and billing on the phone (ADR 0079)", () => {
   test("its line in the settings: for who manages billing where a billing service runs, never on the iPhone", async () => {
     await show(<WorkspaceScreen />, { state: billed() });
@@ -89,13 +98,6 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
   });
 
   test("held for its plan, the page says the hold; whoever pays reads where to choose a plan, anyone else who can", async () => {
-    const held = (reason: string, payer: { you: boolean; name: string | null } | null) => {
-      const state = billed({ name: "Team", late: {} });
-      const org = state.me?.organizations[0];
-      if (org) org.standing = { state: "hold", reason } as OrgStanding;
-      if (state.limits) state.limits.members.payer = payer;
-      return state;
-    };
     await show(<BillingScreen />, { state: held("unpaid", { you: true, name: null }) });
     expect(words()).toContain("payment didn't go through, and its agents stopped.");
     expect(words()).not.toContain("The last payment");
@@ -151,6 +153,14 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     await press("Try again");
     await on().findByText("6 of 10");
     expect(words()).toContain("Team, monthly");
+    // A late payment and a hold are known without that read, and still lead.
+    up = false;
+    await show(<BillingScreen />, { state: billed({ name: "Team", late: { until: "2027-01-19" } }), server });
+    expect(words()).toContain("The agents keep working until Jan 19, 2027.");
+    expect(presses()).toEqual(["Try again"]);
+    await show(<BillingScreen />, { state: held("unpaid", null), server });
+    expect(words()).toContain("payment didn't go through, and its agents stopped.");
+    expect(presses()).toEqual(["Try again"]);
   });
 
   test("an agent's card for it: a button on Android; on the iPhone the agent's words alone, and nobody to ask", async () => {
@@ -181,14 +191,6 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     await show(<OfferCard message={card} />, { state: billed({ name: "Team" }) });
     expect(words()).toBe("Your plan ends on Friday.");
     expect(presses()).toEqual([]);
-    // Who may not manage billing still reads whom to ask.
-    const member = billed({ name: "Team" });
-    meWithRole(member, []);
-    await show(<OfferCard message={card} />, { state: member });
-    expect(words()).toContain("Ask an admin to open “Plan and billing”.");
-    expect(presses()).toEqual([]);
-  });
-});
     // With no words of its own either, no empty card is left under the reply.
     const row = (
       <View testID="row">
@@ -197,3 +199,11 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     );
     await show(row, { state: billed({ name: "Team" }) });
     expect(on().getByTestId("row").childElementCount).toBe(0);
+    // Who may not manage billing still reads whom to ask.
+    const member = billed({ name: "Team" });
+    meWithRole(member, []);
+    await show(<OfferCard message={card} />, { state: member });
+    expect(words()).toContain("Ask an admin to open “Plan and billing”.");
+    expect(presses()).toEqual([]);
+  });
+});

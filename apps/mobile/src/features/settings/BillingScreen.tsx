@@ -72,39 +72,43 @@ export function BillingScreen() {
         <SkeletonList rows={4} />
       </SettingsPage>
     );
-  // The plan alone would pass for the whole page: without people and storage, it says it couldn't be read.
-  if (limits.isError && !limits.data)
-    return (
-      <SettingsPage title={title}>
-        <LoadFailed size="page" error={limits.error} onRetry={() => void refresh()} />
-      </SettingsPage>
-    );
   const plan = planFactsOf(answer);
-  const charge = nextChargeText(t, i18n.language, plan);
-  const ends = planEndText(i18n.language, plan);
   // The phone has no banner over the app: a hold is said here.
   const hold = billingHoldOf(org?.standing);
   const payer = limits.data?.members.payer;
+  const said = hold ? heldPlan(t, hold, payer) : latePayment(t, i18n.language, plan, payer);
+  const notice = said ? (
+    <Notice icon="alert" style={styles.notice}>
+      <Text variant="small" tone="ink" style={styles.title}>
+        {said.title}
+      </Text>
+      {said.text ? (
+        <Text variant="small" tone="ink2">
+          {said.text}
+        </Text>
+      ) : null}
+    </Notice>
+  ) : null;
+  // The plan alone would pass for the whole page: without people and storage, it says it couldn't be read. A hold or a
+  // late payment is known all the same, and still leads.
+  if (limits.isError && !limits.data)
+    return (
+      <SettingsPage title={title}>
+        {notice ? <Gap /> : null}
+        {notice}
+        <LoadFailed size="page" error={limits.error} onRetry={() => void refresh()} />
+      </SettingsPage>
+    );
+  const charge = nextChargeText(t, i18n.language, plan);
+  const ends = planEndText(i18n.language, plan);
   // A card, invoices and a plan to cancel are only whoever pays': a plan the team set up has no payer (`membersRoomWay`).
   // An unpaid one names none any more, and on the other holds the notice says where a plan is chosen.
   const managesOnWeb = hold ? hold === "unpaid" && payer?.you !== false : payer?.you === true;
-  const notice = hold ? heldPlan(t, hold, payer) : latePayment(t, i18n.language, plan, payer);
   const meters = limits.data ? billingMeters(t, i18n.language, limits.data, computer?.usedGb ?? null) : [];
   return (
     <SettingsPage title={title} onRefresh={refresh}>
       <Gap />
-      {notice ? (
-        <Notice icon="alert" style={styles.notice}>
-          <Text variant="small" tone="ink" style={styles.title}>
-            {notice.title}
-          </Text>
-          {notice.text ? (
-            <Text variant="small" tone="ink2">
-              {notice.text}
-            </Text>
-          ) : null}
-        </Notice>
-      ) : null}
+      {notice}
       {plan ? (
         <>
           <GroupedList>
