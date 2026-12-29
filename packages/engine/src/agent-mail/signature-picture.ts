@@ -407,7 +407,7 @@ function onTwoLines(text: string, fits: (part: string) => boolean): string[] {
   const full = startOf(text, fits).length;
   const space = text.lastIndexOf(" ", full);
   // Without spaces (Chinese, Japanese, Thai) a word's edge, and in the middle of a word longer than the line.
-  const edge = Array.from(WORDS.segment(text), (word) => word.index).findLast((at) => at <= full);
+  const edge = WORDS.segment(text).containing(full)?.index;
   const end = space > 0 ? space : edge || full;
   return [text.slice(0, end), cutToFit(text.slice(end).trimStart(), fits)];
 }
