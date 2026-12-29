@@ -39,9 +39,14 @@ export function aiWayOut(
   return changes || mayConnectAi(agent, me.id, org) ? { to: "connect" } : { to: "ask" };
 }
 
-/** Whom "Ask" names: the agent's owner by first name, or the role that answers for it; an admin when there is none. */
-export const askLabel = (t: TFunction, agent: Pick<Agent, "ownerRoleId"> | undefined, owner: string | undefined) =>
-  owner ? t("agentPage.facts.ask", { owner: agent?.ownerRoleId ? owner : firstName(owner) }) : t("adminAsk.ask");
+/** A longer name has no room on a button at a phone's width, where a button's words never wrap. */
+const ASK_NAME_MAX = 24;
+
+/** Whom "Ask" names: the agent's owner by first name, or the role that answers for it; else an admin. */
+export function askLabel(t: TFunction, agent: Pick<Agent, "ownerRoleId"> | undefined, owner: string | undefined) {
+  const name = owner && (agent?.ownerRoleId ? owner : firstName(owner));
+  return name && name.length <= ASK_NAME_MAX ? t("agentPage.facts.ask", { owner: name }) : t("adminAsk.ask");
+}
 
 export const aiWayOutLabel = (
   t: TFunction,

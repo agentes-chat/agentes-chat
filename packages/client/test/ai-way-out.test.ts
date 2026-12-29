@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import type { TFunction } from "i18next";
 import type { AiStatus, OrgSummary } from "../src";
-import { aiWayOut, isAiFailure, runNeedsAi } from "../src/lib/ai-way-out";
+import { aiWayOut, askLabel, isAiFailure, runNeedsAi } from "../src/lib/ai-way-out";
 
 type Ai = AiStatus["agents"][number];
 const org = { role: "member", permissions: [] } as unknown as OrgSummary;
@@ -60,4 +61,12 @@ test("a routine's run held or failed by its agent's AI needs it; one that found 
 test("a failed answer is its AI's doing for a key, an account or none at all, with or without the run's prefix", () => {
   expect(["run.provider_invalid_key", "no_ai", "run.account_missing"].map(isAiFailure)).toEqual([true, true, true]);
   expect(["run.computer_failed", "run.model_unlisted", undefined].map(isAiFailure)).toEqual([false, false, false]);
+});
+
+test("the ask names the owner by first name or the role; with none, or one too long for a button, an admin", () => {
+  const t = ((key: string, o?: { owner: string }) => (o ? `${key} ${o.owner}` : key)) as unknown as TFunction;
+  expect(askLabel(t, {}, "João Lima")).toBe("agentPage.facts.ask João");
+  expect(askLabel(t, { ownerRoleId: "r" }, "Customer care")).toBe("agentPage.facts.ask Customer care");
+  expect(askLabel(t, { ownerRoleId: "r" }, "Customer success and onboarding, evening")).toBe("adminAsk.ask");
+  expect(askLabel(t, {}, undefined)).toBe("adminAsk.ask");
 });
