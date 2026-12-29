@@ -305,3 +305,15 @@ test("a budget's notice opens the page at its departments, once: another period 
     went.mockRestore();
   }
 });
+
+test("with the largest letters a department's name has the row's whole width, its number under it", async () => {
+  const state = usageDepartmentBudgets(seedState());
+  const beside = async (fontScale: number) => {
+    await show(<UsageScreen opens="usage" way="departments" />, { state, fontScale });
+    const row = toPress(/^Atendimento, /);
+    const name = [...row.querySelectorAll("*")].find((el) => el.textContent === "Atendimento")?.parentElement;
+    return styleOf(name as Element).flexDirection === "row";
+  };
+  expect(await beside(1)).toBe(true);
+  expect(await beside(2.4)).toBe(false);
+});
