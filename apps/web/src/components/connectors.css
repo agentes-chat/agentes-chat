@@ -115,6 +115,24 @@
 .conn-who__row--check:not(:has(.conn-level)) .conn-who__agent {
   padding-block-end: calc((var(--mediarow-axis) - var(--mediarow-face)) / 2);
 }
+/* On a narrow phone the level goes under the name, its words from the name's edge (past the check, the face and their
+   gaps, less its own padding): beside it, a long name wrapped word by word. The two lines' own air is their gap. */
+@media (max-width: 379px) {
+  .conn-who__row--check:has(> .conn-who__pick + .ac-mediarow__end) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .conn-who__row--check > .conn-who__pick {
+    flex-basis: calc(100% - 18px - var(--space-3));
+  }
+  .conn-who__row--check > .conn-who__pick + .ac-mediarow__end {
+    flex: 0 0 100%;
+    height: auto;
+    padding-inline-start: calc(18px + 24px + var(--space-2));
+    /* As far from the row's end as its check is from the row's top. */
+    padding-block-end: var(--space-1);
+  }
+}
 /* "Selecionar todos": its words on the check's axis, where each agent's face starts (no face column of its own). */
 .conn-who__all {
   display: flex;
