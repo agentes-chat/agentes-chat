@@ -1,9 +1,9 @@
 import type { Agent, CustomServer, Routine, ToolDecision } from "@agenteschat/client";
 import {
   keys,
-  refreshConnectionUsers,
   useAgents,
   useCatalog,
+  useConnectionLevels,
   useConnections,
   useCustomServerAction,
   useCustomServers,
@@ -19,7 +19,6 @@ import {
   type LevelState,
   levelIn,
   resourcesOf,
-  saveLevels,
   sharedLevel,
 } from "@agenteschat/client/lib/access-levels";
 import { canEditAudience, managesAgent } from "@agenteschat/client/lib/audience";
@@ -88,7 +87,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useApi } from "@/api/context";
 import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AudienceRow, useAudiences } from "@/components/AppAudience";
@@ -403,8 +401,6 @@ function useWho(item: ConnectedItem) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const myRoleIds = useMyRoleIds();
-  const api = useApi();
-  const qc = useQueryClient();
   const toast = useToast();
   const agents = useAgents(org.id);
   const list = (agents.data ?? []).filter((a) =>
@@ -412,34 +408,15 @@ function useWho(item: ConnectedItem) {
   );
   const access = useAgentsAccess(list);
   const resourceId = `connector:${item.id}`;
-  // What was picked while it saves, so the check or the level moves at once.
-  const [picked, setPicked] = useState<Record<string, LevelState>>({});
-  const [busy, setBusy] = useState(false);
-  const level = (agentId: string) => picked[agentId] ?? levelIn(access.byAgent.get(agentId), resourceId);
+  const { picked, save: saveAll } = useConnectionLevels(org.id, item.id, {
+    failed: (e) => toast.show(errorText(t, e, i18n.language), "error"),
+  });
+  const level = (agentId: string): LevelState => picked[agentId] ?? levelIn(access.byAgent.get(agentId), resourceId);
   const tree = list.map((a) => access.byAgent.get(a.id)).find((x) => x !== undefined);
   const resource = tree && resourcesOf(tree).find((r) => r.id === resourceId);
   const levels = resource?.levels ?? ["none", "read", "write"];
   const choices = levelChoices(levels);
-  const save = async (wanted: { id: string; to: Level }[]) => {
-    const changes = wanted.filter((c) => c.to !== level(c.id));
-    if (changes.length === 0) return;
-    setPicked((p) => ({ ...p, ...Object.fromEntries(changes.map((c) => [c.id, c.to])) }));
-    setBusy(true);
-    try {
-      for (const c of changes) {
-        const saved = await saveLevels(api, org.id, c.id, { [resourceId]: c.to });
-        qc.setQueryData(keys.agentAccess(org.id, c.id), saved);
-      }
-    } catch (e) {
-      toast.show(errorText(t, e, i18n.language), "error");
-    } finally {
-      setBusy(false);
-      setPicked({});
-      void qc.invalidateQueries({ queryKey: keys.access(org.id) });
-      refreshConnectionUsers(qc, org.id);
-      void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
-    }
-  };
+  const save = (wanted: { id: string; to: Level }[]) => saveAll(wanted.filter((c) => c.to !== level(c.id)));
   // A check on gives the connection's top level (an agent already on part of it keeps that); off takes it away.
   const check = (ids: readonly string[], on: boolean): void =>
     void save(
@@ -454,7 +431,6 @@ function useWho(item: ConnectedItem) {
         label={t("connectorUse.who.levelOf", { name: a.name })}
         value={level(a.id)}
         choices={choices}
-        busy={busy}
         onChange={(to) => void save([{ id: a.id, to }])}
       />
     ) : null;
@@ -466,7 +442,6 @@ function useWho(item: ConnectedItem) {
         label={t("connectorUse.who.allLevel")}
         value={sharedLevel(ids.map(level))}
         choices={choices}
-        busy={busy}
         onChange={(to) => void save(ids.map((id) => ({ id, to })))}
       />
     ) : null;
@@ -488,7 +463,6 @@ function useWho(item: ConnectedItem) {
     known,
     level,
     levels,
-    busy,
     save,
     check,
     tail,
@@ -513,7 +487,6 @@ export function whoToBe(list: Agent[], off: readonly string[], setOff: (off: str
     loaded: true,
     level,
     levels: ["none", "write"],
-    busy: false,
     save: async (wanted) => {
       for (const on of [true, false]) {
         const ids = wanted.filter((c) => (c.to !== "none") === on).map((c) => c.id);
@@ -528,10 +501,7 @@ export function whoToBe(list: Agent[], off: readonly string[], setOff: (off: str
 }
 
 /** What the choice and the checks read. */
-type WhoShown = Pick<
-  Who,
-  "list" | "loaded" | "level" | "levels" | "busy" | "save" | "check" | "tail" | "allTail" | "line"
->;
+type WhoShown = Pick<Who, "list" | "loaded" | "level" | "levels" | "save" | "check" | "tail" | "allTail" | "line">;
 
 /** "Quem usa" of a connection, each change saved at once. */
 function WhoPage({ item }: { item: ConnectedItem }) {
@@ -549,7 +519,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
  */
 export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
   const { t } = useTranslation();
-  const { list, level, levels, busy, save, check, tail, allTail, line } = who;
+  const { list, level, levels, save, check, tail, allTail, line } = who;
   // "Agentes específicos" chosen while every agent still has it: the list opens, and nothing changes until a check does.
   const [choosing, setChoosing] = useState(false);
   const [pickOpen, setPickOpen] = useState(false);
@@ -568,23 +538,20 @@ export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
   // One agent to change: its check alone, with nothing to choose between.
   if (list.length === 1)
     return (
-      <Locked when={busy}>
-        <DialogBody className="conn-page">
-          <div className="conn-who">
-            {list.map((a) => (
-              <AgentCheck
-                key={a.id}
-                agent={a}
-                line={line(a)}
-                checked={level(a.id) !== "none"}
-                busy={busy}
-                onChange={(on) => check([a.id], on)}
-                tail={tail(a)}
-              />
-            ))}
-          </div>
-        </DialogBody>
-      </Locked>
+      <DialogBody className="conn-page">
+        <div className="conn-who">
+          {list.map((a) => (
+            <AgentCheck
+              key={a.id}
+              agent={a}
+              line={line(a)}
+              checked={level(a.id) !== "none"}
+              onChange={(on) => check([a.id], on)}
+              tail={tail(a)}
+            />
+          ))}
+        </div>
+      </DialogBody>
     );
   const chosen = list.filter((a) => level(a.id) !== "none");
   const every = chosen.length > 1 ? allTail(chosen) : null;
@@ -601,7 +568,7 @@ export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
       ? t("connectorUse.who.picked", { count: chosen.length })
       : t("connectorUse.who.someText");
   return (
-    <Locked when={busy}>
+    <>
       <DialogBody className="conn-page">
         <OptionList<"all" | "some">
           aria-label={t("connectors.who")}
@@ -680,7 +647,7 @@ export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
           setChoosing(false);
         }}
       />
-    </Locked>
+    </>
   );
 }
 
@@ -693,13 +660,11 @@ function LevelMenu({
   label,
   value,
   choices,
-  busy,
   onChange,
 }: {
   label: string;
   value: LevelState | null;
   choices: Level[];
-  busy: boolean;
   onChange: (level: Level) => void;
 }) {
   const { t } = useTranslation();
@@ -714,7 +679,7 @@ function LevelMenu({
         label={label}
         align="end"
         trigger={
-          <Button variant="ghost" size="sm" className="conn-level" disabled={busy} aria-label={`${label}: ${words}`}>
+          <Button variant="ghost" size="sm" className="conn-level" aria-label={`${label}: ${words}`}>
             {words}
             <Icon name="chevronDown" size={14} className="conn-level__more" />
           </Button>
@@ -761,14 +726,12 @@ function AgentCheck({
   agent,
   line,
   checked,
-  busy,
   onChange,
   tail,
 }: {
   agent: Agent;
   line: string | null;
   checked: boolean;
-  busy: boolean;
   onChange: (on: boolean) => void;
   tail?: ReactNode;
 }) {
@@ -776,7 +739,7 @@ function AgentCheck({
   return (
     <div className="scope-row conn-who__row conn-who__row--check">
       <span className="conn-who__check">
-        <Checkbox id={id} checked={checked} disabled={busy} onCheckedChange={onChange} />
+        <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
       </span>
       <AgentLine agent={agent} line={line} htmlFor={id} />
       {tail}
@@ -793,7 +756,7 @@ function WhoChecks({ who }: { who: WhoShown }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();
-  const { list, level, busy } = who;
+  const { list, level } = who;
   const shown = q ? list.filter((a) => `${a.name} ${a.role}`.toLocaleLowerCase().includes(q)) : list;
   const on = shown.filter((a) => level(a.id) !== "none").length;
   return (
@@ -814,7 +777,6 @@ function WhoChecks({ who }: { who: WhoShown }) {
               <Checkbox
                 id="conn-who-all"
                 checked={on === shown.length ? true : on > 0 ? "indeterminate" : false}
-                disabled={busy}
                 onCheckedChange={(all) =>
                   who.check(
                     shown.map((a) => a.id),
@@ -836,7 +798,6 @@ function WhoChecks({ who }: { who: WhoShown }) {
             agent={a}
             line={who.line(a)}
             checked={level(a.id) !== "none"}
-            busy={busy}
             onChange={(checked) => who.check([a.id], checked)}
             tail={who.tail(a)}
           />
@@ -904,7 +865,7 @@ export function ConnectedWho({
   const who = useWho(item);
   const audiences = useAudiences();
   // The agents' access, read again: trees cached from before connecting don't list the new connection, nor does the list
-  // of who each app is for. Only the first read is waited for: each check reads them again too, and the list stays up meanwhile.
+  // of who each app is for. Only this first read is waited for.
   const [fresh, setFresh] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -923,8 +884,7 @@ export function ConnectedWho({
   if (none) return null;
   const count = who.list.filter((a) => who.level(a.id) !== "none").length;
   // Left before it loaded, nothing changed: every agent has it.
-  const end = () =>
-    !who.busy && onDone(ready ? connectChosen(who.all, who.list, (id) => who.level(id) !== "none") : null);
+  const end = () => onDone(ready ? connectChosen(who.all, who.list, (id) => who.level(id) !== "none") : null);
   const name = itemName(t, item);
   return (
     <Dialog
@@ -959,7 +919,7 @@ export function ConnectedWho({
         </DialogBody>
       )}
       <DialogFooter bar note={ready ? t("connectorUse.who.picked", { count }) : undefined}>
-        <Button variant="primary" disabled={who.busy} onClick={end}>
+        <Button variant="primary" onClick={end}>
           {t("connectFlow.done.ok")}
         </Button>
       </DialogFooter>
