@@ -8,6 +8,7 @@ import type {
 } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
+import { signing, withLogo } from "./signatures";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
 import { DM_ADA_ID } from "./worlds";
 
@@ -424,6 +425,14 @@ export const SAMPLES: Record<string, Sample> = {
   /** `/invite/tok-an-invitation`: an invitation to a workspace with no seat left, and one to a workspace that takes nobody now. */
   "invitation-full": { state: (state) => invited(state, { full: true, invitedBy: "João Prado" }) },
   "invitation-paused": { state: (state) => invited(state, { closed: true, paused: true, invitedBy: null }) },
+  /** `/agent-email-settings/<Ada>`, `/agent-email-signature/<Ada>`, `/settings/email`, `/settings/email-signature`:
+   * what stands under the agents' emails, where the workspace has a logo. */
+  signature: { state: withLogo, server: signing() },
+  /** The same places with one of Ada's own, with one for every agent, and where the words typed are refused. */
+  "signature-text": { server: signing({ own: { kind: "text", text: "Orders and deliveries\nMonday to Friday" } }) },
+  "signature-picture": { server: signing({ own: { kind: "picture", picture: "banner", line: null } }) },
+  "signature-locked": { server: signing({ locked: true }) },
+  "signature-refused": { server: signing({ refuses: true }) },
   /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
   "skill-installed": { server: skillJustInstalled },
   /** `/settings/skills`, New › Bring from a GitHub link: why some repositories are missing, with an account to connect. */
