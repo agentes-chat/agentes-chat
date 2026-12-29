@@ -2882,6 +2882,9 @@
       "setLead": "Leitung festlegen",
       "setBackup": "Vertretung festlegen",
       "setSupervisor": "Supervisor festlegen",
+      "setBudget": "Monatliches Budget festlegen",
+      "budgetOf": "Monatliches Budget von {{name}}",
+      "budgetHelp": "Zählt die Agenten, die jetzt in dieser Abteilung sind, und warnt bei 80 % und bei 100 %, ohne jemanden anzuhalten.",
       "unsupervised_one": "{{count}} Agent ohne Supervisor",
       "unsupervised_other": "{{count}} Agenten ohne Supervisor",
       "apply": "Anwenden",
@@ -6467,6 +6470,7 @@
   },
   "notifications": {
     "title": "Posteingang",
+    "departmentBudget": "{{name}} hat {{percent}} % des Budgets für diesen Monat verbraucht.",
     "planLent": {
       "takeBack": "Zurücknehmen",
       "takeBackAll": "Von allen Agenten zurücknehmen",
@@ -21445,6 +21449,8 @@
     "api": "API-Schlüssel",
     "apiShare": "{{percent}} des Budgets",
     "apiSpent": "{{spent}} von {{budget}}",
+    "departmentLeft": "{{spent}} von {{budget}} · {{left}} übrig",
+    "departmentOver": "{{spent}} von {{budget}} · {{over}} darüber",
     "apiPace": "~{{value}} am Monatsende",
     "apiPaceShort": "überschreitet das Budget {{day}}",
     "responses_one": "{{n}} Antwort",

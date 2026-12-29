@@ -2774,6 +2774,9 @@
       "setLead": "担当者を決める",
       "setBackup": "代理を決める",
       "setSupervisor": "監督を決める",
+      "setBudget": "月の予算を決める",
+      "budgetOf": "{{name}} の月の予算",
+      "budgetHelp": "今この部署にいるエージェントの分を数え、80%と100%で知らせます。誰も止めません。",
       "unsupervised_other": "監督のいないエージェント {{count}} 件",
       "apply": "適用",
       "supervisorDone_other": "{{sector}} のエージェント {{count}} 件が {{name}} に報告するようになりました",
@@ -6219,6 +6222,7 @@
   },
   "notifications": {
     "title": "受信トレイ",
+    "departmentBudget": "{{name}} は今月の予算の{{percent}}%を使いました。",
     "planLent": {
       "takeBack": "取り戻す",
       "takeBackAll": "すべてのエージェントから取り戻す",
@@ -20718,6 +20722,8 @@
     "api": "APIキー",
     "apiShare": "予算の{{percent}}",
     "apiSpent": "{{budget}}のうち{{spent}}",
+    "departmentLeft": "{{budget}}のうち{{spent}} · 残り{{left}}",
+    "departmentOver": "{{budget}}のうち{{spent}} · {{over}}超過",
     "apiPace": "月末には約{{value}}",
     "apiPaceShort": "{{day}}に予算を超えます",
     "responses_other": "{{n}}件の返答",

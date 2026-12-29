@@ -8,6 +8,7 @@ import {
   dayMarks,
   dayParts,
   firstDay,
+  groupBudget,
   hourTip,
   matchCuts,
   nightAnswers,
@@ -129,6 +130,28 @@ describe("the period by who used it", () => {
     expect(JSON.stringify(list)).not.toMatch(/usd/i);
     expect(usageFacts(pt, "pt-BR", v, first ?? null).map((f) => f.key)).toEqual(["record", "night", "each"]);
     expect(recordUse(list, [100, 700, 200], null)).toMatchObject({ at: 1, best: { key: "a" } });
+  });
+
+  test("a department's budget is beside this month of every account alone, over it when over", () => {
+    const groups = [
+      { ...group("a", "agent-0"), budgetUsedPercent: 40, monthlyBudgetUsd: 150, spentUsd: 60 },
+      { ...group("b", "agent-1"), budgetUsedPercent: 104, monthlyBudgetUsd: 50, spentUsd: 52 },
+      { ...group("c", "agent-2"), budgetUsedPercent: 80.5 },
+      group("d", "agent-3"),
+    ];
+    const texts = (v = view()) => cuts("departments", v, groups).all.map((c) => c.budget && plain(c.budget.text));
+    expect(texts()).toEqual([
+      "US$ 60 de US$ 150 · restam US$ 90",
+      "US$ 52 de US$ 50 · US$ 2 acima",
+      "81% do orçamento",
+      undefined,
+      undefined,
+    ]);
+    const none = [undefined, undefined, undefined, undefined, undefined];
+    expect(texts(view({ period: "last30" }))).toEqual(none);
+    expect(texts(view({ account: "api" }))).toEqual(none);
+    // Taken off here and not answered yet: gone at once.
+    expect(groupBudget(pt, "pt-BR", { budgetUsedPercent: 40, monthlyBudgetUsd: null })).toBeNull();
   });
 
   test("many departments fold into one row, never the agents in none; an empty department has no row", () => {

@@ -7040,6 +7040,15 @@
   "team.sectors.setSupervisor": {
     "value": "Set a supervisor"
   },
+  "team.sectors.setBudget": {
+    "value": "Set a monthly budget"
+  },
+  "team.sectors.budgetOf": {
+    "value": "Monthly budget of {{name}}"
+  },
+  "team.sectors.budgetHelp": {
+    "value": "Counts the agents who are in this department now, and warns at 80% and at 100% without stopping anyone."
+  },
   "team.sectors.unsupervised": {
     "value": {
       "one": "{{count}} agent without a supervisor",
@@ -15790,6 +15799,9 @@
   },
   "notifications.title": {
     "value": "Inbox"
+  },
+  "notifications.departmentBudget": {
+    "value": "{{name}} used {{percent}}% of this month's budget."
   },
   "notifications.planLent.takeBack": {
     "value": "Take it back"
@@ -52288,6 +52300,12 @@
   },
   "usageOverview.apiSpent": {
     "value": "{{spent}} of {{budget}}"
+  },
+  "usageOverview.departmentLeft": {
+    "value": "{{spent}} of {{budget}} · {{left}} left"
+  },
+  "usageOverview.departmentOver": {
+    "value": "{{spent}} of {{budget}} · {{over}} over"
   },
   "usageOverview.apiPace": {
     "value": "~{{value}} by the end of the month"

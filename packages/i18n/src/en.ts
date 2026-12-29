@@ -3306,7 +3306,7 @@ export const en = {
       budgetOf: "Monthly budget of {{name}}",
       /** The hint beside a department's monthly budget. */
       budgetHelp:
-        "Counts the agents that are in this department now, and warns at 80% and at 100% without stopping anyone.",
+        "Counts the agents who are in this department now, and warns at 80% and at 100% without stopping anyone.",
       unsupervised_one: "{{count}} agent without a supervisor",
       unsupervised_other: "{{count}} agents without a supervisor",
       apply: "Apply",

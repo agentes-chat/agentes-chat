@@ -2878,6 +2878,9 @@
       "setLead": "Sorumlu seç",
       "setBackup": "Yedek seç",
       "setSupervisor": "Yönetici seç",
+      "setBudget": "Aylık bütçe belirle",
+      "budgetOf": "{{name}} aylık bütçesi",
+      "budgetHelp": "Şu anda bu departmanda olan ajanları sayar, %80'de ve %100'de uyarır, kimseyi durdurmaz.",
       "unsupervised_one": "Yöneticisi olmayan {{count}} ajan",
       "unsupervised_other": "Yöneticisi olmayan {{count}} ajan",
       "apply": "Uygula",
@@ -6438,6 +6441,7 @@
   },
   "notifications": {
     "title": "Gelen kutusu",
+    "departmentBudget": "{{name}} bu ayın bütçesinin %{{percent}} kadarını kullandı.",
     "planLent": {
       "takeBack": "Geri al",
       "takeBackAll": "Tüm ajanlardan geri al",
@@ -21370,6 +21374,8 @@
     "api": "API anahtarı",
     "apiShare": "bütçenin {{percent}} kadarı",
     "apiSpent": "{{spent}} / {{budget}}",
+    "departmentLeft": "{{spent}} / {{budget}} · {{left}} kaldı",
+    "departmentOver": "{{spent}} / {{budget}} · {{over}} fazla",
     "apiPace": "ay sonunda ~{{value}}",
     "apiPaceShort": "{{day}} bütçeyi aşar",
     "responses_one": "{{n}} yanıt",
