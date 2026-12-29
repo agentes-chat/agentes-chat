@@ -317,6 +317,29 @@ export const LongWorkPausedAskOwner: StoryObj = screen(ENG, {
   }),
 });
 
+/** An agent with no AI, asked something by a member who may not connect one: whom to ask, as words on its line. */
+export const NoAiAskOwner: StoryObj = screen(ENG, {
+  state: edited((s) => {
+    const card = { agentId: ADA_ID, forUserId: "u-walter", reason: "no_key", intent: "task", runId: "r-no-ai" };
+    s.messages.push(
+      said("w-no-ai", { type: "agent", id: ADA_ID }, "Ada has no AI connected", 5, {
+        agentRunId: "r-no-ai",
+        meta: { bodyCode: "no_ai", noAi: card },
+      } as Partial<Message>),
+    );
+    s.aiStatus = {
+      any: true,
+      agents: s.agents.map((a) =>
+        a.id === ADA_ID
+          ? { agentId: a.id, state: "no_ai" as const, reason: "no_key" as const }
+          : { agentId: a.id, state: "ready" as const },
+      ),
+    };
+    s.agents = s.agents.map((a) => (a.id === ADA_ID ? { ...a, ownerUserId: "u-joao", canManage: false } : a));
+    meWithRole(s, []);
+  }),
+});
+
 /** An agent at its plan's limit: what it picks up when the plan is back, in order. */
 export const UsageQueue: StoryObj = screen(ENG, {
   state: withQueue,
