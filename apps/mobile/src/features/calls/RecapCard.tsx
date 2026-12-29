@@ -55,6 +55,8 @@ export function ActionItemRow({ card, item, big }: { card: CallRecapCard; item: 
   const { t, i18n } = useTranslation();
   const { fontScale } = useWindowDimensions();
   const variant = "subhead";
+  const line = textLineOf(variant, fontScale).height;
+  const small = textLineOf("footnote", fontScale).height;
   const who = useWhose(card, item);
   const name = who ? who.name : t("mobile.phoneCall.recap.noOwner");
   const number = item.taskNumber;
@@ -76,12 +78,20 @@ export function ActionItemRow({ card, item, big }: { card: CallRecapCard; item: 
         ) : null}
       </View>
       <View
-        style={[styles.by, big && styles.byColumn, { minHeight: textLineOf(variant, fontScale).height }]}
+        style={[styles.by, big && styles.byColumn, { paddingTop: (line - small) / 2 }]}
         accessible={!big && who !== null}
         accessibilityLabel={name}
       >
-        {who?.id ? <Face who={{ type: who.type, id: who.id }} size={18} live={false} /> : null}
-        {who && !who.id ? <PersonAvatar name={who.name} size={18} /> : null}
+        {who ? (
+          // On the name's first line, however many it takes.
+          <View style={[styles.face, { height: small }]}>
+            {who.id ? (
+              <Face who={{ type: who.type, id: who.id }} size={18} live={false} />
+            ) : (
+              <PersonAvatar name={who.name} size={18} />
+            )}
+          </View>
+        ) : null}
         {big || !item.owner ? (
           <Text variant="footnote" tone="muted" style={styles.byName}>
             {name}
@@ -307,7 +317,8 @@ const styles = StyleSheet.create({
   state: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   item: { flexDirection: "row", gap: SPACE[3], alignItems: "flex-start" },
   itemText: { flex: 1, minWidth: 0, gap: SPACE[1] },
-  by: { flexDirection: "row", alignItems: "center", gap: SPACE[1], maxWidth: "45%" },
+  by: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[1], maxWidth: "45%" },
+  face: { justifyContent: "center" },
   byColumn: { width: "35%" },
   byName: { flexShrink: 1 },
   link: { textDecorationLine: "underline" },
