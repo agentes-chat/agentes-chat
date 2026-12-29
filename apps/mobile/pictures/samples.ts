@@ -95,7 +95,7 @@ const held = { status: "waiting_input", held: "computer_busy", work: null, wait:
 
 const invited = (state: FakeState, preview: Partial<InvitationPreview>) => {
   state.previews = {
-    "tok-1": { orgName: "Acme", email: "rafael@example.com", role: "member", kind: "email", agents: [], ...preview },
+    "tok-an-invitation": { orgName: "Acme", email: "rafael@example.com", role: "member", kind: "email", agents: [], ...preview },
   };
 };
 
@@ -345,7 +345,7 @@ export const SAMPLES: Record<string, Sample> = {
       };
     },
   },
-  /** `/invite/tok-1`: an invitation to a workspace with no seat left, and one to a workspace that takes nobody now. */
+  /** `/invite/tok-an-invitation`: an invitation to a workspace with no seat left, and one to a workspace that takes nobody now. */
   "invitation-full": { state: (state) => invited(state, { full: true, invitedBy: "João Prado" }) },
   "invitation-paused": { state: (state) => invited(state, { closed: true, paused: true, invitedBy: null }) },
   /** `/settings/skills/skill-new?teach=1`: a team skill just installed asks which agents know it. */
