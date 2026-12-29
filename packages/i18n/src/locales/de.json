@@ -17886,6 +17886,7 @@
     "found_other": "Der Server hat {{count}} Datenbanken.",
     "scope": "Welche Datenbanken",
     "scopeOne": "Nur diese Datenbank",
+    "scopeReads": "Agenten lesen {{name}}.",
     "scopeAll": "Alle auf dem Server",
     "scopeAllHelp": "Für eine Datenbank pro Kunde. Agenten sehen die Liste und wählen bei jeder Abfrage die Datenbank.",
     "prefix": "Nur Namen, die beginnen mit",
@@ -17968,7 +17969,7 @@
       "databases": "Datenbanken werden angesehen…",
       "tables": "Tabellen werden angesehen…"
     },
-    "canWrite": "Dieser Benutzer kann Daten ändern. Agenten lesen sowieso nur, aber am sichersten ist ein Benutzer mit reinem Lesezugriff (wie du einen erstellst, steht in Schritt 1).",
+    "canWrite": "Dieser Benutzer kann Daten ändern. Agenten lesen sowieso nur, aber am sichersten ist ein Benutzer mit reinem Lesezugriff.",
     "toolsLead": "Was Agenten in {{name}} tun können. Vorerst lesen sie nur: In der Datenbank wird nichts geändert.",
     "action": {
       "list_tables": {

@@ -7,6 +7,7 @@ import {
   useMailAction,
   useMailProviders,
   useMailSuggestedAddresses,
+  useRoutines,
   useWorkspaceApprovalsLevel,
 } from "@agenteschat/client";
 import { LEVELS, type Level } from "@agenteschat/client/lib/access-levels";
@@ -156,6 +157,8 @@ export function MailConnectFlow({
   const qc = useQueryClient();
   const notice = useConnectedNotice();
   const leave = useRef(() => {});
+  // The mailbox whose routine was switched off as it connected: "Ajustar" offers it again, off.
+  const [routineOff, setRoutineOff] = useState<string | null>(null);
   const done = flow?.step === "done" ? flow.account : null;
   const accounts = useMailAccounts(org.id, done !== null);
   const has = useMemo(
@@ -221,7 +224,8 @@ export function MailConnectFlow({
           mayGive={mayGive}
           has={has}
           leave={leave}
-          onEnd={(picks, total) => {
+          onEnd={(picks, total, off) => {
+            setRoutineOff(off ? done.id : null);
             const agents = picks.map((p) => ({
               agentId: p.agent.id,
               level: p.level === "write" ? ("read_write" as const) : ("read" as const),
@@ -264,6 +268,7 @@ export function MailConnectFlow({
         <WhoStep
           key={flow.account.id}
           account={flow.account}
+          routineOn={routineOff !== flow.account.id}
           onBack={() => onChange({ step: 1, account: flow.account })}
           onRules={(agentIds) => onChange({ step: 3, account: flow.account, agentIds })}
           onClose={onClose}
@@ -323,25 +328,28 @@ function MailWhichAgent({
   mayGive: (agent: Agent) => boolean;
   has: ReadonlySet<string> | undefined;
   leave: RefObject<() => void>;
-  onEnd: (picks: AgentPick[], total: number) => void;
+  /** `routineOff`: the person switched its routine off. */
+  onEnd: (picks: AgentPick[], total: number, routineOff: boolean) => void;
 }) {
   const { org } = useOrg();
   const api = useApi();
   const qc = useQueryClient();
   const offer = useRef<RoutineOffer>(null);
+  const routines = useRoutines(org.id);
   const startRoutine = useStartRoutine();
   return (
     <WhichAgent
       mayGive={mayGive}
       has={has}
       levels={LEVELS}
+      waits={routines.isPending}
       under={(picked, list) => connectRoutineAgents(list).length > 0 && <MailRoutine picked={picked} offer={offer} />}
       give={(agentId, level) => setMailLevel(api, org.id, agentId, account.id, level)}
       leave={leave}
       onEnd={(picks, total) => {
         void qc.invalidateQueries({ queryKey: keys.mail(org.id) });
-        onEnd(picks, total);
         const o = offer.current;
+        onEnd(picks, total, o?.on === false);
         if (o && offerTaken(o) && picks.some((p) => p.agent.id === o.agent?.id)) void startRoutine(o, account.address);
       }}
     />
@@ -634,8 +642,8 @@ function useAddressesDraft(account: MailAccount) {
   const suggested = useMailSuggestedAddresses(org.id, account.id);
   const [edited, setEdited] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const found = (suggested.data ?? []).filter((a) => a !== account.address && !account.aliases.includes(a));
-  const aliases = edited ?? [...account.aliases, ...found];
+  const sentAs = (suggested.data ?? []).filter((a) => a !== account.address);
+  const aliases = edited ?? [...new Set([...account.aliases, ...sentAs])];
   const addresses = [account.address, ...aliases];
   const chosen = picked ?? account.defaultFrom ?? account.address;
   const defaultFrom = addresses.includes(chosen) ? chosen : account.address;
@@ -643,7 +651,8 @@ function useAddressesDraft(account: MailAccount) {
   const same = aliases.length === account.aliases.length && aliases.every((a) => account.aliases.includes(a));
   return {
     searching: suggested.isLoading,
-    found: edited === null && found.length > 0,
+    // Also the ones kept as the mailbox connected, which nobody was asked about.
+    found: edited === null && sentAs.length > 0,
     aliases,
     addresses,
     defaultFrom,
@@ -823,11 +832,14 @@ function ActionsStep({ account, onNext, onClose }: { account: MailAccount; onNex
  */
 function WhoStep({
   account,
+  routineOn,
   onBack,
   onRules,
   onClose,
 }: {
   account: MailAccount;
+  /** Whether the mailbox's routine is offered switched on. */
+  routineOn: boolean;
   onBack: () => void;
   /** Some agent has access: go on to its rules. */
   onRules: (agentIds: string[]) => void;
@@ -856,7 +868,7 @@ function WhoStep({
   const levelLabel = (l: Level) => t(`access.level.${l}`);
   const granted = list.filter((a) => levelOf(a.id) !== "none");
   // The mailbox's routine (ADR 0242): one of the agents that may read it runs it; none yet, the line says so.
-  const offer = useRoutineOffer("mailbox", granted);
+  const offer = useRoutineOffer("mailbox", granted, false, routineOn);
   const offersRoutine = connectRoutineAgents(list).length > 0;
   const startRoutine = useStartRoutine();
 

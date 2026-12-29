@@ -17269,6 +17269,7 @@
     "found_other": "Server punya {{count}} database.",
     "scope": "Database mana",
     "scopeOne": "Hanya database ini",
+    "scopeReads": "Agen akan membaca {{name}}.",
     "scopeAll": "Semua di server",
     "scopeAllHelp": "Untuk satu database per pelanggan. Agen melihat daftarnya dan memilih database di setiap kueri.",
     "prefix": "Hanya nama yang diawali",
@@ -17347,7 +17348,7 @@
       "databases": "Melihat database…",
       "tables": "Melihat tabel…"
     },
-    "canWrite": "User ini bisa mengubah data. Agen tetap hanya membaca, tapi yang paling aman adalah user hanya baca (lihat cara membuatnya di langkah 1).",
+    "canWrite": "User ini bisa mengubah data. Agen tetap hanya membaca, tapi yang paling aman adalah user hanya baca.",
     "toolsLead": "Apa yang bisa dilakukan agen di {{name}}. Untuk saat ini mereka hanya membaca: tidak ada yang diubah di database.",
     "action": {
       "list_tables": {

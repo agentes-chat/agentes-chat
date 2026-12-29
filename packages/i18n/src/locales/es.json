@@ -18423,6 +18423,7 @@
     "found_other": "El servidor tiene {{count}} bases de datos.",
     "scope": "Qué bases de datos",
     "scopeOne": "Solo esta base",
+    "scopeReads": "Los agentes leerán {{name}}.",
     "scopeAll": "Todas las del servidor",
     "scopeAllHelp": "Para quien tiene una base por cliente. Los agentes ven la lista y eligen la base en cada consulta.",
     "prefix": "Solo las que empiezan con",
@@ -18509,7 +18510,7 @@
       "databases": "Viendo las bases…",
       "tables": "Mirando las tablas…"
     },
-    "canWrite": "Este usuario puede cambiar datos. Los agentes solo leen de todos modos, pero lo más seguro es un usuario de solo lectura (mira cómo crearlo en el paso 1).",
+    "canWrite": "Este usuario puede cambiar datos. Los agentes solo leen de todos modos, pero lo más seguro es un usuario de solo lectura.",
     "toolsLead": "Lo que los agentes pueden hacer en {{name}}. Por ahora solo leen: no se cambia nada en la base de datos.",
     "action": {
       "list_tables": {

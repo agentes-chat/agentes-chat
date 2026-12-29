@@ -66,7 +66,7 @@ export function createFakeDatabases(log: (method: string, ...args: unknown[]) =>
       const database = input.database || url?.pathname.slice(1) || (whole ? (listed[0] ?? "") : "postgres");
       const connection: DatabaseConnection = {
         id: crypto.randomUUID(),
-        label: input.label ?? database,
+        label: input.label ?? (whole ? (input.host ?? url?.hostname ?? "") : database),
         provider: input.provider ?? "other",
         host: input.host ?? url?.hostname ?? "",
         port: input.port ?? (url?.port ? Number(url.port) : 5432),

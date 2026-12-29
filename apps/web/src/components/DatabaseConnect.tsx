@@ -162,9 +162,12 @@ export function DatabaseConnectFlow({
           mayGive={managesAgent}
           has={has}
           levels={DB_LEVELS}
-          give={(agentId) =>
+          under={() =>
+            flow.connection.canWrite && <div className="small muted conn-who__under">{t("database.canWrite")}</div>
+          }
+          give={(agentId, level) =>
             api.databases.setAgent(org.id, agentId, flow.connection.id, {
-              level: "read",
+              level: level === "none" ? "none" : "read",
               policy: defaultDatabasePolicy(flow.connection),
             })
           }
@@ -412,13 +415,15 @@ function ConnectStep({
   );
 }
 
-/** "Quais bancos" and, for every database, "Só os que começam com". */
+/** "Quais bancos": `database`, named under the choice, or every one and "Só os que começam com". */
 function ScopeFields({
+  database,
   whole,
   prefix,
   onScope,
   onPrefix,
 }: {
+  database: string;
   whole: boolean;
   prefix: string;
   onScope: (scope: "one" | "all") => void;
@@ -430,6 +435,7 @@ function ScopeFields({
       <Field
         label={t("database.scope")}
         group
+        example={!whole && database ? codeAndBold(t("database.scopeReads", { name: `\`${database}\`` })) : undefined}
         hint={
           whole
             ? { name: t("common.about", { label: t("database.scope") }), text: t("database.scopeAllHelp") }
@@ -484,8 +490,17 @@ function WhichDatabasesStep({
   const testing = useStepText(update.isPending, [t("database.testing.databases"), t("connectFlow.almost")]);
   const next = () => {
     if (whole === connection.wholeServer && !(whole && prefix.trim())) return onNext(connection);
+    // With no name typed it goes by what it reads: the server, or the one database.
+    const renamed =
+      whole !== connection.wholeServer &&
+      connection.label === (connection.wholeServer ? connection.host : connection.database);
     update.mutate(
-      { connectionId: connection.id, wholeServer: whole, ...(whole ? { databasePrefix: prefix.trim() } : {}) },
+      {
+        connectionId: connection.id,
+        wholeServer: whole,
+        ...(whole ? { databasePrefix: prefix.trim() } : {}),
+        ...(renamed ? { label: whole ? connection.host : connection.database } : {}),
+      },
       { onSuccess: onNext },
     );
   };
@@ -501,6 +516,7 @@ function WhichDatabasesStep({
         <DialogBody className="cflow__body">
           <p className="muted cflow__text">{t("database.found", { count: others + 1 })}</p>
           <ScopeFields
+            database={connection.database}
             whole={whole}
             prefix={prefix}
             onScope={(v) => {
@@ -974,6 +990,7 @@ export function DatabaseScopeDialog({
           <Locked when={update.isPending}>
             <DialogBody className="cflow__body">
               <ScopeFields
+                database={connection?.database ?? ""}
                 whole={whole}
                 prefix={prefix ?? connection?.databasePrefix ?? ""}
                 onScope={(v) => {

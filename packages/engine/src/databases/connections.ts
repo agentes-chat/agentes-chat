@@ -700,6 +700,7 @@ export async function updateDatabaseConnection(
       wrappedDataKey: sealed.wrappedDataKey,
       kekId: sealed.kekId,
       canWrite: tested.canWrite,
+      suggestedHidden: tested.suggestedHidden,
       status: "active",
       lastError: null,
     });

@@ -465,6 +465,28 @@ test("a whole server: no database name needed, the first database is the sample,
   expect(d.opened.length).toBeGreaterThan(before);
 });
 
+test("narrowing to other databases keeps the sensitive columns found in the one now read", async () => {
+  d = await databaseSetup();
+  d.state.server = ["analytics", "customer_a", "customer_b"];
+  await d.pg.exec("alter table customers rename column cpf to code");
+  const r = await wholeServer(d);
+  if (!r.ok) throw new Error(r.error);
+  expect(r.connection).toMatchObject({
+    database: "analytics",
+    suggestedHidden: ["public.customers.phone", "public.users.password_hash"],
+  });
+  // One PGlite stands for every database: the column's own name back is what `customer_a` has.
+  await d.pg.exec("alter table customers rename column code to cpf");
+  const narrowed = await updateDatabaseConnection(d.deps, d.f.owner.id, d.f.org.id, r.connection.id, {
+    wholeServer: true,
+    databasePrefix: "customer_",
+  });
+  expect(narrowed.ok && narrowed.connection).toMatchObject({
+    database: "customer_a",
+    suggestedHidden: ["public.customers.cpf", "public.customers.phone", "public.users.password_hash"],
+  });
+});
+
 test("connecting says how many other databases the server has, its own `postgres` aside, and never fails for it", async () => {
   d = await databaseSetup();
   const others = async (url: string, input = {}) => {

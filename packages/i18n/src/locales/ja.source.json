@@ -43511,6 +43511,9 @@
   "database.scopeOne": {
     "value": "Just this database"
   },
+  "database.scopeReads": {
+    "value": "Agents will read {{name}}."
+  },
   "database.scopeAll": {
     "value": "All on the server"
   },
@@ -43704,7 +43707,7 @@
     "value": "Looking at the tables…"
   },
   "database.canWrite": {
-    "value": "This user can change data. Agents only read anyway, but a read-only user is safest (see how to create one in step 1)."
+    "value": "This user can change data. Agents only read anyway, but a read-only user is safest."
   },
   "database.toolsLead": {
     "value": "What agents can do in {{name}}. For now they only read: nothing is changed in the database."

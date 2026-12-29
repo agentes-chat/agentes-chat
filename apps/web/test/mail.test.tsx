@@ -390,6 +390,19 @@ describe("Apps → Email", () => {
     ]);
   });
 
+  test("'Endereços' says where the addresses kept as it connected came from", async () => {
+    const { api, mail } = mailApi([{ address: "ana@icloud.com", aliases: ["suporte@acme.com.br"] }]);
+    mail.suggested = ["suporte@acme.com.br"];
+    await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
+    await settle(8);
+    const page = await openConnection("iCloud");
+    await click(within(page).getByRole("button", { name: "Endereços de ana@icloud.com" }));
+    await settle(4);
+    const dialog = screen().getByRole("dialog", { name: "Endereços de ana@icloud.com" });
+    expect(dialog.textContent).toContain("Achamos estes nos e-mails que você enviou.");
+    expect(within(dialog).getByRole("button", { name: "Salvar" }).hasAttribute("disabled")).toBe(true);
+  });
+
   test("'Endereços' on a connected mailbox; an agent sends as one of them or automatically", async () => {
     const { api, state } = mailApi([{ address: "ana@icloud.com", aliases: ["suporte@acme.com.br"] }]);
     await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
@@ -514,26 +527,40 @@ describe("Apps → Email", () => {
     ]);
   });
 
-  test("a save that fails keeps the step and its picks; leaving then names who already has it", async () => {
-    const { api, mail } = mailApi([{ provider: "gmail", via: "composio", preset: null, address: "ana@example.com" }]);
-    await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected`, { api });
-    await settle(8);
-    await click(within(flow()).getByRole("checkbox", { name: /^Atlas/ }));
-    const save = mail.client.setAgent;
-    mail.client.setAgent = async (orgId, agentId, ...rest) => {
-      if (agentId === ATLAS_ID) throw new ApiError(500, "internal", "down");
-      return save(orgId, agentId, ...rest);
-    };
-    await click(within(flow()).getByRole("button", { name: "Pronto" }));
-    await settle(6);
-    expect(
-      within(flow())
-        .getByRole("checkbox", { name: /^Atlas/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-    await click(within(flow()).getByRole("button", { name: "Ninguém por enquanto" }));
-    await settle(4);
-    expect(screen().getByText("Ada pode usar.")).toBeTruthy();
+  test("a save that fails keeps the step and its picks; the × then names who has it, Ninguém por enquanto takes it back", async () => {
+    for (const [leave, said, left] of [
+      ["Fechar", "Ada pode usar.", [ADA_ID]],
+      ["Ninguém por enquanto", "Nenhum agente pode usar ainda.", []],
+    ] as const) {
+      const { api, mail } = mailApi([{ provider: "gmail", via: "composio", preset: null, address: "ana@example.com" }]);
+      await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected`, { api });
+      await settle(8);
+      await click(within(flow()).getByRole("checkbox", { name: /^Atlas/ }));
+      const save = mail.client.setAgent;
+      const refuse = (refused: (agentId: string) => boolean) => {
+        mail.client.setAgent = async (orgId, agentId, ...rest) => {
+          if (refused(agentId)) throw new ApiError(500, "internal", "down");
+          return save(orgId, agentId, ...rest);
+        };
+      };
+      // Ada is saved and Atlas isn't; the second try saves neither, and Ada still has it.
+      for (const refused of [(id: string) => id === ATLAS_ID, () => true]) {
+        refuse(refused);
+        await click(within(flow()).getByRole("button", { name: "Pronto" }));
+        await settle(6);
+        expect(
+          within(flow())
+            .getByRole("checkbox", { name: /^Atlas/ })
+            .getAttribute("aria-checked"),
+        ).toBe("true");
+      }
+      mail.client.setAgent = save;
+      await click(within(flow()).getByRole("button", { name: leave }));
+      await settle(6);
+      expect(screen().getByText(said)).toBeTruthy();
+      expect(mail.accounts[0]?.agents.map((a) => a.agentId)).toEqual([...left]);
+      cleanup();
+    }
   });
 
   test("back from signing in again to a mailbox agents use: a notice, nothing to ask", async () => {

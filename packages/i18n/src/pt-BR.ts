@@ -18776,6 +18776,7 @@ export const ptBR = {
     found_other: "O servidor tem {{count}} bancos.",
     scope: "Quais bancos",
     scopeOne: "Só este banco",
+    scopeReads: "Os agentes vão ler {{name}}.",
     scopeAll: "Todos do servidor",
     scopeAllHelp: "Para quem tem um banco por cliente. Os agentes veem a lista e escolhem o banco em cada consulta.",
     prefix: "Só os que começam com",
@@ -18866,7 +18867,7 @@ export const ptBR = {
       tables: "Vendo as tabelas…",
     },
     canWrite:
-      "Esse usuário pode alterar dados. Os agentes só leem mesmo assim, mas o mais seguro é um usuário só de leitura (veja como criar no passo 1).",
+      "Esse usuário pode alterar dados. Os agentes só leem mesmo assim, mas o mais seguro é um usuário só de leitura.",
     toolsLead: "O que os agentes podem fazer em {{name}}. Por enquanto eles só leem: nada é alterado no banco.",
     action: {
       list_tables: { name: "Listar tabelas", text: "Vê quais tabelas e views existem." },

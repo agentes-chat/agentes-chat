@@ -219,6 +219,43 @@ describe("a mailbox's routine, where its readers are chosen", () => {
     );
   });
 
+  test("Pronto waits for the routines, so the one shown is never left out", async () => {
+    const { api } = mailbox();
+    const list = api.routines.list;
+    let arrive = () => {};
+    const slow = new Promise<void>((done) => {
+      arrive = done;
+    });
+    api.routines.list = async (...args) => {
+      await slow;
+      return list(...args);
+    };
+    await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });
+    await settle(8);
+    const done = () => within(flow()).getByRole("button", { name: "Pronto" });
+    expect(done().hasAttribute("disabled")).toBe(true);
+    await act(async () => arrive());
+    await settle(4);
+    expect(done().hasAttribute("disabled")).toBe(false);
+  });
+
+  test("switched off as it connected: Ajustar keeps it off, and Continuar makes none", async () => {
+    const { api } = mailbox();
+    await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });
+    await settle(8);
+    const routineSwitch = () =>
+      within(flow()).getByRole("switch", { name: "Criar a rotina E-mails que pedem resposta" });
+    await click(routineSwitch());
+    await click(within(flow()).getByRole("button", { name: "Pronto" }));
+    await settle(6);
+    await click(screen().getByRole("button", { name: "Ajustar" }));
+    await settle(4);
+    expect(routineSwitch().getAttribute("aria-checked")).toBe("false");
+    await click(within(flow()).getByRole("button", { name: "Continuar" }));
+    await settle(8);
+    expect((await api.routines.list(ORG_ID)).some((r) => r.name === "E-mails que pedem resposta")).toBe(false);
+  });
+
   test("not made as it connected: Quem pode usar offers it, off until an agent there may read the mailbox", async () => {
     const { api } = mailbox();
     await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });

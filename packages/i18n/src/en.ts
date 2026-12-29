@@ -19268,6 +19268,8 @@ export const en = {
     found_other: "The server has {{count}} databases.",
     scope: "Which databases",
     scopeOne: "Just this database",
+    /** Under that choice: the database it is. `name` comes between backticks. */
+    scopeReads: "Agents will read {{name}}.",
     scopeAll: "All on the server",
     scopeAllHelp: "For one database per customer. Agents see the list and pick the database in each query.",
     prefix: "Only names starting with",
@@ -19356,8 +19358,7 @@ export const en = {
       databases: "Looking at the databases…",
       tables: "Looking at the tables…",
     },
-    canWrite:
-      "This user can change data. Agents only read anyway, but a read-only user is safest (see how to create one in step 1).",
+    canWrite: "This user can change data. Agents only read anyway, but a read-only user is safest.",
     toolsLead: "What agents can do in {{name}}. For now they only read: nothing is changed in the database.",
     action: {
       list_tables: { name: "List tables", text: "Sees which tables and views exist." },

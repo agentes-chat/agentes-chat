@@ -18520,6 +18520,7 @@
     "found_other": "Il server ha {{count}} database.",
     "scope": "Quali database",
     "scopeOne": "Solo questo database",
+    "scopeReads": "Gli agenti leggeranno {{name}}.",
     "scopeAll": "Tutti quelli del server",
     "scopeAllHelp": "Per chi ha un database per cliente. Gli agenti vedono l'elenco e scelgono il database a ogni query.",
     "prefix": "Solo i nomi che iniziano con",
@@ -18606,7 +18607,7 @@
       "databases": "Guardo i database…",
       "tables": "Lettura delle tabelle…"
     },
-    "canWrite": "Questo utente può modificare i dati. Gli agenti leggono soltanto comunque, ma la scelta più sicura è un utente in sola lettura (vedi come crearne uno al passaggio 1).",
+    "canWrite": "Questo utente può modificare i dati. Gli agenti leggono soltanto comunque, ma la scelta più sicura è un utente in sola lettura.",
     "toolsLead": "Cosa possono fare gli agenti in {{name}}. Per ora leggono soltanto: nel database non viene modificato nulla.",
     "action": {
       "list_tables": {

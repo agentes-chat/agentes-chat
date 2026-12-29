@@ -17811,6 +17811,7 @@
     "found_other": "Sunucuda {{count}} veritabanı var.",
     "scope": "Hangi veritabanları",
     "scopeOne": "Yalnızca bu veritabanı",
+    "scopeReads": "Ajanlar {{name}} veritabanını okuyacak.",
     "scopeAll": "Sunucudakilerin tümü",
     "scopeAllHelp": "Her müşteri için ayrı veritabanı olanlar için. Ajanlar listeyi görür ve her sorguda veritabanını seçer.",
     "prefix": "Yalnızca adı şununla başlayanlar",
@@ -17893,7 +17894,7 @@
       "databases": "Veritabanlarına bakılıyor…",
       "tables": "Tablolara bakılıyor…"
     },
-    "canWrite": "Bu kullanıcı verileri değiştirebilir. Ajanlar zaten yalnızca okur ama en güvenlisi salt okunur bir kullanıcıdır (nasıl oluşturulacağını 1. adımda görün).",
+    "canWrite": "Bu kullanıcı verileri değiştirebilir. Ajanlar zaten yalnızca okur ama en güvenlisi salt okunur bir kullanıcıdır.",
     "toolsLead": "Ajanların {{name}} içinde yapabilecekleri. Şimdilik yalnızca okurlar: veritabanında hiçbir şey değişmez.",
     "action": {
       "list_tables": {

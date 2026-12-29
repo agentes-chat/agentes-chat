@@ -54,6 +54,8 @@ export function useRoutineOffer(
   agents: readonly Agent[] | undefined,
   /** The agents are still on their way (`agents` is then empty). */
   agentsPending = false,
+  /** Whether its switch starts on: off for a routine the person has just switched off. */
+  startsOn = true,
 ): RoutineOffer {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -64,7 +66,7 @@ export function useRoutineOffer(
   // failing to come leaves it out.
   const routine = found && (loading || (routines.data && !connectRoutineMade(t, found, routines.data))) ? found : null;
   const mine = useMemo(() => connectRoutineAgents(agents ?? []), [agents]);
-  const [on, setOn] = useState(true);
+  const [on, setOn] = useState(startsOn);
   const [picked, setAgent] = useState<string | null>(null);
   const [rule, setRule] = useState(0);
   // Opened for one agent (the onboarding's, ADR 0264): that one first, while it may run it.

@@ -21,14 +21,15 @@ export interface AgentPick {
 
 /**
  * How connecting a mailbox or a database ends: which agent uses it, the likeliest one checked and listed first
- * (`likeliestFirst`), at the most it may have there. "Pronto" gives it to the ones checked; "Ninguém por enquanto" ends
- * with nobody, and so does a person with no agent to give it to. What each may read and do is changed after, from the
- * notice's "Ajustar" (`useConnectedNotice`).
+ * (`likeliestFirst`), at the most it may have there. "Pronto" gives it to the ones checked and to no one else;
+ * "Ninguém por enquanto" ends with nobody, and so does a person with no agent to give it to. What each may read and do
+ * is changed after, from the notice's "Ajustar" (`useConnectedNotice`).
  */
 export function WhichAgent({
   mayGive,
   has,
   levels,
+  waits = false,
   under,
   give,
   leave,
@@ -38,10 +39,13 @@ export function WhichAgent({
   /** The agents that have another of its kind; undefined while that is read. */
   has: ReadonlySet<string> | undefined;
   levels: readonly Level[];
-  /** In sight under the list, whatever its length: what starts with the agents picked. */
+  /** What shows in `under` is still being read: "Pronto" would leave it out. */
+  waits?: boolean;
+  /** In sight under the list, whatever its length: what starts with the agents picked, what to know before giving it. */
   under?: (picked: Agent[], list: Agent[]) => ReactNode;
+  /** Saves an agent's level there; "none" takes it back. */
   give: (agentId: string, level: Level) => Promise<unknown>;
-  /** What the dialog's × does here: the same as "Ninguém por enquanto", and nothing while it saves. */
+  /** What the dialog's × does here: it ends with who has it by then, and does nothing while it saves. */
   leave: RefObject<() => void>;
   /** `total`: how many agents the workspace has. */
   onEnd: (picks: AgentPick[], total: number) => void;
@@ -62,19 +66,23 @@ export function WhichAgent({
   const set = (ids: readonly string[], to: (id: string) => Level) =>
     setPicked({ ...now, ...Object.fromEntries(ids.map((id) => [id, to(id)])) });
   const picks = list.flatMap((agent) => (level(agent.id) === "none" ? [] : [{ agent, level: level(agent.id) }]));
-  // The ones that already have it when a later one is refused: leaving then says so.
-  const given = useRef<AgentPick[]>([]);
+  // Who has it by now: kept across tries, as one refused halfway leaves it with the agents before it.
+  const given = useRef(new Map<string, AgentPick>());
   const saving = useMutation({
-    mutationFn: async () => {
-      given.current = [];
-      for (const p of picks) {
+    mutationFn: async (to: AgentPick[]) => {
+      for (const id of [...given.current.keys()]) {
+        if (to.some((p) => p.agent.id === id)) continue;
+        await give(id, "none");
+        given.current.delete(id);
+      }
+      for (const p of to) {
         await give(p.agent.id, p.level);
-        given.current.push(p);
+        given.current.set(p.agent.id, p);
       }
     },
-    onSuccess: () => onEnd(picks, total),
+    onSuccess: (_, to) => onEnd(to, total),
   });
-  leave.current = () => !saving.isPending && onEnd(given.current, total);
+  leave.current = () => !saving.isPending && onEnd([...given.current.values()], total);
   const loaded = agents.isSuccess && has !== undefined;
   const nobodyToAsk = loaded && list.length === 0;
   const end = useRef(onEnd);
@@ -124,14 +132,17 @@ export function WhichAgent({
         </DialogBody>
       )}
       <DialogFooter bar note={loaded ? t("connectorUse.who.picked", { count: picks.length }) : undefined}>
-        <Button disabled={saving.isPending} onClick={() => leave.current()}>
+        <Button
+          disabled={saving.isPending}
+          onClick={() => (given.current.size > 0 ? saving.mutate([]) : onEnd([], total))}
+        >
           {t("connectFlow.done.nobodyYet")}
         </Button>
         <Button
           variant="primary"
-          disabled={picks.length === 0 || saving.isPending}
+          disabled={picks.length === 0 || waits || saving.isPending}
           loading={saving.isPending}
-          onClick={() => saving.mutate()}
+          onClick={() => saving.mutate(picks)}
         >
           {t("connectFlow.done.ok")}
         </Button>

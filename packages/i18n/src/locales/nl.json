@@ -17949,6 +17949,7 @@
     "found_other": "De server heeft {{count}} databases.",
     "scope": "Welke databases",
     "scopeOne": "Alleen deze database",
+    "scopeReads": "Agents lezen {{name}}.",
     "scopeAll": "Alle op de server",
     "scopeAllHelp": "Voor één database per klant. Agents zien de lijst en kiezen bij elke query de database.",
     "prefix": "Alleen namen die beginnen met",
@@ -18031,7 +18032,7 @@
       "databases": "Databases bekijken…",
       "tables": "De tabellen bekijken…"
     },
-    "canWrite": "Deze gebruiker kan data wijzigen. Agents lezen hoe dan ook alleen, maar het veiligst is een gebruiker die alleen kan lezen (zie in stap 1 hoe je die maakt).",
+    "canWrite": "Deze gebruiker kan data wijzigen. Agents lezen hoe dan ook alleen, maar het veiligst is een gebruiker die alleen kan lezen.",
     "toolsLead": "Wat agents kunnen doen in {{name}}. Voorlopig lezen ze alleen: er wordt niets gewijzigd in de database.",
     "action": {
       "list_tables": {

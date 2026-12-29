@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { ApiError } from "@agenteschat/client";
 import { defaultDatabasePolicy } from "@agenteschat/client/lib/databases";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { connectionLine, openConnection, openStore, pick, service } from "./catalog";
@@ -95,6 +96,7 @@ describe("Apps → Database", () => {
     expect(screen().getByRole("dialog", { name: "Bancos" })).toBeTruthy();
     expect(flow().textContent).toContain("O servidor tem 4 bancos.");
     expect(within(flow()).getByRole("radio", { checked: true }).textContent).toBe("Só este banco");
+    expect(flow().textContent).toContain("Os agentes vão ler app.");
     await click(within(flow()).getByRole("button", { name: "Continuar" }));
     await settle(4);
     expect(state.calls.some((c) => c.method === "databases.update")).toBe(false);
@@ -127,6 +129,33 @@ describe("Apps → Database", () => {
     expect(row.textContent).toContain("Só lê");
     expect(row.textContent).toContain("agentes_leitura@ep-1.neon.tech/app");
     expect(row.textContent).toContain("1 agente");
+  });
+
+  test("an agent unchecked after a save that failed halfway loses the access it got; a user that writes is said so", async () => {
+    const { api, databases } = databaseApi();
+    databases.server = ["app"];
+    databases.canWrite = true;
+    const store = await openCatalog(api);
+    await pick(store, "Banco de dados");
+    await type(within(flow()).getByLabelText("Endereço do banco"), "postgres://reader:pw@db.acme.com/app");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(6);
+    expect(flow().textContent).toContain("Esse usuário pode alterar dados.");
+    const save = databases.client.setAgent;
+    databases.client.setAgent = async (orgId, agentId, ...rest) => {
+      if (agentId === ATLAS_ID) throw new ApiError(500, "internal", "down");
+      return save(orgId, agentId, ...rest);
+    };
+    await click(within(flow()).getByRole("checkbox", { name: /^Atlas/ }));
+    await click(within(flow()).getByRole("button", { name: "Pronto" }));
+    await settle(6);
+    expect(databases.connections[0]?.agents).toEqual([{ agentId: ADA_ID }]);
+    databases.client.setAgent = save;
+    await click(within(flow()).getByRole("checkbox", { name: /^Ada/ }));
+    await click(within(flow()).getByRole("button", { name: "Pronto" }));
+    await settle(6);
+    expect(databases.connections[0]?.agents).toEqual([{ agentId: ATLAS_ID }]);
+    expect(screen().getByText("Atlas pode usar.")).toBeTruthy();
   });
 
   test("a server with no other database asks nothing about it; Ninguém por enquanto, and the ×, say nobody uses it", async () => {
@@ -323,9 +352,13 @@ describe("Quais bancos: one database, or every database of the server", () => {
 
   test("an address with no database, kept to one", async () => {
     const { updates } = await connect("postgres://reader:pw@db.acme.com");
+    expect(flow().textContent).not.toContain("Os agentes vão ler");
     await choose("Só este banco");
+    // Nobody typed its name, so the step says which one it is, and it goes by that name.
+    expect(flow().textContent).toContain("Os agentes vão ler cliente_a.");
     await next();
-    expect(updates()).toEqual([{ wholeServer: false }]);
+    expect(updates()).toEqual([{ wholeServer: false, label: "cliente_a" }]);
+    expect(flow().textContent).toContain("cliente_a conectado");
   });
 
   test("one opened to the whole server says what its read-only user needs; a refusal stays on the step", async () => {
@@ -337,7 +370,7 @@ describe("Quais bancos: one database, or every database of the server", () => {
     await next();
     expect(within(flow()).getByRole("alert").textContent).toContain("Esse usuário não consegue abrir nenhum banco");
     await next();
-    expect(updates()).toHaveLength(2);
+    expect(updates().at(-1)).toEqual({ wholeServer: true, databasePrefix: "", label: "db.acme.com" });
     expect(flow().textContent).toContain("Qual agente vai usar?");
   });
 

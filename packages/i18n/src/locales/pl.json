@@ -19146,6 +19146,7 @@
     "found_other": "Serwer ma {{count}} bazy.",
     "scope": "Które bazy",
     "scopeOne": "Tylko ta baza",
+    "scopeReads": "Agenci będą czytać {{name}}.",
     "scopeAll": "Wszystkie na serwerze",
     "scopeAllHelp": "Gdy każdy klient ma własną bazę. Agenci widzą listę i wybierają bazę przy każdym zapytaniu.",
     "prefix": "Tylko nazwy zaczynające się od",
@@ -19236,7 +19237,7 @@
       "databases": "Sprawdzam bazy…",
       "tables": "Przeglądamy tabele…"
     },
-    "canWrite": "Ten użytkownik może zmieniać dane. Agenci i tak tylko czytają, ale najbezpieczniejszy jest użytkownik tylko do odczytu (jak go utworzyć, znajdziesz w kroku 1).",
+    "canWrite": "Ten użytkownik może zmieniać dane. Agenci i tak tylko czytają, ale najbezpieczniejszy jest użytkownik tylko do odczytu.",
     "toolsLead": "Co agenci mogą robić w {{name}}. Na razie tylko czytają: nic nie jest zmieniane w bazie danych.",
     "action": {
       "list_tables": {

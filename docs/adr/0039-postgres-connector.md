@@ -153,9 +153,13 @@ who pressed on had a database nobody could read.
   server that user can open, not counting the server's own `postgres`. It is read last in the test and never fails it.
   With none, the step doesn't show. Its choices and the prefix are the ones of "Databases" on the connected row, saved
   the same way (tested first). Before it, an address that names a database connects that one, and one that names none
-  connects the whole server. Opening a read-only user's one database to the whole server shows the grant it needs.
+  connects the whole server. "Just this database" says which one it is, here and on the connected row. With no name
+  typed, the connection goes by what was chosen, the server or that database. Opening a
+  read-only user's one database to the whole server shows the grant it needs.
 - **Step 3, which agent uses it.** One question, the likeliest agent already checked (`likeliestFirst`: the one it was
   opened for, those that read another database, the person's own, the rest, the right hand last). Done gives it to the
   ones checked, with the default rules (every table, the sensitive columns hidden). "Nobody yet" and the × end with
-  nobody, and the notice says so.
+  nobody, and the notice says so. A user that can change data is said so under the list.
+- **The sensitive columns are found again whenever the connection is tested** (another scope, prefix, address or
+  password), since the database it reads may be another one. Agents that already read it keep the rules they have.
 - What each agent may do and its rules left the way in: "Adjust" on that notice opens them, as the connected row does.
