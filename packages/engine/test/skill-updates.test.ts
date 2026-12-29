@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   actionsFor,
   addChannelMember,
   addRunStep,
   approveSkillUpdate,
   ConflictError,
+  changeSkillAccess,
   createFileArtifact,
   createSkillToolSource,
   createToolGateway,
@@ -521,6 +522,9 @@ describe("agents installing and updating skills", () => {
     const load = await call(deps, await runFor(f, f.owner.id), "load_skill", { name: "deploy" });
     expect(load.isError).toBeFalsy();
     expect(load.content).toContain("to use it yourself, ask for it with request_settings_change");
+    // Who only uses it has nothing to read it for but the agent's own work.
+    const [team] = await f.db.select().from(schema.skills).where(isNull(schema.skills.ownerUserId));
+    await changeSkillAccess(f.db, f.owner.id, f.org.id, team?.id as string, { everyone: "use" });
     const theirs = await call(deps, await runFor(f, member.id), "load_skill", { name: "deploy" });
     expect(theirs).toMatchObject({ isError: true });
     expect(theirs.content).toContain("The skill deploy is installed here but not on for you: ask for it with");
@@ -682,6 +686,23 @@ describe("agents installing and updating skills", () => {
     const again = await call(deps, ctx, "offer_install_skill", { file: kit.id, why: "x" });
     expect(again.content).toContain("kit-main.zip is already installed here (deploy)");
     expect(await cardsOf(f)).toHaveLength(1);
+  });
+
+  test("every skill at once reads the ones the person sees, however many others there are", async () => {
+    f = await setup();
+    const member = await addMember(f.db, f.org.id, "member");
+    const { deps, skill } = await install(f, { "deploy/SKILL.md": skillMd("# v1") });
+    const { id: _, ...row } = (await f.db.select().from(schema.skills).where(eq(schema.skills.id, skill.id)))[0] ?? {};
+    await f.db.insert(schema.skills).values(
+      Array.from({ length: 10 }, (_, i) => ({
+        ...(row as typeof schema.skills.$inferInsert),
+        name: `a-closed-${i}`,
+        slug: `a-closed-${i}`,
+        everyoneLevel: "none" as const,
+      })),
+    );
+    await call(deps, await runFor(f, member.id), "update_skill_from_source", { name: "all" });
+    expect((await cardsOf(f)).map((m) => m.meta.actionCard)).toMatchObject([{ params: { skillIds: [skill.id] } }]);
   });
 
   test("update_skill_from_source: text applies with Undo, a script waits on a card, and who can't gets a card for who can", async () => {

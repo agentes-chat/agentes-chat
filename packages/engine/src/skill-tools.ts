@@ -455,7 +455,7 @@ export function createSkillToolSource(
     {
       name: LOAD_SKILL_TOOL,
       description:
-        "Load one of your skills (from 'Available skills') before doing a task it covers: returns its instructions and the files you can read. When the person who asked manages skills, it also reads any skill of the workspace, to change it or give it to agents. A long one goes on at `offset`.",
+        "Load one of your skills (from 'Available skills') before doing a task it covers: returns its instructions and the files you can read. It also reads any skill of the workspace that the person who asked may change or suggest changes to, to change it or give it to agents. A long one goes on at `offset`.",
       scope: "skills:read",
       inputSchema: {
         type: "object",
@@ -921,7 +921,7 @@ export function createSkillToolSource(
           if (!forUserId) return { content: "Only a person's request updates skills.", isError: true };
           const name = str(input.name).trim();
           const all = name === "all";
-          const rows = await seenByPerson(
+          const seen = await seenByPerson(
             ctx.db,
             ctx.orgId,
             forUserId,
@@ -937,9 +937,9 @@ export function createSkillToolSource(
                   all ? undefined : eq(schema.skills.slug, name),
                 ),
               )
-              .orderBy(sql`${schema.skills.checkedAt} asc nulls first`, asc(schema.skills.name))
-              .limit(MAX_SKILL_UPDATES_PER_CALL),
+              .orderBy(sql`${schema.skills.checkedAt} asc nulls first`, asc(schema.skills.name)),
           );
+          const rows = seen.slice(0, MAX_SKILL_UPDATES_PER_CALL);
           if (rows.length === 0) {
             return {
               content: all
