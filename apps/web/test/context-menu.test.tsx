@@ -155,10 +155,13 @@ describe("right click on a message", () => {
       "❤️",
       "Adicionar reação",
       "Responder",
+      "Encaminhar",
       "Copiar texto",
       "Copiar link da mensagem",
       "Fixar mensagem",
       "Salvar na wiki",
+      // The viewer is an administrator.
+      "Apagar mensagem",
     ]);
 
     await act(async () => fireEvent.click(within(menu).getByRole("menuitem", { name: "Copiar link da mensagem" })));
@@ -209,6 +212,18 @@ describe("right click on a message", () => {
     const before = copied.length;
     await act(async () => win().__agentesContextMenu?.(String((asked?.token ?? 0) - 1), "copy-text"));
     expect(copied.length).toBe(before);
+  });
+
+  test("in the app: empty space has no menu, neither ours nor the web view's Back and Reload", async () => {
+    const drawn = inTheApp();
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await settle(8);
+    const page = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 60 });
+    await act(async () => void document.body.dispatchEvent(page));
+    await settle(2);
+    expect(page.defaultPrevented).toBe(true);
+    expect(screen().queryByRole("menu")).toBeNull();
+    expect(drawn).toEqual([]);
   });
 
   test("in the browser: a message gets our menu too; empty space keeps the browser's", async () => {

@@ -21,7 +21,7 @@ const KEY: JevKey = {
   provider: "typesafe",
   via: "typesafe",
   server: null,
-  model: "jev-latest",
+  model: "jev-1.16.0",
   hint: "Q7xP",
   state: "ok",
   month: { decisions: 1240, costUsd: 0.12 },
@@ -68,12 +68,13 @@ export const KeyRefused: StoryObj = screen(PATH, {
   },
 });
 
-/** Delete asks first. */
+/** Disconnect asks first. */
 export const RemoveKey: StoryObj = screen(PATH, {
   state: jev({}),
   play: async () => {
-    await userEvent.click(within(await card()).getByRole("button", { name: "Delete" }));
-    await body().findByRole("dialog", { name: "Delete the Jev key?" }, { timeout: 5000 });
+    await userEvent.click(within(await card()).getByRole("button", { name: /^Actions for/ }));
+    await userEvent.click(await body().findByRole("menuitem", { name: "Disconnect" }, { timeout: 5000 }));
+    await body().findByRole("dialog", { name: "Disconnect Jev?" }, { timeout: 5000 });
   },
 });
 

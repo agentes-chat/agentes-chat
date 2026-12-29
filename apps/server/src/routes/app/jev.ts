@@ -35,7 +35,7 @@ const Jev = z
       description:
         "Where another provider answers: the Cloudflare account ID, or the server's address. Null on TypeSafe.",
     }),
-    model: z.string().openapi({ description: "The decision model it asks for (`jev-latest`, `clef-flash`, `clef`…)." }),
+    model: z.string().openapi({ description: "The decision model it asks for (`jev-1.16.0`, `clef-flash`, `clef`…)." }),
     state: z.enum(["off", "ok", "invalid", "no_credit"]).openapi({
       description:
         "What its owner can fix: TypeSafe or OpenRouter refused the key, or its account is out of credit. Else `ok`.",

@@ -29,6 +29,7 @@ import {
   useThreadMission,
   useThreadTasks,
 } from "@agenteschat/client";
+import { autonomyName } from "@agenteschat/client/lib/agent-setup";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -78,9 +79,10 @@ import { FoldedBody } from "@/chat/FoldedBody";
 import { ActorAvatar, AgentAvatar, WorkingFace } from "@/components/AgentAvatar";
 import { ArtifactCard } from "@/components/artifacts/ArtifactCard";
 import { useChannelActions } from "@/components/channel-actions";
+import { ErrorState } from "@/components/Loading";
 import { MachineIcon, TerminalFallback } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
-import { ShowRequestsButton, useIsThisMac } from "@/components/ThisMac";
+import { ShowRequestsAction, useIsThisMac } from "@/components/ThisMac";
 import { useNamesComputers } from "@/components/WorkspaceComputer";
 import { useDirectory } from "@/hooks/useDirectory";
 import { inlineWords } from "@/lib/markdown";
@@ -238,6 +240,8 @@ export function MissionPlanCard({ plan: meta }: { plan: MissionPlanMeta }) {
           <Skeleton width="60%" />
           <Skeleton width="45%" />
         </div>
+      ) : plan.isError && !plan.data ? (
+        <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />
       ) : items.length > 0 ? (
         <PlanBoxes items={items.slice(0, PLAN_SHOWN)} />
       ) : waitPlan ? (
@@ -453,8 +457,7 @@ function PlanApprovalSelect({ mission }: { mission: Mission }) {
         value={mission.commandApproval}
         onChange={(v) =>
           set.mutate(v, {
-            onSuccess: () =>
-              toast.show(t("missions.commandApproval.changed", { value: t(`missions.commandApproval.${v}`) })),
+            onSuccess: () => toast.show(t("missions.commandApproval.changed", { value: autonomyName(t, v) })),
             onError: (error) => toast.show(errorText(t, error), "error"),
           })
         }
@@ -1213,15 +1216,11 @@ export function TaskNoticeLine({ message }: { message: Message }) {
       data-message-id={message.id}
       mark={<Icon name={NOTICE_ICON[notice.code] ?? "computer"} size={14} />}
       time={formatTime(i18n.language, message.createdAt)}
+      actions={notice.code === "machine_access_requested" && here ? <ShowRequestsAction /> : undefined}
       below={
         <>
           {blocked.length > 0 && task?.missionId && (
             <BlockedCommands missionId={task.missionId} taskId={task.id} blocked={blocked} />
-          )}
-          {notice.code === "machine_access_requested" && here && (
-            <span className="mi-evt__act">
-              <ShowRequestsButton />
-            </span>
           )}
           {notice.code === "machine_access_requested" && !here && onComputer && requestId && (
             <span className="mi-evt__act">
@@ -1340,7 +1339,7 @@ export function MissionSuggestionBar({ message, suggestion }: { message: Message
       </Chip>
       {m?.canAct ? (
         <Locked when={act.isPending}>
-          <Button size="sm" icon="check" loading={act.isPending} onClick={() => answer("accept")}>
+          <Button size="sm" variant="primary" icon="check" loading={act.isPending} onClick={() => answer("accept")}>
             {t("missions.suggestion.accept")}
           </Button>
           <Button size="sm" variant="ghost" icon="close" onClick={() => answer("decline")}>

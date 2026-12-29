@@ -1,11 +1,10 @@
 import { useConfirmDevice, useMe } from "@agenteschat/client";
-import { Alert, Button, Icon, type IconName, SettingNote } from "@agenteschat/ui";
+import { Alert, Button, EventPillAction, Icon, type IconName, SettingNote } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   desktopHasSettingsLayer,
-  desktopPlatform,
   desktopRevealsFiles,
   inDesktopApp,
   openThisDeviceSettings,
@@ -86,20 +85,18 @@ export function useOrgName(orgId: string): string | undefined {
 }
 
 /**
- * "Usar este Mac" (one click), or, once connected, "Pastas deste Mac" (`folders: false` hides it).
+ * "Usar este Mac" (one click), and nothing once it is connected.
  * `canPair`: may connect a computer. `onConnected`: the new machine, e.g. to pick it right away.
  */
 export function ThisMacButton({
   orgId,
   canPair,
   primary = false,
-  folders = true,
   onConnected,
 }: {
   orgId: string;
   canPair: boolean;
   primary?: boolean;
-  folders?: boolean;
   onConnected?: (machineId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -120,16 +117,7 @@ export function ThisMacButton({
     if (machineId) onConnected?.(machineId);
   }, [connecting, connected, machineId, onConnected, toast, t]);
 
-  if (!agentsHere || mine.isLoading) return null;
-  if (connected) {
-    if (!folders) return null;
-    return (
-      <Button size="sm" icon="drive" onClick={() => void openThisDeviceSettings("folders").catch(() => {})}>
-        {t("machines.thisMac.folders")}
-      </Button>
-    );
-  }
-  if (!canPair) return null;
+  if (!agentsHere || mine.isLoading || connected || !canPair) return null;
 
   const start = async () => {
     setConnecting(true);
@@ -198,11 +186,13 @@ export function useThisDeviceHealth() {
   });
 }
 
-const SECTION_ICONS: Record<Exclude<ThisDeviceSection, "overview">, IconName> = {
+/** The same as the app's own window draws them (apps/desktop/src/layer/settings/SettingsSearch.tsx). */
+const SECTION_ICONS: Record<ThisDeviceSection, IconName> = {
+  overview: "computer",
   folders: "drive",
-  server: "globe",
-  activity: "list",
-  app: "cog",
+  server: "database",
+  activity: "activity",
+  app: "settings",
 };
 
 /**
@@ -218,8 +208,6 @@ export function ThisDeviceSettingsGroup() {
   const health = useThisDeviceHealth().data;
   if (!desktopHasSettingsLayer() || !health) return null;
   const sections = THIS_DEVICE_SECTIONS.filter((id) => id !== "server" || health.server);
-  const icon = (id: ThisDeviceSection): IconName =>
-    id === "overview" ? (desktopPlatform() === "mac" ? "computerMac" : "computer") : SECTION_ICONS[id];
   return (
     <div className="settings__group">
       <h2 className="settings__group-title" id={titleId}>
@@ -233,7 +221,7 @@ export function ThisDeviceSettingsGroup() {
               className="settings__link"
               onClick={() => void thisMac.openSettings(id).catch(() => {})}
             >
-              <Icon name={icon(id)} size={18} />
+              <Icon name={SECTION_ICONS[id]} size={18} />
               {t(`settings.thisDevice.section.${id}`)}
               {id === "overview" && health.needs > 0 && (
                 <span
@@ -323,12 +311,12 @@ export function ReconnectThisMacButton({ orgId, primary = false }: { orgId: stri
   );
 }
 
-/** "Ver no app": the menu bar's popover, where this Mac answers access requests. */
-export function ShowRequestsButton() {
+/** "Ver no app" on a request's line: the menu bar's popover, where this Mac answers access requests. */
+export function ShowRequestsAction() {
   const { t } = useTranslation();
   return (
-    <Button size="sm" icon="computer" onClick={() => void thisMac.showRequests().catch(() => {})}>
+    <EventPillAction onClick={() => void thisMac.showRequests().catch(() => {})}>
       {t("machines.thisMac.seeRequest")}
-    </Button>
+    </EventPillAction>
   );
 }

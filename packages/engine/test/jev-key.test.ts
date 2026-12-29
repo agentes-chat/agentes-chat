@@ -7,6 +7,7 @@ import {
   createJevKey,
   createLocalKeyWrapper,
   createOrganization,
+  enableCaches,
   type JevKey,
   type JevState,
   jevEndpoint,
@@ -66,12 +67,25 @@ const live = (key: JevKey, fetch: typeof globalThis.fetch) =>
   );
 
 describe("what an answer says about the key", () => {
+  test("TypeSafe's pins per purpose never reach another service, which has one model for every text question", () => {
+    const pins = { routerModel: "jev-9.2.0", memoryModel: "jev-9.3.0" };
+    const models = (e: ReturnType<typeof jevEndpoint>) => [e.model, e.routerModel, e.memoryModel];
+    expect(models(jevEndpoint({}))).toEqual(["jev-1.16.0", "jev-1.14.0", "jev-1.14.0"]);
+    expect(models(jevEndpoint(pins))).toEqual(["jev-1.16.0", "jev-9.2.0", "jev-9.3.0"]);
+    expect(models(jevEndpoint({ provider: "cloudflare", ...pins }))).toEqual([
+      "clef-flash",
+      "clef-flash",
+      "clef-flash",
+    ]);
+    expect(models(jevEndpoint({ provider: "local", model: "seer", ...pins }))).toEqual(["seer", "seer", "seer"]);
+  });
+
   test("TypeSafe stays the default", () => {
     const ts = jevEndpoint({});
     expect([ts.provider, ts.model, ts.visionModel, ts.url(ts.model), ts.keyless]).toEqual([
       "typesafe",
-      "jev-latest",
-      "jev-preview",
+      "jev-1.16.0",
+      "jev-1.16.0",
       "https://api.typesafe.ai/v1/systemone",
       false,
     ]);
@@ -393,6 +407,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     expect(openRouterJevModel("jev-latest")).toBe("~typesafe/jev-latest");
     expect(openRouterJevModel("jev-preview")).toBe("~typesafe/jev-latest");
     expect(openRouterJevModel("jev-1.14")).toBe("typesafe/jev-1.14");
+    expect(openRouterJevModel("jev-1.16.0")).toBe("typesafe/jev-1.16");
   });
 
   test("OpenRouter's errors say the same about the key as TypeSafe's", async () => {
@@ -428,7 +443,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
       state: "ok",
     });
     expect(or.calls.map((c) => [c.url, c.body.model])).toEqual([
-      ["https://openrouter.ai/api/alpha/decisions", "~typesafe/jev-latest"],
+      ["https://openrouter.ai/api/alpha/decisions", "typesafe/jev-1.16"],
     ]);
 
     const refused = jevKey(recorder(401).fetch);
@@ -563,6 +578,36 @@ describe("Clef behind Jev's questions (ADR 0314)", () => {
     // Nothing to save: the server's settings say who answers.
     await expect(key.save("ts_live_secret_9f2c", f.owner.id)).rejects.toThrow("server's settings");
   });
+});
+
+test("the same question asked after the owner chose another service is asked again there", async () => {
+  enableCaches();
+  try {
+    const asked: string[] = [];
+    let endpoint = jevEndpoint({});
+    const judge = createJevJudge({
+      key: { key: async () => "k", report: () => {}, usable: () => true, endpoint: async () => endpoint },
+      gateway: { recordExternalUsage: async () => {} } as never,
+      fetch: (async (url: string) => {
+        asked.push(new URL(url).host);
+        return Response.json({ answers: { ok: { noul: 1 } } });
+      }) as unknown as typeof globalThis.fetch,
+    });
+    const ask = () =>
+      judge.ask({
+        orgId: "org-cache-by-service",
+        kind: "test",
+        state: { same: "question" },
+        questions: { ok: { type: "noul", instructions: "?", criteria: { true: "y", false: "n" } } },
+      });
+    await ask();
+    await ask();
+    endpoint = jevEndpoint({ provider: "local", baseURL: "http://ollama:11434", model: endpoint.model });
+    await ask();
+    expect(asked).toEqual(["api.typesafe.ai", "ollama:11434"]);
+  } finally {
+    enableCaches(false);
+  }
 });
 
 describe("another server chosen in Settings (ADR 0314)", () => {

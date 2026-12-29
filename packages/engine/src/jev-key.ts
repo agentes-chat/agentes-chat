@@ -3,7 +3,10 @@ import { and, type Database, type Executor, eq, gte, schema, sql } from "@agente
 import { type AuditEntry, auditEveryOrg } from "./audit";
 import { openSecret, sealSecret } from "./crypto";
 import { ConflictError, ValidationError } from "./errors";
+import { JevOffError } from "./jev-off";
 import { monthStartUtc } from "./usage";
+
+export { JevOffError };
 
 const { instanceSecrets, usageRecords } = schema;
 
@@ -27,11 +30,30 @@ export type JevVia = "typesafe" | "openrouter";
 export const jevViaOf = (key: string): JevVia => (key.startsWith("sk-or-") ? "openrouter" : "typesafe");
 
 /**
+ * The Jev release a judgment asks for unless `JEV_MODEL` / `JEV_VISION_MODEL` say otherwise: pinned, not an alias,
+ * so a new release never changes judgments unannounced. 1.16 is an LTSafe release (available through
+ * at least 2028-12-16, 12 months' notice before retiring; docs.typesafe.ai/models, 2026-12). Change it only after
+ * `bun run eval:turn-end` and `eval:browser:micro` score the new one at least as well (`JEV_MODEL=<id>` on both).
+ */
+export const DEFAULT_JEV_MODEL = "jev-1.16.0";
+
+/**
+ * Picking who answers (`JEV_ROUTER_MODEL`) and memory relations (`JEV_MEMORY_MODEL`) stay on 1.14: on 1.16 the
+ * router eval scored lower and the memory eval read every contradiction as an update, which archives the older item.
+ * Move each only after its own eval (`eval/router.ts`, `eval/memory.ts`) scores the new release at least as well.
+ */
+export const DEFAULT_JEV_ROUTER_MODEL = "jev-1.14.0";
+export const DEFAULT_JEV_MEMORY_MODEL = "jev-1.14.0";
+
+/**
  * Jev's name on OpenRouter: the aliases go to `~typesafe/jev-latest`, which also answers images and boxes there
- * (OpenRouter has no preview alias); a release such as `jev-1.14` to `typesafe/jev-1.14`.
+ * (OpenRouter has no preview alias); a release by its minor version, without the patch (`jev-1.16.0` to
+ * `typesafe/jev-1.16`, the only versioned names OpenRouter lists).
  */
 export const openRouterJevModel = (model: string) =>
-  model === "jev-latest" || model === "jev-preview" ? "~typesafe/jev-latest" : `typesafe/${model}`;
+  model === "jev-latest" || model === "jev-preview"
+    ? "~typesafe/jev-latest"
+    : `typesafe/${model.replace(/^(jev-\d+\.\d+)\.\d+$/, "$1")}`;
 
 const OPENROUTER_URL = "https://openrouter.ai";
 /** OpenRouter's attribution: the product, never a self-hosted server's own address (as for its models, ADR 0087 §5). */
@@ -94,14 +116,6 @@ export type JevKeySource = string | (Pick<JevKey, "key" | "report" | "usable"> &
 export const jevEndpointOf = async (source: JevKeySource, fallback: JevEndpoint = TYPESAFE_JEV) =>
   typeof source !== "string" && source.endpoint ? source.endpoint() : fallback;
 
-/** No Jev key to call with now: the next step decides. */
-export class JevOffError extends Error {
-  constructor() {
-    super("Jev has no key now");
-    this.name = "JevOffError";
-  }
-}
-
 const NAME = "typesafe";
 const AAD = `instance-secret|${NAME}`;
 const BAD_KEY_SKIP_MS = 30 * 60_000;
@@ -157,8 +171,11 @@ export type JevProvider = "typesafe" | "cloudflare" | "local";
 export interface JevEndpoint {
   /** Recorded as the usage rows' provider. */
   provider: JevProvider;
-  /** For text questions. */
+  /** For judgments over text. */
   model: string;
+  /** For picking who answers, and for memory relations: TypeSafe's are pinned apart, the others answer with `model`. */
+  routerModel: string;
+  memoryModel: string;
   /** For images (`assets`) and `box` questions. Null: it reads neither the way Jev does, and none is sent. */
   visionModel: string | null;
   /** Where a request for `model` goes (TypeSafe's own API; an OpenRouter key goes to OpenRouter instead). */
@@ -192,16 +209,22 @@ export function jevEndpoint(o: {
   baseURL?: string;
   accountId?: string;
   model?: string;
+  /** TypeSafe's alone, like the pins they replace: another service has one model for every text question. */
+  routerModel?: string;
+  memoryModel?: string;
   visionModel?: string;
 }): JevEndpoint {
   const provider = o.provider ?? "typesafe";
   const base = (o.baseURL ?? (provider === "local" ? LOCAL_JEV_URL : "https://api.typesafe.ai")).replace(/\/+$/, "");
-  const model = o.model ?? (provider === "typesafe" ? "jev-latest" : provider === "cloudflare" ? "clef-flash" : "clef");
+  const model =
+    o.model ?? (provider === "typesafe" ? DEFAULT_JEV_MODEL : provider === "cloudflare" ? "clef-flash" : "clef");
   if (provider === "cloudflare") {
     const account = o.accountId ?? "";
     return {
       provider,
       model,
+      routerModel: model,
+      memoryModel: model,
       // Clef takes pictures as `images`, not Jev's `assets`, and has no `box` question, which finding a target needs.
       visionModel: null,
       keyless: false,
@@ -213,8 +236,10 @@ export function jevEndpoint(o: {
   return {
     provider,
     model,
-    // Jev's images are a preview release of their own. A server of one's own has them only where it says so.
-    visionModel: o.visionModel ?? (provider === "typesafe" ? "jev-preview" : null),
+    routerModel: provider === "typesafe" ? (o.routerModel ?? DEFAULT_JEV_ROUTER_MODEL) : model,
+    memoryModel: provider === "typesafe" ? (o.memoryModel ?? DEFAULT_JEV_MEMORY_MODEL) : model,
+    // A server of one's own has them only where it says so.
+    visionModel: o.visionModel ?? (provider === "typesafe" ? DEFAULT_JEV_MODEL : null),
     keyless: provider === "local",
     server: provider === "local" ? base : null,
     nanoUsdPerInputToken: provider === "local" ? 0 : JEV_NANO_USD_PER_INPUT_TOKEN,
@@ -226,7 +251,7 @@ export function jevEndpoint(o: {
 export const TYPESAFE_JEV = jevEndpoint({});
 
 export interface JevCall {
-  /** Jev's request: `model` is the endpoint's name (`jev-latest`, `clef-flash`), renamed for OpenRouter. */
+  /** Jev's request: `model` is the endpoint's name (`jev-1.16.0`, `clef-flash`), renamed for OpenRouter. */
   body: { model: string } & Record<string, unknown>;
   timeoutMs: number;
   /** TypeSafe's own headers (`TypeSafe-Danger-Zone-Images`): OpenRouter sets what Jev needs itself. */
