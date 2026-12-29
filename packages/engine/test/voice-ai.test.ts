@@ -826,14 +826,19 @@ test("no word in time: stopped, said, and shown only after two in a row, until i
   const w = await world();
   w.run((_, io) => canceled(io.signal));
   const at = Date.now();
-  expect(await w.ask()).toMatchObject({ ai: "failing", forYou: false });
+  // Its process never opened here: it is getting ready, and fails only if it still is the next time.
+  expect(await w.ask()).toMatchObject({
+    ai: "getting_ready",
+    say: "I'm getting ready. Ask me again in a moment.",
+    forYou: false,
+  });
   expect(Date.now() - at).toBeLessThan(1500);
   await w.until(() => w.ended.length === 1);
   // Never a second one at once: a slow AI isn't asked twice for the same line.
   expect(w.turns).toHaveLength(1);
   expect(w.ended).toEqual([w.turns[0]?.runId as string]);
   expect(await w.seat()).toBeNull();
-  await w.ask();
+  expect(await w.ask()).toMatchObject({ ai: "failing", say: "I couldn't answer in time. Ask me again." });
   expect(await w.seat()).toEqual({ code: "failing" });
   // A look finds nothing wrong with it, and leaves that to its next answer.
   await w.look();
@@ -842,6 +847,19 @@ test("no word in time: stopped, said, and shown only after two in a row, until i
   expect(await w.ask()).toMatchObject({ said: "On it." });
   await w.until(async () => (await w.seat()) === null);
   expect(await w.seat()).toBeNull();
+  // Open by now: a late word is no longer its getting ready.
+  w.run((_, io) => canceled(io.signal));
+  expect(await w.ask()).toMatchObject({ ai: "failing" });
+});
+
+test("a process that has to open first has longer to its first word, an open one no longer", async () => {
+  const w = await world();
+  w.run(async (turn, io, n) => {
+    await Bun.sleep(400);
+    return answers(turn, io, n);
+  });
+  expect(await w.ask()).toMatchObject({ said: "On it." });
+  expect(await w.ask()).toMatchObject({ ai: "failing" });
 });
 
 test("a CLI that starts at each answer has longer to its first word", async () => {

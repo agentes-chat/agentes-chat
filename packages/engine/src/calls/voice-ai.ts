@@ -75,7 +75,7 @@ const { agents, callParticipants, calls, callUtterances, users } = schema;
 
 /** How long an answer may take, in milliseconds. */
 const DEADLINES = {
-  /** To the first word: a process already open here, one that may have to start, and a CLI that starts each time. */
+  /** To the first word: a process already open here, a key's model, and a process or a CLI that starts for it. */
   open: 5_000,
   first: 8_000,
   each: 15_000,
@@ -261,6 +261,7 @@ const staysOpen = (plan: ComputerPlan) => plan.kind === "claude_code";
 const cannot = (c: Cannot): VoiceAi => ({ on: null, cannot: c });
 const NO_KEY: Cannot = { code: "no_ai", reason: "no_key", line: { key: "chat.body.no_ai" } };
 const NOT_THEM: Cannot = { code: "not_yours", personal: true, line: { key: "call.aiSay.notYours" } };
+const GETTING_READY: Cannot = { code: "getting_ready", line: { key: "call.aiSay.gettingReady" } };
 const NO_ANSWER: Cannot = { code: "failing", line: { key: "call.aiSay.failing" } };
 
 /** Refusals another account of the plan's order may answer past, as a run's (`moveToNextAccount`). */
@@ -439,7 +440,7 @@ async function cannotOf(
   const resetsAt = u.resetsAt ? { resetsAt: u.resetsAt } : {};
   const machine = plan.session?.machineId ? { machineId: plan.session.machineId } : {};
   if ((u.code === "machine_offline" && comingBack(status)) || (u.code === "runner_outdated" && oursToRun(status)))
-    return { code: "getting_ready", ...machine, ...line("call.aiSay.gettingReady") };
+    return { ...GETTING_READY, ...machine };
   if (u.code === "machine_offline" || u.code === "machine_paused" || NO_INTERNET_CODES.has(u.code))
     return { code: "offline", reason: "computer_away", ...machine, ...line("chat.body.no_ai_computer_away") };
   if (u.code === "plan_limit") {
@@ -799,9 +800,10 @@ export async function ownVoiceReply(deps: VoiceAiDeps, input: OwnVoiceInput, onD
     if (input.signal?.aborted) throw left();
     if (!ai.on) return refuse(deps, input, ai.cannot);
     const warm = ai.on === "computer" && s.open.get(sessionOf(call, agentId, ai.plan, input.standing).id)?.ready;
-    const each = ai.on === "computer" && !staysOpen(ai.plan);
+    // A computer that just woke may need longer than 8 s to open its first process.
+    const starting = ai.on === "computer" && !warm;
     const a = listen({
-      until: startedAt + (each ? deadlines.each : warm ? deadlines.open : deadlines.first),
+      until: startedAt + (starting ? deadlines.each : warm ? deadlines.open : deadlines.first),
       gapMs: deadlines.gap,
       ...(input.signal ? { signal: input.signal } : {}),
       say: onDelta,
@@ -865,7 +867,11 @@ export async function ownVoiceReply(deps: VoiceAiDeps, input: OwnVoiceInput, onD
       await missed(deps, call, agentId);
       throw new ConflictError("The answer stopped midway", typeof ended === "object" ? ended.failed.code : "timeout");
     }
-    if (ended === "late" || ended === "silent") return refuse(deps, input, NO_ANSWER);
+    if (ended === "late" || ended === "silent") {
+      const opening = ai.on === "computer" && staysOpen(ai.plan) && !warm && s.misses === 0;
+      if (opening) s.misses++;
+      return refuse(deps, input, opening ? GETTING_READY : NO_ANSWER);
+    }
     const { failed } = ended;
     const plan = ai.on === "computer" ? ai.plan : null;
     if (ai.on === "computer") await refused(deps, call, agentId, s, ai, failed, input.standing);
