@@ -87,6 +87,7 @@ import type {
   AgentUsage,
   AiAccounts,
   AiStatus,
+  AppAudience,
   AppConsent,
   AppNotification,
   Approval,
@@ -131,6 +132,7 @@ import type {
   ComputerSetup,
   ComputerTarget,
   Connection,
+  ConnectionAudience,
   ConnectLink,
   ConnectLinkState,
   ConnectOutcome,
@@ -1662,6 +1664,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<Connection>(`${org(orgId)}/connectors/${enc(connectionId)}`, { method: "PATCH", json: { label } }),
       takeOffAgent: (orgId, connectionId, agentId) =>
         request<void>(`${org(orgId)}/connectors/${enc(connectionId)}/agents/${enc(agentId)}`, { method: "DELETE" }),
+      audiences: async (orgId) => (await request<{ apps: AppAudience[] }>(`${org(orgId)}/connectors/audiences`)).apps,
+      setAudience: (orgId, connectionId, audience) =>
+        request<ConnectionAudience>(`${org(orgId)}/connectors/${enc(connectionId)}/audience`, {
+          method: "PUT",
+          json: audience,
+        }),
       moveToTeam: (orgId, connectionId) =>
         request<Connection>(`${org(orgId)}/connectors/${enc(connectionId)}`, {
           method: "PATCH",

@@ -114,6 +114,7 @@ import type {
   AiAccounts,
   AiStatus,
   ApiRule,
+  AppAudience,
   AppConsent,
   AppConsentDecision,
   AppNotification,
@@ -174,6 +175,7 @@ import type {
   ComputerSetup,
   ComputerTarget,
   Connection,
+  ConnectionAudience,
   ConnectLink,
   ConnectLinkState,
   ConnectOutcome,
@@ -1587,6 +1589,10 @@ export interface ApiClient {
      * 409 `connector.label_taken`.
      */
     rename(orgId: string, connectionId: string, label: string): Promise<Connection>;
+    /** The team's connected apps with who each is for (who manages connectors). Absent on an older client. */
+    audiences?(orgId: string): Promise<AppAudience[]>;
+    /** Who a team connection is for: agents use it only in work for them, from now on. */
+    setAudience?(orgId: string, connectionId: string, audience: ConnectionAudience): Promise<ConnectionAudience>;
     /** Moves the person's own connection to the team (they must manage connectors). 409: the team already has it. */
     moveToTeam(orgId: string, connectionId: string): Promise<Connection>;
     /**

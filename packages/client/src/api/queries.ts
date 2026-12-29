@@ -147,6 +147,7 @@ import type {
   AgentsPause,
   AiStatus,
   ApiRule,
+  AppAudience,
   AppNotification,
   Approval,
   ApprovalCoverInput,
@@ -178,6 +179,7 @@ import type {
   ChannelOverride,
   ComputerSetup,
   Connection,
+  ConnectionAudience,
   CustomServer,
   DeletionProofInput,
   DirectMessage,
@@ -4763,6 +4765,37 @@ export function useRenameConnection(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.access(orgId) });
     },
     meta: { silent: true },
+  });
+}
+
+/** The team's connected apps with who each is for (ADR 0349), for who manages connectors. */
+export function useAppAudiences(orgId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.appAudiences(orgId),
+    queryFn: () => api.connectors.audiences?.(orgId) ?? [],
+    enabled: enabled && Boolean(api.connectors.audiences),
+  });
+}
+
+/** Who a team app is for. What agents may use changes with it, so their access is read again. */
+export function useSetAppAudience(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, audience }: { id: string; audience: ConnectionAudience }) => {
+      if (!api.connectors.setAudience) throw new Error("not supported");
+      return api.connectors.setAudience(orgId, id, audience);
+    },
+    onSuccess: (audience, { id }) => {
+      qc.setQueryData<AppAudience[]>(
+        keys.appAudiences(orgId),
+        (list) => list && patchIn<AppAudience>(id, { audience })(list),
+      );
+      void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.access(orgId) });
+    },
   });
 }
 

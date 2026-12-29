@@ -3189,6 +3189,25 @@ export interface Connection {
   agentIds?: string[];
 }
 
+/** Who a team connection is for (ADR 0349): everyone, or the people named and the ones with one of the roles. */
+export interface ConnectionAudience {
+  everyone: boolean;
+  roleIds: string[];
+  userIds: string[];
+}
+
+/** One of the team's connected apps, of any kind, with who it is for. */
+export interface AppAudience {
+  id: string;
+  connector: string;
+  label: string;
+  accountLabel: string | null;
+  serverUrl: string;
+  /** A server's own icon, for the ones connected by address. */
+  icon: string | null;
+  audience: ConnectionAudience;
+}
+
 /** An installation of our GitHub App bound to the organization (repository access for git and PRs). */
 export interface GitHubAppInstallation {
   id: string;

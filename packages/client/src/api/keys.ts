@@ -86,6 +86,7 @@ export const keys = {
   githubAccess: (orgId: string) => ["org", orgId, "github-access"] as const,
   agentRepos: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "repositories"] as const,
   agentMergeRepos: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "merge-repositories"] as const,
+  appAudiences: (orgId: string) => ["org", orgId, "connections", "audiences"] as const,
   customServers: (orgId: string) => ["org", orgId, "custom-servers"] as const,
   ownOAuthClient: (orgId: string, serverUrl: string) => ["org", orgId, "own-oauth-client", serverUrl] as const,
   scopes: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "scopes"] as const,
