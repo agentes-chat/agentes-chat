@@ -5455,8 +5455,12 @@ html:not([data-pointer]) .ac-back:focus-visible {
   background: var(--tray, var(--surface-sunken));
 }
 
-/* The whole text as it reads, each change on its tint where it is: the unchanged words keep the page's own edge, and a
-   changed run's stay on it too, its tint going 12 past them on each side. */
+/* The whole text as it reads, each change on its tint where it is: every word, changed or not, on one edge a card's
+   padding in, the tints filling the column from side to side and never past it. */
+.ac-marked {
+  --marked-pad: var(--space-4);
+  padding-inline: var(--marked-pad);
+}
 .ac-marked > .ac-diff__block {
   padding: 0;
 }
@@ -5464,8 +5468,8 @@ html:not([data-pointer]) .ac-back:focus-visible {
   margin-top: var(--space-2);
 }
 .ac-marked > :is(.ac-diff__block--add, .ac-diff__block--del) {
-  margin-inline: calc(-1 * var(--space-3));
-  padding: var(--space-1) var(--space-3);
+  margin-inline: calc(-1 * var(--marked-pad));
+  padding: var(--space-1) var(--marked-pad);
   border-radius: var(--radius-sm);
 }
 
