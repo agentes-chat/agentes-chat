@@ -33,6 +33,7 @@ const meta = {
         "calls/ConversationCall.tsx",
         "calls/MissedCall.tsx",
         "calls/RecapCard.tsx",
+        "calls/RecapDialog.tsx",
         "calls/RecapTasksDialog.tsx",
         "calls/RecordingCard.tsx",
         "calls/recording.tsx",

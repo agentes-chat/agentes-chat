@@ -1246,11 +1246,14 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
 .recap-tasks .pick-row:first-child {
   padding-top: 0;
 }
+/* A step is a whole sentence: on the narrowest phones what ends the line goes under it. */
+.recap-tasks .pick-row__text {
+  flex-basis: 15em;
+}
 .recap-tasks .pick-row__title {
   font-weight: inherit;
 }
-.recap-tasks .pick-row__line,
-.recap-tasks__why {
+.recap-tasks .pick-row__line {
   display: block;
 }
 

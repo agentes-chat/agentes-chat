@@ -25,8 +25,6 @@ import {
   recapStateOf,
   recapSteps,
   recapStepsLeft,
-  transcriptShown,
-  transcriptTurns,
 } from "../src/lib/call-card";
 import {
   applyFaceEvent,
@@ -59,6 +57,7 @@ import {
   receiveCaption,
   withCaption,
 } from "../src/lib/call-store";
+import { transcriptShown, transcriptTurns } from "../src/lib/call-transcript";
 
 describe("call idle", () => {
   const alone = callIdlePeople(callIdleStart(0), 1, 0);

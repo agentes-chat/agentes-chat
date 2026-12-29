@@ -32,6 +32,7 @@ import { useActors } from "@/components/actors";
 import { useOrg } from "@/components/org-context";
 import { PickRow } from "@/components/PickRow";
 import { useTextLimit } from "@/hooks/useTextLimit";
+
 import { useToast } from "@/lib/toast";
 import { AssigneesField } from "@/pages/IssueAssignees";
 import { AgentStartsNote, DueDate, useStartPickedAgent } from "@/pages/NewTaskParts";
@@ -273,7 +274,7 @@ export function RecapTasksDialog({
       </div>
     );
   };
-  /** Under a step's words, what its task will hold besides them, or why it has none. */
+  /** Under a step's words, what its task will hold besides them. */
   const lineOf = (step: CallRecapItem): ReactNode => {
     if (step.taskNumber !== null)
       return <span role="alert">{t("callRecap.takenOne", { number: step.taskNumber })}</span>;
@@ -281,7 +282,7 @@ export function RecapTasksDialog({
     const starter = draft.assignees.find((a) => a.type === "agent");
     const names = draft.assignees.filter((a) => a !== starter).map((a) => dir.authorName(a));
     // Open, its fields say it.
-    const holds =
+    return (
       !editing.has(step.id) &&
       [
         names.length > 0 && joinNames(names, t),
@@ -290,13 +291,7 @@ export function RecapTasksDialog({
         starter && t("issues.form.agentStarts", agentGrammar(dir.authorName(starter))),
       ]
         .filter(Boolean)
-        .join(" · ");
-    if (!reasons[step.id]) return holds;
-    return (
-      <>
-        {holds}
-        <span className="ac-field__error recap-tasks__why">{reasons[step.id]}</span>
-      </>
+        .join(" · ")
     );
   };
   const [only] = steps;
@@ -353,6 +348,7 @@ export function RecapTasksDialog({
                       title={title}
                       label={title}
                       line={lineOf(step)}
+                      error={reasons[step.id]}
                       on={picks.has(step.id)}
                       disabled={step.taskNumber !== null}
                       onToggle={(on) => picks.toggle(step.id, on)}

@@ -18,6 +18,7 @@ export function PickRow({
   onToggle,
   text,
   end,
+  error,
   children,
 }: {
   title: string;
@@ -33,6 +34,8 @@ export function PickRow({
   /** The item's whole text (instructions, a page, what a routine asks), opened under it by the arrow. */
   text?: string;
   end?: ReactNode;
+  /** Why its last press didn't go through, under the line at the row's width. */
+  error?: string;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -47,7 +50,7 @@ export function PickRow({
           disabled={disabled}
           onCheckedChange={onToggle}
           aria-label={label}
-          aria-describedby={line ? `${id}-line` : undefined}
+          aria-describedby={[line && `${id}-line`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
         />
       </span>
       <div className="pick-row__body">
@@ -83,6 +86,11 @@ export function PickRow({
             />
           )}
         </div>
+        {error && (
+          <p id={`${id}-error`} className="ac-field__error pick-row__error">
+            {error}
+          </p>
+        )}
         {children ??
           (text && open && (
             <p id={`${id}-text`} className="pick-row__full">

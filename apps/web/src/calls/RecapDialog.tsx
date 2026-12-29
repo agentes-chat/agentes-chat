@@ -1,12 +1,12 @@
 import { type CallRecapCard, useCallTranscript } from "@agenteschat/client";
+import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import {
-  parseCallIdentity,
   transcriptCsv,
   transcriptFileName,
   transcriptShown,
   transcriptText,
   transcriptTurns,
-} from "@agenteschat/client/lib/call-card";
+} from "@agenteschat/client/lib/call-transcript";
 import { taskClock } from "@agenteschat/client/lib/task-manager";
 import { Button, DetailsDialog, Notice, TabPanel, Tabs } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";

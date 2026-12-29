@@ -12,10 +12,8 @@ import {
   meetingWay,
   recapJoined,
   recapPeople,
-  transcriptCsv,
-  transcriptText,
-  transcriptTurns,
 } from "../src/lib/call-card";
+import { transcriptCsv, transcriptText, transcriptTurns } from "../src/lib/call-transcript";
 
 const card = {
   v: 1 as const,
