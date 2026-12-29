@@ -1,4 +1,5 @@
 import type { AuthConfig } from "../api/types";
+import { can } from "./permissions";
 
 /**
  * The About screen's links (AGPL-3.0's Appropriate Legal Notices and the attribution its section 7(b) term asks for,
@@ -20,3 +21,10 @@ export const selfHosted = (server: AuthConfig | undefined) => server !== undefin
  * agentes.chat itself.
  */
 export const showsAbout = selfHosted;
+
+/**
+ * Whether Affiliates opens the program's public page (`partnersUrl`): on a self-hosted server with no referral service
+ * of its own (ADR 0192 §4), for its owners and admins, whose server it is.
+ */
+export const showsPartnersPage = (server: AuthConfig | undefined, org: Parameters<typeof can>[0]) =>
+  selfHosted(server) && !server?.referralsUrl && can(org, "administrator");

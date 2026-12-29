@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AuthConfig, OrgSummary } from "@agenteschat/client";
-import { changelogUrl, docsUrl } from "@agenteschat/i18n/docs";
+import { changelogUrl, docsUrl, partnersUrl } from "@agenteschat/i18n/docs";
 import { FEEDBACK_MAX, feedbackReady, helpRows, phoneFeedbackFacts } from "../../src/features/me/logic";
 import { findSettings, prepareSettings, settingsIndex } from "../../src/features/settings/settings-search";
 
@@ -22,6 +22,9 @@ describe("Help on Você", () => {
     expect(changelogUrl("pt-BR")).toBe("https://agentes.chat/pt/atualizacoes");
     expect(changelogUrl("zh-Hans")).toBe("https://agentes.chat/zh/changelog");
     expect(changelogUrl("es")).toBe("https://agentes.chat/es/changelog");
+    expect(partnersUrl("pt-BR")).toBe("https://agentes.chat/pt/parceiros");
+    expect(partnersUrl("zh-Hans")).toBe("https://agentes.chat/zh/partners");
+    expect(partnersUrl("de")).toBe("https://agentes.chat/de/partners");
   });
 
   test("the form sends words within the limit, and never while one is on its way", () => {

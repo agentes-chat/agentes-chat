@@ -16,3 +16,7 @@ export const DOWNLOAD_URL = `${DOCS_SITE}/download`;
 /** The public changelog (What's new) in `locale`: Portuguese's page has its own name. */
 export const changelogUrl = (locale: AppLocale) =>
   locale === "pt-BR" ? `${DOCS_SITE}/pt/atualizacoes` : `${DOCS_SITE}/${FOLDER[locale] ?? `${locale}/`}changelog`;
+
+/** The Partner Program's public page, where Affiliates leads on a self-hosted server, in `locale`: Portuguese's page has its own name. */
+export const partnersUrl = (locale: AppLocale) =>
+  locale === "pt-BR" ? `${DOCS_SITE}/pt/parceiros` : `${DOCS_SITE}/${FOLDER[locale] ?? `${locale}/`}partners`;

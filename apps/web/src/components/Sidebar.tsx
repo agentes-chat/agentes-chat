@@ -34,6 +34,7 @@ import {
   useTasksUnread,
   useUnreadThreads,
 } from "@agenteschat/client";
+import { showsPartnersPage } from "@agenteschat/client/lib/about";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import {
@@ -81,6 +82,8 @@ import {
 } from "@agenteschat/client/lib/sidebar-view";
 import { badgeCount, looksUnread } from "@agenteschat/client/lib/unread";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { partnersUrl } from "@agenteschat/i18n/docs";
+import { appLocale } from "@agenteschat/i18n/locale";
 import {
   Avatar,
   Button,
@@ -2592,7 +2595,7 @@ function HeaderMenuName({ name, open }: { name: string; open: boolean }) {
  * person: Your account, Settings and the person's workspaces. Mounted once either way: the dialogs live here.
  */
 function AccountMenu({ personal = false, rail = false }: { personal?: boolean; rail?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const navigate = useNavigate();
   const saveStatus = useSaveStatus();
@@ -2637,7 +2640,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
   const who = [me.user.name, line?.text ?? lineWord].filter(Boolean).join(" · ");
 
   const { signOut } = useSignOut();
-  const referrals = useAuthConfig().data?.referralsUrl;
+  const server = useAuthConfig().data;
+  const referrals = server?.referralsUrl;
   const openReferrals = useOpenReferrals();
   const serverHere = useLocalServerHere();
   const openSettings = (section?: SettingsSection) =>
@@ -2763,6 +2767,18 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
         )}
         {referrals && (
           <MenuItem icon="coin" disabled={openReferrals.isPending} onSelect={() => openReferrals.mutate()}>
+            {t("referrals.open")}
+          </MenuItem>
+        )}
+        {showsPartnersPage(server, org) && (
+          <MenuItem
+            icon="coin"
+            hint={<Icon name="external" size={14} inline />}
+            // No referrer: the site never learns this server's address.
+            onSelect={() =>
+              window.open(partnersUrl(appLocale([i18n.language], true) ?? "en"), "_blank", "noopener,noreferrer")
+            }
+          >
             {t("referrals.open")}
           </MenuItem>
         )}
