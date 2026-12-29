@@ -452,6 +452,9 @@ spoken and the work goes on, its step "Waiting for another agent's answer". The 
 failure or an expiry) ends it; a reply that wakes nobody ends it with no words. "Stop" stops the colleagues too, those of
 runs that already ended included. A voice service that doesn't know `more` ends the work at that line.
 
+**The colleague asked** has a person waiting on it, one hop from the call (`askingCallOf`): its run starts at once and
+goes first in its computer's line, as a person's.
+
 **The call's chat, for the voice.** The service gets the last messages as it brings an agent in (`recentChat`). What is
 written after that rides, with who wrote it and when, in the notes the server adds to each spoken answer: at most 10
 messages of 500 characters, one query per answer and none per line heard. They start a minute before the agent joined,

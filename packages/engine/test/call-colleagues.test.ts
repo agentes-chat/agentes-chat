@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import {
   applyVoiceEvents,
   type CallsEngine,
@@ -18,8 +18,10 @@ import {
   voiceControl,
   voiceHandoff,
 } from "../src";
+import { askingCallOf } from "../src/calls/tools";
 import { executeRun } from "../src/executor";
 import { inAgentDm, lastText } from "./consultation-fixtures";
+import { computerAgent, post, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 /**
@@ -39,7 +41,7 @@ const says: Record<string, string> = { stock: "There are 64 lamps.", yard: "Two 
 let stock: { id: string };
 let yard: { id: string };
 let judged: string | undefined;
-/** What each model call read last, and the tools it had. */
+/** What each model call read, and the tools it had. */
 let requests: { from: "asker" | "colleague"; read: string; tools: string[] }[] = [];
 
 beforeAll(async () => {
@@ -298,4 +300,50 @@ test("stopped from the app instead, the call hears that the work is over", async
   await cancelRun(f, f.owner.id, f.org.id, c?.askerRunId ?? "", { chain: true });
   await drain();
   expect(heard().at(-1)).toEqual(["", false]);
+});
+
+test("a colleague asked from a call has a person waiting on it: no wait before it starts, first in its computer's line", async () => {
+  const machineId = await computerAgent(f, {});
+  await f.db.update(schema.agents).set({ machineId: null, brain: "model" }).where(eq(schema.agents.id, f.agent.id));
+  await f.db.update(schema.agents).set({ machineId, brain: "claude_code" }).where(eq(schema.agents.id, stock.id));
+  try {
+    const { brain, seen } = scriptedComputerBrain((n) => [
+      n === 0
+        ? { type: "error", code: "busy", message: "The computer is busy.", retryable: true }
+        : { type: "done", text: "There are 64 lamps." },
+    ]);
+    const deps = {
+      ...jobDeps(),
+      brains: { claude_code: () => brain },
+      machines: { status: async (id: string) => statusOf(id) },
+    };
+    // Work of the colleague's own waits for room there.
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: stock.id });
+    const own = await post(f, "@stock tidy up");
+    const line = { roomPeople: true, roomWaitSince: 1, waitingForBrain: { code: "busy", waitId: "w1" } };
+    const waiting = eq(schema.agentRuns.triggerMessageId, own.id);
+    const inLine = await f.db
+      .update(schema.agentRuns)
+      .set({ status: "waiting_input", waitingMachineId: machineId, transcript: sql`${JSON.stringify(line)}::jsonb` })
+      .where(waiting)
+      .returning();
+    expect(inLine).toHaveLength(1);
+    await f.db.delete(schema.outbox);
+    const call = await directCall();
+    await ask(call.id, "How many lamps are left?");
+    const [id] = held;
+    expect(await askingCallOf(f.db, await runOf(id ?? ""))).toMatchObject({
+      callId: call.id,
+      askerAgentId: f.agent.id,
+      personId: f.owner.id,
+    });
+    await f.db.update(schema.agentRuns).set({ status: "canceled", waitingMachineId: null }).where(waiting);
+    await executeRun(deps, id ?? "", { finalAttempt: true });
+    expect(seen).toMatchObject([{ personWaiting: true }]);
+    expect(seen[0]?.inCall).toBeUndefined();
+    // Refused for room, it keeps that place in the line.
+    expect(await runOf(id ?? "")).toMatchObject({ status: "waiting_input", transcript: { roomPeople: true } });
+  } finally {
+    await f.db.update(schema.agents).set({ machineId: null, brain: "model" }).where(eq(schema.agents.id, stock.id));
+  }
 });

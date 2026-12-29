@@ -1,11 +1,13 @@
 import { type CallPace, type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, isNull, ne, schema } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, ne, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { agentUsesScreen, browserOnDesktop, endCallControls, openHandoffOn } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
 import { agentBrowserPage, openAgentBrowser } from "../browser/tools";
 import { caches } from "../cache";
 import { dmsSpent, oneMember } from "../chat-tools";
+import { getChannelCached } from "../context";
+import { isAgentOnlyDm } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { clockOf } from "../format";
 import { callWhenBack, type MachineCaller } from "../machine-hub";
@@ -37,7 +39,7 @@ import { changedAs, keepPace } from "./pace";
 import { callChannel, callTranscript, markedLine } from "./recap";
 import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
-const { agents, agentRuns, calls, callParticipants } = schema;
+const { agentConsultations, agents, agentRuns, calls, callParticipants } = schema;
 
 export const READ_CALL_TRANSCRIPT_TOOL = "read_call_transcript";
 
@@ -91,6 +93,34 @@ export const SCREEN_KEPT_MS = 60_000;
 /** The live call a run works for (`callAskBehind`), the agent still in it, or null. */
 export const callOfRun = async (db: Executor, run: Parameters<typeof askedCallOf>[1]) =>
   (await askedCallOf(db, run))?.id ?? null;
+
+/**
+ * The live call that waits on what another agent asked this run (`ask_agent`), one hop back: that agent's work is the
+ * call's. `channelId`: the call's conversation. Null for a run that answers none, with no read outside an agents' DM.
+ */
+export async function askingCallOf(db: Executor, run: { id: string; orgId: string; channelId: string }) {
+  const channel = await getChannelCached(db as Database, run.orgId, run.channelId);
+  if (!channel || !isAgentOnlyDm(channel)) return null;
+  const askers = await db
+    .select({ orgId: agentRuns.orgId, agentId: agentRuns.agentId, triggerMessageId: agentRuns.triggerMessageId })
+    .from(agentConsultations)
+    .innerJoin(agentRuns, eq(agentRuns.id, agentConsultations.askerRunId))
+    .where(
+      and(
+        eq(agentConsultations.orgId, run.orgId),
+        eq(agentConsultations.targetRunId, run.id),
+        eq(agentConsultations.kind, "question"),
+        eq(agentConsultations.status, "open"),
+      ),
+    )
+    .orderBy(desc(agentConsultations.createdAt));
+  for (const asker of askers) {
+    const call = await askedCallOf(db, asker);
+    const personId = call && (await callAskBehind(db, asker))?.personId;
+    if (call && personId) return { callId: call.id, channelId: call.channelId, askerAgentId: asker.agentId, personId };
+  }
+  return null;
+}
 
 async function askedCallOf(db: Executor, run: { orgId: string; agentId: string; triggerMessageId: string }) {
   const ask = await callAskBehind(db, run);

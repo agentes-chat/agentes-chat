@@ -50,6 +50,7 @@ import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, n
 import { sharedRequest } from "./browser/device-parts";
 import { PERSONAL_BROWSER } from "./browser/types";
 import { callAskBehind, otherWork } from "./calls/asked";
+import { callOfRun } from "./calls/tools";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
 import { getChannelCached } from "./context";
@@ -350,6 +351,8 @@ export function createAskAgentToolSource(
       const consultationId = Bun.randomUUIDv7();
       const relays = await runReadOutsideById(db, ctx.orgId, ctx.runId);
       const forUserId = (await runAuthorityById(db, ctx.orgId, ctx.runId)).personId;
+      // People in a live call wait on the answer: it never waits its turn behind the colleague's own line.
+      const park = (await callOfRun(db, ctx)) ? {} : { park: 1 };
       const created = await db.transaction(async (tx) => {
         const channel = await openAgentDm(tx, ctx.orgId, ctx.agentId, target.id);
         const message = await insertMessage(tx, {
@@ -361,7 +364,7 @@ export function createAskAgentToolSource(
         });
         // A run of the consulted agent still active in this DM for the same person reads the question at
         // its next step: the consultation waits on that run then. Another person's run never takes it.
-        const started = await startOrJoinRun(tx, message, target.id, "dm", { park: 1 });
+        const started = await startOrJoinRun(tx, message, target.id, "dm", park);
         const targetRunId = started ? ("created" in started ? started.created.id : started.joined) : null;
         const [row] = await tx
           .insert(agentConsultations)
