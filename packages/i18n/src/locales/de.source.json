@@ -8747,6 +8747,12 @@
   "rightHand.action.set_notifications_off": {
     "value": "Turn off your notifications for <b>{{category}}</b>"
   },
+  "rightHand.action.set_notifications_calls_on": {
+    "value": "Let agents call you <b>when it's urgent</b>"
+  },
+  "rightHand.action.set_notifications_calls_off": {
+    "value": "Let agents call you <b>only when you ask</b>"
+  },
   "rightHand.action.set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
   },
@@ -11246,6 +11252,12 @@
   "brakes.otherProjects": {
     "value": "May call agents of other projects"
   },
+  "brakes.callPeople": {
+    "value": "Can call people when it's urgent"
+  },
+  "brakes.callPeopleHelp": {
+    "value": "Off: the agent calls someone only when asked to."
+  },
   "brakes.peopleNote": {
     "value": "These limits never hold what a person asks for."
   },
@@ -12010,6 +12022,12 @@
   },
   "agentActions.workspace.changed_set_notifications_off": {
     "value": "Turned off your notifications for <b>{{category}}</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_on": {
+    "value": "Agents can now call you <b>when it's urgent</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_off": {
+    "value": "Agents now call you <b>only when you ask</b>"
   },
   "agentActions.workspace.changed_set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
@@ -13342,6 +13360,9 @@
   },
   "accountSwitch.not_shared": {
     "value": "Went on with the <to/> account because the <from/> account doesn't answer the person who asked"
+  },
+  "accountSwitch.wentOn": {
+    "value": "Went on with <to></to>"
   },
   "channelRefs.list": {
     "value": "Channels"
@@ -16289,17 +16310,17 @@
   "notifications.what.planLent": {
     "value": "<b>{{name}}</b> connected your {{plan}} plan to <b>{{agent}}</b>"
   },
-  "notifications.what.planNearWeekly": {
-    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
-  },
-  "notifications.what.planNearMonthly": {
-    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
-  },
   "notifications.what.planServes": {
     "value": "Your {{plan}} now serves the whole workspace"
   },
   "notifications.what.planModelDropped": {
     "value": "{{model}} left {{plan}}. <b>{{name}}</b> is using {{runs}} until you choose another model."
+  },
+  "notifications.what.planNearWeekly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
+  },
+  "notifications.what.planNearMonthly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
   },
   "notifications.what.audienceNarrowed": {
     "value": "Only you can talk to <b>{{name}}</b> now: they no longer use someone else's plan, and your own answers only you."
@@ -17812,6 +17833,9 @@
   },
   "agentPage.work.brain.limit.waitsNow": {
     "value": "Waits for it to reset."
+  },
+  "agentPage.work.brain.limit.otherMaker": {
+    "value": "{{account}} ({{maker}})"
   },
   "agentPage.work.brain.limit.ownFirst": {
     "value": "Use this computer's account first"
@@ -23860,9 +23884,6 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
-  "issues.work.downstream": {
-    "value": "Delegated work"
-  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -23880,6 +23901,9 @@
   },
   "issues.work.stalledTitle": {
     "value": "{{name}} stopped {{when}}"
+  },
+  "issues.work.downstream": {
+    "value": "Delegated work"
   },
   "issues.work.stalledText": {
     "value": "The task is still with {{name}}, but nothing is running."
@@ -30443,6 +30467,12 @@
   "aiHub.order.group": {
     "value": "{{maker}} · {{computer}}"
   },
+  "aiHub.order.allMakers": {
+    "value": "All providers"
+  },
+  "aiHub.order.allMakersHint": {
+    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
+  },
   "aiHub.order.signedOut": {
     "value": "Signed out · skipped"
   },
@@ -32279,6 +32309,42 @@
   "coding.preference": {
     "value": "Preferred app"
   },
+  "coding.mode.title": {
+    "value": "Default thread permission"
+  },
+  "coding.mode.ask.title": {
+    "value": "Supervised"
+  },
+  "coding.mode.ask.description": {
+    "value": "Asks before running commands and changing files."
+  },
+  "coding.mode.edits.title": {
+    "value": "Auto-accept edits"
+  },
+  "coding.mode.edits.description": {
+    "value": "Approves edits and asks before other actions."
+  },
+  "coding.mode.auto.title": {
+    "value": "Auto"
+  },
+  "coding.mode.auto.description": {
+    "value": "The AI approves routine actions and asks about risky ones. Where Auto isn't available, threads run in Auto-accept edits or Supervised. OpenCode always asks."
+  },
+  "coding.mode.full.title": {
+    "value": "Full access"
+  },
+  "coding.mode.full.description": {
+    "value": "Runs commands and changes files without asking."
+  },
+  "coding.mode.fullConfirm": {
+    "value": "Threads agents start through this connection will change files and run commands without asking anyone."
+  },
+  "coding.mode.fullAction": {
+    "value": "Give full access"
+  },
+  "coding.mode.approvals": {
+    "value": "Approvals in agentes.chat still apply, and agents set to Always ask still ask for approval."
+  },
   "coding.storeT3": {
     "value": "Ask an agent to work on your T3 Code projects from chat."
   },
@@ -32711,6 +32777,9 @@
   "coding.launch.missingModel": {
     "value": "{{app}} couldn't start the session without a default model. Choose one in the project settings and try again."
   },
+  "coding.launch.mode": {
+    "value": "{{app}} refused the thread permission set on this connection. Choose another one in the connection, or approve more access in {{app}}, and try again."
+  },
   "coding.launch.parameters": {
     "value": "{{app}} rejected the session parameters. Check the integration before trying again."
   },
@@ -32737,6 +32806,9 @@
   },
   "coding.audit.destination_changed": {
     "value": "Changed the agent's coding app or project"
+  },
+  "coding.audit.mode_changed": {
+    "value": "Set the coding app's permissions to {{mode}}"
   },
   "coding.audit.started": {
     "value": "Started a coding task"
@@ -33995,14 +34067,14 @@
   "orgAccent.suggested": {
     "value": "Suggested colors"
   },
+  "orgAccent.reset": {
+    "value": "Back to the default color."
+  },
   "orgAccent.sampleMention": {
     "value": "@Agent"
   },
   "orgAccent.sampleLink": {
     "value": "A link"
-  },
-  "orgAccent.reset": {
-    "value": "Back to the default color."
   },
   "look.previous": {
     "value": "Previous"
@@ -38218,6 +38290,159 @@
   },
   "signIns.emailMismatch": {
     "value": "That account uses another email address. Link one with this account's address."
+  },
+  "twoStep.title": {
+    "value": "Two-step sign-in"
+  },
+  "twoStep.on": {
+    "value": "On"
+  },
+  "twoStep.off": {
+    "value": "Off"
+  },
+  "twoStep.turnsOff": {
+    "value": "Turns off on {{day}}"
+  },
+  "twoStep.about": {
+    "value": "After your password or an emailed code, you also type a code from an app on your phone. Google, Apple and GitHub ask for their own."
+  },
+  "twoStep.scan": {
+    "value": "Add this account to an authenticator app, like Google Authenticator or your phone's Passwords app."
+  },
+  "twoStep.qr": {
+    "value": "QR code for your authenticator app"
+  },
+  "twoStep.typeKey": {
+    "value": "Or type this key in the app"
+  },
+  "twoStep.openApp": {
+    "value": "Open my authenticator app"
+  },
+  "twoStep.code": {
+    "value": "Code from the app"
+  },
+  "twoStep.turnOn": {
+    "value": "Turn on"
+  },
+  "twoStep.codesTitle": {
+    "value": "Save your recovery codes"
+  },
+  "twoStep.codesText": {
+    "value": "Each code signs you in once if you lose your phone. They won't be shown again."
+  },
+  "twoStep.saved": {
+    "value": "I saved them"
+  },
+  "twoStep.codesLeft": {
+    "value": {
+      "one": "{{count}} recovery code left",
+      "other": "{{count}} recovery codes left"
+    }
+  },
+  "twoStep.newCodes": {
+    "value": "New recovery codes"
+  },
+  "twoStep.turnOff": {
+    "value": "Turn off"
+  },
+  "twoStep.anyCode": {
+    "value": "Code from the app, or a recovery code"
+  },
+  "twoStep.turnedOff": {
+    "value": "Two-step sign-in is off."
+  },
+  "twoStep.ending": {
+    "value": "Someone signing in to your account said they lost the app and the recovery codes, so two-step sign-in turns off on {{day}}."
+  },
+  "twoStep.keep": {
+    "value": "Keep it on"
+  },
+  "twoStep.kept": {
+    "value": "Two-step sign-in stays on."
+  },
+  "twoStep.startAgain": {
+    "value": "Close this and start again."
+  },
+  "twoStep.alreadyOn": {
+    "value": "Two-step sign-in is already on."
+  },
+  "twoStep.codeUsed": {
+    "value": "That code was already used. Wait for the app's next one."
+  },
+  "twoStep.linkFirst": {
+    "value": "This account has two-step sign-in. Sign in with your email, then link this one in Your account on the web."
+  },
+  "twoStep.signIn.title": {
+    "value": "What's the code in your app?"
+  },
+  "twoStep.signIn.lead": {
+    "value": "Open your authenticator app and type the 6 digits."
+  },
+  "twoStep.signIn.remember": {
+    "value": "Remember this device for 30 days"
+  },
+  "twoStep.signIn.useRecovery": {
+    "value": "Use a recovery code"
+  },
+  "twoStep.signIn.recoveryTitle": {
+    "value": "Type a recovery code"
+  },
+  "twoStep.signIn.recoveryLead": {
+    "value": "One of the codes you saved when you turned on two-step sign-in."
+  },
+  "twoStep.signIn.recoveryLabel": {
+    "value": "Recovery code"
+  },
+  "twoStep.signIn.useApp": {
+    "value": "Use the app's code"
+  },
+  "twoStep.signIn.lost": {
+    "value": "I lost the app and the codes"
+  },
+  "twoStep.signIn.lostTitle": {
+    "value": "Lost the app and the codes?"
+  },
+  "twoStep.signIn.lostLead": {
+    "value": "We email you a code. Two-step sign-in then turns off 7 days later. Nobody can make it sooner."
+  },
+  "twoStep.signIn.lostNoEmail": {
+    "value": "Ask the people who run this server to turn off two-step sign-in for your account."
+  },
+  "twoStep.signIn.turnOff": {
+    "value": "Turn it off in 7 days"
+  },
+  "twoStep.signIn.doneTitle": {
+    "value": "It turns off on {{day}}"
+  },
+  "twoStep.signIn.doneLead": {
+    "value": "From then on you sign in without a second code. If you find the app before, sign in with it and nothing changes."
+  },
+  "twoStep.signIn.startOver": {
+    "value": "That sign-in ran out. Start again."
+  },
+  "twoStep.required.title": {
+    "value": "{{org}} asks for two-step sign-in"
+  },
+  "twoStep.required.lead": {
+    "value": "Set it up to go on. It takes a minute and an authenticator app."
+  },
+  "twoStep.required.setUp": {
+    "value": "Set it up"
+  },
+  "twoStep.required.setting": {
+    "value": "Require two-step sign-in"
+  },
+  "twoStep.required.settingHelp": {
+    "value": "Whoever doesn't have it sets it up when they next open the workspace. Nobody loses access."
+  },
+  "twoStep.required.missing": {
+    "value": {
+      "one": "{{count}} person doesn't have it yet",
+      "other": "{{count}} people don't have it yet"
+    }
+  },
+  "twoStep.required.yoursFirst": {
+    "value": "Turn it on for your own account first."
   },
   "oauthReturn.cancelled": {
     "value": "The connection was cancelled. Nothing changed."
@@ -50612,6 +50837,33 @@
   "audit.operatorReview.period": {
     "value": "{{from}} to {{to}}"
   },
+  "audit.change.twoStep.on": {
+    "value": "Turned on two-step sign-in"
+  },
+  "audit.change.twoStep.off": {
+    "value": "Turned off two-step sign-in"
+  },
+  "audit.change.twoStep.codes": {
+    "value": "Made new recovery codes"
+  },
+  "audit.change.twoStep.recovery": {
+    "value": "Signed in with a recovery code"
+  },
+  "audit.change.twoStep.ending": {
+    "value": "Lost the authenticator app: two-step sign-in turns off in 7 days"
+  },
+  "audit.change.twoStep.kept": {
+    "value": "Kept two-step sign-in on"
+  },
+  "audit.change.twoStep.provider": {
+    "value": "Linked {{provider}} to sign in"
+  },
+  "audit.change.twoStep.required": {
+    "value": "Started requiring two-step sign-in"
+  },
+  "audit.change.twoStep.notRequired": {
+    "value": "Stopped requiring two-step sign-in"
+  },
   "audit.change.mergedWithoutAsking": {
     "value": "Merged in {{repo}} without asking"
   },
@@ -55507,6 +55759,9 @@
   },
   "chat.body.call_missed": {
     "value": "Missed call"
+  },
+  "chat.body.call_answered": {
+    "value": "Answered call"
   },
   "chat.body.routine_declined": {
     "value": "Ok, I won't run it this time. It runs again {{when}}."
@@ -60537,12 +60792,6 @@
     "value": {
       "one": "{{count}} person",
       "other": "{{count}} people"
-    }
-  },
-  "dashboards.edit.manyRoles": {
-    "value": {
-      "one": "{{count}} role",
-      "other": "{{count}} roles"
     }
   },
   "dashboards.meta.by": {
@@ -67805,6 +68054,24 @@
   "call.missed.callBack": {
     "value": "Call back"
   },
+  "call.missed.declined": {
+    "value": "Declined call"
+  },
+  "call.missed.why": {
+    "value": "{{said}}. {{reason}}"
+  },
+  "call.missed.asked": {
+    "value": "You asked: “{{words}}”"
+  },
+  "call.dontCall.ask": {
+    "value": "Don't call me for this"
+  },
+  "call.dontCall.done": {
+    "value": "No more calls about this"
+  },
+  "call.dontCall.undo": {
+    "value": "Undo"
+  },
   "call.problem.micBlocked": {
     "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."
   },
@@ -68317,98 +68584,5 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
-  },
-  "rightHand.action.set_notifications_calls_on": {
-    "value": "Let agents call you <b>when it's urgent</b>"
-  },
-  "rightHand.action.set_notifications_calls_off": {
-    "value": "Let agents call you <b>only when you ask</b>"
-  },
-  "brakes.callPeople": {
-    "value": "Can call people when it's urgent"
-  },
-  "brakes.callPeopleHelp": {
-    "value": "Off: the agent calls someone only when asked to."
-  },
-  "agentActions.workspace.changed_set_notifications_calls_on": {
-    "value": "Agents can now call you <b>when it's urgent</b>"
-  },
-  "agentActions.workspace.changed_set_notifications_calls_off": {
-    "value": "Agents now call you <b>only when you ask</b>"
-  },
-  "call.missed.declined": {
-    "value": "Declined call"
-  },
-  "call.missed.why": {
-    "value": "{{said}}. {{reason}}"
-  },
-  "call.missed.asked": {
-    "value": "You asked: “{{words}}”"
-  },
-  "call.dontCall.ask": {
-    "value": "Don't call me for this"
-  },
-  "call.dontCall.done": {
-    "value": "No more calls about this"
-  },
-  "call.dontCall.undo": {
-    "value": "Undo"
-  },
-  "chat.body.call_answered": {
-    "value": "Answered call"
-  },
-  "aiHub.order.allMakers": {
-    "value": "All providers"
-  },
-  "aiHub.order.allMakersHint": {
-    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
-  },
-  "agentPage.work.brain.limit.otherMaker": {
-    "value": "{{account}} ({{maker}})"
-  },
-  "accountSwitch.wentOn": {
-    "value": "Went on with <to></to>"
-  },
-  "coding.launch.mode": {
-    "value": "{{app}} refused the thread permission set on this connection. Choose another one in the connection, or approve more access in {{app}}, and try again."
-  },
-  "coding.mode.title": {
-    "value": "Default thread permission"
-  },
-  "coding.mode.ask.title": {
-    "value": "Supervised"
-  },
-  "coding.mode.ask.description": {
-    "value": "Asks before running commands and changing files."
-  },
-  "coding.mode.auto.title": {
-    "value": "Auto"
-  },
-  "coding.mode.auto.description": {
-    "value": "The AI approves routine actions and asks about risky ones. Where Auto isn't available, threads run in Auto-accept edits or Supervised. OpenCode always asks."
-  },
-  "coding.mode.full.title": {
-    "value": "Full access"
-  },
-  "coding.mode.full.description": {
-    "value": "Runs commands and changes files without asking."
-  },
-  "coding.mode.fullConfirm": {
-    "value": "Threads agents start through this connection will change files and run commands without asking anyone."
-  },
-  "coding.mode.fullAction": {
-    "value": "Give full access"
-  },
-  "coding.mode.approvals": {
-    "value": "Approvals in agentes.chat still apply, and agents set to Always ask still ask for approval."
-  },
-  "coding.audit.mode_changed": {
-    "value": "Set the coding app's permissions to {{mode}}"
-  },
-  "coding.mode.edits.title": {
-    "value": "Auto-accept edits"
-  },
-  "coding.mode.edits.description": {
-    "value": "Approves edits and asks before other actions."
   }
 }

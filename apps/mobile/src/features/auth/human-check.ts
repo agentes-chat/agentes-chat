@@ -17,6 +17,7 @@ import {
   isHumanCheckRefusal,
 } from "@agenteschat/client/lib/human-check";
 import { originOf } from "@agenteschat/client/lib/server";
+import { TWO_STEP_NEEDED, waitsForCode } from "@agenteschat/client/lib/two-step";
 import type { TFunction } from "i18next";
 import type { SignInStep } from "./sign-in-flow";
 
@@ -187,19 +188,24 @@ export const lookUpFailureText = (t: TFunction, error: unknown) =>
 
 /** Better Auth's answer as a refusal `withHumanCheck` reads (its status and code on top), or null when it passed. */
 export const refusalOf = ({
+  data,
   error,
 }: {
+  /** A right password on an account with two-step sign-in is no sign-in yet: read as refused with `TWO_STEP_NEEDED`. */
+  data?: unknown;
   error: ({ status: number; code?: string; retryIn?: unknown } & RestrictionFacts) | null;
-}) =>
-  error
-    ? {
-        status: error.status,
-        code: error.code,
-        kind: error.kind,
-        cloud: error.cloud,
-        ...(typeof error.retryIn === "number" ? { retryIn: error.retryIn } : {}),
-      }
-    : null;
+}): ({ status: number; code?: string; retryIn?: number } & RestrictionFacts) | null =>
+  waitsForCode(data)
+    ? { status: 403, code: TWO_STEP_NEEDED }
+    : error
+      ? {
+          status: error.status,
+          code: error.code,
+          kind: error.kind,
+          cloud: error.cloud,
+          ...(typeof error.retryIn === "number" ? { retryIn: error.retryIn } : {}),
+        }
+      : null;
 
 /**
  * A social sign-in Better Auth refused, as Apple's native sign-in gets the server's answer itself: a blocked account's

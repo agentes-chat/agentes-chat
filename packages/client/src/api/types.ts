@@ -578,6 +578,10 @@ export interface User {
   image: string | null;
   /** Signs in with a password (false: only Google or Apple, or the desktop app that runs the server). */
   hasPassword?: boolean;
+  /** Two-step sign-in is on (ADR 0352). Absent from an older server, which has none. */
+  twoStep?: boolean;
+  /** When it goes off by itself, somebody signing in having said the app and the codes are lost. Absent otherwise. */
+  twoStepOffAt?: string;
   /** Opened the link that confirms the email address. */
   emailVerified?: boolean;
   /**
@@ -665,6 +669,8 @@ export interface OrgSummary {
   deletion?: OrgDeletion;
   /** From `GET /me`: I pay for its plan (ADR 0079), so I may move it to another workspace. Absent otherwise. */
   paysPlan?: true;
+  /** From `GET /me`: its owner asks everybody for two-step sign-in (ADR 0352). Absent otherwise. */
+  twoStepRequired?: true;
   /** From `GET /me`: what opens when the app starts here (ADR 0108). Absent from older servers: the home. */
   start?: StartChoice;
   /** From `GET /me`: whether I see what agents did under each reply. Absent (an older server): off. */
@@ -11561,4 +11567,17 @@ export interface WorkspaceEmailInput {
   newAgents?: boolean;
   agentIds?: string[] | "all";
   enabled?: boolean;
+}
+
+/** My two-step sign-in (ADR 0352): `offAt`, when it goes off unless I keep it on. */
+export interface TwoStep {
+  on: boolean;
+  codesLeft: number;
+  offAt: string | null;
+}
+
+/** A workspace that asks everybody for two-step sign-in, and how many people have none yet. */
+export interface TwoStepPolicy {
+  required: boolean;
+  missing: number;
 }

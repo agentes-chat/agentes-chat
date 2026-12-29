@@ -368,6 +368,81 @@ export const words: EmailWords = {
     noSupport: "Vale 10 minuti. Se non sei stato tu, non darlo a nessuno e avvisa chi gestisce questo server.",
     why: "Ricevi questa email perché qualcuno ha chiesto un codice per accedere al tuo account agentes.chat.",
   },
+  twoStep: {
+    preheader: "Se non sei stato tu, controlla subito il tuo account.",
+    on: {
+      subject: "La verifica in due passaggi è attiva",
+      body: (email) => [
+        "L'account ",
+        { b: email },
+        " ora chiede un codice della tua app di autenticazione quando accedi.",
+      ],
+    },
+    off: {
+      subject: "La verifica in due passaggi è disattivata",
+      body: (email) => ["L'account ", { b: email }, " non chiede più un secondo codice quando accedi."],
+    },
+    codes: {
+      subject: "Hai nuovi codici di recupero",
+      body: (email) => [
+        "Sono stati creati nuovi codici di recupero per l'account ",
+        { b: email },
+        ". Quelli vecchi non funzionano più.",
+      ],
+    },
+    recovery: {
+      subject: "È stato usato un codice di recupero per accedere",
+      body: (email, left) => [
+        "Qualcuno ha effettuato l'accesso all'account ",
+        { b: email },
+        ` con un codice di recupero. Codici rimasti: ${left}.`,
+      ],
+    },
+    ending: {
+      subject: "La verifica in due passaggi verrà disattivata",
+      body: (email, day) => [
+        "Qualcuno che può aprire questa casella ha detto di aver perso l'app di autenticazione e i codici di recupero dell'account ",
+        { b: email },
+        ". La verifica in due passaggi si disattiva il ",
+        { nobr: `${day}.` },
+      ],
+      keep: "Non sei stato tu, o hai ritrovato l'app? Apri Il tuo account prima di quel giorno e premi Mantieni attiva. Se non sei stato tu, cambia anche la password.",
+    },
+    provider: {
+      subject: (provider) => `Ora si può accedere al tuo account con ${provider}`,
+      body: (email, provider) => [
+        "Ora si può accedere all'account ",
+        { b: email },
+        ` con ${provider}, che ha un proprio secondo passaggio. Questo accesso non chiede il codice della tua app.`,
+      ],
+      notYou: (provider) => `Non sei stato tu? Scollega ${provider} in Il tuo account e cambia la password.`,
+    },
+    code: {
+      subject: (code) => `${code} è il tuo codice per disattivare la verifica in due passaggi`,
+      preheader: "Inseriscilo nella pagina di accesso. Vale 10 minuti.",
+      headline: "Hai perso l'app e i codici di recupero?",
+      body: (email) => [
+        "Inserisci questo codice nella pagina di accesso per disattivare la verifica in due passaggi dell'account ",
+        { b: email },
+        ". Si disattiva 7 giorni dopo.",
+      ],
+      why: "Hai ricevuto questa email perché qualcuno che accedeva al tuo account agentes.chat ha detto di aver perso l'app di autenticazione.",
+    },
+    codeOn: {
+      subject: (code) => `${code} è il tuo codice per configurare la verifica in due passaggi`,
+      preheader: "Inseriscilo in agentes.chat. Vale 10 minuti.",
+      headline: "Configura la verifica in due passaggi",
+      body: (email) => [
+        "Inserisci questo codice per configurare la verifica in due passaggi dell'account ",
+        { b: email },
+        ".",
+      ],
+      why: "Hai ricevuto questa email perché il tuo account ha chiesto di configurare la verifica in due passaggi su agentes.chat.",
+    },
+    notYou: "Non sei stato tu? Cambia la password e controlla la verifica in due passaggi in Il tuo account.",
+    button: "Apri Il tuo account",
+    why: "Hai ricevuto questa email perché la verifica in due passaggi è cambiata nel tuo account agentes.chat.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} è il tuo codice per cambiare la tua email`,

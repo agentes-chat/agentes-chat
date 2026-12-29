@@ -478,6 +478,18 @@ const KNOWN = {
   "reauth.code_tries": "errors.code.tries",
   "reauth.code_limit": "errors.code.limit",
   "reauth.code_wait": "errors.code.wait",
+  // Two-step sign-in (ADR 0352): ours, then Better Auth's at the sign-in's second step.
+  "two_step.code_wrong": "errors.code.wrong",
+  "two_step.code_used": "twoStep.codeUsed",
+  "two_step.link_first": "twoStep.linkFirst",
+  "two_step.tries": "auth.tooManyTries",
+  "two_step.on": "twoStep.alreadyOn",
+  "two_step.start_again": "twoStep.startAgain",
+  "two_step.yours_first": "twoStep.required.yoursFirst",
+  INVALID_CODE: "errors.code.wrong",
+  INVALID_BACKUP_CODE: "errors.code.wrong",
+  INVALID_TWO_FACTOR_COOKIE: "twoStep.signIn.startOver",
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "twoStep.signIn.startOver",
   // A new address for the account (apps/server auth.ts `changeAccountEmail`) and its "This wasn't me".
   "email.same": "shell.email.same",
   "email.held": "shell.email.held",

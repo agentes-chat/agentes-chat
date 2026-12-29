@@ -30,6 +30,7 @@ import {
   passwordState,
   webmailOf,
 } from "@agenteschat/client/lib/text";
+import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AvatarStack,
@@ -53,6 +54,7 @@ import { useAuth } from "@/auth/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell, OpenAgentesButton } from "@/components/AuthLayout";
 import { OrgMark } from "@/components/ProfilePhoto";
+import { SecondStep } from "@/components/SecondStep";
 import { prepareBurst } from "@/components/Sky";
 import { rememberSignIn, SocialButtons, useSocialProviders } from "@/components/SocialButtons";
 import { useNow } from "@/hooks/useNow";
@@ -513,6 +515,8 @@ function EmailInvitation({
   const [error, setError] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
   const [pending, setPending] = useState(false);
+  // The password was right and the account asks for its second step (ADR 0352).
+  const [second, setSecond] = useState(false);
   const running = useRef(false);
   const header = useRef<HTMLElement>(null);
   const human = useHumanCheck(EMAIL_CHECKS[step] ?? null);
@@ -604,6 +608,10 @@ function EmailInvitation({
         auth.signIn({ email: invited, password }, humanCheck),
       );
       if (!result.ok) {
+        if (result.code === TWO_STEP_NEEDED) {
+          setSecond(true);
+          return false;
+        }
         setWrong(result.status === 401);
         // Checked by code: a refused origin is a 403 too, and its own words tell an admin what to fix.
         setError(result.status === 401 ? null : authErrorText(t, result));
@@ -859,6 +867,25 @@ function EmailInvitation({
       );
       break;
   }
+
+  if (second)
+    return (
+      <AuthShell>
+        <SecondStep
+          onDone={() => {
+            setSecond(false);
+            rememberSignIn("email");
+            void run(() => accept(true));
+          }}
+          onStartOver={(why) => {
+            setSecond(false);
+            setPassword("");
+            go("password");
+            if (why) setError(why);
+          }}
+        />
+      </AuthShell>
+    );
 
   return (
     <InviteScreen

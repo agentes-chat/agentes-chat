@@ -31,6 +31,7 @@ import {
   passwordState,
   webmailOf,
 } from "@agenteschat/client/lib/text";
+import { TWO_STEP_NEEDED } from "@agenteschat/client/lib/two-step";
 import { Button, Icon, Input, Locked } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -41,6 +42,7 @@ import { useAuth } from "@/auth/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
 import { HostingSheet } from "@/components/HostingChoice";
+import { SecondStep } from "@/components/SecondStep";
 import { prepareBurst } from "@/components/Sky";
 import { LastUsed, lastSignIn, rememberSignIn, SocialButtons, useSocialProviders } from "@/components/SocialButtons";
 import { Trans } from "@/i18n/Trans";
@@ -263,6 +265,8 @@ export function AuthPage({
   const [error, setError] = useState<string | null>(refusal);
   const [wrong, setWrong] = useState(false);
   const [pending, setPending] = useState(false);
+  // The password, or the emailed code, was right and the account asks for its second step (ADR 0352).
+  const [second, setSecond] = useState(false);
   const [show, setShow] = useState(false);
   const [caps, setCaps] = useState(false);
   const [passFocus, setPassFocus] = useState(false);
@@ -422,6 +426,7 @@ export function AuthPage({
       options?.pass,
     );
     setPending(false);
+    if (!result.ok && result.code === TWO_STEP_NEEDED) return setSecond(true);
     if (!result.ok) {
       setWrong(result.status === 401);
       // Checked by code: a refused origin is a 403 too, and its own words tell an admin what to fix.
@@ -499,6 +504,7 @@ export function AuthPage({
     setResent(false);
     const result = await auth.signInEmailCode({ email: email.trim(), code: mailed });
     setPending(false);
+    if (!result.ok && result.code === TWO_STEP_NEEDED) return setSecond(true);
     if (!result.ok) {
       setError(emailCodeRefusalText(t, result) ?? authErrorText(t, result));
       return;
@@ -799,6 +805,24 @@ export function AuthPage({
     code: t("auth.signIn"),
     emailCode: t("auth.signIn"),
   };
+
+  if (second)
+    return (
+      <AuthShell>
+        <SecondStep
+          onDone={() => {
+            rememberSignIn("email");
+            void enter(redirect ?? "/");
+          }}
+          onStartOver={(why) => {
+            setSecond(false);
+            setPassword("");
+            go(options?.password ? "password" : "email");
+            if (why) setError(why);
+          }}
+        />
+      </AuthShell>
+    );
 
   return (
     <AuthShell corner={cloudCorner}>

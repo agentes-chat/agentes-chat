@@ -129,6 +129,7 @@ const OUTSIDE = new Set([
   "components/AgentAudience.tsx#NewAudience",
   "components/ArchiveAgentDialog.tsx",
   "components/RoutineScript.tsx",
+  "components/TwoStep.tsx",
   "components/missions/MissionSettings.tsx",
   "components/moderation/ReportDialog.tsx",
   "components/new-agent/NewAgentDialog.tsx",
