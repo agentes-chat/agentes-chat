@@ -239,18 +239,38 @@ describe("a folder's access", () => {
   });
 });
 
-test("the pages picked in a folder get one access", async () => {
-  const { sent, api } = await go("wiki?folder=Processos");
+/** The access of the two pages of Processos, picked in its list. */
+const bothPages = async () => {
   for (const box of screen().getAllByRole("checkbox", { name: /^Selecionar/ })) await click(box);
   await click(screen().getByRole("button", { name: "Acesso" }));
   await settle(4);
-  const dialog = screen().getByRole("dialog", { name: "Acesso a 2 páginas" });
+  return screen().getByRole("dialog", { name: "Acesso a 2 páginas" });
+};
+
+test("the pages picked in a folder get one access", async () => {
+  const { sent, api } = await go("wiki?folder=Processos");
+  const dialog = await bothPages();
   await choose(dialog, AGENTS, "Sem acesso");
   await save(dialog);
   const ids = (await api.wiki.tree(ORG_ID)).filter((p) => p.folder === "Processos").map((p) => p.id);
   const [picked, given] = sent("wiki.setAudienceMany") ?? [];
   expect(new Set(picked as string[])).toEqual(new Set(ids));
   expect(given).toEqual({ ...OPEN, agentIds: [] });
+});
+
+test("pages with different accesses start with none chosen, so saving never opens a limited one", async () => {
+  const { sent } = await go("wiki?folder=Processos", {
+    before: (api) => api.wiki.audience(ORG_ID, "deploy", LIMITED),
+  });
+  const dialog = await bothPages();
+  const saves = () => within(dialog).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+  expect(within(dialog).queryByRole("radio", { checked: true })).toBeNull();
+  expect(saves().disabled).toBe(true);
+  await click(within(dialog).getByRole("radio", { name: "O mesmo para todas" }));
+  expect(saves().disabled).toBe(false);
+  await choose(dialog, PEOPLE, "Ver");
+  await save(dialog);
+  expect(sent("wiki.setAudienceMany")?.[1]).toMatchObject({ audience: null, editors: expect.anything() });
 });
 
 test("moving a page says who opens it there, when that changes", async () => {

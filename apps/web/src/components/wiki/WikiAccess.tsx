@@ -198,7 +198,10 @@ function FolderAccess({ folder, onClose }: { folder: string; onClose: () => void
   );
 }
 
-/** One access for the pages picked, or each one's folder's. A page in a limited folder stays as it was, and is named. */
+/**
+ * One access for the pages picked, or each one's folder's. While theirs differ neither is chosen, so saving never opens
+ * a page nobody meant to. A page in a limited folder stays as it was, and is named.
+ */
 function PagesAccess({ pages, done, onClose }: { pages: WikiPageSummary[]; done?: () => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -211,7 +214,7 @@ function PagesAccess({ pages, done, onClose }: { pages: WikiPageSummary[]; done?
   return (
     <AccessForm
       title={t("wiki.access.pagesTitle", { count: pages.length })}
-      now={{ access: same ? first : OPEN_WIKI_ACCESS, from: null }}
+      now={same ? { access: first, from: null } : null}
       over="each"
       onlyThis={t("wiki.access.sameForAll")}
       saving={bulk.isPending}
@@ -259,7 +262,8 @@ function AccessForm({
   onClose,
 }: {
   title: string;
-  now: WikiAccessFrom;
+  /** Null: several that differ, so it starts with nothing chosen. */
+  now: WikiAccessFrom | null;
   /**
    * What it may follow: `like` is the folder it is in ("" = the wiki), `from` the one that decides there. `each`: every
    * page its own folder. Null: nothing is over the wiki.
@@ -282,8 +286,8 @@ function AccessForm({
   const roles = useRoles(org.id).data?.roles ?? [];
   const reach = useReach();
   const above = over === "each" ? null : over;
-  const [own, setOwn] = useState(now.from === null);
-  const [draft, setDraft] = useState<WikiAccessDraft>(() => wikiAccessDraft(now.access));
+  const [own, setOwn] = useState(now && now.from === null);
+  const [draft, setDraft] = useState<WikiAccessDraft>(() => wikiAccessDraft(now?.access ?? OPEN_WIKI_ACCESS));
   const shown = own || !above ? draft : wikiAccessDraft(above.access);
   const cap = wikiAccessDraft(above?.access ?? OPEN_WIKI_ACCESS);
   // An agent unlisted to me has no row here, so nothing would show that it was added.
@@ -387,7 +391,9 @@ function AccessForm({
   const whole = opens.people.length === dir.members.length && opens.agents.length === dir.agents.length;
   const follows = !own && above;
   /** What is over it decides, and it already did: the way to change it is there. */
-  const decided = !readOnly && follows && now.from !== null;
+  const decided = !readOnly && follows && now?.from !== null;
+  /** Each page its folder's, or nothing chosen yet: no one access to show. */
+  const eachItsOwn = over === "each" && !own;
   const there = above && (wikiAccessLimited(above.access) ? above.from : above.like);
   return (
     <AccessDialog<WikiLevel>
@@ -398,7 +404,7 @@ function AccessForm({
           <Segmented
             block
             label={t("wiki.access.source")}
-            value={own ? "own" : "above"}
+            value={own === null ? "" : own ? "own" : "above"}
             onValueChange={(v) => setOwn(v === "own")}
             options={[
               { value: "above", label: above ? likeWords(above.like) : t("wiki.access.likeEach") },
@@ -408,15 +414,15 @@ function AccessForm({
         )
       }
       note={
-        over === "each" && !own
+        over === "each" && own === false
           ? t("wiki.access.eachText")
-          : readOnly && above && now.from !== null
+          : readOnly && above && now?.from !== null
             ? likeWords(above.like)
             : undefined
       }
       sections={{
         title: t(shown.people === "none" || shown.agents === "none" ? "wiki.access.who" : "wiki.access.whoMore"),
-        alone: over === "each" && !own ? true : shown.people === "edit" && shown.agents === "edit",
+        alone: eachItsOwn || (shown.people === "edit" && shown.agents === "edit"),
         always: [
           {
             id: "administrators",
@@ -431,7 +437,7 @@ function AccessForm({
           },
         ],
       }}
-      base={over === "each" && !own ? [] : [everyone("people"), everyone("agents")]}
+      base={eachItsOwn ? [] : [everyone("people"), everyone("agents")]}
       subjects={subjects}
       levelOf={levelOf}
       levelsFor={levelsFor}
@@ -450,7 +456,7 @@ function AccessForm({
         save: t("common.save"),
       }}
       footerStart={
-        over === "each" && !own ? undefined : (
+        eachItsOwn ? undefined : (
           <span className="wiki-reach">
             {!whole && <Faces people={opens.people} agents={opens.agents} />}
             <span>
@@ -473,6 +479,7 @@ function AccessForm({
       }
       readOnly={readOnly || (follows ? "list" : false)}
       saving={saving}
+      unset={own === null}
       onSave={() => onSave(own ? access : null)}
       onClose={onClose}
     />

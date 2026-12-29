@@ -108,14 +108,28 @@ export const FolderAccess: StoryObj = screen(`${wiki}?folder=Processes`, {
   },
 });
 
+/** The access of the two pages of Processes, picked in its list. */
+const bothPages = async () => {
+  for (const box of await page().findAllByRole("checkbox", { name: /^Select / }, { timeout: 5000 }))
+    await userEvent.click(box);
+  await press("Access");
+  await dialogOpen("Access to 2 pages");
+};
+
 /** One access for the pages picked. */
-export const PagesAccess: StoryObj = screen(`${wiki}?folder=Processes`, {
-  play: async () => {
-    for (const box of await page().findAllByRole("checkbox", { name: /^Select / }, { timeout: 5000 }))
-      await userEvent.click(box);
-    await press("Access");
-    await dialogOpen("Access to 2 pages");
+export const PagesAccess: StoryObj = screen(`${wiki}?folder=Processes`, { play: bothPages });
+
+/** Pages picked whose accesses differ: nothing chosen, and nothing to save until one is. */
+export const PagesAccessApart: StoryObj = screen(`${wiki}?folder=Processes`, {
+  prepare: async (api) => {
+    await api.wiki.audience(ORG_ID, "deploy", {
+      audience: { roleIds: [], userIds: ["u-joao"] },
+      agentIds: [ADA_ID],
+      editors: null,
+      agentEditorIds: [],
+    });
   },
+  play: bothPages,
 });
 
 /** A page moved into a limited folder: who opens it there. */

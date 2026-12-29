@@ -101,6 +101,8 @@ export interface AccessDialogProps<L extends string = string> {
   /** In place of the buttons: the one way to go from here ("Change it in Finance"). */
   actions?: ReactNode;
   saving?: boolean;
+  /** There is nothing to save yet: something has to be chosen first. */
+  unset?: boolean;
   onSave: () => void;
   onClose: () => void;
 }
@@ -198,6 +200,7 @@ export function AccessDialog<L extends string = string>({
   readOnly,
   actions,
   saving,
+  unset,
   onSave,
   onClose,
 }: AccessDialogProps<L>) {
@@ -323,7 +326,7 @@ export function AccessDialog<L extends string = string>({
             <Button disabled={saving} onClick={onClose}>
               {labels.cancel}
             </Button>
-            <Button variant="primary" loading={saving} disabled={saving} onClick={onSave}>
+            <Button variant="primary" loading={saving} disabled={saving || unset} onClick={onSave}>
               {labels.save}
             </Button>
           </>
