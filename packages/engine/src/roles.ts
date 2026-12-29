@@ -644,6 +644,16 @@ export async function deleteRole(
           sql`${role.id}::uuid = any(${skills.editorRoleIds} || ${skills.suggesterRoleIds} || ${skills.viewerRoleIds})`,
         ),
       );
+    // Who each app is for (ADR 0350): with no role or person left it stays closed, to be opened by who manages apps.
+    await tx
+      .update(schema.connectorConnections)
+      .set({ audienceRoleIds: sql`array_remove(${schema.connectorConnections.audienceRoleIds}, ${role.id}::uuid)` })
+      .where(
+        and(
+          eq(schema.connectorConnections.orgId, orgId),
+          sql`${role.id}::uuid = any(${schema.connectorConnections.audienceRoleIds})`,
+        ),
+      );
     // Invitations and links forget it too, or an app starting an approval or a change on their cargos sends one gone.
     for (const t of [schema.organizationInvitations, schema.organizationInviteLinks]) {
       await tx
@@ -681,6 +691,7 @@ export async function deleteRole(
       approved: approved.map((s) => s.id),
     };
   });
+  caches.connections.delete(`${orgId}:active`);
   await agentsChanged(options.pubsub, orgId, [...unedited, ...owned]);
   await announceChannelLeavers({ db, pubsub: options.pubsub }, orgId, leavers);
   // Approvals asked while it answered for an agent now go to the admins (it matches nobody).

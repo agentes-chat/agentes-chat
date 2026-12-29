@@ -13,6 +13,7 @@ import {
   createPermissionToolSource,
   createRole,
   createToolGateway,
+  deleteRole,
   duplicateAgent,
   ForbiddenError,
   getAgentAccess,
@@ -26,6 +27,7 @@ import {
   NEW_AGENT_DEFAULTS,
   NotFoundError,
   orgToolCatalog,
+  removeMember,
   resolveApps,
   setAgentAccess,
   setAgentScopes,
@@ -297,6 +299,21 @@ describe("who sees it and sets who it is for", () => {
       (r) => r.action === "connector.audience_changed",
     );
     expect(line?.details).toMatchObject({ everyone: false, roleIds: [partners.id] });
+  });
+
+  test("someone who left, or a role that is gone, leaves it too: back again, they wait to be let in", async () => {
+    const { partner, seller, admin, partners, money } = await office();
+    const audience = async () =>
+      (await teamAppAudiences(f.db, admin.id, f.org.id)).find((a) => a.id === money.id)?.audience;
+    await setConnectionAudience(f.db, admin.id, f.org.id, money.id, {
+      everyone: false,
+      roleIds: [partners.id],
+      userIds: [partner.id, seller.id],
+    });
+    await removeMember(f.db, f.owner.id, f.org.id, seller.id);
+    expect(await audience()).toEqual({ everyone: false, roleIds: [partners.id], userIds: [partner.id] });
+    await deleteRole(f.db, f.owner.id, f.org.id, partners.id);
+    expect(await audience()).toEqual({ everyone: false, roleIds: [], userIds: [partner.id] });
   });
 
   test("a personal connection has no audience to set", async () => {

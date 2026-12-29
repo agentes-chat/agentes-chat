@@ -1556,6 +1556,17 @@ async function takeOut(
             sql`${targetUserId} = any(${schema.vaultConnections.audienceUserIds})`,
           ),
         );
+      // And who each app is for (ADR 0350): invited back later, they wait to be let in again.
+      await tx
+        .update(schema.connectorConnections)
+        .set({ audienceUserIds: sql`array_remove(${schema.connectorConnections.audienceUserIds}, ${targetUserId})` })
+        .where(
+          and(
+            eq(schema.connectorConnections.orgId, orgId),
+            sql`${targetUserId} = any(${schema.connectorConnections.audienceUserIds})`,
+          ),
+        );
+      caches.connections.delete(`${orgId}:active`);
       // Their home and private dashboards go, with their widgets' routines (ADR 0135).
       await dropMemberDashboards(tx, orgId, targetUserId);
       // They leave every task they were on (ADR 0188): a task is never assigned to someone who can't open it.
