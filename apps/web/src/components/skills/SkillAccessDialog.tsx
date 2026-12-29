@@ -81,8 +81,9 @@ export function SkillAccessDialog({
   const toast = useToast();
   const settings = useSkillSettings(org.id, true);
   const save = useSetSkillAccess(org.id, s.id);
-  const was: Draft = { ...(s.access ?? OPEN), responsibleUserId: s.responsibleUserId ?? null };
-  const [draft, setDraft] = useState<Draft>(was);
+  // As it was opened: what someone else changes meanwhile is theirs, never sent back as a change of this one.
+  const [was] = useState<Draft>(() => ({ ...(s.access ?? OPEN), responsibleUserId: s.responsibleUserId ?? null }));
+  const [draft, setDraft] = useState(was);
   const owner = draft.responsibleUserId ?? null;
   const approver = skillApproverOf(draft);
   const cargos = sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r)));
