@@ -76,20 +76,20 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
   await act(async () => gone());
 });
 
-test("a department's budget notice is one sentence beside a wallet, with nothing under it that says it again", async () => {
-  const budget = notification({
-    id: "n-budget",
+test("a department near its budget says so once beside a wallet, over any screen", async () => {
+  const near = notification({
+    id: "dept",
     kind: "department_budget",
     actors: [],
-    source: { label: "Sales" },
-    latest: { text: "Said in the server's own words.", percent: 82 },
+    source: { label: "Engineering" },
+    latest: { percent: 84, text: "Engineering used 84% of this month's budget." },
   });
   await show(<NoticeIsland />);
   await path("/");
-  await act(async () => island.arrive(budget));
+  await act(async () => island.arrive(near));
   await settle();
-  expect(words()).toContain("Sales used 82% of this month's budget.");
-  expect(words()).not.toContain("Said in the server's own words.");
+  expect(words().match(/Engineering used 84% of this month's budget/g)).toHaveLength(1);
+  expect(words()).not.toContain("Update the app");
   expect(document.querySelector("[data-picture*='sf:wallet']")).not.toBeNull();
-  await act(async () => island.dismiss(budget.id));
+  await act(async () => island.dismiss(near.id));
 });
