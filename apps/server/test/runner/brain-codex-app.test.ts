@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ASK_IN_CHAT, approvalMessage, PLAN_MESSAGE } from "@agenteschat/adapters/command-policy";
@@ -41,7 +42,14 @@ import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const servers: CodexAppServers[] = [];
-const ENV = ["FAKE_CODEX_LOG", "FAKE_CODEX_NO_APP", "FAKE_CODEX_EXEC_MS", "FAKE_CODEX_PLUGINS"];
+const ENV = [
+  "FAKE_CODEX_LOG",
+  "FAKE_CODEX_NO_APP",
+  "FAKE_CODEX_EXEC_MS",
+  "FAKE_CODEX_PLUGINS",
+  "FAKE_CODEX_LOCK",
+  "FAKE_CODEX_LINGER_MS",
+];
 const CODEX_HOME = process.env.CODEX_HOME;
 afterEach(() => {
   for (const s of servers.splice(0)) s.close();
@@ -668,6 +676,61 @@ test.skipIf(!posix)("cancel: the turn is interrupted, ends canceled, and the pro
   expect(t.app.size).toBe(0);
   expect(t.runs.size).toBe(0);
 });
+
+test.skipIf(!posix)(
+  "a turn sent right after a stop waits for the stopped app-server to exit, then resumes the same thread",
+  async () => {
+    const t = await setup();
+    process.env.FAKE_CODEX_LOCK = path.join(t.root, "lock");
+    process.env.FAKE_CODEX_LINGER_MS = "700";
+    const stopped = start(t.ctx, request(12, "WAIT"));
+    await waitFor(() => deltas(stopped.events).includes("Working"), 10_000);
+    stopped.abort.abort();
+    const next = start(t.ctx, request(13, "hello", { promptFresh: "the whole conversation" }));
+    await Promise.all([stopped.done, next.done]);
+    expect(next.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "app-server"]);
+    // Asked once: the one before had let the thread go by then.
+    expect(t.rpcs("thread/resume")).toHaveLength(1);
+    expect(t.rpcs("thread/start")).toHaveLength(1);
+    expect(next.events.some((e) => e.type === "session_fresh")).toBe(false);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a thread another process still has is asked for again, on an app-server and on exec, never begun anew",
+  async () => {
+    const t = await setup();
+    const lock = path.join(t.root, "lock");
+    process.env.FAKE_CODEX_LOCK = lock;
+    new CodexThreads(codexThreadsFile(t.home)).set(SESSION, THREAD);
+    // A process this runner doesn't know (one the runner before it left behind), gone in a moment.
+    const hold = () => writeFileSync(lock, String(spawn("sleep", ["0.7"]).pid));
+    hold();
+    const app = start(t.ctx, request(2, "hi"));
+    await app.done;
+    expect(app.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+    expect(t.rpcs("thread/resume").length).toBeGreaterThan(1);
+    expect(t.rpcs("thread/start")).toHaveLength(0);
+
+    // The session's own app-server, idle, has it now: it closes for exec.
+    const viaExec = { mcp: { token: "tok", url: "https://bridge.example/mcp" } };
+    const exec = start(t.ctx, request(3, "hi", viaExec));
+    await exec.done;
+    expect(exec.events.at(-1)).toMatchObject({ type: "done", text: "exec: hi" });
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "exec"]);
+    expect(t.app.size).toBe(0);
+
+    hold();
+    const again = start(t.ctx, request(4, "hi", viaExec));
+    await again.done;
+    expect(again.events.at(-1)).toMatchObject({ type: "done", text: "exec: hi" });
+    expect(again.events.some((e) => e.type === "error")).toBe(false);
+    expect(t.starts().length).toBeGreaterThan(3);
+  },
+  20_000,
+);
 
 test.skipIf(!posix)("a usage limit is limit + plan_limit, as exec's", async () => {
   const t = await setup();
