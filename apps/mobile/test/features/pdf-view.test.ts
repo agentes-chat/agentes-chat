@@ -184,8 +184,19 @@ describe("what is drawn", () => {
       return { all: PAGE_W * h * (k * 3) ** 2, along: h * k * 3 };
     };
     expect(drawnAt(510, 1, 1, 3, 12e6)).toBe(1);
-    expect(dots(510, 3, 8e6).all).toBeCloseTo(8e6);
+    expect(dots(510, 3, 8e6).all).toBeLessThanOrEqual(8e6);
+    expect(dots(510, 3, 8e6).all).toBeGreaterThan(7.9e6);
     // A till receipt, very long and narrow.
-    expect(dots(20_000, 1, 12e6).along).toBeLessThanOrEqual(8192.001);
+    expect(dots(20_000, 1, 12e6).along).toBeLessThan(8192);
+  });
+
+  test("a whole number of points across, or an iPhone leaves a dark line at its side", () => {
+    // Phones, one half of a phone that folds, a tablet's window.
+    for (const width of [375, 402, 411.43, 512.6667, 1013.5])
+      for (const times of [1, 2, 3]) {
+        const across = PAGE_W * drawnAt(510, wholePage(width), times, 3, 12e6);
+        // As the layout keeps it.
+        expect([width, times, Number.isInteger(Math.fround(across))]).toEqual([width, times, true]);
+      }
   });
 });

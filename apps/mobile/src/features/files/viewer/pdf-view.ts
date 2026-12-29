@@ -45,10 +45,10 @@ export interface PdfFrame extends Frame {
   length: number;
 }
 
-/** The zoom at which a page is as wide as there is room for: the farthest one goes. */
+/** The zoom at which a page is as wide as there is room for, in whole points (`drawnAt`): the farthest one goes. */
 export const wholePage = (width: number) => {
   "worklet";
-  return Math.max(1, width - 2 * (PAGE_X + readableSide(width))) / PAGE_W;
+  return Math.max(1, Math.floor(width - 2 * (PAGE_X + readableSide(width)))) / PAGE_W;
 };
 
 /** How many times closer than that one comes: with two fingers at most, and with a double tap. */
@@ -246,15 +246,17 @@ export function pagesOf({ first, last, from, to }: PdfLaid, count: number): numb
   return pages;
 }
 
-/** The most dots a page is drawn with along its longer side: as many as a phone's screen takes. */
-const MOST_ALONG = 8192;
+/** The most dots a page is drawn with along its longer side: a phone's screen takes 8192. */
+const MOST_ALONG = 8000;
 
 /**
  * How many points a unit of a page `h` tall is drawn at, `times` as large as whole, on a screen of `px` dots a point
- * and with no more than `most` dots in all.
+ * and with no more than `most` dots in all. The page is a whole number of points across: a picture that ends within a
+ * dot has a dark line there on an iPhone.
  */
 export function drawnAt(h: number, whole: number, times: number, px: number, most: number): number {
   const k = whole * times;
   const [across, down] = [PAGE_W * k * px, h * k * px];
-  return k * Math.min(1, Math.sqrt(most / (across * down)), MOST_ALONG / Math.max(across, down));
+  const share = Math.min(Math.sqrt(most / (across * down)), MOST_ALONG / Math.max(across, down));
+  return share < 1 ? Math.max(1, Math.floor(PAGE_W * k * share)) / PAGE_W : k;
 }

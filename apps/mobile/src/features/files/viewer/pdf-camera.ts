@@ -11,8 +11,7 @@ import {
 import { scheduleOnUI } from "react-native-worklets";
 import { useReducedMotion } from "@/ui";
 import { flat } from "@/ui/flat";
-import { PAGE_X } from "@/ui/page";
-import { useContentWidth, useReadableSide } from "@/ui/pane";
+import { useContentWidth } from "@/ui/pane";
 import { draggedBy, thrown } from "@/ui/scroll-physics";
 import { os } from "@/ui/Text";
 import { restsAt, wayTo, withWay } from "../../live-files/canvas/cam-way";
@@ -23,6 +22,7 @@ import {
   kept,
   lengthOf,
   madeWhole,
+  PAGE_W,
   type PdfFrame,
   type PdfSheet,
   pageCam,
@@ -251,7 +251,7 @@ export function usePdfCamera(
   const width = useContentWidth();
   const { height } = useWindowDimensions();
   const s = wholePage(width);
-  const start: Cam = { x: -(PAGE_X + useReadableSide()) / s, y: 0, s };
+  const start: Cam = { x: (PAGE_W - width / s) / 2, y: 0, s };
   const cam = useSharedValue<Cam>(start);
   const rest = useSharedValue<Cam | null>(start);
   const size = useSharedValue({ width, height });

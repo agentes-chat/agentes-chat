@@ -14,8 +14,8 @@ import { GestureDetector } from "react-native-gesture-handler";
 import { PdfView } from "react-native-pdf-light";
 import Animated, { type SharedValue, useAnimatedReaction, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { corners, PAGE_X, RADIUS, usePulse, useTheme } from "@/ui";
-import { useContentWidth, useReadableSide } from "@/ui/pane";
+import { corners, RADIUS, usePulse, useTheme } from "@/ui";
+import { useContentWidth } from "@/ui/pane";
 import { touchLanded } from "@/ui/touched";
 import { LaidOut } from "../../live-files/canvas/Placed";
 import { crisp } from "../../live-files/shared/crisp";
@@ -58,6 +58,12 @@ export const FIRST_SHEETS: PdfSheet[] = pdfLayout([A4, A4]);
 
 /** The most dots one page is drawn with. Android holds each of them twice while it draws it. */
 const MOST_DOTS = Platform.OS === "android" ? 8_000_000 : 12_000_000;
+
+/**
+ * How far past its foot a page is drawn (points). Its height is no whole number of dots, and where a picture ends within
+ * one it has a dark line on an iPhone: its sheet of paper is cut before that.
+ */
+const PAST = 2;
 
 type Tells = Parameters<typeof usePdfGestures>[1];
 
@@ -170,23 +176,30 @@ const Page = memo(function Page({
   const here = useMemo(() => pagePins(pins, index + 1), [pins, index]);
   const broken = failed.has(index);
   const stays = useStays(atOnce);
+  const px = PixelRatio.get();
+  const k = drawnAt(h, whole, times, px, MOST_DOTS);
   // Asked for larger than the phone has memory for, it keeps the picture it has.
   const drawn = useRef(false);
   return (
-    // On a whole dot of the screen while a page is as wide as it: its letters are as sharp as they were drawn.
-    <View collapsable={false} style={[styles.page, { top: crisp(y * whole) / whole, height: h }]}>
-      <View style={[frame, PAPER, { height: h, backgroundColor: broken ? c.plate : "#fff" }]}>
+    // On a whole dot of the screen while a page is as wide as it: its letters are as sharp as they were drawn. It is
+    // moved there, since a place in a layout is rounded to the dots of a plane that isn't scaled.
+    <View
+      collapsable={false}
+      style={[styles.page, { height: h, transform: [{ translateY: crisp(y * whole) / whole }] }]}
+    >
+      {/* Cut on the last whole dot of the page: past its foot a dark one would have a line of white paper. */}
+      <View style={[frame, PAPER, { height: Math.floor(h * px) / px, backgroundColor: broken ? c.plate : "#fff" }]}>
         {broken ? (
           <LaidOut w={PAGE_W} h={h} k={whole} style={styles.broken}>
             {/* It hears no finger itself: a tap anywhere on the page draws it again. */}
             <LoadFailed size="panel" title={t("mobile.files.talk.pdfFailed")} busy={busy} onRetry={nothing} />
           </LaidOut>
         ) : stays ? (
-          <LaidOut w={PAGE_W} h={h} k={drawnAt(h, whole, times, PixelRatio.get(), MOST_DOTS)}>
+          <LaidOut w={PAGE_W} h={h + PAST / k} k={k}>
             <PdfView
               source={path}
               page={index}
-              resizeMode="contain"
+              resizeMode="fitWidth"
               style={StyleSheet.absoluteFill}
               onLoadComplete={() => {
                 drawn.current = true;
@@ -223,15 +236,14 @@ export function PdfBones() {
   const { colors: c } = useTheme();
   const pulse = usePulse();
   const width = useContentWidth();
-  const side = PAGE_X + useReadableSide();
   const whole = wholePage(width);
-  const frame = useSlideFrame(width - side * 2);
+  const frame = useSlideFrame(PAGE_W * whole);
   return (
     <Animated.View
       accessible
       accessibilityLabel={t("mobile.common.loading")}
       accessibilityState={{ busy: true }}
-      style={[{ paddingHorizontal: side }, pulse]}
+      style={[{ paddingHorizontal: (width - PAGE_W * whole) / 2 }, pulse]}
     >
       {FIRST_SHEETS.map(({ y, h }) => (
         <View
@@ -270,7 +282,7 @@ const nothing = () => {};
 
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: "hidden" },
-  page: { position: "absolute", left: 0, width: PAGE_W },
+  page: { position: "absolute", left: 0, top: 0, width: PAGE_W },
   broken: { alignItems: "center", justifyContent: "center" },
   head: { position: "absolute", left: 0, right: 0, top: 0 },
 });
