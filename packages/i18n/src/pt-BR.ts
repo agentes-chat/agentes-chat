@@ -2093,7 +2093,7 @@ export const ptBR = {
     muteChannel: "Silenciar canal",
     unmuteChannel: "Reativar canal",
     /** Said once a channel is muted: what still alerts there. */
-    mutedNote: "Silenciado. Pendências suas ainda avisam",
+    mutedNote: "Silenciado. Suas pendências ainda avisam",
     mention: "Mencionar",
     copyHandle: "Copiar @{{handle}}",
     handleCopied: "@ copiado.",
@@ -2326,7 +2326,7 @@ export const ptBR = {
   },
   noticePrefs: {
     whereTitle: "Dispositivos",
-    mutedNote: "Canais e threads silenciados não avisam, exceto por pendências suas.",
+    mutedNote: "Canais e threads silenciados só avisam das suas pendências.",
     browser: "Este navegador",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
@@ -2335,7 +2335,7 @@ export const ptBR = {
     /** How much notifies, in one choice; `custom` shows under it when the switches below are the person's own mix. */
     level: {
       title: "Nível de notificações",
-      help: "Pendências suas avisam em qualquer nível",
+      help: "Suas pendências avisam em todos os níveis",
       custom: "Personalizado nas opções abaixo",
       people: "Pessoas",
       agents: "Pessoas e agentes",
