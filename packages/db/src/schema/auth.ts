@@ -14,6 +14,8 @@ export const users = pgTable("users", {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
+  /** The second step of signing in is on (`twoFactors`, ADR 0352): Better Auth's two-factor plugin reads it. */
+  twoFactorEnabled: boolean().notNull().default(false),
   /** The app's language (a code of `@agenteschat/i18n/locale`): emails and pushes are written in it. */
   locale: text(),
   /**
@@ -149,6 +151,7 @@ export const ACCESS_WAYS = [
   "github",
   "apple",
   "second_step",
+  "recovery_code",
   "device",
   "owner",
   "other",
@@ -192,3 +195,27 @@ export const accessRecords = pgTable(
     index().on(t.day),
   ],
 );
+
+/**
+ * A person's second step at sign-in (ADR 0352): Better Auth's two-factor plugin's table, one row a person, whose
+ * `secret` and `backupCodes` it encrypts with a key derived from AGENTES_SECRET. `verified` turns true with the first
+ * right code: until then the row is a setup nobody finished, which asks nothing.
+ */
+export const twoFactors = pgTable("two_factors", {
+  id: text().primaryKey(),
+  secret: text().notNull(),
+  backupCodes: text().notNull(),
+  userId: text()
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  verified: boolean().notNull().default(false),
+  failedVerificationCount: integer().notNull().default(0),
+  lockedUntil: timestamp({ withTimezone: true }),
+  /**
+   * Somebody with the password and the mailbox said they lost the app and the recovery codes: the second step goes off
+   * at this date unless the person keeps it on before (`two-step.ts`). Not a Better Auth field, as `createdAt` isn't.
+   */
+  offAt: timestamp({ withTimezone: true }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});

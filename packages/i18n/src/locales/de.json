@@ -6670,10 +6670,10 @@
       "browserProfileRequest": "<b>{{name}}</b> bittet um ein weiteres Browserprofil für <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> hat den Bildschirm des Computers von <b>{{agent}}</b> übernommen",
       "planLent": "<b>{{name}}</b> hat dein {{plan}}-Abo mit <b>{{agent}}</b> verbunden",
-      "planNearWeekly": "<b>{{plan}}</b> hat {{percent}} % des Wochenlimits verbraucht",
-      "planNearMonthly": "<b>{{plan}}</b> hat {{percent}} % des Monatslimits verbraucht",
       "planServes": "Dein {{plan}} dient jetzt dem ganzen Workspace",
       "planModelDropped": "{{model}} ist nicht mehr bei {{plan}}. <b>{{name}}</b> nutzt {{runs}}, bis du ein anderes Modell wählst.",
+      "planNearWeekly": "<b>{{plan}}</b> hat {{percent}} % des Wochenlimits verbraucht",
+      "planNearMonthly": "<b>{{plan}}</b> hat {{percent}} % des Monatslimits verbraucht",
       "audienceNarrowed": "Nur du kannst jetzt mit <b>{{name}}</b> sprechen: Der Tarif einer anderen Person ist weg, und dein eigener antwortet nur dir.",
       "routineWaitingPlan": "<b>{{name}}</b> wartet, bis sein Abo zurückgesetzt wird, um eine Routine auszuführen",
       "routineWaitingPlanAt_one": "{{count}} Routine wartet, bis {{plan}} {{when}} wieder verfügbar ist",
@@ -7242,8 +7242,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -9855,13 +9855,13 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
-      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "finishedTitle": "{{name}} hat es erledigt",
       "finishedMeta": "{{when}} · übergeben von {{name}}",
       "answer": "Antworten",
       "stalledTitle": "{{name}} hat {{when}} aufgehört",
+      "downstream": "Delegierte Arbeit",
       "stalledText": "Die Aufgabe liegt noch bei {{name}}, aber gerade läuft keine Ausführung.",
       "started": "begonnen {{when}}",
       "starting": "Startet…",
@@ -12549,14 +12549,14 @@
       "title": "Nutzungsreihenfolge",
       "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt.",
       "signedOut": "Abgemeldet · übersprungen",
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "none": "Mit zwei Konten auf einem Computer erscheint ihre Reihenfolge hier.",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
-      "allMakers": "Alle Anbieter",
-      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -13306,6 +13306,28 @@
     "autoApp": "Automatisch",
     "autoHint": "{{agent}} wählt aus den zugelassenen Apps aus. Wenn du eine bestimmte App möchtest, sag es im Chat.",
     "preference": "Bevorzugte App",
+    "mode": {
+      "title": "Standardberechtigung der Threads",
+      "ask": {
+        "title": "Beaufsichtigt",
+        "description": "Fragt, bevor Befehle laufen und Dateien geändert werden."
+      },
+      "edits": {
+        "title": "Änderungen annehmen",
+        "description": "Genehmigt Änderungen und fragt vor anderen Aktionen."
+      },
+      "auto": {
+        "title": "Automatisch",
+        "description": "Die KI genehmigt Routineaktionen und fragt bei riskanten nach. Wo dieser Modus nicht verfügbar ist, laufen Threads mit „Änderungen annehmen“ oder „Beaufsichtigt“. OpenCode fragt immer."
+      },
+      "full": {
+        "title": "Vollzugriff",
+        "description": "Führt Befehle aus und ändert Dateien ohne Nachfrage."
+      },
+      "fullConfirm": "Threads, die Agenten über diese Verbindung starten, ändern Dateien und führen Befehle aus, ohne jemanden zu fragen.",
+      "fullAction": "Vollzugriff geben",
+      "approvals": "Freigaben in agentes.chat gelten weiterhin, und Agenten auf Immer fragen fragen weiterhin nach Freigabe."
+    },
     "storeT3": "Bitte im Chat einen Agenten, an deinen T3 Code-Projekten zu arbeiten.",
     "storeOrca": "Arbeite vom Chat aus mit lokalen Repositorys in Orca.",
     "storeMaestri": "Bitte die Agenten in deinen Maestri-Workspaces im Chat, Code zu schreiben.",
@@ -13481,33 +13503,11 @@
     },
     "audit": {
       "destination_changed": "Hat die Programmier-App oder das Projekt des Agenten geändert",
+      "mode_changed": "Hat die Berechtigungen der Programmier-App auf {{mode}} gesetzt",
       "started": "Hat eine Programmieraufgabe gestartet",
       "sent": "Hat Anweisungen zu einer Programmieraufgabe gesendet",
       "stopped": "Hat eine Programmieraufgabe gestoppt",
-      "merged": "Hat den PR einer Code-Sitzung zusammengeführt",
-      "mode_changed": "Hat die Berechtigungen der Programmier-App auf {{mode}} gesetzt"
-    },
-    "mode": {
-      "title": "Standardberechtigung der Threads",
-      "ask": {
-        "title": "Beaufsichtigt",
-        "description": "Fragt, bevor Befehle laufen und Dateien geändert werden."
-      },
-      "edits": {
-        "title": "Änderungen annehmen",
-        "description": "Genehmigt Änderungen und fragt vor anderen Aktionen."
-      },
-      "auto": {
-        "title": "Automatisch",
-        "description": "Die KI genehmigt Routineaktionen und fragt bei riskanten nach. Wo dieser Modus nicht verfügbar ist, laufen Threads mit „Änderungen annehmen“ oder „Beaufsichtigt“. OpenCode fragt immer."
-      },
-      "full": {
-        "title": "Vollzugriff",
-        "description": "Führt Befehle aus und ändert Dateien ohne Nachfrage."
-      },
-      "fullConfirm": "Threads, die Agenten über diese Verbindung starten, ändern Dateien und führen Befehle aus, ohne jemanden zu fragen.",
-      "fullAction": "Vollzugriff geben",
-      "approvals": "Freigaben in agentes.chat gelten weiterhin, und Agenten auf Immer fragen fragen weiterhin nach Freigabe."
+      "merged": "Hat den PR einer Code-Sitzung zusammengeführt"
     }
   },
   "codeSessions": {
@@ -14028,9 +14028,9 @@
     "change": "Farbe ändern",
     "useDefault": "Standard verwenden",
     "suggested": "Vorgeschlagene Farben",
+    "reset": "Wieder die Standardfarbe.",
     "sampleMention": "@Agent",
-    "sampleLink": "Ein Link",
-    "reset": "Wieder die Standardfarbe."
+    "sampleLink": "Ein Link"
   },
   "look": {
     "previous": "Zurück",
@@ -15765,6 +15765,63 @@
         "device": "Über ein anderes Gerät",
         "owner": "Inhaberschlüssel"
       }
+    }
+  },
+  "twoStep": {
+    "title": "Anmeldung in zwei Schritten",
+    "on": "An",
+    "off": "Aus",
+    "turnsOff": "Wird am {{day}} ausgeschaltet",
+    "about": "Nach deinem Passwort oder einem Code per E-Mail gibst du noch einen Code aus einer App auf deinem Handy ein. Google, Apple und GitHub fragen nach ihrem eigenen.",
+    "scan": "Füge dieses Konto zu einer Authenticator-App hinzu, zum Beispiel Google Authenticator oder der Passwörter-App deines Handys.",
+    "qr": "QR-Code für deine Authenticator-App",
+    "typeKey": "Oder gib diesen Schlüssel in der App ein",
+    "openApp": "Meine Authenticator-App öffnen",
+    "code": "Code aus der App",
+    "turnOn": "Einschalten",
+    "codesTitle": "Speichere deine Codes",
+    "codesText": "Mit jedem Code kannst du dich einmal anmelden, wenn du dein Handy verlierst. Sie werden nicht noch einmal angezeigt.",
+    "saved": "Ich habe sie gespeichert",
+    "codesLeft_one": "{{count}} Wiederherstellungscode übrig",
+    "codesLeft_other": "{{count}} Wiederherstellungscodes übrig",
+    "newCodes": "Neue Wiederherstellungscodes",
+    "turnOff": "Ausschalten",
+    "anyCode": "Code aus der App oder ein Wiederherstellungscode",
+    "turnedOff": "Die Anmeldung in zwei Schritten ist aus.",
+    "ending": "Jemand hat beim Anmelden bei deinem Konto angegeben, die App und die Wiederherstellungscodes verloren zu haben. Deshalb wird die Anmeldung in zwei Schritten am {{day}} ausgeschaltet.",
+    "keep": "Anlassen",
+    "kept": "Die Anmeldung in zwei Schritten bleibt an.",
+    "startAgain": "Schließ das und fang noch einmal an.",
+    "alreadyOn": "Die Anmeldung in zwei Schritten ist schon an.",
+    "codeUsed": "Dieser Code wurde schon benutzt. Warte auf den nächsten in der App.",
+    "linkFirst": "Dieses Konto nutzt die Anmeldung in zwei Schritten. Melde dich mit deiner E-Mail an und verknüpfe diese Anmeldung dann im Web unter Dein Konto.",
+    "signIn": {
+      "title": "Wie lautet der Code in deiner App?",
+      "lead": "Öffne deine Authenticator-App und gib die 6 Ziffern ein.",
+      "remember": "Dieses Gerät 30 Tage lang merken",
+      "useRecovery": "Einen Wiederherstellungscode verwenden",
+      "recoveryTitle": "Gespeicherten Code eingeben",
+      "recoveryLead": "Einer der Codes, die du beim Einrichten gespeichert hast.",
+      "recoveryLabel": "Wiederherstellungscode",
+      "useApp": "Den Code aus der App verwenden",
+      "lost": "Ich habe die App und die Codes verloren",
+      "lostTitle": "App und Codes verloren?",
+      "lostLead": "Wir schicken dir einen Code per E-Mail. 7 Tage später wird die Anmeldung in zwei Schritten ausgeschaltet. Niemand kann das beschleunigen.",
+      "lostNoEmail": "Bitte die Leute, die diesen Server betreiben, die Anmeldung in zwei Schritten für dein Konto auszuschalten.",
+      "turnOff": "In 7 Tagen ausschalten",
+      "doneTitle": "Sie wird am {{day}} ausgeschaltet",
+      "doneLead": "Danach meldest du dich ohne zweiten Code an. Findest du die App vorher, melde dich mit ihr an und alles bleibt, wie es ist.",
+      "startOver": "Diese Anmeldung ist abgelaufen. Fang noch einmal an."
+    },
+    "required": {
+      "title": "{{org}} verlangt die Anmeldung in zwei Schritten",
+      "lead": "Richte sie ein, um weiterzumachen. Du brauchst eine Minute und eine Authenticator-App.",
+      "setUp": "Einrichten",
+      "setting": "Anmeldung in zwei Schritten verlangen",
+      "settingHelp": "Wer sie nicht hat, richtet sie beim nächsten Öffnen des Workspace ein. Niemand verliert den Zugang.",
+      "missing_one": "{{count}} Person hat sie noch nicht",
+      "missing_other": "{{count}} Personen haben sie noch nicht",
+      "yoursFirst": "Schalte sie zuerst für dein eigenes Konto ein."
     }
   },
   "oauthReturn": {
@@ -20819,6 +20876,17 @@
       "period": "{{from}} bis {{to}}"
     },
     "change": {
+      "twoStep": {
+        "on": "Hat die Anmeldung in zwei Schritten eingeschaltet",
+        "off": "Hat die Anmeldung in zwei Schritten ausgeschaltet",
+        "codes": "Hat neue Wiederherstellungscodes erstellt",
+        "recovery": "Hat sich mit einem Wiederherstellungscode angemeldet",
+        "ending": "Hat die Authenticator-App verloren: Die Anmeldung in zwei Schritten wird in 7 Tagen ausgeschaltet",
+        "kept": "Hat die Anmeldung in zwei Schritten angelassen",
+        "provider": "Hat {{provider}} zum Anmelden verknüpft",
+        "required": "Verlangt jetzt die Anmeldung in zwei Schritten",
+        "notRequired": "Verlangt die Anmeldung in zwei Schritten nicht mehr"
+      },
       "mergedWithoutAsking": "In {{repo}} ohne Nachfrage gemergt",
       "approvalRuleAdded": "Hat eine Aktion eines Agenten dauerhaft freigegeben",
       "approvalRuleRemoved": "Hat eine Aktion eines Agenten wieder freigabepflichtig gemacht",

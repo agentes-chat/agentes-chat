@@ -206,6 +206,7 @@ import "../pages/calendar.css";
 // editor (and the avatar's from it), the look of the chat and the sign-in pages.
 const ProfileDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.ProfileDialog));
 const EmailDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.EmailDialog));
+const TwoStepDialog = lazyDialog(() => import("./TwoStep").then((m) => m.TwoStepDialog));
 const AddPasswordDialog = lazyDialog(() => import("./AddPassword").then((m) => m.AddPasswordDialog));
 const RecentSignInsDialog = lazyDialog(() => import("./RecentSignIns").then((m) => m.RecentSignInsDialog));
 const DeleteAccountDialog = lazyDialog(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
@@ -2607,6 +2608,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     phone: useEverTrue(phone),
     email: useEverTrue(account === "email"),
     password: useEverTrue(account === "password"),
+    twoStep: useEverTrue(account === "two-step"),
     signIns: useEverTrue(account === RECENT_SIGN_INS_OPEN),
     delete: useEverTrue(account === "delete"),
   };
@@ -2804,6 +2806,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
         )}
         {mounted.email && <EmailDialog open={account === "email"} onClose={() => setAccount(null)} />}
         {mounted.password && <AddPasswordDialog open={account === "password"} onClose={() => setAccount(null)} />}
+        {mounted.twoStep && <TwoStepDialog open={account === "two-step"} onClose={() => setAccount(null)} />}
         {mounted.signIns && (
           <RecentSignInsDialog
             open={account === RECENT_SIGN_INS_OPEN}

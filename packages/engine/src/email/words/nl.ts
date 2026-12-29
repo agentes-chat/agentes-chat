@@ -384,6 +384,77 @@ export const words: EmailWords = {
       "Hij werkt 10 minuten. Was jij dit niet? Geef hem aan niemand en laat het weten aan wie deze server beheert.",
     why: "Je krijgt deze e-mail omdat iemand een code vroeg om in te loggen op je agentes.chat-account.",
   },
+  twoStep: {
+    preheader: "Was jij dit niet? Controleer dan nu je account.",
+    on: {
+      subject: "Inloggen in twee stappen staat aan",
+      body: (email) => [
+        "Het account ",
+        { b: email },
+        " vraagt nu bij het inloggen om een code uit je authenticator-app.",
+      ],
+    },
+    off: {
+      subject: "Inloggen in twee stappen staat uit",
+      body: (email) => ["Het account ", { b: email }, " vraagt bij het inloggen niet meer om een tweede code."],
+    },
+    codes: {
+      subject: "Je hebt nieuwe herstelcodes",
+      body: (email) => [
+        "Er zijn nieuwe herstelcodes gemaakt voor het account ",
+        { b: email },
+        ". De oude werken niet meer.",
+      ],
+    },
+    recovery: {
+      subject: "Er is ingelogd met een herstelcode",
+      body: (email, left) => [
+        "Iemand heeft met een herstelcode ingelogd op het account ",
+        { b: email },
+        `. Codes over: ${left}.`,
+      ],
+    },
+    ending: {
+      subject: "Inloggen in twee stappen gaat uit",
+      body: (email, day) => [
+        "Iemand die deze mailbox kan openen, zegt de authenticator-app en de herstelcodes van het account ",
+        { b: email },
+        " kwijt te zijn. Inloggen in twee stappen gaat uit op ",
+        { nobr: `${day}.` },
+      ],
+      keep: "Was jij dit niet, of heb je de app gevonden? Open vóór die dag Je account en druk op Aan laten. Was jij dit niet, wijzig dan ook je wachtwoord.",
+    },
+    provider: {
+      subject: (provider) => `Met ${provider} kan nu worden ingelogd op je account`,
+      body: (email, provider) => [
+        "Op het account ",
+        { b: email },
+        ` kan nu worden ingelogd met ${provider}, dat een eigen tweede stap heeft. Daarbij wordt niet om de code uit je app gevraagd.`,
+      ],
+      notYou: (provider) => `Was jij dit niet? Ontkoppel ${provider} in Je account en wijzig je wachtwoord.`,
+    },
+    code: {
+      subject: (code) => `${code} is je code om inloggen in twee stappen uit te zetten`,
+      preheader: "Typ hem op de inlogpagina. Hij werkt 10 minuten.",
+      headline: "App en herstelcodes kwijt?",
+      body: (email) => [
+        "Typ deze code op de inlogpagina om inloggen in twee stappen uit te zetten voor het account ",
+        { b: email },
+        ". Het gaat 7 dagen later uit.",
+      ],
+      why: "Je krijgt deze e-mail omdat iemand bij het inloggen op je agentes.chat-account zei de authenticator-app kwijt te zijn.",
+    },
+    codeOn: {
+      subject: (code) => `${code} is je code om inloggen in twee stappen in te stellen`,
+      preheader: "Typ hem in agentes.chat. Hij werkt 10 minuten.",
+      headline: "Inloggen in twee stappen instellen",
+      body: (email) => ["Typ deze code om inloggen in twee stappen in te stellen voor het account ", { b: email }, "."],
+      why: "Je krijgt deze e-mail omdat je account vroeg om inloggen in twee stappen in te stellen op agentes.chat.",
+    },
+    notYou: "Was jij dit niet? Wijzig je wachtwoord en controleer inloggen in twee stappen in Je account.",
+    button: "Je account openen",
+    why: "Je krijgt deze e-mail omdat inloggen in twee stappen is gewijzigd in je agentes.chat-account.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} is je code om je e-mailadres te wijzigen`,

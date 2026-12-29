@@ -418,6 +418,69 @@ export const words: EmailWords = {
       "Działa przez 10 minut. Jeśli to nie Ty, nikomu go nie podawaj i daj znać osobom, które prowadzą ten serwer.",
     why: "Dostajesz tę wiadomość, bo ktoś poprosił o kod do logowania na Twoje konto agentes.chat.",
   },
+  twoStep: {
+    preheader: "Jeśli to nie ty, sprawdź teraz swoje konto.",
+    on: {
+      subject: "Logowanie dwuetapowe jest włączone",
+      body: (email) => ["Konto ", { b: email }, " prosi teraz przy logowaniu o kod z aplikacji uwierzytelniającej."],
+    },
+    off: {
+      subject: "Logowanie dwuetapowe jest wyłączone",
+      body: (email) => ["Konto ", { b: email }, " nie prosi już przy logowaniu o drugi kod."],
+    },
+    codes: {
+      subject: "Masz nowe kody odzyskiwania",
+      body: (email) => ["Utworzono nowe kody odzyskiwania dla konta ", { b: email }, ". Stare już nie działają."],
+    },
+    recovery: {
+      subject: "Użyto kodu odzyskiwania do logowania",
+      body: (email, left) => [
+        "Ktoś zalogował się na konto ",
+        { b: email },
+        ` kodem odzyskiwania. Pozostałe kody: ${left}.`,
+      ],
+    },
+    ending: {
+      subject: "Logowanie dwuetapowe zostanie wyłączone",
+      body: (email, day) => [
+        "Ktoś, kto może otworzyć tę skrzynkę, zgłosił utratę aplikacji uwierzytelniającej i kodów odzyskiwania konta ",
+        { b: email },
+        ". Logowanie dwuetapowe wyłączy się ",
+        { nobr: `${day}.` },
+      ],
+      keep: "To nie ty albo aplikacja się znalazła? Otwórz Twoje konto przed tym dniem i naciśnij Zostaw włączone. Jeśli to nie ty, zmień też hasło.",
+    },
+    provider: {
+      subject: (provider) => `Na Twoje konto można teraz zalogować się przez ${provider}`,
+      body: (email, provider) => [
+        "Na konto ",
+        { b: email },
+        ` można teraz zalogować się przez ${provider}, które ma własny drugi krok. To logowanie nie pyta o kod z Twojej aplikacji.`,
+      ],
+      notYou: (provider) => `To nie ty? Odłącz ${provider} w sekcji Twoje konto i zmień hasło.`,
+    },
+    code: {
+      subject: (code) => `${code} to twój kod do wyłączenia logowania dwuetapowego`,
+      preheader: "Wpisz go na stronie logowania. Działa przez 10 minut.",
+      headline: "Nie masz aplikacji ani kodów odzyskiwania?",
+      body: (email) => [
+        "Wpisz ten kod na stronie logowania, aby wyłączyć logowanie dwuetapowe na koncie ",
+        { b: email },
+        ". Wyłączy się 7 dni później.",
+      ],
+      why: "Otrzymujesz tę wiadomość, bo ktoś przy logowaniu na twoje konto agentes.chat zgłosił utratę aplikacji uwierzytelniającej.",
+    },
+    codeOn: {
+      subject: (code) => `${code} to twój kod do skonfigurowania logowania dwuetapowego`,
+      preheader: "Wpisz go w agentes.chat. Działa przez 10 minut.",
+      headline: "Skonfiguruj logowanie dwuetapowe",
+      body: (email) => ["Wpisz ten kod, aby skonfigurować logowanie dwuetapowe na koncie ", { b: email }, "."],
+      why: "Otrzymujesz tę wiadomość, bo z twojego konta poproszono o skonfigurowanie logowania dwuetapowego w agentes.chat.",
+    },
+    notYou: "To nie ty? Zmień hasło i sprawdź logowanie dwuetapowe w sekcji Twoje konto.",
+    button: "Otwórz Twoje konto",
+    why: "Otrzymujesz tę wiadomość, bo na twoim koncie agentes.chat zmieniło się logowanie dwuetapowe.",
+  },
   emailChange: {
     code: {
       subject: (code) => `${code} to twój kod do zmiany adresu e-mail`,

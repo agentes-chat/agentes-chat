@@ -304,7 +304,7 @@ export function resetPhone() {
     params: {},
     clock: null,
   });
-  Object.assign(session, { asked: [], answer: null });
+  Object.assign(session, { asked: [], answer: null, says: null });
   Object.assign(audio, {
     log: [],
     asks: 0,
@@ -2015,12 +2015,14 @@ export const session = {
   cookies: {} as Record<string, string | Promise<string>>,
   asked: [] as [what: string, input: unknown][],
   answer: null as ((what: string) => Refusal | Promise<Refusal>) | null,
+  /** What a request that went through brings back; null: nothing. */
+  says: null as ((what: string, input: unknown) => unknown) | null,
   read: async () => {},
 };
 const signInRequest = (what: string) => async (input: unknown) => {
   session.asked.push([what, input]);
   const error = (await session.answer?.(what)) ?? null;
-  return { data: error ? null : {}, error };
+  return { data: error ? null : (session.says?.(what, input) ?? {}), error };
 };
 standIn("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
 standIn("@better-auth/expo/client", () => ({ expoClient: nothing }));

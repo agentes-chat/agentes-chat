@@ -6882,10 +6882,10 @@
       "browserProfileRequest": "<b>{{name}}</b> pide un perfil de navegador más para <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> tomó el control de la pantalla del computador de <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> conectó tu plan de {{plan}} a <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> usó el {{percent}} % de su límite semanal",
-      "planNearMonthly": "<b>{{plan}}</b> usó el {{percent}} % de su límite mensual",
       "planServes": "Tu {{plan}} ahora atiende a todo el workspace",
       "planModelDropped": "{{model}} salió de {{plan}}. <b>{{name}}</b> usa {{runs}} hasta que elijas otro modelo.",
+      "planNearWeekly": "<b>{{plan}}</b> usó el {{percent}} % de su límite semanal",
+      "planNearMonthly": "<b>{{plan}}</b> usó el {{percent}} % de su límite mensual",
       "audienceNarrowed": "Ahora solo tú puedes hablar con <b>{{name}}</b>: el plan de otra persona dejó de usarse y el tuyo solo te responde a ti.",
       "routineWaitingPlan": "<b>{{name}}</b> espera que su plan se renueve para ejecutar una rutina",
       "routineWaitingPlanAt_one": "{{count}} rutina espera a que {{plan}} vuelva {{when}}",
@@ -7472,8 +7472,8 @@
           "waits": "Al llegar al límite, espera a que la cuenta se renueve.",
           "now": "Mientras tanto, sigue con {{account}}.",
           "waitsNow": "Espera a que la cuenta se renueve.",
-          "ownFirst": "Usar primero la cuenta de este ordenador",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Usar primero la cuenta de este ordenador"
         },
         "pinned": "Solo esta cuenta",
         "pinnedHint": "Al llegar a un límite, espera a que esta cuenta se renueve en vez de pasar a la siguiente.",
@@ -10146,7 +10146,6 @@
     "work": {
       "label": "Trabajo de {{name}}",
       "label_female": "Trabajo de {{name}}",
-      "downstream": "Trabajo delegado",
       "runningTitle": "{{name}} está trabajando en ella",
       "runningTitle_female": "{{name}} está trabajando en ella",
       "waitingTitle": "{{name}} te está esperando",
@@ -10156,6 +10155,7 @@
       "answer": "Responder",
       "stalledTitle": "{{name}} se detuvo {{when}}",
       "stalledTitle_female": "{{name}} se detuvo {{when}}",
+      "downstream": "Trabajo delegado",
       "stalledText": "La tarea sigue con {{name}}, pero no hay ninguna ejecución en curso.",
       "stalledText_female": "La tarea sigue con {{name}}, pero no hay ninguna ejecución en curso.",
       "started": "empezó {{when}}",
@@ -12966,14 +12966,14 @@
       "title": "Orden de uso",
       "sub": "Al llegar al límite, los agentes pasan a la siguiente cuenta.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Todos los proveedores",
+      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite.",
       "signedOut": "Sesión cerrada · se omite",
       "held": "En espera · se omite",
       "oneAgents": "Solo la usa un agente · se omite",
       "none": "Con dos cuentas en un ordenador, su orden aparece aquí.",
       "fallback": "Seguir con la clave de API cuando todos los planes lleguen al límite",
-      "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca.",
-      "allMakers": "Todos los proveedores",
-      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite."
+      "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca."
     },
     "credits": {
       "label": "Usar créditos de ChatGPT tras el límite",
@@ -13735,6 +13735,28 @@
     "autoApp": "Automático",
     "autoHint": "{{agent}} elige entre las apps autorizadas. Si prefieres una en particular, pídela en el chat.",
     "preference": "App preferida",
+    "mode": {
+      "title": "Permiso predeterminado de los hilos",
+      "ask": {
+        "title": "Supervisado",
+        "description": "Pregunta antes de ejecutar comandos y cambiar archivos."
+      },
+      "edits": {
+        "title": "Aceptar ediciones",
+        "description": "Aprueba las ediciones y pregunta antes de otras acciones."
+      },
+      "auto": {
+        "title": "Automático",
+        "description": "La IA aprueba acciones rutinarias y pregunta por las arriesgadas. Donde este modo no está disponible, los hilos usan Aceptar ediciones o Supervisado. OpenCode siempre pregunta."
+      },
+      "full": {
+        "title": "Acceso total",
+        "description": "Ejecuta comandos y cambia archivos sin preguntar."
+      },
+      "fullConfirm": "Los hilos que los agentes abran por esta conexión cambiarán archivos y ejecutarán comandos sin preguntar a nadie.",
+      "fullAction": "Dar acceso total",
+      "approvals": "Las aprobaciones de agentes.chat siguen aplicándose, y los agentes en Preguntar siempre siguen pidiendo aprobación."
+    },
     "storeT3": "Pídele a un agente en el chat que trabaje en tus proyectos de T3 Code.",
     "storeOrca": "Trabaja en repositorios locales de Orca desde el chat.",
     "storeMaestri": "Pídeles desde el chat a los agentes de tus espacios de trabajo de Maestri que escriban código.",
@@ -13920,33 +13942,11 @@
     },
     "audit": {
       "destination_changed": "Cambió la app de programación o el proyecto del agente",
+      "mode_changed": "Cambió los permisos en la app de programación a {{mode}}",
       "started": "Inició una tarea de programación",
       "sent": "Envió instrucciones a una tarea de programación",
       "stopped": "Detuvo una tarea de programación",
-      "merged": "Integró la PR de una sesión de código",
-      "mode_changed": "Cambió los permisos en la app de programación a {{mode}}"
-    },
-    "mode": {
-      "title": "Permiso predeterminado de los hilos",
-      "ask": {
-        "title": "Supervisado",
-        "description": "Pregunta antes de ejecutar comandos y cambiar archivos."
-      },
-      "edits": {
-        "title": "Aceptar ediciones",
-        "description": "Aprueba las ediciones y pregunta antes de otras acciones."
-      },
-      "auto": {
-        "title": "Automático",
-        "description": "La IA aprueba acciones rutinarias y pregunta por las arriesgadas. Donde este modo no está disponible, los hilos usan Aceptar ediciones o Supervisado. OpenCode siempre pregunta."
-      },
-      "full": {
-        "title": "Acceso total",
-        "description": "Ejecuta comandos y cambia archivos sin preguntar."
-      },
-      "fullConfirm": "Los hilos que los agentes abran por esta conexión cambiarán archivos y ejecutarán comandos sin preguntar a nadie.",
-      "fullAction": "Dar acceso total",
-      "approvals": "Las aprobaciones de agentes.chat siguen aplicándose, y los agentes en Preguntar siempre siguen pidiendo aprobación."
+      "merged": "Integró la PR de una sesión de código"
     }
   },
   "codeSessions": {
@@ -14479,9 +14479,9 @@
     "change": "Cambiar color",
     "useDefault": "Usar el predeterminado",
     "suggested": "Colores sugeridos",
+    "reset": "De vuelta al color predeterminado.",
     "sampleMention": "@Agente",
-    "sampleLink": "Un enlace",
-    "reset": "De vuelta al color predeterminado."
+    "sampleLink": "Un enlace"
   },
   "look": {
     "previous": "Anterior",
@@ -16275,6 +16275,65 @@
         "device": "Desde otro dispositivo",
         "owner": "Clave del propietario"
       }
+    }
+  },
+  "twoStep": {
+    "title": "Verificación en dos pasos",
+    "on": "Activada",
+    "off": "Desactivada",
+    "turnsOff": "Se desactiva el {{day}}",
+    "about": "Después de tu contraseña o de un código por correo, también escribes un código de una app en tu teléfono. Google, Apple y GitHub piden el suyo.",
+    "scan": "Agrega esta cuenta a una app de autenticación, como Google Authenticator o la app Contraseñas de tu teléfono.",
+    "qr": "Código QR para tu app de autenticación",
+    "typeKey": "O escribe esta clave en la app",
+    "openApp": "Abrir mi app de autenticación",
+    "code": "Código de la app",
+    "turnOn": "Activar",
+    "codesTitle": "Guarda tus códigos de recuperación",
+    "codesText": "Cada código te deja iniciar sesión una vez si pierdes el teléfono. No se volverán a mostrar.",
+    "saved": "Ya los guardé",
+    "codesLeft_one": "Queda {{count}} código de recuperación",
+    "codesLeft_many": "Quedan {{count}} de códigos de recuperación",
+    "codesLeft_other": "Quedan {{count}} códigos de recuperación",
+    "newCodes": "Nuevos códigos de recuperación",
+    "turnOff": "Desactivar",
+    "anyCode": "Código de la app o un código de recuperación",
+    "turnedOff": "La verificación en dos pasos está desactivada.",
+    "ending": "Alguien que iniciaba sesión en tu cuenta dijo que perdió la app y los códigos de recuperación, así que la verificación en dos pasos se desactiva el {{day}}.",
+    "keep": "Mantener activada",
+    "kept": "La verificación en dos pasos sigue activada.",
+    "startAgain": "Cierra esto y empieza de nuevo.",
+    "alreadyOn": "La verificación en dos pasos ya está activada.",
+    "codeUsed": "Ese código ya se usó. Espera al siguiente de la app.",
+    "linkFirst": "Esta cuenta tiene la verificación en dos pasos. Entra con tu correo y luego vincula este acceso en Tu cuenta, en la web.",
+    "signIn": {
+      "title": "¿Cuál es el código en tu app?",
+      "lead": "Abre tu app de autenticación y escribe los 6 dígitos.",
+      "remember": "Recordar este dispositivo durante 30 días",
+      "useRecovery": "Usar un código de recuperación",
+      "recoveryTitle": "Escribe un código de recuperación",
+      "recoveryLead": "Uno de los códigos que guardaste al activar la verificación en dos pasos.",
+      "recoveryLabel": "Código de recuperación",
+      "useApp": "Usar el código de la app",
+      "lost": "Perdí la app y los códigos",
+      "lostTitle": "¿Perdiste la app y los códigos?",
+      "lostLead": "Te enviamos un código por correo. La verificación en dos pasos se desactiva 7 días después. Nadie puede adelantarlo.",
+      "lostNoEmail": "Pide a quienes administran este servidor que desactiven la verificación en dos pasos de tu cuenta.",
+      "turnOff": "Desactivarla en 7 días",
+      "doneTitle": "Se desactiva el {{day}}",
+      "doneLead": "Desde entonces inicias sesión sin un segundo código. Si encuentras la app antes, inicia sesión con ella y nada cambia.",
+      "startOver": "Ese inicio de sesión caducó. Empieza de nuevo."
+    },
+    "required": {
+      "title": "{{org}} pide la verificación en dos pasos",
+      "lead": "Configúrala para continuar. Toma un minuto y una app de autenticación.",
+      "setUp": "Configurarla",
+      "setting": "Exigir la verificación en dos pasos",
+      "settingHelp": "Quien no la tenga la configura la próxima vez que abra el espacio de trabajo. Nadie pierde el acceso.",
+      "missing_one": "{{count}} persona aún no la tiene",
+      "missing_many": "{{count}} de personas aún no la tienen",
+      "missing_other": "{{count}} personas aún no la tienen",
+      "yoursFirst": "Actívala primero en tu propia cuenta."
     }
   },
   "oauthReturn": {
@@ -21406,6 +21465,17 @@
       "period": "del {{from}} al {{to}}"
     },
     "change": {
+      "twoStep": {
+        "on": "Activó la verificación en dos pasos",
+        "off": "Desactivó la verificación en dos pasos",
+        "codes": "Creó nuevos códigos de recuperación",
+        "recovery": "Inició sesión con un código de recuperación",
+        "ending": "Perdió la app de autenticación: la verificación en dos pasos se desactiva en 7 días",
+        "kept": "Mantuvo activada la verificación en dos pasos",
+        "provider": "Vinculó {{provider}} para entrar",
+        "required": "Empezó a exigir la verificación en dos pasos",
+        "notRequired": "Dejó de exigir la verificación en dos pasos"
+      },
       "mergedWithoutAsking": "Hizo merge en {{repo}} sin preguntar",
       "approvalRuleAdded": "Aprobó para siempre una acción de un agente",
       "approvalRuleRemoved": "Hizo que una acción de un agente vuelva a pedir aprobación",
@@ -22649,8 +22719,8 @@
     "postInMain": "Publicar el avance en el chat",
     "moveFailed": "No se puede mover esta tarea ahora.",
     "viewQuestion": "Ver la pregunta",
-    "lastSaid": "Último mensaje · {{time}}",
     "viewApproval": "Ver la solicitud",
+    "lastSaid": "Último mensaje · {{time}}",
     "openConversation": "Abrir conversación",
     "plan": "El plan del agente",
     "planProgress": "{{done}} de {{total}}",

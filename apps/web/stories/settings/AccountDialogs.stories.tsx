@@ -23,6 +23,7 @@ const meta = {
         "components/RecentSignIns.tsx",
         "components/WallpaperDialog.tsx",
         "components/StorageSettings.tsx",
+        "components/TwoStep.tsx",
       ],
     },
   },
@@ -67,6 +68,49 @@ export const NewPassword: StoryObj = rowDialog("Create a new password");
 export const AddPassword: StoryObj = rowDialog("Add a password", (s) => {
   if (s.me) s.me.user = { ...s.me.user, hasPassword: false };
   return s;
+});
+
+const twoStep =
+  (on: boolean, offAt: string | null = null) =>
+  (s: FakeState) => {
+    if (s.me) s.me.user = { ...s.me.user, twoStep: on };
+    s.twoStep = { on, codesLeft: on ? 8 : 0, offAt };
+    return s;
+  };
+
+/** Two-step sign-in off: the code to scan and the app's first 6 digits. */
+export const TwoStepSetUp: StoryObj = rowDialog("Two-step sign-in", twoStep(false));
+
+/** An hour after signing in, the password proves it's them first. */
+export const TwoStepAsksPassword: StoryObj = rowDialog("Two-step sign-in", (s) => {
+  s.twoStepAsks = "reauth.password";
+  return twoStep(false)(s);
+});
+
+/** Just turned on: the recovery codes, this once. */
+export const TwoStepRecoveryCodes: StoryObj = settingsScreen(ACCOUNT, {
+  state: twoStep(false),
+  play: async () => {
+    await openRow("Two-step sign-in");
+    await dialogOpen();
+    await userEvent.type(await within(document.body).findByLabelText("Code from the app"), "123456{Enter}");
+    await dialogOpen("Save your recovery codes");
+  },
+});
+
+export const TwoStepOn: StoryObj = rowDialog("Two-step sign-in", twoStep(true));
+
+/** Somebody signing in said the app and the codes are lost: the day it turns off, and the way to keep it. */
+export const TwoStepTurningOff: StoryObj = rowDialog("Two-step sign-in", twoStep(true, "2026-10-21T18:00:00.000Z"));
+
+/** Turning it off takes a code. */
+export const TwoStepTurnOff: StoryObj = settingsScreen(ACCOUNT, {
+  state: twoStep(true),
+  play: async () => {
+    await openRow("Two-step sign-in");
+    await dialogOpen();
+    await press(/^Turn off/);
+  },
 });
 
 /** Recent sign-ins: a browser, the phone app and another device's hand-over, one with its country known. */

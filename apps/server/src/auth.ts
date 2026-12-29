@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/adapters";
 import { systemOfUserAgent } from "@agenteschat/client/lib/machines";
 import { browserFamily } from "@agenteschat/client/lib/problem-report";
+import { SIGN_IN_NAMES } from "@agenteschat/client/lib/sign-ins";
 import { jwtClaims, nameIsPassword } from "@agenteschat/client/lib/text";
 import type { Config } from "@agenteschat/config";
 import { and, type Database, eq, ne, schema } from "@agenteschat/db";
@@ -70,6 +71,8 @@ import {
   spendProofCode,
   TooManyError,
   tellNewProgram,
+  tellTwoStep,
+  twoStepOn,
   UnauthorizedError,
   undoneSince,
   useEarlyAccess,
@@ -102,6 +105,7 @@ import { atLoopbackBesidePublic } from "./http/native-hosts";
 import type { Logger } from "./logger";
 import { ownerSignIn } from "./owner-claim";
 import { phoneBrowserSignIn, phoneFlowStarted } from "./phone-browser-sign-in";
+import { mayNotStand, proofRefusal, type SignedIn, TWO_STEP_CLOSED_PATHS, twoStepSignIn } from "./two-step";
 
 /**
  * Sign-in for people, built on Better Auth (ADR 0006):
@@ -222,6 +226,20 @@ export function createAuth(deps: {
     void recordFailedSignIn(db, email, accessFrom(headers ?? new Headers(), config.TRUSTED_PROXIES)).catch((error) =>
       log.error("refused sign-in not recorded", { error }),
     );
+  // A sign-in that stands: told and on record (ADR 0353), and the person hears of a program new to their account.
+  const signedIn: SignedIn = async (session, context, way) => {
+    await recordSession(db, session).catch((error) =>
+      log.error("operator event failed", { type: "session.created", error }),
+    );
+    const { from, tell, ...came } = await signInOf(context, config.TRUSTED_PROXIES);
+    await recordSignIn(db, { userId: session.userId, way: way ?? came.way, from, tell })
+      .then(async (isNew) => {
+        if (!isNew) return;
+        const at = { userId: session.userId, sessionId: session.id, from };
+        await tellNewProgram({ db, pubsub: deps.pubsub }, at, emailEnabled ? config.PUBLIC_URL : null);
+      })
+      .catch((error) => log.error("sign-in not recorded", { userId: session.userId, error }));
+  };
 
   return betterAuth({
     appName: "agentes.chat",
@@ -243,6 +261,8 @@ export function createAuth(deps: {
       "/multi-session/revoke",
       KEEP_DEVICE_SESSIONS,
       LEAVE_DEVICE_SESSION,
+      // The second step's settings go through `/api/app/me/two-step` (ADR 0352).
+      ...TWO_STEP_CLOSED_PATHS,
     ],
     // Derived from AGENTES_SECRET so self-hosters manage a single secret.
     secret: deriveSecret(config.AGENTES_SECRET, "sessions"),
@@ -256,6 +276,15 @@ export function createAuth(deps: {
       return extra ? [...trustedOrigins, extra] : trustedOrigins;
     },
     plugins: [
+      // Before the one that keeps several accounts: a sign-in still waiting for its code leaves no cookie.
+      ...twoStepSignIn({
+        db,
+        config,
+        rateLimiter,
+        emailDelivers: emailEnabled,
+        onSignedIn: signedIn,
+        refused: refusedSignIn,
+      }),
       expo(),
       // Several accounts signed in on one browser (ADR 0183): every sign-in also leaves a cookie of its own, so the
       // one before it stays signed in and the browser moves between them.
@@ -274,6 +303,7 @@ export function createAuth(deps: {
         session: schema.sessions,
         account: schema.accounts,
         verification: schema.verifications,
+        twoFactor: schema.twoFactors,
       },
     }),
     user: {
@@ -651,11 +681,37 @@ export function createAuth(deps: {
       // fails the sign-in, and a sign-in "This wasn't me" overtook (`undoneMeanwhile`), which fails.
       account: {
         create: {
+          // A provider's sign-in asks for no code of ours, and Better Auth links one by its address alone. With a second
+          // step on, whoever holds the mailbox could open a provider's account there and walk past it: a new one joins
+          // only from inside the account (ADR 0352).
+          before: async (account, context) => {
+            if (!isProvider(account) || (await linkedFromInside(account.userId, context))) return;
+            if (await twoStepOn(db, account.userId)) {
+              throw new APIError("FORBIDDEN", {
+                code: TWO_STEP_LINK_FIRST,
+                message: "This account has two-step sign-in. Sign in another way, then link this one in Your account.",
+              });
+            }
+          },
           // A provider joined (a provider's return from a sign-in begun before the undo included) or a password added.
           after: async (account, context) => {
             if (await undoneMeanwhile(account.userId)) {
               await db.delete(schema.accounts).where(eq(schema.accounts.id, account.id));
               throw new APIError("UNAUTHORIZED", SIGN_IN_UNDONE);
+            }
+            if (isProvider(account) && (await twoStepOn(db, account.userId))) {
+              const provider = SIGN_IN_NAMES[account.providerId as keyof typeof SIGN_IN_NAMES] ?? account.providerId;
+              await db
+                .transaction((tx) =>
+                  tellTwoStep(
+                    tx,
+                    { publicUrl: config.PUBLIC_URL, emailDelivers: emailEnabled },
+                    account.userId,
+                    "provider",
+                    { provider },
+                  ),
+                )
+                .catch((error) => log.error("linked provider not told", { userId: account.userId, error }));
             }
             // Before the sign-up's event, whose job goes by it, and may run before the app asks for `me`.
             if (productEventsOn()) {
@@ -691,17 +747,8 @@ export function createAuth(deps: {
               forgetSession(session.token);
               throw new APIError("UNAUTHORIZED", SIGN_IN_UNDONE);
             }
-            await recordSession(db, session).catch((error) =>
-              log.error("operator event failed", { type: "session.created", error }),
-            );
-            const { way, from, tell } = await signInOf(context, config.TRUSTED_PROXIES);
-            await recordSignIn(db, { userId: session.userId, way, from, tell })
-              .then(async (isNew) => {
-                if (!isNew) return;
-                const at = { userId: session.userId, sessionId: session.id, from };
-                await tellNewProgram({ db, pubsub: deps.pubsub }, at, emailEnabled ? config.PUBLIC_URL : null);
-              })
-              .catch((error) => log.error("sign-in not recorded", { userId: session.userId, error }));
+            // One that may yet not stand is told once it does (`twoStepSignIn`).
+            if (!mayNotStand(context?.path)) await signedIn(session, context);
           },
         },
         // Signed out, revoked, a new password, expiry renewed, another workspace made active: no process serves the
@@ -735,6 +782,8 @@ const WAYS_IN: Record<string, schema.AccessWay> = {
   "/sign-up/email": "password",
   "/sign-in/email-code": "email_code",
   "/verify-email": "email_code",
+  "/two-factor/verify-totp": "second_step",
+  "/two-factor/verify-backup-code": "recovery_code",
   "/desktop/redeem": "device",
   "/owner-claim": "owner",
 };
@@ -745,7 +794,7 @@ const PROVIDERS_IN: ReadonlySet<unknown> = new Set(["google", "github", "apple"]
  * its system browser: the app is what signs in. `tell` is false for a device another one handed its sign-in to.
  */
 async function signInOf(
-  context: { path?: string; params?: unknown; body?: unknown; headers?: Headers | null } | null | undefined,
+  context: Parameters<SignedIn>[1],
   trustedProxies: readonly string[] | undefined,
 ): Promise<{ way: schema.AccessWay; from: AccessFrom; tell: boolean }> {
   const from = accessFrom(context?.headers ?? new Headers(), trustedProxies);
@@ -756,8 +805,7 @@ async function signInOf(
     (context?.params as { id?: unknown } | undefined)?.id ??
     (context?.body as { provider?: unknown } | undefined)?.provider;
   if (!PROVIDERS_IN.has(provider)) {
-    const way = path.startsWith("/two-factor/") ? "second_step" : (WAYS_IN[path] ?? "other");
-    return { way, from, tell: true };
+    return { way: WAYS_IN[path] ?? "other", from, tell: true };
   }
   const back = (await getOAuthState().catch(() => null))?.callbackURL;
   const toPhone = typeof back === "string" && back.startsWith(APP_SCHEME);
@@ -1314,6 +1362,15 @@ export const ACCOUNT_NOT_LINKED = "account_not_linked";
  * address, so it joins no account (`authHandler`, mirrored in packages/client errors.ts).
  */
 export const PROVIDER_EMAIL_UNVERIFIED = "provider_email_unverified";
+/** A provider not linked yet, to an account with two-step sign-in: it is linked from inside (ADR 0352). */
+const TWO_STEP_LINK_FIRST = "two_step.link_first";
+const isProvider = (account: { providerId: string }) => account.providerId !== "credential";
+/** Somebody signed in to `userId` links the provider: the return names them in its state, a phone's token its path. */
+const linkedFromInside = async (userId: string, context: { path?: string } | null | undefined) => {
+  if (context?.path === "/link-social") return true;
+  const flow = await getOAuthState().catch(() => null);
+  return (flow?.link as { userId?: string } | undefined)?.userId === userId;
+};
 /** A sign-in "This wasn't me" overtook (`undoneMeanwhile`): what it made is gone, and a new one starts over. */
 const SIGN_IN_UNDONE = { code: "UNAUTHORIZED", message: "Sign in again." };
 
@@ -1595,22 +1652,6 @@ function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLim
 /** Sign-in codes one network may ask for, or type, in 15 minutes: each ask emails someone, each try is a guess. */
 const EMAIL_CODE_PER_NETWORK = { limit: 10, windowMs: 15 * 60_000 };
 
-/** An emailed code's refusal (`reauth.code_*`) as Better Auth answers, its code kept for the apps. */
-function emailCodeRefusal(error: unknown): unknown {
-  if (error instanceof TooManyError) {
-    const retryIn = typeof error.params?.retryIn === "number" ? error.params.retryIn : undefined;
-    return new APIError(
-      "TOO_MANY_REQUESTS",
-      { code: error.code, message: error.message, ...(retryIn ? { retryIn } : {}) },
-      retryIn ? { "Retry-After": String(retryIn) } : undefined,
-    );
-  }
-  if (error instanceof ValidationError)
-    return new APIError("BAD_REQUEST", { code: error.code, message: error.message });
-  if (error instanceof ConflictError) return new APIError("CONFLICT", { code: error.code, message: error.message });
-  return error;
-}
-
 /**
  * Signing in with a code emailed to the account's own address, for an account with no password (one made from an
  * outside chat, ADR 0187 §11, or by a provider). Only where the server sends email, with the rules of every emailed
@@ -1668,7 +1709,7 @@ function emailCodeSignIn(deps: {
               }),
             }).catch((error: unknown) => {
               // A blocked account gets every other address's answer: signing in says it's blocked, after a right code.
-              if (!(error instanceof ForbiddenError)) throw emailCodeRefusal(error);
+              if (!(error instanceof ForbiddenError)) throw proofRefusal(error);
             });
           }
           return ctx.json({ resendIn: CODE_RESEND_SECONDS });
@@ -1686,10 +1727,10 @@ function emailCodeSignIn(deps: {
           const user = await passwordless(ctx, ctx.body.email);
           const typed = ctx.body.code.replace(/\D/g, "");
           // No such account: refused as a wrong code, so the answer tells nothing the code doesn't.
-          if (!user) throw emailCodeRefusal(codeRefusal("reauth", "wrong"));
+          if (!user) throw proofRefusal(codeRefusal("reauth", "wrong"));
           await spendProofCode({ db }, user.id, "sign-in", typed, user.email).catch((error: unknown) => {
             deps.refused(ctx.body.email, ctx.headers);
-            throw emailCodeRefusal(error);
+            throw proofRefusal(error);
           });
           if (!user.emailVerified)
             await db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, user.id));

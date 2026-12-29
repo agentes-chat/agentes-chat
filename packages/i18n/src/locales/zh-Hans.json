@@ -6397,10 +6397,10 @@
       "browserProfileRequest": "<b>{{name}}</b> 申请为 <b>{{agent}}</b> 再添加一个浏览器配置文件",
       "desktopTaken": "<b>{{name}}</b> 接管了 <b>{{agent}}</b> 的电脑屏幕",
       "planLent": "<b>{{name}}</b> 把你的 {{plan}} 套餐连接到了 <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> 已用掉每周额度的 {{percent}}%",
-      "planNearMonthly": "<b>{{plan}}</b> 已用掉每月额度的 {{percent}}%",
       "planServes": "你的 {{plan}} 现在服务整个 workspace",
       "planModelDropped": "{{model}} 已从 {{plan}} 下架。在你选择其他模型之前，<b>{{name}}</b> 会使用 {{runs}}。",
+      "planNearWeekly": "<b>{{plan}}</b> 已用掉每周额度的 {{percent}}%",
+      "planNearMonthly": "<b>{{plan}}</b> 已用掉每月额度的 {{percent}}%",
       "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。",
       "routineWaitingPlan": "<b>{{name}}</b> 正在等待套餐额度重置后运行例行工作",
       "routineWaitingPlanAt_other": "{{count}} 项例行工作在等 {{plan}} {{when}} 恢复",
@@ -6968,8 +6968,8 @@
           "waits": "达到限额时，等账号重置。",
           "now": "在此期间改用 {{account}} 继续。",
           "waitsNow": "等账号重置。",
-          "ownFirst": "先用此电脑的账号",
-          "otherMaker": "{{account}}（{{maker}}）"
+          "otherMaker": "{{account}}（{{maker}}）",
+          "ownFirst": "先用此电脑的账号"
         },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
@@ -9511,7 +9511,6 @@
     "work": {
       "label": "{{name}} 的工作",
       "label_female": "{{name}} 的工作",
-      "downstream": "已委派的工作",
       "runningTitle": "{{name}} 正在处理",
       "runningTitle_female": "{{name}} 正在处理",
       "waitingTitle": "{{name}} 在等你",
@@ -9521,6 +9520,7 @@
       "answer": "回答",
       "stalledTitle": "{{name}} 于 {{when}} 停止",
       "stalledTitle_female": "{{name}} 于 {{when}} 停止",
+      "downstream": "已委派的工作",
       "stalledText": "任务仍由 {{name}} 负责，但目前没有运行。",
       "stalledText_female": "任务仍由 {{name}} 负责，但目前没有运行。",
       "started": "开始于 {{when}}",
@@ -12068,14 +12068,14 @@
       "title": "使用顺序",
       "sub": "达到上限时，智能体会换到下一个账号。",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "所有提供商",
+      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。",
       "signedOut": "已退出登录 · 跳过",
       "held": "已暂停 · 跳过",
       "oneAgents": "仅一个智能体使用 · 跳过",
       "none": "一台电脑上有两个账号时，它们的顺序会显示在这里。",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
-      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。",
-      "allMakers": "所有提供商",
-      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。"
+      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
     "credits": {
       "label": "达到上限后使用 ChatGPT 额度",
@@ -12840,6 +12840,28 @@
     "autoApp": "自动",
     "autoHint": "{{agent}} 会从已授权的应用中选择。如果想用特定的应用，在聊天中直接说明即可。",
     "preference": "首选应用",
+    "mode": {
+      "title": "话题的默认权限",
+      "ask": {
+        "title": "受监督",
+        "description": "运行命令和更改文件前先询问。"
+      },
+      "edits": {
+        "title": "自动接受编辑",
+        "description": "批准编辑，执行其他操作前先询问。"
+      },
+      "auto": {
+        "title": "自动",
+        "description": "AI 会批准常规操作，遇到有风险的操作会询问。无法使用此模式时，话题会以“自动接受编辑”或“受监督”运行。OpenCode 始终会询问。"
+      },
+      "full": {
+        "title": "完全访问",
+        "description": "不经询问即可运行命令并更改文件。"
+      },
+      "fullConfirm": "智能体通过此连接开启的话题将在不询问任何人的情况下修改文件并运行命令。",
+      "fullAction": "授予完全访问",
+      "approvals": "agentes.chat 的审批仍然适用，设为“始终询问”的智能体仍会请求批准。"
+    },
     "storeT3": "在聊天中请智能体处理你的 T3 Code 项目。",
     "storeOrca": "通过聊天处理 Orca 中的本地仓库。",
     "storeMaestri": "在聊天中请 Maestri 工作区的智能体编写代码。",
@@ -13005,33 +13027,11 @@
     },
     "audit": {
       "destination_changed": "更改了智能体的编程应用或项目",
+      "mode_changed": "已将编程应用的权限设为 {{mode}}",
       "started": "开始了编程任务",
       "sent": "向编程任务发送了指示",
       "stopped": "停止了编程任务",
-      "merged": "合并了代码会话的 PR",
-      "mode_changed": "已将编程应用的权限设为 {{mode}}"
-    },
-    "mode": {
-      "title": "话题的默认权限",
-      "ask": {
-        "title": "受监督",
-        "description": "运行命令和更改文件前先询问。"
-      },
-      "edits": {
-        "title": "自动接受编辑",
-        "description": "批准编辑，执行其他操作前先询问。"
-      },
-      "auto": {
-        "title": "自动",
-        "description": "AI 会批准常规操作，遇到有风险的操作会询问。无法使用此模式时，话题会以“自动接受编辑”或“受监督”运行。OpenCode 始终会询问。"
-      },
-      "full": {
-        "title": "完全访问",
-        "description": "不经询问即可运行命令并更改文件。"
-      },
-      "fullConfirm": "智能体通过此连接开启的话题将在不询问任何人的情况下修改文件并运行命令。",
-      "fullAction": "授予完全访问",
-      "approvals": "agentes.chat 的审批仍然适用，设为“始终询问”的智能体仍会请求批准。"
+      "merged": "合并了代码会话的 PR"
     }
   },
   "codeSessions": {
@@ -13540,9 +13540,9 @@
     "change": "更改颜色",
     "useDefault": "使用默认颜色",
     "suggested": "推荐颜色",
+    "reset": "已恢复默认颜色。",
     "sampleMention": "@智能体",
-    "sampleLink": "一个链接",
-    "reset": "已恢复默认颜色。"
+    "sampleLink": "一个链接"
   },
   "look": {
     "previous": "上一个",
@@ -15192,6 +15192,61 @@
         "device": "来自其他设备",
         "owner": "所有者密钥"
       }
+    }
+  },
+  "twoStep": {
+    "title": "两步登录",
+    "on": "已开启",
+    "off": "已关闭",
+    "turnsOff": "将于 {{day}} 关闭",
+    "about": "输入密码或邮件验证码后，还需输入手机应用中的验证码。Google、Apple 和 GitHub 会要求它们自己的验证。",
+    "scan": "将此账号添加到身份验证器应用，例如 Google Authenticator 或手机上的“密码”应用。",
+    "qr": "用于身份验证器应用的二维码",
+    "typeKey": "或在应用中输入此密钥",
+    "openApp": "打开我的身份验证器应用",
+    "code": "应用中的验证码",
+    "turnOn": "开启",
+    "codesTitle": "保存你的恢复码",
+    "codesText": "手机丢失时，每个恢复码可登录一次。恢复码不会再次显示。",
+    "saved": "我已保存",
+    "codesLeft_other": "剩余 {{count}} 个恢复码",
+    "newCodes": "新的恢复码",
+    "turnOff": "关闭",
+    "anyCode": "应用中的验证码或恢复码",
+    "turnedOff": "两步登录已关闭。",
+    "ending": "有人在登录你的账号时表示丢失了应用和恢复码，因此两步登录将于 {{day}} 关闭。",
+    "keep": "保持开启",
+    "kept": "两步登录保持开启。",
+    "startAgain": "请关闭此窗口，重新开始。",
+    "alreadyOn": "两步登录已经开启。",
+    "codeUsed": "此验证码已用过。请等待应用显示下一个。",
+    "linkFirst": "此账号已开启两步登录。请用邮箱登录，然后在网页版的“你的账号”中关联此登录方式。",
+    "signIn": {
+      "title": "应用中的验证码是什么？",
+      "lead": "打开身份验证器应用，输入 6 位数字。",
+      "remember": "30 天内记住此设备",
+      "useRecovery": "使用恢复码",
+      "recoveryTitle": "输入恢复码",
+      "recoveryLead": "开启两步登录时你保存的恢复码之一。",
+      "recoveryLabel": "恢复码",
+      "useApp": "使用应用中的验证码",
+      "lost": "我丢失了应用和恢复码",
+      "lostTitle": "丢失了应用和恢复码？",
+      "lostLead": "我们会通过邮件发送验证码。两步登录将在 7 天后关闭，任何人都无法提前。",
+      "lostNoEmail": "请联系此服务器的管理者，为你的账号关闭两步登录。",
+      "turnOff": "7 天后关闭",
+      "doneTitle": "将于 {{day}} 关闭",
+      "doneLead": "此后登录不再需要第二个验证码。如果在此之前找到了应用，用它登录即可，一切保持不变。",
+      "startOver": "本次登录已超时，请重新开始。"
+    },
+    "required": {
+      "title": "{{org}} 要求两步登录",
+      "lead": "请先设置再继续。只需一分钟和一个身份验证器应用。",
+      "setUp": "去设置",
+      "setting": "要求两步登录",
+      "settingHelp": "尚未设置的成员会在下次打开工作区时设置。没有人会失去访问权限。",
+      "missing_other": "还有 {{count}} 人尚未设置",
+      "yoursFirst": "请先为你自己的账号开启。"
     }
   },
   "oauthReturn": {
@@ -20163,6 +20218,17 @@
       "period": "{{from}}至{{to}}"
     },
     "change": {
+      "twoStep": {
+        "on": "开启了两步登录",
+        "off": "关闭了两步登录",
+        "codes": "生成了新的恢复码",
+        "recovery": "使用恢复码登录",
+        "ending": "丢失了身份验证器应用：两步登录将在 7 天后关闭",
+        "kept": "保持两步登录开启",
+        "provider": "关联了 {{provider}} 用于登录",
+        "required": "开始要求两步登录",
+        "notRequired": "不再要求两步登录"
+      },
       "mergedWithoutAsking": "未经询问在 {{repo}} 中合并",
       "approvalRuleAdded": "始终批准了智能体的一项操作",
       "approvalRuleRemoved": "让智能体的一项操作重新请求批准",
@@ -21346,8 +21412,8 @@
     "moveFailed": "暂时无法移动此任务。",
     "viewQuestion": "查看问题",
     "viewApproval": "查看请求",
-    "openConversation": "打开对话",
     "lastSaid": "最后一条消息 · {{time}}",
+    "openConversation": "打开对话",
     "plan": "智能体的计划",
     "planProgress": "{{done}}/{{total}}",
     "lastUpdate": "最近更新",
