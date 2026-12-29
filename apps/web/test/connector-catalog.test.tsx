@@ -2578,7 +2578,7 @@ describe("the notice that ends connecting", () => {
       expect(people(connectedWho()).textContent).toContain("Todos");
       await click(people(connectedWho()));
       const dialog = screen().getByRole("dialog", { name: "Quem pode usar Suporte" });
-      await click(within(dialog).getByRole("radio", { name: "Só alguns" }));
+      await click(within(dialog).getByRole("radio", { name: /^Só alguns/ }));
       await giveTo(dialog, /^Admin/, /^João/);
       expect(saved(state)).toEqual([
         [ORG_ID, res.server.id, { everyone: false, roleIds: ["role-admin"], userIds: ["u-joao"] }],

@@ -9,16 +9,7 @@ import {
 } from "@agenteschat/client/lib/app-audience";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
-import {
-  type AccessBase,
-  AccessDialog,
-  type AccessLevel,
-  type AccessSubject,
-  Avatar,
-  Icon,
-  RoleMark,
-  SettingRow,
-} from "@agenteschat/ui";
+import { AccessDialog, type AccessSubject, Avatar, Icon, OptionList, RoleMark, SettingRow } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -58,9 +49,7 @@ export function AudienceRow({ id }: { id: string }) {
   );
 }
 
-type Level = "all" | "some";
-
-/** "Quem pode usar {{app}}": everyone, or the cargos and the people on the list. */
+/** "Quem pode usar {{app}}": everyone, or the cargos and the people on the list, as "Quem usa" asks it of agents. */
 function AppAudienceDialog({
   app,
   roles,
@@ -84,17 +73,6 @@ function AppAudienceDialog({
     userIds: app.audience.userIds.filter((id) => people.some((p) => p.userId === id)),
   }));
   const [draft, setDraft] = useState(was);
-  const level = (value: Level): AccessLevel<Level> => ({ value, label: t(`connectors.audience.${value}`) });
-  const base: AccessBase<Level>[] = [
-    {
-      id: "everyone",
-      name: t("connectors.audience.people"),
-      lead: <Icon name="audienceEveryone" size={16} />,
-      level: draft.everyone ? "all" : "some",
-      levels: (["all", "some"] as const).map(level),
-      onChange: (l) => setDraft((d) => ({ ...d, everyone: l === "all" })),
-    },
-  ];
   const subjects: AccessSubject[] = [
     ...cargos.map((r) => ({
       id: `r:${r.id}`,
@@ -124,14 +102,34 @@ function AppAudienceDialog({
     );
   };
   return (
-    <AccessDialog<Level>
+    <AccessDialog<"some">
       title={t("connectors.audience.dialogTitle", { name: app.label })}
-      description={t(draft.everyone ? "connectors.audience.open" : "connectors.audience.closed")}
+      source={
+        <OptionList<"all" | "some">
+          aria-label={t("connectors.audience.people")}
+          value={draft.everyone ? "all" : "some"}
+          onValueChange={(v) => setDraft((d) => ({ ...d, everyone: v === "all" }))}
+          options={[
+            {
+              value: "all",
+              title: t("connectors.audience.all"),
+              description: t("connectors.audience.open"),
+              leading: <Icon name="audienceEveryone" size={20} />,
+            },
+            {
+              value: "some",
+              title: t("connectors.audience.some"),
+              description: t("connectors.audience.closed"),
+              leading: <Icon name="audiencePeople" size={20} />,
+            },
+          ]}
+        />
+      }
       sections={{ title: t("connectors.audience.listed"), alone: draft.everyone }}
-      base={base}
+      base={[]}
       subjects={subjects}
       levelOf={(s) => (inAudience(draft, subjectOf(s.id)) ? "some" : undefined)}
-      levelsFor={() => [level("some")]}
+      levelsFor={() => [{ value: "some", label: t("connectors.audience.some") }]}
       onLevelChange={(s, l) => setDraft((d) => withInAudience(d, subjectOf(s.id), l !== null))}
       labels={{
         add: t("skills.access.add"),
