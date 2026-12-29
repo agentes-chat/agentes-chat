@@ -90,32 +90,34 @@ export const WikiBlock = memo(function WikiBlock({
     case "task":
       return (
         <View style={[styles.item, nested(b.level)]}>
-          <Pressable
-            onPress={
-              onToggleTask
-                ? () => {
-                    tapHaptic();
-                    onToggleTask(b.line);
-                  }
-                : undefined
-            }
-            disabled={!onToggleTask}
-            hitSlop={12}
-            accessibilityRole="checkbox"
-            accessibilityLabel={b.runs
-              .flatMap((run) => (run.kind === "link" ? run.label : run.inline))
-              .map((span) => span.text)
-              .join("")}
-            accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
-            // Ink, as a task's criteria check: blue is the agents' color, and a fixed white broke on dark.
-            style={({ pressed }) => [
-              styles.box,
-              b.done ? { backgroundColor: c.ink } : { borderWidth: 1.5, borderColor: c.line2 },
-              pressed && styles.pressed,
-            ]}
-          >
-            {b.done ? <Icon name="check" size={13} color={c.bg} /> : null}
-          </Pressable>
+          <LineIcon size={BOX}>
+            <Pressable
+              onPress={
+                onToggleTask
+                  ? () => {
+                      tapHaptic();
+                      onToggleTask(b.line);
+                    }
+                  : undefined
+              }
+              disabled={!onToggleTask}
+              hitSlop={12}
+              accessibilityRole="checkbox"
+              accessibilityLabel={b.runs
+                .flatMap((run) => (run.kind === "link" ? run.label : run.inline))
+                .map((span) => span.text)
+                .join("")}
+              accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
+              // Ink, as a task's criteria check: blue is the agents' color, and a fixed white broke on dark.
+              style={({ pressed }) => [
+                styles.box,
+                b.done ? { backgroundColor: c.ink } : { borderWidth: 1.5, borderColor: c.line2 },
+                pressed && styles.pressed,
+              ]}
+            >
+              {b.done ? <Icon name="check" size={13} color={c.bg} /> : null}
+            </Pressable>
+          </LineIcon>
           <Text variant="body" tone={b.done ? "muted" : "ink2"} style={styles.grow} selectable>
             {runs(b.runs)}
           </Text>
@@ -182,6 +184,8 @@ const CALLOUTS = { note: "info", tip: "checkc", warning: "alert" } as const;
 const nested = (level: number) => (level > 0 ? { marginLeft: level * NEST } : undefined);
 /** A level's step in: a marker's width and its gap. */
 const NEST = 24;
+/** A task's box, on the first line of its words at any text size. */
+const BOX = 20;
 
 /** A line's runs: words with the chat's marks, links pressable inline. */
 function Runs({
@@ -232,7 +236,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   mark: { minWidth: 14 },
   grow: { flex: 1, minWidth: 0 },
-  box: { width: 20, height: 20, borderRadius: 6, marginTop: 2, alignItems: "center", justifyContent: "center" },
+  box: { width: BOX, height: BOX, borderRadius: 6, alignItems: "center", justifyContent: "center" },
   // A plate, as a quote in the conversation: the plates' room and the scale's item corner.
   quote: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS.md },
   callout: { flexDirection: "row", gap: SPACE[2] },
