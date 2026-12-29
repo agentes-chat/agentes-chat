@@ -171,11 +171,12 @@ function SignatureCard({
       <Locked when={updateWorkspace.isPending}>
         <SettingRows>
           <SettingRow
+            id="email-signature-every"
             title={t("agentEmail.signature.everyone")}
             status={t(every.kind === "made" ? "agentEmail.signature.madeForIt" : `agentEmail.signature.${every.kind}`)}
           >
-            <Button size="sm" onClick={() => setOpen(true)}>
-              {t("approvalsLevel.change")}
+            <Button size="sm" aria-describedby="email-signature-every-status" onClick={() => setOpen(true)}>
+              {t("approvalsLevel.edit")}
             </Button>
           </SettingRow>
           <SettingRow title={t("agentEmail.signature.ownAllowed")}>

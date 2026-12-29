@@ -128,6 +128,7 @@ export function AgentEmailDialog({
                 </SettingRow>
                 {signature && used && (
                   <SettingRow
+                    id="agent-email-signature"
                     title={t("agentEmail.signature.title")}
                     status={
                       signature.locked
@@ -146,8 +147,8 @@ export function AgentEmailDialog({
                       signature={used}
                     />
                     {!signature.locked && (
-                      <Button size="sm" onClick={() => setSigns(true)}>
-                        {t("approvalsLevel.change")}
+                      <Button size="sm" aria-describedby="agent-email-signature-status" onClick={() => setSigns(true)}>
+                        {t("approvalsLevel.edit")}
                       </Button>
                     )}
                   </SettingRow>

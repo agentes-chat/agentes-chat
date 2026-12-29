@@ -4458,6 +4458,7 @@
       "of": "Handtekening van {{name}}",
       "everyones": "Handtekening van alle agents",
       "made": "Gemaakt voor {{name}}",
+      "madeOne": "Gemaakt voor de agent",
       "madeEach": "Gemaakt voor elke agent",
       "picture": "Je eigen afbeelding",
       "text": "Alleen tekst",

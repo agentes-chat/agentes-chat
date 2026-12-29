@@ -5182,6 +5182,8 @@ export const en = {
       everyones: "Every agent's signature",
       /** Which of the three it is: three tabs side by side, and a line in the settings. */
       made: "Made for {{name}}",
+      /** The first tab again: for an agent whose name is too long to stand in it, and for all of them at once. */
+      madeOne: "Made for the agent",
       madeEach: "Made for each agent",
       picture: "Your picture",
       text: "Text only",

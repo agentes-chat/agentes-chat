@@ -4614,6 +4614,7 @@
       "of": "Signature de {{name}}",
       "everyones": "Signature de tous les agents",
       "made": "Faite pour {{name}}",
+      "madeOne": "Faite pour l'agent",
       "madeEach": "Faite pour chaque agent",
       "picture": "Votre image",
       "text": "Texte seul",

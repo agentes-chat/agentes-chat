@@ -88,7 +88,8 @@ const picture = async (width: number, height: number) => {
   return new File([bytes], "sunset.png", { type: "image/png" });
 };
 const upload = async (label: string) => {
-  await userEvent.upload(await within(document.body).findByLabelText(label), await picture(800, 600));
+  const field = await within(document.body).findByLabelText(label, { selector: "input" });
+  await userEvent.upload(field, await picture(800, 600));
   await within(document.body).findByRole("button", { name: "Use this picture" }, { timeout: 5000 });
 };
 const refusal = (code: string, status: number, reason?: string) =>

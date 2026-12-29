@@ -4781,6 +4781,7 @@
       "of": "Podpis agenta {{name}}",
       "everyones": "Podpis wszystkich agentów",
       "made": "Dla agenta {{name}}",
+      "madeOne": "Dla agenta",
       "madeEach": "Dla każdego agenta",
       "picture": "Twój obraz",
       "text": "Tylko tekst",

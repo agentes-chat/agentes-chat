@@ -4623,6 +4623,7 @@
       "of": "Firma di {{name}}",
       "everyones": "Firma di tutti gli agenti",
       "made": "Fatta per {{name}}",
+      "madeOne": "Fatta per l'agente",
       "madeEach": "Fatta per ogni agente",
       "picture": "La tua immagine",
       "text": "Solo testo",

@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { I18nextProvider } from "react-i18next";
 import { EmailLetter } from "../src/components/EmailLetter";
 import { englishAnswers, inEnglish } from "../stories/english";
-import { ADA_ID, createFakeApi, fakeAgentEmailOf, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, fakeAgentEmailOf, ORG_ID, seedState, withRightHand } from "./fake-api";
 import type { FakeAgentEmail } from "./fakes/agent-email";
 import { sampleAgentEmail } from "./fakes/agent-email-sample";
 import { renderApp, screen, settle, showIn } from "./render";
@@ -23,7 +23,7 @@ async function open(
   change?: (fake: FakeAgentEmail) => void,
   logo: string | null = "data:image/png;base64,AA",
 ) {
-  const state = inEnglish(seedState());
+  const state = inEnglish(withRightHand(seedState()) ?? seedState());
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   if (state.me?.organizations[0]) state.me.organizations[0].logo = logo;
   const api = createFakeApi(state);
@@ -81,7 +81,9 @@ async function pick(label: string, width: number, height: number) {
   } as never;
   try {
     const file = new File([new Uint8Array([1, 2, 3])], "sunset.png", { type: "image/png" });
-    await act(async () => fireEvent.change(screen().getByLabelText(label), { target: { files: [file] } }));
+    await act(async () =>
+      fireEvent.change(screen().getByLabelText(label, { selector: "input" }), { target: { files: [file] } }),
+    );
     await settle(6);
   } finally {
     globalThis.Image = before;

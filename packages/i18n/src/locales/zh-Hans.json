@@ -4274,6 +4274,7 @@
       "of": "{{name}} 的签名",
       "everyones": "所有智能体的签名",
       "made": "为 {{name}} 制作",
+      "madeOne": "为智能体制作",
       "madeEach": "为每个智能体制作",
       "picture": "你的图片",
       "text": "仅文字",

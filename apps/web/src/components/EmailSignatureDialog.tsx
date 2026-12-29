@@ -17,7 +17,6 @@ import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
-  type AgentColor,
   Button,
   Dialog,
   DialogBody,
@@ -29,19 +28,15 @@ import {
   Locked,
   overLimit,
   PictureTile,
-  PixelSky,
   Segmented,
   SettingRow,
   SettingRows,
   Skeleton,
-  type SkyOptions,
   Switch,
   Textarea,
-  teamSky,
   useUnsavedInDialog,
 } from "@agenteschat/ui";
-import { WALLPAPER_PAGE } from "@agenteschat/ui/sky/wallpaper";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmailSignature } from "@/components/EmailSignature";
 import { ErrorState } from "@/components/Loading";
@@ -57,13 +52,15 @@ import {
   useFileUrl,
   useFrameDrag,
 } from "@/components/photo-frame";
-import { agentCoverOptions, colorOf, ProfileSky } from "@/components/Sky";
+import { colorOf, SignatureSky } from "@/components/Sky";
 import { useEdited } from "@/hooks/useEdited";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { useToast } from "@/lib/toast";
 
 /** How wide a signature's picture is for its height. */
 const RATIO = 4;
+/** The longest name its tab holds on a phone, in two lines with the words around it. */
+const TAB_NAME = 12;
 const SKIES = ["color", "light", "day", "night"] as const;
 const REFUSED = "agent_mail.signature_refused";
 const CHECKED = [REFUSED, "agent_mail.signature_unchecked"];
@@ -257,7 +254,11 @@ function SignatureEditor({
             options={[
               {
                 value: "made",
-                label: of.everyone ? t("agentEmail.signature.madeEach") : t("agentEmail.signature.made", g),
+                label: of.everyone
+                  ? t("agentEmail.signature.madeEach")
+                  : agent.name.length > TAB_NAME
+                    ? t("agentEmail.signature.madeOne")
+                    : t("agentEmail.signature.made", g),
               },
               { value: "picture", label: t("agentEmail.signature.picture") },
               { value: "text", label: t("agentEmail.signature.text") },
@@ -279,7 +280,7 @@ function SignatureEditor({
                       pressed={background === sky}
                       onClick={() => change({ background: sky })}
                     >
-                      <TileSky sky={sky} color={colorOf(agent)} />
+                      <SignatureSky background={sky} color={colorOf(agent)} />
                     </PictureTile>
                   ))}
                   <PictureTile
@@ -333,6 +334,7 @@ function SignatureEditor({
             >
               <Textarea
                 rows={SIGNATURE_LINES}
+                dir="auto"
                 value={text}
                 limit={textLimit}
                 onChange={(e) => change({ text: e.target.value })}
@@ -346,6 +348,7 @@ function SignatureEditor({
             >
               <Input
                 value={line}
+                dir="auto"
                 invalid={overLimit(line, lineLimit) || undefined}
                 onChange={(e) => change({ line: e.target.value })}
               />
@@ -464,21 +467,4 @@ function PictureFraming({
       </DialogFooter>
     </>
   );
-}
-
-/** A background in small, over a light page in either theme, as the server draws it: an email has no dark side. */
-function TileSky({ sky, color }: { sky: (typeof SKIES)[number]; color: AgentColor }) {
-  const options = useMemo(() => {
-    const drawn =
-      sky === "light" ? agentCoverOptions(color, { pool: () => [0.1, 0.83] }) : teamSky(sky === "day" ? 1 : 0);
-    const { palette } = drawn;
-    return {
-      ...drawn,
-      pixel: 4,
-      sprites: 0,
-      still: true,
-      palette: typeof palette === "function" ? () => palette(WALLPAPER_PAGE.light) : palette,
-    } satisfies SkyOptions;
-  }, [sky, color]);
-  return sky === "color" ? <ProfileSky color={color} /> : <PixelSky options={options} />;
 }

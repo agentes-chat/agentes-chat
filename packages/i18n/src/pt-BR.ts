@@ -4866,6 +4866,7 @@ export const ptBR = {
       of: "Assinatura de {{name}}",
       everyones: "Assinatura de todos os agentes",
       made: "Feita para {{name}}",
+      madeOne: "Feita para o agente",
       madeEach: "Feita para cada agente",
       picture: "Sua imagem",
       text: "Só texto",

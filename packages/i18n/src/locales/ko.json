@@ -4271,6 +4271,7 @@
       "of": "{{name}}의 서명",
       "everyones": "모든 에이전트의 서명",
       "made": "{{name}}용 이미지",
+      "madeOne": "에이전트용 이미지",
       "madeEach": "에이전트별 이미지",
       "picture": "내 이미지",
       "text": "텍스트만",

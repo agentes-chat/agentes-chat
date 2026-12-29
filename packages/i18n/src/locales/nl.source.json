@@ -10865,6 +10865,9 @@
   "agentEmail.signature.made": {
     "value": "Made for {{name}}"
   },
+  "agentEmail.signature.madeOne": {
+    "value": "Made for the agent"
+  },
   "agentEmail.signature.madeEach": {
     "value": "Made for each agent"
   },
