@@ -156,12 +156,42 @@ test("names in Hindi and Thai take their whole width, and Hebrew starts at the b
   }
 });
 
+test("letters of two fonts in one name are drawn, never an empty box, and what can't be is said", async () => {
+  setFontsDir(fileURLToPath(new URL("./fixtures/names", import.meta.url)));
+  try {
+    // Onest makes one sign of "*M*", and the Thai font has no M: as boxes, these two would be one picture.
+    const [a, b] = [await drawn({ name: "นำ *M*A" }), await drawn({ name: "นำ *M*B" })];
+    expect(a.bytes).not.toEqual(b.bytes);
+    expect(signatureSaysNames("لا (لا)", "Acme")).toBe(true);
+    for (const name of ["لا Яна", "لا שלום", "Ada لا की"])
+      expect({ name, says: signatureSaysNames(name, "Acme") }).toEqual({ name, says: false });
+    // One letter to a reader, 40 consonants to the badge.
+    const logo = painted(64, 64, () => RED);
+    const bare = await drawn({ name: " ", logo });
+    const { box } = await drawn({ name: "क्".repeat(40), logo });
+    expect(box(632, 0, 800, 200)).toEqual(bare.box(632, 0, 800, 200));
+  } finally {
+    setFontsDir(null);
+  }
+});
+
 test("a photo or a logo that can't be read leaves the picture without it", async () => {
   const broken = new TextEncoder().encode("not a picture");
   const plain = (await drawn()).bytes;
   expect((await drawn({ background: { photo: "p" }, photo: broken })).bytes).toEqual(plain);
   expect((await drawn({ background: { photo: "p" } })).bytes).toEqual(plain);
   expect((await drawn({ logo: broken })).bytes).toEqual(plain);
+});
+
+test("what an agent of a deep color wears stands dark on its sky, which is light behind it", async () => {
+  for (const [look, accent] of [
+    [{ color: "#040818", accessory: "headset" }, null],
+    [{ color: "sky", accessory: "headset" }, "#1e3a8a"],
+  ] as const) {
+    const { at } = await drawn({ look, accent });
+    // The middle of the headset's band, over the head.
+    expect(Math.max(...at(124, 15).slice(0, 3))).toBeLessThan(90);
+  }
 });
 
 /* ---------- uploads ---------- */
@@ -223,9 +253,27 @@ test("of an animated WebP, its first frame", async () => {
     await frame(RED),
     await frame(BLUE),
   ]);
-  const photo = await redrawPicture(chunk("RIFF", body), { x: 0.5, y: 0.5, use: "photo" });
+  const file = chunk("RIFF", body);
+  const photo = await redrawPicture(file, { x: 0.5, y: 0.5, use: "photo" });
   const { at } = pixelsOf(await new Bun.Image(photo?.bytes as Uint8Array).png().bytes());
   expect(near(at(400, 100), RED)).toBe(true);
+  // A workspace's logo may be one too.
+  expect(near((await drawn({ logo: file })).at(736, 64), RED)).toBe(true);
+});
+
+test("uploads are drawn one at a time, a heavy one's memory never beside another's", async () => {
+  const done: string[] = [];
+  const o = { x: 0.5, y: 0.5, use: "photo" } as const;
+  const heavy = painted(3000, 2000, () => RED);
+  await Promise.all([
+    redrawPicture(heavy, o).then(() => done.push("heavy")),
+    redrawPicture(new Uint8Array(), o).then(() => done.push("broken")),
+    redrawPicture(
+      painted(8, 2, () => RED),
+      o,
+    ).then(() => done.push("light")),
+  ]);
+  expect(done).toEqual(["heavy", "broken", "light"]);
 });
 
 test("nothing hidden in an upload survives: a word in the file, one behind its end, a color no one sees", async () => {

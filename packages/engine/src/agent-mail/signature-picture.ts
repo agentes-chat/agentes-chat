@@ -12,7 +12,7 @@ import {
 } from "@agenteschat/ui/agent/engine";
 import { LIGHT_INK, LOGO_PLATES } from "@agenteschat/ui/org-logo";
 import { workspaceSky } from "@agenteschat/ui/sky/accent";
-import { agentCoverSky, agentLightGround, agentProfileSky } from "@agenteschat/ui/sky/agent";
+import { agentCoverSky, agentProfileSky } from "@agenteschat/ui/sky/agent";
 import { stillSky } from "@agenteschat/ui/sky/math";
 import { teamSky } from "@agenteschat/ui/sky/team";
 import { isDarkSurface } from "@agenteschat/ui/sky/workspace";
@@ -60,9 +60,8 @@ async function draw(d: SignatureDrawing): Promise<Uint8Array | null> {
   const photo =
     typeof d.background === "object" && d.photo ? await fewColors(d.photo, 160, true).catch(() => null) : null;
   const sky = typeof d.background === "object" ? "color" : d.background;
-  const dark = photo
-    ? await darkAtStart(photo)
-    : sky === "night" || (sky === "color" && agentLightGround(color) === "dark");
+  // The other three skies are light behind the agent, whatever its color.
+  const dark = photo ? await darkAtStart(photo) : sky === "night";
   const logo = await logoTile(d.logo);
   const words = drawableWords(d.name, d.workspace);
   const svg = [
@@ -209,7 +208,7 @@ async function logoTile(file: Uint8Array | null): Promise<string> {
   if (!file) return "";
   const { x, y, side, radius } = LOGO;
   try {
-    const small = await new Bun.Image(file, { maxPixels: MAX_PIXELS })
+    const small = await new Bun.Image(firstFrame(file), { maxPixels: MAX_PIXELS })
       .resize(side * SCALE, side * SCALE, { fit: "inside" })
       .png()
       .bytes();
@@ -228,11 +227,17 @@ async function logoTile(file: Uint8Array | null): Promise<string> {
 
 /* ---------- the names ---------- */
 
-/** A font names are drawn with, besides the brand fonts every picture has. `script`: the one it is there for. */
+/** A font names are drawn with. `script`: the one it is there for. */
 interface NameFont {
   file: Uint8Array;
   family: string;
   script?: NameScript;
+  has: (ch: string) => boolean;
+}
+
+function fontOf(file: Uint8Array, family: string, script?: NameScript): NameFont {
+  const metrics = fontMetrics(file);
+  return { file, family, script, has: (ch) => metrics.advanceOf(ch.codePointAt(0) ?? 0) !== null };
 }
 
 interface Words {
@@ -253,15 +258,20 @@ const SCRIPTS: Record<NameScript, RegExp> = {
 
 /**
  * Both names as they can be drawn, with the fonts that do: an emoji or a mark no font has is left out. Null when a
- * letter or a digit has no font here, or when nothing of one is left.
+ * letter or a digit has no font here, when nothing of one is left, or when one is in Arabic and in letters its font
+ * doesn't have.
  */
 function drawableWords(name: string, workspace: string): Words | null {
-  const fonts = [700, 500].flatMap((weight): NameFont[] => {
+  const fonts = [700, 500].flatMap((weight) => {
     const file = catalogStaticFont("source-sans-3", weight, false);
-    return file ? [{ file, family: "Source Sans 3" }] : [];
+    return file ? [fontOf(file, "Source Sans 3")] : [];
   });
-  const drawn = [...brandFontFiles().slice(0, 1), ...fonts.slice(0, 1).map((f) => f.file)].map(fontMetrics);
-  const draws = (ch: string) => drawn.some((font) => font.advanceOf(ch.codePointAt(0) ?? 0) !== null);
+  fonts.push(
+    ...brandFontFiles()
+      .slice(0, 1)
+      .map((file) => fontOf(file, "Onest")),
+  );
+  const draws = (ch: string) => fonts.some((font) => font.has(ch));
   const both = [name, workspace].map((text) => stripInvisible(text.normalize("NFC")));
   const letters = [...both.join("")];
   // The characters both write are Japanese beside kana, and Chinese without.
@@ -271,12 +281,14 @@ function drawableWords(name: string, workspace: string): Words | null {
     if (!letters.some((ch) => SCRIPTS[script].test(ch) && !draws(ch))) continue;
     const file = nameFont(script);
     if (!file) return null;
-    fonts.push({ file, family: readFont(file).family, script });
-    drawn.push(fontMetrics(file));
+    fonts.push(fontOf(file, readFont(file).family, script));
   }
   const [first, second] = both.map((text) => {
     if ([...text].some((ch) => /[\p{L}\p{N}]/u.test(ch) && !draws(ch))) return "";
-    return stripInvisible([...text].filter((ch) => /[ \u200c\u200d]/.test(ch) || draws(ch)).join(""));
+    const drawn = stripInvisible([...text].filter((ch) => /[ \u200c\u200d]/.test(ch) || draws(ch)).join(""));
+    // Its letters join, so beside it only its own font's come out (`partsOf`).
+    const arabic = SCRIPTS.arabic.test(drawn) && fonts.find((f) => f.script === "arabic");
+    return arabic && [...drawn].some((ch) => !/\p{Cf}/u.test(ch) && !arabic.has(ch)) ? "" : drawn;
   });
   return first && second ? { name: first, workspace: second, fonts } : null;
 }
@@ -301,19 +313,21 @@ function badge({ name, workspace, fonts }: Words, max: number): string {
   const files = fonts.map((f) => f.file);
   // Widths grow with the size, so each part of a text is measured once, at 100.
   const ends = new Map<string, number>();
-  const widthOf = (part: string, weight: number) => {
-    const syllable = DEVANAGARI.test(part);
-    const measured = textPart(syllable ? topLine(part) : part, fonts, weight);
+  const widthOf = (part: Part, weight: number) => {
+    const syllable = DEVANAGARI.test(part.text);
+    const measured = textPart(syllable ? { ...part, text: topLine(part.text) } : part, weight);
     const end = ends.get(measured) ?? ownSvgEnd(`${SVG_OPEN}<g font-size="100">${measured}</g></svg>`, files);
     ends.set(measured, end);
     return syllable ? end - 1 : end;
   };
   const lay = (text: string, weight: number) => {
-    let end = 0;
-    const parts = partsOf(text).map((part) => {
-      const x = end;
-      end += widthOf(part, weight);
-      return { drawn: textPart(part, fonts, weight), x };
+    let [end, family] = [0, ""];
+    const parts = partsOf(text, fonts).map((part) => {
+      // A width ends with the last letter's ink: before another font, the room a letter has after it is added.
+      const x = end + (family && family !== part.family ? 5 : 0);
+      end = x + widthOf(part, weight);
+      family = part.family;
+      return { drawn: textPart(part, weight), x };
     });
     return { parts, width: end / 100 };
   };
@@ -366,28 +380,57 @@ const DEVANAGARI = /\p{Script=Devanagari}/u;
 const SYLLABLES =
   /\s*(?:\p{Script=Devanagari}\p{M}*\u094d[\u200c\u200d]?)*\p{Script=Devanagari}[\p{M}\u200c\u200d]*|(?:\s*[^\s\p{Script=Devanagari}])+/gu;
 
+/** What of a text is drawn at once, in one font: a list of them only for one whose letters run from the right. */
+interface Part {
+  text: string;
+  family: string;
+}
+
 /**
- * What of a text is drawn at once: all of it, but for Hindi, a syllable at a time. The rasterizer (resvg 2.6.2) goes on
- * from a syllable by its widest letter alone, so the next one would stand on its vowel; a syllable ends where its top
- * line does, a hundredth of its size into the next.
+ * A text's parts, from the left. A letter is in its script's own font, else in the first that has it, and what isn't a
+ * letter in the one beside it: left to look for a missing letter itself, the rasterizer (resvg 2.6.2) draws an empty box
+ * once one font joins letters that another doesn't. Hindi goes a syllable at a time: it goes on from one by its widest
+ * letter alone, so the next would stand on its vowel; a syllable ends where its top line does, a hundredth of its size
+ * into the next.
  */
-const partsOf = (text: string) => (DEVANAGARI.test(text) ? (text.match(SYLLABLES) ?? []) : [text]);
+function partsOf(text: string, fonts: readonly NameFont[]): Part[] {
+  if (/[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(text)) return [{ text, family: familiesFor(text, fonts) }];
+  return (text.match(SYLLABLES) ?? []).flatMap((piece) => {
+    const parts: Part[] = [];
+    let font = fonts.find((f) => f.script && SCRIPTS[f.script].test(piece)) ?? fonts[0];
+    let spaces = "";
+    for (const letter of graphemes(piece)) {
+      if (letter === " ") {
+        spaces = letter;
+        continue;
+      }
+      const own = fonts.find((f) => f.script && SCRIPTS[f.script].test(letter) && f.has(letter));
+      if (own || /\p{L}/u.test(letter) || !font?.has(letter)) font = own ?? fonts.find((f) => f.has(letter)) ?? font;
+      const last = parts.at(-1);
+      if (last && last.family === font?.family) last.text += spaces + letter;
+      else parts.push({ text: spaces + letter, family: font?.family ?? "" });
+      spaces = "";
+    }
+    return parts;
+  });
+}
 
 /** A syllable without what stands over or under its top line, which may reach past the line's end. */
 const topLine = (syllable: string) =>
   syllable.replace(/^(\s*)\u0930\u094d(?=\p{L})/u, "$1").replace(/(?!\u094d)\p{Mn}/gu, "");
 
-function textPart(part: string, fonts: readonly NameFont[], weight: number): string {
+function textPart(part: Part, weight: number): string {
   // It takes every line to be written from the left: one from the right says so itself.
-  const said = fromRight(part) ? `\u202b${part}\u202c` : part;
+  const said = fromRight(part.text) ? `\u202b${part.text}\u202c` : part.text;
   // The Thai vowel "am" as its two halves, the first under a tone mark: one letter of two would be too narrow, as above.
   const thai = said.replace(/([\u0e48-\u0e4b]?)\u0e33/g, "\u0e4d$1\u0e32");
-  return `<text font-family="${familiesFor(part, fonts)}" font-weight="${weight}" xml:space="preserve">${xmlText(thai)}</text>`;
+  return `<text font-family="${part.family}" font-weight="${weight}" xml:space="preserve">${xmlText(thai)}</text>`;
 }
 
 /** The longest start of `text` that `fits`, a letter of it at least. */
 function startOf(text: string, fits: (part: string) => boolean): string {
-  const letters = graphemes(text);
+  // Consonants joined in a row are one letter in Hindi, however many: past what a word has, each counts.
+  const letters = graphemes(text).flatMap((letter) => (letter.length > 16 ? [...letter] : [letter]));
   let [low, high] = [1, letters.length];
   while (low < high) {
     const middle = Math.ceil((low + high) / 2);
@@ -423,16 +466,26 @@ const HEAVY = 60 * 1024;
 /** Never an SVG: it is a document, and drawing one a stranger wrote can run for as long as they like. */
 const FORMATS = new Set(["png", "jpeg", "webp"]);
 
+type Framing = { x: number; y: number; use: "picture" | "photo" };
+type Redrawn = { bytes: Uint8Array; contentType: "image/png" | "image/jpeg" };
+
+/** The last one asked for; it never fails. */
+let redrawing: Promise<unknown> = Promise.resolve();
+
 /**
  * An uploaded picture or photo drawn again at 800×200, so only what is seen of it is ever kept or sent: a JPEG, PNG or
  * WebP (an animated one's first frame) of 5 MB and 40 megapixels at most, on white where it is see-through. `x` and `y`
  * (0 to 1) are its point of interest, as in CSS's `background-position`. A `picture` goes under an email as it is, so
- * its corners are round; a `photo` goes behind the agent. Null for anything else.
+ * its corners are round; a `photo` goes behind the agent. Null for anything else. One at a time in a process: a file of
+ * 5 KB can hold 40 megapixels, which take hundreds of MB while they are decoded.
  */
-export async function redrawPicture(
-  file: Uint8Array,
-  o: { x: number; y: number; use: "picture" | "photo" },
-): Promise<{ bytes: Uint8Array; contentType: "image/png" | "image/jpeg" } | null> {
+export function redrawPicture(file: Uint8Array, o: Framing): Promise<Redrawn | null> {
+  const drawn = redrawing.then(() => redraw(file, o));
+  redrawing = drawn;
+  return drawn;
+}
+
+async function redraw(file: Uint8Array, o: Framing): Promise<Redrawn | null> {
   if (file.byteLength > MAX_BYTES) return null;
   try {
     const source = new Bun.Image(firstFrame(file), { maxPixels: MAX_PIXELS });
