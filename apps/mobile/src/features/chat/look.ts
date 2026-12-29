@@ -288,18 +288,16 @@ export function useInBubble(): boolean {
 
 /** A message's or a session's chip, or an id's while it loads, where it stands (`refLook`). */
 export function useRefLook(ink: string | undefined) {
-  const mine = useContext(MyTintContext);
-  return refLook(useTheme().colors, ink, mine);
+  return refLook(useTheme().colors, ink, useInBubble());
 }
 
 /**
  * A file's or a task's pill where it stands. Its name wraps, and a plate behind wrapped words is a stepped rectangle:
- * in my bubble it is drawn as an address there (`pillLook`), elsewhere on its plate (`refLook`).
+ * in a bubble it is drawn as an address there (`pillLook`), on the page on its plate (`refLook`).
  */
 export function useNamedLook(ink: string | undefined) {
   const { colors } = useTheme();
-  const mine = useContext(MyTintContext) || ink !== undefined;
-  return mine ? pillLook(true, colors, ink) : { pill: refLook(colors), words: null };
+  return useInBubble() || ink ? pillLook(true, colors, ink) : { pill: refLook(colors), words: null };
 }
 
 /**

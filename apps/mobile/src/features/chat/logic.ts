@@ -1258,12 +1258,13 @@ export function pillLook(bubble: boolean, colors: Pick<AppColors, "ink" | "muted
 /**
  * A message's, a file's or an id's pill in a message's words: the page's ink on the sunken plate, and over a solid
  * bubble of mine (`ink`) the bubble's words' color on a plate of it, as a mention's (the web's `.channel-ref` there).
- * In a tinted bubble of mine (`mine`) the plate is code's: the sunken one is the page's, near black in the dark theme.
+ * In any other bubble (`bubble`) the plate is code's: the sunken one is the page's, near black over a bubble in the dark
+ * theme and the gray bubble's own color in the light one.
  */
-export const refLook = (colors: Pick<AppColors, "ink" | "sunken" | "plate">, ink?: string, mine = false) =>
+export const refLook = (colors: Pick<AppColors, "ink" | "sunken" | "plate">, ink?: string, bubble = false) =>
   ink
     ? { backgroundColor: `${ink}26`, color: ink }
-    : { backgroundColor: mine ? colors.plate : colors.sunken, color: colors.ink };
+    : { backgroundColor: bubble ? colors.plate : colors.sunken, color: colors.ink };
 
 /** A DM names the person or agent in the header. A second agent helping there needs its own byline. */
 export const showBubbleAuthor = (names: boolean, helping: boolean) => names || helping;

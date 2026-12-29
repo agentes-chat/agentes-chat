@@ -227,14 +227,19 @@ test.each(["comfortable", "bubbles"] as const)(
   },
 );
 
-test.each(["comfortable", "bubbles"] as const)(
-  "in %s, a file's and a task's name in my bubble are underlined as an address, and a message's chip leaves the page's plate",
-  async (channelStyle) => {
+test.each([
+  ["my bubble, others on the page", "comfortable", true],
+  ["my bubble among bubbles", "bubbles", true],
+  ["someone else's bubble", "bubbles", false],
+  ["someone else's words on the page", "comfortable", false],
+] as const)(
+  "in %s, a file's and a task's name and a message's chip: in a bubble the names are underlined as an address",
+  async (_where, channelStyle, own) => {
     const state = withChatPrefs(seedState(), { channelStyle, channelTone: "light" });
     const id = (n: number) => `0193c2f0-0000-7000-8000-00000000000${n}`;
-    const theirs = message({ body: `Theirs: ${id(1)}` });
+    const first = message({ body: "the first" });
     const chip = {
-      id: theirs.id,
+      id: first.id,
       channelId: ENG_ID,
       threadId: null,
       kind: "channel" as const,
@@ -253,19 +258,20 @@ test.each(["comfortable", "bubbles"] as const)(
       [id(2)]: { kind: "task", id: id(2), number: 42, title: "Book the train" },
       [id(3)]: { kind: "message", message: chip },
     };
-    state.messages = [theirs, message({ body: `Mine: ${id(1)}, ${id(2)} and ${id(3)}`, author: mine(state) })];
+    const names = message({ body: `${id(1)}, ${id(2)} and ${id(3)}`, ...(own ? { author: mine(state) } : {}) });
+    state.messages = [first, names];
     await openChat({ state });
-    await until(() => on().queryAllByText("Trip plan").length === 2 && on().queryAllByText(/^#eng\s›/).length === 1);
+    await until(() => ["Trip plan", /^#eng\s›/].every((name) => on().queryAllByText(name).length === 1));
     const look = (el: Element) => [
       [...above(el)].map((at) => styleOf(at).backgroundColor).find(Boolean),
       styleOf(el).textDecorationLine,
     ];
     const { plate, sunken } = appColors("light");
-    const files = on().getAllByText("Trip plan").map(look);
-    expect(files).toContainEqual([sunken, undefined]);
-    expect(files).toContainEqual(["transparent", "underline"]);
-    expect(look(said("#42 Book the train"))).toEqual(["transparent", "underline"]);
-    expect(look(on().getByText(/^#eng\s›/))).toEqual([plate, undefined]);
+    const bubble = own || channelStyle === "bubbles";
+    for (const name of ["Trip plan", "#42 Book the train"])
+      expect(look(said(name))).toEqual(bubble ? ["transparent", "underline"] : [sunken, undefined]);
+    // A chip is one line with round corners: it keeps a plate, code's own in a bubble.
+    expect(look(on().getByText(/^#eng\s›/))).toEqual([bubble ? plate : sunken, undefined]);
   },
 );
 
