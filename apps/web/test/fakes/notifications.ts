@@ -47,6 +47,7 @@ const DEFAULT_PREFS: NoticePrefs = {
     { id: "reactions", on: false },
   ],
   level: "agents",
+  from: null,
   phones: 0,
 };
 
@@ -180,7 +181,12 @@ export function createFakeNotifications(
       log("notifications.setPref", orgId, category, on);
       inbox.prefs ??= structuredClone(DEFAULT_PREFS);
       inbox.prefs.categories = inbox.prefs.categories.map((c) => (c.id === category ? { ...c, on } : c));
-      inbox.prefs.level = levelOf(inbox.prefs.categories);
+      if (inbox.prefs.level !== "chosen") inbox.prefs.level = levelOf(inbox.prefs.categories);
+      return structuredClone(inbox.prefs);
+    },
+    setPrefFrom: async (orgId, from) => {
+      log("notifications.setPrefFrom", orgId, from);
+      inbox.prefs = { ...(inbox.prefs ?? structuredClone(DEFAULT_PREFS)), level: "chosen", from };
       return structuredClone(inbox.prefs);
     },
     setPrefLevel: async (orgId, level) => {
