@@ -29,7 +29,6 @@ export function WhichAgent({
   mayGive,
   has,
   levels,
-  line,
   under,
   give,
   leave,
@@ -39,8 +38,6 @@ export function WhichAgent({
   /** The agents that have another of its kind; undefined while that is read. */
   has: ReadonlySet<string> | undefined;
   levels: readonly Level[];
-  /** Under an agent's name in place of its role. */
-  line?: (agent: Agent) => string | null;
   /** In sight under the list, whatever its length: what starts with the agents picked. */
   under?: (picked: Agent[], list: Agent[]) => ReactNode;
   give: (agentId: string, level: Level) => Promise<unknown>;
@@ -98,7 +95,7 @@ export function WhichAgent({
     busy: saving.isPending,
     save: async () => {},
     check: (ids, on) => set(ids, (id) => (on ? (checkedLevel(levels, level(id)) as Level) : "none")),
-    line: (a) => line?.(a) ?? (a.role || null),
+    line: (a) => a.role || null,
     tail: (a) =>
       level(a.id) === "none"
         ? null

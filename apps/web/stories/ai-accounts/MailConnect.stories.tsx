@@ -40,10 +40,9 @@ export const Gmail: StoryObj = connect("Gmail");
 
 /** Back from Google: which agent uses the mailbox, the likeliest one picked, and the routine that starts with them. */
 export const WhichAgent: StoryObj = screen(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, {
-  prepare: async (api) => {
+  prepare: (api) => {
     mailOn(api);
     const mail = fakeMailOf.get(api);
-    const me = await api.me();
     if (mail)
       mail.accounts = [
         {
@@ -60,10 +59,12 @@ export const WhichAgent: StoryObj = screen(`/org/${ORG_ID}/settings/connectors?m
           status: "active",
           lastError: null,
           createdAt: new Date().toISOString(),
-          ownerUserId: me?.user.id ?? null,
+          ownerUserId: "u-walter",
           agents: [],
         } satisfies MailAccount,
       ];
   },
-  play: () => dialogOpen(/walter@example.com connected/),
+  play: async () => {
+    await dialogOpen(/Which agent uses it/);
+  },
 });

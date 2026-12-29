@@ -1092,7 +1092,9 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     ];
     await renderApp("/onboarding?mail=connected&account=mail-1", { api });
     await settle(20);
-    expect(screen().getByRole("dialog", { name: "atende@acme.com.br conectado" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Qual agente vai usar?" }).textContent).toContain(
+      "atende@acme.com.br conectado",
+    );
     const picks = within(flow()).getAllByRole("checkbox", { name: /^(Iara|Lodi)/ });
     expect(picks.map((c) => c.getAttribute("aria-checked"))).toEqual(["true", "false"]);
     expect(within(flow()).getByRole("button", { name: "Acesso de Iara: Ler e escrever" })).toBeTruthy();
@@ -1128,9 +1130,11 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
       { provider: "imap", preset: "gmail" },
     ]);
     // Which agent uses it: Iara, picked. Done, and nothing else to answer.
-    expect(screen().getByRole("dialog", { name: "atende@acme.com.br conectado" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Qual agente vai usar?" }).textContent).toContain(
+      "atende@acme.com.br conectado",
+    );
     await click(within(flow()).getByRole("button", { name: "Pronto" }), 10);
-    expect(screen().queryByRole("dialog", { name: "atende@acme.com.br conectado" })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Qual agente vai usar?" })).toBeNull();
     expect(calls(state, "mail.setAgent").length).toBeGreaterThan(0);
     // The row says Connected, with the address (and when its routine runs).
     const [row] = appRows();

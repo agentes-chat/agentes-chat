@@ -17278,7 +17278,7 @@
     "url": "数据库地址",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "请粘贴以 postgres:// 开头的地址，或填写“高级”下的各项。",
-    "found_other": "此服务器上有 {{count}} 个数据库。",
+    "found_other": "服务器上有 {{count}} 个数据库。",
     "scope": "哪些数据库",
     "scopeOne": "仅此数据库",
     "scopeAll": "服务器上的全部",

@@ -17205,7 +17205,7 @@
     "url": "데이터베이스 주소",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "postgres://로 시작하는 주소를 붙여넣거나, 고급 설정의 항목을 채우세요.",
-    "found_other": "이 서버에는 데이터베이스가 {{count}}개 있어요.",
+    "found_other": "서버에는 데이터베이스가 {{count}}개 있어요.",
     "scope": "어떤 데이터베이스",
     "scopeOne": "이 데이터베이스만",
     "scopeAll": "서버의 전체",

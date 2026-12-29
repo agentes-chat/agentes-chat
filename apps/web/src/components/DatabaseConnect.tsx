@@ -113,9 +113,9 @@ export function DatabaseConnectFlow({
     flow.step === 0
       ? t("connectFlow.connectTitle", { name })
       : flow.step === "which"
-        ? t("database.scopeEditName", { name })
+        ? t("database.scopeEdit")
         : flow.step === "done"
-          ? t("connectFlow.done.title", { name })
+          ? t("connectFlow.done.which")
           : flow.step === 1
             ? t("connectFlow.toolsTitle", { name })
             : flow.step === 2
@@ -135,7 +135,7 @@ export function DatabaseConnectFlow({
       open
       onOpenChange={(o) => !o && close()}
       title={<FlowTitle tile={<DatabaseIcon size="lg" />}>{title}</FlowTitle>}
-      description={flow.step === "done" ? t("connectFlow.done.which") : undefined}
+      description={flow.step === "done" ? t("connectFlow.done.title", { name }) : undefined}
       closeLabel={t("common.close")}
       className={flow.step === "done" ? "cflow conn-pick" : "cflow"}
     >

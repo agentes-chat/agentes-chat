@@ -14,7 +14,7 @@ const connected = async () => {
     "postgres://agentes_leitura:password@db.example.com/shop",
   );
   await press("Connect");
-  await dialogOpen(/Databases of shop/);
+  await dialogOpen(/^Databases/);
 };
 
 const meta = {
@@ -41,6 +41,6 @@ export const WhichAgent: StoryObj = screen(STORE, {
   play: async () => {
     await connected();
     await press("Continue");
-    await dialogOpen(/shop connected/);
+    await dialogOpen(/Which agent uses it/);
   },
 });

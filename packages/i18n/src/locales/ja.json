@@ -17211,7 +17211,7 @@
     "url": "データベースのアドレス",
     "urlPlaceholder": "postgres://ユーザー:パスワード@ホスト/DB",
     "urlInvalid": "postgres://で始まるアドレスを貼り付けるか、「詳細」の項目を入力してください。",
-    "found_other": "このサーバーには {{count}} 個のデータベースがあります。",
+    "found_other": "サーバーには {{count}} 個のデータベースがあります。",
     "scope": "対象のデータベース",
     "scopeOne": "このデータベースだけ",
     "scopeAll": "サーバーのすべて",

@@ -111,6 +111,10 @@
   min-width: 0;
   cursor: pointer;
 }
+/* With no level beside them, a name and role that wrap leave under them the room the face has over it. */
+.conn-who__row--check:not(:has(.conn-level)) .conn-who__agent {
+  padding-block-end: calc((var(--mediarow-axis) - var(--mediarow-face)) / 2);
+}
 /* "Selecionar todos": its words on the check's axis, where each agent's face starts (no face column of its own). */
 .conn-who__all {
   display: flex;

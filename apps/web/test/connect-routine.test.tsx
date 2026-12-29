@@ -204,7 +204,9 @@ describe("a mailbox's routine, where its readers are chosen", () => {
     const { api } = mailbox();
     await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });
     await settle(8);
-    expect(screen().getByRole("dialog", { name: "vendas@acme.example conectado" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Qual agente vai usar?" }).textContent).toContain(
+      "vendas@acme.example conectado",
+    );
     await click(within(flow()).getByRole("button", { name: "Pronto" }));
     await settle(8);
     const [routine] = (await api.routines.list(ORG_ID)).filter((r) => r.name === "E-mails que pedem resposta");

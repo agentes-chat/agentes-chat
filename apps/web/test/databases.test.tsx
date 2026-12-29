@@ -92,15 +92,15 @@ describe("Apps → Database", () => {
       url: "postgres://agentes_leitura:pw@ep-1.neon.tech/app",
     });
     // Its server has others: which ones, the one of the address already chosen.
-    expect(screen().getByRole("dialog", { name: "Bancos de Produção" })).toBeTruthy();
-    expect(flow().textContent).toContain("Este servidor tem 4 bancos.");
+    expect(screen().getByRole("dialog", { name: "Bancos" })).toBeTruthy();
+    expect(flow().textContent).toContain("O servidor tem 4 bancos.");
     expect(within(flow()).getByRole("radio", { checked: true }).textContent).toBe("Só este banco");
     await click(within(flow()).getByRole("button", { name: "Continuar" }));
     await settle(4);
     expect(state.calls.some((c) => c.method === "databases.update")).toBe(false);
 
-    expect(screen().getByRole("dialog", { name: "Produção conectado" })).toBeTruthy();
-    expect(flow().textContent).toContain("Qual agente vai usar?");
+    expect(screen().getByRole("dialog", { name: "Qual agente vai usar?" })).toBeTruthy();
+    expect(flow().textContent).toContain("Produção conectado");
     expect(within(flow()).getByRole("checkbox", { name: /^Ada/ }).getAttribute("aria-checked")).toBe("true");
     expect(
       within(flow())
@@ -138,7 +138,7 @@ describe("Apps → Database", () => {
       await type(within(flow()).getByLabelText("Endereço do banco"), "postgres://reader:pw@db.acme.com/app");
       await click(within(flow()).getByRole("button", { name: "Conectar" }));
       await settle(6);
-      expect(screen().getByRole("dialog", { name: "app conectado" })).toBeTruthy();
+      expect(screen().getByRole("dialog", { name: "Qual agente vai usar?" }).textContent).toContain("app conectado");
       await click(within(flow()).getByRole("button", { name: leave }));
       await settle(4);
       expect(screen().getByText("Nenhum agente pode usar ainda.")).toBeTruthy();

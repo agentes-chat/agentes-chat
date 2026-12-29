@@ -17266,7 +17266,7 @@
     "url": "Alamat database",
     "urlPlaceholder": "postgres://user:sandi@host/db",
     "urlInvalid": "Tempel alamat yang diawali postgres://, atau isi kolom di bagian Lanjutan.",
-    "found_other": "Server ini punya {{count}} database.",
+    "found_other": "Server punya {{count}} database.",
     "scope": "Database mana",
     "scopeOne": "Hanya database ini",
     "scopeAll": "Semua di server",

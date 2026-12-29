@@ -187,7 +187,7 @@ export function MailConnectFlow({
     flow.step === 0
       ? t("connectFlow.connectTitle", { name })
       : flow.step === "done"
-        ? t("connectFlow.done.title", { name })
+        ? t("connectFlow.done.which")
         : flow.step === 1
           ? t("connectFlow.toolsTitle", { name })
           : flow.step === 2
@@ -210,7 +210,7 @@ export function MailConnectFlow({
       onOpenChange={(o) => !o && (done ? leave.current() : onClose())}
       // A mailbox's address in the title breaks after its "@" and dots, never inside a word.
       title={<FlowTitle tile={<MailIcon choice={choice} size="lg" />}>{softBreaks(title, "@.")}</FlowTitle>}
-      description={done ? t("connectFlow.done.which") : undefined}
+      description={done ? softBreaks(t("connectFlow.done.title", { name }), "@.") : undefined}
       closeLabel={t("common.close")}
       className={done ? "cflow conn-pick" : "cflow"}
     >
@@ -325,8 +325,7 @@ function MailWhichAgent({
   leave: RefObject<() => void>;
   onEnd: (picks: AgentPick[], total: number) => void;
 }) {
-  const { t } = useTranslation();
-  const { org, me } = useOrg();
+  const { org } = useOrg();
   const api = useApi();
   const qc = useQueryClient();
   const offer = useRef<RoutineOffer>(null);
@@ -336,7 +335,6 @@ function MailWhichAgent({
       mayGive={mayGive}
       has={has}
       levels={LEVELS}
-      line={(a) => (onlyForOwner(account, a, me.user.id) ? t("mail.agent.onlyYou", { name: a.name }) : null)}
       under={(picked, list) => connectRoutineAgents(list).length > 0 && <MailRoutine picked={picked} offer={offer} />}
       give={(agentId, level) => setMailLevel(api, org.id, agentId, account.id, level)}
       leave={leave}

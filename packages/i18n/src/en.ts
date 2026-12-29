@@ -19172,7 +19172,7 @@ export const en = {
       /** More agents than the sentence names: `count` is how many more (always 2 or more). */
       someMore: "{{names}} and {{count}} more can use it.",
       nobody: "No agent can use it yet.",
-      /** Under the title as a mailbox or a database connects, over a check per agent with the likeliest one on. */
+      /** The title as a mailbox or a database has connected, over a check per agent with the likeliest one on. */
       which: "Which agent uses it?",
       /** The quiet button beside Done there: it ends with no agent. */
       nobodyYet: "Nobody yet",
@@ -19264,8 +19264,8 @@ export const en = {
     urlPlaceholder: "postgres://user:password@host/db",
     urlInvalid: "Paste an address that starts with postgres://, or fill in the fields under Advanced.",
     /** Over "Which databases", asked only where the server has more than one. */
-    found_one: "This server has {{count}} database.",
-    found_other: "This server has {{count}} databases.",
+    found_one: "The server has {{count}} database.",
+    found_other: "The server has {{count}} databases.",
     scope: "Which databases",
     scopeOne: "Just this database",
     scopeAll: "All on the server",

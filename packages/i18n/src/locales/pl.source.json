@@ -43501,8 +43501,8 @@
   },
   "database.found": {
     "value": {
-      "one": "This server has {{count}} database.",
-      "other": "This server has {{count}} databases."
+      "one": "The server has {{count}} database.",
+      "other": "The server has {{count}} databases."
     }
   },
   "database.scope": {

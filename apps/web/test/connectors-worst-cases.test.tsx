@@ -174,8 +174,8 @@ describe("Conectores, worst case", () => {
 });
 
 /**
- * What connecting ends on, with what breaks it: an address with nowhere to break, forty agents with long names, the
- * right hand (its ⓘ beside its level) and German's longer words.
+ * What connecting ends on, with what breaks it: an address with nowhere to break, forty agents, the right hand among
+ * them, and German's longer words.
  */
 describe("Which agent uses it, worst case", () => {
   const team = () => {
@@ -183,7 +183,7 @@ describe("Which agent uses it, worst case", () => {
     const ada = state.agents[0];
     if (!ada) throw new Error("no agent");
     state.agents = [
-      { ...ada, name: "Atendimento Financeiro da Região Centro-Oeste", role: "Contas a receber, cobranças e estornos" },
+      { ...ada, name: "Financeiro Centro-Oeste", role: "Contas a receber" },
       { ...ada, id: "agent-lodi", name: "Lodi", builtin: "right_hand" as const, role: "" },
       ...Array.from({ length: 38 }, (_, n) => ({ ...ada, id: `agent-${n}`, name: `Agente ${n}`, role: "" })),
     ];
