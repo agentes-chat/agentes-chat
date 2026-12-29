@@ -947,6 +947,7 @@ standIn("react-native", () => ({
   Dimensions: only("Dimensions", { get: () => WINDOW, addEventListener: listener }),
   PixelRatio: only("PixelRatio", {
     get: () => 3,
+    getFontScale: () => WINDOW.fontScale,
     roundToNearestPixel: (n: number) => n,
   }),
   Appearance: { getColorScheme: () => "light", setColorScheme: noop, addChangeListener: listener },
