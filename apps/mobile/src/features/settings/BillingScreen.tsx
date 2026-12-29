@@ -29,6 +29,7 @@ import {
   weights,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { LoadFailed } from "../shared/FirstUse";
 import { useRefetchOnReturn } from "../shared/hooks";
 import { Gap, Meter, SettingsPage } from "./parts";
 
@@ -69,6 +70,13 @@ export function BillingScreen() {
     return (
       <SettingsPage title={title}>
         <SkeletonList rows={4} />
+      </SettingsPage>
+    );
+  // The plan alone would pass for the whole page: without people and storage, it says it couldn't be read.
+  if (limits.isError && !limits.data)
+    return (
+      <SettingsPage title={title}>
+        <LoadFailed size="page" error={limits.error} onRetry={() => void refresh()} />
       </SettingsPage>
     );
   const plan = planFactsOf(answer);
@@ -120,7 +128,7 @@ export function BillingScreen() {
             <View key={m.key} style={styles.meter}>
               <View style={styles.words}>
                 <Text>{m.name}</Text>
-                <Text tone="muted" style={styles.value}>
+                <Text variant="subhead" tone="muted" style={styles.value}>
                   {m.value}
                 </Text>
               </View>
