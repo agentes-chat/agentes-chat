@@ -84,6 +84,16 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
     ]);
   });
 
+  test("an app that reads a channel from now on alone is given no history, which the server would refuse", async () => {
+    const { calls } = await inbox({ pieces: [fakePlacePiece("room", { label: "Pedidos" })] });
+    await pick(screen().getByRole("combobox", { name: "Escolha um canal: Pedidos" }), "general");
+    expect(screen().queryByRole("combobox", { name: /^Desde quando/ })).toBeNull();
+    await press("Aprovar");
+    expect(calls("decideRequest")).toEqual([
+      ["ask-1", [{ id: "place:room", place: { channel: GENERAL_ID, history: false } }]],
+    ]);
+  });
+
   test("the list of people has nothing to pick: one press gives it, with what it holds said before", async () => {
     const { calls } = await inbox({ pieces: [fakePlacePiece("team", { is: "directory", label: "Escalar plantão" })] });
     expect(screen().queryByRole("combobox")).toBeNull();

@@ -140,8 +140,9 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   const pickOf = (piece: Pickable) => now.picks[piece.id] ?? nowOf(piece);
   /** How far an agent may go in its work: it only looks, until a person says more. */
   const levelOf = (piece: AgentPiece): AppAgentLevel => (now.act.has(piece.id) ? "act" : "look");
-  /** Of a channel, whether it reads what was said before. One that asks for that alone does. */
-  const readsHistory = (piece: PlacePiece) => !choosesHistory(piece, pickOf(piece)) || now.history.has(piece.id);
+  /** Of a channel, whether it reads what was said before: only where the app asks. One that asks for that alone does. */
+  const readsHistory = (piece: PlacePiece) =>
+    piece.history === true && (!choosesHistory(piece, pickOf(piece)) || now.history.has(piece.id));
   const approvalOf = (piece: WorkspaceAppReachPiece, isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval => {
     const { id } = piece;
     if (piece.kind === "tool") return { id, approval: choiceOf(piece) };
