@@ -1,7 +1,6 @@
 import { useApi, useAuthConfig, useLinksShown } from "@agenteschat/client";
-import { showsAbout } from "@agenteschat/client/lib/about";
-import { partnersUrl } from "@agenteschat/i18n/docs";
-import { appLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
+import { CLOUD_AFFILIATES_URL, showsAbout } from "@agenteschat/client/lib/about";
+import { isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { useMutation } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import type { ReactNode } from "react";
@@ -32,7 +31,7 @@ import { AboutPage } from "./AboutPage";
 import { AccountPage } from "./AccountPage";
 import { AppearancePage } from "./AppearanceScreen";
 import { SKY, TAKES } from "./head";
-import { offersPartnersPage, offersReferrals } from "./logic";
+import { offersCloudAffiliates, offersReferrals } from "./logic";
 import { MeHead, MeHeadSmall, useMySky } from "./MeHead";
 import {
   LanguagePage,
@@ -182,7 +181,7 @@ function Yours() {
 
 /** Who helps, what else there is to know, the way out and which version this is. */
 function Rest() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { org } = useOrg();
   const row = usePageRow();
   const help = useHelp();
@@ -219,12 +218,8 @@ function Rest() {
             onPress={() => referrals.mutate()}
           />
         ) : null}
-        {offersPartnersPage(server, org, Platform.OS) ? (
-          <GroupedRow
-            icon="out"
-            label={t("referrals.open")}
-            onPress={() => openPage(partnersUrl(appLocale([i18n.language], true) ?? "en"))}
-          />
+        {offersCloudAffiliates(server, org, Platform.OS) ? (
+          <GroupedRow icon="out" label={t("referrals.open")} onPress={() => openPage(CLOUD_AFFILIATES_URL)} />
         ) : null}
         {showsAbout(server) ? row("/me/about", "info", t("settings.section.about")) : null}
       </GroupedList>

@@ -1,5 +1,5 @@
 import type { AuthConfig, OrgSummary, StartChoice } from "@agenteschat/client";
-import { showsPartnersPage } from "@agenteschat/client/lib/about";
+import { showsCloudAffiliates } from "@agenteschat/client/lib/about";
 import { startPlace } from "@agenteschat/client/lib/home";
 import { tooLongToSend } from "@agenteschat/client/lib/message-length";
 
@@ -151,11 +151,11 @@ export function workspacesBeyond(
 export const offersReferrals = (server: AuthConfig | undefined) => Boolean(server?.referralsUrl);
 
 /**
- * The program's public page on a self-hosted server (`showsPartnersPage`), on Android only: the page speaks of paid
- * plans, and the iPhone app leads to none (App Store 3.1.1).
+ * The Cloud's program on a self-hosted server (`showsCloudAffiliates`), on Android only: it leads to the Cloud's
+ * sign-up, a paid service, and the iPhone app leads to none (App Store 3.1.1).
  */
-export const offersPartnersPage = (server: AuthConfig | undefined, org: OrgSummary | null, os: string) =>
-  os !== "ios" && showsPartnersPage(server, org);
+export const offersCloudAffiliates = (server: AuthConfig | undefined, org: OrgSummary | null, os: string) =>
+  os !== "ios" && showsCloudAffiliates(server, org);
 
 /** A row of Você's Help, in its order. */
 export type HelpRow = "contact" | "docs" | "feedback" | "news";

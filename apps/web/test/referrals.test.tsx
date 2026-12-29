@@ -55,7 +55,7 @@ describe("Afiliados in the account menu", () => {
     expect(left).toEqual(["https://refer.example.com/link?t=v1"]);
   });
 
-  test("a self-hosted server: its owner opens the program's public page, asking this server nothing", async () => {
+  test("a self-hosted server: its owner opens the Cloud's affiliate program, asking this server nothing", async () => {
     const opened: unknown[][] = [];
     const original = window.open;
     window.open = ((...args: unknown[]) => {
@@ -71,7 +71,7 @@ describe("Afiliados in the account menu", () => {
       expect(items[items.indexOf("Configurações") + 1]).toBe("Afiliados");
       within(menu).getByRole("menuitem", { name: "Afiliados" }).focus();
       await press("Enter");
-      expect(opened).toEqual([["https://agentes.chat/pt/parceiros", "_blank", "noopener,noreferrer"]]);
+      expect(opened).toEqual([["https://app.agentes.chat/refer", "_blank", "noopener,noreferrer"]]);
       expect(minted(state)).toEqual([]);
     } finally {
       window.open = original;

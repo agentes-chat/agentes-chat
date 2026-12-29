@@ -1,5 +1,6 @@
 import type { AuthConfig } from "../api/types";
 import { can } from "./permissions";
+import { CLOUD_SERVER } from "./server";
 
 /**
  * The About screen's links (AGPL-3.0's Appropriate Legal Notices and the attribution its section 7(b) term asks for,
@@ -23,8 +24,14 @@ export const selfHosted = (server: AuthConfig | undefined) => server !== undefin
 export const showsAbout = selfHosted;
 
 /**
- * Whether Affiliates opens the program's public page (`partnersUrl`): on a self-hosted server with no referral service
- * of its own (ADR 0192 §4), for its owners and admins, whose server it is.
+ * agentes.chat Cloud's affiliate program, where Affiliates leads on a self-hosted server: the Cloud's `/refer`, which
+ * signs the person in to their Cloud account first. A fixed address: it says nothing of the person or their server.
  */
-export const showsPartnersPage = (server: AuthConfig | undefined, org: Parameters<typeof can>[0]) =>
+export const CLOUD_AFFILIATES_URL = `${CLOUD_SERVER}/refer`;
+
+/**
+ * Whether Affiliates opens the Cloud's program (`CLOUD_AFFILIATES_URL`): on a self-hosted server with no referral
+ * service of its own (ADR 0192 §4), for its owners and admins, whose server it is.
+ */
+export const showsCloudAffiliates = (server: AuthConfig | undefined, org: Parameters<typeof can>[0]) =>
   selfHosted(server) && !server?.referralsUrl && can(org, "administrator");
