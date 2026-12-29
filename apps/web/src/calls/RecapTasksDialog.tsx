@@ -4,6 +4,7 @@ import { recapStepsLeft } from "@agenteschat/client/lib/call-card";
 import { errorText, noAnswer } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { overLimitText } from "@agenteschat/client/lib/message-length";
 import {
   proposedStep,
   STEP_TITLE_MAX,
@@ -95,7 +96,14 @@ export function RecapTasksDialog({
   const edit = (id: string, patch: Partial<StepDraft>) =>
     setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
   const chosen = single === null ? open.filter((step) => picks.has(step.id)) : open;
-  const ready = chosen.length > 0 && !chosen.some((step) => overLimit(draftOf(step).description, limit));
+  /** What its task can't hold, in its field's own words. */
+  const tooLong = (step: CallRecapItem) => {
+    const { description } = draftOf(step);
+    return overLimit(description, limit)
+      ? overLimitText(t, i18n.language, description.trim().length, limit.max)
+      : undefined;
+  };
+  const ready = chosen.length > 0 && !chosen.some(tooLong);
 
   /** The agents picked for steps whose request got no answer: made or not, nobody asked them to start. */
   const unasked = useRef(new Map<string, { id: string; name: string }>());
@@ -293,7 +301,7 @@ export function RecapTasksDialog({
                       title={title}
                       label={title}
                       line={lineOf(step)}
-                      error={reasons[step.id]}
+                      error={reasons[step.id] ?? (isEditing || !picks.has(step.id) ? undefined : tooLong(step))}
                       on={picks.has(step.id)}
                       disabled={step.taskNumber !== null}
                       onToggle={(on) => picks.toggle(step.id, on)}
