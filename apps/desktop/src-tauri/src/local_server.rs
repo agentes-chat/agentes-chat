@@ -2217,7 +2217,7 @@ pub fn load(app: &AppHandle) {
     if !runs(app) {
         return;
     }
-    if let Some(folder) = folder(app) {
+    if let Some(folder) = folder(app).filter(|f| !others(app, f)) {
         drop_unfinished(&folder.backups());
     }
     migrate_list(app);
@@ -2832,6 +2832,9 @@ fn reach_off(app: &AppHandle) -> Result<String, String> {
 /// `backups/agentes-<date>.tar.gz` (the two newest stay), then starts again.
 fn backup(app: &AppHandle) -> Result<String, String> {
     let folder = folder(app).ok_or("no folder")?;
+    if others(app, &folder) {
+        return Err("another app's data".into());
+    }
     let was_running = state(app).pid.is_some();
     make_private_dir(&folder.backups()).map_err(|e| e.to_string())?;
     let name = format!("agentes-{}.tar.gz", local_stamp().unwrap_or_else(stamp));
@@ -2843,7 +2846,12 @@ fn backup(app: &AppHandle) -> Result<String, String> {
     keep_awake(app, std::process::id());
     let quitting = || app.state::<crate::runners::Runners>().is_quitting();
     let made = archive(&folder.0, &out, &quitting);
-    let_sleep(app);
+    // A server started meanwhile (Start, the end of a stop "for an hour") still keeps this Mac awake.
+    let started = state(app).pid;
+    match started {
+        Some(pid) => keep_awake(app, pid),
+        None => let_sleep(app),
+    }
     if was_running && !quitting() {
         fresh_start(app);
         let _ = spawn(app, Phase::Starting);
@@ -2902,8 +2910,9 @@ fn unfinished(backup: &Path) -> PathBuf {
     name.into()
 }
 
-/// Removes the backups in `dir` that never finished: the app or the computer ended in the middle of one. Only as the app
-/// starts and before a backup, which run one at a time, so never one being written.
+/// Removes the backups in `dir` that never finished: the app or the computer ended in the middle of one. Only in a
+/// folder that is this app's (`others`: another app may be writing one in its own), as the app starts and before a
+/// backup, which run one at a time, so never one being written.
 fn drop_unfinished(dir: &Path) {
     let Ok(entries) = fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
@@ -4077,8 +4086,15 @@ mod tests {
             fs::write(backups.join(name), "earlier").unwrap();
         }
 
-        // The app quits in the middle of one: nothing of it stays, nor of those cut short before.
-        assert!(archive(&root, &backups.join("agentes-4.tar.gz"), &|| true).is_err());
+        // The app quits in the middle of one: nothing of it stays, nor of those cut short before. Data that doesn't
+        // compress, enough that `tar` is still writing when it is cut.
+        let mut noise = vec![0u8; 1024 * 1024];
+        getrandom::fill(&mut noise).unwrap();
+        fs::write(root.join("db/large"), noise.repeat(128)).unwrap();
+        let cut = backups.join("agentes-4.tar.gz");
+        let why = archive(&root, &cut, &|| unfinished(&cut).exists()).unwrap_err().to_string();
+        assert!(why.starts_with("given up"), "{why}");
+        fs::remove_file(root.join("db/large")).unwrap();
         assert_eq!(names(), ["agentes-1.tar.gz", "upgrade-17-1.sql"]);
 
         archive(&root, &backups.join("agentes-5.tar.gz"), &|| false).unwrap();
