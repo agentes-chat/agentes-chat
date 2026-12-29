@@ -99,10 +99,10 @@ import {
   useRoster,
   useSendVoice,
   useSettings,
-  useSilence,
   useSteerStore,
   usesBrowser,
   useTakesReports,
+  useTalkPlace,
   useTaskManager,
   useThreadActivity,
   useThreadInfo,
@@ -569,7 +569,7 @@ import { ChannelWelcome, colorOf } from "@/components/Sky";
 import { isStoppable, StopButton, useContinueRun, useStopRun, useWasContinued } from "@/components/StopRun";
 import { SearchResultsPanel } from "@/components/search/SearchResultsPanel";
 import { skillLine, skillTitle } from "@/components/skills/common";
-import { SilenceContext, TalkAskLines, TalkComposerHint, useLockedMentions } from "@/components/TalkAsks";
+import { TalkAskSlot, TalkComposerHint, TalkPlaceContext, useLockedMentions } from "@/components/TalkAsks";
 import { TeamChecks } from "@/components/TeamChecks";
 import { ReplyChips } from "@/components/TeamPlan";
 import { TeamStalledBanner } from "@/components/TeamStalled";
@@ -2157,11 +2157,11 @@ function ChannelView({
   // Questions the agents asked other agents from here, drawn inside the replies that asked them: how their answers'
   // notices draw, and which ones the working line leaves to a reply near the end (a run at work draws none yet).
   const consultRows = useMemo(() => timeline.flatMap((i) => (i.kind === "message" ? [i.message] : [])), [timeline]);
-  // Where no agent answers me, my last message says so (`TalkAskLines`): in a channel and its plain threads (a mission's
+  // Where no agent answers me, my last message says so (`talkLinesOf`): in a channel and its plain threads (a mission's
   // and a handed task's answer by who takes part). A thread's root says it in the channel.
   const lastRow = gap ? undefined : consultRows.at(-1);
   const speaks = kind === "channel" && !thread?.mission && !thread?.context && can(org, "talk_to_agents");
-  const silence = useSilence(
+  const talkPlace = useTalkPlace(
     org.id,
     channel.id,
     me.user.id,
@@ -4184,7 +4184,7 @@ function ChannelView({
                               />
                             ) : (
                               <LivePresenceScope ids={liveFileIds}>
-                                <SilenceContext.Provider value={silence}>
+                                <TalkPlaceContext.Provider value={talkPlace}>
                                   <Timeline
                                     items={repliesPending || introPending || seeking ? NO_ROWS : timeline}
                                     // Held rows aren't its first load: counted then, they would all enter as new ones.
@@ -4202,7 +4202,7 @@ function ChannelView({
                                     codingAction={codingAction}
                                     openThreadId={panel?.id ?? null}
                                   />
-                                </SilenceContext.Provider>
+                                </TalkPlaceContext.Provider>
                                 {codingAction && !codingAction.messageId && codingAction.content}
                                 {repliesPending && (
                                   <LoadingConversation count={Math.min((thread?.replyCount ?? 0) + 1, 6)} />
@@ -5284,7 +5284,7 @@ function LiveNotices({ channelId }: { channelId: string }) {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const notices = useLive((s) => s.notices[channelId]);
-  // Its plan's: the line under my message says it, with the way out (`TalkAskLines`).
+  // Its plan's: the line under my message says it, with the way out (`TalkAskSlot`).
   const shown = notices?.filter(
     (n) => n.code !== "audience.plan_owner_only" || !planKeepsOut(dir.agentById.get(n.agentId)),
   );
@@ -6657,7 +6657,7 @@ const MessageLine = memo(function MessageLine({
           receipted || own ? (
             <>
               {receipted && <MessageReceipts message={m} part="line" reportedFailures={reportedFailures} />}
-              {m.author.type === "person" && !m.deleted && <TalkAskLines message={m} />}
+              {m.author.type === "person" && !m.deleted && <TalkAskSlot message={m} />}
             </>
           ) : undefined
         }

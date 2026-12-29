@@ -221,7 +221,7 @@ New agents start private, so a person who joins a team can write in a channel wh
 router then asks nobody and nothing came back.
 
 1. **The line.** Under the person's last message in a channel, or in one of its plain threads, when it names nobody and
-   none of the agents there answers them (`nobodyAnswers`, `silenceOf`): whom those agents answer, by name when it is one
+   none of the agents there answers them (`nobodyAnswers`, `silenceOf`, read once per conversation by `useTalkPlace`): whom those agents answer, by name when it is one
    person, and "Pedir a João". It stands at every such message and only under the last one, on the web and the phone, and
    goes once anyone writes after it. A message that names or answers a person, or whose receipt already says why nobody
    comes (no AI, the month's allowance used up), gets none. An agent the channel lists is named in it: the channel's own

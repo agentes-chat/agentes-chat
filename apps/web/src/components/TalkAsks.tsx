@@ -13,9 +13,11 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   lockedMentions,
+  mayHaveTalkLines,
   nobodyWords,
   type Silence,
   type TalkLine,
+  type TalkPlace,
   talkLinesOf,
   talkRefusal,
 } from "@agenteschat/client/lib/talk-asks";
@@ -31,14 +33,20 @@ import { useToast } from "@/lib/toast";
 import { useLive } from "@/realtime/context";
 import "./agent-actions.css";
 
-/** My message that gets silence in the conversation drawn here, if its last one is (`silenceOf`). */
-export const SilenceContext = createContext<Silence | null>(null);
+/** The asks to talk of the conversation drawn here (`useTalkPlace`). */
+export const TalkPlaceContext = createContext<TalkPlace | null>(null);
+
+/** `TalkAskLines` where the message may have one: any other row reads nothing. */
+export function TalkAskSlot({ message }: { message: Message }) {
+  const place = useContext(TalkPlaceContext);
+  return mayHaveTalkLines(message, place) ? <TalkAskLines message={message} silence={place?.silence ?? null} /> : null;
+}
 
 /**
  * "Pedir para falar" under a person's message (`talkLinesOf`): to its author, why an agent it named stays quiet (or
  * every agent here, when it named none) and the way to ask; to whoever looks after that agent, the ask to decide in place. Nobody else sees a thing.
  */
-export function TalkAskLines({ message }: { message: Message }) {
+function TalkAskLines({ message, silence }: { message: Message; silence: Silence | null }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
@@ -46,7 +54,6 @@ export function TalkAskLines({ message }: { message: Message }) {
   const refusal = talkRefusal(can(org, "talk_to_agents"), useCallsAgentsHere(org.id, message.channelId));
   // Just sent, the live notice says it already (`LiveNotices`); this is what stays after it.
   const saidLive = useLive((s) => s.notices[message.channelId]?.some((n) => n.messageId === message.id) ?? false);
-  const silence = useContext(SilenceContext);
   const lines = talkLinesOf(message, me.user.id, dir.agentById, asks, refusal, silence).filter(
     (l) => l.kind !== "refused" || !saidLive,
   );

@@ -85,7 +85,7 @@ import { useDockFollow } from "./screen/useDockFollow";
 import { useFollowEnd } from "./screen/useFollowEnd";
 import { useKeepPlace } from "./screen/useKeepPlace";
 import { HereReturns, type WorkLine } from "./screen/work-line";
-import { SilenceScope } from "./TalkAsks";
+import { TalkPlaceScope } from "./TalkAsks";
 import { ThreadLanding, useMarkThreadOpen } from "./thread-open";
 import { WorkingRunsContext } from "./WorkLine";
 
@@ -977,7 +977,7 @@ function Chat({
                   {/* Mounted before the first message too: a list that appears while the keyboard is already up never
                   hears it open, and its first message landed under it. */}
                   {listUp && readable ? (
-                    <SilenceScope
+                    <TalkPlaceScope
                       channelId={channelId}
                       threadId={threadId}
                       list={list}
@@ -1068,7 +1068,7 @@ function Chat({
                         hasPin={hasPin}
                         topEdge={edgeInList && !hasPin ? topEdge : null}
                       />
-                    </SilenceScope>
+                    </TalkPlaceScope>
                   ) : null}
                   {showList ? null : (
                     // A conversation with nothing yet: the agent's first day or a quiet line, over the empty list, above

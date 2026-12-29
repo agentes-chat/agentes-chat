@@ -6,8 +6,8 @@ import {
   useCallsAgentsHere,
   useDecideTalkAsk,
   useRoster,
-  useSilence,
   useTalkAsks,
+  useTalkPlace,
   useWidenAudience,
 } from "@agenteschat/client";
 import { audienceWith, unavailableNotice } from "@agenteschat/client/lib/audience";
@@ -15,9 +15,11 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   lockedMentions,
+  mayHaveTalkLines,
   nobodyWords,
   type Silence,
   type TalkLine,
+  type TalkPlace,
   talkLinesOf,
   talkRefusal,
 } from "@agenteschat/client/lib/talk-asks";
@@ -33,15 +35,31 @@ import { usePlanShare } from "./PlanOwnerOnly";
 import { useWidenAsk } from "./ReachLines";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
 
-/** My message that gets silence in the conversation drawn here, if its last one is (`silenceOf`). */
-const SilenceContext = createContext<Silence | null>(null);
+/** The asks to talk of the conversation drawn here (`useTalkPlace`). */
+const TalkPlaceContext = createContext<TalkPlace | null>(null);
+
+/** `TalkAskLines` where the message may have one: any other row reads nothing. `end`: under my own bubble, on the right. */
+export function TalkAskSlot({ message, end }: { message: Message; end?: boolean }) {
+  const place = useContext(TalkPlaceContext);
+  return mayHaveTalkLines(message, place) ? (
+    <TalkAskLines message={message} silence={place?.silence ?? null} end={end} />
+  ) : null;
+}
 
 /**
  * "Pedir para falar" under a person's message, as on the web (`talkLinesOf`): to its author, why an agent it named stays
  * quiet (or every agent here, when it named none) and the way to ask; to whoever looks after that agent, the ask to decide in place. Nobody else sees a thing.
  * `end`: under my own bubble, on the right.
  */
-export function TalkAskLines({ message, end = false }: { message: Message; end?: boolean }) {
+export function TalkAskLines({
+  message,
+  silence = null,
+  end = false,
+}: {
+  message: Message;
+  silence?: Silence | null;
+  end?: boolean;
+}) {
   const orgId = useOrgId();
   const { org } = useOrg();
   const me = useRowMeId();
@@ -49,7 +67,6 @@ export function TalkAskLines({ message, end = false }: { message: Message; end?:
   const cardTop = useCardTop();
   const asks = useTalkAsks(orgId, message.channelId).data;
   const refusal = talkRefusal(can(org ?? undefined, "talk_to_agents"), useCallsAgentsHere(orgId, message.channelId));
-  const silence = useContext(SilenceContext);
   const lines = me && org ? talkLinesOf(message, me, dir.agentById, asks, refusal, silence) : [];
   if (lines.length === 0) return null;
   return (
@@ -221,7 +238,7 @@ function RequestButtons({ agent, ask }: { agent: Agent; ask: TalkAsked }) {
  * Around the conversation's rows: where no agent answers me, my last message says so, as on the web. `here` is off where
  * that isn't asked (a DM, a mission, a handed task, an older page apart from the end).
  */
-export function SilenceScope({
+export function TalkPlaceScope({
   channelId,
   threadId,
   list,
@@ -244,8 +261,8 @@ export function SilenceScope({
     [speaks, members, dir.agentById],
   );
   const last = list.findLast((m) => m.threadId === threadId);
-  const silence = useSilence(orgId, channelId, useMeId(), last, agents, dir.memberByHandle);
-  return <SilenceContext.Provider value={silence}>{children}</SilenceContext.Provider>;
+  const place = useTalkPlace(orgId, channelId, useMeId(), last, agents, dir.memberByHandle);
+  return <TalkPlaceContext.Provider value={place}>{children}</TalkPlaceContext.Provider>;
 }
 
 /** The agents the draft names that don't answer me (none when my roles don't talk to agents at all). */

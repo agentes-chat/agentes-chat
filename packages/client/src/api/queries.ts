@@ -105,7 +105,7 @@ import {
 } from "../lib/sidebar-items";
 import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-view";
 import { playSound } from "../lib/sounds";
-import { nobodyAnswers, silenceOf } from "../lib/talk-asks";
+import { nobodyAnswers, silenceOf, type TalkPlace } from "../lib/talk-asks";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
 import { landedAfter, mergeTimeline, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
@@ -10115,21 +10115,22 @@ export function useAskToTalk(orgId: string, channelId: string) {
 }
 
 /**
- * My message that gets silence in a conversation (`silenceOf`): its last one shown (`last`), when none of its agents
- * (`here`; null where that isn't asked, as in a DM) answers me. The asks are read here, with the messages, so the line
- * under it comes with them.
+ * A conversation's asks to talk, for its messages (`TalkPlace`): my last one shown (`last`) where none of its agents
+ * (`here`; null where that isn't asked, as in a DM) answers me, and the messages asked from. Read here, with the
+ * messages, so a line comes with its message.
  */
-export function useSilence(
+export function useTalkPlace(
   orgId: string,
   channelId: string,
   me: string | null,
   last: Message | undefined,
   here: readonly Agent[] | null,
   people: ReadonlyMap<string, Member>,
-) {
+): TalkPlace {
+  const asks = useTalkAsks(orgId, here?.length ? channelId : undefined).data;
   const agents = useMemo(() => here && nobodyAnswers(here), [here]);
-  useTalkAsks(orgId, agents ? channelId : undefined);
-  return useMemo(() => silenceOf(last, me, agents, people), [last, me, agents, people]);
+  const silence = useMemo(() => silenceOf(last, me, agents, people), [last, me, agents, people]);
+  return useMemo(() => ({ silence, asked: new Set(asks?.map((a) => a.messageId)) }), [silence, asks]);
 }
 
 /** Decides an ask: answer this once, always (once added to who talks to the agent), or not now. */

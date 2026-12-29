@@ -35,6 +35,19 @@ export const isTalkRefusal = (code: string | undefined): code is TalkRefusal =>
 
 type AgentFacts = Pick<Agent, "id" | "canTalk" | "brain">;
 
+/**
+ * What a conversation's messages say of asks to talk beyond the ones naming an agent (`useTalkPlace`): my last one met
+ * with silence, and the ones asked from. Read once for them all, so a row that says nothing reads nothing.
+ */
+export interface TalkPlace {
+  silence: Silence | null;
+  asked: ReadonlySet<string>;
+}
+
+/** Whether a person's message may have a line of `talkLinesOf`. */
+export const mayHaveTalkLines = (m: Pick<Message, "id" | "mentionedAgentIds">, place: TalkPlace | null) =>
+  m.mentionedAgentIds.length > 0 || place?.silence?.messageId === m.id || place?.asked.has(m.id) === true;
+
 /** My message that gets silence (`silenceOf`), and the conversation's agents, none of which answers me. */
 export interface Silence {
   messageId: string;
