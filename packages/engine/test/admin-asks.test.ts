@@ -284,6 +284,15 @@ test("an ask for an agent's AI stays open while its plan cuts the answer midway,
   expect(await settleAgentAiAsks(deps())).toBe(0);
   expect(await asks(f.owner.id)).toHaveLength(1);
 
+  // Let go while it waits, as `closeParked` ends it: done, and nobody was answered.
+  const [parked] = await f.db.select().from(schema.agentRuns);
+  if (!parked) throw new Error("no run");
+  await f.db
+    .update(schema.agentRuns)
+    .set({ status: "done", transcript: { ...parked.transcript, catchUpTriage: { calls: 0, outcome: "closed" } } });
+  expect(await settleAgentAiAsks(deps())).toBe(0);
+  await f.db.update(schema.agentRuns).set({ status: parked.status, transcript: parked.transcript });
+
   end = [{ type: "done", text: "All tidy." }];
   setSystemTime(new Date(now + 200));
   await drainOutbox(f.db, handlers, { now: new Date(Date.now() + RESUME_AFTER_MS + RESUME_GAP_MS) });
