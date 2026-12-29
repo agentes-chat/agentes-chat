@@ -437,4 +437,6 @@ line now says what a month costs from and that agents think with the Claude or C
   keeps the line's room, unseen, with a stand-in figure, so nothing moves when the price comes. A list that
   can't be read leaves the figure out: that sentence is longer, and may take one row more.
 - Nothing where no billing service runs, and nothing for whoever joins by an invitation: their onboarding is another.
+- Nothing for whoever may not make a workspace there (sign-up by invitation): their Continue is off, and the note under
+  it says why.
 - The phone keeps its first question as it is: it names no price (ADR 0079 §6).

@@ -858,8 +858,9 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                   ]}
                 />
                 {/* What it costs, before any other step. While the price is on its way the same sentence keeps the room, unseen,
-                  with a stand-in figure: the one with no figure is longer, and Continue would jump up. */}
-                {authConfig?.billingUrl && (
+                  with a stand-in figure: the one with no figure is longer, and Continue would jump up. No price
+                  for whoever may not make a workspace: there is nothing they can buy. */}
+                {authConfig?.billingUrl && !inviteOnly && (
                   <p className="onbx__lead" data-pending={plans.loading ? "" : undefined}>
                     {plans.loading || offer?.price
                       ? t("onboarding.purpose.cost", { price: offer?.price ?? "$00" })

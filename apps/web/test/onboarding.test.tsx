@@ -404,6 +404,15 @@ describe("what the workspace is for, first (ADR 0159)", () => {
     expect(costLine()).toBeUndefined();
   });
 
+  test("no cost for whoever may not make a workspace here: Continue is off and there is nothing to buy", async () => {
+    plans(PLANS);
+    const state = newcomer(true);
+    if (state.me) state.me.user = { ...state.me.user, canCreateWorkspace: false };
+    await open(state, "/onboarding", 10);
+    expect(continueOff()).toBe(true);
+    expect(costLine()).toBeUndefined();
+  });
+
   test("while the price list is on its way, the priced sentence keeps the line's room, unseen", async () => {
     globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch;
     await open(newcomer(true), "/onboarding", 10);
