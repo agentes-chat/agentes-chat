@@ -693,3 +693,31 @@ test("nothing is asked, stopped, changed or answered in the name of a member who
   }
   expect(t.provider.calls.length).toBe(asked);
 });
+
+test("who sat in the call and left still counts while they are rung again, and after they turn that down", async () => {
+  const path = `/api/app/organizations/${org.orgId}/calls/${callId}`;
+  const ivo = await joinByInvitation(t, owner, org.orgId, "ivo@example.com");
+  const { user } = (await (await ivo("/api/auth/get-session")).json()) as { user: { id: string } };
+  const speaker = `u:${user.id}`;
+  const answer = async () => {
+    const json = { system: "x", messages: [{ role: "user", content: "hi" }], maxTokens: 10 };
+    const res = await call(`${VOICE_PREFIX}/reply`, VOICE, {
+      json: { callId, agentId: org.agentId, speaker, ...json },
+    });
+    await res.text();
+    return res.status;
+  };
+  const ring = () => owner(`${path}/people`, { json: { userId: user.id } });
+  await ring();
+  expect(await answer()).toBe(403);
+  await ivo(`${path}/token`, { json: {} });
+  const at = new Date(Date.now() + 5).toISOString();
+  const arrived = { id: crypto.randomUUID(), type: "participant", callId, identity: speaker, joined: true, at };
+  await call(`${VOICE_PREFIX}/events`, VOICE, { json: { events: [arrived] } });
+  await ivo(`${path}/leave`, { json: {} });
+  expect(await answer()).toBe(200);
+  await ring();
+  expect(await answer()).toBe(200);
+  await ivo(`${path}/decline`, { json: {} });
+  expect(await answer()).toBe(200);
+});

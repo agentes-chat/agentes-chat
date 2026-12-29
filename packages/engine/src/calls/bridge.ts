@@ -1074,7 +1074,8 @@ async function seated(db: BridgeDeps["db"], callId: string, userId: string) {
       and(
         eq(callParticipants.callId, callId),
         eq(callParticipants.userId, userId),
-        notInArray(callParticipants.state, ["ringing", "declined", "missed"]),
+        // Rung again after leaving, their state says only that: `joinedAt` keeps that they were there.
+        or(isNotNull(callParticipants.joinedAt), notInArray(callParticipants.state, ["ringing", "declined", "missed"])),
       ),
     );
   return row;
