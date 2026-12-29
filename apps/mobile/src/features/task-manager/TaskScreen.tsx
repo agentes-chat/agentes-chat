@@ -400,7 +400,6 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
   const detail = a.connector ? null : approvalDetail(a, { t });
   // With an email's subject under it, its line is left with who else it goes to: the title names only the first.
   const to = a.email ? [...a.email.to, ...a.email.cc, ...a.email.bcc] : [];
-  const line = !writtenWords(a) ? detail : to.length > 1 ? to.join(", ") : null;
   return (
     <>
       <GroupedHeader>{t("mobile.taskManager.asks", agentGrammar(name))}</GroupedHeader>
@@ -412,9 +411,13 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
               where={where.card}
               mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}
             />
-          ) : line ? (
+          ) : detail && !writtenWords(a) ? (
             <Text variant="small" tone="muted">
-              {line}
+              {detail}
+            </Text>
+          ) : to.length > 1 ? (
+            <Text variant="small" tone="muted">
+              {to.join(", ")}
             </Text>
           ) : null}
           <RequestLines approval={a} onRead={() => router.push(`/approval/${a.id}`)} />
