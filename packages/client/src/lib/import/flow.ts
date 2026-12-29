@@ -74,7 +74,7 @@ export function asksOf(
 /** Names an agent's `accessWords` lists behind its words before "and N more". */
 const ACCESS_NAMES = 20;
 
-/** Names a line under the switch shows before "and N more": addresses are long, and each line stays one on a phone. */
+/** Names a line under the switch shows before "and N more": addresses are long, and the lines stay short on a phone. */
 export const KEPT_NAMES = 1;
 
 /** Whether the bundle says who could use an agent the plan makes: only then is there something to keep. */
