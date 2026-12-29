@@ -18,7 +18,7 @@ const MAC: AiAccounts["computers"][number] = {
   mine: true,
   canAdd: true,
   keys: true,
-  brains: { opencode: true },
+  brains: { claude_code: false, codex: false, opencode: true },
 };
 
 /** OpenCode's page of the flow, for the agent named or for any: the ways it offers as a choice, by name. */
