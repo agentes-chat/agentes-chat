@@ -2199,7 +2199,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
  * the middle of a reason that wraps. The reason takes the text's size and reading line, so its words stand where a
  * message's would at every text size and look. The × (32, on touch too) hangs over that line by as much as it outgrows
  * it, so the row is as tall as its words. Its fix (a key, a model) goes on a line of its own under the reason, where
- * the words start (after the 16px alert and its 6px gap): beside it, it squeezed a long reason to a word per line.
+ * the words start (after the 16px alert and its 6px gap): beside it, it squeezed a long reason to a word per line. A
+ * side offer (another AI, whom to ask), words alone, stands beside a reason that leaves it room on its one line.
  */
 .ac-msg__error-row {
   display: grid;
@@ -17309,8 +17310,10 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 }
 /* A line that says a state: the button that ends it goes on a row of its own, a side offer (`Button variant="link"`)
    stays beside the words while it fits, adding nothing to their height. */
-.ac-actline--state:has(> .ac-btn) > :first-child {
-  flex-basis: 100%;
+.ac-actline--state:has(> .ac-btn) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
 }
 
 /*
