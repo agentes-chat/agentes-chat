@@ -493,6 +493,8 @@ const KNOWN = {
   "org.resetting": "resetOrg.resetting",
   "account.not_restorable": "errors.account.notRestorable",
   "issue.assignee_outside": "errors.issue.assigneeOutside",
+  "issue.person_unknown": "errors.said.personUnknown",
+  "issue.agent_unknown": "agent.notFound",
   "issue_column.stage_full": "errors.issue.stageFull",
   "issue_project.name_taken": "errors.issue.projectNameTaken",
   "issue_project.archived": "errors.issue.projectArchived",

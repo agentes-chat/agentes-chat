@@ -302,7 +302,9 @@ test("someone outside a direct conversation can be chosen: the task is for its p
   await expect(getIssue(f.db, person(other.id), f.org.id, { id })).rejects.toThrow();
   // Someone who is no member at all is that step's own failure, never a task with nobody on it.
   const stranger = await recap.make([{ id: "a3", assignees: [p("nobody")] }], nilo.id);
-  expect(stranger).toMatchObject({ made: [], failed: [{ id: "a3", code: "invalid_request" }] });
+  expect(stranger).toMatchObject({ made: [], failed: [{ id: "a3", code: "issue.person_unknown" }] });
+  const gone = await recap.make([{ id: "a3", assignees: [{ type: "agent", id: crypto.randomUUID() }] }], nilo.id);
+  expect(gone).toMatchObject({ made: [], failed: [{ id: "a3", code: "issue.agent_unknown" }] });
   // Nobody chose: an installed app's press leaves the owner who can't read the conversation off the task.
   const rest = await recap.make(undefined, nilo.id);
   expect(rest.made.map((m) => m.id)).toEqual(["a2", "a3"]);
