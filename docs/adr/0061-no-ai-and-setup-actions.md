@@ -177,7 +177,7 @@ Every such place now shows the same one button, decided by one rule for the web 
 - "Sign in again", when the account that is signed out is the person's own;
 - "Connect an AI", for an agent that has none, and for whoever may only bring one (a key, or their own plan for the right hand);
 - "Use another AI", for whoever may change it: its "Who thinks", with the accounts listed;
-- "Ask Ana", for everyone else: one press sends the agent's owner an inbox row that opens that same list, or whoever manages the agent when it has no owner (`AdminAsk`, `agent_ai`). Asked again while that row is unread, it gains who asked; once it was read or done, a new row comes. It is done once the agent answers with an AI.
+- "Ask Ana", for everyone else: one press sends the agent's owner an inbox row that opens that same list, or whoever manages the agent when it has no owner (`AdminAsk`, `agent_ai`). Asked again while that row is unread, it gains who asked; once it was read or done, a new row comes. It is done once the agent finishes an answer with its AI: neither a turn its plan cut midway nor a routine on a model of its own (ADR 0331) counts as one.
 
 "Use another AI" and "Ask Ana" are side offers where a sentence stands on one line (the chat's pills, a notice, a routine's run, a failed answer's line): words alone, the kit's link on the web and the plain action on the phone, so the line is as tall as without them (`isSideOffer`). "Connect an AI" and "Sign in again" are what such a line is there for and stay buttons, and in a panel's footer or a task all four are.
 

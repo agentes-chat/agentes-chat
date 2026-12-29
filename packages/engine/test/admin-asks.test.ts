@@ -1,16 +1,23 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   type AdminAsk,
   addChannelMember,
   askAdmins,
+  type Brain,
+  type BrainEvent,
   ConflictError,
+  clearPlanLimits,
   createChannel,
+  createJobHandlers,
   drainOutbox,
   insertMessage,
   listNotifications,
   markAllNotificationsRead,
   postPersonMessage,
+  RESUME_AFTER_MS,
+  RESUME_GAP_MS,
   resolveNotifications,
   settleAgentAiAsks,
   settleConnectCards,
@@ -18,9 +25,13 @@ import {
   ValidationError,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
+import { channelRoutine, fire } from "./routine-fixtures";
 
 let f: Fixture;
 afterEach(async () => {
+  setSystemTime();
+  clearPlanLimits();
   const current = f;
   f = undefined as unknown as Fixture;
   await current?.close();
@@ -214,4 +225,87 @@ test("an ask for an agent's AI is done once that agent answers with one, never o
   await answers();
   expect(await settleAgentAiAsks(deps())).toBe(1);
   expect(await asks(f.owner.id)).toEqual([]);
+});
+
+test("an ask for an agent's AI stays open while its plan cuts the answer midway, though the turn's tokens are recorded", async () => {
+  f = await setup();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  const { machineId } = await pairMachine(deps(), f.owner.id, f.org.id, {
+    name: "Studio",
+    protocol: MACHINE_PROTOCOL_VERSION,
+    exec: true,
+  });
+  const executors = { claude: { version: "2.1.318", loggedIn: true }, detectedAt: new Date().toISOString() };
+  await f.db.update(schema.machines).set({ executors }).where(eq(schema.machines.id, machineId));
+  await f.db
+    .update(schema.agents)
+    .set({ ownerUserId: f.owner.id, machineId, brain: "claude_code", brainModel: "opus" })
+    .where(eq(schema.agents.id, f.agent.id));
+  const usage: BrainEvent = { type: "usage", input: 40, output: 5, source: "plan", model: "claude-opus-5-5" };
+  // A set clock: the turn comes after the ask and before the reset, however long the work between them takes.
+  const now = Date.now();
+  setSystemTime(new Date(now));
+  let end: BrainEvent[] = [
+    { type: "limit", resetsAt: new Date(now + 150).toISOString() },
+    { type: "error", code: "plan_limit", message: "You've hit your limit", retryable: true },
+  ];
+  const brain: Brain = {
+    kind: "claude_code",
+    async *run() {
+      yield usage;
+      yield* end;
+    },
+  };
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: {
+      status: async (id) => ({
+        id,
+        orgId: f.org.id,
+        name: "Studio",
+        online: true,
+        execAllowed: true,
+        os: "darwin",
+        protocol: MACHINE_PROTOCOL_VERSION,
+        executors,
+      }),
+    },
+  });
+  const statuses = async () => (await f.db.select().from(schema.agentRuns)).map((r) => r.status);
+  await askAdmins(deps(), bia.id, f.org.id, { what: "agent_ai", agentId: f.agent.id });
+
+  setSystemTime(new Date(now + 50));
+  await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: `@${f.agent.handle} hi` });
+  await drainOutbox(f.db, handlers);
+  expect(await statuses()).toEqual(["waiting_input"]);
+  const recorded = await f.db.select().from(schema.usageRecords);
+  expect(recorded.map((u) => [u.kind, u.partial])).toEqual([["agent", false]]);
+  expect(await settleAgentAiAsks(deps())).toBe(0);
+  expect(await asks(f.owner.id)).toHaveLength(1);
+
+  end = [{ type: "done", text: "All tidy." }];
+  setSystemTime(new Date(now + 200));
+  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + RESUME_AFTER_MS + RESUME_GAP_MS) });
+  expect(await statuses()).toEqual(["done"]);
+  expect(await settleAgentAiAsks(deps())).toBe(1);
+});
+
+test("an ask for an agent's AI stays open when only a routine on a model of its own answers", async () => {
+  f = await setup();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
+  const routine = await channelRoutine(f);
+  await f.db
+    .update(schema.routines)
+    .set({ model: { brain: "model", model: "claude-haiku-5-5" } })
+    .where(eq(schema.routines.id, routine.id));
+  await askAdmins(deps(), bia.id, f.org.id, { what: "agent_ai", agentId: f.agent.id });
+
+  await fire(f, routine.id, new Date(), "schedule");
+  await drainOutbox(f.db, f.handlers);
+  const recorded = await f.db.select().from(schema.usageRecords);
+  expect(recorded.map((u) => [u.kind, u.model])).toEqual([["agent", "claude-haiku-5-5"]]);
+  expect(await settleAgentAiAsks(deps())).toBe(0);
+  expect(await asks(f.owner.id)).toHaveLength(1);
 });
