@@ -8,7 +8,7 @@ import { oneLine } from "../mail/text";
 import { escapeHtml } from "../office/docx-html";
 import { agentMailFor, signatureServer } from "./addresses";
 import { OUTGOING } from "./limits";
-import { signaturePicture, signatureSaysNames } from "./signature-picture-standin";
+import { signaturePicture, signatureSaysNames } from "./signature-picture";
 
 /**
  * What stands under an agent's emails (ADR 0333): a picture with the first one of a conversation, and words with every

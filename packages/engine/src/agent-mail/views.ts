@@ -56,7 +56,7 @@ import {
   workspaceDefault,
 } from "./signature";
 import { checkSignature, type SignatureChecks } from "./signature-check";
-import { redrawPicture } from "./signature-picture-standin";
+import { redrawPicture } from "./signature-picture";
 
 /**
  * What people see and set of the agents' own email (ADR 0333), one check for every way in: the app's routes, `/mcp`
