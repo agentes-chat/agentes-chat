@@ -139,10 +139,37 @@ function carried(u: URL) {
   return [...u.searchParams.values(), decode(u.hash.slice(1))].filter(Boolean).join(" ");
 }
 
-/** Whether an address's query or fragment copies a private text (`outboundUrlProblem`'s private-text rule alone). */
-export function urlCopiesPrivateText(url: string, privateText: TextPrints): boolean {
+/** Stands for what a mailed link may repeat: no text holds it, so no copy runs across it. */
+const REPEATED = "\0";
+
+/**
+ * `carried`, of a link that came by email, without what it may repeat: the addresses its mailbox reads, and the site of
+ * a page address it carries, as a confirmation link does with the page to go back to.
+ */
+function carriedByMail(u: URL, sentTo: string[]): string {
+  const values = [...u.searchParams.values(), decode(u.hash.slice(1))].filter(Boolean);
+  return values
+    .map((value) => {
+      const page = /^\s*https?:\/\//i.test(value) && URL.canParse(value) ? new URL(value) : null;
+      if (page && !page.username && !page.password) {
+        // A long name in the site is compared by itself: it may be a key.
+        return [...page.hostname.split("."), decode(page.pathname), carriedByMail(page, sentTo)].join(REPEATED);
+      }
+      return sentTo
+        .filter(Boolean)
+        .reduce((text, address) => text.replaceAll(address.toLowerCase(), REPEATED), value.toLowerCase());
+    })
+    .join(" ");
+}
+
+/**
+ * Whether an address's query or fragment copies a private text (`outboundUrlProblem`'s private-text rule alone).
+ * `sentTo`: for a link that came by email, the addresses its mailbox reads (`carriedByMail`).
+ */
+export function urlCopiesPrivateText(url: string, privateText: TextPrints, sentTo?: string[]): boolean {
   try {
-    return privateText.copiedIn(carried(new URL(url)));
+    const u = new URL(url);
+    return privateText.copiedIn(sentTo ? carriedByMail(u, sentTo) : carried(u));
   } catch {
     return false;
   }

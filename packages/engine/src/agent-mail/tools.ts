@@ -23,9 +23,9 @@ import { plainLines, stripInvisible } from "../email/inert";
 import { publishListChanged } from "../events";
 import { saveMailAttachment } from "../mail/attachment";
 import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, withFilesWords } from "../mail/files";
+import { mailedLinks } from "../mail/mailed-links";
 import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/preview";
-import { sentLinks } from "../mail/sent-links";
-import { isEmailAddress, oneLine } from "../mail/text";
+import { isEmailAddress, oneLine, withoutHalfLink } from "../mail/text";
 import { runReadOutsideById } from "../outside";
 import { approvalsLevelOf } from "../tools/run-policy";
 import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -205,15 +205,12 @@ function ownMailTools(o: {
   // Who was set aside is the workspace's to know: never in a run somebody outside feeds.
   const tellsAside = !stranger && authority !== null && !fedByWebhook(authority) && !fedByInbound(authority);
 
-  /** The links that came to the agent from outside, among these emails (`sentLinks`). Never one it wrote itself. */
+  /** What the outbound check is told of the links in these emails, as shown. By our clock where it is kept. */
   const linksIn = (emails: { item: AgentMailItem; text: string }[]) =>
-    sentLinks(
-      reader.ctx.db,
-      reader.ctx.orgId,
+    mailedLinks(
+      reader.ctx,
       [address.address],
-      emails.flatMap(({ item, text }) =>
-        item.direction === "in" && !item.internal ? [{ from: item.fromAddress, text }] : [],
-      ),
+      emails.map(({ item, text }) => ({ at: item.storedAt ?? item.at, text })),
     );
 
   const make = (
@@ -555,10 +552,12 @@ const checked = (item: AgentMailItem, text: string, stranger = false) =>
   item.direction === "in" ? `${stranger ? checksForYou(checksLine(item)) : checksLine(item)}\n${text}` : text;
 
 /** A search result: enough of the text to hold a code. */
-const snippet = (item: AgentMailItem) =>
-  item.direction === "in"
-    ? untrustedBlock("email", mailLines({ ...item, text: oneLine(item.text ?? "", SNIPPET_CHARS) }))
-    : shown({ ...item, text: oneLine(item.text ?? "", SNIPPET_CHARS) }, SNIPPET_CHARS);
+const snippet = (item: AgentMailItem) => {
+  const text = withoutHalfLink(oneLine(item.text ?? "", SNIPPET_CHARS));
+  return item.direction === "in"
+    ? untrustedBlock("email", mailLines({ ...item, text }))
+    : shown({ ...item, text }, SNIPPET_CHARS);
+};
 
 function said(result: SendResult, email: OwnEmail): ToolOutput {
   const to = everyone(email).join(", ");

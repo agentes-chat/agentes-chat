@@ -29,9 +29,9 @@ import {
 } from "./accounts";
 import { saveMailAttachment } from "./attachment";
 import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, shownName, withBytes, withFilesWords } from "./files";
+import { mailedLinks } from "./mailed-links";
 import { agentMailPolicies, type MailPolicy } from "./policies";
 import { type MailPreview, type MailPreviewFile, mailDetail, withoutReplyPrefix } from "./preview";
-import { sentLinks } from "./sent-links";
 import {
   addressDomain,
   cutBody,
@@ -40,6 +40,7 @@ import {
   matchesAddressRules,
   normalizeAddress,
   oneLine,
+  withoutHalfLink,
   wrapUntrusted,
 } from "./text";
 
@@ -180,9 +181,11 @@ function summaryLine(m: MailSummary) {
     `subject: ${oneLine(m.subject, 300)}`,
     ...(m.folder ? [`folder: ${m.folder}`] : []),
     ...(flags ? [`flags: ${flags}`] : []),
-    `snippet: ${oneLine(m.snippet, 200)}`,
+    `snippet: ${withoutHalfLink(oneLine(m.snippet, 200))}`,
   ].join("\n");
 }
+
+const arrived = (m: MailSummary) => new Date(m.receivedAt ?? m.date);
 
 function messageText(m: MailMessage) {
   return [
@@ -391,15 +394,10 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             );
             const visible = results.filter((m) => !messageRefusal(policy, m, t));
             if (visible.length === 0) return { content: "No messages found.", data: { count: 0 } };
-            const links = await sentLinks(
-              ctx.db,
-              ctx.orgId,
-              own,
-              visible.map((m) => ({ from: m.from?.address, text: wrapUntrusted(summaryLine(m)) })),
-            );
+            const shown = visible.map((m) => ({ at: arrived(m), text: wrapUntrusted(summaryLine(m)) }));
             return {
               content: wrapUntrusted(visible.map(summaryLine).join("\n\n")),
-              data: { count: visible.length, ...links },
+              data: { count: visible.length, ...(await mailedLinks(ctx, own, shown)) },
             };
           } catch (error) {
             return failure(ctx.db, account, error);
@@ -419,7 +417,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             const m =
               recalled(account.id, str(input.message_id)) ?? (await read(ctx.db, account, str(input.message_id)));
             const content = wrapUntrusted(messageText(m));
-            const links = await sentLinks(ctx.db, ctx.orgId, own, [{ from: m.from?.address, text: content }]);
+            const links = await mailedLinks(ctx, own, [{ at: arrived(m), text: content }]);
             return { content, data: { messageId: m.id, ...links } };
           } catch (error) {
             return failure(ctx.db, account, error);

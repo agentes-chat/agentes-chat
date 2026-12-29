@@ -1,4 +1,3 @@
-import { domainToASCII } from "node:url";
 import type { MailAddress } from "@agenteschat/adapters";
 import { cutText } from "../format";
 import { neutralizeUntrusted } from "../untrusted";
@@ -29,17 +28,20 @@ export const oneLine = (s: string, max = 200) => {
   return flat.length > max ? `${cutText(flat, max - 1)}…` : flat;
 };
 
+/** From this many characters on, a snippet's end may be a cut that the provider doesn't mark. */
+const MAYBE_CUT = 150;
+
+/**
+ * A snippet without the link its end cut: half a link opens nothing, and once the run read it, the whole one reads as
+ * an address that copies it (`urlCopiesPrivateText`).
+ */
+export const withoutHalfLink = (snippet: string) =>
+  snippet.endsWith("…") || snippet.length >= MAYBE_CUT ? snippet.replace(/https?:\/\/[^\s<>"'`]*$/i, "…") : snippet;
+
 export const formatAddress = (a: MailAddress | null | undefined) =>
   !a ? "(unknown)" : a.name ? `${oneLine(a.name, 80)} <${a.address}>` : a.address;
 
 export const normalizeAddress = (s: string) => s.trim().toLowerCase();
-
-/** An address with its domain in ASCII (`xn--…`), as agents' addresses are stored: email read over IMAP shows it in Unicode. */
-export function asciiAddress(address: string) {
-  const a = normalizeAddress(address);
-  const at = a.lastIndexOf("@") + 1;
-  return a.slice(0, at) + (domainToASCII(a.slice(at)) || a.slice(at));
-}
 
 /** The domain of an address, lowercased (empty when it has no `@`). */
 export const addressDomain = (address: string) => {

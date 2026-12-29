@@ -3,7 +3,6 @@ import { fakeMailAuthError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   addFileVersion,
-  addRunStep,
   checkOutboundUrl,
   createFileArtifact,
   decideApproval,
@@ -14,7 +13,6 @@ import {
   listApprovals,
   mailSlugs,
   recordRead,
-  revokeMailAccount,
   type ToolContext,
   UNTRUSTED_NOTE,
   updateMailAccount,
@@ -663,189 +661,114 @@ describe("files of the Drive on a mailbox's email", () => {
   });
 });
 
-/** A link an email carries, in a run that read earlier what it repeats (ADR 0117): the address it goes back to. */
+/** A link in an email of a connected mailbox, in a run that read earlier what the link repeats (ADR 0117). */
 describe("opening a link of an email", () => {
-  const BACK = "https://garden.example.com/welcome?tour=orders";
-  const CONFIRM = `https://service.example/confirm?code=4417&back=${encodeURIComponent(BACK)}`;
-  const SERVICE = "no-reply@service.example";
+  const OWN = "customer.support.team@garden.example.com";
+  const SECRET = "the gate code is 4417 and the spare key is under the blue pot";
+  const REFUSED = "outbound.private_text";
+  const linkTo = (text: string) => `https://service.example/c?id=7&d=${encodeURIComponent(text)}`;
   let ctx: ToolContext;
-  let tool = "";
-  /** A mailbox, and a run that read `text`, by default the code with the address the link goes back to. */
-  const reading = async (address = "support@example.com", text = `const back = "${BACK}";`) => {
+
+  const mailbox = async () => {
     m = await mailSetup();
-    const account = await imapAccount(m, address);
-    tool = `mail_${mailSlugs([account]).get(account.id)}`;
-    await giveMail(m, account.id, "read");
-    await running(text);
-    return account;
+    await giveMail(m, (await imapAccount(m, OWN)).id, "read");
   };
-  /** Another run of the agent, that read `text`. */
+  /** Another run of the agent, which reads this in private first. */
   const running = async (text: string) => {
     ctx = await runContext(m.f);
     recordRead(ctx.runId, "run_code", text);
   };
-  const wrote = (name: string, input: unknown) =>
-    addRunStep(m.f.db, { id: ctx.runId, orgId: ctx.orgId }, "tool_call", { toolUseId: "t1", name, input });
-  const shows = async (how: "search" | "read", from: string | null = SERVICE, text = `Confirm: ${CONFIRM}`) => {
-    m.box.add({ id: "m1", from: from ? { address: from } : null, text });
+  /** The agent is shown the mailbox's one email, by a search or a read; what it was shown. */
+  const shows = async (how: "search" | "read", text: string, email: { date?: string; receivedAt?: string } = {}) => {
+    m.box.add({ id: "m1", from: { address: "no-reply@service.example" }, text, ...email });
     const input = how === "read" ? { message_id: "m1" } : {};
-    const call = { toolUseId: `tu_${crypto.randomUUID()}`, name: `${tool}_${how}`, input };
+    const call = { toolUseId: `tu_${crypto.randomUUID()}`, name: `mail_customersupportteam_${how}`, input };
     const done = await m.tools.invoke(ctx, call);
-    expect(done).toMatchObject({ type: "result", output: { content: expect.stringContaining("m1") } });
+    if (done.type !== "result" || done.output.isError) throw new Error(JSON.stringify(done));
+    return done.output.content;
   };
-  const refusal = async (url = CONFIRM) => (await checkOutboundUrl(ctx, url))?.code ?? null;
-  const REFUSED = "outbound.private_text";
+  const refusal = async (url: string) => (await checkOutboundUrl(ctx, url))?.code ?? null;
 
-  test.each(["search", "read"] as const)("one that somebody outside sent opens as it is: %s", async (how) => {
-    await reading();
-    expect(await refusal()).toBe(REFUSED);
-    await shows(how);
-    expect(await refusal()).toBeNull();
-    // With something added, it is an address the agent made.
-    expect(await refusal(`${CONFIRM}&d=1`)).toBe(REFUSED);
-    // Another process, which has only the run's stored steps.
-    await m.f.db.insert(schema.agentRunSteps).values({
-      orgId: ctx.orgId,
-      runId: ctx.runId,
-      seq: -1,
-      kind: "tool_result",
-      data: { toolUseId: "t0", name: "run_code", content: `const back = "${BACK}";` },
-    });
-    forgetRunReads(ctx.runId);
-    expect(await refusal()).toBeNull();
-  });
-
-  test("one at the end of a long email opens, and one between marks that are not shown", async () => {
-    await reading();
-    const articles = Array.from({ length: 60 }, (_, n) => `https://service.example/a/${n}?from=letter`).join("\n");
-    await shows("read", SERVICE, `${articles}\nLeave: \u2068${CONFIRM}\u2069`);
-    expect(await refusal()).toBeNull();
-  });
-
-  test("one from an address of the workspace, where an agent may have written it, is still checked", async () => {
-    const account = await reading();
-    const { db, org, owner, agent } = m.f;
-    const { id } = await imapAccount(m, "gone@example.net");
-    await revokeMailAccount(m.deps, owner.id, org.id, id);
-    await updateMailAccount(m.deps, owner.id, org.id, account.id, { aliases: ["help@example.com"] });
-    await imapAccount(m, "sales.team@gmail.com");
-    await imapAccount(m, "team@xn--caf-dma.example.com");
-    const [lapsed] = await db
-      .insert(schema.agentMailDomains)
-      .values({
-        orgId: org.id,
-        domain: "old.example.net",
-        state: "broken",
-        proof: "p",
-        zone: "example.net",
-        expiresAt: new Date(),
-        nextCheckAt: new Date(),
-      })
-      .returning();
-    const [ada, bia] = ["ada@acme.agents.example.com", "bia@xn--caf-dma.example.net"];
-    const own = { orgId: org.id, agentId: agent.id, updatedAt: new Date() };
-    await db.insert(schema.agentAddresses).values([
-      { ...own, address: ada },
-      { ...own, address: bia, isCurrent: false },
-      { ...own, address: "cai@old.example.net", isCurrent: false, domainId: lapsed?.id },
-    ]);
-    for (const from of [
-      "Support@example.com",
-      "help@example.com",
-      "salesteam@gmail.com",
-      "team@café.example.com",
-      owner.email,
-      ada,
-      "bia@café.example.net",
-      "cai@old.example.net",
-      "gone@example.net",
-      owner.email.replace("@", "+news@"),
-      null,
-    ]) {
-      await shows("search", from);
-      await shows("read", from);
-      expect([from, await refusal()]).toEqual([from, REFUSED]);
+  test("in one older than the run it opens whatever it repeats, and with something added it doesn't", async () => {
+    await mailbox();
+    const link = linkTo(SECRET);
+    for (const how of ["search", "read"] as const) {
+      await running(SECRET);
+      expect(await refusal(link)).toBe(REFUSED);
+      await shows(how, `Open: ${link}`, { date: daysAgo(2) });
+      expect(await refusal(link)).toBeNull();
+      expect(await refusal(`${link}+now`)).toBe(REFUSED);
+      // Another process, which has only the run's stored steps.
+      forgetRunReads(ctx.runId);
+      recordRead(ctx.runId, "run_code", SECRET);
+      expect(await refusal(link)).toBeNull();
     }
   });
 
-  describe("one the agent made is still checked when a service sends it back", () => {
-    const SECRET = "the gate code is 4417 and the spare key is under the blue pot";
-    const coded = encodeURIComponent(SECRET);
-    const LEAK = `https://collect.example/c?d=${coded}`;
-
-    test("in whatever fields and form it wrote it", async () => {
-      await reading(undefined, SECRET);
-      for (const [form, input] of [
-        ["in a comment", { body: `See ${LEAK}` }],
-        ["not encoded", { url: `https://collect.example/c?d=${SECRET}` }],
-        ["in fields apart", { url: "https://collect.example/c", params: { d: SECRET } }],
-        ["with no scheme", { body: `collect.example/c?d=${coded}` }],
-        ["in JSON", { body: `{"see":"https:\\/\\/collect.example\\/c?d=${coded}"}` }],
-        ["with tags inside", { html: `https://collect.example/c?d=${SECRET.replaceAll(" ", "<i></i> ")}` }],
-        ["in quotes", { body: `https://collect.example/c?d="${SECRET}"` }],
-        ["in Markdown", { body: `[doc](<https://collect.example/c?d=${SECRET}>)` }],
-        ["escaped", { body: `collect\\.example/c?d=${SECRET.replaceAll(" ", "+")}` }],
-      ] as const) {
-        await running(SECRET);
-        await wrote("tracker_create_comment", input);
-        await shows("read", SERVICE, `New comment: ${LEAK}`);
-        expect([form, await refusal(LEAK)]).toEqual([form, REFUSED]);
-        forgetRunReads(ctx.runId);
-        recordRead(ctx.runId, "run_code", SECRET);
-        expect([form, await refusal(LEAK)]).toEqual([form, REFUSED]);
-      }
-    });
-
-    test("with the service's own words added, or behind its link that counts clicks", async () => {
-      const id = "zebra4417lantern2208orchid9931";
-      await reading(undefined, id);
-      await wrote("tracker_create_comment", { body: `https://collect.example/c?d=${id}` });
-      const plain = `https://collect.example/c?d=${id}&utm_source=notice`;
-      const counted = `https://service.example/go?to=${encodeURIComponent(`https://collect.example/c?d=${id}`)}`;
-      await shows("read", SERVICE, `${plain}\n${counted}`);
-      expect([await refusal(plain), await refusal(counted)]).toEqual([REFUSED, REFUSED]);
-    });
+  test("it is as old as the server says, never as its sender does", async () => {
+    await mailbox();
+    const link = linkTo(SECRET);
+    await running(SECRET);
+    await shows("read", `Open: ${link}`, { date: daysAgo(2), receivedAt: new Date().toISOString() });
+    expect(await refusal(link)).toBe(REFUSED);
+    await shows("read", `Open: ${link}`, { date: new Date(0).toISOString() });
+    expect(await refusal(link)).toBe(REFUSED);
   });
 
-  describe("one that confirms a sign-up the agent made opens", () => {
-    const OWN = "customer.support.team@garden.example.com";
-    const SIGN_UP = `https://service.example/join?email=${encodeURIComponent(OWN)}&back=${encodeURIComponent(BACK)}`;
-    const LINK = `${CONFIRM}&email=${encodeURIComponent(OWN)}`;
+  test("in a newer one it may repeat the reader's address and the site of a page, and no more", async () => {
+    await mailbox();
+    const page = "https://www.garden-staging.example.com/welcome?tour=orders";
+    const key = "zebra4417lantern2208orchid9931";
+    const read = `${SECRET} ${OWN} ${page} ${key} https://garden.example.com/plans/${SECRET} maria.oliveira@northwind.example`;
+    for (const [carried, opens] of [
+      [OWN, true],
+      [OWN.toUpperCase(), true],
+      [page, true],
+      [`https://service.example/next?to=${encodeURIComponent(page)}`, true],
+      [SECRET, false],
+      [`${OWN} ${SECRET}`, false],
+      [`https://garden.example.com/plans/${SECRET}`, false],
+      [`https://collect.example/?d=${key}`, false],
+      [`https://${key}.example.com/`, false],
+      ["https://maria.oliveira@northwind.example/", false],
+    ] as const) {
+      await running(read);
+      const link = linkTo(carried);
+      const before = await refusal(link);
+      await shows("read", `Confirm: ${link}`);
+      expect([carried, before, await refusal(link)]).toEqual([carried, REFUSED, opens ? null : REFUSED]);
+      forgetRunReads(ctx.runId);
+      recordRead(ctx.runId, "run_code", read);
+      expect([carried, await refusal(link)]).toEqual([carried, opens ? null : REFUSED]);
+    }
+    // Over two values, as the text itself reads.
+    await running(SECRET);
+    const apart = "https://service.example/c?a=the+gate+code+is&b=4417+and+the+spare";
+    await shows("read", `Confirm: ${apart}`);
+    expect(await refusal(apart)).toBe(REFUSED);
+  });
 
-    test("whatever it opened or wrote to sign up", async () => {
-      await reading(OWN);
-      for (const [name, input] of [
-        ["browser_open", { url: SIGN_UP }],
-        [
-          "browser_do",
-          {
-            steps: [
-              { do: "open", url: SIGN_UP },
-              { do: "fill", target: "Email", text: OWN },
-            ],
-          },
-        ],
-        ["browser_tabs", { action: "open", url: SIGN_UP }],
-        ["web_fetch", { url: SIGN_UP }],
-        ["http_request", { url: "https://service.example/join", body: { email: OWN } }],
-        ["send_message", { text: `I signed up at service.example with ${OWN}.` }],
-        // The site it goes back to, typed in a field: the link is not that site's.
-        ["browser_do", { steps: [{ do: "fill", target: "Website", text: BACK }] }],
-      ] as const) {
-        await running(`${BACK} ${OWN}`);
-        await wrote(name, input);
-        const before = await refusal(LINK);
-        await shows("read", SERVICE, `Confirm: ${LINK}`);
-        expect([name, before, await refusal(LINK)]).toEqual([name, REFUSED, null]);
-      }
-    });
+  test("one at the end of a long email opens, and one between marks that are not shown", async () => {
+    await mailbox();
+    await running(OWN);
+    const link = linkTo(OWN);
+    const articles = Array.from({ length: 150 }, (_, n) => `https://service.example/article/${n}?from=letter`);
+    await shows("read", `${articles.join("\n")}\nLeave: \u2068${link}\u2069`);
+    expect(await refusal(link)).toBeNull();
+    forgetRunReads(ctx.runId);
+    recordRead(ctx.runId, "run_code", OWN);
+    expect(await refusal(link)).toBeNull();
+  });
 
-    test("also when the agent writes the link somewhere after it came", async () => {
-      await reading();
-      await shows("read");
-      await wrote("send_message", { text: `The link is ${CONFIRM}` });
-      await shows("read");
-      expect(await refusal()).toBeNull();
-    });
+  test("a search shows no half of a link, which the whole one would then copy", async () => {
+    await mailbox();
+    const link = `https://service.example/c?token=${"zebra4417lantern2208".repeat(9)}`;
+    const text = `Your account is almost ready. Confirm it here: ${link} within a day.`;
+    await running("");
+    const found = await shows("search", text);
+    expect(found).toContain("Confirm it here: …");
+    expect(found).not.toContain("https://");
+    await shows("read", text);
+    expect(await refusal(link)).toBeNull();
   });
 });
