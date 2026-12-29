@@ -279,13 +279,13 @@ export function createFakeCalls(
       if (!card) throw new ApiError(404, "call.not_found", "This call ended");
       const made: RecapTasksMade["made"] = [];
       const actionItems = card.actionItems.map((item, i) => {
-        if (item.taskNumber !== null || (items && !items.some((picked) => picked.id === item.id))) return item;
+        if (item.taskNumber !== null || !items.some((picked) => picked.id === item.id)) return item;
         const number = 100 + i;
         made.push({ id: item.id, issueId: `i-${number}`, number });
         return { ...item, taskNumber: number };
       });
       const known = new Set(card.actionItems.map((item) => item.id));
-      const failed = (items ?? []).flatMap(({ id }) => (known.has(id) ? [] : [{ id, code: "not_found" }]));
+      const failed = items.flatMap(({ id }) => (known.has(id) ? [] : [{ id, code: "not_found" }]));
       const done = actionItems.every((item) => item.taskNumber !== null);
       const after: CallRecapCard = { ...card, state: done ? "tasks_made" : card.state, actionItems };
       calls().recaps[callId] = after;

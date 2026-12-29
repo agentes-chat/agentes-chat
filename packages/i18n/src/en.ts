@@ -20040,6 +20040,8 @@ export const en = {
     /** Refusals in plain words: each server code that needs no line of its own shares one of these. */
     said: {
       gone: "This isn't here anymore. Go back and try again.",
+      /** What was pressed came in a newer version than the server answering runs. */
+      oldServer: "This needs a newer version of agentes.chat than the one here. Try again after it's updated.",
       alreadyDone: "This was already answered or finished. Open it again to see how it stands.",
       changed: "This changed in the meantime. Open it again and try once more.",
       tooLateUndo: "This can't be undone anymore. Change it by hand.",

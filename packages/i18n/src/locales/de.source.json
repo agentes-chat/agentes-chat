@@ -45209,6 +45209,9 @@
   "errors.said.gone": {
     "value": "This isn't here anymore. Go back and try again."
   },
+  "errors.said.oldServer": {
+    "value": "This needs a newer version of agentes.chat than the one here. Try again after it's updated."
+  },
   "errors.said.alreadyDone": {
     "value": "This was already answered or finished. Open it again to see how it stands."
   },

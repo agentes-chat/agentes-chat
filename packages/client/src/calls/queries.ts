@@ -260,14 +260,14 @@ export function useMutePersonInCall(orgId: string, callId: string) {
 }
 
 /**
- * "Create tasks" on a recap card (`items` left out: every step without one). Its message takes the card as it is now.
+ * "Create tasks" on a recap card, of the steps picked. Its message takes the card as it is now.
  * Silent: the dialog it was asked from says what went wrong.
  */
 export function useMakeRecapTasks(orgId: string, message: Pick<Message, "id" | "channelId">) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ callId, items }: { callId: string; items?: RecapTaskInput[] }) =>
+    mutationFn: ({ callId, items }: { callId: string; items: RecapTaskInput[] }) =>
       api.calls.makeTasks(orgId, callId, items),
     meta: { silent: true },
     onSuccess: ({ made: _made, failed: _failed, ...callRecap }) =>

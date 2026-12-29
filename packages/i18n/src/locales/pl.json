@@ -19939,6 +19939,7 @@
     },
     "said": {
       "gone": "Tego już tu nie ma. Wróć i spróbuj ponownie.",
+      "oldServer": "To wymaga nowszej wersji agentes.chat niż ta, która działa tutaj. Spróbuj ponownie po aktualizacji.",
       "alreadyDone": "To już ma odpowiedź lub się zakończyło. Otwórz to ponownie, żeby zobaczyć stan.",
       "changed": "W międzyczasie to się zmieniło. Otwórz to ponownie i spróbuj jeszcze raz.",
       "tooLateUndo": "Tego nie można już cofnąć. Zmień to ręcznie.",

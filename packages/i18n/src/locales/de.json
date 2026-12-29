@@ -18633,6 +18633,7 @@
     },
     "said": {
       "gone": "Das gibt es hier nicht mehr. Geh zurück und versuch es noch einmal.",
+      "oldServer": "Dafür ist eine neuere Version von agentes.chat nötig als die hier. Versuch es nach dem Update noch einmal.",
       "alreadyDone": "Das wurde schon beantwortet oder beendet. Öffne es noch einmal, um den Stand zu sehen.",
       "changed": "Das hat sich inzwischen geändert. Öffne es neu und versuch es noch einmal.",
       "tooLateUndo": "Das lässt sich nicht mehr rückgängig machen. Ändere es von Hand.",

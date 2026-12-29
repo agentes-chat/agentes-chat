@@ -19267,6 +19267,7 @@
     },
     "said": {
       "gone": "Ceci n'est plus là. Revenez en arrière et réessayez.",
+      "oldServer": "Cela demande une version d'agentes.chat plus récente que celle d'ici. Réessayez après la mise à jour.",
       "alreadyDone": "Ceci a déjà reçu une réponse ou est terminé. Rouvrez-le pour voir où ça en est.",
       "changed": "Ceci a changé entre-temps. Rouvrez-le et réessayez.",
       "tooLateUndo": "Ceci ne peut plus être annulé. Changez-le à la main.",

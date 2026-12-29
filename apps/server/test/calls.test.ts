@@ -640,7 +640,7 @@ test("an agent's pace: whoever edits it sets it, and the live call it is in hear
   expect(((await lodis.json()) as { callPace: string }).callPace).toBe("slower");
 });
 
-test("a recap's tasks: the steps sent, within a new task's limits, or with no list every step left", async () => {
+test("a recap's tasks: the steps sent, within a new task's limits, or on the POST every step left", async () => {
   const { server, owner, orgId, channelId, agentId } = await start();
   const at = new Date();
   const [call] = await server.db
@@ -664,7 +664,8 @@ test("a recap's tasks: the steps sent, within a new task's limits, or with no li
     origin: "system",
   });
   await server.db.update(schema.calls).set({ recapMessageId: recap.id }).where(eq(schema.calls.id, callId));
-  const press = (json: unknown) => owner(`/api/app/organizations/${orgId}/calls/${callId}/recap/tasks`, { json });
+  const press = (method: "POST" | "PUT", json: unknown) =>
+    owner(`/api/app/organizations/${orgId}/calls/${callId}/recap/tasks`, { method, json });
   for (const items of [
     [],
     [{ id: "a1", title: "" }],
@@ -672,11 +673,14 @@ test("a recap's tasks: the steps sent, within a new task's limits, or with no li
     [{ id: "a1", dueDate: "tomorrow" }],
     Array.from({ length: 41 }, () => ({ id: "a1" })),
   ]) {
-    expect((await press({ items })).status).toBe(400);
+    expect((await press("PUT", { items })).status).toBe(400);
   }
-  const first = await press({ items: [{ id: "a2", title: "Book the room" }] });
+  const first = await press("PUT", { items: [{ id: "a2", title: "Book the room" }] });
   expect(first.status).toBe(200);
   expect(await first.json()).toMatchObject({ callId, state: "posted", made: [{ id: "a2" }], failed: [] });
   // What installed apps send.
-  expect(await (await press({})).json()).toMatchObject({ state: "tasks_made", made: [{ id: "a1" }, { id: "a3" }] });
+  expect(await (await press("POST", {})).json()).toMatchObject({
+    state: "tasks_made",
+    made: [{ id: "a1" }, { id: "a3" }],
+  });
 });

@@ -19290,6 +19290,7 @@
     },
     "said": {
       "gone": "Questo non c'è più. Torna indietro e riprova.",
+      "oldServer": "Per questo serve una versione di agentes.chat più recente di quella in uso qui. Riprova dopo l'aggiornamento.",
       "alreadyDone": "Questo ha già avuto risposta o è finito. Riaprilo per vedere com'è andata.",
       "changed": "Questo è cambiato nel frattempo. Riaprilo e riprova.",
       "tooLateUndo": "Questo non si può più annullare. Cambialo a mano.",

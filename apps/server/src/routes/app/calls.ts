@@ -99,10 +99,9 @@ const RecapTasks = z
       )
       .min(1)
       .max(40)
-      .optional()
       .openapi({
         description:
-          "The steps to make tasks of, by the id of their action item; a field left out is as the card has it. No list: every step without a task.",
+          "The steps to make tasks of, by the id of their action item; a field left out is as the card has it.",
       }),
   })
   .openapi("RecapTasks");
@@ -650,26 +649,45 @@ export function callRoutes(deps: AppDeps) {
     },
   );
 
+  const recapDeps = { db: deps.db, pubsub: deps.adapters.pubsub, log: deps.log };
+
   app.openapi(
     createRoute({
       method: "post",
       path: "/organizations/{orgId}/calls/{callId}/recap/tasks",
       tags,
       security,
-      summary: "Make tasks of the action items on the call's recap: the ones sent, or every one without a task",
-      description:
-        "Answers the card with `made` and `failed` (by code). A step another press made or is making is in neither. " +
-        "Someone assigned who can't read the conversation makes that task one for its people and them, or fails where they are too many.",
-      request: { params: CallParams, body: { ...body(RecapTasks), required: false } },
+      summary: "Make a task of every action item without one on the call's recap",
+      request: { params: CallParams },
       responses: { 200: json(RecapTasksMade), ...errors, ...tooMany },
     }),
     async (c) => {
       const { orgId, callId } = c.req.valid("param");
       const user = c.get("user");
       if (!(await allowed("tasks", user.id, ACTIONS))) return slow(c);
-      const tasks = { db: deps.db, pubsub: deps.adapters.pubsub, log: deps.log };
-      const { items } = c.req.valid("json");
-      return c.json(await makeRecapTasks(tasks, user.id, orgId, callId, items), 200);
+      return c.json(await makeRecapTasks(recapDeps, user.id, orgId, callId), 200);
+    },
+  );
+
+  // A method of its own: a server from before the choice reads no body on the POST, and would make every one.
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/calls/{callId}/recap/tasks",
+      tags,
+      security,
+      summary: "Make tasks of the action items sent, of the ones on the call's recap",
+      description:
+        "Answers the card with `made` and `failed` (by code). A step another press made or is making is in neither. " +
+        "Someone assigned who can't read the conversation makes that task one for its people and them, or fails where they are too many.",
+      request: { params: CallParams, body: body(RecapTasks) },
+      responses: { 200: json(RecapTasksMade), ...errors, ...tooMany },
+    }),
+    async (c) => {
+      const { orgId, callId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await allowed("tasks", user.id, ACTIONS))) return slow(c);
+      return c.json(await makeRecapTasks(recapDeps, user.id, orgId, callId, c.req.valid("json").items), 200);
     },
   );
 

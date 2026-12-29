@@ -66,8 +66,8 @@ export interface CallsApi {
   /** Turns a person's microphone off for everyone (owners and admins); they turn it back on themselves. */
   mutePerson(orgId: string, callId: string, userId: string): Promise<CallView>;
   transcript(orgId: string, callId: string): Promise<{ items: CallTranscriptItem[] }>;
-  /** "Create tasks" on a recap: of these steps, or of every one without a task. */
-  makeTasks(orgId: string, callId: string, items?: RecapTaskInput[]): Promise<RecapTasksMade>;
+  /** "Create tasks" on a recap, of these steps. A server from before the choice has no such route (`noRoute`). */
+  makeTasks(orgId: string, callId: string, items: RecapTaskInput[]): Promise<RecapTasksMade>;
   /** "Don't call me for this", about what an agent called me for (`closed` false takes it back). */
   closeAgentCall(orgId: string, callId: string, closed: boolean): Promise<void>;
   /** Starts recording the call for everyone in it; the server refuses with the cause (`recording.*`). */
@@ -134,7 +134,7 @@ export function createCallsApi(request: Requester, options: { base?: string } = 
       request<CallView>(`${call(orgId, callId)}/people/${enc(userId)}/mute`, { json: {} }),
     transcript: (orgId, callId) => request<{ items: CallTranscriptItem[] }>(`${call(orgId, callId)}/transcript`),
     makeTasks: (orgId, callId, items) =>
-      request<RecapTasksMade>(`${call(orgId, callId)}/recap/tasks`, { json: { items } }),
+      request<RecapTasksMade>(`${call(orgId, callId)}/recap/tasks`, { method: "PUT", json: { items } }),
     closeAgentCall: (orgId, callId, closed) =>
       request<void>(`${call(orgId, callId)}/agent-call`, { method: "PUT", json: { closed } }),
     startRecording: (orgId, callId, input) =>
