@@ -291,8 +291,7 @@ test("scrolled away and back while a press is on its way, its button is still of
 });
 
 /** #eng with this card in it, on its screen and socket. */
-const inChannel = (card: CallMeetingCard, server?: (api: ApiClient) => void) => {
-  const state = seedState();
+const inChannel = (card: CallMeetingCard, server?: (api: ApiClient) => void, state = seedState()) => {
   const meta = { bodyCode: "call_meeting", bodyParams: { name: "Lodi" }, callMeeting: card } as Message["meta"];
   state.messages.push({ ...line(meta), channelId: ENG_ID, createdAt: ago(0) });
   return openChat({ state, ...(server ? { server } : {}) });
@@ -311,12 +310,20 @@ test("the end of a meeting missed while offline shows once back, and a slower an
   let now = joined;
   const slow = Promise.withResolvers<CallMeetingCard>();
   const shown = { kind: "screen", id: ATLAS_ID } as const;
-  await inChannel({ ...joined, shown }, (api) => {
-    api.calls.meeting = async () => ({ ...now, shown: now.state === "in" ? shown : null });
-    api.calls.showInMeeting = () => slow.promise;
-  });
+  const state = seedState();
+  await inChannel(
+    { ...joined, shown },
+    (api) => {
+      api.calls.meeting = async () => ({ ...now, shown: now.state === "in" ? shown : null });
+      api.calls.showInMeeting = () => slow.promise;
+    },
+    state,
+  );
   await press("Stop showing");
   now = over;
+  // The conversation is read again at a random moment within seconds of coming back: the server's list has the end too.
+  const message = state.messages.find((m) => m.id === "msg-meeting");
+  if (message) message.meta = { ...message.meta, callMeeting: over } as Message["meta"];
   await act(async () => sockets.at(-1)?.drop());
   await until(() => expect(sockets.length).toBe(2));
   await connect(ENG_ID);
