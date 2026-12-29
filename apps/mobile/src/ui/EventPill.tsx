@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   summaryRow: { alignItems: "center", flexWrap: "wrap", gap: SPACE[2] },
   // The clock flows with the words. If the button would squeeze them, it wraps beneath them.
   summaryMain: { flexBasis: ACT_TEXT_MIN, flexGrow: 1, flexShrink: 0, paddingHorizontal: SPACE[1], paddingVertical: 0 },
-  trailing: { marginLeft: "auto", maxWidth: "100%" },
+  trailing: { maxWidth: "100%" },
   fill: { flexGrow: 1 },
   footer: { gap: SPACE[2], paddingHorizontal: SPACE[2], paddingBottom: SPACE[2] },
   start: { alignItems: "flex-start" },
