@@ -36,9 +36,8 @@ export const WikiDoc = memo(function WikiDoc({
   return (
     <View style={styles.doc}>
       {blocks.map((b, i) => (
-        // Blocks have no ids; their order is the text's.
-        // biome-ignore lint/suspicious/noArrayIndexKey: see above
         <WikiBlock
+          // biome-ignore lint/suspicious/noArrayIndexKey: blocks have no ids; their order is the text's
           key={i}
           block={b}
           pages={pages}
