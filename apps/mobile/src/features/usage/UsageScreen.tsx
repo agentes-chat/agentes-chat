@@ -121,6 +121,10 @@ function AiAndUsage({ opens, way }: { opens: AiUsageTab; way: UsageWay | undefin
       {...(picks.picking ? {} : { actions })}
       pull={pull}
       scroll={scroll}
+      // Whoever scrolls first stays where they are, whenever the departments come.
+      onScrollBeginDrag={() => {
+        due.current = false;
+      }}
       // The default budget's field: iOS's number pad has no return key, and Done over it closes it. Android's has its own.
       toolbar={tab === "usage" ? "done" : false}
       dock={
