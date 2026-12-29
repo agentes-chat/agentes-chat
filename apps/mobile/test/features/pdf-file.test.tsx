@@ -4,7 +4,7 @@ import { focusManager } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { message, pass } from "../chat";
-import { animate, longPresses, pans, pinches, spokenActions, taps, tell } from "../native";
+import { animate, longPresses, pans, pinches, spokenActions, styleOf, taps, tell } from "../native";
 import { asked, controls, field, on, phone, press, pressable, seedState, settle, show, type, words } from "../render";
 
 /** The phone's own copy of the file and its renderer: what each page is drawn from, and the pages it can't draw. */
@@ -35,10 +35,16 @@ mock.module("../../src/features/files/source", () => ({
 const { DocumentViewer } = await import("../../src/features/files/DocumentViewer");
 const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
+const { DOCK_VEIL } = await import("../../src/ui/field-surface");
+const { ThemeSchemeOverride } = await import("../../src/ui/theme");
 
 let made = 0;
 /** A contract of twelve pages. `comments`: what was said about it, by page, at the middle of each. */
-async function open({ comments = [], ...file }: { comments?: number[] } & Partial<ArtifactDetail> = {}) {
+async function open({
+  comments = [],
+  scheme = "light",
+  ...file
+}: { comments?: number[]; scheme?: "light" | "dark" } & Partial<ArtifactDetail> = {}) {
   const id = `contract-${++made}`;
   const at = { channelId: `talk-${id}`, rootId: `root-${id}` };
   const state = seedState();
@@ -55,9 +61,11 @@ async function open({ comments = [], ...file }: { comments?: number[] } & Partia
       },
     });
   await show(
-    <RealtimeProvider>
-      <DocumentViewer id={id} />
-    </RealtimeProvider>,
+    <ThemeSchemeOverride scheme={scheme}>
+      <RealtimeProvider>
+        <DocumentViewer id={id} />
+      </RealtimeProvider>
+    </ThemeSchemeOverride>,
     {
       state,
       server: (api) => {
@@ -154,6 +162,14 @@ test("the page one is on turns the glass into the way through all of them, until
   await press("Page 2 of 12");
   await finger("tap");
   expect(on().queryByRole("slider")).toBeNull();
+});
+
+test("in the dark the glass's words have a ground of their own, over pages that stay white", async () => {
+  const grounds = () => [...document.querySelectorAll("*")].filter((el) => styleOf(el).opacity === DOCK_VEIL).length;
+  await open();
+  expect(grounds()).toBe(0);
+  await open({ scheme: "dark" });
+  expect(grounds()).toBe(1);
 });
 
 test("a page the phone can't draw says so where it is, and a tap on it tries it again", async () => {

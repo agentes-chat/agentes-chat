@@ -238,7 +238,7 @@ export function PdfFile({ detail }: { detail: ArtifactDetail }) {
       </GoesWithPages>
       <PaperBar paper={paper} title={page.title} actions={page.actions} />
       {glass ? null : <NavBarScrim color={c.bg} />}
-      <Dock shape={glass} />
+      <Dock shape={glass} bright />
     </View>
   );
 }
