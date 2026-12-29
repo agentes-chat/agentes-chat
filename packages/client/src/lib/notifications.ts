@@ -19,8 +19,13 @@ import { isServerUrl } from "./custom-tools";
 import { latestFirst } from "./format";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
-import { RECENT_SIGN_INS_OPEN } from "./sign-ins";
 import type { UsageWay } from "./usage-ways";
+
+/**
+ * Your account's `?account=` that opens the recent sign-ins (mirrored in packages/engine access-records.ts). Here and not
+ * with their words (`sign-ins.ts`), which stay out of the web's first load.
+ */
+export const RECENT_SIGN_INS_OPEN = "sign-ins";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
 export const NOTIFICATION_FILTERS = ["all", "mentions", "waiting", "unread", "reactions"] as const satisfies Exclude<

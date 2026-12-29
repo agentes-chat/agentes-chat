@@ -20,8 +20,8 @@ import {
   REAUTH_SIGN_IN,
 } from "@agenteschat/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
+import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/notifications";
 import { browserTimezone, isTimeZone } from "@agenteschat/client/lib/routines";
-import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/sign-ins";
 import { isEmail } from "@agenteschat/client/lib/text";
 import { twoStepStatus } from "@agenteschat/client/lib/two-step";
 import {

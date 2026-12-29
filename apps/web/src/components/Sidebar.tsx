@@ -57,6 +57,7 @@ import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
+import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/notifications";
 import { noInternetAgents, noInternetTip, waitingAgents } from "@agenteschat/client/lib/outages";
 import { can, makesAgents, managesChannel } from "@agenteschat/client/lib/permissions";
 import { AVAILABILITIES, agentFaceWord, isOutOfOffice, presenceOfAvailability } from "@agenteschat/client/lib/presence";
@@ -79,7 +80,6 @@ import {
   sortAgents,
   splitPinned,
 } from "@agenteschat/client/lib/sidebar-view";
-import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/sign-ins";
 import { badgeCount, looksUnread } from "@agenteschat/client/lib/unread";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {

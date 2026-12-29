@@ -38,7 +38,7 @@ export const ACCESS_ROWS_A_DAY = 500;
 const WRITE_BATCH = 1000;
 /** Whole characters: an app names itself, and half of one is refused by Postgres. */
 const PROGRAM_CHARS = 80;
-/** Your account's `?account=` that opens the recent sign-ins (mirrored in packages/client sign-ins.ts). */
+/** Your account's `?account=` that opens the recent sign-ins (mirrored in packages/client notifications.ts). */
 const RECENT_SIGN_INS_OPEN = "sign-ins";
 
 /** Where a request came from and what made it. */

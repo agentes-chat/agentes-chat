@@ -11,9 +11,6 @@ export const SIGN_IN_NAMES: Record<SignInProvider, string> = { google: "Google",
 export const signInStatus = (t: TFunction, p: SignInMethod) =>
   !p.linked ? t("signIns.notLinked") : p.login ? t("signIns.linkedAs", { login: p.login }) : t("signIns.linked");
 
-/** Your account's `?account=` that opens the recent sign-ins (mirrored in packages/engine access-records.ts). */
-export const RECENT_SIGN_INS_OPEN = "sign-ins";
-
 /** What signed in: "Chrome · Windows", "agentes app · iOS", "Desktop app · macOS". */
 export function signInProgram(t: TFunction, s: Pick<RecentSignIn, "client" | "program" | "os">): string {
   const name =
