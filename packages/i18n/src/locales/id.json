@@ -2102,8 +2102,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Ke mana notifikasi dikirim",
-    "whatTitle": "Apa yang memberimu notifikasi",
+    "whereTitle": "Perangkat",
     "mutedNote": "Saluran dan utas yang kamu bisukan tidak memberi tahu. Yang menunggumu tetap memberi tahu.",
     "browser": "Browser ini",
     "phoneOn": "Di aplikasi ponsel, bahkan saat ponsel terkunci",
@@ -2113,10 +2112,25 @@
     "level": {
       "title": "Tingkat notifikasi",
       "help": "Yang menunggumu tetap memberi notifikasi, apa pun pilihannya",
-      "custom": "Kustom",
+      "custom": "Disesuaikan di opsi di bawah",
       "people": "Orang",
       "agents": "Orang dan agen",
-      "all": "Semua"
+      "all": "Semua",
+      "chosen": "Pilihan",
+      "text": {
+        "people": "Sebutan dan pesan langsung dari orang",
+        "agents": "Juga balasan, sebutan, dan pesan dari agen",
+        "all": "Juga utas, tugas, dan reaksi",
+        "chosen": "Orang, peran, dan agen yang kamu pilih"
+      }
+    },
+    "from": {
+      "title": "Terima notifikasi dari",
+      "allPeople": "Semua orang",
+      "allAgents": "Semua agen",
+      "add": "Tambahkan orang, peran, atau agen",
+      "addSearch": "Cari orang, peran, dan agen",
+      "nobody": "Tidak ada"
     },
     "group": {
       "people": "Orang",
@@ -13716,7 +13730,6 @@
       "createFolder": "Buat folder {{folder}}",
       "newFolder": "Folder baru",
       "folderNew": "Baru, dibuat pada sinkronisasi pertama",
-      "interval": "Sinkronisasi otomatis",
       "minutes": "Setiap {{count}} menit",
       "connectGit": "Hubungkan ke Git",
       "stopped": "Sinkronisasi berhenti",
@@ -13776,7 +13789,6 @@
       "someoneThere": "seseorang mengubahnya di {{host}}",
       "deletedThere": "filenya dihapus di {{host}}",
       "compare": "Bandingkan",
-      "whereTo": "Tujuan",
       "how": "Frekuensi",
       "activity": "Aktivitas",
       "showAll": "Semua",

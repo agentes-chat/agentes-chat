@@ -2241,8 +2241,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Où elles arrivent",
-    "whatTitle": "Ce qui vous notifie",
+    "whereTitle": "Appareils",
     "mutedNote": "Les salons et fils en sourdine ne vous préviennent pas. Ce qui vous attend, si.",
     "browser": "Ce navigateur",
     "phoneOn": "Dans l'app mobile, même téléphone verrouillé",
@@ -2252,10 +2251,25 @@
     "level": {
       "title": "Niveau de notification",
       "help": "Ce qui vous attend prévient quel que soit votre choix",
-      "custom": "Personnalisé",
+      "custom": "Personnalisé dans les options ci-dessous",
       "people": "Personnes",
       "agents": "Personnes et agents",
-      "all": "Tout"
+      "all": "Tout",
+      "chosen": "Sélection",
+      "text": {
+        "people": "Mentions et messages directs des personnes",
+        "agents": "Aussi les réponses, mentions et messages des agents",
+        "all": "Aussi les fils, les tâches et les réactions",
+        "chosen": "Les personnes, rôles et agents de votre choix"
+      }
+    },
+    "from": {
+      "title": "Recevoir les notifications de",
+      "allPeople": "Toutes les personnes",
+      "allAgents": "Tous les agents",
+      "add": "Ajouter des personnes, des rôles ou des agents",
+      "addSearch": "Rechercher des personnes, des rôles et des agents",
+      "nobody": "Personne"
     },
     "group": {
       "people": "Personnes",
@@ -14738,7 +14752,6 @@
       "createFolder": "Créer le dossier {{folder}}",
       "newFolder": "Nouveau dossier",
       "folderNew": "Nouveau, créé à la première synchronisation",
-      "interval": "Synchronisation automatique",
       "minutes": "Toutes les {{count}} min",
       "connectGit": "Connecter à Git",
       "stopped": "Synchronisation arrêtée",
@@ -14806,7 +14819,6 @@
       "someoneThere": "quelqu'un l'a modifiée sur {{host}}",
       "deletedThere": "le fichier a été supprimé sur {{host}}",
       "compare": "Comparer",
-      "whereTo": "Destination",
       "how": "Fréquence",
       "activity": "Activité",
       "showAll": "Tout",

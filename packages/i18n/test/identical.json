@@ -1064,7 +1064,6 @@
       "wiki.columns.page",
       "wiki.gitSync.git",
       "wiki.gitSync.commit",
-      "wiki.gitSync.whereTo",
       "work.duration.hours",
       "work.duration.hoursMinutes",
       "work.duration.minutes",

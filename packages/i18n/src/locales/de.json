@@ -2174,8 +2174,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Wo sie ankommen",
-    "whatTitle": "Worüber du benachrichtigt wirst",
+    "whereTitle": "Geräte",
     "mutedNote": "Stummgeschaltete Kanäle und Threads benachrichtigen dich nicht. Was auf dich wartet, meldet sich weiterhin.",
     "browser": "Dieser Browser",
     "phoneOn": "In der Handy-App, auch bei gesperrtem Handy",
@@ -2185,10 +2184,25 @@
     "level": {
       "title": "Benachrichtigungsstufe",
       "help": "Was auf dich wartet, meldet sich bei jeder Auswahl",
-      "custom": "Individuell",
+      "custom": "In den Optionen unten angepasst",
       "people": "Personen",
       "agents": "Personen und Agenten",
-      "all": "Alles"
+      "all": "Alles",
+      "chosen": "Ausgewählte",
+      "text": {
+        "people": "Erwähnungen und Direktnachrichten von Personen",
+        "agents": "Auch Antworten, Erwähnungen und Nachrichten von Agenten",
+        "all": "Auch Threads, Aufgaben und Reaktionen",
+        "chosen": "Personen, Rollen und Agenten deiner Wahl"
+      }
+    },
+    "from": {
+      "title": "Benachrichtigungen erhalten von",
+      "allPeople": "Alle Personen",
+      "allAgents": "Alle Agenten",
+      "add": "Personen, Rollen oder Agenten hinzufügen",
+      "addSearch": "Personen, Rollen und Agenten suchen",
+      "nobody": "Niemand"
     },
     "group": {
       "people": "Personen",
@@ -14217,7 +14231,6 @@
       "createFolder": "Ordner {{folder}} anlegen",
       "newFolder": "Neuer Ordner",
       "folderNew": "Neu, entsteht bei der ersten Synchronisierung",
-      "interval": "Automatische Synchronisierung",
       "minutes": "Alle {{count}} Min.",
       "connectGit": "Mit Git verbinden",
       "stopped": "Synchronisierung angehalten",
@@ -14281,7 +14294,6 @@
       "someoneThere": "jemand hat sie auf {{host}} geändert",
       "deletedThere": "die Datei wurde auf {{host}} gelöscht",
       "compare": "Vergleichen",
-      "whereTo": "Ziel",
       "how": "Häufigkeit",
       "activity": "Aktivität",
       "showAll": "Alles",

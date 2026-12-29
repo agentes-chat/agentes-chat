@@ -2102,8 +2102,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "받을 곳",
-    "whatTitle": "알림 받을 항목",
+    "whereTitle": "기기",
     "mutedNote": "알림을 끈 채널과 스레드는 알리지 않아요. 내 확인을 기다리는 것은 계속 알려요.",
     "browser": "이 브라우저",
     "phoneOn": "휴대폰 앱에서, 휴대폰이 잠겨 있어도",
@@ -2113,10 +2112,25 @@
     "level": {
       "title": "알림 수준",
       "help": "나를 기다리는 일은 무엇을 선택해도 알려요",
-      "custom": "사용자 지정",
+      "custom": "아래 옵션에서 사용자 지정됨",
       "people": "사람",
       "agents": "사람과 에이전트",
-      "all": "모두"
+      "all": "모두",
+      "chosen": "선택한 대상",
+      "text": {
+        "people": "사람의 멘션과 다이렉트 메시지",
+        "agents": "에이전트의 답변, 멘션, 메시지도 포함",
+        "all": "스레드, 작업, 반응도 포함",
+        "chosen": "직접 선택한 사람, 역할, 에이전트"
+      }
+    },
+    "from": {
+      "title": "알림을 받을 대상",
+      "allPeople": "모든 사람",
+      "allAgents": "모든 에이전트",
+      "add": "사람, 역할 또는 에이전트 추가",
+      "addSearch": "사람, 역할, 에이전트 검색",
+      "nobody": "없음"
     },
     "group": {
       "people": "사람",
@@ -13656,7 +13670,6 @@
       "createFolder": "{{folder}} 폴더 만들기",
       "newFolder": "새 폴더",
       "folderNew": "새 폴더, 첫 동기화 때 만들어짐",
-      "interval": "자동 동기화",
       "minutes": "{{count}}분마다",
       "connectGit": "Git에 연결",
       "stopped": "동기화 멈춤",
@@ -13716,7 +13729,6 @@
       "someoneThere": "누군가 {{host}}에서 변경",
       "deletedThere": "파일은 {{host}}에서 삭제됨",
       "compare": "비교",
-      "whereTo": "동기화 대상",
       "how": "주기",
       "activity": "활동",
       "showAll": "전체",

@@ -2240,8 +2240,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Dove arrivano",
-    "whatTitle": "Cosa ti notifica",
+    "whereTitle": "Dispositivi",
     "mutedNote": "I canali e i thread silenziati non ti avvisano. Ciò che ti aspetta sì.",
     "browser": "Questo browser",
     "phoneOn": "Nell'app per telefono, anche con il telefono bloccato",
@@ -2251,10 +2250,25 @@
     "level": {
       "title": "Livello di notifica",
       "help": "Ciò che ti aspetta avvisa con qualsiasi scelta",
-      "custom": "Personalizzato",
+      "custom": "Personalizzato nelle opzioni qui sotto",
       "people": "Persone",
       "agents": "Persone e agenti",
-      "all": "Tutto"
+      "all": "Tutto",
+      "chosen": "Selezionati",
+      "text": {
+        "people": "Menzioni e messaggi diretti delle persone",
+        "agents": "Anche risposte, menzioni e messaggi degli agenti",
+        "all": "Anche thread, attività e reazioni",
+        "chosen": "Le persone, i ruoli e gli agenti che scegli"
+      }
+    },
+    "from": {
+      "title": "Ricevi notifiche da",
+      "allPeople": "Tutte le persone",
+      "allAgents": "Tutti gli agenti",
+      "add": "Aggiungi persone, ruoli o agenti",
+      "addSearch": "Cerca persone, ruoli e agenti",
+      "nobody": "Nessuno"
     },
     "group": {
       "people": "Persone",
@@ -14767,7 +14781,6 @@
       "createFolder": "Crea la cartella {{folder}}",
       "newFolder": "Nuova cartella",
       "folderNew": "Nuova, creata alla prima sincronizzazione",
-      "interval": "Sincronizzazione automatica",
       "minutes": "Ogni {{count}} min",
       "connectGit": "Collega a Git",
       "stopped": "Sincronizzazione ferma",
@@ -14835,7 +14848,6 @@
       "someoneThere": "qualcuno l'ha modificata su {{host}}",
       "deletedThere": "il file è stato eliminato su {{host}}",
       "compare": "Confronta",
-      "whereTo": "Destinazione",
       "how": "Frequenza",
       "activity": "Attività",
       "showAll": "Tutto",

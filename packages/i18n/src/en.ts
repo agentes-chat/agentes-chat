@@ -2431,8 +2431,7 @@ export const en = {
     },
   },
   noticePrefs: {
-    whereTitle: "Where they arrive",
-    whatTitle: "What notifies you",
+    whereTitle: "Devices",
     mutedNote: "Channels and threads you muted don't alert you. What waits for you still does.",
     browser: "This browser",
     phoneOn: "In the phone app, even with the phone locked",
@@ -2443,10 +2442,26 @@ export const en = {
     level: {
       title: "Notification level",
       help: "What waits for you notifies whichever you choose",
-      custom: "Custom",
+      custom: "Customized in the options below",
       people: "People",
       agents: "People and agents",
       all: "Everything",
+      chosen: "Selected",
+      text: {
+        people: "Mentions and direct messages from people",
+        agents: "Also replies, mentions and messages from agents",
+        all: "Also threads, tasks and reactions",
+        chosen: "The people, roles and agents you choose",
+      },
+    },
+    /** The dialog of "Selected": whose notifications the person wants, picked by name. */
+    from: {
+      title: "Get notifications from",
+      allPeople: "All people",
+      allAgents: "All agents",
+      add: "Add people, roles or agents",
+      addSearch: "Search people, roles and agents",
+      nobody: "Nobody",
     },
     /** Whose notifications a card's switches are for. */
     group: { people: "People", agents: "Agents", work: "Work" },
@@ -15632,7 +15647,6 @@ export const en = {
       /** On the phone, as `newBranch`. */
       newFolder: "New folder",
       folderNew: "New, created on the first sync",
-      interval: "Automatic sync",
       minutes: "Every {{count}} min",
       connectGit: "Connect to Git",
       stopped: "Sync stopped",
@@ -15696,7 +15710,6 @@ export const en = {
       someoneThere: "someone changed it on {{host}}",
       deletedThere: "the file was deleted on {{host}}",
       compare: "Compare",
-      whereTo: "Destination",
       how: "Frequency",
       activity: "Activity",
       showAll: "All",

@@ -5328,10 +5328,7 @@
     "value": "Undo restores the settings. Available until {{until}}."
   },
   "noticePrefs.whereTitle": {
-    "value": "Where they arrive"
-  },
-  "noticePrefs.whatTitle": {
-    "value": "What notifies you"
+    "value": "Devices"
   },
   "noticePrefs.mutedNote": {
     "value": "Channels and threads you muted don't alert you. What waits for you still does."
@@ -5358,7 +5355,7 @@
     "value": "What waits for you notifies whichever you choose"
   },
   "noticePrefs.level.custom": {
-    "value": "Custom"
+    "value": "Customized in the options below"
   },
   "noticePrefs.level.people": {
     "value": "People"
@@ -5368,6 +5365,39 @@
   },
   "noticePrefs.level.all": {
     "value": "Everything"
+  },
+  "noticePrefs.level.chosen": {
+    "value": "Selected"
+  },
+  "noticePrefs.level.text.people": {
+    "value": "Mentions and direct messages from people"
+  },
+  "noticePrefs.level.text.agents": {
+    "value": "Also replies, mentions and messages from agents"
+  },
+  "noticePrefs.level.text.all": {
+    "value": "Also threads, tasks and reactions"
+  },
+  "noticePrefs.level.text.chosen": {
+    "value": "The people, roles and agents you choose"
+  },
+  "noticePrefs.from.title": {
+    "value": "Get notifications from"
+  },
+  "noticePrefs.from.allPeople": {
+    "value": "All people"
+  },
+  "noticePrefs.from.allAgents": {
+    "value": "All agents"
+  },
+  "noticePrefs.from.add": {
+    "value": "Add people, roles or agents"
+  },
+  "noticePrefs.from.addSearch": {
+    "value": "Search people, roles and agents"
+  },
+  "noticePrefs.from.nobody": {
+    "value": "Nobody"
   },
   "noticePrefs.group.people": {
     "value": "People"
@@ -34553,9 +34583,6 @@
   "wiki.gitSync.folderNew": {
     "value": "New, created on the first sync"
   },
-  "wiki.gitSync.interval": {
-    "value": "Automatic sync"
-  },
   "wiki.gitSync.minutes": {
     "value": "Every {{count}} min"
   },
@@ -34744,9 +34771,6 @@
   },
   "wiki.gitSync.compare": {
     "value": "Compare"
-  },
-  "wiki.gitSync.whereTo": {
-    "value": "Destination"
   },
   "wiki.gitSync.how": {
     "value": "Frequency"

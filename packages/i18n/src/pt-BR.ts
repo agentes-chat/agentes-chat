@@ -2325,8 +2325,7 @@ export const ptBR = {
     },
   },
   noticePrefs: {
-    whereTitle: "Onde chegam",
-    whatTitle: "O que avisa",
+    whereTitle: "Dispositivos",
     mutedNote: "Canais e threads silenciados não avisam, exceto por pendências suas.",
     browser: "Este navegador",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
@@ -2337,10 +2336,26 @@ export const ptBR = {
     level: {
       title: "Nível de notificações",
       help: "Pendências suas avisam em qualquer nível",
-      custom: "Personalizado",
+      custom: "Personalizado nas opções abaixo",
       people: "Pessoas",
       agents: "Pessoas e agentes",
       all: "Tudo",
+      chosen: "Selecionados",
+      text: {
+        people: "Menções e mensagens diretas de pessoas",
+        agents: "Também respostas, menções e mensagens de agentes",
+        all: "Também threads, tarefas e reações",
+        chosen: "Pessoas, cargos e agentes que você escolher",
+      },
+    },
+    /** The dialog of "Selecionados": whose notifications the person wants, picked by name. */
+    from: {
+      title: "Receber notificações de",
+      allPeople: "Todas as pessoas",
+      allAgents: "Todos os agentes",
+      add: "Adicionar pessoas, cargos ou agentes",
+      addSearch: "Buscar pessoas, cargos e agentes",
+      nobody: "Ninguém",
     },
     /** Whose notifications a card's switches are for. */
     group: { people: "Pessoas", agents: "Agentes", work: "Trabalho" },
@@ -15229,7 +15244,6 @@ export const ptBR = {
       createFolder: "Criar a pasta {{folder}}",
       newFolder: "Nova pasta",
       folderNew: "Nova, criada na primeira sincronização",
-      interval: "Sincronização automática",
       minutes: "A cada {{count}} min",
       connectGit: "Conectar ao Git",
       stopped: "Sincronização parada",
@@ -15294,7 +15308,6 @@ export const ptBR = {
       someoneThere: "alguém mudou no {{host}}",
       deletedThere: "o arquivo foi excluído no {{host}}",
       compare: "Comparar",
-      whereTo: "Destino",
       how: "Frequência",
       activity: "Atividade",
       showAll: "Tudo",

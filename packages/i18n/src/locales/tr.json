@@ -2170,8 +2170,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Nereye gelir",
-    "whatTitle": "Neler bildirim gönderir",
+    "whereTitle": "Cihazlar",
     "mutedNote": "Sessize aldığınız kanallar ve ileti dizileri bildirim göndermez. Sizi bekleyenler gönderir.",
     "browser": "Bu tarayıcı",
     "phoneOn": "Telefon uygulamasında, telefon kilitliyken bile",
@@ -2181,10 +2180,25 @@
     "level": {
       "title": "Bildirim düzeyi",
       "help": "Sizi bekleyenler her seçenekte bildirilir",
-      "custom": "Özel",
+      "custom": "Aşağıdaki seçeneklerde özelleştirildi",
       "people": "Kişiler",
       "agents": "Kişiler ve ajanlar",
-      "all": "Her şey"
+      "all": "Her şey",
+      "chosen": "Seçilenler",
+      "text": {
+        "people": "Kişilerden gelen bahsetmeler ve doğrudan mesajlar",
+        "agents": "Ajanlardan gelen yanıtlar, bahsetmeler ve mesajlar da",
+        "all": "İleti dizileri, görevler ve tepkiler de",
+        "chosen": "Seçtiğiniz kişiler, roller ve ajanlar"
+      }
+    },
+    "from": {
+      "title": "Bildirim alınacaklar",
+      "allPeople": "Tüm kişiler",
+      "allAgents": "Tüm ajanlar",
+      "add": "Kişi, rol veya ajan ekle",
+      "addSearch": "Kişi, rol ve ajan ara",
+      "nobody": "Hiç kimse"
     },
     "group": {
       "people": "Kişiler",
@@ -14148,7 +14162,6 @@
       "createFolder": "{{folder}} klasörünü oluştur",
       "newFolder": "Yeni klasör",
       "folderNew": "Yeni, ilk eşitlemede oluşturulur",
-      "interval": "Otomatik eşitleme",
       "minutes": "{{count}} dakikada bir",
       "connectGit": "Git'e bağla",
       "stopped": "Eşitleme durdu",
@@ -14212,7 +14225,6 @@
       "someoneThere": "biri {{host}} üzerinde değiştirdi",
       "deletedThere": "dosya {{host}} üzerinde silindi",
       "compare": "Karşılaştır",
-      "whereTo": "Hedef",
       "how": "Sıklık",
       "activity": "Etkinlik",
       "showAll": "Tümü",

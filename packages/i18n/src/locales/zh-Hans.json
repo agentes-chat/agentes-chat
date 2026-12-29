@@ -2102,8 +2102,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "通知去向",
-    "whatTitle": "哪些事通知你",
+    "whereTitle": "设备",
     "mutedNote": "已静音的频道和话题不会通知你。等你处理的事仍会通知。",
     "browser": "此浏览器",
     "phoneOn": "在手机应用中，锁屏时也会收到",
@@ -2113,10 +2112,25 @@
     "level": {
       "title": "通知级别",
       "help": "等待你处理的事项，无论怎么选都会通知",
-      "custom": "自定义",
+      "custom": "已在下方选项中自定义",
       "people": "人员",
       "agents": "人员和智能体",
-      "all": "全部"
+      "all": "全部",
+      "chosen": "指定对象",
+      "text": {
+        "people": "来自成员的提及和私信",
+        "agents": "还包括智能体的回复、提及和消息",
+        "all": "还包括话题、任务和回应",
+        "chosen": "你选择的成员、角色和智能体"
+      }
+    },
+    "from": {
+      "title": "接收以下对象的通知",
+      "allPeople": "所有成员",
+      "allAgents": "所有智能体",
+      "add": "添加成员、角色或智能体",
+      "addSearch": "搜索成员、角色和智能体",
+      "nobody": "无"
     },
     "group": {
       "people": "人员",
@@ -13732,7 +13746,6 @@
       "createFolder": "创建文件夹 {{folder}}",
       "newFolder": "新文件夹",
       "folderNew": "新文件夹，首次同步时创建",
-      "interval": "自动同步",
       "minutes": "每 {{count}} 分钟",
       "connectGit": "连接到 Git",
       "stopped": "同步已停止",
@@ -13792,7 +13805,6 @@
       "someoneThere": "有人在 {{host}} 上做了修改",
       "deletedThere": "文件已在 {{host}} 上删除",
       "compare": "比较",
-      "whereTo": "同步目标",
       "how": "频率",
       "activity": "动态",
       "showAll": "全部",

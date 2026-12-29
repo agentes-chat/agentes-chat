@@ -2310,8 +2310,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Gdzie trafiają",
-    "whatTitle": "O czym cię powiadamiać",
+    "whereTitle": "Urządzenia",
     "mutedNote": "Wyciszone kanały i wątki nie powiadamiają. To, co na ciebie czeka, nadal powiadamia.",
     "browser": "Ta przeglądarka",
     "phoneOn": "W aplikacji na telefon, nawet przy zablokowanym ekranie",
@@ -2321,10 +2320,25 @@
     "level": {
       "title": "Poziom powiadomień",
       "help": "To, co czeka na ciebie, powiadamia przy każdym wyborze",
-      "custom": "Własny",
+      "custom": "Dostosowane w opcjach poniżej",
       "people": "Osoby",
       "agents": "Osoby i agenci",
-      "all": "Wszystko"
+      "all": "Wszystko",
+      "chosen": "Wybrani",
+      "text": {
+        "people": "Wzmianki i wiadomości bezpośrednie od osób",
+        "agents": "Także odpowiedzi, wzmianki i wiadomości od agentów",
+        "all": "Także wątki, zadania i reakcje",
+        "chosen": "Wybrane przez ciebie osoby, role i agenci"
+      }
+    },
+    "from": {
+      "title": "Otrzymuj powiadomienia od",
+      "allPeople": "Wszystkie osoby",
+      "allAgents": "Wszyscy agenci",
+      "add": "Dodaj osoby, role lub agentów",
+      "addSearch": "Szukaj osób, ról i agentów",
+      "nobody": "Nikt"
     },
     "group": {
       "people": "Osoby",
@@ -15247,7 +15261,6 @@
       "createFolder": "Utwórz folder {{folder}}",
       "newFolder": "Nowy folder",
       "folderNew": "Nowy, powstanie przy pierwszej synchronizacji",
-      "interval": "Automatyczna synchronizacja",
       "minutes": "Co {{count}} min",
       "connectGit": "Połącz z Git",
       "stopped": "Synchronizacja zatrzymana",
@@ -15319,7 +15332,6 @@
       "someoneThere": "ktoś zmienił ją w {{host}}",
       "deletedThere": "plik usunięto w {{host}}",
       "compare": "Porównaj",
-      "whereTo": "Miejsce docelowe",
       "how": "Częstotliwość",
       "activity": "Aktywność",
       "showAll": "Wszystko",

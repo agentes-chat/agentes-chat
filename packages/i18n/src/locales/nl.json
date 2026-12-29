@@ -2171,8 +2171,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "Waar ze binnenkomen",
-    "whatTitle": "Waarover je meldingen krijgt",
+    "whereTitle": "Apparaten",
     "mutedNote": "Gedempte kanalen en threads geven je geen melding. Wat op jou wacht wel.",
     "browser": "Deze browser",
     "phoneOn": "In de telefoonapp, ook als je telefoon vergrendeld is",
@@ -2182,10 +2181,25 @@
     "level": {
       "title": "Meldingsniveau",
       "help": "Wat op je wacht, meldt zich bij elke keuze",
-      "custom": "Aangepast",
+      "custom": "Aangepast in de opties hieronder",
       "people": "Personen",
       "agents": "Personen en agents",
-      "all": "Alles"
+      "all": "Alles",
+      "chosen": "Geselecteerd",
+      "text": {
+        "people": "Vermeldingen en directe berichten van personen",
+        "agents": "Ook antwoorden, vermeldingen en berichten van agents",
+        "all": "Ook threads, taken en reacties",
+        "chosen": "De personen, rollen en agents die je kiest"
+      }
+    },
+    "from": {
+      "title": "Meldingen ontvangen van",
+      "allPeople": "Alle personen",
+      "allAgents": "Alle agents",
+      "add": "Personen, rollen of agents toevoegen",
+      "addSearch": "Personen, rollen en agents zoeken",
+      "nobody": "Niemand"
     },
     "group": {
       "people": "Personen",
@@ -14283,7 +14297,6 @@
       "createFolder": "Map {{folder}} maken",
       "newFolder": "Nieuwe map",
       "folderNew": "Nieuw, ontstaat bij de eerste synchronisatie",
-      "interval": "Automatische synchronisatie",
       "minutes": "Elke {{count}} min",
       "connectGit": "Verbinden met Git",
       "stopped": "Synchronisatie gestopt",
@@ -14347,7 +14360,6 @@
       "someoneThere": "iemand heeft hem op {{host}} gewijzigd",
       "deletedThere": "het bestand is op {{host}} verwijderd",
       "compare": "Vergelijken",
-      "whereTo": "Bestemming",
       "how": "Frequentie",
       "activity": "Activiteit",
       "showAll": "Alles",

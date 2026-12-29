@@ -2102,8 +2102,7 @@
     }
   },
   "noticePrefs": {
-    "whereTitle": "届く場所",
-    "whatTitle": "通知する内容",
+    "whereTitle": "デバイス",
     "mutedNote": "ミュートしたチャンネルとスレッドは通知しません。あなたの対応待ちは通知します。",
     "browser": "このブラウザ",
     "phoneOn": "スマートフォンのアプリで。ロック中でも届きます",
@@ -2113,10 +2112,25 @@
     "level": {
       "title": "通知レベル",
       "help": "あなたを待っているものは、どれを選んでも通知されます",
-      "custom": "カスタム",
+      "custom": "下のオプションでカスタム設定中",
       "people": "人",
       "agents": "人とエージェント",
-      "all": "すべて"
+      "all": "すべて",
+      "chosen": "選択した相手",
+      "text": {
+        "people": "人からのメンションとダイレクトメッセージ",
+        "agents": "エージェントからの返信、メンション、メッセージも",
+        "all": "スレッド、タスク、リアクションも",
+        "chosen": "あなたが選んだ人、ロール、エージェント"
+      }
+    },
+    "from": {
+      "title": "通知を受け取る相手",
+      "allPeople": "すべての人",
+      "allAgents": "すべてのエージェント",
+      "add": "人、ロール、エージェントを追加",
+      "addSearch": "人、ロール、エージェントを検索",
+      "nobody": "なし"
     },
     "group": {
       "people": "人",
@@ -13662,7 +13676,6 @@
       "createFolder": "フォルダー {{folder}} を作成",
       "newFolder": "新しいフォルダー",
       "folderNew": "新規、最初の同期で作成されます",
-      "interval": "自動同期",
       "minutes": "{{count}}分ごと",
       "connectGit": "Gitに接続",
       "stopped": "同期が止まっています",
@@ -13722,7 +13735,6 @@
       "someoneThere": "誰かが{{host}}で変更",
       "deletedThere": "ファイルは{{host}}で削除済み",
       "compare": "比較",
-      "whereTo": "同期先",
       "how": "頻度",
       "activity": "アクティビティ",
       "showAll": "すべて",
