@@ -810,7 +810,7 @@
     "value": "Send to {{name}}"
   },
   "share.pick": {
-    "value": "Pick an agent"
+    "value": "Pick where it goes"
   },
   "share.more": {
     "value": "+{{count}}"
@@ -828,7 +828,7 @@
     "value": "Open what you want to send and tap Share."
   },
   "share.noneTakes": {
-    "value": "No agent here takes messages from you"
+    "value": "No one here takes messages from you"
   },
   "share.noAgents": {
     "value": "No agents yet"

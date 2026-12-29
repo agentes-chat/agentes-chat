@@ -2098,6 +2098,7 @@
     "markUnread": "Oznacz jako nieprzeczytane",
     "muteChannel": "Wycisz kanał",
     "unmuteChannel": "Wyłącz wyciszenie kanału",
+    "mutedNote": "Tutaj powiadomi cię tylko to, co na ciebie czeka",
     "mention": "Wspomnij",
     "copyHandle": "Kopiuj @{{handle}}",
     "handleCopied": "Skopiowano @.",
@@ -2325,6 +2326,7 @@
   "noticePrefs": {
     "whereTitle": "Gdzie trafiają",
     "whatTitle": "O czym cię powiadamiać",
+    "mutedNote": "Wyciszone kanały i wątki nie powiadamiają. To, co na ciebie czeka, nadal powiadamia.",
     "browser": "Ta przeglądarka",
     "phoneOn": "W aplikacji na telefon, nawet przy zablokowanym ekranie",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
@@ -12390,7 +12392,7 @@
       "follow": "Obserwuj wątek",
       "unfollow": "Przestań obserwować wątek",
       "followed": "Obserwujesz teraz ten wątek",
-      "unfollowed": "Nie obserwujesz już tego wątku"
+      "unfollowed": "Nie obserwujesz już tego wątku i nie będzie cię powiadamiać"
     },
     "notes": {
       "archivedTitle": "Tylko do odczytu.",

@@ -190,6 +190,7 @@ export function NotificationsPage() {
               />
             ))}
           </GroupedList>
+          <GroupedFooter>{t("noticePrefs.mutedNote")}</GroupedFooter>
         </>
       ) : null}
     </Page>

@@ -1,4 +1,11 @@
-import { type Message, newClientId, useChannels, useDms, useForwardMessage } from "@agenteschat/client";
+import {
+  type Message,
+  newClientId,
+  useBlockedPeople,
+  useChannels,
+  useDms,
+  useForwardMessage,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   type ForwardPlace,
@@ -46,6 +53,7 @@ export function ForwardDialog({ message, onClose }: { message: Message; onClose:
   const openConversation = useOpenConversation();
   const channels = useChannels(org.id);
   const dms = useDms(org.id);
+  const blocked = useBlockedPeople(org.id);
   const send = useForwardMessage(org.id);
   const failed = [channels, dms].find((q) => q.isError && !q.data);
   const [query, setQuery] = useState("");
@@ -63,8 +71,9 @@ export function ForwardDialog({ message, onClose }: { message: Message; onClose:
         dms: dms.data ?? [],
         members: dir.members,
         agents: dir.agents,
+        blocked,
       }),
-    [org, me.user.id, message.channelId, channels.data, dms.data, dir.members, dir.agents],
+    [org, me.user.id, message.channelId, channels.data, dms.data, dir.members, dir.agents, blocked],
   );
   const shown = matchPlaces(places, query);
   const full = picked.length >= MAX_FORWARD_PLACES;

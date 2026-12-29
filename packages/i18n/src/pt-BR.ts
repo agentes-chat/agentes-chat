@@ -2106,6 +2106,8 @@ export const ptBR = {
     markUnread: "Marcar como não lida",
     muteChannel: "Silenciar canal",
     unmuteChannel: "Reativar canal",
+    /** Said once a channel is muted: what still alerts there. */
+    mutedNote: "Aqui, só o que espera por você ainda avisa",
     mention: "Mencionar",
     copyHandle: "Copiar @{{handle}}",
     handleCopied: "@ copiado.",
@@ -2339,6 +2341,7 @@ export const ptBR = {
   noticePrefs: {
     whereTitle: "Onde chegam",
     whatTitle: "O que avisa",
+    mutedNote: "Canais e threads silenciados não avisam. O que espera por você continua avisando.",
     browser: "Este navegador",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
@@ -12379,7 +12382,7 @@ export const ptBR = {
       follow: "Seguir thread",
       unfollow: "Deixar de seguir thread",
       followed: "Agora você segue esta thread",
-      unfollowed: "Você não segue mais esta thread",
+      unfollowed: "Você não segue mais esta thread e ela não avisa",
     },
     notes: {
       archivedTitle: "Só leitura.",

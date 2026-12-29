@@ -2029,6 +2029,7 @@
     "markUnread": "Marquer comme non lu",
     "muteChannel": "Mettre le salon en sourdine",
     "unmuteChannel": "Réactiver le salon",
+    "mutedNote": "Ici, seul ce qui vous attend vous prévient encore",
     "mention": "Mentionner",
     "copyHandle": "Copier @{{handle}}",
     "handleCopied": "@ copié.",
@@ -2256,6 +2257,7 @@
   "noticePrefs": {
     "whereTitle": "Où elles arrivent",
     "whatTitle": "Ce qui vous notifie",
+    "mutedNote": "Les salons et fils en sourdine ne vous préviennent pas. Ce qui vous attend, si.",
     "browser": "Ce navigateur",
     "phoneOn": "Dans l'app mobile, même téléphone verrouillé",
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
@@ -11972,7 +11974,7 @@
       "follow": "Suivre le fil",
       "unfollow": "Ne plus suivre le fil",
       "followed": "Vous suivez maintenant ce fil",
-      "unfollowed": "Vous ne suivez plus ce fil"
+      "unfollowed": "Vous ne suivez plus ce fil et il ne vous préviendra pas"
     },
     "notes": {
       "archivedTitle": "Lecture seule.",

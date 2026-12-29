@@ -71,7 +71,7 @@ export function NoticePrefsSection() {
       </Card>
 
       <Card aria-labelledby="notice-what">
-        <CardHeader id="notice-what" title={t("noticePrefs.whatTitle")} />
+        <CardHeader id="notice-what" title={t("noticePrefs.whatTitle")} subtitle={t("noticePrefs.mutedNote")} />
         {prefs.data ? (
           <SettingRows>
             {prefs.data.categories.map((c) => (

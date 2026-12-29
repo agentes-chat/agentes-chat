@@ -1890,6 +1890,7 @@
     "markUnread": "안 읽음으로 표시",
     "muteChannel": "채널 알림 끄기",
     "unmuteChannel": "채널 알림 켜기",
+    "mutedNote": "여기서는 내 확인을 기다리는 것만 알려요",
     "mention": "멘션",
     "copyHandle": "@{{handle}} 복사",
     "handleCopied": "@를 복사했어요.",
@@ -2117,6 +2118,7 @@
   "noticePrefs": {
     "whereTitle": "받을 곳",
     "whatTitle": "알림 받을 항목",
+    "mutedNote": "알림을 끈 채널과 스레드는 알리지 않아요. 내 확인을 기다리는 것은 계속 알려요.",
     "browser": "이 브라우저",
     "phoneOn": "휴대폰 앱에서, 휴대폰이 잠겨 있어도",
     "macHelp": "앱이 열려 있는 동안, 백그라운드에서도",
@@ -11099,7 +11101,7 @@
       "follow": "스레드 팔로우",
       "unfollow": "스레드 팔로우 취소",
       "followed": "이제 이 스레드를 팔로우합니다",
-      "unfollowed": "더 이상 이 스레드를 팔로우하지 않습니다"
+      "unfollowed": "더 이상 이 스레드를 팔로우하지 않으며 알림도 오지 않습니다"
     },
     "notes": {
       "archivedTitle": "읽기 전용이에요.",

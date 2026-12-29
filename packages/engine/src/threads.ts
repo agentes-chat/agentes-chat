@@ -1740,9 +1740,10 @@ async function followsRoot(db: Database, orgId: string, userId: string, rootId: 
 /**
  * Follows (`true`) or mutes (`false`) a thread for the actor, explicitly
  * (whoever reads its channel). Following: notified of its replies, which
- * count as unread in the channel list. Muting wins over having written
- * there; a mention still notifies. The actor's other devices hear
- * `thread.follow` on their own topic.
+ * count as unread in the channel list, even in a channel they muted.
+ * Muting wins over having written there: a mention still reaches the
+ * inbox, and alerts no device (`mutedPlaceSql`). The actor's other devices
+ * hear `thread.follow` on their own topic.
  */
 export async function setThreadFollow(
   deps: ThreadDeps,

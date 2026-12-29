@@ -1890,6 +1890,7 @@
     "markUnread": "Tandai belum dibaca",
     "muteChannel": "Bisukan saluran",
     "unmuteChannel": "Bunyikan saluran",
+    "mutedNote": "Di sini hanya yang menunggumu yang tetap memberi tahu",
     "mention": "Sebut",
     "copyHandle": "Salin @{{handle}}",
     "handleCopied": "@ disalin.",
@@ -2117,6 +2118,7 @@
   "noticePrefs": {
     "whereTitle": "Ke mana notifikasi dikirim",
     "whatTitle": "Apa yang memberimu notifikasi",
+    "mutedNote": "Saluran dan utas yang kamu bisukan tidak memberi tahu. Yang menunggumu tetap memberi tahu.",
     "browser": "Browser ini",
     "phoneOn": "Di aplikasi ponsel, bahkan saat ponsel terkunci",
     "macHelp": "Selama aplikasi terbuka, bahkan di latar belakang",
@@ -11156,7 +11158,7 @@
       "follow": "Ikuti utas",
       "unfollow": "Berhenti mengikuti utas",
       "followed": "Anda sekarang mengikuti utas ini",
-      "unfollowed": "Anda tidak lagi mengikuti utas ini"
+      "unfollowed": "Anda tidak lagi mengikuti utas ini dan utas ini tidak akan memberi tahu"
     },
     "notes": {
       "archivedTitle": "Hanya baca.",

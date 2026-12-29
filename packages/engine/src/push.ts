@@ -46,7 +46,7 @@ import {
   noticePrefsOf,
   readNoticePrefs,
 } from "./notice-prefs";
-import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
+import { mutedFor, type NotificationActor, type NotificationLatest, type NotificationSource } from "./notifications";
 import { enqueue } from "./outbox";
 import { type PushLocale, type PushTextInput, pushLocale, renderPush } from "./push-messages";
 import { routinePlanWaits, routineRunsOpen } from "./routine-plan-waits";
@@ -901,6 +901,8 @@ export async function deliverPush(
   const now = deps.now?.() ?? new Date();
   const [row] = await db.select().from(notifications).where(eq(notifications.id, notificationId));
   if (!row || !pushWorthy(row, now, await readNoticePrefs(db, row.orgId, row.userId))) return none;
+  // Muted while the push was held for them (`held`): it stays in their inbox alone.
+  if (options.held && (await mutedFor(db, row.orgId, row, [row.userId])).has(row.userId)) return none;
   const ringEnds = row.kind === "call_incoming" ? row.createdAt.getTime() + RING_MS : null;
   if (ringEnds !== null && now.getTime() >= ringEnds) return none;
   // A device that was away through the ring never hears of it as one: the missed call has a notice of its own.

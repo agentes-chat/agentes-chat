@@ -2028,6 +2028,7 @@
     "markUnread": "Segna come non letto",
     "muteChannel": "Silenzia canale",
     "unmuteChannel": "Riattiva canale",
+    "mutedNote": "Qui ti avvisa solo ciò che ti aspetta",
     "mention": "Menziona",
     "copyHandle": "Copia @{{handle}}",
     "handleCopied": "@ copiato.",
@@ -2255,6 +2256,7 @@
   "noticePrefs": {
     "whereTitle": "Dove arrivano",
     "whatTitle": "Cosa ti notifica",
+    "mutedNote": "I canali e i thread silenziati non ti avvisano. Ciò che ti aspetta sì.",
     "browser": "Questo browser",
     "phoneOn": "Nell'app per telefono, anche con il telefono bloccato",
     "macHelp": "Mentre l'app è aperta, anche in background",
@@ -11999,7 +12001,7 @@
       "follow": "Segui il thread",
       "unfollow": "Smetti di seguire il thread",
       "followed": "Ora segui questo thread",
-      "unfollowed": "Non segui più questo thread"
+      "unfollowed": "Non segui più questo thread e non ti avviserà"
     },
     "notes": {
       "archivedTitle": "Sola lettura.",

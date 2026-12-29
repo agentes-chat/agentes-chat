@@ -1890,6 +1890,7 @@
     "markUnread": "标为未读",
     "muteChannel": "将频道设为静音",
     "unmuteChannel": "取消频道静音",
+    "mutedNote": "这里只有等你处理的事会通知你",
     "mention": "提及",
     "copyHandle": "复制 @{{handle}}",
     "handleCopied": "@ 已复制。",
@@ -2117,6 +2118,7 @@
   "noticePrefs": {
     "whereTitle": "通知去向",
     "whatTitle": "哪些事通知你",
+    "mutedNote": "已静音的频道和话题不会通知你。等你处理的事仍会通知。",
     "browser": "此浏览器",
     "phoneOn": "在手机应用中，锁屏时也会收到",
     "macHelp": "应用打开时，即使在后台也会收到",
@@ -11146,7 +11148,7 @@
       "follow": "关注话题",
       "unfollow": "取消关注话题",
       "followed": "你已关注这个话题",
-      "unfollowed": "你已取消关注这个话题"
+      "unfollowed": "你已取消关注这个话题，它不会再通知你"
     },
     "notes": {
       "archivedTitle": "只读。",
