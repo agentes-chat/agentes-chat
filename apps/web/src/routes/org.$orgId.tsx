@@ -4,7 +4,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { useToolLabelSource } from "@agenteschat/client/lib/tool-labels";
 import { mustSetUpTwoStep } from "@agenteschat/client/lib/two-step";
 import { createFileRoute, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Suspense, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { requireUserIn } from "@/app/guards";
 import { CallOverlays } from "@/calls/CallOverlays";
@@ -18,7 +18,7 @@ import { Arrival } from "@/components/arrival/Arrival";
 import { FeedbackHost } from "@/components/arrival/FeedbackDialog";
 import { ArtifactViewerProvider } from "@/components/artifacts/viewer-context";
 import { CommandMenu } from "@/components/CommandMenu";
-import { ConfirmEmailBanner } from "@/components/ConfirmEmail";
+import { ConfirmEmailBanner, TwoStepEndingBanner } from "@/components/ConfirmEmail";
 import { ConversationOutlet, conversationChunks } from "@/components/ConversationPool";
 import { CodingPanelProvider } from "@/components/code/session-context";
 import { ComputerDialogProvider } from "@/components/computer/provider";
@@ -55,7 +55,7 @@ import { HeaderSearchProvider } from "@/hooks/useWorkspaceSearch";
 import { useServerLocale } from "@/i18n";
 import { inDesktopApp } from "@/lib/desktop";
 import { followKeyboard } from "@/lib/keyboard-viewport";
-import { preloadable, preloadWorkspace } from "@/lib/lazy-dialog";
+import { preloadWorkspace } from "@/lib/lazy-dialog";
 import { prefetchShell } from "@/lib/prefetch";
 import { notePlace } from "@/lib/return-to";
 import { rememberPlace, showWorkspace } from "@/lib/start";
@@ -71,9 +71,6 @@ const PRESENTING = /[?&]present=(true|1)(&|$)/;
 /** A call's own page (`org.$orgId.call.$channelId`) in its focus view (`?focus`): the call alone in the window. */
 const CALL_PATH = /\/call\/[^/]+\/?$/;
 const CALL_FOCUS = /[?&]focus=(true|1)(&|$)/;
-
-/** Rare, so its code comes only with one to show. */
-const TwoStepEndingBanner = preloadable(() => import("@/components/TwoStepEnding").then((m) => m.TwoStepEndingBanner));
 
 /** The workspace shell of an organization: sidebar + page, and its WebSocket. */
 export const Route = createFileRoute("/org/$orgId")({
@@ -237,11 +234,7 @@ function OrgLayout() {
                                     <NoticeStack>
                                       {/* Lodi's cursor shows a new team land first, then the page glides under the banner. */}
                                       {!bannerWaits && <HoldBanner />}
-                                      {me.user.twoStepOffAt && (
-                                        <Suspense fallback={null}>
-                                          <TwoStepEndingBanner />
-                                        </Suspense>
-                                      )}
+                                      <TwoStepEndingBanner />
                                       <OutageNotices />
                                       <ComputerSetupNotice />
                                       <ConfirmEmailBanner />
