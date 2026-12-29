@@ -3370,7 +3370,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             )
             .map(({ was: _was, monthlyBudgetUsd, spentUsd, ...g }) => ({
               ...g,
-              ...(seesCost() && monthlyBudgetUsd != null ? { monthlyBudgetUsd, spentUsd: spentUsd ?? 0 } : {}),
+              ...(seesCost()
+                ? monthlyBudgetUsd == null
+                  ? { monthlyBudgetUsd: null }
+                  : { monthlyBudgetUsd, spentUsd: spentUsd ?? 0 }
+                : {}),
             }))
         );
       },
@@ -5912,7 +5916,7 @@ export const fakeLiveOf = new WeakMap<ApiClient, FakeLive>();
 /** Full client: fake HTTP + the real in-memory mocks (seeded like development). */
 /** A department as the server answers it after a change: its share follows its budget, and none leaves no share. */
 function withBudget({ monthlyBudgetUsd, budgetUsedPercent: _, ...g }: AgentGroup): AgentGroup {
-  if (monthlyBudgetUsd == null) return g;
+  if (monthlyBudgetUsd == null) return { ...g, monthlyBudgetUsd: null };
   const spentUsd = g.spentUsd ?? 0;
   return { ...g, monthlyBudgetUsd, spentUsd, budgetUsedPercent: Math.round((spentUsd / monthlyBudgetUsd) * 1000) / 10 };
 }

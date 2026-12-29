@@ -78,7 +78,7 @@ function budgetLine(g: AgentGroupView, alone: boolean) {
   if (g.budgetUsedPercent === undefined) return `${g.name} has no monthly budget.`;
   const usd = (nano = 0) => `US$${(nano / NANO_PER_USD).toFixed(2)}`;
   const amounts =
-    alone && g.monthlyBudgetNanoUsd !== undefined ? ` (${usd(g.spentNanoUsd)} of ${usd(g.monthlyBudgetNanoUsd)})` : "";
+    alone && g.monthlyBudgetNanoUsd != null ? ` (${usd(g.spentNanoUsd)} of ${usd(g.monthlyBudgetNanoUsd)})` : "";
   return `${g.name} used ${g.budgetUsedPercent}% of its monthly budget${amounts}. It warns at 80% and 100% and stops no agent.`;
 }
 

@@ -40,8 +40,8 @@ export interface AgentGroupView {
   backupUserId: string | null;
   /** With a monthly budget only: the share its agents used this month, archived ones and ones out of sight too. */
   budgetUsedPercent?: number;
-  /** The same in money, only to who sees it (`view_usage`). */
-  monthlyBudgetNanoUsd?: number;
+  /** The same in money, only to who sees it (`view_usage`): null for one with no budget. */
+  monthlyBudgetNanoUsd?: number | null;
   spentNanoUsd?: number;
 }
 
@@ -127,7 +127,9 @@ export async function agentGroupViews(db: Executor, orgId: string, money = false
 
 const budgetOf = (budget: number | null, spent: number, money: boolean) =>
   budget === null
-    ? {}
+    ? money
+      ? { monthlyBudgetNanoUsd: null }
+      : {}
     : {
         budgetUsedPercent: budgetPercent(spent, budget),
         ...(money ? { monthlyBudgetNanoUsd: budget, spentNanoUsd: spent } : {}),

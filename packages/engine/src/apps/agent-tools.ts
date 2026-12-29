@@ -1343,7 +1343,7 @@ const groupBudgetOut = (g: AgentGroupView | undefined) =>
     ? {}
     : {
         budget_used_percent: g.budgetUsedPercent,
-        ...(g.monthlyBudgetNanoUsd === undefined
+        ...(g.monthlyBudgetNanoUsd == null
           ? {}
           : { monthly_budget_usd: g.monthlyBudgetNanoUsd / 1e9, spent_usd: (g.spentNanoUsd ?? 0) / 1e9 }),
       };

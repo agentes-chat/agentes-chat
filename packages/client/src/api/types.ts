@@ -1415,7 +1415,10 @@ export interface AgentGroup {
   backupUserId?: string | null;
   /** With a monthly budget only (`groupBudget`): the share its agents used this month, those out of sight too. */
   budgetUsedPercent?: number;
-  /** Its monthly budget and what was used of it, in US$: only for who sees money (`view_usage`). */
+  /**
+   * Its monthly budget and what was used of it, in US$: only for who sees money (`view_usage`). Null: none, where
+   * the server takes one (an older one leaves it out).
+   */
   monthlyBudgetUsd?: number | null;
   spentUsd?: number;
 }

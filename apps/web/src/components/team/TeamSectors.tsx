@@ -7,7 +7,7 @@ import { formatPercent } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { sectorLineChanges, sectorReach, sectorSupervisor } from "@agenteschat/client/lib/team-views";
 import { groupBudget } from "@agenteschat/client/lib/usage-parts";
-import { AvatarStack, Button, Card, codeAndBold, Icon, InfoHint, Select, Tip } from "@agenteschat/ui";
+import { AvatarStack, Button, Card, codeAndBold, cx, Icon, InfoHint, Select, Tip } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -321,28 +321,28 @@ function SectorCard({
           <>
             <dt>{t("agentPage.fields.budget")}</dt>
             <dd className="team-sector-card__budget">
-              {setsBudget ? (
-                <>
-                  <BudgetInput
-                    label={t("team.sectors.budgetOf", { name: group.name })}
-                    size="sm"
-                    className="team-sector-card__amount"
-                    saved={group.monthlyBudgetUsd ?? null}
-                    save={saveBudget}
-                  />
-                  {budget && (
-                    <span className="muted small">
-                      {t("profile.budgetUsed", { percent: formatPercent(i18n.language, budget.percent) })}
-                    </span>
-                  )}
-                </>
-              ) : (
-                budget?.text
+              {setsBudget && (
+                <BudgetInput
+                  label={t("team.sectors.budgetOf", { name: group.name })}
+                  size="sm"
+                  className="team-sector-card__amount"
+                  saved={group.monthlyBudgetUsd ?? null}
+                  save={saveBudget}
+                />
               )}
-              {/* After the value: beside its name it would widen the column every other row shares. */}
-              <InfoHint name={t("common.about", { label: t("team.sectors.budgetOf", { name: group.name }) })}>
-                {t("team.sectors.budgetHelp")}
-              </InfoHint>
+              {/* The hint goes with the value: beside its name it would widen the column every other row shares. */}
+              <span className={cx("ac-hintline", setsBudget && "muted small")}>
+                {budget && (
+                  <span>
+                    {setsBudget
+                      ? t("profile.budgetUsed", { percent: formatPercent(i18n.language, budget.percent) })
+                      : budget.text}
+                  </span>
+                )}
+                <InfoHint name={t("common.about", { label: t("team.sectors.budgetOf", { name: group.name }) })}>
+                  {t("team.sectors.budgetHelp")}
+                </InfoHint>
+              </span>
             </dd>
           </>
         )}

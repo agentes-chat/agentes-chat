@@ -128,6 +128,9 @@ test("a department's budget: amounts for who sees money, the percentage alone fo
   type Groups = { groups: Record<string, unknown>[] };
   const [bare] = ((await (await w.owner("/agent-groups")).json()) as Groups).groups;
   expect(bare).not.toHaveProperty("budgetUsedPercent");
+  // Who sees money reads that there is none, so an app knows this server takes one. Nobody else reads the field.
+  expect(bare).toHaveProperty("monthlyBudgetUsd", null);
+  expect(await (await w.member("/agent-groups")).text()).not.toContain("monthlyBudgetUsd");
   await t.db
     .update(schema.agentBudgetPeriods)
     .set({ spentNanoUsd: 60_000_000_000 })
@@ -158,7 +161,7 @@ test("a department's budget: amounts for who sees money, the percentage alone fo
 
   const [none] = ((await (await w.owner(path, { method: "PATCH", json: { monthlyBudgetUsd: null } })).json()) as Groups)
     .groups;
-  expect(none).not.toHaveProperty("monthlyBudgetUsd");
+  expect(none).toHaveProperty("monthlyBudgetUsd", null);
   expect(none).not.toHaveProperty("budgetUsedPercent");
 });
 

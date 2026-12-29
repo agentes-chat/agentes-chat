@@ -2198,8 +2198,9 @@ export function agentRoutes(deps: AppDeps) {
         }),
         monthlyBudgetUsd: z
           .number()
+          .nullable()
           .optional()
-          .openapi({ description: "Its monthly budget, only for who sees money (`view_usage`)." }),
+          .openapi({ description: "Its monthly budget (null: none), only for who sees money (`view_usage`)." }),
         spentUsd: z
           .number()
           .optional()
@@ -2210,7 +2211,9 @@ export function agentRoutes(deps: AppDeps) {
   const groupsOut = (list: AgentGroupView[]) => ({
     groups: list.map(({ monthlyBudgetNanoUsd, spentNanoUsd, ...g }) => ({
       ...g,
-      ...(monthlyBudgetNanoUsd === undefined ? {} : { monthlyBudgetUsd: nanoUsdToUsd(monthlyBudgetNanoUsd) }),
+      ...(monthlyBudgetNanoUsd === undefined
+        ? {}
+        : { monthlyBudgetUsd: monthlyBudgetNanoUsd === null ? null : nanoUsdToUsd(monthlyBudgetNanoUsd) }),
       ...(spentNanoUsd === undefined ? {} : { spentUsd: nanoUsdToUsd(spentNanoUsd) }),
     })),
   });
