@@ -98,7 +98,8 @@ const CustomServer = z
       description: "A service through Composio (ADR 0107): its address means nothing to people, so the apps hide it.",
     }),
     preset: z.string().optional().openapi({
-      description: "The one-click server it is at an address of one's own (`address` in the catalog): its id.",
+      description:
+        "The catalog id of the one-click server it is at an address of one's own (`address` in the catalog), or of its service through Composio.",
     }),
     status: z.enum(["active", "needs_reconnect"]).openapi({
       description:

@@ -398,6 +398,7 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
   }
   const mine = tools.filter((t) => t.connectionId === c.id);
   const prefix = sharedPrefix(mine.map((t) => t.name));
+  const kept = c.preset ?? composioServiceOf(c.serverUrl)?.preset.id;
   return {
     id: c.id,
     serverUrl: whole ? c.serverUrl : serverUrlShown(c.serverUrl),
@@ -407,7 +408,7 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
     headerNames: whole ? (c.headerNames ?? []) : [],
     iconUrl: c.icon,
     ...(composioToolkitOf(c.serverUrl) ? { via: "composio" as const } : {}),
-    ...(c.preset ? { preset: c.preset } : {}),
+    ...(kept ? { preset: kept } : {}),
     status: c.status === "needs_reconnect" ? "needs_reconnect" : "active",
     toolsError: c.status === "needs_reconnect" ? null : c.lastError,
     tools: mine.map((t) => toolView(t, prefix)),

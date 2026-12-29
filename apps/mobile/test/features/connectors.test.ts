@@ -346,7 +346,7 @@ describe("connectors gallery", () => {
 
   test("Meta Ads through Composio until the server's own Meta app is approved, then that app, with the account from before kept", () => {
     const url = "https://backend.composio.dev/api/v3.1/toolkits/metaads";
-    const before = { ...server(url), label: "Meta Ads (Acme Ads)", via: "composio" as const };
+    const before = { ...server(url), label: "Meta Ads (Acme Ads)", via: "composio" as const, preset: "meta-ads" };
     const waiting = def("meta-ads", { kind: "remote_mcp", via: "composio", auth: ["oauth"], serverUrl: url });
     expect(galleryTiles([waiting], []).map((x) => [x.opens, x.locked])).toEqual([[true, false]]);
     expect(connectsViaComposio({ def: waiting, item: undefined })).toBe(true);
@@ -359,7 +359,8 @@ describe("connectors gallery", () => {
     expect(galleryTiles([own], [item]).map((x) => [x.opens, x.connected])).toEqual([[true, false]]);
     expect(connectsViaComposio({ def: own, item: undefined })).toBe(false);
     expect([item.label, accountActions(item).includes("reconnect")]).toEqual(["Meta Ads (Acme Ads)", true]);
-    expect(connectsViaComposio({ def: null, item })).toBe(true);
+    expect(connectsViaComposio({ def: item.def, item })).toBe(true);
+    expect(connectionBrand(item)).toMatchObject({ id: "meta-ads", iconUrl: own.iconUrl });
   });
 
   test("a vendor that keeps services like agentes.chat out, and a sign-in back from another server: said plainly, in the phone's words", async () => {

@@ -19,10 +19,11 @@ describe("connectors in review", () => {
       return found[0];
     };
     expect(meta({ inReview: ["meta-ads"] })).toMatchObject({ kind: "catalog", available: false, soon: true });
-    // As on a server with no Meta app of its own.
-    expect(meta({ inReview: ["meta-ads"], composio })).toEqual(
-      connectorListing({ oauthApps: {}, composio }).find((e) => e.id === "meta-ads"),
-    );
+    // As on a server with no Meta app of its own, plus the tools of a connection made with that app.
+    const alone = connectorListing({ oauthApps: {}, composio }).find((e) => e.id === "meta-ads");
+    expect(alone?.tools).toEqual([]);
+    expect(meta({ inReview: ["meta-ads"], composio })).toEqual({ ...alone, tools: meta({ composio })?.tools } as never);
+    expect(meta({ composio })?.tools.length).toBeGreaterThan(0);
     expect(meta({ inReview: ["meta-ads"], composio })).toMatchObject({
       available: true,
       soon: false,

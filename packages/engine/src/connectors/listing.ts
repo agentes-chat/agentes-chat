@@ -276,6 +276,13 @@ export function connectorsInReview(
   return cloud && !metaAdsApproved && oauthApps?.["meta-ads"] ? ["meta-ads"] : [];
 }
 
+const catalogTools = (d: (typeof CONNECTOR_CATALOG)[string]) =>
+  Object.entries(d.tools).map(([name, t]) => ({
+    name,
+    scope: `${d.id}:${t.scope}`,
+    sensitive: t.sensitive === true,
+  }));
+
 export function connectorListing(server: ServerCatalog): ConnectorListingEntry[] {
   const { oauthApps } = server;
   const builtinWins = new Set<string>();
@@ -306,15 +313,12 @@ export function connectorListing(server: ServerCatalog): ConnectorListingEntry[]
         description: s.description,
         sensitive: sensitiveScopes.has(id),
       })),
-      tools: Object.entries(d.tools).map(([name, t]) => ({
-        name,
-        scope: `${d.id}:${t.scope}`,
-        sensitive: t.sensitive === true,
-      })),
+      tools: catalogTools(d),
     });
   }
   const presets = MCP_PRESETS.filter((p) => !builtinWins.has(p.id)).map((p): ConnectorListingEntry => {
     const way = presetWay(p, server.composio);
+    const own = CONNECTOR_CATALOG[p.id];
     return {
       id: p.id,
       label: p.label,
@@ -329,7 +333,8 @@ export function connectorListing(server: ServerCatalog): ConnectorListingEntry[]
       ...way,
       ...brand(p.icon),
       scopes: [],
-      tools: [],
+      // A connection made with our app before its review keeps its tools: the apps list them from here.
+      tools: own && server.inReview?.includes(p.id) ? catalogTools(own) : [],
     };
   });
   return [...builtins, ...presets];

@@ -17,6 +17,7 @@ import {
   createToolGateway,
   getAgentAccess,
   handleMetaCallback,
+  listCustomServers,
   mcpPreset,
   openConnectorMedia,
   refreshNativeTokens,
@@ -284,6 +285,10 @@ test("Meta Ads while this server's own Meta app waits for its review: through Co
   await expect(atMeta(waiting)).rejects.toThrow("not configured");
   const before = await throughComposio(waiting);
   expect(before).toMatchObject({ toolPrefix: "meta_ads", accountId: "42" });
+  // The apps know its service by its id: its address isn't the catalog's once the app is approved.
+  expect(await listCustomServers(f.db, f.owner.id, f.org.id)).toMatchObject([
+    { id: before.id, via: "composio", preset: "meta-ads" },
+  ]);
 
   // Approved: a new sign-in is Meta's own, and its tools' names never meet those of the connection from before.
   const { authorizeUrl, connection: own } = await connect(v.http, "meta-ads");
