@@ -181,7 +181,7 @@ describe("the editor", () => {
     );
     await type("Your own line", "Accounts");
     await press("Save");
-    expect(on().getByRole("alert").textContent).toContain("The workspace uses one for every agent");
+    expect(on().getByRole("alert").textContent).toContain("This workspace uses one signature for every agent");
     expect(field("Your own line").value).toBe("Accounts");
     expect(pressable("Save")).not.toBeNull();
     expect(phone.back).toBe(0);
@@ -299,7 +299,7 @@ describe("the workspace's", () => {
     const { state } = await show(<EmailSettingsScreen />, { server: signing() });
     expect(on().getAllByRole("img", { name: /, Acme$/ }).length).toBeGreaterThan(1);
     expect(pressable("Every agent signs with")).not.toBeNull();
-    await press("An agent can have its own");
+    await press("Agents can have their own");
     expect(saved(state, "agentEmail.updateWorkspace")).toEqual({ signatureOwn: false });
     await press("Every agent signs with");
     expect(phone.opened.at(-1)).toBe("/settings/email-signature");
