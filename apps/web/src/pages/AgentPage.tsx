@@ -11,6 +11,7 @@ import {
   useRuns,
   useSetAgentRepos,
   useSettings,
+  useUndoAgentRepos,
   useUpdateAgent,
 } from "@agenteschat/client";
 import { levelsOf, resourcesOf } from "@agenteschat/client/lib/access-levels";
@@ -37,7 +38,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { overLimitText, tooLongToSend } from "@agenteschat/client/lib/message-length";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isAuto } from "@agenteschat/client/lib/providers";
-import { type RepoChoice, repoChoiceOf, repoListOf, sameRepoChoice } from "@agenteschat/client/lib/repos";
+import { type RepoChoice, repoChoiceOf, repoListOf, reposText, sameRepoChoice } from "@agenteschat/client/lib/repos";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
   Button,
@@ -255,6 +256,7 @@ function AgentProfile({
   const asks = useWidenAsk(agent);
   const levels = useSaveLevels(agent);
   const setRepos = useSetAgentRepos(org.id, agent.id);
+  const undoRepos = useUndoAgentRepos(org.id, agent.id);
   const [edits, setEdits] = useState<Edits>({});
   const [saving, setSaving] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -502,11 +504,17 @@ function AgentProfile({
     // A failure says itself (the app's one toast for a save that failed).
     const failed = () => {};
     void setRepos.mutateAsync(repoListOf(next)).then(
-      () =>
-        toast.show(t("agent.savedToast", g), "info", {
-          label: t("agentPage.undo"),
-          run: () => void setRepos.mutateAsync(before).catch(failed),
-        }),
+      (after) =>
+        toast.show(
+          t("agent.savedToast", g),
+          "info",
+          {
+            label: t("agentPage.undo"),
+            run: () => void undoRepos.mutateAsync({ before, after }).catch(failed),
+            keeps: true,
+          },
+          t("approval.valueLine", { label: t("repos.label"), value: reposText(t, next) }),
+        ),
       failed,
     );
   };

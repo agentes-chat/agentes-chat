@@ -27,8 +27,8 @@ interface Row {
  * "Faz sem perguntar" in one app, as the web's: a switch for each action that asks at its level, and one, on, for every
  * other rule kept from a request's "Aprovar sempre" (an action, a branch), which turned off is gone. A switch saves at
  * once and its toast takes it back. What asks and can't be switched is named under "Pede aprovação": to who may not
- * change it, and all of it at "Sempre perguntar", which reads no rule (the ones kept stay to be taken back). On my own
- * personal connection I alone decide.
+ * change it, and all of it at "Sempre perguntar", which reads no rule (the ones kept stay, each with an × that takes it
+ * back). On my own personal connection I alone decide.
  */
 export function AlwaysApprove({
   agentId,
@@ -104,14 +104,18 @@ export function AlwaysApprove({
                 key={key}
                 label={label}
                 labelLines={0}
-                {...(switches(row) ? { toggle: on, disabled: saving, onPress: flip } : {})}
-                // Kept, but not read at this level: what the switch is for.
-                {...(asking && switches(row)
-                  ? {
-                      sub: t("agentPage.access.always.kept", { level: t("approvalsLevel.risky.title") }),
-                      subLines: 0,
-                    }
-                  : {})}
+                {...(!switches(row)
+                  ? {}
+                  : asking
+                    ? {
+                        // Kept, but not read at this level: when it runs without asking, and an × to take it back. A
+                        // switch would say on beside "Pede aprovação".
+                        sub: t("agentPage.access.always.kept", { level: t("approvalsLevel.risky.title") }),
+                        subLines: 0,
+                        disabled: saving,
+                        remove: { label: t("agentPage.access.always.remove", { what: label }), onPress: flip },
+                      }
+                    : { toggle: on, disabled: saving, onPress: flip })}
               />
             );
           })}

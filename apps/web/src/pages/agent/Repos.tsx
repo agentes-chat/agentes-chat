@@ -5,6 +5,7 @@ import {
   useGitHubRepos,
   useInstallGitHubApp,
   useSetAgentMergeRepos,
+  useUndoAgentRepos,
 } from "@agenteschat/client";
 import { can as orgCan } from "@agenteschat/client/lib/permissions";
 import {
@@ -19,6 +20,7 @@ import {
   repoExists,
   repoListOf,
   repoName,
+  reposText,
   toggleRepo,
 } from "@agenteschat/client/lib/repos";
 import {
@@ -225,15 +227,25 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
   const listing = useGitHubRepos(org.id);
   const toast = useToast();
   const set = useSetAgentMergeRepos(org.id, agent.id);
+  const undo = useUndoAgentRepos(org.id, agent.id, true);
   // A failure says itself (the app's one toast for a save that failed).
   const failed = () => {};
   const save = () =>
-    void set.mutateAsync(pick).then(() => {
+    void set.mutateAsync(pick).then((after) => {
       onClose();
-      toast.show(t("agent.savedToast", g), "info", {
-        label: t("agentPage.undo"),
-        run: () => void set.mutateAsync(chosen).catch(failed),
-      });
+      toast.show(
+        t("agent.savedToast", g),
+        "info",
+        {
+          label: t("agentPage.undo"),
+          run: () => void undo.mutateAsync({ before: chosen, after }).catch(failed),
+          keeps: true,
+        },
+        t("approval.valueLine", {
+          label: t("repos.merge.label"),
+          value: reposText(t, { mode: "some", list: after }),
+        }),
+      );
     }, failed);
   const [pick, setPick] = useState(chosen);
   const [q, setQ] = useState("");

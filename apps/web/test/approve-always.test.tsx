@@ -436,7 +436,7 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
   const slack = () => agentAppRow("Slack")?.querySelector(".ac-setrow__status")?.textContent;
   const switches = (dialog: HTMLElement) =>
     within(dialog)
-      .getAllByRole("switch")
+      .queryAllByRole("switch")
       .map((s) => [document.querySelector(`label[for="${s.id}"]`)?.textContent, s.getAttribute("aria-checked")]);
   const flip = async (dialog: HTMLElement, name: string) => {
     await click(within(dialog).getByRole("switch", { name }));
@@ -632,7 +632,7 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
     }
   });
 
-  test("an agent that always or never asks: no switch to approve, the rules kept still there to take back", async () => {
+  test("an agent that always asks has no switch, its kept rule an × that takes it back; one that never asks, a switch", async () => {
     for (const approvalsLevel of ["always", "never"] as const) {
       const state = seedState();
       const ada = state.agents.find((a) => a.id === ADA_ID);
@@ -641,8 +641,11 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
       // "Always" reads no rule, so all three ask; "never" asks nothing.
       expect(slack()).toBe(approvalsLevel === "always" ? "Pergunta antes de 3 ações" : undefined);
       const dialog = await openAgentApp("Slack");
-      expect(switches(dialog)).toEqual([["Enviar mensagem", "true"]]);
-      // What "always" asks before is named, the approved one too: its rule isn't read, and its switch says when it is.
+      const off = "Voltar a pedir: Enviar mensagem";
+      const isAlways = approvalsLevel === "always";
+      expect(switches(dialog)).toEqual(isAlways ? [] : [["Enviar mensagem", "true"]]);
+      expect(within(dialog).queryAllByRole("button", { name: off })).toHaveLength(isAlways ? 1 : 0);
+      // What "always" asks before is named, the approved one too: its rule isn't read, and its line says when it is.
       expect(blocks(dialog)).toEqual(
         approvalsLevel === "always"
           ? [
@@ -655,7 +658,16 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
             ]
           : [["Faz sem perguntarRoda sem pedir, com qualquer valor.", "Enviar mensagem"]],
       );
-      await flip(dialog, "Enviar mensagem");
+      if (isAlways) {
+        await click(within(dialog).getByRole("button", { name: off }));
+        await settle(6);
+        expect(blocks(dialog)).toEqual([["Pede aprovação", "Enviar mensagem", "Arquivar canal", "Apagar mensagem"]]);
+        expect(within(dialog).queryByRole("button", { name: off })).toBeNull();
+        await undo();
+        expect(within(dialog).getByRole("button", { name: off })).toBeTruthy();
+      } else {
+        await flip(dialog, "Enviar mensagem");
+      }
       expect(within(dialog).queryByRole("switch")).toBeNull();
       cleanup();
     }

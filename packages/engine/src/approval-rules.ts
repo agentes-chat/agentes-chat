@@ -379,6 +379,8 @@ export async function removedRule(tx: Executor, actorId: string, orgId: string, 
         eq(auditLog.orgId, orgId),
         eq(auditLog.action, RULE_REMOVED_AUDIT),
         eq(auditLog.targetId, agentId),
+        // With the actor's kind the index that starts with it answers, never a read of the whole log.
+        eq(auditLog.actorType, "person"),
         eq(auditLog.actorId, actorId),
         sql`${auditLog.details} ->> 'ruleId' = ${ruleId}`,
       ),

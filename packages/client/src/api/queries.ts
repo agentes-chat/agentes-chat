@@ -90,6 +90,7 @@ import { learnPlanModels } from "../lib/plans";
 import { postedQuotes, quotedSources, requoteDrafts, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { goneReply, replyLine, replyOf } from "../lib/reply";
+import { type RepoChange, undoRepos } from "../lib/repos";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
 import type { RoutineRunRef } from "../lib/routine-run-line";
@@ -5023,8 +5024,35 @@ export function useSetAgentMergeRepos(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    scope: { id: `agent-merge-repos:${orgId}:${agentId}` },
     mutationFn: (repositories: string[]) => api.repositories.setMerge(orgId, agentId, repositories),
     onSuccess: (repositories) => qc.setQueryData(keys.agentMergeRepos(orgId, agentId), repositories),
+  });
+}
+
+/**
+ * "Desfazer" of one save of the agent's repositories, or of where it merges without asking (`merge`): that change alone
+ * goes back, over the list as it is by then (`undoRepos`).
+ */
+export function useUndoAgentRepos(orgId: string, agentId: string, merge = false) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const queryKey = (merge ? keys.agentMergeRepos : keys.agentRepos)(orgId, agentId);
+  return useMutation({
+    scope: { id: `${merge ? "agent-merge-repos" : "agent-repos"}:${orgId}:${agentId}` },
+    mutationFn: async (change: RepoChange) => {
+      const { repositories } = api;
+      const now = await (merge ? repositories.merge(orgId, agentId) : repositories.get(orgId, agentId));
+      const list = undoRepos(now, change);
+      if (merge) return repositories.setMerge(orgId, agentId, list);
+      // An empty list is every repository, so nothing can be put back into it, or out of it, by name.
+      const changedSince = now.join("\n") !== change.after.join("\n");
+      if (changedSince && [now, list, change.before, change.after].some((l) => l.length === 0))
+        throw new ApiError(409, "repositories.changed", "The repositories changed since");
+      return repositories.set(orgId, agentId, list);
+    },
+    onSuccess: (repositories) => qc.setQueryData(queryKey, repositories),
+    onError: () => qc.invalidateQueries({ queryKey }),
   });
 }
 

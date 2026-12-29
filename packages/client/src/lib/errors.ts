@@ -737,6 +737,8 @@ const KNOWN = {
   // A card for several items, sent as one by an app that predates them.
   "secret.several": "errors.said.changed",
   "mission.plan_conflict": "errors.said.changed",
+  // An Undo of this client's own: the list was changed since by someone else.
+  "repositories.changed": "errors.said.changed",
   "run.state_changed": "errors.said.changed",
   "action.changed_since": "errors.said.tooLateUndo",
   "action.expired": "errors.said.tooLateUndo",

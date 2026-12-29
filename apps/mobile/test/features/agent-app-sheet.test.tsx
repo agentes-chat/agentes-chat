@@ -125,7 +125,7 @@ test("rules that didn't load draw no switch and nothing is said to ask", async (
   expect(controls()).toEqual(["Close", "Access, Read and write", "About Does without asking", "Try again"]);
 });
 
-test("an agent that always asks has the actions named with no switch, and a rule kept can be taken back", async () => {
+test("an agent that always asks has the actions named with no switch, and an × takes a kept rule back", async () => {
   const state = seedState();
   Object.assign(state.agents.find((a) => a.id === ADA_ID) ?? {}, { approvalsLevel: "always" });
   const { server } = await withApps({ state });
@@ -136,9 +136,18 @@ test("an agent that always asks has the actions named with no switch, and a rule
   expect(words()).not.toContain("Does without asking");
   expect(controls().slice(2)).toEqual([
     'Send message, Runs without asking at "Only what is risky"',
+    "Ask again: Send message",
     "Archive channel (off)",
     "Delete message (off)",
   ]);
+  await press("Ask again: Send message");
+  await settle();
+  expect(await tools(state)).toEqual([]);
+  expect(words()).not.toContain("Runs without asking");
+  await press("Close");
+  await press("Undo");
+  await settle();
+  expect(await tools(state)).toEqual(["send_message"]);
 });
 
 test("who decides nothing of an agent reads the sheet", async () => {

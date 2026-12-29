@@ -4,7 +4,7 @@ import { ruleOfTool } from "@agenteschat/client/lib/access-levels";
 import { approvalRuleWords } from "@agenteschat/client/lib/approval-words";
 import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
 import { can } from "@agenteschat/client/lib/permissions";
-import { Section, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
+import { CloseButton, Section, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -24,8 +24,8 @@ interface Row {
  * for every other rule kept from a card's "Aprovar sempre" (an action, a branch, a SQL target), which turned off is
  * gone. No connection: the commands on the agent's computer. A switch saves at once and its toast takes it back. What
  * asks and can't be switched is named under "Pede aprovação": to who may not change it, and all of it at "Sempre
- * perguntar", which reads no rule (the ones kept stay to be taken back). `mine`: the viewer's own personal connection,
- * whose person alone decides.
+ * perguntar", which reads no rule (the ones kept stay, each with an × that takes it back). `mine`: the viewer's own
+ * personal connection, whose person alone decides.
  */
 export function AlwaysApprove({
   connectionId,
@@ -100,14 +100,21 @@ export function AlwaysApprove({
                 title={label}
                 // The section's own words are the bold ones.
                 nested
-                // Kept, but not read at this level: what the switch is for.
+                // Kept, but not read at this level: when it runs without asking.
                 status={
                   asking && switches(r)
                     ? t("agentPage.access.always.kept", { level: t("approvalsLevel.risky.title") })
                     : undefined
                 }
               >
-                {switches(r) && (
+                {!switches(r) ? undefined : asking ? (
+                  // A switch would say on beside "Pede aprovação": there a kept rule has the × that takes it back.
+                  <CloseButton
+                    label={t("agentPage.access.always.remove", { what: label })}
+                    disabled={saving}
+                    onClick={() => rule && flip(label, takeOff(rule.id), "removed")}
+                  />
+                ) : (
                   <Switch
                     checked={Boolean(rule) || (keeping !== undefined && keeping === tool)}
                     disabled={saving}
