@@ -1078,7 +1078,7 @@ describe("a page another one replaced", () => {
     const dialog = within(screen().getByRole("dialog", { name: "Substituir Deploy" }));
     const replace = dialog.getByRole("button", { name: "Substituir" });
     expect(replace.hasAttribute("disabled")).toBe(true);
-    await click(dialog.getByRole("combobox", { name: "Página que vale" }));
+    await click(dialog.getByRole("combobox", { name: "Substituir por" }));
     // Never itself.
     expect(screen().queryByRole("option", { name: /^Deploy/ })).toBeNull();
     await click(screen().getByRole("option", { name: /^Onboarding/ }));
@@ -1091,7 +1091,7 @@ describe("a page another one replaced", () => {
     const note = within(document.querySelector(".md__callout") as HTMLElement);
     expect(document.querySelector(".md__callout")?.textContent).toContain("Substituída por Onboarding");
     expect(note.getByRole("link", { name: "Onboarding" }).getAttribute("href")).toContain("/wiki/onboarding");
-    await click(note.getByRole("button", { name: "Voltar a valer" }));
+    await click(note.getByRole("button", { name: "Desfazer substituição" }));
     await settle(6);
     expect(document.querySelectorAll(".md__callout")).toHaveLength(0);
   });
@@ -1108,7 +1108,7 @@ describe("a page another one replaced", () => {
     await renderApp(`/org/${ORG_ID}/wiki/${slug}`, { api });
     await settle(8);
     const note = document.querySelector(".md__callout") as HTMLElement;
-    expect(note.textContent).toContain("Sobre Prazo de entrega, vale Deploy");
+    expect(note.textContent).toContain("Para Prazo de entrega, consulte Deploy");
     expect(note.textContent).toContain("Ana Lima confirmou em 12 out 2026");
     expect(within(note).queryAllByRole("button")).toHaveLength(0);
   });

@@ -111,7 +111,7 @@ describe("connecting", () => {
     await press(/^docs/);
     await press(/^Branch/);
     await press("next");
-    await press("See what changes");
+    await press("See preview");
     expect(sent(state)).toEqual([]);
     await press(/^Go to the repository/);
     expect(words()).toContain("processos/deploy.md");
@@ -132,7 +132,7 @@ describe("connecting", () => {
     await type("New branch", "wiki");
     await press("Continue");
     expect(words()).toContain("acme/handbook has no branch wiki yet. It starts from trunk when you connect.");
-    await press("See what changes");
+    await press("See preview");
     await press("Connect");
     expect(sent(state)).toMatchObject([{ branch: "wiki", createBranch: true }]);
   });
@@ -142,7 +142,7 @@ describe("connecting", () => {
       { gitPreview: { sent: nothing, received: nothing, differ: nothing, kept: nothing, leaves: null, limited: true } },
       "Processos",
     );
-    await press("See what changes");
+    await press("See preview");
     expect(words()).toContain("Whoever reads acme/handbook will read these pages.");
     await press("Connect");
     expect(sent(state)).toMatchObject([{ folder: "Processos", shareLimited: true }]);
@@ -150,7 +150,7 @@ describe("connecting", () => {
 
   test("a folder that has its repository isn't offered again", async () => {
     await show(<WikiGitConnectScreen />, { state: seed({ gitSyncs: [whole, processes] }) });
-    expect(pressable("See what changes")).toBeNull();
+    expect(pressable("See preview")).toBeNull();
     await press(/^Wiki folder/);
     expect(words()).toContain("Goes to acme/handbook");
     expect(pressable(/^Processos/)).toBeNull();
@@ -188,7 +188,7 @@ describe("a connected wiki", () => {
       { folder: "Processos", limited: true },
       { gitPreview: { sent: nothing, received: nothing, differ: nothing, kept: nothing, leaves: null, limited: true } },
     );
-    await press("See what changes");
+    await press("See preview");
     await press("Send");
     expect(sent(state)).toMatchObject([{ folder: "Processos", branch: "trunk", shareLimited: true }]);
   });
@@ -255,7 +255,7 @@ describe("a page that changed on both sides", () => {
     await press("Save");
     await settle();
     expect(words()).toContain("Written in Git again");
-    await press("Join both");
+    await press("Combine versions");
     await press("Save");
     expect(asked(state, "wiki.resolveGitConflict")).toEqual([
       [expect.anything(), "conflict", { choice: "merge", revision: newer.revision, body: "Both of them" }],
@@ -265,6 +265,6 @@ describe("a page that changed on both sides", () => {
 
 test("the wiki says when its sync waits for someone, and that leads there", async () => {
   await show(<WikiScreen />, { state: seed({ gitSyncs: [{ ...whole, conflicts: [conflict] }] }) });
-  await press(/1 to resolve/);
+  await press(/1 conflict/);
   expect(phone.opened.at(-1)).toEqual({ pathname: "/wiki-git-sync", params: {} });
 });

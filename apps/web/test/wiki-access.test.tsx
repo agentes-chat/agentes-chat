@@ -262,7 +262,7 @@ test("moving a page says who opens it there, when that changes", async () => {
   await click(screen().getByRole("menuitem", { name: "Renomear ou mover" }));
   const dialog = screen().getByRole("dialog");
   expect(dialog.textContent).not.toContain("O acesso também muda");
-  await pick(dialog, "Dentro de", "Processos");
+  await pick(dialog, "Local", "Processos");
   // Walter, the owner, João and Ada.
   expect(dialog.textContent).toContain("O acesso também muda: Restrita a 3");
 });

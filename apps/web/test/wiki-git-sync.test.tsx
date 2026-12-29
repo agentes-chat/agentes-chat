@@ -34,7 +34,7 @@ const open = async () => {
   await settle(5);
 };
 const seeChanges = async () => {
-  await click(button("Ver o que muda"));
+  await click(button("Ver prévia"));
   await settle(4);
 };
 const account = {
@@ -155,10 +155,10 @@ test("nothing goes to the repository before the person saw what would, and then 
     },
   });
   await open();
-  expect(off(button("Ver o que muda"))).toBe(true);
+  expect(off(button("Ver prévia"))).toBe(true);
   await pick("Repositório", "acme/handbook");
   await seeChanges();
-  expect(dialog().getByText("Vão para o repositório")).toBeTruthy();
+  expect(dialog().getByText("Enviar ao repositório")).toBeTruthy();
   expect(dialog().getByText("36 páginas")).toBeTruthy();
   expect(dialog().getByText("11 arquivos")).toBeTruthy();
   expect(calls("configureGitSync")).toHaveLength(0);
@@ -225,7 +225,7 @@ test("a branch the repository doesn't have is created only by choosing to, and s
   await click(screen().getByRole("option", { name: "main" }));
   expect(await optionsOf("Branch", SEARCH_BRANCH, "wiki")).toEqual(["Criar a branch wiki"]);
   await click(screen().getByRole("option", { name: "Criar a branch wiki" }));
-  expect(dialog().getByText(/ainda não tem a branch wiki\. Ela nasce de main/)).toBeTruthy();
+  expect(dialog().getByText(/ainda não tem a branch wiki\. Ela será criada a partir de main/)).toBeTruthy();
   await seeChanges();
   await click(button("Conectar"));
   expect(calls("configureGitSync")[0]?.args[1]).toMatchObject({ branch: "wiki", createBranch: true });
@@ -238,8 +238,8 @@ test("a repository that doesn't open says so in its field and goes no further", 
   };
   await open();
   await pick("Repositório", "acme/handbook");
-  expect(dialog().getByText(/Não deu para abrir este repositório/)).toBeTruthy();
-  expect(off(button("Ver o que muda"))).toBe(true);
+  expect(dialog().getByText(/Não foi possível abrir este repositório/)).toBeTruthy();
+  expect(off(button("Ver prévia"))).toBe(true);
 }, 20_000);
 
 test("GitHub through the app alone: the setup says why a repository is missing, for GitHub's account only", async () => {
@@ -259,7 +259,7 @@ test("GitHub through the app alone: the setup says why a repository is missing, 
 test("another Git account forgets the repository picked, and a typed path waits for the repository to answer", async () => {
   const { calls } = await setup({ gitServer: true });
   await open();
-  const next = () => button("Ver o que muda");
+  const next = () => button("Ver prévia");
   const selectAccount = async (name: string) => {
     await enter(dialog().getByRole("combobox", { name: "Conta Git" }));
     await click(screen().getByRole("option", { name }));
@@ -295,7 +295,7 @@ test("a second folder goes to a repository of its own, and one that already goes
   await enter(page().getByRole("button", { name: "Mais ações da sincronização" }));
   await click(menuItem("Conectar outra pasta"));
   expect(await optionsOf("Pasta da wiki", "Buscar pasta")).toEqual([
-    "Wiki inteiraJá vai para acme/handbook",
+    "Wiki inteiraConectada a acme/handbook",
     "Marketing",
     "Processos",
   ]);
@@ -323,17 +323,19 @@ test("a folder only part of the team sees goes after a warning, and the server i
     syncs: [limited],
     gitPreview: { sent: none, received: none, differ: none, kept: none, leaves: null, limited: true },
   });
-  expect(page().getByText("Agora só parte da equipe vê Processos.")).toBeTruthy();
-  await click(page().getByRole("button", { name: "Ver o que muda" }));
+  expect(page().getByText("O acesso a Processos agora é restrito.")).toBeTruthy();
+  await click(page().getByRole("button", { name: "Ver prévia" }));
   await settle(4);
   expect(
-    dialog().getByText("Só parte da equipe vê Processos aqui. Quem lê acme/engineering vai ler estas páginas."),
+    dialog().getByText(
+      "Processos tem acesso restrito aqui. Quem tem acesso a acme/engineering vai poder ler estas páginas.",
+    ),
   ).toBeTruthy();
   expect(calls("configureGitSync")).toHaveLength(0);
   await click(button("Enviar"));
   await settle(4);
   expect(calls("configureGitSync")[0]?.args[1]).toMatchObject({ folder: "Processos", shareLimited: true });
-  expect(page().queryByText("Agora só parte da equipe vê Processos.")).toBeNull();
+  expect(page().queryByText("O acesso a Processos agora é restrito.")).toBeNull();
 }, 20_000);
 
 test("another branch is a question first: closing it leaves the sync where it was", async () => {
@@ -389,7 +391,7 @@ test("joining the two versions by hand keeps what was written until it is discar
   await settle(4);
   expect(within(dialog().getByRole("region", { name: "Na wiki" })).getByText("From the wiki")).toBeTruthy();
   expect(within(dialog().getByRole("region", { name: "No GitHub" })).getByText("Written in Git")).toBeTruthy();
-  await click(button("Juntar as duas"));
+  await click(button("Combinar versões"));
   const edit = () => dialog().getByRole("textbox", { name: "Texto final em Markdown" }) as HTMLTextAreaElement;
   await type(edit(), "Combined Markdown");
   await click(button("Voltar"));

@@ -243,7 +243,7 @@ describe("Skills, a page of its own", () => {
     // Its page opens: Ada knows it.
     expect(router.state.location.pathname).toMatch(new RegExp(`^/org/${ORG_ID}/skills/.+`));
     expect(one().querySelector("h1")?.textContent).toBe("Reembolsos");
-    expect(rowsOf("Agentes")).toEqual(["Ada · Não usou ainda"]);
+    expect(rowsOf("Agentes")).toEqual(["Ada · Ainda não usou"]);
   });
 
   test("Ensinar algo novo with a password told in Ajustar: saving the draft asks first, named in it or not", async () => {
@@ -403,7 +403,7 @@ describe("a skill's page", () => {
     const files = [...one().querySelectorAll(".sk-files__one")].map((f) => f.textContent);
     expect(files).toEqual(["checklist.md", "scripts/lint.sh"]);
 
-    expect(rowsOf("Agentes")).toEqual(["Ada · 12 vezes na semana"]);
+    expect(rowsOf("Agentes")).toEqual(["Ada · 12 usos na semana"]);
     const times = await openMenu(within(beside("Agentes")).getByRole("button", { name: /^Ada/ }));
     expect(times.textContent).toContain("“revisa o PR do login”");
     expect(times.textContent).toContain("Ada em #eng");
@@ -412,7 +412,7 @@ describe("a skill's page", () => {
     expect(hidden.getAttribute("aria-disabled")).toBe("true");
     await key(times, "Escape");
 
-    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Todo mundo · Sugere"]);
+    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Todos · Sugere"]);
     expect(rowsOf("Versões")[0]).toContain("em uso");
   });
 
@@ -468,7 +468,7 @@ describe("a skill's page", () => {
     ]);
     expect(calls(state, "skills.update").at(-1)).toEqual([review.id, { defaultForNewAgents: true }]);
     expect(screen().queryByRole("dialog", { name: "Agentes" })).toBeNull();
-    expect(rowsOf("Agentes")).toEqual(["Atlas · Não usou ainda"]);
+    expect(rowsOf("Agentes")).toEqual(["Atlas · Ainda não usou"]);
   });
 
   test("a line's ⋯: its agents and its access over the list, Editar on its page", async () => {
@@ -746,9 +746,9 @@ describe("changing a skill someone else answers for", () => {
     expect((await api.skills.get(ORG_ID, care.id)).open).toHaveLength(1);
     expect(marks("add", text())).toContain("claro");
 
-    await press("Desistir", card());
+    await press("Cancelar sugestão", card());
     expect(card()).toBeNull();
-    expect(toast().at(-1)).toContain("Você desistiu da mudança.");
+    expect(toast().at(-1)).toContain("Sugestão cancelada.");
     await toastAction("Desfazer");
     await settle(8);
     expect(card().getAttribute("aria-label")).toBe("Sua mudança espera João aprovar");
@@ -769,8 +769,8 @@ describe("changing a skill someone else answers for", () => {
     expect(one().textContent).toContain("Vale assim que passar na avaliação.");
     await type(editor(), "# Atendimento\n\nSempre grite.");
     await press(/^Salvar/);
-    expect(card().getAttribute("aria-label")).toBe("Sua mudança voltou");
-    expect(card().textContent).toContain("Ada foi pior com ela");
+    expect(card().getAttribute("aria-label")).toBe("Sua mudança foi devolvida");
+    expect(card().textContent).toContain("Ada teve um resultado pior");
     expect(card().textContent).toContain("A resposta ficou ríspida.");
     expect((await api.skills.get(ORG_ID, care.id)).body).not.toContain("grite");
     // Who answers for the skill has nothing to decide.
@@ -939,7 +939,7 @@ describe("a change that waits for me", () => {
     });
     await page(`/${care.id}`, state, api);
     expect(card().textContent).toContain("Endereço novo: https://novo.example.com.");
-    expect(card().textContent).toContain("Um arquivo que os agentes rodam: scripts/total.sh.");
+    expect(card().textContent).toContain("Arquivo que os agentes executam: scripts/total.sh.");
     // The file it brings is read under the text.
     expect(within(one()).getByRole("group", { name: "scripts/total.sh" }).textContent).toContain("sum");
     expect(within(card()).getByRole("button", { name: "Aprovar" })).toBeTruthy();
@@ -947,7 +947,7 @@ describe("a change that waits for me", () => {
 
     const stuck = await waiting({ hold: "outdated", conflict: true });
     await page(`/${stuck.care.id}`, stuck.state, stuck.api);
-    expect(card().textContent).toContain("A skill mudou no mesmo trecho");
+    expect(card().textContent).toContain("Conflito com a versão atual");
     expect(within(card()).queryByRole("button", { name: "Aprovar" })).toBeNull();
     expect(within(card()).getByRole("button", { name: "Editar" })).toBeTruthy();
   });
@@ -978,7 +978,7 @@ describe("a change that waits for me", () => {
     });
     await page(`/${care.id}`, state, api);
     expect(card().getAttribute("aria-label")).toBe("João quer mudar esta skill");
-    expect(card().textContent).toContain("Também esperam");
+    expect(card().textContent).toContain("Outras pendentes");
     await press("Atlas", card());
     expect(card().getAttribute("aria-label")).toBe("Atlas quer mudar esta skill");
     expect(marks("add", text())).toContain("formal");
@@ -1107,7 +1107,7 @@ describe("Acessos of a skill", () => {
     await page(`/${care.id}`, state, api);
     await press("Acessos");
     expect(dialog().textContent).toContain("Quem sugere espera você aprovar.");
-    await choose(level("Todo mundo"), "Só usa");
+    await choose(level("Todos"), "Só usa");
     await click(within(dialog()).getByRole("combobox", { name: "Adicionar pessoa ou cargo" }));
     await click(screen().getByRole("option", { name: /^João/ }));
     await settle(4);
@@ -1118,7 +1118,7 @@ describe("Acessos of a skill", () => {
     expect(calls(state, "skills.setAccess")).toEqual([
       [care.id, { everyone: "use", editors: { userIds: [JOAO], roleIds: [] }, approverAgentId: ATLAS_ID }],
     ]);
-    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Atlas · Aprova", "Todo mundo · Só usa", "João · Edita"]);
+    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Atlas · Aprova", "Todos · Só usa", "João · Edita"]);
   });
 
   test("passing it on: the other person answers for it, and whoever did still edits it", async () => {
@@ -1131,7 +1131,7 @@ describe("Acessos of a skill", () => {
     await choose(level("João"), "Responsável");
     await press("Salvar", dialog());
     expect(toast().at(-1)).toContain("João agora é responsável por Atendimento.");
-    expect(rowsOf("Acessos").slice(0, 3)).toEqual(["João · Responsável", "Todo mundo · Sugere", "Você · Edita"]);
+    expect(rowsOf("Acessos").slice(0, 3)).toEqual(["João · Responsável", "Todos · Sugere", "Você · Edita"]);
   });
 
   test("closed to the ones on the list: it is gone for everybody else", async () => {

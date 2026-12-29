@@ -34588,8 +34588,8 @@
   },
   "wiki.gitSync.toResolve": {
     "value": {
-      "one": "{{count}} to resolve",
-      "other": "{{count}} to resolve"
+      "one": "{{count}} conflict",
+      "other": "{{count}} conflicts"
     }
   },
   "wiki.gitSync.active": {
@@ -34692,13 +34692,13 @@
     "value": "Nothing new, both sides are up to date"
   },
   "wiki.gitSync.seeChanges": {
-    "value": "See what changes"
+    "value": "See preview"
   },
   "wiki.gitSync.planTitle": {
-    "value": "What will happen"
+    "value": "Sync preview"
   },
   "wiki.gitSync.moveTitle": {
-    "value": "What this changes"
+    "value": "Preview of the change"
   },
   "wiki.gitSync.nothingYet": {
     "value": "Nothing has changed yet."
@@ -34749,7 +34749,7 @@
     "value": "Destination switched"
   },
   "wiki.gitSync.toChoose": {
-    "value": "For you to choose"
+    "value": "Conflicts"
   },
   "wiki.gitSync.changedHere": {
     "value": "{{name}} changed it here {{when}}"
@@ -34767,10 +34767,10 @@
     "value": "Compare"
   },
   "wiki.gitSync.whereTo": {
-    "value": "Where it goes"
+    "value": "Destination"
   },
   "wiki.gitSync.how": {
-    "value": "When"
+    "value": "Frequency"
   },
   "wiki.gitSync.activity": {
     "value": "Activity"
@@ -34851,10 +34851,10 @@
     }
   },
   "wiki.gitSync.keepThis": {
-    "value": "Keep this one"
+    "value": "Keep this version"
   },
   "wiki.gitSync.joinBoth": {
-    "value": "Join both"
+    "value": "Combine versions"
   },
   "wiki.gitSync.joinHint": {
     "value": "What differs comes one after the other. Keep only what holds."
@@ -34866,7 +34866,7 @@
     "value": "Kept the {{host}} version"
   },
   "wiki.gitSync.joined": {
-    "value": "The two are one now"
+    "value": "Versions combined"
   },
   "wiki.gitSync.movedToTrash": {
     "value": "Page moved to the trash"
@@ -34884,7 +34884,7 @@
     "value": "The whole wiki"
   },
   "wiki.gitSync.held": {
-    "value": "Waiting for your yes"
+    "value": "Waiting for confirmation"
   },
   "wiki.gitSync.heldTitle": {
     "value": "Only part of the team sees {{folder}} now."
