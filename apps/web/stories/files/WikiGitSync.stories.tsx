@@ -217,6 +217,8 @@ const branches: Record<string, WikiGitFolder[]> = {
 type Step =
   | "app"
   | "repositories"
+  | "repository"
+  | "advanced"
   | "branches"
   | "newBranch"
   | "folders"
@@ -256,17 +258,21 @@ async function setup(step: Step | undefined, t: ReturnType<typeof storyI18n>["t"
     await dialog.findByText(t("wiki.gitSync.repositoryUnavailable"), undefined, wait);
     return;
   }
-  const branch = dialog.getByRole("combobox", { name: t("wiki.gitSync.branch") });
+  // The branches are read before anything can be previewed.
+  const see = await dialog.findByRole("button", { name: t("wiki.gitSync.seeChanges") }, wait);
   await waitFor(() => {
-    if (!branch.textContent?.includes("main")) throw new Error("the branches are still loading");
+    if (see.hasAttribute("disabled")) throw new Error("the branches are still loading");
   }, wait);
-  if (step === "emptyRepository") return;
+  if (step === "emptyRepository" || step === "repository") return;
   if (step === "check" || step === "limited") {
-    await userEvent.click(dialog.getByRole("button", { name: t("wiki.gitSync.seeChanges") }));
+    await userEvent.click(see);
     const [first] = await body.findAllByText(t("wiki.gitSync.planSent"), undefined, wait);
     if (first) await userEvent.click(first);
     return;
   }
+  await userEvent.click(dialog.getByText(t("connectorUse.advanced")));
+  const branch = await dialog.findByRole("combobox", { name: t("wiki.gitSync.branch") }, wait);
+  if (step === "advanced") return;
   const folder = step === "folders" || step === "newFolder";
   await userEvent.click(folder ? dialog.getByRole("combobox", { name: t("wiki.gitSync.directory") }) : branch);
   if (step === "folders") await body.findByRole("option", { name: /docs\/wiki\/processes/ }, wait);
@@ -361,6 +367,7 @@ function flow(given: WikiGitSync | WikiGitSync[] | null, step?: Step): StoryObj 
           await button("wiki.gitSync.disconnect");
         }
       }
+      if (step === "advanced" || step === "switch") await userEvent.click(body.getByText(t("connectorUse.advanced")));
       if (step === "switch") {
         const branch = await body.findByRole("combobox", { name: t("wiki.gitSync.branch") }, wait);
         await waitFor(() => {
@@ -383,6 +390,9 @@ function flow(given: WikiGitSync | WikiGitSync[] | null, step?: Step): StoryObj 
 }
 export const Setup = flow(null);
 export const Repositories = flow(null, "repositories");
+/** All it asks for: the wiki's folder and the repository. The rest works as it is, folded. */
+export const RepositoryPicked: StoryObj = { ...flow(null, "repository"), tags: ["narrow"] };
+export const AdvancedSettings: StoryObj = { ...flow(null, "advanced"), tags: ["narrow", "long-text"] };
 /** The branches the repository has, its default one first. */
 export const Branches = flow(null, "branches");
 /** A name the repository doesn't have: the form says where the branch starts. */
@@ -398,6 +408,8 @@ export const ThroughTheApp = flow(null, "app");
 export const BeforeConnecting: StoryObj = { ...flow(null, "check"), tags: ["narrow", "long-text"] };
 /** The sync's own page: where the wiki goes and what already went. */
 export const UpToDate: StoryObj = { ...flow(active), tags: ["narrow", "long-text"] };
+/** The branch, the folder and how often, under the line that says them. */
+export const ConnectedAdvanced: StoryObj = { ...flow(active, "advanced"), tags: ["narrow", "long-text"] };
 /** One sync opened: its files, who changed each and its commit. */
 export const OneRun = flow(active, "run");
 export const Failures = flow(active, "failed");
