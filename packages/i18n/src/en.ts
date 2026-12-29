@@ -20469,7 +20469,7 @@ export const en = {
       labelTaken: "Another app already has this name.",
       labelInvalid: "The name needs 1 to 80 characters.",
       audiencePersonal: "This account is personal: only its own person uses it.",
-      notForYou: "This app isn't open to you. Ask whoever manages the apps.",
+      notForYou: "You aren't in this app's People with access. Whoever manages the apps can add you.",
       otherAccount: "You signed in to another account. To connect it, use Add another account.",
       accountUnknown: "We couldn't confirm which account you signed in to. Try again.",
       otherServer: "That account is at another address.",

@@ -1766,7 +1766,9 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await click(whoCheck("all"));
     await settle(8);
     expect([checked("all"), checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["mixed", "true", "false"]);
-    expect(toasts()).toEqual(["Este app não está liberado para você. Peça a quem gerencia os aplicativos."]);
+    expect(toasts()).toEqual([
+      "Você não está em Pessoas com acesso deste app. Quem gerencia os aplicativos pode adicionar você.",
+    ]);
   });
 
   test("one level for every agent picked: over them on Quem usa, and on Escolher agentes' Selecionar todos row", async () => {
@@ -2579,9 +2581,17 @@ describe("the notice that ends connecting", () => {
       await click(people(connectedWho()));
       const dialog = screen().getByRole("dialog", { name: "Quem pode usar Suporte" });
       await click(within(dialog).getByRole("radio", { name: /^Só alguns/ }));
-      await giveTo(dialog, /^Admin/, /^João/);
-      expect(saved(state)).toEqual([
-        [ORG_ID, res.server.id, { everyone: false, roleIds: ["role-admin"], userIds: ["u-joao"] }],
+      // Off the list, whoever closes it couldn't give it to an agent any more: the list starts with them, by name.
+      expect(within(dialog).getByText("Walter (você)")).toBeTruthy();
+      await giveTo(dialog, /^Admin/);
+      expect(people(connectedWho()).textContent).toContain("Só Admin e Walter");
+      await click(people(connectedWho()));
+      const again = screen().getByRole("dialog", { name: "Quem pode usar Suporte" });
+      await click(within(again).getByRole("button", { name: "Remover Walter (você)" }));
+      await giveTo(again, /^João/);
+      expect(saved(state).map((args) => args[2])).toEqual([
+        { everyone: false, roleIds: ["role-admin"], userIds: ["u-walter"] },
+        { everyone: false, roleIds: ["role-admin"], userIds: ["u-joao"] },
       ]);
       expect(people(connectedWho()).textContent).toContain("Só Admin e João");
       await finishWho();

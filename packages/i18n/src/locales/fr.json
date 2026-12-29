@@ -19712,7 +19712,7 @@
       "labelTaken": "Une autre app porte déjà ce nom.",
       "labelInvalid": "Le nom doit compter de 1 à 80 caractères.",
       "audiencePersonal": "Ce compte est personnel : seule la personne à qui il appartient l'utilise.",
-      "notForYou": "Cette application ne vous est pas ouverte. Demandez à la personne qui gère les applications.",
+      "notForYou": "Vous n’êtes pas dans les personnes ayant accès à cette application. La personne qui gère les applications peut vous ajouter.",
       "otherAccount": "Vous vous êtes connecté à un autre compte. Pour le connecter, utilisez Ajouter un autre compte.",
       "accountUnknown": "Nous n'avons pas pu confirmer à quel compte vous vous êtes connecté. Réessayez.",
       "otherServer": "Ce compte se trouve à une autre adresse.",

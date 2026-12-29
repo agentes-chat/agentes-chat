@@ -19057,7 +19057,7 @@
       "labelTaken": "Eine andere App hat schon diesen Namen.",
       "labelInvalid": "Der Name braucht 1 bis 80 Zeichen.",
       "audiencePersonal": "Dieses Konto ist persönlich: Nur die Person selbst nutzt es.",
-      "notForYou": "Diese App ist für dich nicht freigegeben. Frag jemanden, der die Apps verwaltet.",
+      "notForYou": "Du stehst bei dieser App nicht unter „Personen mit Zugriff“. Wer die Apps verwaltet, kann dich hinzufügen.",
       "otherAccount": "Du hast dich bei einem anderen Konto angemeldet. Um es zu verbinden, nutze „Weiteres Konto hinzufügen“.",
       "accountUnknown": "Wir konnten nicht bestätigen, bei welchem Konto du dich angemeldet hast. Versuch es noch einmal.",
       "otherServer": "Dieses Konto ist unter einer anderen Adresse.",

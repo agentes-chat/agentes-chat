@@ -5,6 +5,7 @@ import {
   audienceText,
   inAudience,
   sameAudience,
+  withEveryone,
   withInAudience,
 } from "@agenteschat/client/lib/app-audience";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -121,7 +122,7 @@ function AppAudienceTray({ app, roles, people }: { app: AppAudience; roles: OrgR
     label: t("connectors.audience.people"),
     level: draft.everyone ? "all" : "some",
     levels: ["all", "some"],
-    onChange: (l) => setDraft((d) => ({ ...d, everyone: l === "all" })),
+    onChange: (l) => setDraft((d) => withEveryone(d, l === "all", me)),
   };
   const rows = listed.map(
     (s): AccessListRow<Level> => ({

@@ -46632,7 +46632,7 @@
     "value": "This account is personal: only its own person uses it."
   },
   "errors.connector.notForYou": {
-    "value": "This app isn't open to you. Ask whoever manages the apps."
+    "value": "You aren't in this app's People with access. Whoever manages the apps can add you."
   },
   "errors.connector.otherAccount": {
     "value": "You signed in to another account. To connect it, use Add another account."

@@ -18982,7 +18982,7 @@
       "labelTaken": "Bu ad başka bir uygulamada zaten var.",
       "labelInvalid": "Ad 1 ile 80 karakter arasında olmalı.",
       "audiencePersonal": "Bu hesap kişiseldir: onu yalnızca sahibi kullanır.",
-      "notForYou": "Bu uygulama size açık değil. Uygulamaları yöneten kişiye sorun.",
+      "notForYou": "Bu uygulamanın Erişimi olanlar listesinde değilsiniz. Uygulamaları yöneten kişi sizi ekleyebilir.",
       "otherAccount": "Başka bir hesaba giriş yaptınız. Onu bağlamak için Başka bir hesap ekle seçeneğini kullanın.",
       "accountUnknown": "Hangi hesaba giriş yaptığınızı doğrulayamadık. Tekrar deneyin.",
       "otherServer": "O hesap başka bir adreste.",

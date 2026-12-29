@@ -56,6 +56,10 @@ for. They don't use one, or give it to an agent, without being on its list. They
 audit log (`connector.audience_changed`), which is the point: access to a closed app is a decision someone took, not a
 side effect of being an administrator. They may always take an app off an agent or give it less.
 
+Choosing "only some" on an app that was everyone's starts its list with whoever chooses it, in both apps: without that,
+the first thing they met after closing an app was being refused as they gave it to an agent. They are on the list by
+name, in sight, and may take themselves off before saving.
+
 ### 4. Where it is set
 
 With the app, in Settings › Apps: "People with access" is a row of the app's own dialog (on the phone, of its screen),

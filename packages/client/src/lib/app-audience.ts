@@ -20,6 +20,16 @@ export function withInAudience(a: ConnectionAudience, s: AudienceSubject, on: bo
   return { ...a, [key]: on ? [...rest, s.id] : rest };
 }
 
+/**
+ * The app opened to everyone, or only to its list. A list with nobody on it starts with who closes the app: off it, they
+ * couldn't give the app to an agent any more. Opened again, a list of them alone is forgotten.
+ */
+export function withEveryone(a: ConnectionAudience, everyone: boolean, actorId: string | null): ConnectionAudience {
+  const names = a.roleIds.length + a.userIds.length;
+  if (!everyone && names === 0 && actorId) return { ...a, everyone, userIds: [actorId] };
+  return { ...a, everyone, userIds: everyone && names === 1 ? a.userIds.filter((id) => id !== actorId) : a.userIds };
+}
+
 /** The same people and roles, in whatever order they were added. A list nobody reads (everyone uses it) counts too. */
 export function sameAudience(a: ConnectionAudience, b: ConnectionAudience) {
   const same = (x: string[], y: string[]) => x.length === y.length && x.every((id) => y.includes(id));

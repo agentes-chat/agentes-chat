@@ -19735,7 +19735,7 @@
       "labelTaken": "Un'altra app ha già questo nome.",
       "labelInvalid": "Il nome deve avere da 1 a 80 caratteri.",
       "audiencePersonal": "Questo account è personale: lo usa solo la persona a cui appartiene.",
-      "notForYou": "Questa app non è aperta a te. Chiedi a chi gestisce le app.",
+      "notForYou": "Non sei tra le Persone con accesso di questa app. Chi gestisce le app può aggiungerti.",
       "otherAccount": "Hai effettuato l'accesso a un altro account. Per collegarlo, usa Aggiungi un altro account.",
       "accountUnknown": "Non siamo riusciti a confermare a quale account hai effettuato l'accesso. Riprova.",
       "otherServer": "Quell'account si trova a un altro indirizzo.",

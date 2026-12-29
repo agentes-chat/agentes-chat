@@ -19923,7 +19923,7 @@ export const ptBR = {
       labelTaken: "Já existe um app com esse nome.",
       labelInvalid: "O nome precisa ter de 1 a 80 letras.",
       audiencePersonal: "Esta conta é pessoal: só a própria pessoa usa.",
-      notForYou: "Este app não está liberado para você. Peça a quem gerencia os aplicativos.",
+      notForYou: "Você não está em Pessoas com acesso deste app. Quem gerencia os aplicativos pode adicionar você.",
       otherAccount: "Você entrou em outra conta. Para conectá-la, use Adicionar outra conta.",
       accountUnknown: "Não deu para confirmar em qual conta você entrou. Tente de novo.",
       otherServer: "Essa conta é de outro endereço.",

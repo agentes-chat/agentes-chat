@@ -20405,7 +20405,7 @@
       "labelTaken": "Inna aplikacja ma już tę nazwę.",
       "labelInvalid": "Nazwa musi mieć od 1 do 80 znaków.",
       "audiencePersonal": "To konto jest osobiste: korzysta z niego tylko jego właściciel.",
-      "notForYou": "Ta aplikacja nie jest dla ciebie dostępna. Poproś osobę, która zarządza aplikacjami.",
+      "notForYou": "Nie ma cię na liście Osoby z dostępem tej aplikacji. Może cię dodać osoba, która zarządza aplikacjami.",
       "otherAccount": "Zalogowano na inne konto. Aby je połączyć, użyj opcji Dodaj kolejne konto.",
       "accountUnknown": "Nie udało się potwierdzić, na które konto się zalogowano. Spróbuj ponownie.",
       "otherServer": "To konto jest pod innym adresem.",

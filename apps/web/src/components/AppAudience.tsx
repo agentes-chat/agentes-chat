@@ -5,6 +5,7 @@ import {
   audienceText,
   inAudience,
   sameAudience,
+  withEveryone,
   withInAudience,
 } from "@agenteschat/client/lib/app-audience";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -108,7 +109,7 @@ function AppAudienceDialog({
         <OptionList<"all" | "some">
           aria-label={t("connectors.audience.people")}
           value={draft.everyone ? "all" : "some"}
-          onValueChange={(v) => setDraft((d) => ({ ...d, everyone: v === "all" }))}
+          onValueChange={(v) => setDraft((d) => withEveryone(d, v === "all", me.user.id))}
           options={[
             {
               value: "all",
