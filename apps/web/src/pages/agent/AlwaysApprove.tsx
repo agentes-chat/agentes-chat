@@ -61,7 +61,6 @@ export function AlwaysApprove({
   const may = mine || can(org, "approve_actions") || viewer === "owner";
   const switches = (r: Row) => may && Boolean(r.rule || (r.tool && level === "risky"));
   const asks = (r: Row) => level === "always" || (!r.rule && !switches(r));
-  const title = t("agentPage.access.always.title");
   // A failure says itself (the app's one toast for a save that failed), and the switch is back where it was.
   const failure = () => {};
   const flip = (what: string, change: Promise<() => Promise<unknown>>, said: "added" | "removed") =>
@@ -81,38 +80,46 @@ export function AlwaysApprove({
     if (shown.length === 0 && !fails) return null;
     return (
       <Section
-        title={asking ? t("connectorUse.use.ask") : title}
+        title={asking ? t("connectorUse.use.ask") : t("agentPage.access.always.title")}
         info={
-          asking ? undefined : { name: t("common.about", { label: title }), text: t("agentPage.access.always.help") }
+          asking
+            ? undefined
+            : {
+                name: t("common.about", { label: t("agentPage.access.always.title") }),
+                text: t("agentPage.access.always.help"),
+              }
         }
       >
         {fails && <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />}
         <SettingRows dialog>
-          {shown.map((r) => (
-            <SettingRow
-              key={r.key}
-              title={r.label}
-              // The section's own words are the bold ones.
-              nested
-              // Kept, but not read at this level: what the switch is for.
-              status={
-                asking && switches(r)
-                  ? t("agentPage.access.always.kept", { level: t("approvalsLevel.risky.title") })
-                  : undefined
-              }
-            >
-              {switches(r) && (
-                <Switch
-                  checked={Boolean(r.rule) || (keeping !== undefined && keeping === r.tool)}
-                  disabled={saving}
-                  onCheckedChange={(on) => {
-                    if (on && r.tool && connectionId) flip(r.label, keep({ connectionId, tool: r.tool }), "added");
-                    else if (r.rule) flip(r.label, takeOff(r.rule.id), "removed");
-                  }}
-                />
-              )}
-            </SettingRow>
-          ))}
+          {shown.map((r) => {
+            const { key, label, rule, tool } = r;
+            return (
+              <SettingRow
+                key={key}
+                title={label}
+                // The section's own words are the bold ones.
+                nested
+                // Kept, but not read at this level: what the switch is for.
+                status={
+                  asking && switches(r)
+                    ? t("agentPage.access.always.kept", { level: t("approvalsLevel.risky.title") })
+                    : undefined
+                }
+              >
+                {switches(r) && (
+                  <Switch
+                    checked={Boolean(rule) || (keeping !== undefined && keeping === tool)}
+                    disabled={saving}
+                    onCheckedChange={(on) => {
+                      if (on && tool && connectionId) flip(label, keep({ connectionId, tool }), "added");
+                      else if (rule) flip(label, takeOff(rule.id), "removed");
+                    }}
+                  />
+                )}
+              </SettingRow>
+            );
+          })}
         </SettingRows>
       </Section>
     );
