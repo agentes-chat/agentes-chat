@@ -821,7 +821,7 @@ them unreadable.
 | `agentes-server service install` | Starts it with this computer: at login on macOS (launchd), from boot on Linux (a systemd user unit, kept after you log out). `uninstall` and `status` too. |
 | `agentes-server migrate` | Updates the database to this version, then exits (every start does it too). |
 | `agentes-server db dump --out agentes.sql` | The whole database as SQL. |
-| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). If it fails, the folder stays as it was. |
+| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). A Postgres server's dump must be made with `pg_dump --inserts --no-owner --no-privileges`. If it fails, the folder stays as it was. |
 | `agentes-server db check` | Opens the database and prints what wrote it. |
 | `agentes-server telemetry` | Prints the next usage report, exactly, and sends nothing. |
 | `agentes-server version` | Its version, and its PGlite's and Postgres's. |
@@ -2188,9 +2188,13 @@ curl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sh -s -- --system --d
 
 Within a minute it shows as "This server's computer" in each of those organizations, and agents
 without a computer start using it; admins stop it per organization there. On Linux as root, an AI account
-works only in the organization it was connected in, so connect it in each one that needs it; one connected
-with an older version, which didn't keep that, still shows in all of them, and removing it removes it from
-all. `HOST_COMPUTER_TOKEN` can't be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's
+works only in the organization it was connected in, so connect it in each one that needs it. One connected
+with an older version, which didn't keep that, still shows in all of them. It goes from all of them when
+any one of them removes it or is deleted, or when the person it belongs to there leaves. To replace it,
+remove it first, then connect it in each organization that needs it and give it to its agents again:
+connecting it while the old one is still there can be refused as a duplicate.
+
+`HOST_COMPUTER_TOKEN` can't be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's
 connections when the server restarts. Its agents reach the app at the address the runner connects to and
 the ports Docker publishes on public addresses (Caddy's 80 and 443), never Postgres or the containers'
 network; a service you run natively on this machine for them takes `sudo agentes-runner services allow tcp/<port>` (`tcp/443` for
@@ -2357,6 +2361,16 @@ transaction to end; cut short, it runs whole again at the next start. If `migrat
 the app is down, the app restarted while it ran: on 0.1.1 or older, a starting app waits for the
 migration in a way the migration waits for too, so neither ends. Stop `migrate` with Ctrl-C and run
 `docker compose up -d`: the new version finishes the migration as it starts.
+
+Any other migration needs its table to itself for a moment, and a running dump holds every table until
+it ends. The migration asks for 5 seconds at a time, for about 5 minutes, and logs `a migration waited
+too long for a lock` with what holds it. If the dump takes longer, the upgrade stops with a
+`lock timeout` error. Nothing is lost, and there is nothing to restore:
+
+- After `docker compose up -d`, the app restarts and tries again by itself. It is down until the dump
+  ends, then it comes up.
+- `docker compose run --rm agentes migrate` doesn't try again, and the running version keeps serving. Run
+  it again once the dump has ended, and only then run `docker compose up -d`.
 
 Migrations only go forward, and a version refuses to start on a database that a newer one migrated.
 Take a dump before a big jump (Backups below): rolling back is the previous pin plus that dump.
@@ -2554,8 +2568,8 @@ To lose less than a day with dumps, dump more often:
 hours of your choice instead, such as the quiet hours of your users, `BACKUP_HOURS` lists them in UTC
 (`BACKUP_HOURS=2,8` dumps at 02:00 and 08:00 UTC) and replaces `BACKUP_INTERVAL_HOURS`. Each dump is
 the whole database, so with hourly dumps a shorter `BACKUP_RETENTION_DAYS` keeps the bucket small. While
-a dump runs, an upgrade's migration that changes a table waits for it to end, and the app's requests to
-that table wait behind the migration: once a dump takes minutes, upgrade between dumps.
+a dump runs, an upgrade can't change a table: it tries for about 5 minutes, then stops with an error
+(*Upgrades* says what to do). Once a dump takes minutes, upgrade between dumps.
 Create a private bucket for the dumps alone, since they hold every message, and a key that can read,
 write and delete in it. Then add to `.env`:
 
@@ -2775,6 +2789,10 @@ before the upgrade. "Migration … does not match the database's applied migrati
 the migration, the field that differs (hash or date) and both values. Either the image was built from
 edited migrations (committed migrations never change), or the database once ran a build that was never
 released. Nothing was migrated; open an issue with that line.
+
+**`a migration waited too long for a lock`.** Something reads the database while the upgrade wants to
+change it, usually a dump; the line names it. It is tried again for about 5 minutes. After that nothing is
+lost and there is nothing to restore: *Upgrades*, above, says what to do.
 
 **`Invalid configuration`, then restarts.** A required value is missing or malformed in `.env`; the
 log lists each one.
