@@ -3963,6 +3963,17 @@ function fakeRelay(answer: (body: Record<string, unknown>) => Record<string, unk
   return { server, received, port: server.port as number };
 }
 
+test("the command relay answers 404 to anything that isn't a POST and reads no body from it", async () => {
+  const relay = fakeRelay();
+  try {
+    const res = await fetch(`http://127.0.0.1:${relay.port}/api/health`);
+    expect(res.status).toBe(404);
+    expect(relay.received).toEqual([]);
+  } finally {
+    await relay.server.stop(true);
+  }
+});
+
 test.if(posix)("a person's input goes through the daemon's command relay, in order, confirmed", async () => {
   const t = setup();
   const relay = fakeRelay();
