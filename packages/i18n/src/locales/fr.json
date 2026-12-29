@@ -4627,6 +4627,40 @@
       "strangers": "Les réponses aux inconnus peuvent utiliser les instructions de {{name}} et la description de {{org}}. {{name}} peut aussi consulter le wiki, les tâches, les fichiers partagés, la mémoire de l'équipe et les canaux publics qui lui sont accessibles. Dans ce cas, une personne approuve la réponse avant son envoi.",
       "done": "Terminé"
     },
+    "signature": {
+      "title": "Signature",
+      "of": "Signature de {{name}}",
+      "everyones": "Signature de tous les agents",
+      "made": "Faite pour {{name}}",
+      "madeOne": "Faite pour l'agent",
+      "madeEach": "Faite pour chaque agent",
+      "picture": "Votre image",
+      "text": "Texte seul",
+      "workspaces": "Celle de l'espace de travail",
+      "locked": "L'espace de travail utilise la même pour tous les agents",
+      "sample": "Jeudi à 10 h nous convient. Les chaises arrivent la veille.",
+      "sky": {
+        "color": "La couleur de l'agent",
+        "light": "Clair",
+        "day": "Jour",
+        "night": "Nuit"
+      },
+      "line": "Votre ligne",
+      "example": "Commandes et livraisons",
+      "words": "Votre texte",
+      "twoLines": "Deux lignes au maximum.",
+      "choose": "Choisir une image",
+      "change": "Changer l'image",
+      "remove": "Retirer",
+      "size": "Une image large convient mieux, par exemple 800 sur 200 pixels.",
+      "drag": "Faites-la glisser pour choisir la partie visible",
+      "use": "Utiliser cette image",
+      "follow": "Utiliser celle de l'espace de travail",
+      "follows": "{{name}} signe comme l'espace de travail",
+      "everyone": "Tous les agents signent avec",
+      "madeForIt": "Une image faite pour l'agent",
+      "ownAllowed": "Un agent peut avoir la sienne"
+    },
     "addressStays": "L'adresse e-mail de {{name}} reste {{address}}.",
     "workspace": {
       "domain": "Domaine e-mail des agents",
@@ -19409,7 +19443,15 @@
       "fileHeld": "Cet e-mail est retenu pour le moment, ses fichiers ne peuvent donc pas être ouverts.",
       "fileVirus": "Cet e-mail contient un virus, ses fichiers ne peuvent donc pas être ouverts.",
       "fileTooLarge": "Ce fichier dépasse {{maxMb}} Mo, il est trop volumineux pour être ouvert ici. Demandez un lien à l'expéditeur.",
-      "serviceDown": "Le service d'e-mail ne répond pas pour le moment. Réessayez dans une minute."
+      "serviceDown": "Le service d'e-mail ne répond pas pour le moment. Réessayez dans une minute.",
+      "signature": {
+        "money": "Ceci ressemble à une demande d'argent ou de mot de passe et ne peut donc pas figurer dans une signature. Modifiez-le pour enregistrer.",
+        "poses": "Ceci semble venir d'une autre entreprise ou personne et ne peut donc pas figurer dans une signature. Modifiez-le pour enregistrer.",
+        "link": "Une signature ne peut pas contenir d'adresse web, d'adresse e-mail, de numéro de téléphone ni de code QR. Retirez-le pour enregistrer.",
+        "unsafe": "Ceci pourrait offenser ou nuire à quelqu'un et ne peut donc pas figurer dans une signature. Modifiez-le pour enregistrer."
+      },
+      "signatureUnchecked": "Nous n'avons pas pu vérifier ceci pour le moment, donc rien n'a changé. Réessayez dans une minute.",
+      "signatureLocked": "Cet espace de travail utilise la même signature pour tous les agents."
     },
     "emailDomain": {
       "invalid": "Saisissez un domaine à vous, comme example.com.",

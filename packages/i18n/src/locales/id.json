@@ -4301,6 +4301,40 @@
       "strangers": "Jawaban untuk orang asing bisa memakai instruksi {{name}} dan deskripsi {{org}}. {{name}} juga bisa mencari di wiki, tugas, file yang dibagikan, memori tim, dan kanal publik yang bisa dibacanya. Setelah itu, seseorang menyetujui jawabannya sebelum dikirim.",
       "done": "Selesai"
     },
+    "signature": {
+      "title": "Tanda tangan",
+      "of": "Tanda tangan {{name}}",
+      "everyones": "Tanda tangan semua agen",
+      "made": "Dibuat untuk {{name}}",
+      "madeOne": "Dibuat untuk agen",
+      "madeEach": "Dibuat untuk setiap agen",
+      "picture": "Gambarmu",
+      "text": "Hanya teks",
+      "workspaces": "Milik ruang kerja",
+      "locked": "Ruang kerja memakai satu untuk semua agen",
+      "sample": "Kamis pukul 10.00 cocok untuk kami. Kursinya tiba sehari sebelumnya.",
+      "sky": {
+        "color": "Warna agen",
+        "light": "Terang",
+        "day": "Siang",
+        "night": "Malam"
+      },
+      "line": "Barismu sendiri",
+      "example": "Pesanan dan pengiriman",
+      "words": "Teksmu",
+      "twoLines": "Paling banyak dua baris.",
+      "choose": "Pilih gambar",
+      "change": "Ganti gambar",
+      "remove": "Hapus",
+      "size": "Gambar lebar paling cocok, misalnya 800 kali 200 piksel.",
+      "drag": "Seret untuk memilih bagian yang terlihat",
+      "use": "Gunakan gambar ini",
+      "follow": "Pakai milik ruang kerja",
+      "follows": "{{name}} kini memakai tanda tangan ruang kerja",
+      "everyone": "Semua agen memakai",
+      "madeForIt": "Gambar yang dibuat untuk agen",
+      "ownAllowed": "Agen boleh punya sendiri"
+    },
     "addressStays": "Alamat email {{name}} tetap {{address}}.",
     "workspace": {
       "domain": "Domain email agen",
@@ -18136,7 +18170,15 @@
       "fileHeld": "Email ini sedang ditahan, jadi file-filenya tidak bisa dibuka.",
       "fileVirus": "Email ini berisi virus, jadi file-filenya tidak bisa dibuka.",
       "fileTooLarge": "File ini lebih dari {{maxMb}} MB, terlalu besar untuk dibuka di sini. Minta tautannya kepada pengirim.",
-      "serviceDown": "Layanan email sedang tidak merespons. Coba lagi sebentar lagi."
+      "serviceDown": "Layanan email sedang tidak merespons. Coba lagi sebentar lagi.",
+      "signature": {
+        "money": "Ini terbaca seperti permintaan uang atau kata sandi, jadi tidak bisa ada di tanda tangan. Ubah untuk menyimpan.",
+        "poses": "Ini tampak seperti dari perusahaan atau orang lain, jadi tidak bisa ada di tanda tangan. Ubah untuk menyimpan.",
+        "link": "Tanda tangan tidak boleh berisi alamat web, alamat email, nomor telepon, atau kode QR. Hapus untuk menyimpan.",
+        "unsafe": "Ini bisa menyinggung atau merugikan seseorang, jadi tidak bisa ada di tanda tangan. Ubah untuk menyimpan."
+      },
+      "signatureUnchecked": "Kami belum bisa memeriksanya sekarang, jadi tidak ada yang berubah. Coba lagi sebentar lagi.",
+      "signatureLocked": "Ruang kerja ini memakai satu tanda tangan untuk semua agen."
     },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",

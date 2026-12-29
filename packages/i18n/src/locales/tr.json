@@ -4449,6 +4449,40 @@
       "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergeleri ve {{org}} açıklaması kullanılabilir. {{name}} okuyabildiği wiki'ye, görevlere, paylaşılan dosyalara, ekip hafızasına ve herkese açık kanallara da bakabilir. O zaman yanıt gönderilmeden önce bir kişi onu onaylar.",
       "done": "Bitti"
     },
+    "signature": {
+      "title": "İmza",
+      "of": "{{name}} imzası",
+      "everyones": "Tüm ajanların imzası",
+      "made": "{{name}} için",
+      "madeOne": "Ajan için",
+      "madeEach": "Her ajan için",
+      "picture": "Sizin resminiz",
+      "text": "Yalnızca metin",
+      "workspaces": "Çalışma alanınınki",
+      "locked": "Çalışma alanı tüm ajanlar için tek imza kullanıyor",
+      "sample": "Perşembe 10.00 bize uyar. Sandalyeler bir gün önce geliyor.",
+      "sky": {
+        "color": "Ajanın rengi",
+        "light": "Açık",
+        "day": "Gündüz",
+        "night": "Gece"
+      },
+      "line": "Kendi satırınız",
+      "example": "Siparişler ve teslimatlar",
+      "words": "Metniniz",
+      "twoLines": "En fazla iki satır olabilir.",
+      "choose": "Resim seçin",
+      "change": "Resmi değiştir",
+      "remove": "Kaldır",
+      "size": "800 x 200 piksel gibi geniş bir resim en iyisidir.",
+      "drag": "Görünen kısmı seçmek için sürükleyin",
+      "use": "Bu resmi kullan",
+      "follow": "Çalışma alanınınkini kullan",
+      "follows": "{{name}} artık çalışma alanının imzasını kullanıyor",
+      "everyone": "Tüm ajanların imzası",
+      "madeForIt": "Ajan için yapılmış bir resim",
+      "ownAllowed": "Bir ajanın kendi imzası olabilir"
+    },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
     "workspace": {
       "domain": "Ajanların e-posta alan adı",
@@ -18701,7 +18735,15 @@
       "fileHeld": "Bu e-posta şu anda bekletiliyor, bu yüzden dosyaları açılamıyor.",
       "fileVirus": "Bu e-postada virüs var, bu yüzden dosyaları açılamıyor.",
       "fileTooLarge": "Bu dosya {{maxMb}} MB'tan büyük, burada açılamıyor. Gönderenden bir bağlantı iste.",
-      "serviceDown": "E-posta hizmeti şu anda yanıt vermiyor. Bir dakika sonra yeniden dene."
+      "serviceDown": "E-posta hizmeti şu anda yanıt vermiyor. Bir dakika sonra yeniden dene.",
+      "signature": {
+        "money": "Bu, para veya parola isteği gibi görünüyor, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin.",
+        "poses": "Bu, başka bir şirkete veya kişiye ait gibi görünüyor, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin.",
+        "link": "İmzada web adresi, e-posta adresi, telefon numarası veya QR kodu olamaz. Kaydetmek için çıkarın.",
+        "unsafe": "Bu, birini kırabilir veya ona zarar verebilir, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin."
+      },
+      "signatureUnchecked": "Bunu şu anda denetleyemedik, bu yüzden hiçbir şey değişmedi. Bir dakika sonra yeniden deneyin.",
+      "signatureLocked": "Bu çalışma alanı tüm ajanlar için tek imza kullanıyor."
     },
     "emailDomain": {
       "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",

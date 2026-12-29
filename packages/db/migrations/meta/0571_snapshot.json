@@ -1,6 +1,6 @@
 {
-  "id": "059f5607-61bc-477a-9645-834b8cb0e028",
-  "prevId": "df223afa-00a1-4dac-9de3-07960262aed0",
+  "id": "3d84f0f3-41c6-4cd8-99ec-7837a3e458ff",
+  "prevId": "6f9a7192-fd22-4d40-9366-4b73a09cba66",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -78,6 +78,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::text[]"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "is_current": {
           "name": "is_current",
@@ -529,6 +535,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "state": {
           "name": "state",
@@ -2456,6 +2468,19 @@
         },
         "mail_new_agents": {
           "name": "mail_new_agents",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "mail_signature": {
+          "name": "mail_signature",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mail_signature_own": {
+          "name": "mail_signature_own",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

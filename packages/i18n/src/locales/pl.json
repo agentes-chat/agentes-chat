@@ -4796,6 +4796,40 @@
       "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}. {{name}} może też szukać informacji w wiki, zadaniach, udostępnionych plikach, pamięci zespołu i kanałach publicznych, do których ma dostęp. Wtedy człowiek zatwierdza odpowiedź, zanim zostanie wysłana.",
       "done": "Gotowe"
     },
+    "signature": {
+      "title": "Podpis",
+      "of": "Podpis agenta {{name}}",
+      "everyones": "Podpis wszystkich agentów",
+      "made": "Dla agenta {{name}}",
+      "madeOne": "Dla agenta",
+      "madeEach": "Dla każdego agenta",
+      "picture": "Twój obraz",
+      "text": "Tylko tekst",
+      "workspaces": "Z przestrzeni roboczej",
+      "locked": "Przestrzeń robocza używa jednego dla wszystkich agentów",
+      "sample": "Czwartek o 10:00 nam pasuje. Krzesła przyjadą dzień wcześniej.",
+      "sky": {
+        "color": "Kolor agenta",
+        "light": "Jasne",
+        "day": "Dzień",
+        "night": "Noc"
+      },
+      "line": "Twój własny wiersz",
+      "example": "Zamówienia i dostawy",
+      "words": "Twój tekst",
+      "twoLines": "Najwyżej dwa wiersze.",
+      "choose": "Wybierz obraz",
+      "change": "Zmień obraz",
+      "remove": "Usuń",
+      "size": "Najlepszy jest szeroki obraz, na przykład 800 na 200 pikseli.",
+      "drag": "Przeciągnij, aby wybrać widoczną część",
+      "use": "Użyj tego obrazu",
+      "follow": "Użyj podpisu przestrzeni roboczej",
+      "follows": "{{name}} podpisuje się teraz jak przestrzeń robocza",
+      "everyone": "Wszyscy agenci podpisują się przez",
+      "madeForIt": "Obraz zrobiony dla agenta",
+      "ownAllowed": "Agent może mieć własny"
+    },
     "addressStays": "Adres e-mail agenta {{name}} to nadal {{address}}.",
     "workspace": {
       "domain": "Domena e-maili agentów",
@@ -20082,7 +20116,15 @@
       "fileHeld": "Ten e-mail jest teraz wstrzymany, więc nie można otworzyć jego plików.",
       "fileVirus": "Ten e-mail zawiera wirusa, więc nie można otworzyć jego plików.",
       "fileTooLarge": "Ten plik ma ponad {{maxMb}} MB i jest za duży, aby go tu otworzyć. Poproś nadawcę o link.",
-      "serviceDown": "Usługa e-mail teraz nie odpowiada. Spróbuj ponownie za minutę."
+      "serviceDown": "Usługa e-mail teraz nie odpowiada. Spróbuj ponownie za minutę.",
+      "signature": {
+        "money": "To wygląda na prośbę o pieniądze lub hasło, więc nie może być w podpisie. Zmień to, aby zapisać.",
+        "poses": "To wygląda, jakby pochodziło od innej firmy lub osoby, więc nie może być w podpisie. Zmień to, aby zapisać.",
+        "link": "Podpis nie może zawierać adresu strony, adresu e-mail, numeru telefonu ani kodu QR. Usuń to, aby zapisać.",
+        "unsafe": "To może kogoś urazić lub mu zaszkodzić, więc nie może być w podpisie. Zmień to, aby zapisać."
+      },
+      "signatureUnchecked": "Nie udało się tego teraz sprawdzić, więc nic się nie zmieniło. Spróbuj ponownie za minutę.",
+      "signatureLocked": "Ta przestrzeń robocza używa jednego podpisu dla wszystkich agentów."
     },
     "emailDomain": {
       "invalid": "Wpisz własną domenę, na przykład example.com.",
