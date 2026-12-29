@@ -307,8 +307,13 @@ function StepFields({ callId, step }: { callId: string; step: CallRecapItem }) {
     setChoice((was) => ({ edits: { ...was.edits, [step.id]: { ...was.edits[step.id], ...patch } } }));
   return (
     <>
-      {taken !== null ? <Wrong>{t("callRecap.takenOne", { number: taken })}</Wrong> : null}
-      {taken === null && why[step.id] ? <Wrong>{why[step.id]}</Wrong> : null}
+      {taken !== null ? (
+        <Text variant="footnote" tone="muted" accessibilityLiveRegion="polite">
+          {t("callRecap.takenOne", { number: taken })}
+        </Text>
+      ) : why[step.id] ? (
+        <Wrong>{why[step.id]}</Wrong>
+      ) : null}
       <TitleArea
         title={draft.title}
         onTitle={(title) => edit({ title })}
