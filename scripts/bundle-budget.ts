@@ -62,9 +62,11 @@ export const BUDGET = {
    * email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 410: the questions before a
    * run stops, who sees a new dashboard, and the choices the message box and the Vault gained, on words that already
    * filled 403; 411: the wiki's folders, its one access, each folder's own Git repository and the page that holds, on
-   * words that already filled 410, ADR 0023 and 0319.
+   * words that already filled 410, ADR 0023 and 0319; 414: who sees and edits a skill, what its evaluation found and
+   * the way of a change to it, a sync's preview and what it can't settle by itself, and who may use each app, ADR 0348,
+   * 0319 and 0350.
    */
-  locale: 411,
+  locale: 414,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
