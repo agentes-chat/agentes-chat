@@ -102,14 +102,15 @@ export const setPickedWallpaperPhoto = (next: PickedWallpaper | null) => {
  * can't be read.
  */
 export async function pickPhoto(): Promise<PickedPhoto | null | "failed"> {
-  const res = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-    allowsEditing: false,
-    quality: 0.9,
-  });
-  const asset = res.canceled ? null : res.assets[0];
-  if (!asset) return null;
   try {
+    // It fails too, for a photo kept in the cloud that doesn't come.
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: false,
+      quality: 0.9,
+    });
+    const asset = res.canceled ? null : res.assets[0];
+    if (!asset) return null;
     // Never a format Skia may not read.
     const { uri } = await drawable({ uri: asset.uri, name: "", type: asset.mimeType ?? "image/jpeg" });
     const source = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(uri));

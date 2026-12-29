@@ -42,6 +42,7 @@ import { pickPhoto } from "../chat/wallpaper-photo";
 import { useFailed } from "../routines/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
+import { useHoldWhileBusy } from "../shared/hold-screen";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { errorHaptic, successHaptic } from "../shared/parts";
@@ -136,6 +137,9 @@ function NoSignature({
   );
 }
 
+/** What the server says of the words themselves, said at their field. Any other failure isn't about them. */
+const OF_THE_WORDS = [SIGNATURE_REFUSED, "agent_mail.signature_unchecked"];
+
 /** The least its words' field is tall. */
 const ONE_LINE = 50;
 const TWO_LINES = 72;
@@ -165,6 +169,7 @@ function SignatureEditor({
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
+  const failed = useFailed();
   const [draft, setDraft] = useState(() => signatureDraft(now));
   const [wrong, setWrong] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
@@ -172,7 +177,8 @@ function SignatureEditor({
   const signature = draftedSignature(draft);
   // By its parts, as an editor writes them: a server may give them in another order.
   const dirty = JSON.stringify(signature) !== JSON.stringify(draftedSignature(signatureDraft(now)));
-  const leave = useUnsavedGuard(dirty);
+  const leave = useUnsavedGuard(dirty && !saving);
+  const saved = useHoldWhileBusy(saving);
   const of: SignatureOf = { agentId: agent.id, everyone };
   const change = (part: Partial<SignatureDraft>) => {
     setDraft((was) => ({ ...was, ...part }));
@@ -185,11 +191,12 @@ function SignatureEditor({
       await what();
       successHaptic();
       leave();
-      goBack();
+      saved(goBack);
     } catch (error) {
+      setSaving(false);
+      if (!OF_THE_WORDS.includes(errorCode(error) ?? "")) return failed(error);
       errorHaptic();
       setWrong(error);
-      setSaving(false);
     }
   };
   const choose = async (use: "picture" | "photo") => {
@@ -289,6 +296,7 @@ function SignatureEditor({
               />
             ) : null}
           </GroupedList>
+          {draft.picture ? null : <GroupedFooter>{t("agentEmail.signature.size")}</GroupedFooter>}
         </>
       ) : null}
       <GroupedHeader>{label}</GroupedHeader>

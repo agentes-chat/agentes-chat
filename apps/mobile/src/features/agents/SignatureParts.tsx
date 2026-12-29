@@ -87,16 +87,12 @@ interface SmallProps {
   width: number;
 }
 
-/** The picture of a signature in small, its place while it is drawn. Nothing for one of words alone. */
+/** The picture of a signature in small, its place while it is drawn. Nothing for one that has none. */
 function SmallSignature({ of, agent, signature, width }: SmallProps) {
   const words = signature.kind === "text";
-  const { data } = useSignaturePreview(useOrg().orgId, of, words ? undefined : signature);
-  if (words) return null;
-  return data?.picture ? (
-    <SignaturePicture uri={data.picture} agent={agent} width={width} />
-  ) : (
-    <View style={[signaturePlace, { width }]} />
-  );
+  const { data, isError } = useSignaturePreview(useOrg().orgId, of, words ? undefined : signature);
+  if (data?.picture && !words) return <SignaturePicture uri={data.picture} agent={agent} width={width} />;
+  return words || data || isError ? null : <View style={[signaturePlace, { width }]} />;
 }
 
 /** An agent's, at the end of its row. */

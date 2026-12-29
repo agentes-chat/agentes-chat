@@ -6,10 +6,11 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedFooter, SCREEN_X, Text } from "@/ui";
+import { Button, GroupedFooter, Locked, SCREEN_X, Text } from "@/ui";
 import { goBack } from "@/ui/navigation";
 import { SOFT_RADIUS } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
+import { useHoldWhileBusy } from "../shared/hold-screen";
 import { useColors } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { errorHaptic, successHaptic } from "../shared/parts";
@@ -35,6 +36,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
   const { t, i18n } = useTranslation();
   const c = useColors();
   const { signaturePicture } = useAgentEmailMutations(useOrg().orgId);
+  const sent = useHoldWhileBusy(signaturePicture.isPending);
   const [width, setWidth] = useState(0);
   const box = { width, height: width / SIGNATURE_ASPECT };
   const { gesture, drags, draw, focus } = usePhotoFrame(photo.image, box);
@@ -55,7 +57,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
       });
       onAdded(id);
       successHaptic();
-      goBack();
+      sent(goBack);
     } catch (error) {
       errorHaptic();
       setFailed({ error, drags });
@@ -75,7 +77,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
         />
       }
     >
-      <View style={styles.body}>
+      <Locked when={signaturePicture.isPending} style={styles.body}>
         <GestureDetector gesture={gesture}>
           <View
             style={[styles.stage, { height: stage || undefined, backgroundColor: c.raised }]}
@@ -100,7 +102,7 @@ function Framing({ picked: { photo, use, of, onAdded } }: { picked: PickedSignat
           {t("agentEmail.signature.drag")}
         </Text>
         {wrong ? <GroupedFooter wrong>{errorText(t, wrong, i18n.language)}</GroupedFooter> : null}
-      </View>
+      </Locked>
     </PaperScreen>
   );
 }

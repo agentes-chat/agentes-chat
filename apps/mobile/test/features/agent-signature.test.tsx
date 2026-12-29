@@ -9,7 +9,7 @@ import {
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { emailToReadFirst } from "../../../web/test/fakes/read-first-sample";
 import { library } from "../library";
-import { pans } from "../native";
+import { given, pans, styleOf } from "../native";
 import {
   ADA_ID,
   asked,
@@ -76,6 +76,24 @@ const signing =
     more?.(mail);
   };
 
+/** The server takes its time over `method`, until it is told to answer. */
+function slow(method: "update" | "signaturePicture") {
+  let answer = () => {};
+  return {
+    answer: () => tell(() => answer()),
+    server: (mail: Mail) => {
+      const now = mail.client[method] as (...sent: unknown[]) => Promise<unknown>;
+      const later = async (...sent: unknown[]) => {
+        await new Promise<void>((done) => {
+          answer = done;
+        });
+        return now(...sent);
+      };
+      Object.assign(mail.client, { [method]: later });
+    },
+  };
+}
+
 describe("in the agent's email settings", () => {
   const open = (server: (api: ApiClient) => void) => show(<AgentEmailSettingsScreen id={ADA_ID} />, { server });
 
@@ -132,6 +150,39 @@ describe("the editor", () => {
     await swipeBack();
     expect(phone.back).toBe(0);
     expect(on().getByRole("alertdialog").textContent).toContain("Discard");
+  });
+
+  test("stays while it saves, with nothing to ask, and leaves once", async () => {
+    for (const own of [null, { kind: "text", text: "Orders" }] satisfies (AgentSignature | null)[]) {
+      const saving = slow("update");
+      await open(signing(own, { more: saving.server }));
+      if (own) await press("Use the workspace's");
+      else {
+        await press("Day");
+        await press("Save");
+      }
+      await swipeBack();
+      expect(words()).not.toContain("Discard");
+      expect(phone.back).toBe(0);
+      await saving.answer();
+      expect(phone.back).toBe(1);
+    }
+  });
+
+  test("a failure that isn't about the words is said over the page, never at them", async () => {
+    await open(
+      signing(null, {
+        more: (mail) => {
+          mail.refuse = new ApiError(409, "agent_mail.signature_locked", "no");
+        },
+      }),
+    );
+    await type("Your own line", "Accounts");
+    await press("Save");
+    expect(on().getByRole("alert").textContent).toContain("The workspace uses one for every agent");
+    expect(field("Your own line").value).toBe("Accounts");
+    expect(pressable("Save")).not.toBeNull();
+    expect(phone.back).toBe(0);
   });
 
   test("words the server refuses stay as typed, with why, and can't be sent again as they are", async () => {
@@ -204,9 +255,20 @@ describe("the editor", () => {
     library.picks = ["banner.jpg"];
     await open();
     await press("Your picture");
+    expect(words()).toContain("A wide one works best");
     expect(pressable("Save")).toBeNull();
     await press("Choose a picture");
     expect(phone.opened.at(-1)).toBe("/signature-photo");
+  });
+
+  test("a picture the phone can't hand over is said", async () => {
+    library.picks = ["in-the-cloud.jpg"];
+    library.fails = true;
+    await open();
+    await press("Your photo");
+    library.fails = false;
+    expect(phone.opened).toEqual([]);
+    expect(words()).toContain("That didn't work. Try again.");
   });
 
   test("an agent with its own goes back to the workspace's, and Undo gives its own back", async () => {
@@ -239,6 +301,18 @@ describe("the workspace's", () => {
     expect(saved(state, "agentEmail.updateWorkspace")).toEqual({ signatureOwn: false });
     await press("Every agent signs with");
     expect(phone.opened.at(-1)).toBe("/settings/email-signature");
+  });
+
+  test("a server that can't draw leaves no empty place for a picture", async () => {
+    const none = (mail: Mail) => {
+      const drawn = mail.client.signaturePreview;
+      mail.client.signaturePreview = async (...sent) => ({ ...(await drawn(...sent)), picture: null });
+    };
+    await show(<EmailSettingsScreen />, { server: signing(null, { more: none }) });
+    const strip = on().getByLabelText("Every agent's signature");
+    expect([...strip.querySelectorAll("*")].filter((el) => styleOf(el).aspectRatio)).toHaveLength(0);
+    await show(<AgentSignatureScreen id={ADA_ID} />, { server: signing(null, { more: none }) });
+    expect(words()).toContain(`Ada${AI}`);
   });
 
   test("the same editor saves it for every agent", async () => {
@@ -321,6 +395,33 @@ describe("the page that frames a picture", () => {
     return show(<SignaturePhotoScreen />, { server: signing(null, { more }) });
   };
 
+  /** Where the photo is dragged, once it has its width. */
+  const stage = () => {
+    const part = on().getByText("Drag it to choose the part that shows").parentElement?.querySelector("[data-gesture]");
+    const view = [...(part?.querySelectorAll("*") ?? [])].find((el) => given.get(el)?.onLayout);
+    return {
+      size: (width: number) => tell(() => given.get(view as Element)?.onLayout({ nativeEvent: { layout: { width } } })),
+      drag: (translationX: number, translationY: number) =>
+        tell(() => {
+          const [pan] = pans.get(part as Element) ?? [];
+          pan?.onActivate({});
+          pan?.onUpdate({ translationX, translationY });
+        }),
+    };
+  };
+
+  test("stays while it is sent, with the photo still, and only this page goes", async () => {
+    const sending = slow("signaturePicture");
+    await open(sending.server);
+    await press("Use this picture");
+    await swipeBack();
+    expect(phone.back).toBe(0);
+    expect(document.querySelectorAll("[data-untouchable] [data-gesture]")).toHaveLength(1);
+    await sending.answer();
+    expect(added).toHaveLength(1);
+    expect(phone.back).toBe(1);
+  });
+
   test("sends it with the part that shows, and hands its id back", async () => {
     const { state } = await open();
     await press("Use this picture");
@@ -336,15 +437,18 @@ describe("the page that frames a picture", () => {
     await open((mail) => {
       mail.refuse = refused("link");
     });
+    const { size, drag } = stage();
+    await size(400);
     await press("Use this picture");
     expect(words()).toContain("A signature can't have a web address");
     expect(controls()).toContain("Use this picture (off)");
     expect(added).toEqual([]);
     expect(phone.back).toBe(0);
+    // As wide as its shape, it moves up and down alone: a finger to the side shows no other part of it.
+    await drag(60, 0);
+    expect(controls()).toContain("Use this picture (off)");
     // Only the part that showed was refused.
-    const photo = on().getByText("Drag it to choose the part that shows").parentElement;
-    const [drag] = pans.get(photo?.querySelector("[data-gesture]") as Element) ?? [];
-    await tell(() => drag?.onActivate({}));
+    await drag(0, 60);
     expect(words()).not.toContain("A signature can't have a web address");
     expect(pressable("Use this picture")).not.toBeNull();
   });
