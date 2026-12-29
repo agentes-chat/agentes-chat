@@ -1,4 +1,4 @@
-import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, or, schema } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, schema } from "@agenteschat/db";
 import { getAgent } from "./agents";
 import { decidesAgentApprovals, keepAgentRule } from "./approval-rules";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
@@ -12,11 +12,12 @@ import {
   PERSONAL_BROWSER,
 } from "./browser/types";
 import { caches } from "./cache";
+import { isFor, isForSql, knowsOf, knowsOfSql } from "./connectors/audience";
 import { CONNECTOR_CATALOG, catalogToolName, fullToolScope, rememberedVerb } from "./connectors/catalog";
 import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
 import { COMPOSIO_EXECUTOR, classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
-import { auditLabel, othersLabel, othersPersonal, seesOthersOnAgent } from "./connectors/personal";
+import { auditLabel, othersLabel, othersPersonal, seesOthersOnAgent, teamOrOwn } from "./connectors/personal";
 import { activeService } from "./connectors/transport";
 import { sha256 } from "./crypto";
 import { APPS_TOOLS } from "./desktop/person-apps";
@@ -509,14 +510,18 @@ export interface AccessTree {
 /**
  * Every tool the org offers, from the catalogs (no network): built-ins, catalog connectors, classified custom tools.
  * Without `viewer`, the team's connections alone. With it, also the viewer's own personal ones, and everyone else's
- * with no scopes or tools (only their name and person: an agent's page shows that it holds one).
+ * with no scopes or tools (only their name and person: an agent's page shows that it holds one). A team connection for
+ * some people only (ADR 0349) is there for them and for who manages connectors.
  */
 export async function orgToolCatalog(db: Database, orgId: string, options: { viewer?: string } = {}) {
   const connections = await db
     .select()
     .from(connectorConnections)
     .where(
-      and(activeService(orgId), options.viewer === undefined ? isNull(connectorConnections.ownerUserId) : undefined),
+      and(
+        activeService(orgId),
+        options.viewer === undefined ? isNull(connectorConnections.ownerUserId) : knowsOfSql(options.viewer),
+      ),
     )
     .orderBy(asc(connectorConnections.createdAt));
   const out: {
@@ -610,6 +615,16 @@ function widens(current: Set<string>, next: Map<string, ScopeGrant>) {
     if (key.slice(key.indexOf("|") + 1).startsWith(deny) && !next.has(key)) return true;
   }
   return false;
+}
+
+/** Whether `next`, the grants asked on one connection, lets the agent do more there than `current` does. */
+function givesMore(current: Set<string>, connectionId: string, next: Map<string, ScopeGrant>) {
+  const deny = toolDenyScope("");
+  const grants = [...next.values()].filter((g) => !g.scope.startsWith(deny));
+  if (grants.length === 0) return false;
+  const whole = current.has(grantKey(null, ALL_TOOLS)) || current.has(grantKey(connectionId, CONNECTOR_ALL));
+  if (!whole && grants.some((g) => !current.has(grantKey(connectionId, g.scope)))) return true;
+  return [...current].some((key) => key.startsWith(grantKey(connectionId, deny)) && !next.has(key));
 }
 
 function scopeState(granted: Set<string>, connectionId: string | null, scope: string): AccessState {
@@ -886,6 +901,9 @@ export async function setConnectionLevel(
  * `PUT …/scopes`: giving an agent a connector, a tool or a built-in is an admin's call, and "Quem pode editar" doesn't
  * give it. Approvals never change: sensitive tools still ask a person.
  */
+/** Refusing to give an agent an app that isn't for the person who gives it (ADR 0349). */
+const NOT_FOR_YOU = "Only the people an app is for can give it to an agent";
+
 export async function setAgentAccess(
   db: Database,
   actorId: string,
@@ -907,6 +925,9 @@ export async function setAgentAccess(
       ownerUserId: connectorConnections.ownerUserId,
       connector: connectorConnections.connector,
       toolPrefix: connectorConnections.toolPrefix,
+      audienceEveryone: connectorConnections.audienceEveryone,
+      audienceRoleIds: connectorConnections.audienceRoleIds,
+      audienceUserIds: connectorConnections.audienceUserIds,
     })
     .from(connectorConnections)
     .where(activeService(orgId));
@@ -956,13 +977,25 @@ export async function setAgentAccess(
   }
   const unique = new Map(rows.map((r) => [grantKey(r.connectionId, r.scope), r]));
   // Someone else's personal connection: only its person gives it to an agent. What a save says of one (its page shows
-  // no tools of it) keeps what the agent holds, unless it turns the connection off (`connectors[id]: false`).
-  const theirs = new Set(live.filter((c) => othersPersonal(c, actorId)).map((c) => c.id));
+  // no tools of it) keeps what the agent holds, unless it turns the connection off (`connectors[id]: false`). A team
+  // one for others only (ADR 0349) that they don't know of is kept the same way.
+  const theirs = new Set(
+    live.filter((c) => othersPersonal(c, actorId) || !knowsOf(c, actorId, membership)).map((c) => c.id),
+  );
   for (const [key, grant] of unique) {
     if (!grant.connectionId || !theirs.has(grant.connectionId)) continue;
     if (!holdsConnection(current, grant.connectionId))
-      throw new ForbiddenError("Only its person gives a personal connection to an agent");
+      throw active.get(grant.connectionId)?.ownerUserId
+        ? new ForbiddenError("Only its person gives a personal connection to an agent")
+        : new ForbiddenError(NOT_FOR_YOU, "connector.not_for_you");
     unique.delete(key);
+  }
+  // Who manages connectors sees one that isn't for them, and may take it off an agent or narrow it there, not give it.
+  const actor = { userId: actorId, roleIds: membership.roleIds };
+  for (const c of live) {
+    if (theirs.has(c.id) || isFor(c, actor)) continue;
+    const asked = new Map([...unique].filter(([, g]) => g.connectionId === c.id));
+    if (givesMore(current, c.id, asked)) throw new ForbiddenError(NOT_FOR_YOU, "connector.not_for_you");
   }
   for (const key of current) {
     const connectionId = key.slice(0, key.indexOf("|"));
@@ -1403,9 +1436,7 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
     .where(
       and(
         activeService(orgId),
-        personId
-          ? or(isNull(connectorConnections.ownerUserId), eq(connectorConnections.ownerUserId, personId))
-          : isNull(connectorConnections.ownerUserId),
+        personId ? and(teamOrOwn(personId), isForSql(personId)) : isNull(connectorConnections.ownerUserId),
       ),
     )
     .orderBy(asc(connectorConnections.createdAt));
@@ -1514,6 +1545,8 @@ const UNLISTED_REASONS: Record<UnlistedWhy, string> = {
   github_app:
     "connected and enabled for you, but the workspace's GitHub App has no working installation (removed or suspended on GitHub, or the App isn't set up on this server); ask an admin to install the GitHub App again from Connectors",
   unreachable: `connected and enabled for you, but its server didn't answer or refused the sign-in when listing its tools; ${ASK_ADMIN}`,
+  audience:
+    "only for some people of this workspace, and whoever this work is for, or someone who wrote into it, isn't one of them; say so, and that who manages connectors can change who it is for",
 };
 
 /** The same for the own connection of the person behind the run, whom the agent asks instead of an admin. */
@@ -1521,6 +1554,8 @@ const UNLISTED_OWN_REASONS: Record<UnlistedWhy, string> = {
   sign_in: `the connection of the person you work for here, enabled for you, but its sign-in stopped working; ask them to reconnect it in ${place("connectors")}`,
   github_app: `the connection of the person you work for here, enabled for you, but none of its tools reached this run; ask them to check it in ${place("connectors")}`,
   unreachable: `the connection of the person you work for here, enabled for you, but its server didn't answer or refused the sign-in when listing its tools; ask them to check it in ${place("connectors")}`,
+  audience:
+    "only for some people of this workspace, and whoever this work is for, or someone who wrote into it, isn't one of them; say so, and that who manages connectors can change who it is for",
 };
 
 /**

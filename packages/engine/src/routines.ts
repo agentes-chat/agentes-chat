@@ -1933,7 +1933,7 @@ async function connectorRefusal(
   connectionId: string,
 ) {
   const [connection] = await db
-    .select({ ownerUserId: schema.connectorConnections.ownerUserId })
+    .select()
     .from(schema.connectorConnections)
     .where(and(eq(schema.connectorConnections.id, connectionId), eq(schema.connectorConnections.orgId, row.orgId)));
   return connection ? connectorNotYours(db, row.orgId, connection, row.createdByUserId) : null;

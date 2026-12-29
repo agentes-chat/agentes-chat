@@ -157,6 +157,7 @@ export * from "./confidential";
 export * from "./confidential-prune";
 export * from "./connector-triggers";
 export * from "./connector-usage";
+export * from "./connectors/audience";
 export * from "./connectors/catalog";
 export * from "./connectors/classify";
 export * from "./connectors/composio";

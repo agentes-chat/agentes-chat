@@ -29,6 +29,7 @@ import { can, requireChangePermission, requirePermission } from "../organization
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
 import { ALL_TOOLS, BUILTIN_SCOPES, CONNECTOR_ALL, grantScopes, NOT_IN_ALL } from "../tools/scopes";
+import { type ConnectionAudience, connectionAudience, setAudience } from "./audience";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import {
   abandonComposioOAuth,
@@ -58,6 +59,7 @@ import {
   othersPersonal,
   requireConnect,
   seenBy,
+  teamOrOwn,
 } from "./personal";
 import { presetForServer } from "./presets";
 import { dropConnection } from "./revoke";
@@ -120,7 +122,7 @@ async function labelsTaken(tx: Executor, orgId: string, owner: string | null, ex
   const rows = await tx
     .select({ id: connectorConnections.id, label: connectorConnections.label })
     .from(connectorConnections)
-    .where(and(activeService(orgId), owner ? seenBy(owner) : connectionsOf(null)));
+    .where(and(activeService(orgId), owner ? teamOrOwn(owner) : connectionsOf(null)));
   return new Set(rows.filter((r) => r.id !== exceptId).map((r) => r.label.toLowerCase()));
 }
 
@@ -386,6 +388,7 @@ export function missingOAuthScopes(c: Pick<ConnectorConnection, "connector" | "a
 export const connectionView = (c: ConnectorConnection) => ({
   id: c.id,
   ownerUserId: c.ownerUserId,
+  audience: connectionAudience(c),
   connector: c.connector,
   label: c.label,
   serverUrl: c.serverUrl,
@@ -754,6 +757,36 @@ export async function renameConnection(db: Database, actorId: string, orgId: str
   });
   caches.connections.delete(`${orgId}:active`);
   return row;
+}
+
+/** Who a team connection is for (ADR 0349), any kind, by who manages connectors. */
+export async function setConnectionAudience(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  id: string,
+  audience: ConnectionAudience,
+) {
+  return setAudience(db, actorId, await connectionFor(db, actorId, orgId, id, "change"), audience);
+}
+
+/** The team's connections, every kind, with who each is for: the list who manages connectors sets that on. */
+export async function teamAppAudiences(db: Database, actorId: string, orgId: string) {
+  await requirePermission(db, actorId, orgId, "manage_connectors");
+  const rows = await db
+    .select()
+    .from(connectorConnections)
+    .where(and(activeService(orgId), isNull(connectorConnections.ownerUserId)))
+    .orderBy(asc(connectorConnections.label), asc(connectorConnections.createdAt));
+  return rows.map((c) => ({
+    id: c.id,
+    connector: c.connector,
+    label: c.label,
+    accountLabel: c.accountLabel,
+    serverUrl: c.serverUrl,
+    icon: c.icon,
+    audience: connectionAudience(c),
+  }));
 }
 
 /**

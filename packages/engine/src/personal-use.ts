@@ -9,8 +9,16 @@ import {
   runAuthorityById,
   runChain,
   steeredByOthers,
+  whoSteered,
 } from "./authority";
+import { isFor, isLimited } from "./connectors/audience";
 import { exposedToolName } from "./connectors/catalog";
+import {
+  activeConnections,
+  type ConnectorConnection,
+  nativeToolPrefix,
+  toolPrefixOfConnection,
+} from "./connectors/connections";
 import { auditLabel } from "./connectors/personal";
 import { getMembership } from "./organizations";
 import { routineCreatorOf } from "./requester";
@@ -94,6 +102,85 @@ export async function othersSpoke(db: Database, orgId: string, personId: string,
     )
     .limit(1);
   return Boolean(answered);
+}
+
+/** Why an app of the team isn't this run's to use, after its name. */
+export const CLOSED_APP =
+  "is only for some people of this workspace, and whoever this work is for, or someone who wrote into it, isn't one of them. Say so plainly, with nothing you may have read from it before; who manages connectors can change who it is for.";
+
+const NOTHING_CLOSED: ReadonlyMap<string, ConnectorConnection> = new Map();
+
+/**
+ * The team connections a run may not use, by id: those for some people only (`connectors/audience.ts`) when one of the
+ * people behind it isn't one of them. Behind it are the person it works for (as the Vault reads them,
+ * `vaultPersonOfRun`: who asked, else a routine's creator, and for the right hand only in their own DM with it) and
+ * whoever else wrote into it or answered a question of its; with nobody, every one of them is closed. Reads nothing
+ * more than the cached connections while all of them are for everyone.
+ */
+export async function closedToRun(ctx: RunRef): Promise<ReadonlyMap<string, ConnectorConnection>> {
+  const limited = (await activeConnections(ctx.db, ctx.orgId)).filter(isLimited);
+  if (limited.length === 0) return NOTHING_CLOSED;
+  const people = ctx.runId ? await everyoneBehind({ ...ctx, runId: ctx.runId }) : null;
+  return new Map(limited.filter((c) => !people?.every((p) => isFor(c, p))).map((c) => [c.id, c]));
+}
+
+/** Everyone whose words a run works on, with their roles; null when that includes nobody or someone who left. */
+async function everyoneBehind(run: { db: Database; orgId: string; agentId: string; runId: string }) {
+  const { db, orgId } = run;
+  const { personId } = await vaultPersonOfRun(db, run);
+  if (!personId) return null;
+  const runIds = (await runChain(db, orgId, run.runId))?.runIds ?? [run.runId];
+  const [steered, answered] = await Promise.all([
+    whoSteered(db, orgId, personId, runIds),
+    db
+      .selectDistinct({ by: schema.agentQuestions.answeredByUserId })
+      .from(schema.agentQuestions)
+      .where(
+        and(
+          eq(schema.agentQuestions.orgId, orgId),
+          inArray(schema.agentQuestions.runId, runIds),
+          isNotNull(schema.agentQuestions.answeredByUserId),
+        ),
+      ),
+  ]);
+  const ids = [...new Set([personId, ...steered, ...answered.map((a) => a.by)])];
+  const people = await Promise.all(
+    ids.map(async (userId) => {
+      const membership = userId === null ? null : await getMembership(db, userId, orgId);
+      return userId !== null && membership ? { userId, roleIds: membership.roleIds } : null;
+    }),
+  );
+  return people.every((p) => p !== null) ? people : null;
+}
+
+/**
+ * Whether a team connection is closed to what an agent does now, where nothing says which run does it (a git command
+ * on its computer): closed unless every run of it that works now may use it.
+ */
+export async function closedToWorkingRuns(db: Database, agentId: string, connection: ConnectorConnection) {
+  if (!isLimited(connection)) return false;
+  const { orgId } = connection;
+  const live = await db
+    .select({ id: schema.agentRuns.id })
+    .from(schema.agentRuns)
+    .where(
+      and(
+        eq(schema.agentRuns.orgId, orgId),
+        eq(schema.agentRuns.agentId, agentId),
+        inArray(schema.agentRuns.status, ["running", "waiting_approval"]),
+      ),
+    );
+  if (live.length === 0) return true;
+  const closed = await Promise.all(live.map((r) => closedToRun({ db, orgId, agentId, runId: r.id })));
+  return closed.some((c) => c.has(connection.id));
+}
+
+/** What the model tells people when a call names a tool of an app that isn't for who is behind the run; else null. */
+export async function closedAppNote(ctx: RunRef, toolName: string): Promise<string | null> {
+  const app = [...(await closedToRun(ctx)).values()].find((c) =>
+    [toolPrefixOfConnection(c), nativeToolPrefix(c)].some((p) => toolName.startsWith(exposedToolName(p, ""))),
+  );
+  return app ? `${app.label} ${CLOSED_APP}` : null;
 }
 
 /**

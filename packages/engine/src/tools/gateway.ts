@@ -90,7 +90,7 @@ import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
 import { recordRead } from "../outbound";
 import { askedFromOutside } from "../outsider";
 import { withOwnReach } from "../own-reach";
-import { ownerOnlyPerson, personalLostNote } from "../personal-use";
+import { closedAppNote, closedToRun, ownerOnlyPerson, personalLostNote } from "../personal-use";
 import { localizePlaces, namesPlace, place } from "../places";
 import { connectorToolUsed, productEventsOn } from "../product-events";
 import { lineLocale, relayedRefusal, routineCreatorOf } from "../requester";
@@ -1080,15 +1080,19 @@ export function createToolGateway(deps: {
         if (ms > SLOW_TOOL_SOURCE_MS) ctx.slowSource?.(source.name, ms);
       }
     };
-    const [agent, lists, outsider] = await Promise.all([
+    const [agent, closed, lists, outsider] = await Promise.all([
       getAgentCached(ctx.db, ctx.orgId, ctx.agentId),
+      closedToRun(ctx),
       Promise.all(sources.map(timed)),
       // A picture job's calls have no conversation.
       ctx.channelId ? askedFromOutside(ctx.db, ctx) : false,
     ]);
     const rightHand = isRightHand(agent);
+    for (const id of closed.keys()) ctx.unlistedConnection?.(id, "audience");
     for (const list of lists) {
       for (const tool of list) {
+        // An app of the team for some people only, in a run that works for others (ADR 0349): whatever source lists it.
+        if (tool.connectionId && closed.has(tool.connectionId)) continue;
         if (!TOOL_NAME.test(tool.name)) continue;
         if (rightHand && RIGHT_HAND_NOT_OFFERED.has(tool.name)) continue;
         // A code session's conversation (ADR 0215) has no place for these, whatever thinks for the run: neither
@@ -1912,7 +1916,7 @@ export function createToolGateway(deps: {
     const refusal = async (): Promise<string | null> => {
       if (expected !== approval.actionHash) return "Approval does not match the action";
       if (!tool) {
-        const lost = await personalLostNote(ctx, approval.tool);
+        const lost = (await personalLostNote(ctx, approval.tool)) ?? (await closedAppNote(ctx, approval.tool));
         if (lost) return lost;
       }
       if (!tool || tool.scope !== approval.scope || (tool.connectionId ?? null) !== approval.connectionId)
@@ -2319,6 +2323,8 @@ export function createToolGateway(deps: {
       if (unknownInDirectory || !tool || (tool.ownerUserId && tool.ownerUserId !== (await ownerOnlyPerson(ctx)))) {
         const lost = await personalLostNote(ctx, call.name);
         if (lost) return finish({ content: lost, isError: true, data: { code: "tool.personal_lost" } });
+        const closed = await closedAppNote(ctx, call.name);
+        if (closed) return finish({ content: closed, isError: true, data: { code: "tool.not_for_person" } });
         return finish({ content: unknownInDirectory ?? `Unknown tool ${call.name}`, isError: true, data: unknown });
       }
       // A tool that runs other actions (Composio's executor): a call whose actions all only read is the

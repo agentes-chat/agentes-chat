@@ -17,6 +17,7 @@ import { AUTONOMY_DEFAULTS, chosenAutonomy } from "./autonomy-settings";
 import { isComputerBrain } from "./brains/types";
 import { caches } from "./cache";
 import { refusalOf } from "./calls/meeting-invites";
+import { isForSql } from "./connectors/audience";
 import { activeConnection } from "./connectors/transport";
 import { getAgentDatabases, setAgentDatabase } from "./databases/policies";
 import { ForbiddenError, NotFoundError } from "./errors";
@@ -176,6 +177,7 @@ export async function duplicateAgent(
           eq(connectorConnections.id, agentScopes.connectionId),
           activeConnection(orgId),
           or(isNull(connectorConnections.ownerUserId), inArray(connectorConnections.ownerUserId, people)),
+          isForSql(actorId),
         ),
       )
       .where(
