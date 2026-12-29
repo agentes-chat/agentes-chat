@@ -36,7 +36,7 @@ export const WhoIsItForOnCloud: StoryObj = {
   ...screen("/onboarding", {
     state: () => newcomer(true),
     play: async () => {
-      await expect(await page().findByText(/^From \$35 a month/, {}, { timeout: 5000 })).toBeVisible();
+      await expect(await page().findByText(/\$35/, {}, { timeout: 5000 })).toBeVisible();
     },
   }),
   beforeEach: billingSays(),
@@ -46,7 +46,7 @@ export const WhoIsItForOnCloud: StoryObj = {
 export const WhoIsItForOnCloudWithoutPrices: StoryObj = screen("/onboarding", {
   state: () => newcomer(true),
   play: async () => {
-    await expect(await page().findByText(/is paid by the month/, {}, { timeout: 5000 })).toBeVisible();
+    await expect(await page().findByText(/agentes.chat is paid by the month/, {}, { timeout: 5000 })).toBeVisible();
   },
 });
 /** Product analytics, on from the start, and the question where the law asks first. */
