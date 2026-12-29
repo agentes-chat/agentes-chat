@@ -14,7 +14,7 @@ import {
 import { NOTICE_LEVELS, noticeGroups, noticeKey } from "@agenteschat/client/lib/notice-prefs";
 import { type AppLocale, readyLocales } from "@agenteschat/i18n/locale";
 import type { SoundStyle } from "@agenteschat/ui/sfx";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router/react-navigation";
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";

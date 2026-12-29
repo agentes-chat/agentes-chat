@@ -142,6 +142,7 @@ import {
   paidUsageOpen,
   reachUnavailable,
   recordRunBrain,
+  recordRunCli,
   regionRefusal,
   resolveBrain,
   storedPlanLimit,
@@ -3959,6 +3960,7 @@ async function executeRunInner(
         routine: Boolean(viaRoutine),
         mayPass: policy.mayPass,
         machines: deps.machines,
+        claudeCodeSession: granted.some((t) => t.name === "run_code" && t.claudeCodeSession === true),
         ai: { gateway: deps.gateway, machines: deps.machines },
         workspaceComputer: deps.workspaceComputer,
         unseal: brainOf(agent.brain) === "model",
@@ -8083,7 +8085,11 @@ async function executeRunInner(
                   cacheWriteTokens: u.cacheWrite ?? 0,
                 }),
               ),
-            onEvent: (event) => trace?.event(event),
+            onEvent: (event) => {
+              trace?.event(event);
+              const ran = event.type === "done" || event.type === "error" ? event.timings?.cli : undefined;
+              if (ran) later(() => recordRunCli(db, run.id, turnPlan.kind, ran));
+            },
             refusedByPlan: (message) =>
               regionRefusal(turnPlan.account?.provider, turnPlan.model, message) ||
               offRefusal(turnPlan.account?.provider, turnPlan.model, message),
@@ -8917,10 +8923,11 @@ async function executeRunInner(
       // Claude Code's lookups of our deferred tools have no step of their own: ADR 0043's uncached-input query
       // splits turns by them.
       const toolSearches = own.filter((c) => c.name === "ToolSearch").length;
-      if (own.length > 0)
+      const worked = own.filter((c) => cliToolShown(c.name));
+      if (worked.length > 0)
         transcript.harnessTried = [
           ...(transcript.harnessTried ?? []),
-          ...own.map((c) => callLine(c.name, c.input, c.result)),
+          ...worked.map((c) => callLine(c.name, c.input, c.result)),
           // More than the judge reads (`triedCalls`), so it can tell it how many earlier ones it doesn't see.
         ].slice(-60);
       const [counted] = await db

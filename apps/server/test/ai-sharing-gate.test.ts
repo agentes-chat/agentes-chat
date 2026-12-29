@@ -240,6 +240,7 @@ const NOT_HELD: [RegExp, string][] = [
   [/ \/(invitations|join-requests|roles)\b/, "people, and a note between them"],
   [/^POST \/skill-changes\/\{changeId\}\/refuse$/, "a note to the person who made the change"],
   [/^POST \/skill-changes\/\{changeId\}\/opinion$/, "an agent asked about a change already sent: ids alone"],
+  [/^POST \/admin-asks$/, "a service's name or its address, for a person to connect"],
   [
     /\/(access|audience|permissions|sharing|scopes|repositories|merge-repositories|approval-rules|mail-loss|model|brain|members|participants|transfer|machine|folder-audience|draw)$/,
     "who or what it is for, picked from a list",

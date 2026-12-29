@@ -3615,9 +3615,16 @@
       "breakpoints": true
     },
     {
+      "idx": 562,
+      "version": "7",
+      "when": 1798501798265,
+      "tag": "0562_cli_releases_agents",
+      "breakpoints": true
+    },
+    {
       "idx": 564,
       "version": "7",
-      "when": 1798501590302,
+      "when": 1798505000000,
       "tag": "0564_skill_access",
       "breakpoints": true
     },

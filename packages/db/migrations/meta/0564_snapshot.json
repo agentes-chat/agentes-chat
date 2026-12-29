@@ -1,6 +1,6 @@
 {
   "id": "4965d4fe-8f22-48b4-9677-e1ada015985c",
-  "prevId": "851604b5-893a-4951-9fce-143114aeadd5",
+  "prevId": "de008e3a-97b2-4065-85b2-3f375ec418f0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18071,6 +18071,12 @@
         },
         "alerted_at": {
           "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agents_at": {
+          "name": "agents_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
