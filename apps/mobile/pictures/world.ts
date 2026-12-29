@@ -77,7 +77,7 @@ export function current(): Built {
   if (interactive) conversation(state);
   if (interactive) messageChanges(state);
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
-  state.recentSignIns = SIGN_INS;
+  state.recentSignIns = SIGN_INS.map((s) => ({ ...s, current: s.client === "phone" }));
   const named = Platform.OS === "ios" ? Settings.get("sample") : null;
   const sample = typeof named === "string" ? SAMPLES[named] : undefined;
   sample?.state?.(state);
