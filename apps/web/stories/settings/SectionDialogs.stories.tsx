@@ -250,7 +250,7 @@ export const ImportWhoComes: StoryObj = settingsScreen(settings("import"), {
 
 const SHARED_TEAM: Exported[] = [
   { name: "Remy", role: "Answers customers", department: "Support", access: "everyone" },
-  { name: "Otis", role: "Reviews code", access: ["joao@acme.com.br", "nina.albuquerque@example.com"] },
+  { name: "Otis", role: "Reviews code", access: ["joao@example.com", "nina.albuquerque@example.com"] },
   { name: "Tess", role: "Writes the news", access: "private" },
   { name: "Juno", role: "Plans the week", access: ["theodora.vasconcellos@example.com"] },
 ];
@@ -276,7 +276,8 @@ export const ImportAccessOff: StoryObj = settingsScreen(settings("import"), {
   play: async () => {
     await bringTeam(SHARED_TEAM);
     await press("Keep who could use each agent", "switch");
-    await expect((await page().findAllByText("Only you")).length).toBe(SHARED_TEAM.length);
+    const sheet = within(await dialogOpen());
+    await expect((await sheet.findAllByText("Only you")).length).toBe(SHARED_TEAM.length);
   },
 });
 
