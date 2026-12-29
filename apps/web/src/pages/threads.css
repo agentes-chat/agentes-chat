@@ -306,6 +306,7 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
   .thread-row {
     align-items: start;
     padding-block: 11px;
+    --name-rise: calc(var(--cap-top) - 10px);
   }
   .thread-row__title {
     flex-direction: column;
@@ -314,7 +315,7 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
   }
   .thread-row .thread-row__head {
     max-width: 100%;
-    margin-top: calc(var(--cap-top) - 10px);
+    margin-top: var(--name-rise);
   }
   .thread-row__name {
     max-width: 100%;
@@ -322,8 +323,8 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
   }
   /* A state's pill fills the name's line: its top meets the face's, and the name centres on it instead of rising (the
      kit's rule for a line that ends on one). */
-  .thread-row:has(.thread-row__state > .ac-chip) .thread-row__head {
-    margin-top: 1px;
+  .thread-row:has(.thread-row__state > .ac-chip) {
+    --name-rise: 1px;
   }
   .thread-row__end {
     grid-template-columns: 192px 64px;
@@ -353,8 +354,8 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
     translate: none;
   }
   /* The pill is under the words now: the name rises beside its face again. */
-  .thread-row:has(.thread-row__state > .ac-chip) .thread-row__head {
-    margin-top: calc(var(--cap-top) - 10px);
+  .thread-row:has(.thread-row__state > .ac-chip) {
+    --name-rise: calc(var(--cap-top) - 10px);
   }
   .thread-row__state {
     justify-content: flex-start;
