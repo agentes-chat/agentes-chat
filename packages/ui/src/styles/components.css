@@ -13510,6 +13510,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0 var(--space-3);
   min-width: 0;
   margin-top: calc(-1 * var(--space-6));
@@ -13518,8 +13519,9 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 .ac-pagehead__row:has(> .ac-pagehead__actions) + .ac-pagehead__metaline {
   margin-top: calc(-1 * var(--space-4));
 }
-/* The counts keep one line: when they and the control don't fit side by side, the control goes under them. Words
-   longer than the whole line still wrap rather than end in "…": they are the line's point, and a phone has no hover. */
+/* The counts keep one line: when they and the control don't fit side by side, the control goes under them, from their
+   edge. Words longer than the whole line still wrap rather than end in "…": they are the line's point, and a phone has
+   no hover. */
 .ac-pagehead__metaline > .ac-pagehead__meta {
   contain: none;
   flex: 1 1 auto;
@@ -13530,7 +13532,6 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   align-items: center;
   gap: var(--space-2);
   flex: none;
-  margin-left: auto;
 }
 .ac-pagehead__bar {
   display: flex;
@@ -16052,7 +16053,9 @@ html:not([data-pointer])
   font-size: var(--text-md);
 }
 /* Too narrow for the words beside a wide end (a choice of three on a phone or in the agent's panel), the end goes
-   under them, on the same side, instead of squeezing them to a word a line or running out of the card. */
+   under them, from their start edge, instead of squeezing them to a word a line or running out of the card. The words
+   take a line's spare room first, by a grow far over the end's: beside them the end keeps its width at the row's end,
+   under them it has the whole line and starts where they do. */
 .ac-setrow {
   display: flex;
   flex-wrap: wrap;
@@ -16060,7 +16063,7 @@ html:not([data-pointer])
   gap: var(--space-2) var(--space-4);
 }
 .ac-setrow__text {
-  flex: 1 1 220px;
+  flex: 9999 1 220px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -16114,10 +16117,13 @@ label.ac-setrow__title {
 .ac-setrow--lead > .ac-setrow__text:has(> .ac-setrow__head > .ac-hintline) {
   flex-basis: 200px;
 }
-/* A switch, a chevron or an × is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line
-   of its own under them. */
-.ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text,
-.ac-setrow:has(> .ac-setrow__end > .ac-btn--glyph:only-child) > .ac-setrow__text {
+/* A switch or a chevron is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line of its
+   own under them. */
+.ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text {
+  flex-basis: 160px;
+}
+/* So does a lone icon button (a ⋯, a copy, an ×). */
+.ac-setrow:has(> .ac-setrow__end > :is(.ac-more, .ac-btn--icon, .ac-btn--glyph):only-child) > .ac-setrow__text {
   flex-basis: 160px;
 }
 /* What opens under the row: its own line, from the row's start edge, the row's full width, its parts 12 apart. */
@@ -16136,35 +16142,40 @@ label.ac-setrow__title {
 .ac-setrow__end {
   display: inline-flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
-  flex: none;
+  flex: 1 1 auto;
   max-width: 100%;
-  margin-left: auto;
 }
 /* An × at the end: its ink ends on the row's edge, as in a row of actions (`.ac-acts`). */
 .ac-setrow__end > .ac-btn--glyph:last-child {
   margin-inline-end: calc(-1 * (var(--ghost-plate) + var(--glyph-air, 0px)));
 }
-/* A lone select at the end grows to the row's whole width once it goes under the words (a control is as wide as its
-   stack), and keeps its own width beside them: the words take a line's spare room first, by a grow far over its. */
-.ac-setrow:has(> .ac-setrow__end > .ac-select:only-child) > .ac-setrow__text {
-  flex-grow: 9999;
+/* A switch, a chevron or an icon button keeps the row's end under the words too, what stands before it at their start. */
+.ac-setrow__end > :is(.ac-switch, .ac-setrow__chevron, .ac-more, .ac-btn--icon, .ac-btn--glyph) {
+  margin-inline-start: auto;
 }
-.ac-setrow__end:has(> .ac-select:only-child),
+.ac-setrow__end > :is(.ac-switch, .ac-more, .ac-btn--icon, .ac-btn--glyph) ~ * {
+  margin-inline-start: 0;
+}
+/* A long value or chip wraps beside the switch or the chevron after it, never leaving it a line of its own. */
+.ac-setrow__end:has(> :is(.ac-setrow__value, .ac-chip) + :is(.ac-switch, .ac-setrow__chevron):last-child) {
+  flex-wrap: nowrap;
+}
+/* A ghost button's words, not its plate, start on the words' edge, as under a page's counts. */
+:is(.ac-setrow__end, .ac-pagehead__metaacts) > .ac-btn--ghost:first-child:not(.ac-btn--icon) {
+  margin-inline-start: calc(-1 * var(--ghost-plate));
+  padding-inline-start: var(--ghost-plate);
+}
+/* A lone select grows to the row's whole width once it goes under the words: a control is as wide as its stack. */
 .ac-setrow__end > .ac-select:only-child {
   flex: 1 1 auto;
 }
 /* `fit` (`SettingRow`): the end beside the words only while the title and each line under it fit on one line there;
-   else it takes its own line under them, from their start edge (a lone select across the row). Decided by the
-   content at any width, never a breakpoint: a phone's group never has its choice fight its title for one line. */
+   else it goes under them. Decided by the content at any width, never a breakpoint: a phone's group never has its
+   choice fight its title for one line. */
 .ac-setrow--fit > .ac-setrow__text {
-  flex: 9999 1 content;
-}
-.ac-setrow--fit > .ac-setrow__end {
-  flex: 1 1 auto;
-  justify-content: flex-start;
+  flex-basis: content;
 }
 /* A value before its control (the plan a row uses: its logo and name). */
 .ac-setrow__value {
@@ -16427,7 +16438,8 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
     max-inline-size: 30cqi;
   }
 }
-/* On narrow rows the menu sits by the title. Keep the action and the labelled switch together below. */
+/* On narrow rows the menu sits by the title. Below, on one line, the action from the title's edge and the labelled
+   switch at the row's end. */
 @container ac-aligned (max-width: 519px) {
   .ac-section--aligned > .ac-setrow > .ac-setrow__text {
     grid-column: 1 / -1;
@@ -16445,6 +16457,7 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   }
   .ac-section--aligned > .ac-setrow > .ac-setrow__end > :not(.ac-more, .ac-switch, .ac-setrow__value) {
     grid-column: 1 / value;
+    justify-self: start;
   }
   .ac-section--aligned:not(:has(> .ac-setrow > .ac-setrow__end > :is(.ac-switch, .ac-setrow__value)))
     > .ac-setrow
@@ -16788,11 +16801,15 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
     row-gap: var(--space-2);
   }
   .ac-access__row:not(:has(> .ac-access__level)) > .ac-mediarow__head {
-    flex: 1 1 auto;
+    flex: 9999 1 auto;
     flex-direction: column;
     max-width: calc(100% - var(--mediarow-face) - var(--space-3));
   }
+  /* Under the name the level starts at the row's edge, its × at the end. */
   .ac-access__row > .ac-mediarow__end:not(.ac-access__level) {
+    flex: 1 1 auto;
+  }
+  .ac-access__row > .ac-mediarow__end > :is(.ac-close, .ac-access__slot) {
     margin-inline-start: auto;
   }
 }
@@ -17253,7 +17270,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 /*
  * A row of words and the one small control that ends it and keeps its place (a setting's switch, its one select, a
  * chevron): side by side while the words keep a line of 24 characters (or all of them, when shorter), else the control
- * goes under them, at the row's end. Words with actions (buttons, links) are an `.ac-actline` (below). The row is
+ * goes under them, from their start edge. Words with actions (buttons, links) are an `.ac-actline` (below). The row is
  * `.ac-actrow`, its words `.ac-actrow__text`, what follows them its control; a lead icon before them stays on their
  * first line. Mirrored by the landing's copy of this file. After every component's rules but MediaRow's, so it wins
  * over a component's own rules for the same boxes.
@@ -17270,8 +17287,10 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   max-width: max-content;
   min-width: 0;
 }
-.ac-actrow > .ac-actrow__text + * {
-  margin-inline-start: auto;
+/* At the two ends while both fit one line, else the control starts its own. A lead before the words (a box, a face) is
+   an `.ac-tailrow`'s: here it would be spread apart from them. */
+.ac-actrow:has(> .ac-actrow__text:first-child) {
+  justify-content: space-between;
 }
 /* Words that are a box's label: the whole row toggles it, not only the words. What follows them stays its own. */
 .ac-actrow:has(> label.ac-actrow__text) {
