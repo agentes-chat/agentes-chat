@@ -328,15 +328,9 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
           body: parsed === null ? text : undefined,
           signal: c.req.raw.signal,
         });
+        noteAppAccess(deps, c, principal);
         const res = await serve(request, principal, parsed ?? undefined, largeBody(c));
         await touchGrant(deps.db, principal.grantId);
-        // The app named itself when it was connected: its User-Agent is only its library's.
-        noteAccess(principal.userId, {
-          ...accessFrom(c.req.raw.headers, deps.config.TRUSTED_PROXIES),
-          client: "app",
-          program: principal.app.name,
-          os: null,
-        });
         // Buffered: ChatGPT refuses a chunked JSON answer, so it goes with a Content-Length.
         const body = await res.arrayBuffer();
         const headers = new Headers(res.headers);
@@ -347,6 +341,15 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
     );
   }
 }
+
+/** A call an app makes for a person (ADR 0351). It named itself when connected: its User-Agent is only its library's. */
+const noteAppAccess = (deps: AppDeps, c: Context, principal: { userId: string; app: { name: string } }) =>
+  noteAccess(principal.userId, {
+    ...accessFrom(c.req.raw.headers, deps.config.TRUSTED_PROXIES),
+    client: "app",
+    program: principal.app.name,
+    os: null,
+  });
 
 /** Where the command `upload_file` answers sends its file: the bytes as they are, for a signed link (`file-links.ts`). */
 function registerAppFiles(app: OpenAPIHono, deps: AppDeps) {
@@ -360,6 +363,7 @@ function registerAppFiles(app: OpenAPIHono, deps: AppDeps) {
         "app_file.link_ended",
         "This upload link ran out or its app was disconnected. Ask upload_file for a new one",
       );
+    noteAppAccess(deps, c, link.principal);
     const size = Number(c.req.header("content-length"));
     if (!(size > 0))
       return apiError(c, 411, "app_file.no_size", "Send a file that isn't empty, with its Content-Length");

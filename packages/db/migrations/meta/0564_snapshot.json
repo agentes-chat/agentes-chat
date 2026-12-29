@@ -1,5 +1,5 @@
 {
-  "id": "7ea299b0-d138-422a-acd4-5fa63d459508",
+  "id": "f7a2ec25-b898-414e-9760-2f3ca5b9aa2f",
   "prevId": "ea21aca0-5d98-436c-a909-f69e21973d32",
   "version": "7",
   "dialect": "postgresql",
@@ -3985,6 +3985,12 @@
         "active_organization_id": {
           "name": "active_organization_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -23637,6 +23643,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "push_to_start_token": {
           "name": "push_to_start_token",
           "type": "text",
@@ -23726,7 +23738,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "live_activity_devices_session_id_index": {
+          "name": "live_activity_devices_session_id_index",
+          "columns": [
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "live_activity_devices_user_id_users_id_fk": {
           "name": "live_activity_devices_user_id_users_id_fk",
@@ -23734,6 +23762,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "live_activity_devices_session_id_sessions_id_fk": {
+          "name": "live_activity_devices_session_id_sessions_id_fk",
+          "tableFrom": "live_activity_devices",
+          "tableTo": "sessions",
+          "columnsFrom": [
+            "session_id"
           ],
           "columnsTo": [
             "id"

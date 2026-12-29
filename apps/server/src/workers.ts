@@ -697,7 +697,7 @@ export function startWorkers(deps: WorkerDeps) {
     if (pruned > 0) log.info("pruned message client ids", { pruned });
     const surfaceRows = await pruneSurfaceRows(db);
     if (surfaceRows > 0) log.info("pruned surface rows", { pruned: surfaceRows });
-    const events = await pruneOperatorEvents(db);
+    const events = await pruneOperatorEvents(db, undefined, deps.accessRecordsDays);
     if (events > 0) log.info("pruned operator events", { pruned: events });
     if (deps.accessRecordsDays !== undefined) {
       const access = await pruneAccessRecords(db, deps.accessRecordsDays);

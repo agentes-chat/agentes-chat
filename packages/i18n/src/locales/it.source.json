@@ -38156,6 +38156,9 @@
   "signIns.recent.unknown": {
     "value": "Unknown browser"
   },
+  "signIns.recent.here": {
+    "value": "This device"
+  },
   "signIns.recent.way.password": {
     "value": "Password"
   },

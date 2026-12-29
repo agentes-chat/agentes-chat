@@ -16834,6 +16834,7 @@ export const ptBR = {
       signedOutOthers: "Você saiu dos outros aparelhos.",
       desktop: "App de computador",
       unknown: "Navegador desconhecido",
+      here: "Este aparelho",
       way: {
         password: "Senha",
         email_code: "Código por e-mail",

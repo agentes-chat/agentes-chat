@@ -24,17 +24,20 @@ and in a controlled environment, and hand them over only by court order (Marco C
    program is what the request says of itself in words (browser, desktop app, phone app, an AI app by its name; the
    system), never the whole User-Agent. The way is `used` for signed-in requests, `failed` for refused passwords and codes
    (counted), or how a sign-in was proven.
-2. **No request waits for it and none runs a query more.** Every signed-in request already goes through `sessionOf`, which
-   notes the use in the process's memory. Once a minute one statement writes, for everyone, the uses that are new and
+2. **No request waits for it and none runs a query more.** The use is noted in the process's memory where the session is
+   read: `sessionOf` for our own routes, Better Auth's `after` hook for its routes and for a live connection as it opens
+   (the chat's socket, a computer's screen, a terminal). Once a minute one statement writes, for everyone, the uses that are new and
    those whose last time moved and was written over 15 minutes ago. A stop writes the rest. A crash loses at most that:
    the last minute's new addresses, 15 minutes of a known one's last time. A test counts the queries of a request with
-   the records on and off. AI apps and personal tokens are noted at their own gate, which already reads the grant.
+   the records on and off. AI apps and personal tokens are noted at their own gate, which already reads the grant, and at
+   the one-time link an app sends a file to. A use Postgres refuses for what it says is dropped alone: the statement is
+   everybody's.
 3. **Sign-ins are written as they happen**, since they are few and the notice below depends on them.
 4. **The address is the one every rate limit counts** (`requestIp`, past `TRUSTED_PROXIES`). It is stored sealed with a key
    derived from `AGENTES_SECRET`, so a copy of the database alone gives nobody's address. The nonce comes from the account
    and the address, so the day's row is found again. A new `AGENTES_SECRET` leaves older addresses unreadable.
 5. **It has an end.** `ACCESS_RECORDS_DAYS`, 180 by default, pruned daily; 0 keeps none, and the next prune takes what
-   there was. An account adds at most 500 rows a day of `used` and of `failed`, so a client that changes its address with
+   there was. Six calendar months can be 184 days, so a server that owes them sets at least that. An account adds at most 500 rows a day of `used` and of `failed`, so a client that changes its address with
    every request can't grow it without end.
 
 ### It outlives signing out and the account
@@ -49,12 +52,16 @@ and in a controlled environment, and hand them over only by court order (Marco C
 7. **The person, their own**: Your account › Recent sign-ins, the last 10 with program, way, country where known and
    address, and how many tries were refused in 7 days. Refused tries never push sign-ins out of the list. The country shows
    only where Cloudflare in front already says it: nothing is asked outside, and the address is always beside it. A
-   session still open from before the records stands in the list too.
-8. **What to do is on the same screen**: sign out the other devices, done at once, and set a new password. AI apps and
-   tokens stay when devices are signed out; a new password cuts those (ADR 0119).
+   session still open from before the records stands in the list too. The row of the device it is read on says so. A
+   session handed over by another device keeps that one's `created_at` (it proves no fresher sign-in), so its own start
+   is in `sessions.signed_in_at`.
+8. **What to do is on the same screen**: sign out the other devices, done at once, and set a new password. A device signed
+   out gets no more pushes either ([0071](0071-push-everywhere.md), amendment of 2026-12-29). AI apps and tokens stay when
+   devices are signed out; a new password cuts those (ADR 0119).
 9. **Whoever runs the server, one account and a period at a time**: `GET /review/users/{userId}/access-records` of the
    operator API, with `OPERATOR_API_TOKEN` alone (the read-only token is refused), a reason and who asks. The read is
-   recorded first, as an `access_records.viewed` event, whether events are on or not.
+   recorded first, as an `access_records.viewed` event, whether events are on or not. That event is kept as long as the
+   records are, past the 90 days of the others.
 10. No workspace sees it, its owner included.
 
 ### A program never seen
@@ -69,6 +76,10 @@ and in a controlled environment, and hand them over only by court order (Marco C
 
 - **The source port.** Many people share one IPv4 address at a carrier, and only the port tells them apart. A proxy in
   front passes the address and not the port, so there is none to keep. If one comes, it is a nullable column.
+- **When a live connection ended.** It is noted as it opens. What is asked while it is open is noted as any request.
+- **Name the desktop app in every row.** Its requests say `desktop`, and those it makes outside its window are known by
+  their library (`ureq`). Pictures and live connections of its window carry no header of ours: on a Mac they stand as a
+  browser that said no name, on Windows as Edge, at the same address.
 - **A hold** that keeps one account's records past their time.
 - **Finding a deleted account by its old email.** The rows know its id, and the server keeps no email of it.
 

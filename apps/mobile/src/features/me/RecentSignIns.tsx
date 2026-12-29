@@ -52,6 +52,7 @@ export function RecentSignInsPage() {
               <GroupedRow
                 key={`${s.at} ${s.client} ${s.program} ${s.address}`}
                 label={signInProgram(t, s)}
+                value={s.current ? t("signIns.recent.here") : undefined}
                 sub={signInWhen(t, i18n.language, s)}
                 subLines={0}
                 belowText={signInPlace(i18n.language, s) || undefined}

@@ -17266,6 +17266,8 @@ export const en = {
       desktop: "Desktop app",
       /** A browser that said nothing of itself. */
       unknown: "Unknown browser",
+      /** At the end of the row of the device it is read on. */
+      here: "This device",
       /** How a sign-in was proven, before its place: "Password · Portugal". Google, GitHub and Apple go by name. */
       way: {
         password: "Password",

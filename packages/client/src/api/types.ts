@@ -3263,6 +3263,8 @@ export interface RecentSignIn {
   country: string | null;
   /** `password`, `email_code`, `google`…; null when this server didn't keep it. */
   way: string | null;
+  /** The one I am asking from. */
+  current: boolean;
 }
 
 /** `GET /me/sign-ins`. A server from before ADR 0351 says neither `recent` nor `refused`. */

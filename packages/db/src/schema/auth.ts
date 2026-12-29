@@ -89,6 +89,8 @@ export const sessions = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** Organization the web app is showing in this session. Validated against memberships on every use. */
     activeOrganizationId: text(),
+    /** When another device handed it over (`handedOverFrom`): `createdAt` is then that device's sign-in. Null: signed in itself. */
+    signedInAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

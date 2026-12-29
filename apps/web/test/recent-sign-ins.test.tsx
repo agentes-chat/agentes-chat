@@ -26,6 +26,7 @@ test("Sua conta › Entradas recentes: with what, how and from where, and the tw
   expect(dialog.getByText("Firefox · Windows")).toBeTruthy();
   expect(dialog.getByText(/Senha\s*Portugal · 198\.51\.100\.9/)).toBeTruthy();
   expect(dialog.getByText("app agentes · iOS")).toBeTruthy();
+  expect(dialog.getAllByText("Este aparelho")).toHaveLength(1);
   expect(dialog.getByText("3 senhas ou códigos errados nos últimos 7 dias.")).toBeTruthy();
   await click(dialog.getByRole("button", { name: "Sair dos outros aparelhos" }));
   await settle(4);

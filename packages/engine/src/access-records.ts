@@ -16,6 +16,7 @@ import {
 } from "@agenteschat/db";
 import { openAccessAddress, sealAccessAddress } from "./crypto";
 import { emailLocale, queueEmail } from "./email";
+import { isRefusedValue } from "./errors";
 import { type NotificationDeps, notify } from "./notifications";
 import { recordAccessViewed } from "./operator-events";
 
@@ -35,6 +36,7 @@ export const ACCESS_REWRITE_MS = 15 * 60_000;
 /** Rows an account may add in a day by one way (`used`, `failed`): a client that changes what it says of itself stops there. */
 export const ACCESS_ROWS_A_DAY = 500;
 const WRITE_BATCH = 1000;
+/** Whole characters: an app names itself, and half of one is refused by Postgres. */
 const PROGRAM_CHARS = 80;
 /** Your account's `?account=` that opens the recent sign-ins (mirrored in packages/client sign-ins.ts). */
 const RECENT_SIGN_INS_OPEN = "sign-ins";
@@ -47,6 +49,8 @@ export interface AccessFrom {
   os: string | null;
   country: string | null;
 }
+
+type Program = Pick<AccessFrom, "client" | "program" | "os">;
 
 interface AccessUse extends AccessFrom {
   userId: string;
@@ -65,16 +69,20 @@ export function keepAccessRecords(days: number, secret: string) {
   if (!kept) uses.clear();
 }
 
+/** As its row keeps it: two names that are cut the same are one use. */
+const programKept = (program: string | null) => program && [...program].slice(0, PROGRAM_CHARS).join("");
+
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /** A signed-in request of `userId`: only noted here, never a query. */
 export function noteAccess(userId: string, from: AccessFrom, now = Date.now()) {
   if (!kept) return;
   const day = dayOf(now);
-  const key = [userId, day, from.address, from.client, from.program, from.os].join("\n");
+  const program = programKept(from.program);
+  const key = JSON.stringify([userId, day, from.address ?? "", from.client, program ?? "", from.os ?? ""]);
   const use = uses.get(key);
   if (use) use.lastAt = now;
-  else uses.set(key, { ...from, userId, day, firstAt: now, lastAt: now, writtenAt: 0 });
+  else uses.set(key, { ...from, program, userId, day, firstAt: now, lastAt: now, writtenAt: 0 });
 }
 
 type Row = AccessFrom & {
@@ -86,14 +94,14 @@ type Row = AccessFrom & {
   told?: boolean;
 };
 
-/** Adds each row, or moves its times on the day's row there is. */
+/** Adds each row, or moves its times on the day's row there is: only the rows an account adds count against its day's most. */
 async function upsert(db: Executor, secret: string, rows: Row[]) {
   const values = rows.map((r) => ({
     user_id: r.userId,
     day: dayOf(r.firstAt),
     address: sealAccessAddress(secret, r.userId, r.address ?? ""),
     client: r.client,
-    program: r.program?.slice(0, PROGRAM_CHARS) ?? "",
+    program: programKept(r.program) ?? "",
     os: r.os ?? "",
     way: r.way,
     country: r.country,
@@ -106,12 +114,15 @@ async function upsert(db: Executor, secret: string, rows: Row[]) {
     insert into ${accessRecords} (user_id, day, address, client, program, os, way, country, times, told, first_at, last_at)
     select v.user_id, v.day, v.address, v.client, v.program, v.os, v.way, v.country, v.times, v.told, v.first_at, v.last_at
     from (
-      select *, row_number() over (partition by user_id, day, way) as nth
+      select r.*, a.user_id is not null as there,
+        row_number() over (partition by r.user_id, r.day, r.way, a.user_id is null) as nth
       from jsonb_to_recordset(${JSON.stringify(values)}::jsonb) as r(
         user_id text, day date, address text, client text, program text, os text, way text, country text,
         times int, told boolean, first_at timestamptz, last_at timestamptz)
+      left join ${accessRecords} a on a.user_id = r.user_id and a.day = r.day and a.address = r.address
+        and a.client = r.client and a.program = r.program and a.os = r.os and a.way = r.way
     ) v
-    where v.way not in ('used', 'failed') or v.nth + (
+    where v.way not in ('used', 'failed') or v.there or v.nth + (
       select count(*) from ${accessRecords} a where a.user_id = v.user_id and a.day = v.day and a.way = v.way
     ) <= ${ACCESS_ROWS_A_DAY}
     on conflict (user_id, day, address, client, program, os, way) do update set
@@ -124,7 +135,8 @@ async function upsert(db: Executor, secret: string, rows: Row[]) {
 
 /**
  * Writes the uses noted here that are new, or whose last time moved and was written `ACCESS_REWRITE_MS` ago (`all`:
- * every one, as the server stops). Returns how many rows it wrote. What fails to be written is tried at the next call.
+ * every one, as the server stops). Returns how many it wrote. With the database away they wait for the next call; a use
+ * Postgres refuses for what it says is dropped alone, so nobody's name for an app stops everyone else's records.
  */
 export async function writeAccess(db: Database, now = Date.now(), all = false): Promise<number> {
   const due: AccessUse[] = [];
@@ -135,20 +147,23 @@ export async function writeAccess(db: Database, now = Date.now(), all = false): 
   }
   if (!kept) return 0;
   const { secret } = kept;
+  let dropped = 0;
   for (let i = 0; i < due.length; i += WRITE_BATCH) {
     const batch = due.slice(i, i + WRITE_BATCH);
     // What moves while the statement runs is still to write.
     const seen = batch.map((use) => use.lastAt);
-    await upsert(
-      db,
-      secret,
-      batch.map((use) => ({ ...use, way: "used", times: 0 })),
-    );
+    const rows = batch.map((use): Row => ({ ...use, way: "used", times: 0 }));
+    const refused = (error: unknown) => {
+      if (!isRefusedValue(error)) throw error;
+      return true;
+    };
+    if (await upsert(db, secret, rows).then(() => false, refused))
+      for (const row of rows) if (await upsert(db, secret, [row]).then(() => false, refused)) dropped++;
     batch.forEach((use, n) => {
       use.writtenAt = seen[n] as number;
     });
   }
-  return due.length;
+  return due.length - dropped;
 }
 
 /**
@@ -259,21 +274,27 @@ const opened = (secret: string, r: typeof accessRecords.$inferSelect) => ({
 export type AccessRecord = ReturnType<typeof opened>;
 
 export const RECENT_SIGN_INS = 10;
+/** A sign-in's record is written this soon after its session. */
+const RECORDED_WITHIN_MS = 60_000;
 /** Refused tries are counted over these days, apart from the list: many of them never push the sign-ins out of it. */
 export const REFUSED_DAYS = 7;
 
 /**
  * The person's own sign-ins, the latest first, and how many tries were refused lately. A session still open from before
- * the records (or past their time) stands in the list too, its way unknown, so the one reading it is always there.
+ * the records (or past their time) stands in the list too, its way unknown. `current` marks the one that `here`, the
+ * session asking and its program, came in by; none where that can't be told.
  */
 export async function recentSignIns(
   db: Database,
   secret: string,
   userId: string,
-  programOf: (userAgent: string) => Pick<AccessFrom, "client" | "program" | "os">,
-): Promise<{ signIns: (Omit<AccessRecord, "way"> & { way: AccessWay | null })[]; refused: number }> {
+  here: Program & { sessionId: string },
+  programOf: (userAgent: string) => Program,
+): Promise<{ signIns: (Omit<AccessRecord, "way"> & { way: AccessWay | null; current: boolean })[]; refused: number }> {
   const ofSignIns = and(eq(accessRecords.userId, userId), notInArray(accessRecords.way, ["used", "failed"]));
-  const [rows, [oldest], [tries]] = await Promise.all([
+  // When this device signed in: a session handed over keeps the other device's `createdAt`.
+  const startedAt = sql<Date>`coalesce(${sessions.signedInAt}, ${sessions.createdAt})`.mapWith(sessions.createdAt);
+  const [rows, [oldest], [tries], [session]] = await Promise.all([
     db.select().from(accessRecords).where(ofSignIns).orderBy(desc(accessRecords.lastAt)).limit(RECENT_SIGN_INS),
     db
       .select({ at: sql<Date | null>`min(${accessRecords.firstAt})`.mapWith(accessRecords.firstAt) })
@@ -289,21 +310,36 @@ export async function recentSignIns(
           gte(accessRecords.lastAt, new Date(Date.now() - REFUSED_DAYS * DAY_MS)),
         ),
       ),
+    db.select({ at: startedAt }).from(sessions).where(eq(sessions.id, here.sessionId)),
   ]);
   const refused = tries?.n ?? 0;
-  const signIns = rows.map((r) => opened(secret, r));
+  // Recorded just after its session was made. Of two that fit (another way in that day), the one that ended nearer.
+  const began = session?.at.getTime() ?? Number.NaN;
+  const mine = rows
+    .filter(
+      (r) =>
+        r.client === here.client &&
+        r.program === (here.program ?? "") &&
+        r.os === (here.os ?? "") &&
+        r.firstAt.getTime() - RECORDED_WITHIN_MS <= began &&
+        r.lastAt.getTime() >= began,
+    )
+    .sort((a, b) => a.lastAt.getTime() - b.lastAt.getTime())[0];
+  const signIns = rows.map((r) => ({ ...opened(secret, r), current: r === mine }));
   if (signIns.length === RECENT_SIGN_INS) return { signIns, refused };
   const older = await db
-    .select({ address: sessions.ipAddress, userAgent: sessions.userAgent, at: sessions.createdAt })
+    .select({ id: sessions.id, address: sessions.ipAddress, userAgent: sessions.userAgent, at: startedAt })
     .from(sessions)
     .where(
       and(
         eq(sessions.userId, userId),
         gt(sessions.expiresAt, new Date()),
-        oldest?.at ? lt(sessions.createdAt, new Date(oldest.at.getTime() - 60_000)) : undefined,
+        oldest?.at
+          ? lt(startedAt, sql`${new Date(oldest.at.getTime() - RECORDED_WITHIN_MS).toISOString()}::timestamptz`)
+          : undefined,
       ),
     )
-    .orderBy(desc(sessions.createdAt))
+    .orderBy(desc(startedAt))
     .limit(RECENT_SIGN_INS - signIns.length);
   const all = [
     ...signIns,
@@ -315,6 +351,7 @@ export async function recentSignIns(
       times: 1,
       firstAt: s.at,
       lastAt: s.at,
+      current: s.id === here.sessionId,
     })),
   ];
   return { signIns: all.sort((a, b) => b.lastAt.getTime() - a.lastAt.getTime()), refused };

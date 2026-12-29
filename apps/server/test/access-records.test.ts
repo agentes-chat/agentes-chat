@@ -5,11 +5,16 @@ import {
   ACCESS_ROWS_A_DAY,
   keepAccessRecords,
   noteAccess,
+  openAccessAddress,
   pruneAccessRecords,
+  pruneOperatorEvents,
   writeAccess,
 } from "@agenteschat/engine";
+import { programOf } from "../src/http/access-from";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
+import { personUpgrade } from "../src/realtime/ws";
+import { mcp } from "./ai-apps";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
 const PASSWORD = "correct horse battery";
@@ -116,6 +121,69 @@ test("a client that changes its address with every request stops adding rows", a
   expect((await rows()).length).toBe(ACCESS_ROWS_A_DAY);
 });
 
+test("a use that goes on is written again on the busiest day, whatever rows the day holds", async () => {
+  const { id } = await ana();
+  await t.db.delete(schema.accessRecords);
+  const noon = Date.parse("2026-12-10T12:00:00Z");
+  const all = (at: number) => {
+    for (let i = 0; i < 300; i++)
+      noteAccess(id, { address: `2001:db8::${i}`, client: "web", program: null, os: null, country: null }, at);
+    return writeAccess(t.db, at);
+  };
+  expect(await all(noon)).toBe(300);
+  expect(await all(noon + 3600_000)).toBe(300);
+  expect(new Set((await rows()).map((r) => r.lastAt.getTime()))).toEqual(new Set([noon + 3600_000]));
+});
+
+test("no name an app gives itself, nor a value Postgres refuses, costs anybody else their records", async () => {
+  const { id } = await ana();
+  await t.db.delete(schema.accessRecords);
+  const app = (program: string) => ({ address: null, client: "app" as const, program, os: null, country: null });
+  noteAccess(id, app(`a${"😀".repeat(63)}`));
+  noteAccess(id, app(`a${"😀".repeat(90)}b`));
+  noteAccess(id, app(`a${"😀".repeat(90)}c`));
+  // No column takes it: what a value this module never thought of does to the statement.
+  noteAccess(id, app("odd \0"));
+  noteAccess("bia", { ...app("Claude Code"), address: "203.0.113.7" });
+  expect(await writeAccess(t.db)).toBe(3);
+  const kept = await rows();
+  expect(kept.map((r) => [...r.program].length).sort((a, b) => a - b)).toEqual([11, 64, 80]);
+  expect(kept.map((r) => r.userId)).toContain("bia");
+  // Refused for good: it isn't tried every minute.
+  expect(await writeAccess(t.db)).toBe(0);
+});
+
+test("a live connection and Better Auth's own routes are on record too", async () => {
+  const { b, orgId } = await ana();
+  await t.db.delete(schema.accessRecords);
+  const headers = (address: string) =>
+    new Headers({ ...from(CHROME, address), cookie: b.cookie(), origin: t.config.PUBLIC_URL });
+  const req = new Request(`${t.config.PUBLIC_URL}/api/ws?orgId=${orgId}`, { headers: headers("198.51.100.88") });
+  const origins = new Set([new URL(t.config.PUBLIC_URL).origin]);
+  expect(await personUpgrade({ auth: t.auth, db: t.db }, origins, req, orgId)).not.toBeInstanceOf(Response);
+  expect((await b("/api/auth/get-session", { headers: from(CHROME, "198.51.100.89") })).status).toBe(200);
+  await writeAccess(t.db, Date.now(), true);
+  const seen = (await rows()).map((r) => openAccessAddress(t.config.AGENTES_SECRET, r.userId, r.address));
+  expect(seen.sort()).toEqual(["198.51.100.88", "198.51.100.89"]);
+});
+
+test("a call with a token that acts for a person is on record under the token's name", async () => {
+  const { b, orgId } = await ana();
+  const made = await b(`/api/app/organizations/${orgId}/tokens`, {
+    json: { name: "Build script", access: "read", expiresInDays: 90 },
+  });
+  const { secret } = (await made.json()) as { secret: string };
+  await t.db.delete(schema.accessRecords);
+  await mcp(t, secret, { jsonrpc: "2.0", id: 1, method: "tools/list" });
+  await writeAccess(t.db);
+  expect((await rows()).filter((r) => r.client === "app")).toMatchObject([{ program: "Build script", way: "used" }]);
+});
+
+test("the desktop app's own requests are the desktop's, though they say mobile", () => {
+  expect(programOf("ureq/2.12.1", "mobile")).toEqual({ client: "desktop", program: null, os: null });
+  expect(programOf("agentes/1 CFNetwork/3826 Darwin/25.0.0", "mobile").client).toBe("phone");
+});
+
 test("the person sees how each sign-in happened and how many tries were refused, and nobody else's", async () => {
   const { b } = await ana();
   expect((await signIn(browser(t), from(FIREFOX, "198.51.100.9", { "cf-ipcountry": "PT" }))).status).toBe(200);
@@ -133,6 +201,37 @@ test("the person sees how each sign-in happened and how many tries were refused,
   const leo = browser(t);
   await signUp(leo, "leo@example.com");
   expect(await recent(leo)).toMatchObject({ refused: 0, recent: [{ way: "password", program: null }] });
+});
+
+test("a phone handed a sign-in shows once, when it was, and each device knows its own", async () => {
+  const { b } = await ana();
+  // The browser's session is from before the records.
+  await t.db.delete(schema.accessRecords);
+  await t.db.update(schema.sessions).set({ createdAt: new Date(Date.now() - 40 * 86_400_000) });
+  const { token } = (await (await b("/api/app/phone-sign-in", { json: {} })).json()) as { token: string };
+  const app = { ...from("agentes/1 CFNetwork/3826 Darwin/25.0.0"), "x-agentes-client": "mobile" };
+  const phone = browser(t);
+  const redeemed = await phone("/api/auth/sign-in/one-time-token", {
+    json: { token },
+    origin: null,
+    headers: { ...app, "expo-origin": "agenteschat://" },
+  });
+  expect(redeemed.status).toBe(200);
+  const lines = async (who: Browser, headers: Record<string, string>) => {
+    const res = await who("/api/app/me/sign-ins", { headers, ...(who === phone ? { origin: null } : {}) });
+    const { recent: list } = (await res.json()) as {
+      recent: { client: string; way: string | null; current: boolean }[];
+    };
+    return list.map((r) => [r.client, r.way ?? "before", r.current]);
+  };
+  expect(await lines(phone, app)).toEqual([
+    ["phone", "device", true],
+    ["web", "before", false],
+  ]);
+  expect(await lines(b, from(CHROME))).toEqual([
+    ["phone", "device", false],
+    ["web", "before", true],
+  ]);
 });
 
 test("a session from before the records still shows, its way unknown", async () => {
@@ -178,14 +277,27 @@ test("a sign-in from a program new to the account is told once a day, in the inb
   expect([later.rows.length, later.mails.length]).toEqual([1, 1]);
 });
 
-test("signing out the other devices ends their sessions and keeps this one", async () => {
-  const { b } = await ana();
+test("signing out the other devices ends their sessions and their pushes, and keeps this one's", async () => {
+  const { b, id } = await ana();
   const other = browser(t);
   await signIn(other, from(FIREFOX));
-  expect((await other("/api/app/me")).status).toBe(200);
+  const register = async (who: Browser, n: string) => {
+    const device = { token: n.repeat(64), platform: "ios", locale: "en", appId: "chat.agentes.app" };
+    expect((await who("/api/app/push/devices", { json: device })).status).toBe(204);
+    const activity = { installId: n, widgetsDir: "file:///widgets" };
+    expect((await who("/api/app/push/live-activity", { json: activity })).status).toBe(204);
+  };
+  await register(b, "a");
+  await register(other, "b");
+  // One from before phones said their session: whose it is can't be told.
+  const old = { userId: id, token: "c".repeat(64), platform: "ios" as const, locale: "en" };
+  await t.db.insert(schema.pushDevices).values(old);
+
   expect((await b("/api/app/me/sessions", { method: "DELETE" })).status).toBe(204);
   expect((await other("/api/app/me")).status).toBe(401);
   expect((await b("/api/app/me")).status).toBe(200);
+  expect((await t.db.select().from(schema.pushDevices)).map((d) => d.token)).toEqual(["a".repeat(64)]);
+  expect((await t.db.select().from(schema.liveActivityDevices)).map((d) => d.installId)).toEqual(["a"]);
 });
 
 test("records outlive the account; an operator reads one account and a period, and the read is in the events first", async () => {
@@ -222,6 +334,11 @@ test("records outlive the account; an operator reads one account and a period, a
   expect(records.map((r) => r.way)).toContain("used");
   expect(records.every((r) => r.address === "203.0.113.7" || r.address === null)).toBe(true);
   expect(await viewed()).toMatchObject([{ userId: id, data: why }]);
+  // Who read them stays while they do, past the 90 days of any other event.
+  await t.db.update(schema.operatorEvents).set({ createdAt: new Date(Date.now() - 100 * 86_400_000) });
+  await pruneOperatorEvents(t.db, undefined, 180);
+  expect(await viewed()).toHaveLength(1);
+  expect(await t.db.select().from(schema.operatorEvents)).toHaveLength(1);
   const past = { from: "2026-01-01T00:00:00Z", to: "2026-01-02T00:00:00Z" };
   expect(await (await ask({ ...past, ...why })).json()).toEqual({ records: [], truncated: false });
 });

@@ -127,6 +127,7 @@ import { newWorkspace } from "../../new-workspace";
 import { releaseOf } from "../../version";
 import { githubAccess, githubAppOf } from "../github-app";
 import {
+  APP_CLIENT_HEADER,
   type AppDeps,
   body,
   createAppRouter,
@@ -1157,11 +1158,12 @@ export function accountRoutes(deps: AppDeps) {
                   address: z.string().nullable(),
                   country: z.string().nullable(),
                   way: z.enum(schema.ACCESS_WAYS).nullable(),
+                  current: z.boolean(),
                 }),
               )
               .openapi({
                 description:
-                  "Your last sign-ins, the latest first (ADR 0351): with what, from where and how. `way` is null for a session open since before this server kept them.",
+                  "Your last sign-ins, the latest first (ADR 0351): with what, from where and how. `way` is null for a session open since before this server kept them. `current`: the one you are asking from.",
               }),
             refused: z.number().int().openapi({
               description: "Sign-ins to your account refused for their password or code in the last 7 days.",
@@ -1185,7 +1187,12 @@ export function accountRoutes(deps: AppDeps) {
           link: id === "github" && viaApp ? ("app" as const) : social[id] ? ("social" as const) : null,
         }))
         .filter((p) => p.linked || p.link);
-      const { signIns, refused } = await recentSignIns(db, config.AGENTES_SECRET, userId, programOf);
+      const { headers } = c.req.raw;
+      const here = {
+        ...programOf(headers.get("user-agent") ?? "", headers.get(APP_CLIENT_HEADER)),
+        sessionId: (await sessionOf(deps.auth, headers))?.session.id ?? "",
+      };
+      const { signIns, refused } = await recentSignIns(db, config.AGENTES_SECRET, userId, here, programOf);
       const recent = signIns.map(({ lastAt, firstAt: _, times: __, ...rest }) => ({
         ...rest,
         at: lastAt.toISOString(),

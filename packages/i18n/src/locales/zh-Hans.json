@@ -15151,6 +15151,7 @@
       "signedOutOthers": "你的其他设备已退出登录。",
       "desktop": "桌面应用",
       "unknown": "未知浏览器",
+      "here": "此设备",
       "way": {
         "password": "密码",
         "email_code": "邮件验证码",

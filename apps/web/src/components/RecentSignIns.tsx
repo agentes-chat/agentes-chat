@@ -49,6 +49,7 @@ export function RecentSignInsDialog({
                 <SettingRow
                   key={`${s.at} ${s.client} ${s.program} ${s.address}`}
                   title={signInProgram(t, s)}
+                  value={s.current && t("signIns.recent.here")}
                   status={
                     <>
                       {signInWhen(t, i18n.language, s)}

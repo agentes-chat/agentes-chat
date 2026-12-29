@@ -5,9 +5,12 @@ import { requestIp } from "./client-ip";
 
 /** The phone app's own requests: React Native names only its platform's network library. */
 const PHONE_AGENT = /CFNetwork|okhttp/i;
+/** The desktop app's own requests, outside its window: they say `mobile`, the only client that needs no `Origin`. */
+const DESKTOP_AGENT = /^ureq\//;
 
 /** What a User-Agent (and the apps' own `X-Agentes-Client`) says made a request; never the whole string. */
 export function programOf(userAgent: string, client?: string | null): Pick<AccessFrom, "client" | "program" | "os"> {
+  if (DESKTOP_AGENT.test(userAgent)) return { client: "desktop", program: null, os: null };
   if (client === "mobile" || (!client && PHONE_AGENT.test(userAgent))) {
     const os = /CFNetwork/i.test(userAgent) ? "iOS" : /okhttp/i.test(userAgent) ? "Android" : null;
     return { client: "phone", program: null, os: systemOfUserAgent(userAgent) ?? os };

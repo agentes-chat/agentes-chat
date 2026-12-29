@@ -1,5 +1,5 @@
 import type { DesktopStart } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, lt, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, lt, ne, or, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { z } from "zod";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { ValidationError } from "./errors";
@@ -349,11 +349,19 @@ export async function adoptRestoredOperatorEvents(db: Executor): Promise<number>
   return moved.length;
 }
 
-/** Deletes events older than `days`; returns how many. */
-export async function pruneOperatorEvents(db: Executor, days = OPERATOR_EVENTS_KEEP_DAYS): Promise<number> {
+/**
+ * Deletes events older than `days`; returns how many. Who read an account's access records stays at least as long as
+ * the records do (`accessRecordsDays`, ADR 0351).
+ */
+export async function pruneOperatorEvents(
+  db: Executor,
+  days = OPERATOR_EVENTS_KEEP_DAYS,
+  accessRecordsDays = 0,
+): Promise<number> {
+  const before = (n: number) => lt(operatorEvents.createdAt, new Date(Date.now() - n * 86_400_000));
   const deleted = await db
     .delete(operatorEvents)
-    .where(lt(operatorEvents.createdAt, new Date(Date.now() - days * 86_400_000)))
+    .where(and(before(days), or(ne(operatorEvents.type, "access_records.viewed"), before(accessRecordsDays))))
     .returning({ id: operatorEvents.id });
   return deleted.length;
 }

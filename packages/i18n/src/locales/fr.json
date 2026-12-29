@@ -16295,6 +16295,7 @@
       "signedOutOthers": "Vos autres appareils sont déconnectés.",
       "desktop": "App de bureau",
       "unknown": "Navigateur inconnu",
+      "here": "Cet appareil",
       "way": {
         "password": "Mot de passe",
         "email_code": "Code par e-mail",

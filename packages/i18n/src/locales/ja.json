@@ -15080,6 +15080,7 @@
       "signedOutOthers": "ほかのデバイスをサインアウトしました。",
       "desktop": "デスクトップアプリ",
       "unknown": "不明なブラウザ",
+      "here": "このデバイス",
       "way": {
         "password": "パスワード",
         "email_code": "メールのコード",

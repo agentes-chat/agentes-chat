@@ -177,6 +177,9 @@ export function isForeignKeyViolation(error: unknown): boolean {
 /** A lock waited past `lock_timeout` (SQLSTATE 55P03), with postgres.js and PGlite. */
 export const isLockTimeout = (error: unknown) => codedError(error)?.code === "55P03";
 
+/** Postgres refused a statement for what its values are (SQLSTATE classes 21, 22 and 23): sent again, it fails again. */
+export const isRefusedValue = (error: unknown) => /^2[123]/.test(codedError(error)?.code ?? "");
+
 /** The first error in `error`'s cause chain with a string `code` (the driver's, under Drizzle's wrapper), or null. */
 function codedError(error: unknown): { code: string; message?: string } | null {
   let e: unknown = error;

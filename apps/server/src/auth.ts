@@ -36,6 +36,7 @@ import {
   ForbiddenError,
   feedbackDestination,
   finishEmailChange,
+  forgetUnboundPhones,
   generateConnectCode,
   hasPassword,
   holdsInvitation,
@@ -91,7 +92,7 @@ import { deleteSessionCookie, expireCookie, parseCookies, setSessionCookie } fro
 import { multiSession } from "better-auth/plugins/multi-session";
 import { z } from "zod";
 import { listOf } from "./app-links";
-import { desktopSignIn, FRESH_SIGN_IN_MS } from "./desktop-sign-in";
+import { desktopSignIn, FRESH_SIGN_IN_MS, handedOverFrom } from "./desktop-sign-in";
 import { accessFrom } from "./http/access-from";
 import { requestIp, requestLimitIp } from "./http/client-ip";
 import { asksFirst } from "./http/consent-region";
@@ -283,7 +284,10 @@ export function createAuth(deps: {
       changeEmail: { enabled: true, updateEmailWithoutVerification: true },
     },
     session: {
-      additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
+      additionalFields: {
+        activeOrganizationId: { type: "string", required: false, input: false },
+        signedInAt: { type: "date", required: false, input: false, returned: false },
+      },
       // Renewed at most once a day while in use. A long limit is safe because nothing caches a session.
       expiresIn: sessionIdleSeconds(config),
       updateAge: 60 * 60 * 24,
@@ -343,6 +347,7 @@ export function createAuth(deps: {
         }
         // A new password cuts off every AI app and personal token the old one let in (ADR 0119).
         await revokeUserApps(db, user.id);
+        await forgetUnboundPhones(db, user.id);
       },
     },
     ...(emailEnabled
@@ -572,8 +577,11 @@ export function createAuth(deps: {
         if (typeof email !== "string") return;
         await assertSignupAllowed(email, await accessOf(ctx));
       }),
-      // Runs only when the before hook let the sign-in through, so it took its tries.
       after: createAuthMiddleware(async (ctx) => {
+        // A session read here and not by `sessionOf`: Better Auth's own routes, a live connection opening (`personUpgrade`).
+        const { session } = ctx.context;
+        if (session && ctx.headers) noteAccess(session.user.id, accessFrom(ctx.headers, config.TRUSTED_PROXIES));
+        // The rest runs only when the before hook let the sign-in through, so it took its tries.
         const address = (ctx.body as { email?: unknown } | undefined)?.email;
         if (ctx.path !== "/sign-in/email" || typeof address !== "string") return;
         const seen = authRequest.getStore();
@@ -995,7 +1003,8 @@ export function sessionOf(auth: Auth, headers: Headers) {
   let read = sessionReads.get(headers);
   if (!read) {
     read = keptSession(auth, headers).then((session) => {
-      // Once a request, in memory alone (`noteAccess`): every request of the web, the desktop and the phone comes through here.
+      // Once a request, in memory alone (`noteAccess`): what the web, the desktop and the phone ask of our own routes.
+      // Better Auth's routes and the live connections note themselves in its `after` hook.
       if (session) noteAccess(session.user.id, accessFrom(headers, auth.options.advanced.ipAddress.trustedProxies));
       return session;
     });
@@ -1522,9 +1531,8 @@ function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLim
     if (!user) throw refuse();
     const seen = authRequest.getStore();
     if (seen) seen.handedOver = from !== null;
-    // Minted from a session, it signed in when that one did: it proves no fresher sign-in (`signedInLately`).
     const session = from
-      ? await internalAdapter.createSession(user.id, undefined, { createdAt: from.session.createdAt }, true)
+      ? await internalAdapter.createSession(user.id, undefined, handedOverFrom(from.session), true)
       : await internalAdapter.createSession(user.id);
     await setSessionCookie(ctx, { session, user });
     if (from) {
@@ -1695,16 +1703,18 @@ function emailCodeSignIn(deps: {
 }
 
 /**
- * Ends every session of `userId` but the one that asks ("Sign out other devices"); returns how many. Their sockets
- * close at their next recheck. AI apps and personal tokens stay: a new password cuts those (`replacePassword`).
+ * Ends every session of `userId` but the one that asks ("Sign out other devices"), and with each the pushes of its
+ * browser or phone. Their sockets close at their next recheck. AI apps and personal tokens stay: a new password cuts
+ * those (`replacePassword`).
  */
-export async function signOutOthers(db: Database, userId: string, keepToken: string): Promise<number> {
-  const ended = await db
-    .delete(schema.sessions)
-    .where(and(eq(schema.sessions.userId, userId), ne(schema.sessions.token, keepToken)))
-    .returning({ id: schema.sessions.id });
+export async function signOutOthers(db: Database, userId: string, keepToken: string) {
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(schema.sessions)
+      .where(and(eq(schema.sessions.userId, userId), ne(schema.sessions.token, keepToken)));
+    await forgetUnboundPhones(tx, userId);
+  });
   caches.sessions.clear();
-  return ended.length;
 }
 
 /** The phone app's URL scheme (deep links back from social sign-in). */
