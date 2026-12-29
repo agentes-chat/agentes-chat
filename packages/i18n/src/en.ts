@@ -4496,6 +4496,8 @@ export const en = {
     },
     locked: "Who connects {{name}}'s AI: an admin, with an API key, or {{owner}}, with their own plan.",
     lockedAdmins: "Only an admin can connect an AI.",
+    /** Wherever an agent that has an AI stands still for it (its plan's limit, a refused key): its Who thinks opens. */
+    useAnother: "Use another AI",
     /** One click: the agent moves to the person's computer whose own Claude or ChatGPT sign-in is there. */
     useOwn: "Use {{plan}} on {{computer}}",
     /** The agent's owner is a role: whoever holds it connects the AI too. */
@@ -7665,6 +7667,8 @@ export const en = {
       adminAskWebhook: "<b>{{name}}</b> asks you to set up the {{service}} webhook for routines",
       adminAskVoice: "<b>{{name}}</b> asks you to turn on voice messages",
       adminAskConnector: "<b>{{name}}</b> asks you to connect {{service}}",
+      /** The agent stands still for its AI: a plan's limit, a sign-in that ended, a refused key, or none at all. */
+      adminAskAi: "<b>{{name}}</b> asks for an AI for <b>{{agent}}</b>, who can't answer now",
       invitationAccepted: "<b>{{name}}</b> accepted your invitation and joined {{org}}",
       invitationAcceptedAny: "<b>{{name}}</b> accepted your invitation",
       reaction_one: "<b>{{names}}</b> reacted to your message",

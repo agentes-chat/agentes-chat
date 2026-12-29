@@ -1,7 +1,7 @@
 import type { Message } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import type { FakeState } from "../../test/fake-api";
+import { type FakeState, meWithRole } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { filesScreen } from "../files/page";
 import { dialogOpen, keyFocus, onPage, press } from "../plays";
@@ -255,7 +255,7 @@ const withQueue = edited((s) => {
   };
 });
 
-/** An agent at its plan's limit with no other account: its note, and one more account as the way out, behind its ⋯. */
+/** An agent at its plan's limit with no other account: its note, and what else can be done about it, behind its ⋯. */
 export const PlanLimitNote: StoryObj = screen(ENG, {
   state: edited((s) => {
     s.messages.push(waitingNote);
@@ -264,6 +264,18 @@ export const PlanLimitNote: StoryObj = screen(ENG, {
     await noteMenu();
     await expect(await page().findByRole("menuitem", { name: "Connect an AI" }, { timeout: 5000 })).toBeVisible();
   },
+});
+
+/** The same note as it stands: another AI in sight, for whoever may change this one's. */
+export const PlanLimitWayOut: StoryObj = screen(ENG, { state: edited((s) => s.messages.push(waitingNote)) });
+
+/** For a member who may not change it: whom to ask, in one press. */
+export const PlanLimitAskOwner: StoryObj = screen(ENG, {
+  state: edited((s) => {
+    s.messages.push(waitingNote);
+    s.agents = s.agents.map((a) => (a.id === ATLAS_ID ? { ...a, ownerUserId: "u-joao", canManage: false } : a));
+    meWithRole(s, []);
+  }),
 });
 
 /** An agent at its plan's limit: what it picks up when the plan is back, in order. */

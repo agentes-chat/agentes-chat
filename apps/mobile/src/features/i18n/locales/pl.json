@@ -1090,6 +1090,7 @@
       "admin_ask_webhook": "{{names}} prosi o skonfigurowanie webhooka {{service}} dla rutyn",
       "admin_ask_voice": "{{names}} prosi o włączenie wiadomości głosowych",
       "admin_ask_connector": "{{names}} prosi cię o połączenie {{service}}",
+      "admin_ask_agent_ai": "{{names}} prosi o AI dla agenta {{agent}}, który nie może teraz odpowiadać",
       "routine_paused_one": "Rutyna wstrzymana",
       "routine_paused_few": "Rutyny wstrzymane",
       "routine_paused_many": "Rutyny wstrzymane",

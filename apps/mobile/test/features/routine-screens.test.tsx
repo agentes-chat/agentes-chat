@@ -637,3 +637,25 @@ test("a Telegram routine that hears no bot says why on its page, with the way ou
   await show(<RoutineForm editId="rt" />, { server: lacks(null, { createdByUserId: "u-joao" }) });
   expect(words()).not.toContain(NO_BOT);
 });
+
+test("a routine held by its agent's AI has the way out beside what holds it, gone once an AI is there", async () => {
+  const run = (code: string): RoutineRun =>
+    ({
+      id: "run",
+      at: "2030-01-01T09:00:00Z",
+      status: "failed",
+      code,
+      summary: "",
+      brain: null,
+      link: null,
+    }) as RoutineRun;
+  const failing = (code: string) =>
+    routineIs({ state: "failing", active: true, failuresInRow: 1 }, () => ({ runs: async () => [run(code)] }));
+  await show(<RoutineScreen id="rt" />, { server: failing("provider_no_credit") });
+  await pressAction("Failing (1 in a row)", "Use another AI");
+  expect(phone.opened.at(-1)).toBe(`/agent-ai/${ADA_ID}`);
+  // It found no AI then, and the agent has one now: nothing to change, and Run now is there.
+  await show(<RoutineScreen id="rt" />, { server: failing("no_ai") });
+  expect(words()).not.toContain("Use another AI");
+  expect(controls()).toContain("Run now");
+});

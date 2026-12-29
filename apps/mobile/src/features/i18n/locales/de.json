@@ -991,6 +991,7 @@
       "admin_ask_webhook": "{{names}} bittet dich, den {{service}}-Webhook für Routinen einzurichten",
       "admin_ask_voice": "{{names}} bittet dich, Sprachnachrichten einzuschalten",
       "admin_ask_connector": "{{names}} bittet dich, {{service}} zu verbinden",
+      "admin_ask_agent_ai": "{{names}} bittet um eine KI für {{agent}}: Antworten geht gerade nicht",
       "routine_paused_one": "Routine pausiert",
       "routine_paused_other": "Routinen pausiert",
       "routine_script_one": "Routine wurde zur Gewohnheit",

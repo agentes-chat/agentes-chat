@@ -37,6 +37,8 @@ import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
+import { WayOutRow } from "../ai/WayOutRow";
+import { useAiWayOut } from "../ai/way-out";
 import { ApprovalDecision, useApprovalEntries } from "../approvals/ApprovalDecision";
 import {
   ApprovalMark,
@@ -162,6 +164,7 @@ function Live({ task }: { task: ManagedTask }) {
       steps={{ calls: task.steps, live: working, waiting: waitsOnYou }}
       line={inLine?.machineId ?? null}
       held={heldRow(t, task, state)}
+      atPlanLimit={task.wait?.code === "plan_limit"}
       stop={task.canStop && state !== "stopping" ? ask : null}
       // What stopping does is the confirmation's to say; only that the asking agent hears of it is said here.
       stopNote={
@@ -190,6 +193,9 @@ function Ended({ task }: { task: EndedTask }) {
     void goOn.mutateAsync([task.runId]).then(() => {
       if (navigation.isFocused()) router.back();
     }, failed);
+  // Continuing alone only stops for the same reason while the account has no credit.
+  const way = useAiWayOut(task.agentId);
+  const noCredit = task.stopped === "credit" && way !== null;
   const took = Date.parse(task.finishedAt) - Date.parse(task.startedAt ?? task.finishedAt);
   return (
     <Page
@@ -205,9 +211,20 @@ function Ended({ task }: { task: EndedTask }) {
       now={null}
       plan={null}
       ask={
-        task.canContinue ? (
-          <View style={styles.apart}>
-            <Button variant="primary" wide label={t("common.continue")} loading={goOn.isPending} onPress={goesOn} />
+        noCredit || task.canContinue ? (
+          <View style={[styles.apart, styles.acts]}>
+            {noCredit ? (
+              <Button variant="primary" wide label={way.label} disabled={way.disabled} onPress={way.onPress} />
+            ) : null}
+            {task.canContinue ? (
+              <Button
+                variant={noCredit ? "secondary" : "primary"}
+                wide
+                label={t("common.continue")}
+                loading={goOn.isPending}
+                onPress={goesOn}
+              />
+            ) : null}
           </View>
         ) : null
       }
@@ -232,6 +249,7 @@ function Page({
   steps,
   line = null,
   held = null,
+  atPlanLimit = false,
   stop,
   stopNote,
 }: {
@@ -256,6 +274,8 @@ function Page({
   line?: string | null;
   /** What holds it when no person does (its plan, its budget, its computer away): its row opens that. */
   held?: ReturnType<typeof heldRow>;
+  /** Its plan has no room left: another AI ends the wait. */
+  atPlanLimit?: boolean;
   /** Asks and stops it; null when this person can't, or it is already stopping. */
   stop: (() => void) | null;
   /** Under the red row: what stopping does (a delegated task's tells the agent that asked). */
@@ -308,6 +328,7 @@ function Page({
         {held ? (
           <View style={styles.apart}>
             <GroupedList>
+              {atPlanLimit ? <WayOutRow agentId={task.agentId} /> : null}
               <GroupedRow icon={held.icon} label={held.label} chevron onPress={() => router.push(held.href)} />
             </GroupedList>
           </View>
@@ -609,6 +630,7 @@ const styles = StyleSheet.create({
   num: { fontVariant: ["tabular-nums"] },
   // A group with no header of its own: 20 under the one before.
   apart: { marginTop: 20 },
+  acts: { gap: SPACE[2] },
   who: {
     flexDirection: "row",
     alignItems: "center",

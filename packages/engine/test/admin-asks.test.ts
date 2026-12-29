@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import { addChannelMember, askAdmins, ConflictError, createChannel, listNotifications, speechOwnerIn } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -57,4 +57,29 @@ test("an ask to turn on voice reaches the server's owner alone, who can't ask th
   // An admin of the workspace can't choose it: only who runs the server.
   expect(await asks(admin.id)).toEqual([]);
   await expect(askAdmins(deps(), f.owner.id, f.org.id, { what: "voice" })).rejects.toBeInstanceOf(ConflictError);
+});
+
+test("an ask for an agent's AI reaches its owner alone, else who manages it, and nobody who may change it asks", async () => {
+  f = await setup();
+  const ana = await addMember(f.db, f.org.id, "member", "ana");
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await f.db.update(schema.agents).set({ ownerUserId: ana.id }).where(eq(schema.agents.id, f.agent.id));
+  const ask = { what: "agent_ai" as const, agentId: f.agent.id };
+
+  expect(await askAdmins(deps(), bia.id, f.org.id, ask)).toEqual({ sent: 1 });
+  await askAdmins(deps(), bia.id, f.org.id, ask);
+  const [row, ...more] = await asks(ana.id);
+  expect(more).toEqual([]);
+  expect(row).toMatchObject({
+    source: { agentId: f.agent.id, label: f.agent.name },
+    latest: { reason: "agent_ai" },
+    actors: [{ type: "user", id: bia.id }],
+  });
+  expect(await asks(f.owner.id)).toEqual([]);
+  for (const may of [ana.id, f.owner.id])
+    await expect(askAdmins(deps(), may, f.org.id, ask)).rejects.toBeInstanceOf(ConflictError);
+
+  await f.db.update(schema.agents).set({ ownerUserId: null }).where(eq(schema.agents.id, f.agent.id));
+  await askAdmins(deps(), bia.id, f.org.id, ask);
+  expect(await asks(f.owner.id)).toHaveLength(1);
 });

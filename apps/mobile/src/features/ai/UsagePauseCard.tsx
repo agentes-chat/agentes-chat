@@ -12,6 +12,7 @@ import {
   usageWaitFix,
   usageWaitOf,
   usageWaitTitle,
+  waitsOnAi,
 } from "@agenteschat/client/lib/usage-pause";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -27,6 +28,7 @@ import { useDirectory, useMeId, useNow, useOwnsAgent } from "../shared/hooks";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { openAgentAi } from "./AgentAiScreen";
 import { openConnectAi } from "./NoAiCard";
+import { useAiWayOut } from "./way-out";
 
 /**
  * "Don't run it" on what waits for a plan's or budget's limit (the web's): cancels the run, so nothing runs when the
@@ -132,9 +134,10 @@ export function AnswerAnywayButton({
 
 /**
  * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, the waiting square and who waits
- * until when, everything else behind its ⋯: "Try now" at a plan's limit, which asks the plan again, the way out for
- * whoever may take it (one more account, or another AI they have), "Ver fila" and "Não rodar". Once the catch-up was
- * skipped as already handled, "Responder mesmo assim" until someone presses it.
+ * until when, with the one way out in sight: "Use another AI" at a plan's limit (`useAiWayOut`), another model or a
+ * higher budget (`usageWaitFix`), or "Ask Ana" for whoever may not change its AI. The rest is behind its ⋯: "Try now"
+ * at a plan's limit, which asks the plan again, one more AI, "Ver fila" and "Não rodar". Once the catch-up was skipped
+ * as already handled, "Responder mesmo assim" until someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -148,6 +151,7 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   const toast = useToast();
   const failed = useFailed();
   const owns = useOwnsAgent();
+  const out = useAiWayOut(m.author.id ?? "");
   const skipped = wait?.closed && !wait.continuedByUserId ? wait.closed : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
   const agentId = m.author.id ?? "";
@@ -180,10 +184,17 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   // At a plan's limit, one more account of its AI for it, on that plan's page when it is Claude's or ChatGPT's.
   const brain = author?.brain;
   const plan = !brain?.provider && (brain?.kind === "claude_code" || brain?.kind === "codex") ? brain.kind : null;
-  const openFix = () => {
-    if (fix === "addAccount") openConnectAi({ add: "1", agentId, ...(plan ? { plan: planOfKind(plan) } : {}) });
-    else (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(agentId);
-  };
+  const way =
+    fix === "raiseBudget" || fix === "changeModel"
+      ? {
+          label: t(`usageCard.${fix}`),
+          to: "useAnother" as const,
+          disabled: false,
+          onPress: () => (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(agentId),
+        }
+      : waitsOnAi(m.meta)
+        ? out
+        : null;
   const may = !dontRun.pending && !retry.isPending && mayContinueUsage(wait, meId, owner, admin);
   // Refused again it looks as before, so the toast says the press was heard. Not tried at all, the error says why.
   // Also once the note scrolled away or the conversation was left, where `mutate`'s own callbacks say nothing.
@@ -193,13 +204,29 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
     }, failed);
   return (
     <AskWaiting
-      forMe={!!fix}
+      forMe={!!way && way.to !== "ask"}
       mark="square"
       words={usageWaitTitle(t, i18n.language, m.meta, wait, author?.name ?? t("channel.unknownAgent"), new Date(now))}
+      actions={
+        way ? (
+          <EventPillAction
+            primary
+            label={way.label}
+            disabled={way.disabled || dontRun.pending || retry.isPending}
+            onPress={way.onPress}
+          />
+        ) : null
+      }
       more={[
         ...(may && planLimitNote(m.meta) ? [{ label: t("usageCard.tryNow"), onPress: tryNow }] : []),
-        ...(fix ? [{ label: t(`usageCard.${fix}`), onPress: openFix }] : []),
-        ...(fix === "addAccount" ? [{ label: t("usageCard.chooseBrain"), onPress: () => openAgentAi(agentId) }] : []),
+        ...(fix === "addAccount" && way?.to !== "connect"
+          ? [
+              {
+                label: t("usageCard.addAccount"),
+                onPress: () => openConnectAi({ add: "1", agentId, ...(plan ? { plan: planOfKind(plan) } : {}) }),
+              },
+            ]
+          : []),
         ...(openQueue ? [{ label: t("queue.see"), onPress: openQueue }] : []),
         ...(may && wait.runId
           ? [

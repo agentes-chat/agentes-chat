@@ -7061,7 +7061,9 @@ export type AdminAsk =
   /** The server's owner, to choose what turns voice into text. */
   | { what: "voice" }
   /** Who manages connectors, to connect what an agent's Connect card (its message) names. */
-  | { what: "connector"; messageId: string };
+  | { what: "connector"; messageId: string }
+  /** The agent's owner, else who manages it, to get it an AI that answers. */
+  | { what: "agent_ai"; agentId: string };
 
 /** A switch on a computer (`RunnerTools`' keys): `POST …/access/allow` turns one on, `…/access/reduce` off. */
 export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal";

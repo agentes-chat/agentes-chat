@@ -991,6 +991,7 @@
       "admin_ask_webhook": "{{names}} vraagt je de {{service}}-webhook voor routines in te stellen",
       "admin_ask_voice": "{{names}} vraagt je spraakberichten aan te zetten",
       "admin_ask_connector": "{{names}} vraagt je {{service}} te koppelen",
+      "admin_ask_agent_ai": "{{names}} vraagt om een AI voor {{agent}}, die nu niet kan antwoorden",
       "routine_paused_one": "Routine gepauzeerd",
       "routine_paused_other": "Routines gepauzeerd",
       "routine_script_one": "Routine werd een gewoonte",

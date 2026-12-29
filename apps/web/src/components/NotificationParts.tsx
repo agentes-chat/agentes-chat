@@ -273,6 +273,7 @@ type WhatKey =
   | "adminAskWebhook"
   | "adminAskVoice"
   | "adminAskConnector"
+  | "adminAskAi"
   | "talkRequest"
   | "reaction";
 
@@ -514,7 +515,15 @@ export function Headline({
             ? k("adminAskVoice", { name })
             : n.latest.reason === "connector"
               ? k("adminAskConnector", { name, service: n.latest.title ?? "" })
-              : k("adminAskCreate", { name });
+              : n.latest.reason === "agent_ai"
+                ? k("adminAskAi", {
+                    name,
+                    agent:
+                      (n.source.agentId && dir.anyAgent(n.source.agentId)?.name) ||
+                      n.source.label ||
+                      t("channel.unknownAgent"),
+                  })
+                : k("adminAskCreate", { name });
     case "talk_request":
       return k("talkRequest", {
         name,

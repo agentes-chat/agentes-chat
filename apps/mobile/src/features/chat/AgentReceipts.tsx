@@ -9,6 +9,7 @@ import {
   useSteerState,
 } from "@agenteschat/client";
 import { listNames } from "@agenteschat/client/lib/activity";
+import { isAiFailure } from "@agenteschat/client/lib/ai-way-out";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import {
   failedRunFix,
@@ -51,6 +52,7 @@ import { openAgentView } from "../agents/view-link";
 import { openAgentAi, openAgentModel } from "../ai/AgentAiScreen";
 import { openConnectAi } from "../ai/NoAiCard";
 import { Note, OpenPage, usePlanHold } from "../ai/parts";
+import { useAiWayOut } from "../ai/way-out";
 import { useProblemReports } from "../report/ReportProblemButton";
 import { ReportProblemSheet } from "../report/ReportProblemSheet";
 import { AgentFace, Face } from "../shared/Face";
@@ -136,6 +138,7 @@ export function FailureActions({
     },
     params,
   );
+  const way = useAiWayOut(failedAgent ?? "");
   const all: RowAction[] = [
     ...first,
     ...(fix && failedAgent
@@ -153,7 +156,9 @@ export function FailureActions({
                     : openAgentAi(failedAgent),
           },
         ]
-      : []),
+      : failedAgent && way && isAiFailure(code)
+        ? [{ label: way.label, icon: way.to === "ask" ? ("send" as const) : ("key" as const), onPress: way.onPress }]
+        : []),
     ...(runId && reports && sheet
       ? [
           {

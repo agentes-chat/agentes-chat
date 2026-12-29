@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Message } from "@agenteschat/client";
-import { ATLAS_ID, controls, GENERAL_ID, meWithRole, phone, press, pressable, seedState, show } from "../render";
+import { ATLAS_ID, asked, controls, GENERAL_ID, meWithRole, phone, press, pressable, seedState, show } from "../render";
 
 const { UsagePauseCard, UsageWaitCancel } = await import("../../src/features/ai/UsagePauseCard");
 
@@ -14,19 +14,23 @@ const waiting = {
   createdAt: "2026-10-01T00:00:00Z",
 } as unknown as Message;
 
-test("an agent that waits for its plan's limit offers another AI to who may change it", async () => {
+test("an agent that waits for its plan's limit has another AI in sight for who may change it, its owner to ask for anyone else", async () => {
   await show(<UsageWaitCancel message={waiting} />);
-  await press("More options");
-  expect(controls().slice(0, 3)).toEqual(["Try now", "Connect an AI", "Choose who thinks"]);
-  await press("Choose who thinks");
+  expect(controls()).toEqual(["Use another AI", "More options"]);
+  await press("Use another AI");
   expect(phone.opened).toEqual([`/agent-ai/${ATLAS_ID}`]);
+  await press("More options");
+  expect(controls().slice(0, 2)).toEqual(["Try now", "Connect an AI"]);
 
   const state = seedState();
   for (const a of state.agents) a.ownerUserId = "u-joao";
   meWithRole(state, []);
   await show(<UsageWaitCancel message={waiting} />, { state });
-  if (controls().includes("More options")) await press("More options");
-  expect(controls()).not.toContain("Choose who thinks");
+  expect(controls()).not.toContain("Use another AI");
+  await press("Ask João");
+  expect(asked(state, "notifications.askAdmins").map((args) => args[1])).toEqual([
+    { what: "agent_ai", agentId: ATLAS_ID },
+  ]);
 });
 
 test("whoever holds the role that answers for the agent decides as their owner does", async () => {
@@ -35,8 +39,7 @@ test("whoever holds the role that answers for the agent decides as their owner d
   for (const a of state.agents) Object.assign(a, { ownerUserId: null, ownerRoleId: "role-makers" });
   const with_ = (meta: object) => ({ ...waiting, meta }) as unknown as Message;
   await show(<UsageWaitCancel message={waiting} />, { state });
-  await press("More options");
-  expect(controls()).toContain("Choose who thinks");
+  expect(controls()).toContain("Use another AI");
 
   const closed = { reason: "solved", at: new Date().toISOString(), askers: ["u-joao"] };
   await show(<UsageWaitCancel message={with_({ usageWait: { runId: "r1", closed } })} />, { state });

@@ -1645,6 +1645,9 @@ const KEY_FAILURES = new Set([
   "run.provider_no_access",
 ]);
 
+/** The key the agent thinks with is missing, refused or out of credit. */
+export const isKeyFailure = (code: string) => KEY_FAILURES.has(code);
+
 /**
  * A reply whose agent opened a picture or PDF its AI reads as text only through its connection (`meta.filesTextOnly`):
  * its fix is another AI, like a failed run's.

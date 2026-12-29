@@ -9596,6 +9596,9 @@
   "noAi.lockedAdmins": {
     "value": "Only an admin can connect an AI."
   },
+  "noAi.useAnother": {
+    "value": "Use another AI"
+  },
   "noAi.useOwn": {
     "value": "Use {{plan}} on {{computer}}"
   },
@@ -16369,6 +16372,9 @@
   },
   "notifications.what.adminAskConnector": {
     "value": "<b>{{name}}</b> asks you to connect {{service}}"
+  },
+  "notifications.what.adminAskAi": {
+    "value": "<b>{{name}}</b> asks for an AI for <b>{{agent}}</b>, who can't answer now"
   },
   "notifications.what.invitationAccepted": {
     "value": "<b>{{name}}</b> accepted your invitation and joined {{org}}"

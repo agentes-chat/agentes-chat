@@ -1064,6 +1064,7 @@ export const featureKeysPtBR = {
       admin_ask_webhook: "{{names}} pede para ligar o webhook do {{service}} para rotinas",
       admin_ask_voice: "{{names}} pede para ligar as mensagens de voz",
       admin_ask_connector: "{{names}} pede para você conectar {{service}}",
+      admin_ask_agent_ai: "{{names}} pede uma IA para {{agent}}, que não consegue responder agora",
       routine_paused_one: "Rotina pausada",
       routine_paused_other: "Rotina pausada",
       routine_script_one: "Rotina virou hábito",

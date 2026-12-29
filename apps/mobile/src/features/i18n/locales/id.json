@@ -942,6 +942,7 @@
       "admin_ask_webhook": "{{names}} memintamu menyiapkan webhook {{service}} untuk rutinitas",
       "admin_ask_voice": "{{names}} memintamu menyalakan pesan suara",
       "admin_ask_connector": "{{names}} memintamu menghubungkan {{service}}",
+      "admin_ask_agent_ai": "{{names}} meminta AI untuk {{agent}}, yang sekarang tidak bisa menjawab",
       "routine_paused_other": "Rutinitas dijeda",
       "routine_script_other": "Rutinitas menjadi kebiasaan",
       "routine_stalled_other": "Rutinitas menunggu komputer",

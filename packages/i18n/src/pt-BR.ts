@@ -4227,6 +4227,8 @@ export const ptBR = {
     },
     locked: "Quem conecta a IA de {{name}}: um admin, com uma chave de API, ou {{owner}}, com o próprio plano.",
     lockedAdmins: "Só um admin pode conectar uma IA.",
+    /** Onde um agente que tem IA fica parado por causa dela (limite do plano, chave recusada): abre o Quem pensa. */
+    useAnother: "Usar outra IA",
     useOwn: "Usar {{plan}} em {{computer}}",
     /** The agent's owner is a role: whoever holds it connects the AI too. */
     lockedRole: "Quem conecta a IA de {{name}}: um admin ou quem tem {{role}}.",
@@ -7255,6 +7257,8 @@ export const ptBR = {
       adminAskWebhook: "<b>{{name}}</b> pede para ligar o webhook do {{service}} para rotinas",
       adminAskVoice: "<b>{{name}}</b> pede para ligar as mensagens de voz",
       adminAskConnector: "<b>{{name}}</b> pede para você conectar {{service}}",
+      /** O agente está parado por causa da IA: limite do plano, conta desconectada, chave recusada ou nenhuma IA. */
+      adminAskAi: "<b>{{name}}</b> pede uma IA para <b>{{agent}}</b>, que não consegue responder agora",
       invitationAccepted: "<b>{{name}}</b> aceitou seu convite e entrou na {{org}}",
       invitationAcceptedAny: "<b>{{name}}</b> aceitou seu convite",
       reaction_one: "<b>{{names}}</b> reagiu à sua mensagem",

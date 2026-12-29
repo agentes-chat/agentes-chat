@@ -31,7 +31,7 @@ export function Notice({
 }: {
   tone?: "neutral" | "danger";
   icon: IconName;
-  action?: { label: string; onPress: () => void; loading?: boolean };
+  action?: { label: string; onPress: () => void; loading?: boolean; disabled?: boolean };
   /** By the message field, over what scrolls under it. */
   floats?: boolean;
   /** Where it stands: above the box by default. */
@@ -67,6 +67,7 @@ export function Notice({
       wrap={!beside}
       label={action.label}
       loading={action.loading}
+      disabled={action.disabled}
       onPress={action.onPress}
     />
   ) : null;

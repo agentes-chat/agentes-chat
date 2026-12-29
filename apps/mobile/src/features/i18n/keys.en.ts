@@ -1117,6 +1117,7 @@ export const featureKeysEn = {
       admin_ask_webhook: "{{names}} asks you to set up the {{service}} webhook for routines",
       admin_ask_voice: "{{names}} asks you to turn on voice messages",
       admin_ask_connector: "{{names}} asks you to connect {{service}}",
+      admin_ask_agent_ai: "{{names}} asks for an AI for {{agent}}, who can't answer now",
       routine_paused_one: "Routine paused",
       routine_paused_other: "Routine paused",
       routine_script_one: "Routine became a habit",

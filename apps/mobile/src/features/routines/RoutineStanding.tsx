@@ -1,4 +1,6 @@
 import type { Routine, RoutineRun } from "@agenteschat/client";
+import { useAiStatus } from "@agenteschat/client";
+import { runNeedsAi } from "@agenteschat/client/lib/ai-way-out";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { telegramTrouble } from "@agenteschat/client/lib/routine-telegram";
 import {
@@ -19,10 +21,11 @@ import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { OnCard } from "@/ui/on-card";
 import { SPACE } from "@/ui/rhythm";
+import { useAiWayOut } from "../ai/way-out";
 import { openSwitchComputer } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
 import { AgentFace } from "../shared/Face";
-import { useDirectory, useEdition, useNamesComputers } from "../shared/hooks";
+import { useDirectory, useEdition, useNamesComputers, useOrgId } from "../shared/hooks";
 import { type useRoutineControls, useSay, useTrouble } from "./hooks";
 import { fixFor, hasFired, isDoneOnce, isReminder, isRunning, STATE_ICON } from "./logic";
 import { TelegramMark, useOpenTelegram } from "./TelegramTrigger";
@@ -31,9 +34,15 @@ type Controls = ReturnType<typeof useRoutineControls>;
 
 /**
  * How a routine stands, as a card: what keeps it from running, if something does, with what one may do about it, and
- * its switch. Null where there is neither to say. `waits`: the run of it that waits for a person's yes.
+ * its switch. Null where there is neither to say. `waits`: the run of it that waits for a person's yes; `newest`: its
+ * latest, which says whether its agent's AI is what it stands still for (`runNeedsAi`).
  */
-export function useStanding(r: Routine, controls: Controls, waits: RoutineRun | null): ReactElement | null {
+export function useStanding(
+  r: Routine,
+  controls: Controls,
+  waits: RoutineRun | null,
+  newest: RoutineRun | undefined,
+): ReactElement | null {
   const { t, i18n } = useTranslation();
   const say = useSay();
   const agent = useDirectory().agentById.get(r.agentId);
@@ -61,6 +70,9 @@ export function useStanding(r: Routine, controls: Controls, waits: RoutineRun | 
         : offered && r.canManage
           ? { label: t("usageCard.continue"), disabled: block !== null || busy, onPress: controls.continueUsage }
           : null;
+  const way = useAiWayOut(r.agentId);
+  const ai = useAiStatus(useOrgId()).data?.agents.find((a) => a.agentId === r.agentId);
+  const needsAi = newest ? runNeedsAi(newest, ai) : false;
   const approval = r.state === "waiting_person" ? waits?.approvalId : null;
   const trouble = useTrouble()(r);
   const telegram = telegramTrouble(r);
@@ -80,7 +92,7 @@ export function useStanding(r: Routine, controls: Controls, waits: RoutineRun | 
           {...(paused
             ? { sub: t(`routines.usagePause.${block ?? (offered ? "line" : "lineLimit")}`), subLines: 0 }
             : {})}
-          {...(action ? { action } : {})}
+          {...(action ? { action } : needsAi && way ? { action: way } : {})}
           {...(approval ? { chevron: true, onPress: () => router.push(`/approval/${approval}`) } : {})}
         />
       ) : null}

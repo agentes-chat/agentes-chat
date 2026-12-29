@@ -942,6 +942,7 @@
       "admin_ask_webhook": "{{names}} 请你为例行任务设置 {{service}} Webhook",
       "admin_ask_voice": "{{names}} 请你开启语音消息",
       "admin_ask_connector": "{{names}} 请你连接 {{service}}",
+      "admin_ask_agent_ai": "{{names}} 请你给现在无法回答的 {{agent}} 配一个 AI",
       "routine_paused_other": "例行工作已暂停",
       "routine_script_other": "例行工作已成为习惯",
       "routine_stalled_other": "例行工作正在等待电脑",

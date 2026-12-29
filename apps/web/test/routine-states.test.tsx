@@ -659,6 +659,10 @@ describe("Rotinas: a routine's details", () => {
     expect(panel.querySelector(".routine-runs__node--running")).toBeNull();
     expect(panel.querySelector(".routine-runs__node--waiting")).not.toBeNull();
     expect(panel.textContent).toContain("O agente estava sem uma IA disponível");
+    // The way out on the run that waits, never again on the one that is history.
+    await click(within(panel).getByRole("button", { name: "Usar outra IA" }));
+    await settle(8);
+    expect(document.body.textContent).toContain("Quem pensa");
   });
 
   test("running: Parar asks first, then stops it quietly", async () => {

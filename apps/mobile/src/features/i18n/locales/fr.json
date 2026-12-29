@@ -1040,6 +1040,7 @@
       "admin_ask_webhook": "{{names}} vous demande de configurer le webhook {{service}} pour les routines",
       "admin_ask_voice": "{{names}} vous demande d'activer les messages vocaux",
       "admin_ask_connector": "{{names}} te demande de connecter {{service}}",
+      "admin_ask_agent_ai": "{{names}} demande une IA pour {{agent}}, qui ne peut pas répondre pour l'instant",
       "routine_paused_one": "Routine en pause",
       "routine_paused_many": "Routines en pause",
       "routine_paused_other": "Routines en pause",

@@ -2352,6 +2352,9 @@
   "activity.kind.admin_ask_connector": {
     "value": "{{names}} asks you to connect {{service}}"
   },
+  "activity.kind.admin_ask_agent_ai": {
+    "value": "{{names}} asks for an AI for {{agent}}, who can't answer now"
+  },
   "activity.kind.routine_paused": {
     "value": {
       "one": "Routine paused",

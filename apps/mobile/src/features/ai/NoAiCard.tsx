@@ -7,6 +7,7 @@ import {
   useMessages,
   useThreadMessages,
 } from "@agenteschat/client";
+import { askLabel } from "@agenteschat/client/lib/ai-way-out";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -18,7 +19,6 @@ import {
   type NoAiCard as NoAiCardMeta,
   noAiCardOf,
   noAiLineKey,
-  noAiLockedLine,
   type OwnSignInElsewhere,
   ownSignInElsewhere,
   planLabel,
@@ -39,11 +39,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { paysHere } from "@/lib/store";
 import { useOrg } from "@/providers/org";
-import { Button, EventPill, EventPillAction, EventPillText, Text } from "@/ui";
+import { Button, EventPill, EventPillAction } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AskDone, AskNote, AskWaiting } from "../chat/asks";
 import { openTeamTemplates } from "../right-hand/TeamTemplates";
 import { useFailed } from "../routines/hooks";
+import { useAskAdmin } from "../shared/AdminAsk";
 import { useDirectory, useEdition, useMeId, useOwnerRoles } from "../shared/hooks";
 import { ownerNameIn, ownsIn } from "../shared/owner";
 import { type ConnectAiAsk, connectAiStartHref } from "./connect-flow";
@@ -77,8 +78,8 @@ function StandInLine({ standIn }: { standIn: StandIn }) {
 
 /**
  * The web's no-AI request under an agent's "I have no AI" reply (`meta.noAi`), as a waiting pill: Connect (tinted, for
- * who may connect) opens the key sheet; anyone else reads who can. Once the agent has an AI, a decided request's pill
- * with "Answer now" has it answer what it couldn't (who asked, its owner or an admin).
+ * who may connect) opens the key sheet; anyone else asks who can ("Ask Ana"). Once the agent has an AI, a decided
+ * request's pill with "Answer now" has it answer what it couldn't (who asked, its owner or an admin).
  */
 export function NoAiCard({ message: m }: { message: Message }) {
   const { t } = useTranslation();
@@ -99,6 +100,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const computers = useAiAccounts(orgId, edition === "selfhost" && !!ownerId && ownerId === meId).data?.computers;
   const [moving, setMoving] = useState(false);
   const card = noAiCardOf(m.meta);
+  const ask = useAskAdmin({ what: "agent_ai", agentId: card?.agentId ?? "" });
   if (!card || m.author.type !== "agent") return null;
   if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
@@ -120,14 +122,15 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const planLine = card.planLine && !(planLinePasses(card.planLine) && state === "ready") ? card.planLine : null;
   const mayConnect = mayConnectAi(agent, meId, org);
   const fix = planLine ? planLineFix(planLine, agent, meId, org) : null;
-  const locked = (
-    <EventPillText>
-      <Text variant="footnote" tone="muted">
-        {!planLine && agent
-          ? noAiLockedLine(t, agent, ownerNameIn(agent, dir.memberById, roles))
-          : t("noAi.lockedAdmins")}
-      </Text>
-    </EventPillText>
+  // Not theirs to connect: whom to ask.
+  const asks = (
+    <EventPillAction
+      key="ask"
+      primary
+      label={askLabel(t, agent, ownerNameIn(agent, dir.memberById, roles))}
+      disabled={ask.disabled}
+      onPress={ask.onPress}
+    />
   );
   const title = answering
     ? t("noAi.card.answering", { name })
@@ -258,8 +261,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
       forMe={action !== null}
       mark="bolt"
       words={title}
-      actions={ownAction ? [ownAction, action] : action}
-      below={action || fix === "retry" ? null : locked}
+      actions={ownAction ? [ownAction, action] : (action ?? (fix === "retry" ? null : asks))}
     />
   );
 }
