@@ -349,3 +349,42 @@ export const UsageQueue: StoryObj = screen(ENG, {
     await dialogOpen();
   },
 });
+
+/** At one's own monthly limit: asking for more and one's usage, as words on the line. */
+export const PersonLimit: StoryObj = screen(ENG, {
+  state: edited((s) => {
+    s.messages.push(
+      said("w-person", { type: "agent", id: ATLAS_ID }, "The monthly limit was reached", 5, {
+        agentRunId: "r-w-person",
+        meta: {
+          bodyCode: "person_limit",
+          actionCard: {
+            kind: "person_limit",
+            state: "limited",
+            userId: "u-walter",
+            agentId: ATLAS_ID,
+            runId: "r-w-person",
+            renewsAt: at(18 * 24 * 60),
+          },
+        },
+      } as Partial<Message>),
+    );
+  }),
+});
+
+/** The right hand offers voice where it isn't on yet: anyone but the server's owner asks them, as words on the line. */
+export const VoiceOfferAskOwner: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.messages.push(
+      said("w-voice", { type: "agent", id: ATLAS_ID }, "Turn on voice messages", 5, {
+        meta: {
+          actionCard: { kind: "voice_setup", forUserId: "u-walter", params: { why: "So voice notes become text." } },
+        },
+      } as Partial<Message>),
+    );
+    return voiceNotReady({ userId: "u-joao", name: "João" })(s);
+  },
+  play: async () => {
+    await expect(await page().findByRole("button", { name: "Ask João" }, { timeout: 5000 })).toBeVisible();
+  },
+});
