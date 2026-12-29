@@ -32,6 +32,7 @@ import {
   removeMember,
   saveSkill,
   setAgentAppearance,
+  setAgentAudience,
   setAgentSkills,
   setMemberRoles,
   setRoutineActive,
@@ -311,6 +312,61 @@ test("export: routines asked in a DM come, paused ones paused; the right hand co
     ["Pauta da reunião", false, false],
     ["Resumo das vendas", false, true],
   ]);
+});
+
+test("export: the right hand says who used it; one kept to fewer people holds its notes back from another's", async () => {
+  f = await setup({ rightHand: true });
+  const { db, owner, org } = f;
+  const [lodi] = await db.select().from(schema.agents).where(eq(schema.agents.builtin, "right_hand"));
+  if (!lodi) throw new Error("no right hand");
+  await addContextItemByPerson(db, owner.id, org.id, { kind: "fact", content: "Between us.", agentId: lodi.id });
+  const exported = async () => {
+    const all = await exportBundle(db, owner.id, org.id);
+    const agents = all.agents.filter((a) => a.builtin);
+    return { ...all, agents, skills: [], channels: [], routines: [], notes: all.notes.filter((n) => n.agent) };
+  };
+  // Alone here, and still everyone's: it is in any workspace.
+  const open = await exported();
+  expect(open.agents.map((a) => a.access)).toEqual(["everyone"]);
+  await setAgentAudience(db, owner.id, org.id, lodi.id, { mode: "owner", userIds: [] });
+  const kept = await exported();
+  expect(kept.agents.map((a) => a.access)).toEqual(["private"]);
+
+  const other = await addUser(db, "bia");
+  const { organization: orgB } = await createOrganization(db, other.id, { name: "Acme Cloud" });
+  const [lodiB] = await db
+    .select()
+    .from(schema.agents)
+    .where(and(eq(schema.agents.orgId, orgB.id), eq(schema.agents.builtin, "right_hand")));
+  const send = async (bundle: typeof kept, over: { dryRun?: boolean; pick?: string[]; acceptWider?: string[] } = {}) =>
+    (
+      await applyImport(
+        { db, blobs: f.artifactDeps.blobs, pubsub: f.pubsub },
+        other.id,
+        orgB.id,
+        { bundle, dryRun: false, ...over },
+        { model: "claude-haiku-5-5" },
+      )
+    ).items.map((i) => [i.kind, i.action, i.reason, i.wider]);
+  const id = `agent:${lodi.id}`;
+  const note = kept.notes.map((n) => `note:${n.key}`);
+  expect(note).toHaveLength(1);
+  expect(await send(kept, { dryRun: true })).toEqual([
+    ["agent", "update", undefined, true],
+    ["note", "create", undefined, undefined],
+  ]);
+  expect(await send(kept)).toEqual([
+    ["agent", "skip", "wider_here", true],
+    ["note", "skip", "agent_not_picked", undefined],
+  ]);
+  // The right hand is here whether it was picked or not, as the note's part of a big import is sent.
+  expect(await send(kept, { pick: note, acceptWider: [id] })).toEqual([["note", "create", undefined, undefined]]);
+  expect(await send(kept)).toEqual([
+    ["agent", "unchanged", undefined, undefined],
+    ["note", "unchanged", undefined, undefined],
+  ]);
+  const [landed] = await db.select().from(schema.contextItems).where(eq(schema.contextItems.orgId, orgB.id));
+  expect([landed?.content, landed?.agentId]).toEqual(["Between us.", lodiB?.id]);
 });
 
 /** The paths of an archive, and a file's text in it. */

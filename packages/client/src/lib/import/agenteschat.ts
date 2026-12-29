@@ -163,7 +163,7 @@ export function parse(files: ImportFile[], d: Draft) {
     const only = d.agents.length === 1 ? d.agents[0]?.key : undefined;
     const meant = refs.get(wanted.toLowerCase());
     // Two agents answer to it: never a third whose key is that word.
-    if (meant === "" && reply && keys.includes(wanted)) return "";
+    if (meant === "" && keys.includes(wanted)) return "";
     return meant || (reply && only) || wanted;
   };
   for (const c of list(b.channels).map(obj)) {
@@ -255,18 +255,28 @@ function addressesIn(text: string): string[] | null {
 
 /**
  * Who could use an agent there: the word asked for, or people as addresses alone, in a text or a list (as text or
- * `{ email }`). Any other text says nothing: words around an address may be shutting that person out.
+ * `{ email }`). Nothing said is unknown; anything else said is `private`: words around an address may be shutting that
+ * person out, and an agent here from before must not take them for silence.
  */
 function accessOf(said: unknown): BundleAgent["access"] {
-  if (said === "everyone" || said === "private") return said;
-  // An entry with anything else stays whole: it finds nobody here, and the preview says so.
-  const people = Array.isArray(said)
-    ? said.flatMap((p) => {
-        const text = str(p) || str(obj(p).email) || str(obj(p).name);
-        return addressesIn(text) ?? (text || []);
-      })
-    : (addressesIn(str(said)) ?? []);
-  return people.length > 0 ? people : undefined;
+  if (said === undefined || said === null || (typeof said === "string" && !said.trim())) return undefined;
+  if (said === "everyone") return said;
+  if (!Array.isArray(said)) return addressesIn(str(said)) ?? "private";
+  const people: string[] = [];
+  const words: string[] = [];
+  for (const p of said) {
+    const fields = obj(p);
+    const alone = Object.keys(fields).every((field) => field === "email");
+    const text = str(p) || Object.values(fields).map(str).filter(Boolean).join(" ");
+    const found = addressesIn(text);
+    if (found && alone) people.push(...found);
+    // Whole when its words are an address too: `{ except: … }` must find nobody.
+    else if (text) words.push(found ? JSON.stringify(p) : text);
+  }
+  // One entry with anything else may be about the others ("everyone except", then an address): nobody of the list gets
+  // in. What it says is kept, which finds nobody here, so the preview shows it.
+  if (words.length > 0) return words;
+  return people.length > 0 ? people : "private";
 }
 
 /** Only the three shapes we take; the server checks the rest (a rule is our `ApiRule`). */

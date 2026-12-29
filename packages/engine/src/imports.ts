@@ -91,6 +91,7 @@ export interface BundleAgent {
   /**
    * Who could use it there: everyone, only whoever exported it, or these people, by email. Set when it is made and only
    * when the import asks for it (`ImportInput.keepAccess`), never by a later import, and out of its hash like the model.
+   * On an agent that is here already, it is who its words are for (`ImportItemResult.wider`).
    */
   access?: "everyone" | "private" | string[] | null;
 }
@@ -186,8 +187,8 @@ export interface ImportItemResult {
    */
   access?: ImportAccess;
   /**
-   * On an update: somebody who can use the agent here now isn't among those the bundle says, who would get
-   * instructions written for fewer people. Applied only when `ImportInput.acceptWider` names it.
+   * On an update: the agent is used here by more people than the bundle says, who would get words written for fewer:
+   * its instructions, or only its routines and notes. Applied only when `ImportInput.acceptWider` names it.
    */
   wider?: true;
 }
@@ -262,12 +263,14 @@ interface Made {
   reach?: AudienceFields;
 }
 
-/** Somebody here, with their roles: whom a bundle's `access` may name, and who may use an agent. */
+/** A member, with their roles: whom a bundle's `access` may name, and who may use an agent. */
 interface Person {
   userId: string;
   name: string;
   email: string;
   roleIds: string[];
+  /** Not blocked nor leaving: only then does a bundle's `access` find them. */
+  inUse: boolean;
 }
 
 /** What the plan compares the bundle with. */
@@ -281,7 +284,7 @@ export interface ImportState {
   /** Channel names (archived ones and DMs too) → id; `open`: a live public channel agents can join. */
   channels: Map<string, { id: string; open: boolean }>;
   /** This workspace's right hand (ADR 0137), where a bundle's right hand lands. */
-  rightHand: string | null;
+  rightHand: { id: string; reach: AudienceFields } | null;
   now: Date;
   /** The names of the workspace's departments. */
   departments: string[];
@@ -306,6 +309,8 @@ type Work =
       audience?: AudienceInput;
       /** Who could use it there, for an update nobody accepted as `wider`: checked again as it is applied. */
       only?: BundleAgent["access"];
+      /** Nothing about the agent changed: accepting it (`wider`) only lets its routines and notes in. */
+      same?: boolean;
     }
   | { kind: "skill"; skill: ParsedSkill }
   | { kind: "channel"; name: string; topic: string; adopt: boolean; agents: { key: string; autoReply: boolean }[] }
@@ -344,7 +349,7 @@ function accessOf(
 ): { access: ImportAccess; audience?: AudienceInput } {
   if (wanted === "everyone")
     return { access: { mode: "everyone", people: [], missing: [] }, audience: { mode: "everyone", userIds: [] } };
-  const here = new Map(people.map((p) => [sameEmail(p.email), p]));
+  const here = new Map(people.filter((p) => p.inUse).map((p) => [sameEmail(p.email), p]));
   const listed = new Map(
     (Array.isArray(wanted) ? wanted : []).filter((e) => e.trim()).map((e) => [sameEmail(e), e.trim()]),
   );
@@ -360,15 +365,24 @@ function accessOf(
 
 const sameEmail = (email: string) => email.trim().toLowerCase();
 
-/** Who can use an agent here besides the importer: its owner, the people picked, whoever holds one of its roles. */
+/**
+ * Who can use an agent here besides the importer: its owner, the people picked, whoever holds one of its roles. A
+ * blocked or leaving account too: it gets the agent back as it is then.
+ */
 const usersOf = (agent: AudienceFields, { people, importerId }: Pick<ImportState, "people" | "importerId">) =>
   people.filter((p) => p.userId !== importerId && canTalkTo(agent, p.userId, { talks: true, roleIds: p.roleIds }));
 
-/** Whether the bundle says who could use an agent and leaves one of `users` out. */
-function leavesOut(said: BundleAgent["access"], users: Person[]) {
+/** Whether the bundle says who could use an agent and somebody who can use it here isn't among them. */
+function leavesOut(
+  said: BundleAgent["access"],
+  agent: AudienceFields,
+  state: Pick<ImportState, "people" | "importerId">,
+) {
   if (!said || said === "everyone") return false;
+  // Whoever joins later is in it too: no list has them all.
+  if (agent.audienceMode === "everyone") return true;
   const listed = new Set(Array.isArray(said) ? said.map(sameEmail) : []);
-  return users.some((p) => !listed.has(sameEmail(p.email)));
+  return usersOf(agent, state).some((p) => !listed.has(sameEmail(p.email)));
 }
 
 /** What OpenBot.run calls an agent nobody named. */
@@ -447,7 +461,8 @@ function triggerProblem(trigger: BundleTrigger, now: Date): ImportSkipReason | n
  * department: it goes to none. With `keepAccess` it says who will use it.
  * An update says who uses the agent here now, and is `wider` when the bundle
  * leaves one of them out: planned so, and skipped with its routines and notes
- * when applied without the person's word (`acceptWider`).
+ * when applied without the person's word (`acceptWider`). An agent with nothing
+ * new but those, and the workspace's right hand, are an update only then.
  * Items come in dependency order: skills, agents, channels,
  * routines, notes.
  */
@@ -544,33 +559,38 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     }
   }
   const accepted = new Set(input.acceptWider);
+  // On or off is the person's once it is here: never a reason to update.
+  const routineHash = ({ paused: _paused, ...hashed }: BundleRoutine) => digest(hashed);
+  /** Whether the bundle has a routine or a note of this agent's that isn't here as it says. */
+  const bringsMore = (key: string) =>
+    bundle.routines.some((r) => r.agent === key && compare("routine", r.key, routineHash(r)).action !== "unchanged") ||
+    bundle.notes.some((n) => n.agent === key && compare("note", n.key, digest(n)).action !== "unchanged");
   /** What the import does with an agent, and whether its words are for fewer people than use it here. */
-  const stepOf = (a: BundleAgent, r: ReturnType<typeof readAgent>) => {
+  const stepOf = (a: BundleAgent) => {
     // The model, how much it asks, its department and who uses it are chosen here when the agent is created (onboarding
     // picks a model the workspace's key runs): never a change at the source.
     const { approvals: _approvals, department: _department, access, ...hashed } = a;
     const hash = digest({ ...hashed, model: null });
     const prev = made("agent", a.key);
-    const users = prev?.live && prev.reach ? usersOf(prev.reach, state) : [];
-    const wider = leavesOut(access, users);
+    const before = a.builtin ? state.rightHand : prev?.live ? { id: prev.targetId, reach: prev.reach } : null;
+    if (!before) return { hash, step: { action: "create" as const } };
+    const { id: targetId, reach } = before;
     // A source that couldn't read this agent (another bot's reply lists it by name only) has nothing to say about it:
     // what an earlier import brought stays. Its notes and routines are still words for those the source names.
-    const step =
-      prev?.live && !r.instructions && !wider
-        ? { action: "unchanged" as const, targetId: prev.targetId }
-        : compare("agent", a.key, hash);
-    const here: ImportAccess | undefined =
-      step.action === "update" && prev?.reach
-        ? prev.reach.audienceMode === "everyone"
-          ? { mode: "everyone", people: [], missing: [] }
-          : { mode: users.length > 0 ? "people" : "owner", people: users.map((p) => p.name), missing: [] }
-        : undefined;
-    return { hash, step, here, wider: wider && step.action === "update" ? (true as const) : undefined };
+    const same = !!a.builtin || !read.get(a.key)?.instructions || prev?.hash === hash;
+    const wider = !!reach && leavesOut(access, reach, state) && (!same || bringsMore(a.key));
+    if (same && !wider) return { hash, step: { action: "unchanged" as const, targetId } };
+    const users = reach && reach.audienceMode !== "everyone" ? usersOf(reach, state) : [];
+    const here: ImportAccess | undefined = reach && {
+      mode: reach.audienceMode === "everyone" ? "everyone" : users.length > 0 ? "people" : "owner",
+      people: users.map((p) => p.name),
+      missing: [],
+    };
+    return { hash, step: { action: "update" as const, targetId }, here, wider: wider || undefined, same };
   };
   const steps = new Map<string, ReturnType<typeof stepOf>>();
   for (const a of bundle.agents) {
-    const r = read.get(a.key);
-    if (r && !a.builtin && !steps.has(a.key)) steps.set(a.key, stepOf(a, r));
+    if (!steps.has(a.key) && (a.builtin ? state.rightHand : read.has(a.key))) steps.set(a.key, stepOf(a));
   }
   /** Agents whose words stay out, picked or not: their routines and notes carry the same, so they stay out too. */
   const shut = new Set(
@@ -587,19 +607,22 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     return departments.get(sameName(name));
   };
   for (const a of bundle.agents) {
+    const plan = steps.get(a.key);
     // Every workspace has its own right hand: an import never makes one, it brings its routines and notes to this one.
     if (a.builtin === "right_hand") {
+      // Here whether it is picked or not, as an agent an earlier import made.
+      if (plan) willExist.add(`agent:${a.key}`);
       if (!take("agent", a.key)) continue;
       const item = { kind: "agent" as const, key: a.key, label: a.name || a.handle || a.key, hash: "" };
-      if (state.rightHand) add({ ...item, action: "unchanged", targetId: state.rightHand });
-      else skip(item, "invalid");
+      if (!plan) skip(item, "invalid");
+      else if (shut.has(a.key)) skip({ ...item, access: plan.here, wider: true }, "wider_here");
+      else add({ ...item, ...plan.step, ...(plan.wider ? { access: plan.here, wider: true } : {}) });
       continue;
     }
     const r = read.get(a.key);
-    const plan = steps.get(a.key);
     if (!r || !plan || !take("agent", a.key)) continue;
     const { approvals: wantedApprovals, department: wantedDepartment, access: wantedAccess } = a;
-    const { hash, step, here, wider } = plan;
+    const { hash, step, here, wider, same } = plan;
     const item = { kind: "agent" as const, key: a.key, label: r.name || a.handle || a.key, hash };
     if (!r.name) {
       skip(item, "invalid");
@@ -651,6 +674,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
         approvals,
         audience: kept?.audience,
         only: accepted.has(`agent:${a.key}`) ? undefined : wantedAccess,
+        same,
       },
     });
   }
@@ -701,9 +725,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
   for (const r of bundle.routines) {
     if (!take("routine", r.key)) continue;
     const trimmed: string[] = [];
-    // On or off is the person's once it is here: never a reason to update.
-    const { paused, ...hashed } = r;
-    const hash = digest(hashed);
+    const hash = routineHash(r);
     const name = fit(r.name.trim(), FIELD.routineName, "name", trimmed);
     const prompt = fit(r.prompt.trim(), FIELD.prompt, "prompt", trimmed);
     const item = { kind: "routine" as const, key: r.key, label: name || prompt.slice(0, 60) || r.key, hash };
@@ -731,7 +753,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
         agent: r.agent,
         channel: r.channel,
         trigger: r.trigger,
-        paused: paused === true,
+        paused: r.paused === true,
       },
     });
   }
@@ -854,6 +876,7 @@ export async function loadImportState(
     db.select({ name: agentGroups.name }).from(agentGroups).where(eq(agentGroups.orgId, orgId)),
   ]);
   const agentById = new Map(agentRows.map((a) => [a.id, a]));
+  const rightHand = agentRows.find((a) => a.builtin === "right_hand");
   // A note merged or archived by memory upkeep still counts as there; only a deleted one is gone.
   // A channel made private since is no longer the import's to put agents in.
   const live: Record<ImportItemKind, (id: string) => boolean> = {
@@ -897,9 +920,9 @@ export async function loadImportState(
         { id: c.id, open: c.kind === "channel" && c.visibility === "public" && c.archivedAt === null },
       ]),
     ),
-    rightHand: agentRows.find((a) => a.builtin === "right_hand")?.id ?? null,
+    rightHand: rightHand ? { id: rightHand.id, reach: rightHand } : null,
     departments: departments.map((d) => d.name),
-    people: people.filter((p) => p.inUse),
+    people,
     importerId: actorId,
     now,
   };
@@ -971,7 +994,7 @@ export async function applyImport(
     note: new Map(),
   };
   for (const m of state.made.values()) if (m.live) ids[m.kind].set(m.key, m.targetId);
-  for (const i of plan.items) if (i.action === "unchanged" && i.targetId) ids[i.kind].set(i.key, i.targetId);
+  for (const a of input.bundle.agents) if (a.builtin && state.rightHand) ids.agent.set(a.key, state.rightHand.id);
   const remember = async (item: PlannedItem, targetId: string, adopted = false) => {
     ids[item.kind].set(item.key, targetId);
     item.targetId = targetId;
@@ -1048,7 +1071,7 @@ export async function applyImport(
       db.select(REACH_COLUMNS).from(agents).where(eq(agents.id, agentId)),
       membersOf(db, orgId),
     ]);
-    return !!agent && leavesOut(only, usersOf(agent, { people: people.filter((p) => p.inUse), importerId: actorId }));
+    return !!agent && leavesOut(only, agent, { people, importerId: actorId });
   };
   const shut = new Set<string>();
 
@@ -1081,8 +1104,7 @@ export async function applyImport(
           agentId = (await createAgent(db, actorId, orgId, input, defaults, { pubsub, asksAlways })).id;
         } else {
           if (await leavesOutNow(agentId, work.only)) throw WIDER;
-          // Named with no instructions by a source that couldn't read them: the ones here stay.
-          if (work.instructions) await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
+          await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
         }
         await remember(item, agentId);
         // Right after its row: a retry finds the agent unchanged and gives it no department.
@@ -1132,9 +1154,17 @@ export async function applyImport(
       case "note": {
         const agentId = work.agent === null ? null : (ids.agent.get(work.agent) as string);
         const fields = { content: work.content, ...(work.title ? { title: work.title } : {}) };
-        const row = item.targetId
-          ? await editContextItem(db, actorId, orgId, item.targetId, fields)
-          : await addContextItemByPerson(db, actorId, orgId, { ...fields, kind: work.noteKind, agentId });
+        const [here] = item.targetId
+          ? await db
+              .select({ id: contextItems.id, agentId: contextItems.agentId })
+              .from(contextItems)
+              .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, item.targetId)))
+          : [];
+        // Another agent's now: the new words go to that one alone, and what the first one knew stays.
+        const row =
+          here && here.agentId === agentId
+            ? await editContextItem(db, actorId, orgId, here.id, fields)
+            : await addContextItemByPerson(db, actorId, orgId, { ...fields, kind: work.noteKind, agentId });
         await remember(item, row.id);
         return;
       }
@@ -1144,6 +1174,7 @@ export async function applyImport(
   for (const item of plan.items) {
     const work = item.work;
     if (item.action === "skip" || item.action === "unchanged" || !work) continue;
+    if (work.kind === "agent" && work.same) continue;
     // What it depends on may have failed a step earlier.
     const missing =
       (work.kind === "routine" || work.kind === "note") &&

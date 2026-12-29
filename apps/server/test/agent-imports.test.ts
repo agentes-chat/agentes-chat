@@ -569,6 +569,25 @@ describe("imports and the export", () => {
     expect((await send("manus", changed)).agents).toEqual([[legal, "skip", "wider_here", true, "everyone"]]);
     expect(await here("Scout")).toEqual([[care, "everyone"]]);
     expect((await send("manus", changed, [legal])).agents).toEqual([[legal, "update", undefined, true, "everyone"]]);
+    // An answer nobody can read is no silence, neither from another app nor straight to the server.
+    for (const access of ["Private", "only me", "everyone except bob@example.com", [], ["Ana <ana@example.com>"]])
+      expect((await send("manus", [agent("", access, "Care", "Scout")])).agents).toEqual([
+        [care, "skip", "wider_here", true, "everyone"],
+      ]);
+    const raw = parseImport([
+      {
+        name: "pasted",
+        text: JSON.stringify({
+          format: "agenteschat.bundle",
+          version: 1,
+          source: { app: "manus" },
+          agents: [agent("", null, "Care", "Scout")],
+        }),
+      },
+    ]);
+    const json = { bundle: { ...raw, agents: raw.agents.map((a) => ({ ...a, access: "only me" })) }, dryRun: false };
+    const answer = (await (await b(`/api/app/organizations/${orgId}/imports`, { json })).json()) as Plan;
+    expect(answer.items.map((i) => [i.action, i.reason])).toEqual([["skip", "wider_here"]]);
     // A file that says nothing of who could use it updates it, as one that says everyone does.
     for (const [does, access] of [
       ["Sales", null],

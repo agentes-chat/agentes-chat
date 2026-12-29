@@ -783,6 +783,107 @@ describe("who could use an agent there", () => {
     expect(row?.instructions).toBe("Do the work of Agent 0.");
   });
 
+  test("nothing new about the agent but a routine and a note for fewer people: they wait for the person's word too", async () => {
+    f = await setup();
+    await addPerson(f.db, f.org.id, "member");
+    for (const instructions of ["", "Same words."]) {
+      const [a] = saying("everyone").agents;
+      const key = instructions || "none";
+      const agents = [{ ...(a as NonNullable<typeof a>), key, handle: "writer", name: `Writer ${key}`, instructions }];
+      const file = (access: Access, over: Partial<MigrationBundle> = {}): MigrationBundle => ({
+        ...saying(),
+        agents: agents.map((x) => ({ ...x, access })),
+        ...over,
+      });
+      const id = (await run({ bundle: file("everyone"), keepAccess: true })).items[0]?.targetId ?? "";
+      const more = {
+        routines: [
+          {
+            key: `r-${key}`,
+            name: "Daily",
+            agent: key,
+            prompt: "Sum up.",
+            channel: null,
+            trigger: { cron: "0 9 * * *", timezone: null },
+          },
+        ],
+        notes: [{ key: `n-${key}`, agent: key, kind: "fact" as const, content: `Between us, ${key}.` }],
+      };
+      const said = (p: ImportPlan) => p.items.map((i) => [i.kind, i.action, i.reason, i.wider]);
+      // Nothing for it: nothing to ask.
+      expect(said(await run({ bundle: file("private") }))).toEqual([["agent", "unchanged", undefined, undefined]]);
+      const dry = await run({ bundle: file("private", more), dryRun: true });
+      expect(dry.items[0]).toMatchObject({ action: "update", wider: true, access: { mode: "everyone" } });
+      expect(said(await run({ bundle: file("private", more) }))).toEqual([
+        ["agent", "skip", "wider_here", true],
+        ["routine", "skip", "agent_not_picked", undefined],
+        ["note", "skip", "agent_not_picked", undefined],
+      ]);
+      // Accepted, they come, and the agent stays as it was edited here.
+      await f.db.update(schema.agents).set({ instructions: "Edited here." }).where(eq(schema.agents.id, id));
+      expect(said(await run({ bundle: file("private", more), acceptWider: [`agent:${key}`] }))).toEqual([
+        ["agent", "update", undefined, true],
+        ["routine", "create", undefined, undefined],
+        ["note", "create", undefined, undefined],
+      ]);
+      const [row] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, id));
+      expect(row?.instructions).toBe("Edited here.");
+      // Once here, the same file asks nothing.
+      expect((await run({ bundle: file("private", more) })).items.map((i) => i.action)).toEqual(
+        Array(3).fill("unchanged"),
+      );
+    }
+  });
+
+  test("an agent open to everyone counts who joins later, and one picked counts while blocked or leaving", async () => {
+    f = await setup();
+    const id = (await run({ bundle: saying("private") })).items[0]?.targetId ?? "";
+    const next = async (access: Access) => {
+      const b = saying(access);
+      const agents = b.agents.map((a) => ({ ...a, instructions: "New words." }));
+      return (await run({ bundle: { ...b, agents }, dryRun: true })).items[0];
+    };
+    // Nobody else is in the workspace yet.
+    await setAgentAudience(f.db, f.owner.id, f.org.id, id, { mode: "everyone", userIds: [] });
+    expect(await next("private")).toMatchObject({ action: "update", wider: true, access: { mode: "everyone" } });
+    const bob = await addPerson(f.db, f.org.id, "member");
+    expect((await next([bob.email]))?.wider).toBe(true);
+    expect((await next("everyone"))?.wider).toBeUndefined();
+
+    await setAgentAudience(f.db, f.owner.id, f.org.id, id, { mode: "people", userIds: [bob.id] });
+    for (const gone of [{ blockedAt: new Date() }, { blockedAt: null, deletionDueAt: new Date() }]) {
+      await f.db.update(schema.users).set(gone).where(eq(schema.users.id, bob.id));
+      expect(await next("private")).toMatchObject({ wider: true, access: { mode: "people", people: [bob.name] } });
+      expect((await next([bob.email]))?.wider).toBeUndefined();
+    }
+  });
+
+  test("a note that is another agent's now goes to that one, and the first keeps what it knew", async () => {
+    f = await setup();
+    const file = (agent: string, content: string) => ({
+      ...saying("everyone", "private"),
+      notes: [{ key: "n", agent, kind: "fact" as const, content }],
+    });
+    const made = await run({ bundle: file("a0", "For all."), keepAccess: true });
+    const [open, closed] = made.items.map((i) => i.targetId ?? "");
+    const notes = async () =>
+      (await f.db.select().from(schema.contextItems).where(eq(schema.contextItems.status, "active")))
+        .map((n) => [n.content, n.agentId])
+        .sort();
+    expect((await run({ bundle: file("a1", "Private to one.") })).items.map((i) => i.action)).toEqual([
+      "unchanged",
+      "unchanged",
+      "update",
+    ]);
+    const now = [
+      ["For all.", open],
+      ["Private to one.", closed],
+    ];
+    expect(await notes()).toEqual(now);
+    expect((await run({ bundle: file("a1", "Private to one.") })).items.at(-1)?.action).toBe("unchanged");
+    expect(await notes()).toEqual(now);
+  });
+
   test("an agent opened while the import runs keeps its words, and what comes with it stays out", async () => {
     f = await setup();
     await addPerson(f.db, f.org.id, "member");

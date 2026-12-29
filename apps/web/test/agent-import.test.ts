@@ -1484,6 +1484,9 @@ describe("agentes.chat bundle", () => {
             { kind: "role", label: "Finance (Writer)", agent: "writer" },
             { kind: "role", label: "Finance (Gone)", agent: "gone" },
           ],
+          channels: [],
+          routines: [{ ...ourBundle.routines[0], agent: "writer", channel: null }],
+          notes: [{ key: "n", agent: "writer", kind: "fact", content: "Private to one of them." }],
         }),
       },
     ]);
@@ -1491,13 +1494,16 @@ describe("agentes.chat bundle", () => {
     expect(b.leftOut).toEqual(
       expect.arrayContaining([
         { kind: "other", label: "Editor" },
-        { kind: "role", label: "Finance (Writer)", agent: "writer" },
+        { kind: "role", label: "Finance (Writer)" },
         { kind: "role", label: "Finance (Gone)" },
       ]),
     );
+    // What names the key could be the other's: it doesn't go to the one that comes.
+    expect([b.routines, b.notes]).toEqual([[], []]);
+    expect(b.leftOut.map((l) => l.kind)).toEqual(expect.arrayContaining(["routine", "notes"]));
   });
 
-  test("who could use an agent comes only as it was asked for; any other answer says nothing", () => {
+  test("who could use an agent comes only as it was asked for; any other answer is only its importer", () => {
     const [writer] = ourBundle.agents;
     const read = (access: unknown) =>
       parseImport([{ name: "pasted", text: JSON.stringify({ ...ourBundle, agents: [{ ...writer, access }] }) }])
@@ -1516,21 +1522,30 @@ describe("agentes.chat bundle", () => {
       "caio@example.com",
     ]);
     expect(read([{ name: "Bia" }, "Caio"])?.access).toEqual(["Bia", "Caio"]);
-    // Words around an address may shut that person out: a text with them says nothing, an entry with them is nobody.
+    // Words around an address may shut that person out, in its own entry or in another: nobody of the list gets in.
     const said = ["everyone except bia@example.com", "Ana <ana@example.com>", { email: "not bia@example.com" }];
     expect(read([...said, "ana@example.com"])?.access).toEqual([
       "everyone except bia@example.com",
       "Ana <ana@example.com>",
       "not bia@example.com",
-      "ana@example.com",
     ]);
+    const bia = "bia@example.com";
+    for (const [list, kept] of [
+      [["everyone except", bia], "everyone except"],
+      [[{ email: bia, access: "none" }], `${bia} none`],
+      [[{ name: "everyone except", email: bia }], `everyone except ${bia}`],
+      [[{ email: bia, allowed: false }], `{"email":"${bia}","allowed":false}`],
+      [[{ except: bia }], `{"except":"${bia}"}`],
+    ] as const)
+      expect(read(list)?.access).toEqual([kept]);
     const words = [
       "everyone except bia@example.com",
       "private (owner: ana@example.com, not shared with bia@example.com)",
       "Ana <ana@example.com>, bia@example.com",
     ];
-    for (const none of [null, undefined, "", "my team", {}, [], [{}], ...words])
-      expect("access" in (read(none) ?? {})).toBe(false);
+    for (const none of [null, undefined, "", " "]) expect("access" in (read(none) ?? {})).toBe(false);
+    for (const other of ["Private", "only me", "my team", {}, true, [], [{}], ...words])
+      expect(read(other)?.access).toBe("private");
     expect(EXPORT_PROMPT).toContain('"access"');
     expect(EXPORT_PROMPT).toContain("only the addresses");
   });

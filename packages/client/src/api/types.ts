@@ -7708,8 +7708,9 @@ export interface ImportItemResult {
    */
   access?: { mode: AudienceMode; people: string[]; missing: string[] };
   /**
-   * On an update: somebody who can use the agent here now isn't among those the bundle says. The server applies it only
-   * when `ImportInput.acceptWider` names it. None from an older server.
+   * On an update: somebody who can use the agent here now isn't among those the bundle says, who would get its new
+   * instructions, or its routines and notes alone. The server applies it only when `ImportInput.acceptWider` names it.
+   * None from an older server.
    */
   wider?: true;
 }

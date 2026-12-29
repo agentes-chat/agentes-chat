@@ -270,7 +270,8 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
     const roleIds = [a.ownerRoleId, ...(a.audienceMode === "people" ? a.audienceRoleIds : [])];
     for (const name of new Set(roleIds.flatMap((id) => (id && roleName.get(id)) || [])))
       leftOut.push({ kind: "role", label: `${name} (${a.name})`, reason: "agent_role", agent: a.id });
-    if (a.audienceMode === "everyone") return alone ? "private" : "everyone";
+    // The right hand is made for everyone in any workspace, so that is no choice to narrow.
+    if (a.audienceMode === "everyone") return alone && a.builtin !== RIGHT_HAND ? "private" : "everyone";
     const ids = [a.ownerUserId, ...(a.audienceMode === "people" ? a.audienceUserIds : [])];
     const who = [...new Set(ids)].flatMap((id) => (id && personOf.get(id)) || []);
     return who.some((p) => p.id !== actorId) ? who.map((p) => p.email) : "private";
@@ -307,7 +308,7 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
       appearance: a.appearance ?? {},
       skills: skillsOn.filter((s) => s.agentId === a.id).map((s) => s.skillId),
       ...(a.groupId ? { department: departmentOf.get(a.groupId) } : {}),
-      ...(a.builtin === RIGHT_HAND ? {} : { access: accessOf(a) }),
+      access: accessOf(a),
     })),
     skills: skillRows.map((s) => ({ key: s.id, markdown: skillMarkdown(s) })),
     channels: channelRows.map((c) => ({

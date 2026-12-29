@@ -274,8 +274,8 @@ export const itemId = (item: { kind: string; key: string }) => `${item.kind}:${i
 export const choosable = (item: ImportItemResult) => item.action === "create" || item.action === "update";
 
 /**
- * A row that starts ticked. An update that would give an agent's new instructions to people the file leaves out
- * (`wider`) starts unticked: bringing it is the person's choice.
+ * A row that starts ticked. An update that would give an agent's new instructions, routines or notes to people the file
+ * leaves out (`wider`) starts unticked: bringing it is the person's choice.
  */
 export const comesByDefault = (item: ImportItemResult) => choosable(item) && !item.wider;
 

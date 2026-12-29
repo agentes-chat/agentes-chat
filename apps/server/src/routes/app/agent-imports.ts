@@ -115,17 +115,17 @@ const Bundle = z
             description:
               "Its department's name. A new agent goes to the workspace's department of that name, else to one made with it, only for who manages agents.",
           }),
-          // Whatever can't be read as one of these is nobody but the importer, never a refused import.
+          // Whatever is said and can't be read as one of these is nobody but the importer, never a refused import.
           access: z
             .union([z.enum(["everyone", "private"]), z.array(z.string().max(500)).max(10_000)])
             .nullish()
-            .catch(undefined)
+            .catch("private")
             .openapi({
               // Said here: the document can't read a schema through its catch.
               type: ["string", "array", "null"],
               items: { type: "string", maxLength: 500 },
               description:
-                "Who could use it there: `everyone`, `private`, or the people's emails. Read only with `keepAccess`, for a new agent.",
+                "Who could use it there: `everyone`, `private`, or the people's emails; anything else said is `private`. A new agent takes it only with `keepAccess`. For an agent that is here already it is always read, to mark it `wider`.",
             }),
         }),
       )
@@ -242,7 +242,7 @@ const ImportPlan = z
           }),
         wider: z.literal(true).optional().openapi({
           description:
-            "On an update: somebody who can use the agent here isn't among those the bundle says. Applied only when `acceptWider` names it, else skipped (`wider_here`) with its routines and notes.",
+            "On an update: somebody who can use the agent here isn't among those the bundle says, who would get its new instructions, or its routines and notes alone. Applied only when `acceptWider` names it, else skipped (`wider_here`) with its routines and notes.",
         }),
       }),
     ),
