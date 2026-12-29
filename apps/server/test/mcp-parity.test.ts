@@ -189,6 +189,7 @@ const COVERED: Record<string, string> = {
   "POST /agents/:agentId/browser-profile/request": "connect.profile_request",
   "POST /connectors/custom/:serverId/refresh": "connect.refresh",
   "PATCH /connectors/:connectionId": "connect.rename",
+  "PUT /connectors/:connectionId/audience": "connect.audience",
   // connector_tools
   "POST /connectors/custom/:serverId/accept-suggestion": "connector_tools.accept_suggestion",
   "PUT /connectors/custom/:serverId/tools": "connector_tools.set",

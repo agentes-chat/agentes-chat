@@ -52,6 +52,8 @@ side effect of being an administrator. They may always take an app off an agent 
 
 In Settings › Roles, under the roles, every app of the team with who it is for in words, and the same choice in the
 app's own dialog. It is the kit's `AccessDialog`: everyone or only some, then the roles and the people.
+An AI app connected to the workspace reads and sets it with the same permission (`read_connectors` `audiences`,
+`connect` `audience`).
 
 ## Not covered
 
