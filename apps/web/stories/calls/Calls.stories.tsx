@@ -1150,7 +1150,7 @@ export const RecapCreateTasks: StoryObj = {
     play: async () => {
       await press("Create tasks");
       await dialogOpen("Create tasks");
-      const edits = await within(document.body).findAllByRole("button", { name: "Edit" });
+      const edits = await within(document.body).findAllByRole("button", { name: /^Edit / });
       await userEvent.click(edits[1] as HTMLElement);
     },
   }),
