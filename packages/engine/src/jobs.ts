@@ -153,6 +153,7 @@ import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
 import { afterMachineTaskEnded, afterMissionRunEnded, startQueuedMissionTasks } from "./mission-worktree";
 import { type MissionDeps, missionOfThread, missionRole, reactivateMission } from "./missions";
 import { KEEP_GOING_JOB, keepMissionGoing, type MissionEngine } from "./missions-engine";
+import { MISSIONS_RETIRED } from "./missions-retired";
 import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-notice";
 import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
@@ -1455,7 +1456,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await checkMissionDone(missions, String(job.payload.missionId), Number(job.payload.attempt ?? 0) || 0);
     },
     // A mission run ended a while ago: with plan items open and nothing waiting on a person, the work goes on.
+    // Queued before missions were retired, it wakes nobody.
     [KEEP_GOING_JOB]: async (job) => {
+      if (MISSIONS_RETIRED) return;
       await keepMissionGoing(missions, String(job.payload.missionId));
     },
     // The person at a connected computer answered an agent's folder request (ADR 0036 §8): the agent wakes.

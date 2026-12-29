@@ -345,10 +345,23 @@ describe("missions (ADR 0029)", () => {
     expect(found).not.toContain("Harbour price list");
   });
 
+  test("an agent with a computer is offered no way to open a mission", async () => {
+    f = await setup({ machines: true, missionTools: true, reply: () => ({ chunks: ["On it."] }) });
+    const paired = await pairedMachine();
+    await missionRunner(f.machineHub as MachineHub).hello(paired.token);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev build our mobile app",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const listed = f.provider.calls.flatMap((c) => (c.request.tools ?? []).map((tool) => tool.name));
+    expect(f.provider.calls.length).toBeGreaterThan(0);
+    expect(listed).not.toContain("propose_mission");
+  });
+
   test("proposed from a flat DM: its home is a new thread and the agent's reply in the DM carries the link card", async () => {
     f = await setup({
       machines: true,
-      missionTools: true,
+      missionTools: "propose",
       reply: (_req, n) =>
         n === 1
           ? {
@@ -395,7 +408,7 @@ describe("missions (ADR 0029)", () => {
   test("the agent proposes (plan card, the planning is the main session's run); only the owner starts", async () => {
     f = await setup({
       machines: true,
-      missionTools: true,
+      missionTools: "propose",
       reply: (_req, n) =>
         n === 1
           ? {
