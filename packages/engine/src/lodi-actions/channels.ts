@@ -12,7 +12,7 @@ import { duplicateChannel } from "../channel-duplicate";
 import { archiveChannel, joinChannel, removeChannelMember, unarchiveChannel } from "../channels";
 import { setChannelMuted } from "../dms";
 import { ConflictError, NotFoundError } from "../errors";
-import { requirePermission } from "../organizations";
+import { can, getMembership, requirePermission } from "../organizations";
 import { ROLE_COLORS, ROLE_ICONS } from "../permissions";
 import { pinMessage, unpinMessage } from "../pins";
 import { place } from "../places";
@@ -119,14 +119,21 @@ const departmentAction: WorkspaceAction = {
     const group = input.op === "create" ? await groupNamed(db, orgId, str(input.name)) : undefined;
     return group ? `a department called ${group.name}` : null;
   },
+  forThemAlone: (input) => input.monthlyBudgetNanoUsd !== undefined,
   async look(ctx, person, input) {
     if (input.op !== "budget") return null;
     const group = oneNamed(await listAgentGroups(ctx.db, person, ctx.orgId), str(input.department), "department");
     if (typeof group === "string") return group;
     return budgetLine(group, await readsAlone(ctx.db, ctx.channelId, person, ctx.agentId));
   },
-  async resolve(ctx, _person, input) {
+  async resolve(ctx, person, input) {
     const op = str(input.op);
+    if (input.monthly_budget_usd !== undefined) {
+      const membership = await getMembership(ctx.db, person, ctx.orgId);
+      // No card to send on: it would go to who manages agents, whether or not they see amounts.
+      if (!membership || !can(membership, "manage_agents") || !can(membership, "view_usage"))
+        return "Only someone who both manages agents and sees what the workspace spends sets a department's monthly budget, and they don't: say so. Nothing changed and there is no card for it. What else they asked of the department can go without it.";
+    }
     const lead = await leadOf(ctx, input.lead);
     const backup = await leadOf(ctx, input.backup);
     if (typeof lead === "string") return lead;
