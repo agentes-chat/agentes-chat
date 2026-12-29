@@ -857,11 +857,12 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                     { value: "team", title: t("onboarding.purpose.team"), text: t("onboarding.purpose.teamLine") },
                   ]}
                 />
-                {/* What it costs, before any other step; its room kept while the price is on its way. */}
+                {/* What it costs, before any other step. While the price is on its way the same sentence keeps the room, unseen,
+                  with a stand-in figure: the one with no figure is longer, and Continue would jump up. */}
                 {authConfig?.billingUrl && (
                   <p className="onbx__lead" data-pending={plans.loading ? "" : undefined}>
-                    {offer?.price
-                      ? t("onboarding.purpose.cost", { price: offer.price })
+                    {plans.loading || offer?.price
+                      ? t("onboarding.purpose.cost", { price: offer?.price ?? "$00" })
                       : t("onboarding.purpose.costAny")}
                   </p>
                 )}

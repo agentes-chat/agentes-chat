@@ -404,6 +404,15 @@ describe("what the workspace is for, first (ADR 0159)", () => {
     expect(costLine()).toBeUndefined();
   });
 
+  test("while the price list is on its way, the priced sentence keeps the line's room, unseen", async () => {
+    globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch;
+    await open(newcomer(true), "/onboarding", 10);
+    expect(box().querySelector(".onb__answer .onbx__lead")?.hasAttribute("data-pending")).toBe(true);
+    expect(costLine()).toBe(
+      "A partir de $00 por mês. Os agentes pensam com o plano do Claude ou do ChatGPT que você já tem.",
+    );
+  });
+
   test("Enter on an answer presses the step's button, and the focus goes to the new step's title", async () => {
     const state = newcomer(false);
     await open(state, "/onboarding", 10);

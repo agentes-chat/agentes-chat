@@ -433,7 +433,8 @@ someone could make an agent and connect an app before reading it. Under the two 
 line now says what a month costs from and that agents think with the Claude or ChatGPT plan the person already has.
 
 - The figure is the price of the plan the billing service's list recommends for the answer picked (`usePlanOffer`), so
-  it follows the answer. This server still names no plan or price. A list that can't be read leaves the figure out,
-  and the line keeps its room while the list is on its way.
+  it follows the answer. This server still names no plan or price. While the list is on its way the same sentence
+  keeps the line's room, unseen, with a stand-in figure, so nothing moves when the price comes. A list that
+  can't be read leaves the figure out: that sentence is longer, and may take one row more.
 - Nothing where no billing service runs, and nothing for whoever joins by an invitation: their onboarding is another.
 - The phone keeps its first question as it is: it names no price (ADR 0079 §6).
