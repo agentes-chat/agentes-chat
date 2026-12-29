@@ -8,6 +8,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   like,
   lte,
@@ -22,6 +23,7 @@ import { decidableBySql } from "./approvals";
 import { isConfidential } from "./confidential";
 import { NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
+import { mutedAmong } from "./follows";
 import { wordsGone } from "./forwarded";
 import { queueLiveActivity } from "./live-activity-queue";
 import { type PreviewMeta, readableBody, snippetOf } from "./message-preview";
@@ -756,6 +758,35 @@ export interface NotifyInput {
   quiet?: boolean;
 }
 
+/**
+ * What is said in a conversation, quiet for whoever muted it (`mutedPlaceSql`, ADR 0071, amendment of 2026-12-29).
+ * What waits on a person still alerts, and so does a call that rings them, its missed call, and what only points at a
+ * conversation: their computers, their agents' plans, a task (its own page and switch).
+ */
+const SAID_IN_PLACE = new Set<NotificationKind>([
+  "mention",
+  "dm",
+  "agent_reply",
+  "thread_reply",
+  "reaction",
+  "run_failed",
+  "routine_finished",
+  "mission_finished",
+  "mission_stopped",
+]);
+
+/** The people among `userIds` who muted the place this was said in. */
+export async function mutedFor(
+  db: Executor,
+  orgId: string,
+  n: { kind: string; waiting?: boolean; source: NotificationSource },
+  userIds: readonly string[],
+): Promise<Set<string>> {
+  const { channelId, threadId, messageId, issueId } = n.source;
+  if (n.waiting || !channelId || issueId || !SAID_IN_PLACE.has(n.kind as NotificationKind)) return new Set();
+  return mutedAmong(db, orgId, { channelId, rootId: threadId ?? messageId }, userIds);
+}
+
 /** What a person's words or reactions tell someone else, held back from whoever blocked them (ADR 0347). */
 const HELD_BY_BLOCK = new Set<NotificationKind>(["dm", "mention", "thread_reply", "reaction", "issue_comment"]);
 
@@ -780,11 +811,9 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
     .where(and(eq(organizationMembers.orgId, input.orgId), allowed, inArray(organizationMembers.userId, wanted)));
   const out: NotificationView[] = [];
   const noPush = new Set(input.noPush ?? []);
-  const inCall = await liveCallChannels(
-    deps.db,
-    input.orgId,
-    members.map((m) => m.userId),
-  );
+  const told = members.map((m) => m.userId);
+  const inCall = await liveCallChannels(deps.db, input.orgId, told);
+  const muted = await mutedFor(deps.db, input.orgId, input, told);
   for (const member of members) {
     const { userId } = member;
     // Someone in a live call isn't interrupted by what isn't about that call: no banner, no push. It waits in Activity.
@@ -795,7 +824,8 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       input.kind !== "call_missed" &&
       inCall.has(userId) &&
       inCall.get(userId) !== input.source.channelId;
-    const written = await upsertOne(deps, { ...input, quiet: input.quiet || callQuiet }, userId);
+    const quiet = input.quiet || muted.has(userId);
+    const written = await upsertOne(deps, { ...input, quiet: quiet || callQuiet }, userId);
     if (!written) continue;
     const { row } = written;
     const snoozed = row.snoozedUntil && row.snoozedUntil.getTime() > nowOf(deps).getTime();
@@ -812,15 +842,15 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       await publishUserEvent(deps.pubsub, input.orgId, userId, {
         type: "notification.upserted",
         notification: view,
-        alert: !input.quiet && !callQuiet && !resetAhead && noticeOn(prefs, row),
+        alert: !quiet && !callQuiet && !resetAhead && noticeOn(prefs, row),
       });
     await publishCounts(deps, input.orgId, userId);
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
-    // once while unread: only the event that opened its row. A row that is news again (a call missed twice) has that push
+    // once while unread: only the event that opened its row, or the first one no mute nor call kept quiet. A row that is news again (a call missed twice) has that push
     // under its first name already.
     const again = row.updatedAt > row.createdAt ? `push.send:${row.id}:${row.updatedAt.getTime()}` : undefined;
     // A push held for a plan's reset goes long after the call they are in now.
-    if (row.count === 1 && !input.quiet && !noPush.has(userId) && (!callQuiet || resetAhead))
+    if ((row.count === 1 || written.first) && !quiet && !noPush.has(userId) && (!callQuiet || resetAhead))
       await enqueuePush(deps.db, row, nowOf(deps), prefs, again).catch(() => false);
   }
   return out;
@@ -845,8 +875,11 @@ async function liveCallChannels(db: Executor, orgId: string, userIds: string[]):
   return new Map(rows.flatMap((r) => (r.userId ? [[r.userId, r.channelId] as const] : [])));
 }
 
-/** `news` false: the row only says something it already told in fresher words. */
-type Written = { row: Row; news: boolean } | null;
+/**
+ * `news` false: the row only says something it already told in fresher words. `first`: a merge into a row that had
+ * reached no device yet (muted then, or in a call).
+ */
+type Written = { row: Row; news: boolean; first?: boolean } | null;
 
 async function upsertOne(deps: NotificationDeps, input: NotifyInput, userId: string): Promise<Written> {
   const { db } = deps;
@@ -969,6 +1002,7 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
       const before = open.latest as NotificationLatest;
       // A routine the row already counts is no news: only what it says is freshened.
       const counted = routineIds !== undefined && routineIds.length === before.routineIds?.length;
+      const first = !counted && open.alertedAt === null && alertedAt !== null;
       try {
         // Optimistic: only if nobody merged into it, left it (`settleRoutinePlanWaits` changes only its count) or
         // closed it meanwhile (else read it again).
@@ -980,6 +1014,7 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
             latest: merged,
             source: compact({ ...open.source, ...input.source }),
             ...(counted ? {} : { readAt: null, updatedAt: now }),
+            ...(first ? { alertedAt } : {}),
           })
           .where(
             and(
@@ -990,7 +1025,7 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
             ),
           )
           .returning();
-        if (row) return counted && resetsAt === before.resetsAt ? null : { row, news: !counted };
+        if (row) return counted && resetsAt === before.resetsAt ? null : { row, news: !counted, first };
       } catch {
         // A concurrent unread row of the same group appeared: read again.
       }
@@ -1154,7 +1189,8 @@ async function publishRow(deps: NotificationDeps, row: Row, quiet = false) {
 /**
  * A run failed for `cause` (`latest.reason`, `latest.plan`): when the person has an open `run_failed` row already
  * listing it, nothing; when one of that cause moved within `RUN_FAILED_GROUP_MS`, it joins that row (unread again,
- * no push). False when it needs a row of its own. Call it under a lock on the person's failures, with the insert.
+ * no push). False when it needs a row of its own: one that alerts never hides in a row that was quiet so far. Call it
+ * under a lock on the person's failures, with the insert.
  */
 export async function joinRunFailure(
   deps: NotificationDeps,
@@ -1177,6 +1213,7 @@ export async function joinRunFailure(
     .where(and(mine, hasFailure(failure.key)))
     .limit(1);
   if (listed) return true;
+  const quiet = (await mutedFor(db, orgId, { kind: "run_failed", source: failure }, [userId])).has(userId);
   const [open] = await db
     .select()
     .from(notifications)
@@ -1186,6 +1223,7 @@ export async function joinRunFailure(
         sql`${notifications.latest}->>'reason' = ${cause.reason}`,
         sql`${notifications.latest}->>'plan' is not distinct from ${cause.plan ?? null}`,
         gt(notifications.updatedAt, new Date(now.getTime() - RUN_FAILED_GROUP_MS)),
+        quiet ? undefined : isNotNull(notifications.alertedAt),
       ),
     )
     .orderBy(desc(notifications.updatedAt))
@@ -1204,7 +1242,7 @@ export async function joinRunFailure(
     })
     .where(eq(notifications.id, open.id))
     .returning();
-  if (row) await publishRow(deps, row);
+  if (row) await publishRow(deps, row, quiet);
   return true;
 }
 
@@ -1257,7 +1295,7 @@ export async function dropRunFailure(deps: NotificationDeps, orgId: string, key:
         })
         .where(eq(notifications.id, r.id))
         .returning();
-      if (row) await publishRow(d, row);
+      if (row) await publishRow(d, row, true);
     });
   }
 }
@@ -1416,7 +1454,7 @@ export async function requoteNotifications(
       .set({ latest: compact(latest) })
       .where(eq(notifications.id, r.id))
       .returning();
-    if (row && !row.doneAt) await publishRow(deps, row);
+    if (row && !row.doneAt) await publishRow(deps, row, true);
   }
   for (const userId of counted) await publishCounts(deps, orgId, userId);
 }
@@ -1481,7 +1519,7 @@ export async function relabelNotifications(deps: NotificationDeps, orgId: string
       ),
     )
     .returning();
-  for (const row of rows) if (!row.doneAt) await publishRow(deps, row);
+  for (const row of rows) if (!row.doneAt) await publishRow(deps, row, true);
 }
 
 /**

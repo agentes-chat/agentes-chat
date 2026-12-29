@@ -268,3 +268,34 @@ Another server, or another account on the same one, is told by the desktop app i
 Not covered: someone with browser push on and the desktop app open on one computer hears another workspace from both at
 once, since §7's wait looks at the app open in the notification's own workspace. The number on the app's icon counts the
 open workspace.
+
+## Amendment (2026-12-29): a muted channel or thread alerts no device
+
+Muting a channel only kept it from looking unread. A mention there, an agent's reply, a reaction or a routine's report
+still pushed to the phone and the browser, showed on the desktop and played its sound. Muted now means quiet.
+
+1. **Decided once, as the notification is written** (`mutedFor` in `notifications.ts`). What is said in a muted place
+   is written as a quiet row (`notify`'s `quiet`): the inbox keeps it, no push is queued, no `notice.elsewhere` goes to
+   the other workspaces' apps and the event says `alert: false`, which is what the web, the desktop app and the phone
+   read before a notice, a sound or the island. It covers mentions, agents' replies, thread replies, reactions, direct
+   messages, a run that failed, and routines' and missions' endings (`SAID_IN_PLACE`). A push already waiting (§7) when
+   the person mutes is dropped as it is sent. Another person in the same place, who didn't mute it, is alerted as
+   before.
+2. **What still alerts there** is what waits for that person and nobody else can settle: an approval, an agent's
+   question, a secret it asks for, a hand-off of the browser or the desktop, any other request (`waiting`), and a call to
+   them, with the one they missed. Their own "Waiting for you" switch goes on deciding those. What isn't said in the
+   conversation alerts too: a routine that failed, paused or waits for its computer and a widget's alert, which have no place
+   of their own; tasks (a mention in a task's conversation too); the person's computers and plan; and a notification
+   they snoozed, back at the time they chose. The apps say it in one line as a channel is muted, and by the kinds in
+   Settings.
+3. **A thread's own choice comes before its channel's** (`mutedPlaceSql`). A thread no longer followed is quiet in a
+   channel that isn't muted. A muted channel makes its threads quiet, except one the person followed by hand after
+   muting it. `thread_follows` has no column for who chose: a follow the server made by itself, and every follow in a
+   channel as it is muted, carries the epoch as its `updated_at` (`FOLLOW_NOT_CHOSEN`), so no migration. A channel muted
+   before this version keeps, for its threads followed until then, alerts until it is muted again.
+4. **Counts don't change.** The red number of mentions stays on a muted channel, as before.
+5. **A quiet row that becomes news alerts.** A notification that joins one that never alerted (it was written while
+   the place was muted) alerts as a first one would. A failure that alerts never joins a quiet row, where nobody would
+   see it. What only corrects a row (its words, its name, a failure that recovered) says `alert: false`.
+6. **The agents' Live Activity** (ADR 0210) doesn't start for work in a muted place. One already on the screen for other
+   work goes on listing it.
