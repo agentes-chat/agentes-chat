@@ -1,4 +1,4 @@
-# 0348. A card that only offers a step stands under the reply that speaks of it
+# 0349. A card that only offers a step stands under the reply that speaks of it
 
 - Status: Accepted
 - Date: 2026-12-28

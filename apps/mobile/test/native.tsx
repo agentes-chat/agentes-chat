@@ -139,6 +139,8 @@ export const phone = {
   fontScale: 1,
   /** The screen's address parameters (`useLocalSearchParams`). */
   params: {} as Record<string, string>,
+  /** The clock's color a screen asks for over what is under it (`StatusBar`); null: the app's own. */
+  clock: null as "light" | "dark" | "auto" | null,
 };
 
 /** What the phone tells the app as it happens, by name: a listener a test calls with `tell`. */
@@ -157,9 +159,10 @@ export const tell = (event: string, what?: unknown) => {
  */
 export const now = { app: "active", focused: true, peeking: false, keyboard: false, path: "/" };
 export const goTo = (next: Partial<typeof now>) => {
-  const { app } = now;
+  const { app, focused } = now;
   Object.assign(now, next);
   if (now.app !== app) tell("app", now.app);
+  if (now.focused !== focused) tell(now.focused ? "focus" : "blur");
   tell("screen");
 };
 /** The keyboard starts down: it says it is gone (`tell("keyboardDidHide")`) once its slide ends. */
@@ -299,6 +302,7 @@ export function resetPhone() {
     height: 844,
     fontScale: 1,
     params: {},
+    clock: null,
   });
   Object.assign(session, { asked: [], answer: null });
   Object.assign(audio, {
@@ -947,6 +951,7 @@ standIn("react-native", () => ({
   Dimensions: only("Dimensions", { get: () => WINDOW, addEventListener: listener }),
   PixelRatio: only("PixelRatio", {
     get: () => 3,
+    getFontScale: () => phone.fontScale,
     roundToNearestPixel: (n: number) => n,
   }),
   Appearance: { getColorScheme: () => "light", setColorScheme: noop, addChangeListener: listener },
@@ -1009,6 +1014,34 @@ const dismissTo = (to: Href) => {
 /** A screen in `Stacked`: its place, whether it is the one on top, and its own address parameters. */
 const Placed = React.createContext<{ at: number; top: boolean; params?: Record<string, string> } | null>(null);
 const useOnTop = () => React.useContext(Placed)?.top ?? true;
+/** Whether the screen has the focus: on top of its stack, with nothing over the app's. */
+const useFocus = () => {
+  const inApp = useSyncExternalStore(
+    (changed) => hear("screen", changed).remove,
+    () => now.focused,
+  );
+  return useOnTop() && inApp;
+};
+/** Heard, as the navigation's own is: nothing is drawn as the focus comes and goes. */
+const useFocusEffect = (effect: () => (() => void) | undefined) => {
+  const top = useOnTop();
+  useEffect(() => {
+    let undo: (() => void) | undefined;
+    let on = false;
+    const follow = () => {
+      if (on === (top && now.focused)) return;
+      on = !on;
+      if (on) undo = effect();
+      else undo?.();
+    };
+    follow();
+    const { remove } = hear("screen", follow);
+    return () => {
+      remove();
+      if (on) undo?.();
+    };
+  }, [effect, top]);
+};
 const useParams = () => {
   const first = useSyncExternalStore(
     (changed) => hear("params", changed).remove,
@@ -1179,7 +1212,7 @@ function BarItems({ items }: { items: BarItem[] }) {
 function Bar({ options: o = {} }: { options?: Props }) {
   const slot = (render: Any) => (typeof render === "function" ? render({}) : null);
   return (
-    <div data-bar="">
+    <div data-bar="" data-tint={o.headerTintColor}>
       {slot(o.headerLeft)}
       <BarItems items={o.unstable_headerLeftItems?.({}) ?? []} />
       {o.headerTitle && typeof o.headerTitle === "function" ? slot(o.headerTitle) : o.title ? <h1>{o.title}</h1> : null}
@@ -1191,6 +1224,7 @@ function Bar({ options: o = {} }: { options?: Props }) {
 const inContext = (name: string) => Object.assign(React.createContext<Any>(undefined), { displayName: name });
 /** What the screen has the system draw round it, as it last said it (`navigation.setOptions`). */
 let said: Props = {};
+export const screenOptions = (): Readonly<Props> => said;
 const barChanged = new Set<() => void>();
 const setBar = (options: Props) => {
   said = { ...said, ...options };
@@ -1270,15 +1304,9 @@ standIn("expo-router", () => ({
     }, [at]);
   },
   useRootNavigationState: () => ({ routes: [], index: 0 }),
-  useIsFocused: () => {
-    const inApp = useSyncExternalStore(
-      (changed) => hear("screen", changed).remove,
-      () => now.focused,
-    );
-    return useOnTop() && inApp;
-  },
+  useIsFocused: useFocus,
   useIsPreview: () => now.peeking,
-  useFocusEffect: (effect: () => (() => void) | undefined) => useEffect(effect, [effect]),
+  useFocusEffect,
   usePreventRemove: (on: boolean, ask: Hold["ask"]) => {
     const at = React.useContext(Placed)?.at ?? 0;
     // One for the screen's life: drawn again between the question and its answer, it is still the one that let go.
@@ -1309,6 +1337,7 @@ standIn("expo-router", () => ({
 }));
 standIn("expo-router/react-navigation", () => ({
   CommonActions: { navigate: (name: string) => ({ type: "NAVIGATE", payload: { name } }) },
+  useFocusEffect,
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
   NavigationContext: inContext("Navigation"),
@@ -1945,7 +1974,15 @@ standIn("expo-keep-awake", () => ({
       return () => void phone.awake--;
     }, []),
 }));
-standIn("expo-status-bar", () => ({ StatusBar: () => null }));
+standIn("expo-status-bar", () => ({
+  StatusBar: ({ style = "auto" }: Props) => {
+    useEffect(() => {
+      phone.clock = style;
+      return () => void Object.assign(phone, { clock: null });
+    }, [style]);
+    return null;
+  },
+}));
 standIn("expo-screen-orientation", () => ({
   OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
   lockAsync: async () => {},

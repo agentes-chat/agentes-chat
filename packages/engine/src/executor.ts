@@ -376,7 +376,15 @@ import { type Feedback, queueFeedback } from "./feedback";
 import type { PendingFeedbackOffer } from "./feedback-offers";
 import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
-import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
+import {
+  cancelRunReturns,
+  comesBackHere,
+  FOLLOW_UP_TOOL,
+  runReturns,
+  shownSinceLastMessage,
+  taskStillRuns,
+  wakesLater,
+} from "./follow-through";
 import { cutMarked, cutText, dropRestated, hasQuestionMark, isJsonObject, withoutShown } from "./format";
 import { wordsGone } from "./forwarded";
 import { type ModelGateway, ownKeysOnly } from "./gateway";
@@ -573,7 +581,16 @@ import {
   transitionRun,
 } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
-import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
+import {
+  isSayNow,
+  isWorkCall,
+  linesSaid,
+  SAY_NOW_TOOL,
+  type SaidNow,
+  sayNowApplies,
+  sayNowText,
+  withoutSaidNow,
+} from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { savedKeyNames, secretResult } from "./secrets";
 import type { SiteIcons } from "./site-icons";
@@ -629,7 +646,7 @@ import {
   turnMeans,
 } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
-import { isOwnMail, toolKind } from "./tools/run-policy";
+import { isOwnMail, toolOnlyReads } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
@@ -916,8 +933,9 @@ export interface Transcript {
    */
   addsTo?: true | "promise";
   /**
-   * The run's work (`workDone`) when it posted the promise that is still its last message. More work since, and a turn
-   * that ends without a word leaves what it found untold (`TurnEnd.owed`).
+   * The run's work (`workDone`) when it wrote the promise that is still its last message, or the reply it holds until
+   * it ends (`workDraft`, a call's `held`). More work since, and a turn that ends without a word leaves what it found
+   * untold (`TurnEnd.owed`).
    */
   promisedAt?: number;
   /**
@@ -3945,6 +3963,7 @@ async function executeRunInner(
         routine: Boolean(viaRoutine),
         mayPass: policy.mayPass,
         machines: deps.machines,
+        claudeCodeSession: granted.some((t) => t.name === "run_code" && t.claudeCodeSession === true),
         ai: { gateway: deps.gateway, machines: deps.machines },
         workspaceComputer: deps.workspaceComputer,
         unseal: brainOf(agent.brain) === "model",
@@ -4423,6 +4442,7 @@ async function executeRunInner(
         t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
       t.postedUpTo = t.messages.length;
       delete t.workDraft;
+      forgetUnsentPromise(t);
       await addRunStep(db, run, "error", stopStep);
       await saveTranscript(db, t);
       await publishChannelEvent(deps.pubsub, event("canceled"));
@@ -4730,7 +4750,11 @@ async function executeRunInner(
     transcript.decided = decided.join("\n");
     // The last turn's verdict no longer holds a mission; a person's answer starts the extra turns over.
     delete transcript.followThroughVerdict;
-    if (byPerson) delete transcript.continuation;
+    // So does what it owed: their answer is what it goes on from, and a no may leave nothing to tell.
+    if (byPerson) {
+      delete transcript.continuation;
+      delete transcript.promisedAt;
+    }
     // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
     if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
     delete transcript.pending;
@@ -4755,7 +4779,8 @@ async function executeRunInner(
     delete t.continuation;
     delete t.followThroughVerdict;
     delete t.addsTo;
-    delete t.promisedAt;
+    // A promise it still holds is one they never read: it is no answer to this either.
+    forgetUnsentPromise(t);
     // What they wrote may be what it lacked: its repetition so far no longer counts, unless it is already ending.
     if (t.stuck?.endAt === undefined) delete t.stuck;
     if (!run.background && !t.steeredBy) {
@@ -5665,6 +5690,7 @@ async function executeRunInner(
     delete t.heldBlind;
     delete t.heldMeanwhile;
     delete t.heldWording;
+    forgetUnsentPromise(t);
     let leadMessage: Message | null = null;
     const pause = await db.transaction(async (tx) => {
       leadMessage = lead
@@ -6714,6 +6740,7 @@ async function executeRunInner(
     // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
     delete t.heldWording;
     delete t.workDraft;
+    forgetUnsentPromise(t);
     // The bridge posted its cards when it asked: what it says goes with them, and what it offered under that. It wrote
     // nothing: what it offered still stands above them.
     const cardAt = text ? null : (asked?.cardAt ?? (await bridgedCardAt(t)));
@@ -7828,7 +7855,8 @@ async function executeRunInner(
       /** Calls the computer brain said it ran in this turn (through the bridge or on its own). */
       const executedNow: { id: string; name: string; input: unknown; result?: ToolResult }[] = [];
       /** How many of them were its own (not ours through the bridge, which counts those itself). */
-      const ownExecutedNow = () => executedNow.filter((c) => !turnTools.some((t) => t.name === c.name)).length;
+      const ownExecutedNow = () =>
+        executedNow.filter((c) => isWorkCall(c.name) && !turnTools.some((t) => t.name === c.name)).length;
       const reviewImages =
         turnPlan.kind === "codex" && canReviewImages && ((await runnerThen)?.protocol ?? 0) >= MCP_IMAGES_PROTOCOL;
       const drafts = transcript.imageDrafts ?? [];
@@ -8223,8 +8251,8 @@ async function executeRunInner(
         });
         traceEnd = "done";
         const ownExecuted = turnPlan.kind === "model" ? result.executedCount : ownExecutedNow();
-        // Its line on the way (`say_now`) is talk: never counted as progress (a nudged run must do the work).
-        const worked = result.toolCalls.filter((c) => !isSayNow(c.name)).length;
+        // Never its talk nor a `pass` as progress (`isWorkCall`): a nudged run must do the work.
+        const worked = result.toolCalls.filter((c) => isWorkCall(c.name)).length;
         transcript.executedCalls = (transcript.executedCalls ?? 0) + worked + ownExecuted;
         callsCounted = true;
         // A turn ran: a later limit is a new wait, with its own note.
@@ -8902,10 +8930,11 @@ async function executeRunInner(
       // Claude Code's lookups of our deferred tools have no step of their own: ADR 0043's uncached-input query
       // splits turns by them.
       const toolSearches = own.filter((c) => c.name === "ToolSearch").length;
-      if (own.length > 0)
+      const worked = own.filter((c) => cliToolShown(c.name));
+      if (worked.length > 0)
         transcript.harnessTried = [
           ...(transcript.harnessTried ?? []),
-          ...own.map((c) => callLine(c.name, c.input, c.result)),
+          ...worked.map((c) => callLine(c.name, c.input, c.result)),
           // More than the judge reads (`triedCalls`), so it can tell it how many earlier ones it doesn't see.
         ].slice(-60);
       const [counted] = await db
@@ -8996,7 +9025,7 @@ async function executeRunInner(
         // tool the turn's list doesn't know) runs alone. Their results still go in in the order the model called them.
         const readsOnly = (use: { name: string }) => {
           const def = toolScope.turnTools?.find((t) => t.name === use.name);
-          return def !== undefined && !def.sensitive && toolKind(def).kind === "read";
+          return def !== undefined && toolOnlyReads(def);
         };
         const groups: (typeof toolUses)[] = [];
         for (const use of ordered) {
@@ -9170,6 +9199,7 @@ async function executeRunInner(
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
         delete t.workDraft;
+        forgetUnsentPromise(t);
         const posted = await db.transaction(async (tx) => {
           // Its email went to Spam while it worked, and what it asked was taken back: no card is posted for that.
           if (mailFed(behindIt)) {
@@ -9632,9 +9662,10 @@ async function executeRunInner(
           !words &&
           (sentinelOnly || Boolean(noReply) || (!text && (!anythingPosted || pendingOffer))),
         owed:
-          !silent && !viaRoutine && !words && !said && t.promisedAt !== undefined && work > t.promisedAt
-            ? t.lastPosted
+          !silent && !viaRoutine && !said && t.promisedAt !== undefined && work > t.promisedAt
+            ? words || t.lastPosted
             : "",
+        owedHeld: Boolean(words),
         lastTurn: capped,
         unreached,
         judged: owesAnswer && !capped ? judged : "",
@@ -9660,6 +9691,8 @@ async function executeRunInner(
             }
           : null,
         comesBack: () => comesBackHere(db, run),
+        taskRuns: () => taskStillRuns(db, run),
+        shownElsewhere: () => shownSinceLastMessage(db, run),
         prepare: () => void judging.gather().catch(() => {}),
         verdict: checker
           ? async () => {
@@ -9839,6 +9872,7 @@ async function executeRunInner(
         // again later with what that work added, it keeps its mark (`heldMeanwhile`).
         if (holdUntried || decision.rule === "meanwhile") {
           t.held = text;
+          delete t.promisedAt;
           if (blind) t.heldBlind = true;
           else delete t.heldBlind;
         }
@@ -9847,8 +9881,9 @@ async function executeRunInner(
         const nudge = withLanguageLine(
           // A call it owes is told whole: "that reply already gives them what they asked" is how it was missed.
           shown && decision.rule !== "uncalled"
-            ? // Its words were dropped as a repeat of its last message (`heldWords`): nobody read them.
-              !text && t.lastPosted
+            ? // Its words were dropped as a repeat of its last message (`heldWords`): nobody read them. What it posted
+              // itself is its answer (`silent`: a mission's report) and was read.
+              !text && !silent && t.lastPosted
               ? droppedNudge(decision.nudge, t.lastPosted)
               : shownNudge(decision.nudge)
             : decision.rule === "untried" && !decision.judgeError
@@ -9893,6 +9928,7 @@ async function executeRunInner(
           // posts it as it is.
           if (wording) {
             t.heldWording = await publishable(db, replyThreadId, text);
+            delete t.promisedAt;
             delete t.held;
             delete t.heldBlind;
             delete t.heldMeanwhile;
@@ -9903,10 +9939,20 @@ async function executeRunInner(
         keep = decision.nudge;
         if (shown) addsTo = decision.rule === "promise" ? "promise" : true;
       }
+      // Words it wrote since, beside a call, tell it: they close the run.
+      const untold = decision.rule === "owed_cap" && !noReply && (Boolean(words) || !text);
+      if (untold && words) {
+        // The promise it holds is no answer: it never goes out as one, nor with the failure (`endWithHeld`).
+        delete t.workDraft;
+        delete t.held;
+        delete t.heldBlind;
+        delete t.heldMeanwhile;
+        if (updates.length > 0 || saved || (await hasUnpostedReceipts(db, run))) return endWithReceipts();
+      }
       // No words after being asked for them: a computer brain's CLI answered nothing (`cli_empty`, whose line says to
       // ask again and check that program there); the API's model fails saying how its last call ended. The same when all
-      // people have is its promise and what it did since was never told (`owed_cap`).
-      if (!text && !silent && (!anythingPosted || decision.rule === "owed_cap"))
+      // it told is its promise, never what it did since (`owed_cap`).
+      if (untold || (!text && !silent && !anythingPosted))
         return fail(
           isComputerBrain(plan.kind)
             ? `cli_empty: ${BRAIN_NAMES[plan.kind]}`
@@ -9922,12 +9968,19 @@ async function executeRunInner(
       const still = { pending: await unreadNow(db, run.id, { awaitTriage }) };
       // At a stuck end this answer ends the run instead: what came in gets a run of its own.
       if ((still.pending.length > 0 && run.turns < maxTurns) || keep) {
+        // The reply it holds from here: a promise after a promise keeps the first mark, since nobody read either; any
+        // other reply owes nothing.
+        const markPromise = () => {
+          if (keep && decision.rule === "promise") t.promisedAt ??= work;
+          else delete t.promisedAt;
+        };
         // A work promises one report. A turn-end check or a message passed on while the model was writing
         // reopens the draft. Keep its files, receipts and words together until the work actually reports. As
         // for a wording rewrite, a complete replacement wins and silence preserves the draft. Never hold
         // rejected text (secrets, unsupported claims, etc. have already continued above).
         if (run.workId && !betweenAgents && text) {
           t.workDraft = await publishable(db, replyThreadId, text);
+          markPromise();
           delete t.heldWording;
           t.postedUpTo = t.messages.length;
           const note =
@@ -9977,7 +10030,13 @@ async function executeRunInner(
             t.postedUpTo = t.messages.length;
             appendUserText(t, UNHEARD_NOTE);
             if (plan.kind !== "model") nextPrompt = [nextPrompt, UNHEARD_NOTE].filter(Boolean).join("\n");
-          } else t.held = text;
+            delete t.promisedAt;
+          } else {
+            t.held = text;
+            // An answer held before it is to an ask since corrected: never said if nothing comes after this.
+            delete t.heldWording;
+            markPromise();
+          }
           await saveTranscript(db, t);
           continue;
         }
@@ -10898,6 +10957,11 @@ function heardSaidNow(t: Transcript, from: number, at?: number) {
   if (at !== undefined) for (const said of fresh) said.at = at;
   t.lastPosted = fresh.at(-1)?.text.trim();
   t.answerOwed = true;
+}
+
+/** A reply it held unsent is gone, and a promise in it with it: the mark stays only for one people read (`addsTo`). */
+function forgetUnsentPromise(t: Transcript): void {
+  if (!t.workDraft && !t.held && t.addsTo !== "promise") delete t.promisedAt;
 }
 
 /**

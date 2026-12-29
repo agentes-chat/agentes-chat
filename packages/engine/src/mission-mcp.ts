@@ -2,6 +2,7 @@ import {
   findPullRequestUrl,
   MCP_ALWAYS_LOAD,
   MCP_LIVE,
+  MCP_READ_ONLY,
   MCP_TOOLS_MAX,
   type McpToolInfo,
   MISSION_MCP_TOOLS,
@@ -272,6 +273,8 @@ export function createMissionRunToolSource(deps: Omit<MissionDeps, "db">): ToolS
   };
   return {
     name: "mission-run-bridge",
+    // Not the mission's own tools: other sources give tools of the same names.
+    serves: [PERMISSION_TOOL],
     async tools(ctx, listed) {
       const bridge = ctx.bridge;
       if (!bridge || bridge.taskId || !ctx.runId) return [];
@@ -468,14 +471,19 @@ export async function handleMissionMcpList(
     const tools = await bridgeToolsFor({ db: deps.db, tools: gatewayOf(deps, id) }, id, who.run);
     return {
       ok: true,
-      tools: tools.slice(0, MCP_TOOLS_MAX).map((t) => ({
-        name: t.name,
-        description: cutText(t.description, 4000),
-        inputSchema: toBrainSchema(t.inputSchema),
-        ...(t.upFront || t.live
-          ? { _meta: { ...(t.upFront ? { [MCP_ALWAYS_LOAD]: true } : {}), ...(t.live ? { [MCP_LIVE]: t.live } : {}) } }
-          : {}),
-      })),
+      tools: tools.slice(0, MCP_TOOLS_MAX).map((t) => {
+        const meta = {
+          ...(t.upFront ? { [MCP_ALWAYS_LOAD]: true } : {}),
+          ...(t.live ? { [MCP_LIVE]: t.live } : {}),
+          ...(t.readOnly ? { [MCP_READ_ONLY]: true } : {}),
+        };
+        return {
+          name: t.name,
+          description: cutText(t.description, 4000),
+          inputSchema: toBrainSchema(t.inputSchema),
+          ...(Object.keys(meta).length ? { _meta: meta } : {}),
+        };
+      }),
     };
   } catch (error) {
     return { ok: false, error: { code: "internal", message: error instanceof Error ? error.message : String(error) } };
