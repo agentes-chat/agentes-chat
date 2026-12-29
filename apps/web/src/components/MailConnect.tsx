@@ -37,6 +37,7 @@ import {
   setMailLevel,
   splitEmails,
 } from "@agenteschat/client/lib/mail";
+import { othersUseThrough } from "@agenteschat/client/lib/which-agent";
 import {
   Alert,
   Button,
@@ -61,6 +62,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AddressList } from "@/components/AddressList";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useFlowAfter } from "@/components/app-store-context";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import {
   offerTaken,
@@ -137,9 +139,12 @@ export type MailFlowState =
   | { step: 0; choice: MailChoice }
   /** Connected: which agent uses it, or, back from a new sign-in of one agents have, that it is back. */
   | { step: "done"; account: MailAccount }
-  /** A connected one's: what it does, who uses it, each one's rules. */
-  | { step: 1 | 2; account: MailAccount }
-  | { step: 3; account: MailAccount; agentIds: string[] };
+  /**
+   * A connected one's: what it does, who uses it, each one's rules. `routineOff`: its routine was switched off as it
+   * connected, so "Quem usa" offers it off.
+   */
+  | { step: 1 | 2; account: MailAccount; routineOff?: boolean }
+  | { step: 3; account: MailAccount; agentIds: string[]; routineOff?: boolean };
 
 /** The connect flow for a mailbox: the same dialog, steps and footer as the other connectors. */
 export function MailConnectFlow({
@@ -156,9 +161,8 @@ export function MailConnectFlow({
   const api = useApi();
   const qc = useQueryClient();
   const notice = useConnectedNotice();
+  const after = useFlowAfter("mailFlow", onChange);
   const leave = useRef(() => {});
-  // The mailbox whose routine was switched off as it connected: "Ajustar" offers it again, off.
-  const [routineOff, setRoutineOff] = useState<string | null>(null);
   const done = flow?.step === "done" ? flow.account : null;
   const accounts = useMailAccounts(org.id, done !== null);
   const has = useMemo(
@@ -198,13 +202,13 @@ export function MailConnectFlow({
             : t("mail.rulesTitle", { name });
   /**
    * The addresses its sent folder shows are its own: kept without a question, so a reply goes out from the one the
-   * email arrived at. "Endereços" on its row changes them.
+   * email arrived at. "Endereços" on its row changes them, and a change made there while they are looked for stays.
    */
   const keepAddresses = async (account: MailAccount) => {
     const found = await api.mail.suggestedAddresses(org.id, account.id);
     const aliases = [...new Set([...account.aliases, ...found])];
     if (aliases.length === account.aliases.length) return;
-    await api.mail.update(org.id, account.id, { aliases });
+    await api.mail.update(org.id, account.id, { aliases, aliasesWere: account.aliases });
     await qc.invalidateQueries({ queryKey: keys.mail(org.id) });
   };
   return (
@@ -224,14 +228,18 @@ export function MailConnectFlow({
           mayGive={mayGive}
           has={has}
           leave={leave}
-          onEnd={(picks, total, off) => {
-            setRoutineOff(off ? done.id : null);
+          onEnd={(picks, total, routineOff) => {
             const agents = picks.map((p) => ({
               agentId: p.agent.id,
               level: p.level === "write" ? ("read_write" as const) : ("read" as const),
               canDelete: false,
             }));
-            notice(done.address, picks, total, () => onChange({ step: 2, account: { ...done, agents } }));
+            notice(
+              done.address,
+              picks,
+              total,
+              after(() => ({ step: 2, account: { ...done, agents }, routineOff })),
+            );
             onClose();
           }}
         />
@@ -258,19 +266,15 @@ export function MailConnectFlow({
           />
         ))}
       {flow.step === 1 && (
-        <ActionsStep
-          account={flow.account}
-          onNext={() => onChange({ step: 2, account: flow.account })}
-          onClose={onClose}
-        />
+        <ActionsStep account={flow.account} onNext={() => onChange({ ...flow, step: 2 })} onClose={onClose} />
       )}
       {flow.step === 2 && (
         <WhoStep
           key={flow.account.id}
           account={flow.account}
-          routineOn={routineOff !== flow.account.id}
-          onBack={() => onChange({ step: 1, account: flow.account })}
-          onRules={(agentIds) => onChange({ step: 3, account: flow.account, agentIds })}
+          routineOn={!flow.routineOff}
+          onBack={() => onChange({ ...flow, step: 1 })}
+          onRules={(agentIds) => onChange({ ...flow, step: 3, agentIds })}
           onClose={onClose}
         />
       )}
@@ -278,7 +282,7 @@ export function MailConnectFlow({
         <RulesStep
           account={flow.account}
           agentIds={flow.agentIds}
-          onBack={() => onChange({ step: 2, account: flow.account })}
+          onBack={() => onChange({ step: 2, account: flow.account, routineOff: flow.routineOff })}
           onClose={onClose}
         />
       )}
@@ -315,7 +319,8 @@ function MailRoutine({ picked, offer }: { picked: Agent[]; offer: RefObject<Rout
 
 /**
  * Which agent uses the mailbox just connected (`WhichAgent`), its access saved as "Quem usa" does. The mailbox's routine
- * (ADR 0242) shows under the list, on: "Pronto" starts it with an agent picked there, and its notice has Undo.
+ * (ADR 0242) shows under the list, on: "Pronto" starts it with an agent picked there, and its notice has Undo. Where
+ * other people talk to an agent listed, a line says they use the mailbox through it.
  */
 function MailWhichAgent({
   account,
@@ -331,7 +336,9 @@ function MailWhichAgent({
   /** `routineOff`: the person switched its routine off. */
   onEnd: (picks: AgentPick[], total: number, routineOff: boolean) => void;
 }) {
-  const { org } = useOrg();
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const members = useDirectory(org.id).members.length;
   const api = useApi();
   const qc = useQueryClient();
   const offer = useRef<RoutineOffer>(null);
@@ -341,9 +348,17 @@ function MailWhichAgent({
     <WhichAgent
       mayGive={mayGive}
       has={has}
+      personal
       levels={LEVELS}
       waits={routines.isPending}
-      under={(picked, list) => connectRoutineAgents(list).length > 0 && <MailRoutine picked={picked} offer={offer} />}
+      under={(picked, list) => (
+        <>
+          {members > 1 && list.some((a) => othersUseThrough(a, me.user.id)) && (
+            <div className="small muted conn-who__under">{t("mail.whoReaches")}</div>
+          )}
+          {connectRoutineAgents(list).length > 0 && <MailRoutine picked={picked} offer={offer} />}
+        </>
+      )}
       give={(agentId, level) => setMailLevel(api, org.id, agentId, account.id, level)}
       leave={leave}
       onEnd={(picks, total) => {

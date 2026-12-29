@@ -2,7 +2,7 @@ import type { Agent } from "@agenteschat/client";
 import { useAgents } from "@agenteschat/client";
 import type { Level } from "@agenteschat/client/lib/access-levels";
 import { checkedLevel, levelChoices, whoCanUseText } from "@agenteschat/client/lib/connector-use";
-import { likeliestFirst } from "@agenteschat/client/lib/which-agent";
+import { checkedAtFirst, likeliestFirst } from "@agenteschat/client/lib/which-agent";
 import { Button, DialogBody, DialogFooter, Locked } from "@agenteschat/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import { LevelMenu, WhoChecks, type WhoShown } from "@/components/ConnectorDialo
 import { useConnectHere } from "@/components/connect-here";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { useToast } from "@/lib/toast";
+import { type ToastAction, useToast } from "@/lib/toast";
 
 /** An agent picked as something connects, with its level. */
 export interface AgentPick {
@@ -20,14 +20,15 @@ export interface AgentPick {
 }
 
 /**
- * How connecting a mailbox or a database ends: which agent uses it, the likeliest one checked and listed first
- * (`likeliestFirst`), at the most it may have there. "Pronto" gives it to the ones checked and to no one else;
+ * How connecting a mailbox or a database ends: which agent uses it, the likeliest one listed first (`likeliestFirst`)
+ * and checked (`checkedAtFirst`), at the most it may have there. "Pronto" gives it to the ones checked and to no one else;
  * "Ninguém por enquanto" ends with nobody, and so does a person with no agent to give it to. What each may read and do
  * is changed after, from the notice's "Ajustar" (`useConnectedNotice`).
  */
 export function WhichAgent({
   mayGive,
   has,
+  personal = false,
   levels,
   waits = false,
   under,
@@ -38,6 +39,8 @@ export function WhichAgent({
   mayGive: (agent: Agent) => boolean;
   /** The agents that have another of its kind; undefined while that is read. */
   has: ReadonlySet<string> | undefined;
+  /** One person's own: checked only on an agent of theirs, or one that has another of theirs. */
+  personal?: boolean;
   levels: readonly Level[];
   /** What shows in `under` is still being read: "Pronto" would leave it out. */
   waits?: boolean;
@@ -61,7 +64,8 @@ export function WhichAgent({
   const total = agents.data?.length ?? 0;
   const [picked, setPicked] = useState<Record<string, Level> | null>(null);
   const top = checkedLevel(levels, "none") as Level;
-  const now = picked ?? (list[0] ? { [list[0].id]: top } : {});
+  const first = has && checkedAtFirst(list, { personal, has, me: me.user.id });
+  const now = picked ?? (first ? { [first.id]: top } : {});
   const level = (id: string): Level => now[id] ?? "none";
   const set = (ids: readonly string[], to: (id: string) => Level) =>
     setPicked({ ...now, ...Object.fromEntries(ids.map((id) => [id, to(id)])) });
@@ -155,11 +159,11 @@ export function WhichAgent({
 export function useConnectedNotice() {
   const { t } = useTranslation();
   const toast = useToast();
-  return (name: string, picks: readonly AgentPick[], total: number, onAdjust: () => void) =>
+  return (name: string, picks: readonly AgentPick[], total: number, adjust: Omit<ToastAction, "label">) =>
     toast.show(
       t("connectors.connectedToast", { name }),
       "success",
-      { label: t("connectorUse.adjust"), run: onAdjust },
+      { label: t("connectorUse.adjust"), ...adjust },
       picks.length === 0
         ? t("connectFlow.done.nobody")
         : whoCanUseText(t, { names: picks.map((p) => p.agent.name), total }),

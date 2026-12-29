@@ -18246,6 +18246,7 @@
       }
     },
     "whoLead": "De regels van elke agent (mappen, afzenders, naar wie hij verstuurt) staan op de pagina van de agent.",
+    "whoReaches": "Iedereen die met de agent praat, kan deze mailbox via de agent gebruiken.",
     "status": {
       "pending": "Verbinden",
       "active": "Actief",

@@ -44156,6 +44156,9 @@
   "mail.whoLead": {
     "value": "Each agent's rules (folders, senders, who they send to) are on the agent's page."
   },
+  "mail.whoReaches": {
+    "value": "Anyone who talks to the agent can use this mailbox through them."
+  },
   "mail.status.pending": {
     "value": "Connecting"
   },

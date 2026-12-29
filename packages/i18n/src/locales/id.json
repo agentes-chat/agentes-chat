@@ -17560,6 +17560,7 @@
       }
     },
     "whoLead": "Aturan tiap agen (folder, pengirim, penerima) ada di halaman agen tersebut.",
+    "whoReaches": "Siapa pun yang berbicara dengan agen bisa memakai kotak surat ini lewat agen itu.",
     "status": {
       "pending": "Menghubungkan",
       "active": "Aktif",

@@ -10163,6 +10163,8 @@ export interface MailAccountUpdate {
   askActions?: MailActionName[];
   /** The mailbox's other addresses (replaces the list). */
   aliases?: string[];
+  /** The list `aliases` was made from: nothing changes when the saved one is another by now. */
+  aliasesWere?: string[];
   /** One of `address` or `aliases`; null = `address`. */
   defaultFrom?: string | null;
 }

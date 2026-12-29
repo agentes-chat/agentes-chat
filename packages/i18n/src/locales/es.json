@@ -18726,6 +18726,7 @@
       }
     },
     "whoLead": "Las reglas de cada agente (carpetas, remitentes, a quién le escribe) están en la página del agente.",
+    "whoReaches": "Quien hable con el agente puede usar este buzón a través de él.",
     "status": {
       "pending": "Conectando",
       "active": "Activo",

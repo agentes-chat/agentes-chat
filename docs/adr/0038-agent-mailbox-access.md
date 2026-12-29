@@ -161,15 +161,19 @@ Self-hosted installations that don't set `COMPOSIO_API_KEY` have no way to conne
 
 ## Addendum (2026-12-29): connecting ends on one question
 
-- A mailbox that connects asks which agent uses it, the likeliest one checked (`likeliestFirst`, as ADR 0039's addendum
-  of the same day says) at "Read and write", its level in the row's menu. Done gives it, "Nobody yet" and the × end with
-  nobody, and the notice names who can use it. When a save is refused halfway, the agents before it have the mailbox:
-  a later Done or "Nobody yet" takes it back from the ones no longer checked, and the × names who has it.
-  Before, four steps led to a list where every agent stood at "No access".
+- A mailbox that connects asks which agent uses it, the likeliest one first (`likeliestFirst`, as ADR 0039's addendum
+  of the same day says). It is checked, at "Read and write", its level in the row's menu, only when it is an agent of
+  the person's own or already has another of their mailboxes; otherwise nobody is checked, as whoever talks to an agent
+  uses the mailbox through it. Where other people talk to an agent listed, a line under the list says so. Done gives
+  it, "Nobody yet" and the × end with nobody, and the notice names who can use it. When a save is refused halfway, the
+  agents before it have the mailbox: a later Done or "Nobody yet" takes it back from the ones no longer checked, and the
+  × names who has it. Before, four steps led to a list where every agent stood at "No access".
 - **Who gives it is unchanged:** only the person who connected it, to agents that talk to them. The list holds only
   those, and nothing is given until Done.
-- What it does, each agent's rules and who uses it open from the notice's "Adjust" and from the mailbox's row.
+- What it does, each agent's rules and who uses it open from the notice's "Adjust" and from the mailbox's row. "Adjust"
+  opens over whatever page the person is on by then.
 - **Its other addresses aren't asked for.** The ones its sent folder shows are kept as its own when an app password
   connects it, as the step's prefilled list did. "Addresses" on its row says they came from the emails sent, and
-  changes them and the default From.
+  changes them and the default From. A change made there while they are looked for stays: they are saved only over the
+  list they were found for (`aliasesWere`).
 - Signing in again to a mailbox agents already use only says it is back.

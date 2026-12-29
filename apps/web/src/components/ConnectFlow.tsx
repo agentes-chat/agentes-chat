@@ -94,6 +94,7 @@ import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AskAdminButton } from "@/components/AdminAsk";
+import { useFlowAfter } from "@/components/app-store-context";
 import { brandCover } from "@/components/BrandArt";
 import { asksWho, ConnectedWho, ConnectorDialog, connectionLook, HeaderNames } from "@/components/ConnectorDialog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
@@ -112,7 +113,7 @@ import { forgetGithubOrgs, keepGithubOrgs, readGithubOrgs } from "@/lib/github-o
 import { inlineWords } from "@/lib/markdown";
 import { navigateAway } from "@/lib/navigate";
 import { keepGiveTo, rememberSignIn, takeGiveTo, takeUnfinishedSignIn } from "@/lib/relay-retry";
-import { useToast } from "@/lib/toast";
+import { type ToastAction, useToast } from "@/lib/toast";
 import "./connectors.css";
 
 /** A workspace-only MCP integration can supply its name and directions for finding the server URL. */
@@ -190,7 +191,8 @@ export function ConnectFlow({
   // Each flow its own: picking the same service again (the desktop app stays while its browser signs in) starts anew.
   const seq = useRef({ flow, n: 0 });
   if (seq.current.flow !== flow) seq.current = { flow, n: seq.current.n + 1 };
-  useSignInLeftOffer(onChange);
+  const after = useFlowAfter("flow", onChange);
+  useSignInLeftOffer(after);
   if (!flow) return null;
   if (flow.step === "done")
     return (
@@ -198,7 +200,7 @@ export function ConnectFlow({
         key={flow.item.id}
         item={flow.item}
         giveTo={flow.giveTo}
-        onAdjust={() => onChange({ step: "open", item: flow.item })}
+        adjust={() => after(() => ({ step: "open", item: flow.item }))}
         onClose={onClose}
       />
     );
@@ -243,12 +245,13 @@ export function ConnectFlow({
 function Finish({
   item,
   giveTo,
-  onAdjust,
+  adjust,
   onClose,
 }: {
   item: ConnectedItem;
   giveTo?: string[];
-  onAdjust: () => void;
+  /** What the notice's "Ajustar" does. */
+  adjust: () => Omit<ToastAction, "label">;
   onClose: () => void;
 }) {
   const { org, me } = useOrg();
@@ -262,10 +265,10 @@ function Finish({
     // A connection of the person's own goes on for their own agents alone.
     const list = (agents.data ?? []).filter((a) => !item.ownerUserId || a.ownerUserId === item.ownerUserId);
     const given = { agents: list.filter((a) => giveTo.includes(a.id)), total: list.length };
-    return <Connected item={item} chosen={given} onAdjust={onAdjust} onClose={onClose} />;
+    return <Connected item={item} chosen={given} adjust={adjust} onClose={onClose} />;
   }
   if (chosen === undefined) return <ConnectedWho item={item} onDone={setChosen} />;
-  return <Connected item={item} chosen={chosen} onAdjust={onAdjust} onClose={onClose} />;
+  return <Connected item={item} chosen={chosen} adjust={adjust} onClose={onClose} />;
 }
 
 /**
@@ -276,13 +279,14 @@ function Finish({
 function Connected({
   item,
   chosen,
-  onAdjust,
+  adjust,
   onClose,
 }: {
   item: ConnectedItem;
   /** Who uses it, picked on connecting's last step; `null` when it asked nothing. */
   chosen: { agents: Agent[]; total: number } | null;
-  onAdjust: () => void;
+  /** What the notice's "Ajustar" does. */
+  adjust: () => Omit<ToastAction, "label">;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -310,7 +314,7 @@ function Connected({
       toast.show(
         t("connectors.connectedToast", { name }),
         "success",
-        { label: t("connectorUse.adjust"), run: onAdjust },
+        { label: t("connectorUse.adjust"), ...adjust() },
         detail,
       );
     const agent = offer.agent;
@@ -339,7 +343,7 @@ function Connected({
  * may have refused our return address, and takes the computer's: through the desktop app (ADR 0299). Else the same
  * sign-in again. Once per sign-in left, also when the browser shows the page again from its cache.
  */
-function useSignInLeftOffer(onChange: (flow: FlowState) => void) {
+function useSignInLeftOffer(after: ReturnType<typeof useFlowAfter<"flow">>) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const toast = useToast();
@@ -362,17 +366,17 @@ function useSignInLeftOffer(onChange: (flow: FlowState) => void) {
         : (["connectFlow.notConnected", "common.retry"] as const);
     toast.show(t(text, { name: left.name }), "neutral", {
       label: t(label),
-      run: () => {
+      ...after(() => {
         const def = defs.current?.find((c) => c.id === left.defId) ?? null;
-        onChange({
+        return {
           step: 0,
           def,
           url: access || !def || def.address ? left.serverUrl : undefined,
           ...(checkApp ? { checkApp } : viaComputer ? { viaComputer } : {}),
           ...(access ? { personal: true, initialAgentIds: access.agentIds } : {}),
           giveTo: left.giveTo,
-        });
-      },
+        };
+      }),
     });
   };
   useEffect(() => {

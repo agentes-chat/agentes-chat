@@ -1164,6 +1164,8 @@ describe("the app store: a dialog", () => {
       {},
     ]);
     expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
+    // Pressed once the store, whose return it was, is gone too.
+    await act(async () => Bun.sleep(300));
     await toastAction("Ajustar");
     expect(conn().querySelector(".ac-dialog__title")?.textContent).toBe("GitHubMCP");
     expect(conn().textContent).toContain("Conectado como acme");

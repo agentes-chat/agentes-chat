@@ -175,6 +175,8 @@ describe("a mailbox's routine, where its readers are chosen", () => {
   function mailbox() {
     const { state, api } = workspace();
     state.connections = [];
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) ada.ownerUserId = state.me?.user.id ?? null;
     const mail = fakeMailOf.get(api);
     if (!mail) throw new Error("no mail fake");
     mail.providers = structuredClone(MAIL_PROVIDERS);

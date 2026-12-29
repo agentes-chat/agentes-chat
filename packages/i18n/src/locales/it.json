@@ -18823,6 +18823,7 @@
       }
     },
     "whoLead": "Le regole di ogni agente (cartelle, mittenti, a chi invia) sono nella pagina dell'agente.",
+    "whoReaches": "Chi parla con l'agente può usare questa casella tramite lui.",
     "status": {
       "pending": "Collegamento in corso",
       "active": "Attiva",

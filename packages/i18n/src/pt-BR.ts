@@ -19043,6 +19043,7 @@ export const ptBR = {
       },
     },
     whoLead: "As regras de cada agente (pastas, remetentes, para quem envia) ficam na página do agente.",
+    whoReaches: "Quem fala com o agente também pode usar esta caixa por ele.",
     status: { pending: "Conectando", active: "Ativo", needs_reconnect: "Precisa reconectar" },
     reconnect: "Reconectar",
     reconnectName: "Reconectar {{name}}",

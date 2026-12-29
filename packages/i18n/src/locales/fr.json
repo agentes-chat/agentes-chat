@@ -18800,6 +18800,7 @@
       }
     },
     "whoLead": "Les règles de chaque agent (dossiers, expéditeurs, destinataires) sont sur la page de l'agent.",
+    "whoReaches": "Toute personne qui parle à l'agent peut utiliser cette boîte mail par son intermédiaire.",
     "status": {
       "pending": "Connexion en cours",
       "active": "Active",

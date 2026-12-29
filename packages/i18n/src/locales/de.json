@@ -18183,6 +18183,7 @@
       }
     },
     "whoLead": "Die Regeln jedes Agenten (Ordner, Absender, Empfänger) stehen auf der Seite des Agenten.",
+    "whoReaches": "Wer mit dem Agenten spricht, kann dieses Postfach über ihn nutzen.",
     "status": {
       "pending": "Wird verbunden",
       "active": "Aktiv",

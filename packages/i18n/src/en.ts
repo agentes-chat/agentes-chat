@@ -19542,6 +19542,8 @@ export const en = {
       },
     },
     whoLead: "Each agent's rules (folders, senders, who they send to) are on the agent's page.",
+    /** Under the list of agents that asks which one uses a mailbox just connected, where other people talk to one. */
+    whoReaches: "Anyone who talks to the agent can use this mailbox through them.",
     status: { pending: "Connecting", active: "Active", needs_reconnect: "Needs reconnecting" },
     reconnect: "Reconnect",
     reconnectName: "Reconnect {{name}}",

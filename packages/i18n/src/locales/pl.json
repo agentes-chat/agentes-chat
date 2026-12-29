@@ -19455,6 +19455,7 @@
       }
     },
     "whoLead": "Reguły każdego agenta (foldery, nadawcy, do kogo wysyła) są na stronie agenta.",
+    "whoReaches": "Każdy, kto rozmawia z agentem, może przez niego korzystać z tej skrzynki.",
     "status": {
       "pending": "Łączenie",
       "active": "Aktywna",

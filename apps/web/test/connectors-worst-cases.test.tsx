@@ -183,7 +183,7 @@ describe("Which agent uses it, worst case", () => {
     const ada = state.agents[0];
     if (!ada) throw new Error("no agent");
     state.agents = [
-      { ...ada, name: "Financeiro Centro-Oeste", role: "Contas a receber" },
+      { ...ada, name: "Financeiro Centro-Oeste", role: "Contas a receber", ownerUserId: state.me?.user.id ?? null },
       { ...ada, id: "agent-lodi", name: "Lodi", builtin: "right_hand" as const, role: "" },
       ...Array.from({ length: 38 }, (_, n) => ({ ...ada, id: `agent-${n}`, name: `Agente ${n}`, role: "" })),
     ];
@@ -225,6 +225,7 @@ describe("Which agent uses it, worst case", () => {
     await press(within(dialog()).getByRole("checkbox", { name: "Selecionar todos" }));
     expect(picked()).toHaveLength(40);
     expect(dialog().querySelectorAll(".conn-level")).toHaveLength(40);
+    expect(dialog().textContent).toContain("Quem fala com o agente também pode usar esta caixa por ele.");
     await showIn(app.services, "de");
   });
 

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import type { Agent } from "../src/api/types";
 import { databaseProviderOf, readAllGrantSql } from "../src/lib/databases";
-import { likeliestFirst } from "../src/lib/which-agent";
+import { checkedAtFirst, likeliestFirst, othersUseThrough } from "../src/lib/which-agent";
 
 test("the agent something was connected for, then who has another, mine, the rest, the right hand last", () => {
   const agent = (id: string, extra: object = {}) => ({ id, builtin: null, ownerUserId: null, ...extra });
@@ -19,6 +20,29 @@ test("the agent something was connected for, then who has another, mine, the res
     }).map((a) => a.id);
   expect(order({ forAgent: "asked" })).toEqual(["asked", "has", "mine", "team", "lodi"]);
   expect(order({ has: new Set() })).toEqual(["mine", "team", "has", "asked", "lodi"]);
+});
+
+test("checked at first: the likeliest, of my own mailbox only an agent of mine or one that has another of mine", () => {
+  const mine = { id: "mine", ownerUserId: "me" };
+  const theirs = { id: "theirs", ownerUserId: "ana" };
+  const nobodys = { id: "nobodys", ownerUserId: null };
+  const checked = (list: { id: string; ownerUserId: string | null }[], personal: boolean, has: string[] = []) =>
+    checkedAtFirst(list, { personal, has: new Set(has), me: "me" })?.id;
+  expect(checked([mine, theirs], true)).toBe("mine");
+  expect(checked([theirs, nobodys], true, ["theirs"])).toBe("theirs");
+  for (const list of [[theirs], [nobodys, theirs], []]) expect(checked(list, true)).toBeUndefined();
+  expect(checked([theirs], false)).toBe("theirs");
+});
+
+test("who else uses my mailbox through an agent: whoever it answers, never through the right hand", () => {
+  const agent = (extra: object) => ({ id: "a", builtin: null, ownerUserId: "me", ...extra }) as Agent;
+  const audience = (mode: string, userIds: string[] = []) => ({ audience: { mode, userIds, roleIds: [] } });
+  expect(othersUseThrough(agent(audience("owner")), "me")).toBe(false);
+  expect(othersUseThrough(agent(audience("people", ["me"])), "me")).toBe(false);
+  expect(othersUseThrough(agent(audience("people", ["ana"])), "me")).toBe(true);
+  expect(othersUseThrough(agent(audience("everyone")), "me")).toBe(true);
+  expect(othersUseThrough(agent({ ownerUserId: "ana", ...audience("people", ["me"]) }), "me")).toBe(true);
+  expect(othersUseThrough(agent({ builtin: "right_hand", ...audience("everyone") }), "me")).toBe(false);
 });
 
 test("where a database is, from its address or its server's name", () => {

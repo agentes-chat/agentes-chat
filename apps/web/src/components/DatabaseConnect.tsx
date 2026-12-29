@@ -47,6 +47,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useFlowAfter } from "@/components/app-store-context";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { DatabaseRulesPanel } from "@/components/DatabaseRules";
 import { FlowTitle } from "@/components/FlowTitle";
@@ -98,6 +99,7 @@ export function DatabaseConnectFlow({
   const api = useApi();
   const qc = useQueryClient();
   const notice = useConnectedNotice();
+  const after = useFlowAfter("dbFlow", onChange);
   const databases = useDatabases(org.id, flow?.step === "done");
   const leave = useRef(() => {});
   const has = useMemo(
@@ -124,7 +126,12 @@ export function DatabaseConnectFlow({
   const end = (connection: DatabaseConnection, picks: AgentPick[], total: number) => {
     const agents = picks.map((p) => ({ agentId: p.agent.id }));
     void qc.invalidateQueries({ queryKey: keys.databases(org.id) });
-    notice(connection.label, picks, total, () => onChange({ step: 2, connection: { ...connection, agents } }));
+    notice(
+      connection.label,
+      picks,
+      total,
+      after(() => ({ step: 2, connection: { ...connection, agents } })),
+    );
     onClose();
   };
   // Left once it is connected, it says so: connected, and nobody uses it yet.

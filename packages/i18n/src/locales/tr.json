@@ -18108,6 +18108,7 @@
       }
     },
     "whoLead": "Her ajanın kuralları (klasörler, gönderenler, kime gönderdiği) ajanın sayfasındadır.",
+    "whoReaches": "Ajanla konuşan herkes bu posta kutusunu onun aracılığıyla kullanabilir.",
     "status": {
       "pending": "Bağlanıyor",
       "active": "Etkin",

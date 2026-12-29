@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, type MailAccount, type RoutineInput } from "@agenteschat/client";
+import { type Agent, type AgentAudience, ApiError, type MailAccount, type RoutineInput } from "@agenteschat/client";
 import { defaultPolicy } from "@agenteschat/client/lib/mail";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
@@ -46,6 +46,9 @@ function reads(
 /** A client with email on (Gmail/Outlook and IMAP), optionally with mailboxes already connected. */
 function mailApi(accounts: Partial<MailAccount>[] = []) {
   const state = seedState({ connections: [] });
+  // Ada is mine: the one a mailbox of mine is offered to first.
+  const ada = state.agents.find((a) => a.id === ADA_ID);
+  if (ada) ada.ownerUserId = state.me?.user.id ?? null;
   const api = createFakeApi(state);
   const mail = fakeMailOf.get(api);
   if (!mail) throw new Error("no mail fake");
@@ -386,8 +389,25 @@ describe("Apps → Email", () => {
     );
     expect(state.calls.find((c) => c.method === "mail.update")?.args.slice(1)).toEqual([
       mail.accounts[0]?.id,
-      { aliases: ["suporte@acme.com.br"] },
+      { aliases: ["suporte@acme.com.br"], aliasesWere: [] },
     ]);
+  });
+
+  test("an address typed in Endereços while the sent folder is read stays as typed", async () => {
+    const { api, mail } = mailApi();
+    let arrive = (_: string[]) => {};
+    mail.client.suggestedAddresses = () => new Promise((resolve) => (arrive = resolve));
+    const store = await openCatalog(api);
+    await pick(store, "iCloud");
+    await type(within(flow()).getByLabelText("Endereço de e-mail"), "ana@icloud.com");
+    await type(within(flow()).getByLabelText("Senha de app"), "abcd-efgh-ijkl-mnop");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(6);
+    const [box] = mail.accounts;
+    await mail.client.update(ORG_ID, box?.id ?? "", { aliases: ["ana@example.com"] });
+    await act(async () => arrive(["suporte@acme.com.br"]));
+    await settle(4);
+    expect(box?.aliases).toEqual(["ana@example.com"]);
   });
 
   test("'Endereços' says where the addresses kept as it connected came from", async () => {
@@ -525,6 +545,55 @@ describe("Apps → Email", () => {
       ["Atlas", "true"],
       ["Ada", "false"],
     ]);
+  });
+
+  test("with no agent of mine nobody is picked, and a line says who else would use the mailbox", async () => {
+    const REACH = "Quem fala com o agente também pode usar esta caixa por ele.";
+    const open = async (agent: Partial<Agent>) => {
+      const { api, state } = mailApi([
+        { provider: "gmail", via: "composio", preset: null, address: "ana@example.com" },
+      ]);
+      for (const a of state.agents) Object.assign(a, agent);
+      await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected`, { api });
+      await settle(8);
+      const picked = within(flow())
+        .getAllByRole("checkbox", { name: /^(Ada|Atlas)/ })
+        .map((c) => c.getAttribute("aria-checked"));
+      const done = within(flow()).getByRole("button", { name: "Pronto" }).hasAttribute("disabled");
+      const reach = within(flow()).queryByText(REACH) !== null;
+      cleanup();
+      return { picked, done, reach };
+    };
+    const everyone: AgentAudience = { mode: "everyone", userIds: [] };
+    for (const ownerUserId of [null, "u-joao"])
+      expect(await open({ ownerUserId, audience: everyone })).toEqual({
+        picked: ["false", "false"],
+        done: true,
+        reach: true,
+      });
+    // Mine that only I talk to: the likeliest is picked, and nobody else reaches the mailbox.
+    expect(await open({ ownerUserId: "u-walter", audience: { mode: "owner", userIds: [], roleIds: [] } })).toEqual({
+      picked: ["true", "false"],
+      done: false,
+      reach: false,
+    });
+  });
+
+  test("Ajustar opens over the page the person went on to, with the routine as it was left", async () => {
+    const { api } = mailApi([{ provider: "gmail", via: "composio", preset: null, address: "ana@example.com" }]);
+    const { router } = await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected`, { api });
+    await settle(8);
+    await click(within(flow()).getByRole("switch"));
+    await click(within(flow()).getByRole("button", { name: "Pronto" }));
+    await settle(6);
+    await act(async () => router.navigate({ to: "/org/$orgId/notifications", params: { orgId: ORG_ID } }));
+    await settle(6);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    await click(screen().getByRole("button", { name: "Ajustar" }));
+    await settle(8);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
+    const dialog = screen().getByRole("dialog", { name: "Quem pode usar ana@example.com" });
+    expect(within(dialog).getByRole("switch").getAttribute("aria-checked")).toBe("false");
   });
 
   test("a save that fails keeps the step and its picks; the × then names who has it, Ninguém por enquanto takes it back", async () => {
