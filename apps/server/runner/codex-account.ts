@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { CURSOR_MODEL_LIMITS, type CursorModelInfo } from "@agenteschat/adapters/machine-protocol";
+import { CURSOR_MODEL_LIMITS, type CursorModelInfo, modelInputFields } from "@agenteschat/adapters/machine-protocol";
 import { CodexAppClient, codexAtLeast } from "./brain-codex-app";
 import { CODEX_NO_PLUGINS } from "./codex-plugins";
 import { type CodexSignIn, codexAccountOf } from "./codex-sign-in";
@@ -81,6 +81,7 @@ export function parseCodexModels(result: unknown): CursorModelInfo[] {
     displayName?: unknown;
     hidden?: unknown;
     supportedReasoningEfforts?: unknown;
+    inputModalities?: unknown;
   }[]) {
     const id = m?.model ?? m?.id;
     if (typeof id !== "string" || m.hidden === true) continue;
@@ -94,6 +95,7 @@ export function parseCodexModels(result: unknown): CursorModelInfo[] {
       id,
       ...(typeof m.displayName === "string" ? { label: m.displayName } : {}),
       ...(efforts.length ? { efforts } : {}),
+      ...modelInputFields(m.inputModalities),
     });
     if (out.length >= CURSOR_MODEL_LIMITS.models) break;
   }

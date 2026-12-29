@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { parseExecutors } from "@agenteschat/adapters/machine-protocol";
 import { parseCodexModels, readCodexAccount } from "../../runner/codex-account";
 import { codexAccountOf, codexLoginStatusOf } from "../../runner/codex-sign-in";
 import { detectExecutors } from "../../runner/executors";
@@ -133,6 +134,31 @@ test.if(posix)("readCodexAccount lists Codex's own models in the same session, h
       ],
     }),
   ).toEqual([{ id: "gpt-9", efforts: ["low", "high"] }]);
+});
+
+test("Codex audio support survives discovery and the runner handshake, with older listings left unknown", () => {
+  const models = parseCodexModels({
+    data: [
+      { model: "with-audio", inputModalities: ["text", "image", "audio"] },
+      { model: "without-audio", inputModalities: ["text", "image"] },
+      { model: "older" },
+      { model: "hidden", inputModalities: ["audio"], hidden: true },
+    ],
+  });
+  const executors = parseExecutors({ codex: { version: "codex-cli 0.180.0", models } });
+  expect(executors.codex?.models).toEqual([
+    { id: "with-audio", inputModalities: ["text", "image", "audio"] },
+    { id: "without-audio", inputModalities: ["text", "image"] },
+    { id: "older" },
+  ]);
+});
+
+test("an invalid or empty input list does not advertise audio or hide the model", () => {
+  for (const inputModalities of ["audio", [], ["audio", 1], ["audio", "unknown"], Array(20).fill("audio")]) {
+    const row = { id: "gpt-9", inputModalities };
+    expect(parseCodexModels({ data: [row] })).toEqual([{ id: row.id }]);
+    expect(parseExecutors({ codex: { version: "0.180.0", models: [row] } }).codex?.models).toEqual([{ id: row.id }]);
+  }
 });
 
 test("detection: the computer's own Codex says how it is signed in, only when asked", async () => {
