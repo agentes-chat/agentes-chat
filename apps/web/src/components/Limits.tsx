@@ -239,8 +239,11 @@ export function PlanAndBilling() {
   const named = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
   if (pending || loading) return <LoadingCards count={1} className="settings__section" />;
   const plan = planFactsOf(answer) ?? (named.offer ? { name: named.offer.name, period: bought?.period } : null);
-  const charge = nextChargeText(t, i18n.language, plan);
-  const ends = planEndText(i18n.language, plan);
+  const facts = [
+    { label: t("billing.plan"), value: plan && planLine(t, plan.name, plan.period) },
+    { label: t("billing.nextCharge"), value: nextChargeText(t, i18n.language, plan) },
+    { label: t("billing.ends"), value: planEndText(i18n.language, plan) },
+  ];
   const late = billingHoldOf(org.standing) ? null : latePayment(t, i18n.language, plan, limits?.members.payer);
   return (
     <>
@@ -264,9 +267,7 @@ export function PlanAndBilling() {
       {/* The page's title names the card: a title of its own would say it twice. */}
       <Card aria-label={t("settings.section.billing")}>
         <SettingRows>
-          {plan && <SettingRow title={t("billing.plan")} value={planLine(t, plan.name, plan.period)} />}
-          {charge && <SettingRow title={t("billing.nextCharge")} value={charge} />}
-          {ends && <SettingRow title={t("billing.ends")} value={ends} />}
+          {facts.map((f) => f.value && <SettingRow key={f.label} title={f.label} value={f.value} />)}
           {limits &&
             billingMeters(t, i18n.language, limits, computer?.usedGb ?? null).map((m) => (
               <SettingRow
