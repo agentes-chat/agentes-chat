@@ -219,7 +219,7 @@ test("one level for every agent picked on a connection, from the row over theirs
   expect(controls().filter((name) => /^(Ada|Atlas).*Read$/.test(name))).toHaveLength(2);
 });
 
-test("who may use an app: everyone as it connects, closed there to a role and a person, and its screen says so", async () => {
+test("who may use an app: everyone as it connects, closed there to whoever closes it, a role and a person, and its screen says so", async () => {
   const state = seedState();
   await show(<WhoPickScreen connectionId="conn-gh" fresh />, { state });
   expect(controls()).toContain("People with access, Everyone");
@@ -232,9 +232,9 @@ test("who may use an app: everyone as it connects, closed there to a role and a 
   await press("Back");
   await press("Save");
   expect(asked(state, "connectors.setAudience")).toEqual([
-    [ORG_ID, "conn-gh", { everyone: false, roleIds: ["role-admin"], userIds: ["u-joao"] }],
+    [ORG_ID, "conn-gh", { everyone: false, roleIds: ["role-admin"], userIds: ["u-walter", "u-joao"] }],
   ]);
-  await until(() => expect(controls()).toContain("People with access, Only Admin and João"));
+  await until(() => expect(controls()).toContain("People with access, Only Admin, Walter, and João"));
   await show(<ConnectionScreen id="conn-gh" />, { state });
-  expect(controls()).toContain("People with access, Only Admin and João");
+  expect(controls()).toContain("People with access, Only Admin, Walter, and João");
 });
