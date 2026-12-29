@@ -338,27 +338,28 @@ function Connected({ sync, title, onConnect }: { sync: WikiGitSync; title: strin
           </Notice>
         )}
         <ToChoose syncs={[sync]} />
-        <section aria-labelledby="wiki-git-where">
-          <GroupHeading id="wiki-git-where" title={t("wiki.gitSync.whereTo")} />
-          <div className="wiki-git-card wiki-git-card--rows">
-            {!gone &&
-              row(t("wiki.gitSync.branch"), (label) => (
-                <BranchSelect size="sm" target={asking} value={target.branch} label={label} />
+        <div className="wiki-git-card">
+          <Disclosure face={<Tile icon="settings" />} summary={t("connectorUse.advanced")}>
+            <div className="wiki-git-rows">
+              {!gone &&
+                row(t("wiki.gitSync.branch"), (label) => (
+                  <BranchSelect size="sm" target={asking} value={target.branch} label={label} />
+                ))}
+              {row(t("wiki.gitSync.directory"), (label) => (
+                <FolderSelect size="sm" target={gone ? target : asking} label={label} />
               ))}
-            {row(t("wiki.gitSync.directory"), (label) => (
-              <FolderSelect size="sm" target={gone ? target : asking} label={label} />
-            ))}
-            {row(t("wiki.gitSync.how"), (label) => (
-              <WhenSelect
-                size="sm"
-                label={label}
-                disabled={action.isPending}
-                minutes={sync.enabled ? sync.intervalMinutes : 0}
-                onChange={(minutes) => submit({ type: "interval", sync, minutes }, () => t("common.saved"))}
-              />
-            ))}
-          </div>
-        </section>
+              {row(t("wiki.gitSync.how"), (label) => (
+                <WhenSelect
+                  size="sm"
+                  label={label}
+                  disabled={action.isPending}
+                  minutes={sync.enabled ? sync.intervalMinutes : 0}
+                  onChange={(minutes) => submit({ type: "interval", sync, minutes }, () => t("common.saved"))}
+                />
+              ))}
+            </div>
+          </Disclosure>
+        </div>
         <Activity sync={sync} />
       </div>
       {doing === "switch" && (

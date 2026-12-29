@@ -3,6 +3,7 @@ import { useCatalog } from "@agenteschat/client";
 import {
   branchToCreate,
   folderToCreate,
+  howOften,
   repositoryFolder,
   type SyncSomeone,
   type SyncTarget,
@@ -170,10 +171,7 @@ export function WhenSelect({
       disabled={disabled}
       value={String(minutes)}
       onValueChange={(n) => onChange(Number(n))}
-      options={[
-        ...syncIntervals.map((count) => ({ value: String(count), label: t("wiki.gitSync.minutes", { count }) })),
-        { value: "0", label: t("wiki.gitSync.manual") },
-      ]}
+      options={[...syncIntervals, 0].map((count) => ({ value: String(count), label: howOften(t, count) }))}
     />
   );
 }

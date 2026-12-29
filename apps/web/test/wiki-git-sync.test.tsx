@@ -275,7 +275,7 @@ test("another Git account forgets the repository picked, and a typed path waits 
   await type(path, "docs/team.git");
   expect(off(next())).toBe(true);
   await waitFor(() => expect(off(next())).toBe(false), { timeout: 3000 });
-  await enter(dialog().getByRole("combobox", { name: "Sincronização automática" }));
+  await enter(dialog().getByRole("combobox", { name: "Frequência" }));
   await click(screen().getByRole("option", { name: "Somente manual" }));
   expect(calls("gitBranches").at(-1)?.args[1]).toEqual({ connectionId: "conn-git", repoPath: "docs/team.git" });
   await seeChanges();

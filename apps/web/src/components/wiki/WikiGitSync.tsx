@@ -19,6 +19,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   EmptyState,
   Field,
   FormStack,
@@ -274,7 +275,8 @@ function Setup({
       </DialogBody>
       <DialogFooter>
         <Button onClick={cancel}>{t("common.cancel")}</Button>
-        <Button variant="primary" disabled={!form.ready} onClick={next}>
+        {/* The branch is read from the repository, out of sight under the advanced settings: the wait shows here. */}
+        <Button variant="primary" disabled={!form.ready} loading={form.target.branches.isLoading} onClick={next}>
           {t("wiki.gitSync.seeChanges")}
         </Button>
       </DialogFooter>
@@ -322,38 +324,49 @@ function FromFolder({
   );
 }
 
-/** The branch and the folder, picked from what the repository has, and how often the two sides meet. */
+/**
+ * What works as it is, folded: the branch and the folder, picked from what the repository has, and how often the two
+ * sides meet.
+ */
 function Target({ form }: { form: ReturnType<typeof useWikiGitSetup> }) {
   const { t } = useTranslation();
   const { target } = form;
   const { branch, branches } = target;
   return (
     <>
-      <div className="wiki-git-pair">
-        <Field label={t("wiki.gitSync.branch")}>
-          <BranchSelect target={target} value={branch} />
-        </Field>
-        <Field label={t("wiki.gitSync.directory")}>
-          <FolderSelect target={target} />
-        </Field>
-      </div>
-      {(target.newBranch || target.emptyRepository) && (
-        <p className="wiki-git-new ac-iconline">
-          <Icon name="plus" size={16} />
-          <span>
-            {target.emptyRepository
-              ? t("wiki.gitSync.repositoryIsEmpty", { branch })
-              : t("wiki.gitSync.branchIsNew", {
-                  repository: form.input.repoPath,
-                  branch,
-                  from: branches.data?.defaultBranch,
-                })}
-          </span>
-        </p>
-      )}
-      <Field label={t("wiki.gitSync.interval")}>
-        <WhenSelect minutes={form.interval} onChange={form.setInterval} />
-      </Field>
+      {target.emptyRepository && <WillMake>{t("wiki.gitSync.repositoryIsEmpty", { branch })}</WillMake>}
+      <Disclosure summary={t("connectorUse.advanced")}>
+        <FormStack>
+          <div className="wiki-git-pair">
+            <Field label={t("wiki.gitSync.branch")}>
+              <BranchSelect target={target} value={branch} />
+            </Field>
+            <Field label={t("wiki.gitSync.directory")}>
+              <FolderSelect target={target} />
+            </Field>
+          </div>
+          {target.newBranch && (
+            <WillMake>
+              {t("wiki.gitSync.branchIsNew", {
+                repository: form.input.repoPath,
+                branch,
+                from: branches.data?.defaultBranch,
+              })}
+            </WillMake>
+          )}
+          <Field label={t("wiki.gitSync.how")}>
+            <WhenSelect minutes={form.interval} onChange={form.setInterval} />
+          </Field>
+        </FormStack>
+      </Disclosure>
     </>
   );
 }
+
+/** What the repository doesn't have yet and the first sync makes. */
+const WillMake = ({ children }: { children: ReactNode }) => (
+  <p className="wiki-git-new ac-iconline">
+    <Icon name="plus" size={16} />
+    <span>{children}</span>
+  </p>
+);

@@ -94,8 +94,8 @@
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
 }
-.wiki-git-card--rows > * {
-  padding: var(--space-3) var(--space-4);
+.wiki-git-rows > * + * {
+  margin-top: var(--space-3);
 }
 /* The three at the ends of their rows share one width, and on a phone all three go under their titles, not only the one
    with the longest. */
@@ -103,7 +103,7 @@
   width: 240px;
 }
 @media (max-width: 640px) {
-  .wiki-git-card--rows > * > :first-child {
+  .wiki-git-rows > * > :first-child {
     flex-basis: 100%;
   }
 }
