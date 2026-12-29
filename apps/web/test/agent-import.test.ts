@@ -1453,6 +1453,22 @@ describe("agentes.chat bundle", () => {
       ]),
     );
     expect(EXPORT_PROMPT).toContain("When two agents have the same name");
+
+    // Nor to a third agent whose own key is the word the two answer to.
+    const two = [of("Sales", "Sell."), of("Care", "Help.")].map((a, i) => ({ ...a, name: `Bot ${i}`, key: `b${i}` }));
+    const three = read([...two.map((a) => ({ ...a, handle: "writer" })), { ...of(null, "Rest.", "w3"), handle: "" }], {
+      routines: [
+        { ...routine, name: "Lost", agent: "writer" },
+        { ...routine, name: "Kept", agent: "w3" },
+      ],
+      notes: [{ key: "n", agent: "writer", kind: "fact", content: "Private to one of them." }],
+      todo: [{ kind: "app", label: "Gmail", agents: ["writer"] }],
+    });
+    expect(three.agents.map((a) => a.key)).toEqual(["bot-0", "bot-1", "writer"]);
+    expect(three.routines.map((r) => [r.name, r.agent])).toEqual([["Kept", "writer"]]);
+    expect(three.notes).toEqual([]);
+    expect(three.todo.flatMap((x) => x.agents)).toEqual([]);
+    expect(three.leftOut).toContainEqual({ kind: "routine", label: "Lost" });
   });
 
   test("a file with one key on two agents says which one it leaves out", () => {
@@ -1494,11 +1510,29 @@ describe("agentes.chat bundle", () => {
     ]);
     // One person or some, as text. A name alone stays as written: the preview says they aren't here.
     expect(read("ana@example.com")?.access).toEqual(["ana@example.com"]);
-    expect(read("Ana <ana@example.com>, bia@example.com")?.access).toEqual(["ana@example.com", "bia@example.com"]);
+    expect(read("<ana@example.com>, bia@example.com; caio@example.com")?.access).toEqual([
+      "ana@example.com",
+      "bia@example.com",
+      "caio@example.com",
+    ]);
     expect(read([{ name: "Bia" }, "Caio"])?.access).toEqual(["Bia", "Caio"]);
-    for (const none of [null, undefined, "", "my team", {}, [], [{}]])
+    // Words around an address may shut that person out: a text with them says nothing, an entry with them is nobody.
+    const said = ["everyone except bia@example.com", "Ana <ana@example.com>", { email: "not bia@example.com" }];
+    expect(read([...said, "ana@example.com"])?.access).toEqual([
+      "everyone except bia@example.com",
+      "Ana <ana@example.com>",
+      "not bia@example.com",
+      "ana@example.com",
+    ]);
+    const words = [
+      "everyone except bia@example.com",
+      "private (owner: ana@example.com, not shared with bia@example.com)",
+      "Ana <ana@example.com>, bia@example.com",
+    ];
+    for (const none of [null, undefined, "", "my team", {}, [], [{}], ...words])
       expect("access" in (read(none) ?? {})).toBe(false);
     expect(EXPORT_PROMPT).toContain('"access"');
+    expect(EXPORT_PROMPT).toContain("only the addresses");
   });
 
   test("an agent's department comes by its name, a key in it removed; none when it has none", () => {

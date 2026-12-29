@@ -101,7 +101,7 @@ Rules:
 - "agents" has one entry for every agent I have, and the same goes for every skill, scheduled task and group chat. An export with only you in it is wrong when I have other agents. If you are a single assistant, you are one agent.
 - If you really can't read another agent's instructions from here, still list it with its name and role and "instructions": "". I will paste this request in that agent's own chat to fill it in.
 - Use each agent's name, in lowercase with hyphens, as its "key", so the same agent gets the same key every time I export. When two agents have the same name, add each one's department to its key.
-- "access" is who can use the agent today: "everyone" when my whole team can, "private" when only I can, else a list with the email of each person who can, such as ["ana@example.com"]. Write null when your product doesn't tell you. Never guess it.
+- "access" is who can use the agent today: "everyone" when my whole team can, "private" when only I can, else a list with the email of each person who can and nothing else, such as ["ana@example.com", "bia@example.com"]: only the addresses, no names, notes or exceptions. Write null when your product doesn't tell you. Never guess it.
 - Copy instructions, skills and routine prompts exactly. Do not summarize or shorten them.
 - A skill's "markdown" is its whole SKILL.md: the frontmatter with a lowercase, hyphenated name and a description, then the body.
 - A task that runs once uses "trigger": { "at": "<ISO 8601 date and time with its offset>" }. A task that starts on an event (an email, a message, a webhook) goes in "leftOut" with kind "routine".
@@ -161,7 +161,10 @@ export function parse(files: ImportFile[], d: Draft) {
   const agentOf = (ref: unknown) => {
     const wanted = str(ref).replace(/^@/, "");
     const only = d.agents.length === 1 ? d.agents[0]?.key : undefined;
-    return refs.get(wanted.toLowerCase()) || (reply && only) || wanted;
+    const meant = refs.get(wanted.toLowerCase());
+    // Two agents answer to it: never a third whose key is that word.
+    if (meant === "" && reply && keys.includes(wanted)) return "";
+    return meant || (reply && only) || wanted;
   };
   for (const c of list(b.channels).map(obj)) {
     d.channel({
@@ -239,18 +242,30 @@ function refsOf(agents: Record<string, unknown>[], keys: string[]): Map<string, 
   return refs;
 }
 
-const EMAILS = /[^\s<>,;"]+@[^\s<>,;"]+/g;
+const ADDRESS = /^[^\s<>,;"@]+@[^\s<>,;"@]+$/;
 
-/** Who could use an agent there: the word asked for, or people as text or `{ email }`. Any other answer says nothing. */
+/** The addresses of a text that holds nothing else, `<…>` around one aside; null when anything else is said. */
+function addressesIn(text: string): string[] | null {
+  const parts = text
+    .split(/[\s,;]+/)
+    .filter(Boolean)
+    .map((part) => part.replace(/^<(.*)>$/, "$1"));
+  return parts.length > 0 && parts.every((part) => ADDRESS.test(part)) ? parts : null;
+}
+
+/**
+ * Who could use an agent there: the word asked for, or people as addresses alone, in a text or a list (as text or
+ * `{ email }`). Any other text says nothing: words around an address may be shutting that person out.
+ */
 function accessOf(said: unknown): BundleAgent["access"] {
   if (said === "everyone" || said === "private") return said;
-  // What a list names without an email finds nobody here, and the preview says so.
+  // An entry with anything else stays whole: it finds nobody here, and the preview says so.
   const people = Array.isArray(said)
     ? said.flatMap((p) => {
         const text = str(p) || str(obj(p).email) || str(obj(p).name);
-        return text.match(EMAILS) ?? (text || []);
+        return addressesIn(text) ?? (text || []);
       })
-    : (str(said).match(EMAILS) ?? []);
+    : (addressesIn(str(said)) ?? []);
   return people.length > 0 ? people : undefined;
 }
 
