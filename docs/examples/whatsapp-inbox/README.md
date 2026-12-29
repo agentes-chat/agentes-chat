@@ -12,8 +12,8 @@ Nothing of it is installed or turned on by default, and it needs a server with a
 
 ## Take it
 
-An app can't be brought in as one file yet. So give this folder to an agent that may build apps, as links to its files or
-in a message, and ask:
+This folder is an app's source, and Workspace apps › Import takes an App package, the file that an app's Versions page
+exports. So give this folder to an agent that may build apps, as links to its files or in a message, and ask:
 
 > Create a Workspace app with exactly these files, and change nothing in them.
 
