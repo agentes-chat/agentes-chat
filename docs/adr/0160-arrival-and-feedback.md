@@ -340,8 +340,9 @@ Codex's sign-in with a code works only once it is allowed in ChatGPT's own setti
 isn't: the page simply never comes back. Both steps used to be live at once, so whoever passed over the first waited
 until the time ran out.
 
-- **One step at a time**, on the web and on the phone. The setting first: a small drawing of its row, in our look, with
-  a button that opens ChatGPT's settings. The sign-in shows as the next step and has no button until the person says
+- **One step at a time**, on the web and on the phone. The setting first, with a button that opens ChatGPT's settings:
+  the web shows a small drawing of its row, in our look, and the phone says where it is in words, since a drawn switch
+  under a finger is taken for a real one. The sign-in shows as the next step and has no button until the person says
   "It's on". Only they can tell: nothing we can read does.
 - **Asked once.** Whoever has ever signed in to ChatGPT here, on any computer, or signs in to an account again, starts at
   the sign-in. The setting stays above it, done, and opens again from its title. The page opened from another chat app

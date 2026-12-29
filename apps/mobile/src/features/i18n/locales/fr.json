@@ -2514,7 +2514,8 @@
     "another": "Une autre IA",
     "whoUses": "Qui utilise cette IA ?",
     "useOn": "Utiliser pour {{name}}",
-    "useOn_female": "Utiliser pour {{name}}"
+    "useOn_female": "Utiliser pour {{name}}",
+    "chatgptCode": "Dans <0>{{where}}</0>, activez <1>{{name}}</1>."
   },
   "crash": {
     "text": "Réessayez pour continuer.",

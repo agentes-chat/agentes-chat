@@ -2282,7 +2282,8 @@
     "another": "AI lain",
     "whoUses": "Siapa yang memakai AI ini?",
     "useOn": "Pakai di {{name}}",
-    "useOn_female": "Pakai di {{name}}"
+    "useOn_female": "Pakai di {{name}}",
+    "chatgptCode": "Di <0>{{where}}</0>, aktifkan <1>{{name}}</1>."
   },
   "crash": {
     "text": "Coba lagi untuk melanjutkan.",

@@ -24,13 +24,13 @@ import { GEMINI_ENTERPRISE_PROVIDER, planKeyFits, signInKey } from "@agenteschat
 import { accountCodeAad } from "@agenteschat/client/lib/secret-box";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 import { sealSecret } from "@/lib/secret-box";
 import { useOrg } from "@/providers/org";
 import { Button, fonts, InkOrbit, SkeletonList, Text, useTheme } from "@/ui";
 import { copyText, successHaptic } from "../shared/parts";
-import { Note, OpenPage, openPage, PasteField, SettingDrawing, Step, StepsCard, StepText, Waiting } from "./parts";
+import { Note, OpenPage, openPage, PasteField, Step, StepsCard, StepText, Waiting } from "./parts";
 
 /*
  * "Adicionar conta" as on the web (ADR 0041 §2, ADR 0059): the computer starts the provider's own sign-in and its
@@ -678,7 +678,6 @@ function AddAccountFlow({
                 <Button
                   size="sm"
                   variant={settingsOpened ? "primary" : "secondary"}
-                  icon="check"
                   wide
                   label={t("connectAi.chatgptCode.on")}
                   onPress={() => onCodeOn(true)}
@@ -686,8 +685,17 @@ function AddAccountFlow({
               </>
             }
           >
+            <StepText>
+              <Trans
+                i18nKey="mobile.ai.chatgptCode"
+                values={{ where: t("connectAi.chatgptCode.where"), name: t("connectAi.chatgptCode.switch") }}
+                components={[
+                  <Text key="where" variant="small" tone="ink" style={styles.bold} />,
+                  <Text key="name" variant="small" tone="ink" style={styles.bold} />,
+                ]}
+              />
+            </StepText>
             <StepText>{t("connectAi.chatgptCode.text")}</StepText>
-            <SettingDrawing title={t("connectAi.chatgptCode.switch")} sub={t("connectAi.chatgptCode.where")} />
           </Step>
         )}
         <Step
@@ -719,6 +727,7 @@ function AddAccountFlow({
                   <Button
                     size="sm"
                     variant="secondary"
+                    wide
                     label={t("connectAi.chatgptCode.how")}
                     onPress={() => onCodeOn(false)}
                   />
@@ -770,7 +779,7 @@ function AddAccountFlow({
                 <Note icon="info" live>
                   {t("agentPage.work.brain.add.stalled")}
                 </Note>
-                <Button size="sm" variant="secondary" icon="undo" label={t("common.retry")} onPress={onRetry} />
+                <Button size="sm" variant="secondary" icon="undo" wide label={t("common.retry")} onPress={onRetry} />
               </View>
             ) : null}
             {local && !busy ? <StepText>{t("agentPage.work.brain.add.local", { computer })}</StepText> : null}
@@ -841,6 +850,7 @@ function AddAccountFlow({
 }
 
 const styles = StyleSheet.create({
+  bold: { fontWeight: "600" },
   reuse: { gap: 10 },
   reuseActs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   flow: { gap: 10 },

@@ -2282,7 +2282,8 @@
     "another": "다른 AI",
     "whoUses": "누가 이 AI를 사용하나요?",
     "useOn": "{{name}}에 사용",
-    "useOn_female": "{{name}}에 사용"
+    "useOn_female": "{{name}}에 사용",
+    "chatgptCode": "<0>{{where}}</0>에서 <1>{{name}}</1>을 켜세요."
   },
   "crash": {
     "text": "다시 시도해 계속하세요.",

@@ -5845,6 +5845,9 @@
     "value": "Use on {{name}}",
     "female": "Use on {{name}}"
   },
+  "ai.chatgptCode": {
+    "value": "In <0>{{where}}</0>, turn on <1>{{name}}</1>."
+  },
   "crash.text": {
     "value": "Try again to carry on."
   },

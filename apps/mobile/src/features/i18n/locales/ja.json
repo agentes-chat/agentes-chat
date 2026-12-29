@@ -2282,7 +2282,8 @@
     "another": "別のAI",
     "whoUses": "このAIを使うエージェント",
     "useOn": "{{name}}で使う",
-    "useOn_female": "{{name}}で使う"
+    "useOn_female": "{{name}}で使う",
+    "chatgptCode": "<0>{{where}}</0>で、<1>{{name}}</1>をオンにしてください。"
   },
   "crash": {
     "text": "もう一度お試しください。",

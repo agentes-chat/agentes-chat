@@ -2400,7 +2400,8 @@
     "another": "Een andere AI",
     "whoUses": "Wie gebruikt deze AI?",
     "useOn": "Gebruiken voor {{name}}",
-    "useOn_female": "Gebruiken voor {{name}}"
+    "useOn_female": "Gebruiken voor {{name}}",
+    "chatgptCode": "Zet <1>{{name}}</1> aan bij <0>{{where}}</0>."
   },
   "crash": {
     "text": "Probeer het opnieuw om verder te gaan.",

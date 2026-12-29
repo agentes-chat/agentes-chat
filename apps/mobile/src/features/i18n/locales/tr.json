@@ -2400,7 +2400,8 @@
     "another": "Başka bir yapay zeka",
     "whoUses": "Bu yapay zekayı kullanan ajanlar",
     "useOn": "{{name}} için kullan",
-    "useOn_female": "{{name}} için kullan"
+    "useOn_female": "{{name}} için kullan",
+    "chatgptCode": "<0>{{where}}</0> bölümünde <1>{{name}}</1> seçeneğini açın."
   },
   "crash": {
     "text": "Devam etmek için yeniden deneyin.",

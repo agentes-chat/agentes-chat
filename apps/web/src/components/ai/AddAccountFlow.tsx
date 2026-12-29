@@ -1063,7 +1063,6 @@ function AddAccountFlow({
     const itsOn = (
       <Button
         size={actionsAt ? "md" : "sm"}
-        icon="check"
         variant={settingsOpened ? "primary" : "default"}
         onClick={() => onCodeOn(true)}
       >

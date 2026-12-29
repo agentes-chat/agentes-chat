@@ -2400,7 +2400,8 @@
     "another": "Andere KI",
     "whoUses": "Wer nutzt diese KI?",
     "useOn": "Für {{name}} verwenden",
-    "useOn_female": "Für {{name}} verwenden"
+    "useOn_female": "Für {{name}} verwenden",
+    "chatgptCode": "Schalte <1>{{name}}</1> unter <0>{{where}}</0> ein."
   },
   "crash": {
     "text": "Versuche es erneut, um weiterzumachen.",

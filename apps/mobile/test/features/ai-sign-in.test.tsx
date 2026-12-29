@@ -443,9 +443,11 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
     return state;
   };
 
-  test("the setting first, drawn, and the sign-in only once the person says it is on", async () => {
+  test("the setting first, in words, and the sign-in only once the person says it is on", async () => {
     const state = await chatGpt();
-    expect(words()).toContain("Device code sign-in for Codex");
+    expect(words().replaceAll("\u00a0", " ")).toContain(
+      "In Settings › Security, turn on Device code sign-in for Codex.On Business or Enterprise, an admin turns it on.",
+    );
     expect(controls()).toEqual(["Open ChatGPT settings", "It's on"]);
     await press("It's on");
     expect(words()).not.toContain("Device code sign-in for Codex");

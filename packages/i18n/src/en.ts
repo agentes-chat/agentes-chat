@@ -4804,7 +4804,7 @@ export const en = {
     chatgptCode: {
       title: "Allow sign-in with a code in ChatGPT",
       text: "On Business or Enterprise, an admin turns\u00a0it\u00a0on.",
-      /** Under the text, a small drawing of the setting's row with its switch on: its name, then where it is. */
+      /** The setting's name in ChatGPT, then where it is: a small drawing of its row on the web, words on the phone. */
       switch: "Device code sign-in for Codex",
       where: "Settings\u00a0›\u00a0Security",
       open: "Open ChatGPT settings",
