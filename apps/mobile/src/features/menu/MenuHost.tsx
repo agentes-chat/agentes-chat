@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useNavigation } from "expo-router";
+import { useFocusEffect } from "expo-router/react-navigation";
 import { type ReactNode, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, Pressable, StyleSheet, useWindowDimensions } from "react-native";

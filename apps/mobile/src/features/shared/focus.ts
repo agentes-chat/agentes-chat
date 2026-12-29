@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router/react-navigation";
 import { useCallback, useState, useSyncExternalStore } from "react";
 
 /** Whether a screen is the one in front, as its navigation told it last. */

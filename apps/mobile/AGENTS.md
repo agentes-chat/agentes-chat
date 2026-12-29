@@ -55,6 +55,9 @@ check. [advisory]: nothing fails yet.
   opened over the tabs changes it above every one of them, and a hidden place whose lists had gone old is drawn whole
   behind the one coming in. `useFocusHeard` hears it (`useFocusTold` for who only asks, `features/shared/focus.ts`). A
   part that draws nothing may read it. [advisory; `test/features/bar-drawn.test.tsx` for the places]
+- `useFocusEffect` comes from `expo-router/react-navigation`: the router's own draws its caller once more, whole, right
+  after its first time. Only what sends the person on as the app starts waits for the router. [biome,
+  `noRestrictedImports`]
 - A field lets go of the keyboard first and the page changes after it (`onceDrawn` in
   `features/shared/KeepsKeys.tsx`), or what floats over the keyboard jumps. Glass comes and goes by its `on`,
   never by an opacity. [advisory]

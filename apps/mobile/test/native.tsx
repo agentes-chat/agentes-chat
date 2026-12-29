@@ -1022,6 +1022,26 @@ const useFocus = () => {
   );
   return useOnTop() && inApp;
 };
+/** Heard, as the navigation's own is: nothing is drawn as the focus comes and goes. */
+const useFocusEffect = (effect: () => (() => void) | undefined) => {
+  const top = useOnTop();
+  useEffect(() => {
+    let undo: (() => void) | undefined;
+    let on = false;
+    const follow = () => {
+      if (on === (top && now.focused)) return;
+      on = !on;
+      if (on) undo = effect();
+      else undo?.();
+    };
+    follow();
+    const { remove } = hear("screen", follow);
+    return () => {
+      remove();
+      if (on) undo?.();
+    };
+  }, [effect, top]);
+};
 const useParams = () => {
   const first = useSyncExternalStore(
     (changed) => hear("params", changed).remove,
@@ -1286,26 +1306,7 @@ standIn("expo-router", () => ({
   useRootNavigationState: () => ({ routes: [], index: 0 }),
   useIsFocused: useFocus,
   useIsPreview: () => now.peeking,
-  // Heard, as the router's own is: nothing is drawn as the focus comes and goes.
-  useFocusEffect: (effect: () => (() => void) | undefined) => {
-    const top = useOnTop();
-    useEffect(() => {
-      let undo: (() => void) | undefined;
-      let on = false;
-      const follow = () => {
-        if (on === (top && now.focused)) return;
-        on = !on;
-        if (on) undo = effect();
-        else undo?.();
-      };
-      follow();
-      const { remove } = hear("screen", follow);
-      return () => {
-        remove();
-        if (on) undo?.();
-      };
-    }, [effect, top]);
-  },
+  useFocusEffect,
   usePreventRemove: (on: boolean, ask: Hold["ask"]) => {
     const at = React.useContext(Placed)?.at ?? 0;
     // One for the screen's life: drawn again between the question and its answer, it is still the one that let go.
@@ -1336,6 +1337,7 @@ standIn("expo-router", () => ({
 }));
 standIn("expo-router/react-navigation", () => ({
   CommonActions: { navigate: (name: string) => ({ type: "NAVIGATE", payload: { name } }) },
+  useFocusEffect,
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
   NavigationContext: inContext("Navigation"),

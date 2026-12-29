@@ -1,5 +1,6 @@
-import { useFocusEffect, useNavigation, useRoute } from "expo-router";
-import { CommonActions } from "expo-router/react-navigation";
+// biome-ignore lint/style/noRestrictedImports: the search's place sends the person on, also as the app starts there
+import { useNavigation, useRoute, useFocusEffect as useStartedFocusEffect } from "expo-router";
+import { CommonActions, useFocusEffect } from "expo-router/react-navigation";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { useFocusTold } from "../shared/focus";
 import { BAR_ROUTE, type BarTab } from "./bar";
@@ -46,7 +47,7 @@ export function useInFront(tab: BarTab): boolean {
 export function useSearchLanding() {
   const bar = useBarControl();
   const goTo = useGoToPlace();
-  useFocusEffect(
+  useStartedFocusEffect(
     useCallback(() => {
       if (!bar) return;
       bar.land();
