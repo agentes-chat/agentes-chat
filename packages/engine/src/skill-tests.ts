@@ -5,9 +5,10 @@ import { isPrivateAgent, REACH_COLUMNS } from "./audience";
 import type { ContextDeps } from "./context/summaries";
 import { cutText } from "./format";
 import { ownTypedSql } from "./message-origin";
-import { AS_DATA, asData, askSkillAi, type SkillAsk } from "./skill-ai";
+import { askSkillAi, type SkillAsk } from "./skill-ai";
 import { changeBlock, type SkillCheckInput } from "./skill-check";
 import type { SkillTest } from "./skill-check-result";
+import { AS_DATA, asData } from "./skill-data";
 import type { SkillRow } from "./skills";
 
 /*

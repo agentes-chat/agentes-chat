@@ -3,9 +3,10 @@ import { and, eq, isNull, schema } from "@agenteschat/db";
 import { localeInfo } from "@agenteschat/i18n/locale";
 import type { ContextDeps } from "./context/summaries";
 import { cutText } from "./format";
-import { AS_DATA, asData, askSkillAi } from "./skill-ai";
+import { askSkillAi } from "./skill-ai";
 import { changeBlock, type SkillCheckInput } from "./skill-check";
 import type { SkillCheck } from "./skill-check-result";
+import { AS_DATA, asData } from "./skill-data";
 
 /*
  * An agent reads a change to a skill as the colleague it is (ADR 0348 §4): with its own role, instructions and AI, it

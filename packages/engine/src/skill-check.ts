@@ -5,8 +5,9 @@ import { changeText } from "./context/proposal-review";
 import { type ContextDeps, judgeOf } from "./context/summaries";
 import { ValidationError } from "./errors";
 import { cutText } from "./format";
-import { AS_DATA, asData, askSkillAi } from "./skill-ai";
+import { askSkillAi } from "./skill-ai";
 import type { SkillCheck, SkillFinding } from "./skill-check-result";
+import { AS_DATA, asData } from "./skill-data";
 import { type SkillTestAgent, testSkillChange } from "./skill-tests";
 
 /*
