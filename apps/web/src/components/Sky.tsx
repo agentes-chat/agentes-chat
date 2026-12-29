@@ -1,4 +1,4 @@
-import type { Message } from "@agenteschat/client";
+import type { Message, SignatureBackground } from "@agenteschat/client";
 import { useOverview } from "@agenteschat/client";
 import { namesText, whenAt } from "@agenteschat/client/lib/format";
 import {
@@ -34,9 +34,11 @@ import {
   softTones,
   spriteTone,
   starAt,
+  teamSky,
   workspaceInk,
   workspaceTones,
 } from "@agenteschat/ui";
+import { WALLPAPER_PAGE } from "@agenteschat/ui/sky/wallpaper";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -375,6 +377,34 @@ export function ComputerSky({ color, clear, still = false }: { color: AgentColor
       />
     </span>
   );
+}
+
+/**
+ * What stands behind an agent in the picture under its emails, in small: over a light page in either theme, as the
+ * server draws it, since an email has no dark side.
+ */
+export function SignatureSky({
+  background,
+  color,
+}: {
+  background: Extract<SignatureBackground, string>;
+  color: AgentColor;
+}) {
+  const options = useMemo(() => {
+    const sky =
+      background === "light"
+        ? agentCoverOptions(color, { pool: () => [0.1, 0.83] })
+        : teamSky(background === "day" ? 1 : 0);
+    const { palette } = sky;
+    return {
+      ...sky,
+      pixel: 4,
+      sprites: 0,
+      still: true,
+      palette: typeof palette === "function" ? () => palette(WALLPAPER_PAGE.light) : palette,
+    } satisfies SkyOptions;
+  }, [background, color]);
+  return background === "color" ? <ProfileSky color={color} /> : <PixelSky options={options} />;
 }
 
 /* ---------- Sign in and sign up ---------- */

@@ -3095,6 +3095,8 @@ export interface ApprovalEmail {
   original: { subject: string; from: string | null } | null;
   /** The files that leave with it; absent from an older server. */
   files?: ApprovalEmailFile[];
+  /** The picture an agent's own email leaves with, whose words are in `body`; absent on one that has none. */
+  signature?: SignatureShown;
 }
 
 export interface ApprovalEmailFile {
@@ -11555,6 +11557,21 @@ export interface SignatureShown {
   picture: string | null;
   lines: string[];
   ai: string;
+}
+
+/** Whose signature it is: one agent's, or every agent's (`everyone`), shown as `agentId` has it. */
+export interface SignatureOf {
+  agentId: string;
+  everyone: boolean;
+}
+
+/** A picture or a photo for a signature. `x`, `y`: its point of interest, 0 to 1; it is cut to 4:1 around it. */
+export interface SignaturePictureInput {
+  imageBase64: string;
+  contentType: string;
+  x: number;
+  y: number;
+  use: "picture" | "photo";
 }
 
 /** What is left out stays. `signature` null: the workspace's again. */
