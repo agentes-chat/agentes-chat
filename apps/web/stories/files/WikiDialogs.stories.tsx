@@ -70,7 +70,7 @@ export const PageAccess: StoryObj = screen(`${wiki}/deploy`, { prepare: limited,
 /** A page's own access, in a limited folder: what the folder doesn't let is off. */
 export const PageOwnAccess: StoryObj = screen(`${wiki}/deploy`, {
   prepare: limited,
-  play: () => access("Only this page"),
+  play: () => access("Set on this page"),
 });
 
 /** Everyone edits it: nobody to add. */
@@ -79,7 +79,7 @@ export const PageOpenAccess: StoryObj = screen(`${wiki}/glossary`, { play: () =>
 /** Who may be given access: roles, people and agents. */
 export const PageAccessAdding: StoryObj = screen(`${wiki}/glossary`, {
   play: async () => {
-    await access("Only this page");
+    await access("Set on this page");
     await choose("Everyone", "No access");
     await userEvent.click(await page().findByRole("combobox", { name: /^Give access/ }, { timeout: 5000 }));
     await page().findByRole("option", { name: /^Admin/ }, { timeout: 5000 });
@@ -102,7 +102,7 @@ export const FolderAccess: StoryObj = screen(`${wiki}?folder=Processes`, {
     api.wiki.folderAudience = async () => ({ own: null, above: null, writerAgentId: ADA_ID });
   },
   play: async () => {
-    await access("Only this folder");
+    await access("Set on this folder");
     await choose("All agents", "View");
     await page().findByText("Wrote most of these pages", {}, { timeout: 5000 });
   },

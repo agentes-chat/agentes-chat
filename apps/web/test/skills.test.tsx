@@ -330,7 +330,7 @@ describe("Skills, a page of its own", () => {
     expect(screen().getByText("Reembolsos está pronta. Ensine a um agente na página dela.")).toBeTruthy();
     // Theirs to change, and nobody else's to see.
     expect(within(one()).getByRole("button", { name: "Editar" })).toBeTruthy();
-    expect(rowsOf("Acessos")).toEqual(["Você · Só você vê"]);
+    expect(rowsOf("Acessos")).toEqual(["Você · Visível somente para você"]);
     expect(within(beside("Acessos")).queryByRole("button", { name: "Acessos" })).toBeNull();
     cleanup();
 
@@ -943,7 +943,7 @@ describe("a change that waits for me", () => {
       files: [{ path: "scripts/total.sh", before: null, after: "sum", large: false, runs: true }],
     });
     await page(`/${care.id}`, state, api);
-    expect(card().textContent).toContain("Endereço novo: https://novo.example.com.");
+    expect(card().textContent).toContain("Destino novo: https://novo.example.com.");
     expect(card().textContent).toContain("Arquivo que os agentes executam: scripts/total.sh.");
     // The file it brings is read under the text.
     expect(within(one()).getByRole("group", { name: "scripts/total.sh" }).textContent).toContain("sum");
@@ -1112,7 +1112,7 @@ describe("Acessos of a skill", () => {
     await page(`/${care.id}`, state, api);
     await press("Acessos");
     expect(dialog().textContent).toContain("Quem edita com aprovação espera você.");
-    await choose(level("Todos"), "Só usa");
+    await choose(level("Todos"), "Usa");
     await click(within(dialog()).getByRole("combobox", { name: "Adicionar pessoa ou cargo" }));
     await click(screen().getByRole("option", { name: /^João/ }));
     await settle(4);
@@ -1123,7 +1123,7 @@ describe("Acessos of a skill", () => {
     expect(calls(state, "skills.setAccess")).toEqual([
       [care.id, { everyone: "use", editors: { userIds: [JOAO], roleIds: [] }, approverAgentId: ATLAS_ID }],
     ]);
-    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Atlas · Aprova", "Todos · Só usa", "João · Edita"]);
+    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Atlas · Aprova", "Todos · Usa", "João · Edita"]);
   });
 
   test("a cargo approves in the agent's place, and the list says so", async () => {

@@ -65,7 +65,7 @@ export interface AccessDialogProps<L extends string = string> {
   description?: string;
   /** A line above the list: what limits this one ("Dentro de Financeiro…"). */
   note?: ReactNode;
-  /** Over everything: what decides this access, when it may be another place's ("Same as Finance | Only this page"). */
+  /** Over everything: what decides this access, when it may be another place's ("Same as Finance | Set on this page"). */
   source?: ReactNode;
   /**
    * The list in two parts, each level a track with every choice in sight: the rows that are always there, then, under

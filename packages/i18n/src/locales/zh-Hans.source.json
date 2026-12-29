@@ -4746,7 +4746,7 @@
     "value": "Unmute channel"
   },
   "contextMenu.mutedNote": {
-    "value": "Only what waits for you still alerts you here"
+    "value": "Muted. Anything waiting for you still notifies you"
   },
   "contextMenu.mention": {
     "value": "Mention"
@@ -5361,7 +5361,7 @@
     "value": "Custom"
   },
   "noticePrefs.level.people": {
-    "value": "Only people"
+    "value": "People"
   },
   "noticePrefs.level.agents": {
     "value": "People and agents"
@@ -29847,10 +29847,16 @@
     "value": "Hide the tests"
   },
   "skills.change.finding.address": {
-    "value": "New address: {{value}}."
+    "value": "New destination: {{value}}."
   },
   "skills.change.finding.script": {
     "value": "A file that agents run: {{value}}."
+  },
+  "skills.change.finding.outside": {
+    "value": "The agent had read content from outside the workspace before this change."
+  },
+  "skills.change.finding.unread": {
+    "value": "A file the check can't read: {{value}}."
   },
   "skills.change.finding.permissions": {
     "value": "It talks about what agents may do."
@@ -29910,7 +29916,7 @@
     "value": "Who edits changes it at once, after the check. Who edits with approval waits for someone who manages agents."
   },
   "skills.access.closed": {
-    "value": "Only who is on the list sees it. An agent uses it only when one of these people asks."
+    "value": "Only visible to the roles and people on the list. An agent uses it only when one of these people asks."
   },
   "skills.access.level.owner": {
     "value": "Responsible"
@@ -29922,7 +29928,7 @@
     "value": "Edits with approval"
   },
   "skills.access.level.use": {
-    "value": "Only uses"
+    "value": "Uses"
   },
   "skills.access.level.none": {
     "value": "Doesn't see it"
@@ -29931,7 +29937,7 @@
     "value": "Approves"
   },
   "skills.access.onlyYou": {
-    "value": "Only you see it"
+    "value": "Only visible to you"
   },
   "skills.access.you": {
     "value": "You"
@@ -29970,7 +29976,7 @@
     "value": "Who approves"
   },
   "skills.access.approverHint": {
-    "value": "A new address, a file that runs or a permission always waits for a person."
+    "value": "A new destination, an executable file or a permission always needs a person's approval."
   },
   "skills.access.more": {
     "value": {
@@ -30297,7 +30303,7 @@
     "value": "This skill isn't here"
   },
   "skills.one.gone": {
-    "value": "It was removed, or only other people have access to it."
+    "value": "It was removed, or you don't have access to it."
   },
   "skills.one.askInEditor": {
     "value": "Tell {{name}} what to change"
@@ -34941,7 +34947,7 @@
     "value": "Search or name a part"
   },
   "wiki.replaced.onlyPart": {
-    "value": "Only {{part}}"
+    "value": "Part: {{part}}"
   },
   "wiki.replaced.namePart": {
     "value": "Name another part"
@@ -35856,10 +35862,10 @@
     "value": "Same as each one's folder"
   },
   "wiki.access.onlyPage": {
-    "value": "Only this page"
+    "value": "Set on this page"
   },
   "wiki.access.onlyFolder": {
-    "value": "Only this folder"
+    "value": "Set on this folder"
   },
   "wiki.access.sameForAll": {
     "value": "The same for all"
@@ -36444,7 +36450,7 @@
     "value": "Saved to {{title}}."
   },
   "wiki.savedForRoom": {
-    "value": "Saved to {{title}}. Only the people in this conversation see it."
+    "value": "Saved to {{title}}. Only visible to people in this conversation."
   },
   "wiki.widerTitle": {
     "value": "Save to {{title}}?"
@@ -41085,16 +41091,16 @@
     "value": "Who can use {{name}}"
   },
   "connectors.audience.open": {
-    "value": "Anyone can ask agents to use this app."
+    "value": "Anyone in the workspace can use this app with agents."
   },
   "connectors.audience.closed": {
-    "value": "Only the people on the list can ask agents to use this app, or give it to an agent."
+    "value": "Only the roles and people on the list can use this app with agents or add it to an agent."
   },
   "connectors.audience.all": {
     "value": "Everyone"
   },
   "connectors.audience.some": {
-    "value": "Only some"
+    "value": "Restricted access"
   },
   "connectors.audience.listed": {
     "value": "Roles and people"
@@ -46629,7 +46635,7 @@
     "value": "The name needs 1 to 80 characters."
   },
   "errors.connector.audiencePersonal": {
-    "value": "This account is personal: only its own person uses it."
+    "value": "This account is personal and only the person who connected it can use it."
   },
   "errors.connector.notForYou": {
     "value": "You aren't in this app's People with access. Whoever manages the apps can add you."

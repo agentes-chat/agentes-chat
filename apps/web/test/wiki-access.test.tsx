@@ -52,7 +52,7 @@ const access = async () => {
   return screen().getByRole("dialog");
 };
 /** The access of its own, not the one of what is over it. */
-const ownAccess = async (label = "Só desta página") => {
+const ownAccess = async (label = "Definido nesta página") => {
   const dialog = await access();
   await click(within(dialog).getByRole("radio", { name: label }));
   return dialog;
@@ -197,7 +197,7 @@ describe("a page's access", () => {
 
 describe("a folder's access", () => {
   const folder = "wiki?folder=Processos";
-  const own = "Só desta pasta";
+  const own = "Definido nesta pasta";
 
   test("its writer keeps editing when all agents are lowered, until taken out", async () => {
     const { sent } = await go(folder);

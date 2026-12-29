@@ -157,7 +157,7 @@ const where = (value: "above" | "own") => (
     onValueChange={fn()}
     options={[
       { value: "above", label: "Same as Finance" },
-      { value: "own", label: "Only this page" },
+      { value: "own", label: "Set on this page" },
     ]}
   />
 );

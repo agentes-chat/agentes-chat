@@ -323,11 +323,11 @@ export function ConnectorsSection({
       item,
       icon: <ConnectorIcon def={item.def} image={item.image} server={item.server} label={name} />,
       name,
-      // One that isn't everyone's says whose it is first (ADR 0350).
       sub: [
-        closed && closedAudienceText(t, closed, audiences.roles, audiences.people),
         item.account,
         t("connectors.toolsCount", { count: item.tools }),
+        // One that isn't everyone's says so (ADR 0350).
+        closed && closedAudienceText(t, closed, audiences.roles, audiences.people),
       ].filter((x): x is string => !!x),
       need: item.needsReconnect
         ? { text: t("connectors.composio.needsReconnect"), label: reconnectLabel, name: reconnectName, run: signIn }

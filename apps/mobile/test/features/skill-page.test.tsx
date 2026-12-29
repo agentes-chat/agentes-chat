@@ -394,7 +394,7 @@ describe("a skill's page", () => {
     expect(words()).toContain("Decisões, entregas e pendências.");
     expect(controls().filter((name) => /^Edit$|Ask Lodi/.test(name))).toEqual([]);
     await press("Access");
-    expect(words()).toContain("Only uses");
+    expect(words()).toContain("Uses");
     expect(controls().filter((name) => /Save|Add a person/.test(name))).toEqual([]);
     await press("Close");
     await press("More options");

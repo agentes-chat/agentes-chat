@@ -8,7 +8,7 @@ const { NotificationsPage } = await import("../../src/features/me/PreferencePage
 test("a level is asked of the server whole, and a kind changed after it reads as my own mix", async () => {
   const state = seedState();
   await show(<NotificationsPage />, { state });
-  await press("Only people");
+  await press("People");
   expect(asked(state, "notifications.setPrefLevel").at(-1)).toEqual([ORG_ID, "people"]);
   expect(words()).not.toContain("Custom");
   await press("Routine results");
@@ -30,5 +30,5 @@ test("on a server from before the split, its switches say all they hold and no l
     },
   });
   expect(words()).toContain("Mentions and direct messages");
-  expect(words()).not.toContain("Only people");
+  expect(words()).not.toContain("People and agents");
 });

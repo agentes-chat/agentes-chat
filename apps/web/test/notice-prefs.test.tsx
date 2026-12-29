@@ -24,12 +24,12 @@ test("only people leaves on what people say and what waits; one kind changed by 
   await settle(8);
   expect(on(level("Pessoas e agentes"))).toBe(true);
 
-  await click(level("Só pessoas"));
+  await click(level("Pessoas"));
   const names = ["Menções", "Mensagens diretas", "Esperando você", "Mensagens diretas de agentes"];
   expect(names.map((n) => on(kind(n)))).toEqual([true, true, true, false]);
   expect(on(kind("Resultados de rotinas"))).toBe(false);
 
   await click(kind("Mensagens diretas de agentes"));
-  expect(["Só pessoas", "Pessoas e agentes", "Tudo"].some((n) => on(level(n)))).toBe(false);
+  expect(["Pessoas", "Pessoas e agentes", "Tudo"].some((n) => on(level(n)))).toBe(false);
   screen().getByText("Personalizado");
 });

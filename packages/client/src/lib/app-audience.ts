@@ -42,15 +42,15 @@ const listedNames = (a: ConnectionAudience, roles: OrgRole[], people: Person[]) 
   ...people.filter((p) => a.userIds.includes(p.userId)).map((p) => p.name),
 ];
 
-/** Who may use an app in a few words: "Todos", "Só Suporte e Ana", "Ninguém". */
+/** Who may use an app, for a row that already says what it is about: "Todos", "Suporte e Ana", "Ninguém". */
 export function audienceText(t: TFunction, a: ConnectionAudience, roles: OrgRole[], people: Person[]) {
   if (a.everyone) return t("connectors.audience.all");
   const names = listedNames(a, roles, people);
-  return names.length === 0 ? t("connectors.audience.nobody") : t("rolesPage.only", { names: namesText(t, names, 3) });
+  return names.length === 0 ? t("connectors.audience.nobody") : namesText(t, names, 3);
 }
 
-/** The same beside an app's other facts in a list, where only a closed one says it. */
+/** Beside an app's other facts in a list, where only a closed one says so: who is on its list is one click away. */
 export function closedAudienceText(t: TFunction, a: ConnectionAudience, roles: OrgRole[], people: Person[]) {
   if (a.everyone) return null;
-  return listedNames(a, roles, people).length === 0 ? t("connectors.audience.none") : audienceText(t, a, roles, people);
+  return t(listedNames(a, roles, people).length === 0 ? "connectors.audience.none" : "connectors.audience.some");
 }

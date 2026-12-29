@@ -185,7 +185,7 @@ describe("a change that waits for me", () => {
         },
       ],
     });
-    expect(words()).toContain("New address: https://novo.example.com.");
+    expect(words()).toContain("New destination: https://novo.example.com.");
     expect(words()).toContain("A file that agents run: scripts/total.sh.");
     expect(words()).toMatch(/scripts\/total\.sh.*new.*\+ sum/s);
     expect(controls()).toContain("Approve");
@@ -436,7 +436,7 @@ describe("who has access to a skill", () => {
     const { state } = await page();
     await press("Access");
     expect(words()).toContain("Who edits with approval waits for you.");
-    await level("Everyone", "Only uses");
+    await level("Everyone", "Uses");
     await press("Add a person or a role");
     await press(/^João/);
     await press("Back");
@@ -449,7 +449,7 @@ describe("who has access to a skill", () => {
       [ORG_ID, id, { everyone: "use", editors: { userIds: [JOAO], roleIds: [] }, approverAgentId: ATLAS_ID }],
     ]);
     expect(controls()).toEqual(
-      expect.arrayContaining(["You, Responsible", "Atlas, Approves", "Everyone, Only uses", "João, Edits"]),
+      expect.arrayContaining(["You, Responsible", "Atlas, Approves", "Everyone, Uses", "João, Edits"]),
     );
   });
 
@@ -486,7 +486,7 @@ describe("who has access to a skill", () => {
     const { state } = await page();
     await press("Access");
     await level("Everyone", "Doesn't see it");
-    expect(words()).toContain("Only who is on the list sees it.");
+    expect(words()).toContain("Only visible to the roles and people on the list.");
     await press("Close");
     await press("Discard");
     expect(asked(state, "skills.setAccess")).toEqual([]);

@@ -225,7 +225,7 @@ test("who may use an app: everyone as it connects, closed there to whoever close
   expect(controls()).toContain("People with access, Everyone");
   await press(/^People with access/);
   await press(/^People with access/);
-  await press("Only some");
+  await press("Restricted access");
   await press("Add a person or a role");
   await press(/^Admin/);
   await press(/^João/);
@@ -234,7 +234,7 @@ test("who may use an app: everyone as it connects, closed there to whoever close
   expect(asked(state, "connectors.setAudience")).toEqual([
     [ORG_ID, "conn-gh", { everyone: false, roleIds: ["role-admin"], userIds: ["u-walter", "u-joao"] }],
   ]);
-  await until(() => expect(controls()).toContain("People with access, Only Admin, Walter, and João"));
+  await until(() => expect(controls()).toContain("People with access, Admin, Walter, and João"));
   await show(<ConnectionScreen id="conn-gh" />, { state });
-  expect(controls()).toContain("People with access, Only Admin, Walter, and João");
+  expect(controls()).toContain("People with access, Admin, Walter, and João");
 });

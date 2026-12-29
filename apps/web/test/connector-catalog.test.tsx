@@ -2580,11 +2580,11 @@ describe("the notice that ends connecting", () => {
       expect(people(connectedWho()).textContent).toContain("Todos");
       await click(people(connectedWho()));
       const dialog = screen().getByRole("dialog", { name: "Quem pode usar Suporte" });
-      await click(within(dialog).getByRole("radio", { name: /^Só alguns/ }));
+      await click(within(dialog).getByRole("radio", { name: /^Acesso restrito/ }));
       // Off the list, whoever closes it couldn't give it to an agent any more: the list starts with them, by name.
       expect(within(dialog).getByText("Walter (você)")).toBeTruthy();
       await giveTo(dialog, /^Admin/);
-      expect(people(connectedWho()).textContent).toContain("Só Admin e Walter");
+      expect(people(connectedWho()).textContent).toContain("Admin e Walter");
       await click(people(connectedWho()));
       const again = screen().getByRole("dialog", { name: "Quem pode usar Suporte" });
       await click(within(again).getByRole("button", { name: "Remover Walter (você)" }));
@@ -2593,10 +2593,10 @@ describe("the notice that ends connecting", () => {
         { everyone: false, roleIds: ["role-admin"], userIds: ["u-walter"] },
         { everyone: false, roleIds: ["role-admin"], userIds: ["u-joao"] },
       ]);
-      expect(people(connectedWho()).textContent).toContain("Só Admin e João");
+      expect(people(connectedWho()).textContent).toContain("Admin e João");
       await finishWho();
-      expect(connectionLine("Suporte").textContent).toContain("Só Admin e João");
-      expect(people(await openConnection("Suporte")).textContent).toContain("Só Admin e João");
+      expect(connectionLine("Suporte").textContent).toContain("Acesso restrito");
+      expect(people(await openConnection("Suporte")).textContent).toContain("Admin e João");
     });
 
     test("a role deleted since leaves nobody with access, and the next save takes it off the list", async () => {
@@ -2608,7 +2608,7 @@ describe("the notice that ends connecting", () => {
       await click(people(await openConnection("GitHub")));
       await giveTo(screen().getByRole("dialog", { name: "Quem pode usar GitHub" }), /^João/);
       expect(saved(state)).toEqual([[ORG_ID, "conn-gh", { everyone: false, roleIds: [], userIds: ["u-joao"] }]]);
-      expect(connectionLine("GitHub").textContent).toContain("Só João");
+      expect(connectionLine("GitHub").textContent).toContain("Acesso restrito");
     });
   });
 

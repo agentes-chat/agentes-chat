@@ -307,7 +307,7 @@ function Apps() {
     else openAddressScreen({ url: mcp || undefined, personal: theirs });
   });
   const audiences = useAudiences();
-  /** Who may use a connection, when it isn't everyone's. */
+  /** That a connection isn't everyone's. */
   const closedTo = (id: string) => {
     const app = audiences.apps.find((a) => a.id === id);
     return app ? closedAudienceText(t, app.audience, audiences.roles, audiences.people) : null;
@@ -599,17 +599,16 @@ function UsedBy({ names }: { names: string }) {
 }
 
 /**
- * A connection in the grouped list: its mark, its name, and under it who may use it when it isn't everyone's (`closed`)
- * and its account (or how many tools it gives); when
- * it waits on the person (its sign-in stopped working, or its tools couldn't be read), that, in amber, in its place.
- * A tap opens it.
+ * A connection in the grouped list: its mark, its name, and under it its account (or how many tools it gives) and that
+ * its access is restricted (`closed`); when it waits on the person (its sign-in stopped working, or its tools couldn't be
+ * read), that, in amber, in their place. A tap opens it.
  */
 function ConnectedRow({ item, closed, onPress }: { item: ConnectedItem; closed: string | null; onPress: () => void }) {
   const { t } = useTranslation();
   const name = itemName(t, item);
   const why = needsText(t, itemState(item));
   const about = item.account ?? (item.tools > 0 ? t("connectors.toolsCount", { count: item.tools }) : null);
-  const fact = [closed, about].filter(Boolean).join(" · ");
+  const fact = [about, closed].filter(Boolean).join(" · ");
   return (
     <GroupedRow
       logo={<ConnectorIcon def={connectionBrand(item)} image={item.image} label={name} size="row" />}
