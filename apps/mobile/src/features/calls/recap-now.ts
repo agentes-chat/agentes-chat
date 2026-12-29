@@ -29,19 +29,36 @@ function byCall<T>() {
 }
 
 const recaps = byCall<CallRecapCard>();
-/** The recap as its message says it now: told by its card as it is drawn, and by the event that changed it. */
+/** The recap as it is now: told by the event or the answer that changed it. */
 export const keepRecap = (card: CallRecapCard) => recaps.set(card.callId, card);
+
+const drawn = new WeakSet<object>();
+/**
+ * The recap a row of the conversation holds, `meta` being its message's. Each is told once: a row drawn again may hold
+ * an older recap than the one heard since, as no cache update reaches a page of older messages.
+ */
+export function keepDrawnRecap(meta: object, card: CallRecapCard) {
+  if (drawn.has(meta)) return;
+  drawn.add(meta);
+  keepRecap(card);
+}
+
 /** The newest a recap is known as; undefined for one no conversation showed. */
 export const useRecap = recaps.use;
 
-/** The steps picked to become tasks, what was written over what they propose, and why the last press made no task of one. */
+/** What is chosen of a recap's steps, by step. */
 export interface StepChoice {
+  /** Picked to become tasks. */
   on: readonly string[];
+  /** Written over what they propose. */
   edits: Readonly<Record<string, Partial<StepDraft>>>;
+  /** Why the last press made no task of one. */
   why: Readonly<Record<string, string>>;
+  /** The agents picked for steps whose request got no answer: made or not, nobody asked them to start. */
+  unasked: Readonly<Record<string, string>>;
 }
 
-const NOTHING: StepChoice = { on: [], edits: {}, why: {} };
+const NOTHING: StepChoice = { on: [], edits: {}, why: {}, unasked: {} };
 const choices = byCall<StepChoice>();
 
 /** The choice starts again from what was left on it, without the steps that have their task by now. */
@@ -51,6 +68,7 @@ export function beginChoice(card: CallRecapCard) {
   if (!was) return;
   const left = new Set(recapStepsLeft(card).map((step) => step.id));
   choices.set(card.callId, {
+    ...was,
     on: was.on.filter((id) => left.has(id)),
     edits: Object.fromEntries(Object.entries(was.edits).filter(([id]) => left.has(id))),
     why: {},

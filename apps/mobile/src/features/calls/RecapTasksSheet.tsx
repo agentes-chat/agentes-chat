@@ -4,6 +4,7 @@ import { recapStepsLeft } from "@agenteschat/client/lib/call-card";
 import { errorText, noAnswer } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { overLimitText } from "@agenteschat/client/lib/message-length";
 import {
   proposedStep,
   STEP_TITLE_MAX,
@@ -14,8 +15,19 @@ import {
 } from "@agenteschat/client/lib/recap-tasks";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { Button, GroupedList, GroupedRow, Locked, SHEET_GAP, SheetFoot, SheetTitle, Text, useToast } from "@/ui";
+import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
+import {
+  Button,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Locked,
+  SHEET_GAP,
+  SheetFoot,
+  SheetTitle,
+  Text,
+  useToast,
+} from "@/ui";
 import { useSheetWay } from "@/ui/tray";
 import { TaskDue, TaskWho } from "../issues/TaskFields";
 import { useStartAgent } from "../issues/useStartAgent";
@@ -25,7 +37,7 @@ import { successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { TitleArea } from "../shared/TitleArea";
-import { type StepChoice, useRecap, useStepChoice } from "./recap-now";
+import { keepRecap, type StepChoice, useRecap, useStepChoice } from "./recap-now";
 
 const TITLE_LIMIT = { max: STEP_TITLE_MAX };
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.issueDescription };
@@ -39,6 +51,48 @@ function useDrafts(edits: StepChoice["edits"]) {
   const dir = useDirectory();
   const proposed = (step: CallRecapItem) => proposedStep(t, step, cutAtWord(step.text, STEP_TITLE_MAX), dir);
   return { proposed, draftOf: (step: CallRecapItem) => ({ ...proposed(step), ...edits[step.id] }) };
+}
+
+/**
+ * The agents picked for tasks whose answer was lost, offered once the recap says the tasks exist, as nobody asked them
+ * to start. Said by the recap's card: the sheet they were picked in may have closed by then.
+ */
+export function useUnaskedAgents(card: CallRecapCard | null) {
+  const { t, i18n } = useTranslation();
+  const api = useApi();
+  const orgId = useOrgId();
+  const dir = useDirectory();
+  const toast = useToast();
+  const startAgent = useStartAgent();
+  const [{ unasked }, setChoice] = useStepChoice(card?.callId ?? "");
+  useEffect(() => {
+    const made = (card?.actionItems ?? []).flatMap(({ id, taskNumber: number }) => {
+      const agentId = unasked[id];
+      return agentId && number !== null ? [{ id, number, agentId }] : [];
+    });
+    const [first] = made;
+    if (!first) return;
+    setChoice((was) => ({ unasked: without(was.unasked, new Set(made.map(({ id }) => id))) }));
+    const ask = () => {
+      for (const { number, agentId } of made)
+        api.issues.get(orgId, number).then(
+          (task) => startAgent.run(task, agentId, { created: true }, true),
+          (error: unknown) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+        );
+    };
+    // One toast for them all: of several, the host keeps the first and the last.
+    toast({
+      title:
+        made.length === 1
+          ? t("issues.form.notStarted", {
+              number: first.number,
+              ...agentGrammar(dir.nameOf({ type: "agent", id: first.agentId })),
+            })
+          : t("mobile.phoneCall.recap.notStarted", { count: made.length }),
+      icon: "x",
+      action: { label: t("issues.form.askAgain"), onPress: ask },
+    });
+  });
 }
 
 /**
@@ -58,12 +112,11 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
   const sheet = useSheet();
   const { startAt } = useSheetWay();
   const orgId = useOrgId();
-  const api = useApi();
   const toast = useToast();
   const dir = useDirectory();
   const make = useMakeRecapTasks(orgId, message);
   const startAgent = useStartAgent();
-  const [{ on, edits, why }, setChoice] = useStepChoice(card.callId);
+  const [{ on, edits, why, unasked }, setChoice] = useStepChoice(card.callId);
   const { proposed, draftOf } = useDrafts(edits);
   const [failure, setFailure] = useState<string | null>(null);
   const left = recapStepsLeft(card);
@@ -81,38 +134,23 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
   const open = steps.filter((step) => step.taskNumber === null);
   const chosen = single === null ? open.filter((step) => on.includes(step.id)) : open;
   const all = open.length > 0 && chosen.length === open.length;
-  const ready =
-    chosen.length > 0 &&
-    !chosen.some((step) => {
-      const { title, description } = draftOf(step);
-      return overLimit(title, TITLE_LIMIT) || overLimit(description, DESCRIPTION_LIMIT);
-    });
+  /** What its task can't hold, in its field's own words; null when it all fits. */
+  const tooLong = (step: CallRecapItem) => {
+    const { title, description } = draftOf(step);
+    const [text, { max }] = overLimit(title, TITLE_LIMIT) ? [title, TITLE_LIMIT] : [description, DESCRIPTION_LIMIT];
+    return overLimit(text, { max }) ? overLimitText(t, i18n.language, text.trim().length, max) : null;
+  };
+  const ready = chosen.length > 0 && !chosen.some(tooLong);
 
-  /** The agents picked for steps whose request got no answer: made or not, nobody asked them to start. */
-  const unasked = useRef(new Map<string, string>());
-  /** Of the steps shown here, the ones that have a task by now, made by another press or by one whose answer was lost. */
+  /**
+   * Of the steps shown here, the ones that have a task by now, made by another press or by one whose answer was lost.
+   * One whose agent waits to be asked is said by the recap's card (`useUnaskedAgents`).
+   */
   const sayTaken = (taken: CallRecapItem[], now: Pick<CallRecapCard, "actionItems">) => {
-    const numberOf = (id: string) => now.actionItems.find((item) => item.id === id)?.taskNumber;
-    const quiet = taken.filter(({ id }) => {
-      const agentId = unasked.current.get(id);
-      const number = numberOf(id);
-      if (!agentId || !number) return true;
-      unasked.current.delete(id);
-      const ask = () =>
-        api.issues.get(orgId, number).then(
-          (task) => startAgent.run(task, agentId, { created: true }, true),
-          (error: unknown) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
-        );
-      toast({
-        title: t("issues.form.notStarted", { number, ...agentGrammar(dir.nameOf({ type: "agent", id: agentId })) }),
-        icon: "x",
-        action: { label: t("issues.form.askAgain"), onPress: () => void ask() },
-      });
-      return false;
-    });
+    const quiet = taken.filter(({ id }) => !unasked[id]);
     const [only] = quiet;
     if (!only) return;
-    const number = quiet.length === 1 && numberOf(only.id);
+    const number = quiet.length === 1 && now.actionItems.find((item) => item.id === only.id)?.taskNumber;
     toast({
       title: number ? t("callRecap.takenOne", { number }) : t("callRecap.taken", { count: quiet.length }),
       icon: "issue",
@@ -129,24 +167,46 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
     if (sending || done.current) return;
     const gone = had.current.filter(({ id }) => !open.some((step) => step.id === id));
     had.current = open;
-    if (steps.length > 0)
-      return sayTaken(
-        gone.filter(({ id }) => unasked.current.has(id)),
-        card,
-      );
+    // Pressed, no answer came, and they were made after all.
+    if (gone.some(({ id }) => single !== null || on.includes(id))) setFailure(null);
+    if (steps.length > 0) return;
     // The last ones got their task elsewhere: nothing is left to choose.
     sayTaken(gone, card);
     close();
   });
 
+  /** Said by VoiceOver as well, which hears no text that comes on screen; TalkBack does (`accessibilityLiveRegion`). */
+  const sayRefused = (text: string) => {
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
+  };
+
+  // Two presses may come before the first one is drawn.
+  const pressed = useRef(false);
   const send = async () => {
+    if (pressed.current) return;
+    pressed.current = true;
     const picked = new Map(chosen.map((step) => [step.id, stepSent(step.id, draftOf(step))]));
+    /** The agents of these steps still wait to be asked. */
+    const leaveUnasked = (ids: string[]) =>
+      setChoice((was) => ({
+        unasked: {
+          ...was.unasked,
+          ...Object.fromEntries(
+            ids.flatMap((id) => {
+              const starter = picked.get(id)?.starter;
+              return starter ? [[id, starter.id]] : [];
+            }),
+          ),
+        },
+      }));
+    const waiting = chosen.flatMap(({ id }) => (unasked[id] ? [id] : []));
     setSending(steps);
     setFailure(null);
-    setChoice(() => ({ why: {} }));
+    setChoice((was) => ({ why: {}, unasked: without(was.unasked, new Set(waiting)) }));
     try {
       const now = await make.mutateAsync({ callId: card.callId, items: [...picked.values()].map(({ item }) => item) });
-      for (const { id } of now.made) unasked.current.delete(id);
+      const { made: _made, failed: _failed, ...recap } = now;
+      keepRecap(recap);
       const start = () => {
         for (const { id, issueId, number } of now.made) {
           const { starter, others = [] } = picked.get(id) ?? {};
@@ -155,14 +215,15 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
       };
       const answer = stepsAnswered(t, chosen, now, i18n.language);
       const { taken } = answer;
+      leaveUnasked(waiting.filter((id) => !answer.done.has(id)));
       setChoice((was) => ({
-        on: was.on.filter((id) => !answer.done.has(id)),
+        on: was.on.filter((id) => answer.why[id]),
         edits: without(was.edits, answer.done),
         why: answer.why,
       }));
       // One with something written stays in the list, which says it has its task.
       sayTaken(
-        taken.filter(({ id }) => !edits[id] || unasked.current.has(id)),
+        taken.filter(({ id }) => !edits[id]),
         now,
       );
       const count = Object.keys(answer.why).length;
@@ -177,12 +238,19 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
       start();
       setSending(null);
       if (count === 0) return;
-      setFailure(t("callRecap.notMade", { count }));
+      const notMade = t("callRecap.notMade", { count });
+      // The one step's own reason stands over its fields.
+      if (single === null) setFailure(notMade);
+      sayRefused([notMade, ...new Set(Object.values(answer.why))].join(" "));
       startAt?.(0);
     } catch (error) {
-      if (noAnswer(error)) for (const [id, { starter }] of picked) if (starter) unasked.current.set(id, starter.id);
-      setFailure(errorText(t, error, i18n.language));
+      leaveUnasked(noAnswer(error) ? [...picked.keys()] : waiting);
+      const text = errorText(t, error, i18n.language);
+      setFailure(text);
+      sayRefused(text);
       setSending(null);
+    } finally {
+      pressed.current = false;
     }
   };
 
@@ -199,7 +267,7 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
             <GroupedRow
               label={t("wiki.bulk.selectAll")}
               checked={all}
-              many
+              many="box"
               disabled={open.length === 0}
               onPress={() => setChoice(() => ({ on: all ? [] : open.map((step) => step.id) }))}
             />
@@ -222,6 +290,7 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
                 );
               const picked = on.includes(step.id);
               const line = stepLine(t, i18n.language, draftOf(step), dir.nameOf);
+              const wrong = why[step.id] ?? (picked ? tooLong(step) : null);
               return (
                 <GroupedRow
                   key={step.id}
@@ -229,9 +298,9 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
                   labelLines={0}
                   {...(line ? { sub: line } : {})}
                   subLines={0}
-                  {...(why[step.id] ? { below: <Wrong>{why[step.id]}</Wrong> } : {})}
+                  {...(wrong ? { below: <Wrong>{wrong}</Wrong>, said: wrong } : {})}
                   checked={picked}
-                  many
+                  many="box"
                   onPress={() =>
                     setChoice((was) => ({
                       on: picked ? was.on.filter((id) => id !== step.id) : [...was.on, step.id],
@@ -254,7 +323,7 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
         )}
       </Locked>
       <SheetFoot>
-        <View style={styles.foot}>
+        <View style={[styles.foot, failure ? styles.said : null]}>
           {failure ? <Wrong>{failure}</Wrong> : null}
           <Button
             wide
@@ -322,6 +391,8 @@ function StepFields({ callId, step }: { callId: string; step: CallRecapItem }) {
         limit={TITLE_LIMIT}
         editable={taken === null}
       />
+      {/* Empty, the field says its own name. */}
+      {proposed(step).description ? <GroupedHeader>{t("issues.description")}</GroupedHeader> : null}
       <TextArea
         value={draft.description}
         onChangeText={(description) => edit({ description })}
@@ -347,4 +418,6 @@ function StepFields({ callId, step }: { callId: string; step: CallRecapItem }) {
 const styles = StyleSheet.create({
   body: { gap: SHEET_GAP },
   foot: { gap: SHEET_GAP },
+  // The sheet fades what passes under its foot by a button's room: words over the button stand clear of it.
+  said: { paddingTop: SHEET_GAP },
 });

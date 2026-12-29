@@ -123,7 +123,9 @@ test("the card shows its first steps, opens ten more in place at each press, and
 test("the steps with a task lead and open it, and a taker the meeting only named keeps the name", async () => {
   const actionItems = [step(1), step(2, { ownerName: "Bia Nunes" }), step(3, { taskNumber: 42, due: "2020-03-08" })];
   await drawn(recap({ actionItems }));
-  expect(words()).toMatch(/Step 3.*Task #42 · Due Mar 8, 2020.*Step 1.*No owner.*Step 2.*Bia Nunes/);
+  expect(words()).toMatch(/Step 3.*Task #42 · Due Mar 8, 2020.*Step 1.*Step 2.*Bia Nunes/);
+  // Nobody said they would do it, and the task may be somebody's by now.
+  expect(words()).not.toContain("No owner");
   await press(/^Task #42, Step 3/);
   expect(phone.opened).toEqual(["/issues/42"]);
   expect(controls()).toContain("Create more tasks");
@@ -226,6 +228,8 @@ test("while it sends nothing can be pressed nor closed; a refusal stays on its o
   await settle();
   expect(words()).toContain("1 task wasn't created.");
   expect(words()).toMatch(/Step 2.*This conversation has too many people/);
+  // VoiceOver reads a row as one element: the reason is in it.
+  expect(controls().some((name) => /^Step 2, This conversation has too many people/.test(name))).toBe(true);
   // The one refused is still picked, to be pressed again.
   expect(controls()).toContain("Create 1 task");
 });
@@ -266,6 +270,89 @@ test("an answer that is lost makes no task twice, and offers to start the agent 
   await press("Close");
   await press("Ask again");
   await until(() => expect(started).toEqual([ATLAS_ID]));
+});
+
+test("agents picked for tasks whose answer was lost are offered once the news says they exist, the sheet closed", async () => {
+  const started: unknown[] = [];
+  const card = recap();
+  const state = await drawn(card, {
+    server: (api) => {
+      api.calls.makeTasks = async () => {
+        throw new NetworkError(new Error("no answer"));
+      };
+      api.issues.get = async (_org, number) => ({ id: `i-${number}`, number, assignees: [] }) as never;
+      api.issues.askAgent = async (...args) => {
+        started.push(args.at(-1));
+        return { runId: "r-1" } as never;
+      };
+    },
+  });
+  await press("Create tasks");
+  for (const [n, agent] of [
+    [1, /^Atlas/],
+    [2, /^Ada/],
+  ] as const) {
+    await press(`Edit Step ${n}`);
+    await press("Nobody");
+    await press(agent);
+    await press("Back");
+    await press("Done");
+  }
+  await press("Create 2 tasks");
+  expect(words()).toContain("Can't reach");
+  await press("Close");
+  expect(words()).not.toContain("didn't start");
+  await news(state, card, [0, 1]);
+  expect(words()).toContain("2 tasks were created, but their agents didn't start.");
+  await press("Ask again");
+  await until(() => expect(started).toEqual([ATLAS_ID, ADA_ID]));
+});
+
+test("the news that a press with no answer made its tasks takes its error away", async () => {
+  const card = recap();
+  const state = await drawn(card, {
+    server: (api) => {
+      api.calls.makeTasks = async () => {
+        throw new NetworkError(new Error("no answer"));
+      };
+    },
+  });
+  await press("Create tasks");
+  await press("Step 1");
+  await press("Step 2");
+  await press("Create 2 tasks");
+  await news(state, card, [2]);
+  expect(words()).toContain("Can't reach");
+  await news(state, card, [0, 1]);
+  expect(words()).not.toContain("Can't reach");
+});
+
+test("a title past its limit says so on its step, which holds the button", async () => {
+  await drawn(recap());
+  await press("Create tasks");
+  await press("Edit Step 1");
+  await type("Title", "x".repeat(400));
+  await press("Done");
+  expect(controls().some((name) => /The text has 400 characters and the limit is 300/.test(name))).toBe(true);
+  expect(pressable("Create 1 task")).toBeNull();
+  // Not picked, it holds nothing.
+  await press(/^x+, The text has 400/);
+  await press("Step 2");
+  expect(words()).not.toContain("The text has 400");
+  expect(pressable("Create 1 task")).not.toBeNull();
+});
+
+test("a press sends once, however many times it is touched before it is drawn", async () => {
+  const state = await drawn(recap());
+  await press("Create tasks");
+  await press("Step 1");
+  const button = pressable("Create 1 task");
+  await act(async () => {
+    button?.click();
+    button?.click();
+  });
+  await settle();
+  expect(sent(state)).toHaveLength(1);
 });
 
 test("a step made elsewhere leaves the sheet as it is open, unless somebody wrote in it; with none left it closes", async () => {
@@ -312,4 +399,21 @@ test("a recap up among the older messages follows its news too", async () => {
   await news(state, card, [0]);
   expect(words()).toMatch(/Step 1.*Task #70/);
   expect(controls()).toContain("Create more tasks");
+});
+
+test("among the older messages the answer alone turns the card", async () => {
+  const card = recap();
+  const state = seedState();
+  const old = { ...posted(card), createdAt: message().createdAt };
+  state.messages = [old, ...Array.from({ length: 130 }, () => message())];
+  state.voiceCalls = fakeVoiceCalls({ recaps: { [card.callId]: card } });
+  await openChat({ state });
+  await act(async () => chatList.props.onStartReached());
+  await pass();
+  await press("Create tasks");
+  await press("Step 1");
+  await press("Create 1 task");
+  expect(words()).toMatch(/Step 1.*Task #100/);
+  await press("Create more tasks");
+  expect(controls()).not.toContain("Step 1");
 });

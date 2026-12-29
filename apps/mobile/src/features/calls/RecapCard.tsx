@@ -13,12 +13,13 @@ import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, FacePile, ItemRows, PersonAvatar, PixelOrbit, Pressable, Text, textLineOf, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH } from "@/ui/rhythm";
-import { weights } from "@/ui/type-scale";
+import { useFontScale } from "@/ui/text-scale";
+import { listTextLayout, weights } from "@/ui/type-scale";
 import { openConnectAi } from "../ai/NoAiCard";
 import { AskButtons } from "../chat/asks";
 import { useRowGrows } from "../chat/ClippedMessage";
@@ -29,8 +30,8 @@ import { useSheet } from "../shared/SheetHost";
 import { callMinutes } from "./logic";
 import { MeetingGoogleOffer } from "./MeetingGoogle";
 import { DontCall } from "./MissedCall";
-import { RecapTasksSheet } from "./RecapTasksSheet";
-import { beginChoice, keepRecap } from "./recap-now";
+import { RecapTasksSheet, useUnaskedAgents } from "./RecapTasksSheet";
+import { beginChoice, keepDrawnRecap, keepRecap, useRecap } from "./recap-now";
 
 /** Whose an action item is: one of the call's, or somebody an outside meeting showed by name. Null: nobody's. */
 function useWhose(card: CallRecapCard, { owner, ownerName }: CallRecapItem) {
@@ -49,22 +50,23 @@ function useWhose(card: CallRecapCard, { owner, ownerName }: CallRecapItem) {
  * on the words' first line, never on a line of its own under them (the web's `.ac-itemrow`). One that became a task
  * opens it. On the card, as narrow as a phone, an owner is a face alone, its name said to VoiceOver; somebody the
  * meeting only showed by name keeps the name beside it, which no face says. On the full recap the face and the name
- * start one column every row shares, so the faces line up.
+ * start one column every row shares, so the faces line up. Nobody's says nothing: a task made of it may have somebody.
+ * At accessibility text sizes the face and the name go under the words.
  */
 export function ActionItemRow({ card, item, big }: { card: CallRecapCard; item: CallRecapItem; big?: boolean }) {
   const { t, i18n } = useTranslation();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useFontScale();
+  const { stacked } = listTextLayout(fontScale);
   const variant = "subhead";
   const line = textLineOf(variant, fontScale).height;
   const small = textLineOf("footnote", fontScale).height;
   const who = useWhose(card, item);
-  const name = who ? who.name : t("mobile.phoneCall.recap.noOwner");
   const number = item.taskNumber;
   const task = number === null ? null : t("mobile.phoneCall.recap.task", { number });
   const due = item.due ? t("callRecap.due", { date: dueLabel(t, i18n.language, item.due) }) : null;
   const row = (
     <>
-      <View style={styles.itemText}>
+      <View style={[styles.itemText, stacked ? null : styles.itemBeside]}>
         <Text variant={variant}>{item.text}</Text>
         {task || due ? (
           <Text variant="footnote" tone="muted">
@@ -77,13 +79,13 @@ export function ActionItemRow({ card, item, big }: { card: CallRecapCard; item: 
           </Text>
         ) : null}
       </View>
-      <View
-        style={[styles.by, big && styles.byColumn, { paddingTop: (line - small) / 2 }]}
-        accessible={!big && who !== null}
-        accessibilityLabel={name}
-      >
-        {who ? (
-          // On the name's first line, however many it takes.
+      {who ? (
+        <View
+          style={[styles.by, stacked ? styles.byUnder : [big && styles.byColumn, { paddingTop: (line - small) / 2 }]]}
+          accessible={!big}
+          accessibilityLabel={who.name}
+        >
+          {/* On the name's first line, however many it takes. */}
           <View style={[styles.face, { height: small }]}>
             {who.id ? (
               <Face who={{ type: who.type, id: who.id }} size={18} live={false} />
@@ -91,22 +93,25 @@ export function ActionItemRow({ card, item, big }: { card: CallRecapCard; item: 
               <PersonAvatar name={who.name} size={18} />
             )}
           </View>
-        ) : null}
-        {big || !item.owner ? (
-          <Text variant="footnote" tone="muted" style={styles.byName}>
-            {name}
-          </Text>
-        ) : null}
-      </View>
+          {big || stacked || !item.owner ? (
+            <Text variant="footnote" tone="muted" style={styles.byName}>
+              {who.name}
+            </Text>
+          ) : null}
+        </View>
+      ) : big && !stacked ? (
+        <View style={styles.byColumn} />
+      ) : null}
     </>
   );
-  if (number === null) return <View style={styles.item}>{row}</View>;
+  const shape = [styles.item, stacked && styles.itemStacked];
+  if (number === null) return <View style={shape}>{row}</View>;
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={[task, item.text, due, name].filter(Boolean).join(", ")}
+      accessibilityLabel={[task, item.text, due, who?.name].filter(Boolean).join(", ")}
       onPress={() => router.push(`/issues/${number}`)}
-      style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+      style={({ pressed }) => [shape, pressed && styles.pressed]}
     >
       {row}
     </Pressable>
@@ -208,11 +213,14 @@ export function RecapCard({ message, time }: { message: Message; time?: string }
   const { t } = useTranslation();
   const { colors } = useTheme();
   const sheet = useSheet();
-  const card = useMemo(() => callRecapOf(message.meta), [message.meta]);
-  // What was opened from it follows it.
+  const { meta } = message;
+  const held = useMemo(() => callRecapOf(meta), [meta]);
+  // What was opened from it follows it, and it follows what was heard of it since.
   useLayoutEffect(() => {
-    if (card) keepRecap(card);
-  }, [card]);
+    if (meta && held) keepDrawnRecap(meta, held);
+  }, [meta, held]);
+  const card = useRecap(held?.callId ?? "") ?? held;
+  useUnaskedAgents(card);
   const dir = useDirectory();
   const { org } = useOrg();
   const meId = useMeId() ?? "";
@@ -316,10 +324,13 @@ const styles = StyleSheet.create({
   items: { gap: SPACE[2] },
   state: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   item: { flexDirection: "row", gap: SPACE[3], alignItems: "flex-start" },
-  itemText: { flex: 1, minWidth: 0, gap: SPACE[1] },
+  itemStacked: { flexDirection: "column", alignItems: "stretch", gap: SPACE[1] },
+  itemText: { gap: SPACE[1] },
+  itemBeside: { flex: 1, minWidth: 0 },
   by: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[1], maxWidth: "45%" },
   face: { justifyContent: "center" },
   byColumn: { width: "35%" },
+  byUnder: { maxWidth: "100%" },
   byName: { flexShrink: 1 },
   link: { textDecorationLine: "underline" },
   pressed: { opacity: 0.6 },

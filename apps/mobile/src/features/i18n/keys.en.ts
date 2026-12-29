@@ -3955,7 +3955,9 @@ export const featureKeysEn = {
       actionItems: "Action items",
       decisions: "Decisions",
       summary: "Summary",
-      noOwner: "No owner",
+      /** The agents picked for these tasks weren't asked, as the answer that made them was lost. With Ask again. */
+      notStarted_one: "{{count}} task was created, but its agent didn't start.",
+      notStarted_other: "{{count}} tasks were created, but their agents didn't start.",
       task: "Task #{{number}}",
       open: "Open the recap",
       tabRecap: "Recap",
