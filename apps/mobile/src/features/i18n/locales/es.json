@@ -1237,6 +1237,7 @@
       "members": "miembros, personas, equipo",
       "invites": "invitar, invitación, enlace",
       "roles": "permisos, roles",
+      "billing": "factura, tarjeta, cancelar, pago, suscripción, cobro",
       "usage": "costos, gastos, plan, tokens, presupuesto, gráficos de uso de IA, consumo, modelos",
       "connectors": "integraciones, MCP, servicios, conectores, tienda de apps",
       "skills": "habilidades",

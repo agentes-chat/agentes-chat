@@ -1287,6 +1287,7 @@ export const featureKeysEn = {
       members: "members, people, team",
       invites: "invite, link",
       roles: "permissions",
+      billing: "invoice, card, cancel, payment, subscription, charge",
       usage: "costs, spend, plan, tokens, budget, AI usage charts, consumption, models",
       connectors: "integrations, MCP, services, connectors, app store",
       skills: "abilities",
