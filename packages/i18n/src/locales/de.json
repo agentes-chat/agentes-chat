@@ -4169,8 +4169,13 @@
     },
     "chatgptCode": {
       "title": "Anmeldung mit Code in ChatGPT erlauben",
-      "text": "Aktiviere unter Einstellungen › Sicherheit die Anmeldung per Gerätecode für Codex. Bei Business oder Enterprise macht das ein Admin.",
-      "open": "ChatGPT-Einstellungen öffnen"
+      "text": "Bei Business oder Enterprise schaltet das ein Admin ein.",
+      "switch": "Anmeldung per Gerätecode für Codex",
+      "where": "Einstellungen › Sicherheit",
+      "open": "ChatGPT-Einstellungen öffnen",
+      "on": "Ist eingeschaltet",
+      "slow": "Diese Anmeldung gilt weiter. Wenn ChatGPT dich nicht weiterlässt, prüfe, ob die Anmeldung mit Code eingeschaltet ist.",
+      "how": "So schaltest du sie ein"
     },
     "zaiTeam": "Nutze bei einem Team-Abo den Schlüssel von der Seite deines Team-Abos.",
     "who": {

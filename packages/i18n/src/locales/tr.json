@@ -4145,8 +4145,13 @@
     },
     "chatgptCode": {
       "title": "ChatGPT'de kodla girişe izin verin",
-      "text": "Ayarlar › Güvenlik bölümünde Codex için cihaz koduyla girişi açın. Business veya Enterprise planında bunu bir yönetici yapar.",
-      "open": "ChatGPT ayarlarını aç"
+      "text": "Business veya Enterprise planında bunu bir yönetici açar.",
+      "switch": "Codex için cihaz koduyla giriş",
+      "where": "Ayarlar › Güvenlik",
+      "open": "ChatGPT ayarlarını aç",
+      "on": "Zaten açık",
+      "slow": "Bu giriş hâlâ geçerli. ChatGPT tamamlamanıza izin vermezse kodla girişin açık olduğunu kontrol edin.",
+      "how": "Nasıl açılacağını gör"
     },
     "zaiTeam": "Ekip planındaysanız Team Plan sayfanızdaki anahtarı kullanın.",
     "who": {

@@ -4534,8 +4534,13 @@ export const ptBR = {
     },
     chatgptCode: {
       title: "Permita o login com código no ChatGPT",
-      text: "Em Configurações\u00a0›\u00a0Segurança, ligue o login com código de dispositivo para o Codex. No Business ou Enterprise, quem\u00a0administra\u00a0liga.",
+      text: "No Business ou Enterprise, quem\u00a0administra\u00a0liga.",
+      switch: "Login com código de dispositivo para o Codex",
+      where: "Configurações\u00a0›\u00a0Segurança",
       open: "Abrir as configurações do ChatGPT",
+      on: "Já está ligado",
+      slow: "Este login continua valendo. Se o ChatGPT não deixar você terminar, confira se o login com código está ligado.",
+      how: "Ver como ligar",
     },
     zaiTeam: "Num plano de equipe, use a chave da página Team\u00a0Plan.",
     who: {

@@ -3985,8 +3985,13 @@
     },
     "chatgptCode": {
       "title": "ChatGPT에서 코드 로그인 허용하기",
-      "text": "설정 › 보안에서 Codex의 기기 코드 로그인을 켜세요. Business나 Enterprise에서는 관리자가 켜요.",
-      "open": "ChatGPT 설정 열기"
+      "text": "Business나 Enterprise에서는 관리자가 켜요.",
+      "switch": "Codex의 기기 코드 로그인",
+      "where": "설정 › 보안",
+      "open": "ChatGPT 설정 열기",
+      "on": "켜져 있어요",
+      "slow": "이 로그인은 아직 유효해요. ChatGPT에서 더 진행되지 않으면 코드 로그인이 켜져 있는지 확인하세요.",
+      "how": "켜는 방법 보기"
     },
     "zaiTeam": "팀 요금제라면 Team Plan 페이지의 키를 사용하세요.",
     "who": {

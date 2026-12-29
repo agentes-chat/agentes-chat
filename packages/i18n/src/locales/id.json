@@ -4003,8 +4003,13 @@
     },
     "chatgptCode": {
       "title": "Izinkan masuk dengan kode di ChatGPT",
-      "text": "Di Settings › Security, aktifkan device code sign-in untuk Codex. Di Business atau Enterprise, Admin yang melakukannya.",
-      "open": "Buka pengaturan ChatGPT"
+      "text": "Di Business atau Enterprise, Admin yang mengaktifkannya.",
+      "switch": "Device code sign-in untuk Codex",
+      "where": "Settings › Security",
+      "open": "Buka pengaturan ChatGPT",
+      "on": "Sudah aktif",
+      "slow": "Proses masuk ini masih berlaku. Jika ChatGPT tidak mengizinkanmu menyelesaikannya, pastikan masuk dengan kode sudah aktif.",
+      "how": "Lihat cara mengaktifkannya"
     },
     "zaiTeam": "Di paket tim, pakai kunci dari halaman Team Plan-mu.",
     "who": {

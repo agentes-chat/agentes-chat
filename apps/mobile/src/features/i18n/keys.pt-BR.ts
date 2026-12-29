@@ -2538,6 +2538,7 @@ export const featureKeysPtBR = {
     /** The key screen's one button: saves the key and puts the agent on it. */
     useOn: "Usar no {{name}}",
     useOn_female: "Usar na {{name}}",
+    chatgptCode: "Em <0>{{where}}</0>, ligue <1>{{name}}</1>.",
   },
   crash: {
     text: "Tente de novo para continuar.",

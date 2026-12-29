@@ -4327,8 +4327,13 @@
     },
     "chatgptCode": {
       "title": "Consenti l'accesso con un codice in ChatGPT",
-      "text": "In Impostazioni › Sicurezza, attiva l'accesso con codice dispositivo per Codex. Su Business o Enterprise, lo fa un admin.",
-      "open": "Apri le impostazioni di ChatGPT"
+      "text": "Su Business o Enterprise, lo attiva un admin.",
+      "switch": "Accesso con codice dispositivo per Codex",
+      "where": "Impostazioni › Sicurezza",
+      "open": "Apri le impostazioni di ChatGPT",
+      "on": "È già attivo",
+      "slow": "Questo accesso è ancora valido. Se ChatGPT non ti lascia finire, controlla che l'accesso con un codice sia attivo.",
+      "how": "Vedi come attivarlo"
     },
     "zaiTeam": "Con un piano team, usa la chiave della pagina Team Plan.",
     "who": {

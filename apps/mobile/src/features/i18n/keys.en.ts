@@ -2730,6 +2730,8 @@ export const featureKeysEn = {
     /** The key screen's one button: saves the key and puts the agent on it. */
     useOn: "Use on {{name}}",
     useOn_female: "Use on {{name}}",
+    /** Where ChatGPT's setting is and its name: "In Settings › Security, turn on Device code sign-in for Codex." */
+    chatgptCode: "In <0>{{where}}</0>, turn on <1>{{name}}</1>.",
   },
   crash: {
     text: "Try again to carry on.",

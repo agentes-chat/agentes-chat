@@ -2284,7 +2284,8 @@
     "another": "其他 AI",
     "whoUses": "谁使用这个 AI？",
     "useOn": "用于 {{name}}",
-    "useOn_female": "用于 {{name}}"
+    "useOn_female": "用于 {{name}}",
+    "chatgptCode": "在 <0>{{where}}</0> 中开启 <1>{{name}}</1>。"
   },
   "crash": {
     "text": "请重试以继续。",

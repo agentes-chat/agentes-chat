@@ -4480,8 +4480,13 @@
     },
     "chatgptCode": {
       "title": "Zezwól na logowanie kodem w ChatGPT",
-      "text": "W Settings › Security włącz device code sign-in dla Codex. W planach Business i Enterprise robi to administrator.",
-      "open": "Otwórz ustawienia ChatGPT"
+      "text": "W planach Business i Enterprise włącza to administrator.",
+      "switch": "Device code sign-in dla Codex",
+      "where": "Settings › Security",
+      "open": "Otwórz ustawienia ChatGPT",
+      "on": "Już włączone",
+      "slow": "To logowanie nadal jest ważne. Jeśli ChatGPT nie pozwala go dokończyć, sprawdź, czy logowanie kodem jest włączone.",
+      "how": "Zobacz, jak je włączyć"
     },
     "zaiTeam": "W planie zespołowym użyj klucza ze strony Team Plan.",
     "who": {

@@ -4313,8 +4313,13 @@
     },
     "chatgptCode": {
       "title": "Permite iniciar sesión con un código en ChatGPT",
-      "text": "En Configuración › Seguridad, activa el inicio de sesión con código de dispositivo para Codex. En Business o Enterprise, lo hace un admin.",
-      "open": "Abrir la configuración de ChatGPT"
+      "text": "En Business o Enterprise, lo activa un admin.",
+      "switch": "Inicio de sesión con código de dispositivo para Codex",
+      "where": "Configuración › Seguridad",
+      "open": "Abrir la configuración de ChatGPT",
+      "on": "Ya está activado",
+      "slow": "Este inicio de sesión sigue valiendo. Si ChatGPT no te deja terminar, comprueba que el inicio de sesión con código esté activado.",
+      "how": "Ver cómo activarlo"
     },
     "zaiTeam": "En un plan de equipo, usa la clave de tu página Team Plan.",
     "who": {

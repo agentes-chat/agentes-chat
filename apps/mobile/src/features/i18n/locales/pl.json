@@ -2639,7 +2639,8 @@
     "another": "Inne AI",
     "whoUses": "Kto używa tego AI?",
     "useOn": "Użyj dla {{name}}",
-    "useOn_female": "Użyj dla {{name}}"
+    "useOn_female": "Użyj dla {{name}}",
+    "chatgptCode": "W <0>{{where}}</0> włącz <1>{{name}}</1>."
   },
   "crash": {
     "text": "Spróbuj ponownie, aby kontynuować.",

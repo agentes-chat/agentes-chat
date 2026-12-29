@@ -910,7 +910,7 @@ describe("the agent's no-AI card", () => {
     // Connect, already on ChatGPT's sign-in.
     const add = screen().getByRole("dialog");
     expect(screenOf(add)).toBe("Seu plano do ChatGPT");
-    expect(within(add).getByRole("button", { name: "Entrar com ChatGPT" })).toBeTruthy();
+    expect(within(add).getByRole("button", { name: "Já está ligado" })).toBeTruthy();
   });
 
   test("the open ChatGPT panel unlocks when the runner reports Codex installed", async () => {

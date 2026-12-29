@@ -430,4 +430,27 @@ export const SAMPLES: Record<string, Sample> = {
   "skill-repos": { state: reposOfTheApp },
   /** The same place, for who doesn't manage apps: whom to ask. */
   "skill-repos-ask": { state: reposOfTheAppToAsk },
+  /** `/connect-ai`, then ChatGPT: ChatGPT's sign-in on my computer, where nobody signed in to it yet. */
+  "chatgpt-sign-in": {
+    server: (api) => {
+      const machines = fakeMachinesOf.get(api);
+      machines?.pair({ id: "m-studio", name: "Studio", agents: [{ id: ADA_ID, name: "Ada", handle: "ada" }] });
+      const brains = { claude_code: true, codex: true };
+      machines?.setAiAccounts({
+        accounts: [],
+        computers: [
+          {
+            machineId: "m-studio",
+            name: "Studio",
+            online: true,
+            mine: true,
+            canAdd: true,
+            keys: true,
+            brains,
+            shares: { ...brains, key: true },
+          },
+        ],
+      });
+    },
+  },
 };
