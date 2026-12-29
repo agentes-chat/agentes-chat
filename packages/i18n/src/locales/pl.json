@@ -4369,7 +4369,7 @@
       }
     },
     "billing": "Plan loguje się na komputerze workspace'u, a komputer jest dostępny z aktywnym planem agentes.chat.",
-    "billingWeb": "Wybierz plan w Ustawienia › Plan i płatności.",
+    "billingWeb": "Wybierz plan w przeglądarce, na agentes.chat.",
     "offSystem": "Jeszcze nie działa w systemie {{system}}",
     "offSystemSome_one": "{{names}} jeszcze nie działa w systemie {{system}}",
     "offSystemSome_few": "{{names}} jeszcze nie działają w systemie {{system}}",
@@ -25384,6 +25384,7 @@
     "lateUntil": "Agenci będą pracować do {{date}}.",
     "latePayer": "{{payer}} płaci za tę przestrzeń roboczą i może zaktualizować płatność.",
     "lateAsk": "Osoba płacąca za tę przestrzeń roboczą może zaktualizować płatność.",
+    "onWeb": "Zmień kartę, pobierz faktury lub zrezygnuj w przeglądarce, na agentes.chat.",
     "people": "Osoby",
     "storage": "Miejsce na dane",
     "usedOf": "{{used}} z {{limit}}",

@@ -63,7 +63,7 @@ Bytes count in GiB (1024³), the unit the apps print. The storage check takes no
 
 - The server's words name no plan, price or currency. A billing hold says its code's words, and owners and admins get the button that fixes it on the billing service; other members read that whoever runs the workspace can. Settings gets "Plan and billing" for owners and admins only where `billingUrl` is set (a page of its own since the amendment of 2026-12-29).
 - A plan a hold stops says so where it would sign in, on every plan and every screen that offers one (`planGate`'s `billing`, `PlanHold`): owners and admins get the button, others read that whoever runs the workspace can. *Amended 2026-11-06:* no screen offers an API key on a hold, since a hold stops the Model Gateway, keys included: Connect shows `PlanHold` in place of its picker, wherever it was opened from, and Settings › keys says keys open with the plan (`connectAi.key.closed`). `createCredential` and `rotateCredential` refuse too (`credentials.plan_hold`, 403). A key saved before the hold stays listed, and can only be removed. A self-hosted server never gets this (`planHoldOf`, which counts a hold until the edition is known, so no moment of Connect shows first).
-- The phone app shows the words and never a button or a link to pay: the stores allow paying only through their own purchase flow. *Amended 2026-12-29:* Android has the Plan and billing page and its button. The desktop app loads the site and gets the site's buttons. A full workspace's note on the phone never names Plan and billing, a seat to add or a plan to change (App Store 3.1.1): on a server with a billing service it says only that every paid seat is taken and, to anyone but the payer, to talk to whoever pays (`membersFullWhoPhone`); without one, the words of every app.
+- The phone app shows the words and never a button or a link to pay: the stores allow paying only through their own purchase flow. The desktop app loads the site and gets the site's buttons. A full workspace's note on the phone never names Plan and billing, a seat to add or a plan to change (App Store 3.1.1): on a server with a billing service it says only that every paid seat is taken and, to anyone but the payer, to talk to whoever pays (`membersFullWhoPhone`); without one, the words of every app.
 
 ### 7. The wall (2026-11-06)
 
@@ -76,7 +76,7 @@ An unpaid workspace runs no agent and makes no model call, with or without a key
 - **The banner.** On `payment`: none while the workspace has only its right hand, then one line with the plan's button. `unpaid` and `ended` keep theirs.
 - **Also closed.** Invitations (the form gives way to a line), Rodar agora and a routine's webhook Testar (refused at once, since a slot on hold passes silently), embeddings (`gateway.embed` answers null, so search falls back to full text).
 - **Coming back.** `queuePlanWaiting`, on the first team or kept message (a channel's included), queues `plan.waiting` an hour and three days later, deduped per workspace and step. The job checks at send: still on `payment`, to whoever may `manage_billing`, at a confirmed address. Its link is `/org/<id>/settings/billing`, not an app link, so a phone opens the website, the one place it can pay.
-- **The phone** shows the same cards, in words only: where to choose one for whoever pays (on Android, Settings › Plan and billing), who can for anyone else (§6).
+- **The phone** shows the same cards, in words only: "Choose one on the web" for whoever pays, who can for anyone else (§6).
 
 The words name no price (§6). A self-hosted server never gets any of it: holds don't exist without `BILLING_URL`, and the screens go through `planHoldOf`.
 
@@ -303,9 +303,26 @@ mails send people to "Settings › Plan and billing", which the list didn't have
   (`planFactsOf`), and without `plan` the page shows the rest.
 - **A late payment** leads the page: what happened, until when the agents work, and one button, for whoever pays. Anyone
   else who manages billing reads who can update it. Once the workspace is held for it, the web's banner says it alone.
-- **The phone** has the same page on Android, where the words may say where the plan is paid. The iPhone has neither the
-  line nor the page (`saysWhereToPay`, App Store 3.1.3(f)). This amends §6: the page's button is the phone's only one
-  that opens the billing service. With no banner over the phone's screens, the page says a hold too, with its button. A
-  link, a notice or the right hand's card to `/settings/billing` opens this page from inside the app; the system never
-  opens the app at that address, where the billing service sends the browser back.
+- **The phone** has the page on Android, in words only (§6 stands): the plan's facts, people and storage, and that the
+  card, the invoices and cancelling are on the web, at agentes.chat. With no banner over the phone's screens, it says a
+  hold too. The iPhone has neither the line nor the page (`saysWhereToPay`, App Store 3.1.3(f)). A link, a notice or the
+  right hand's card to `/settings/billing` opens this page from inside the app; the system never opens the app at that
+  address, where the billing service sends the browser back.
+- **Why Android has no button** to the billing service, for a late payment either. Google Play's
+  [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738), as read on 2026-12-29 (the
+  page carries no date; its latest update was announced on 2026-10-29):
+  - It covers the plan: "cloud software and services (such as data storage services, business productivity software…)"
+    used in the app.
+  - Apps "may not lead users to a payment method other than Google Play's billing system", through "webviews, buttons,
+    links, messaging" included. An account management page may be linked only "as long as the webpage does not eventually
+    lead to an alternate payment method"
+    ([guidance](https://support.google.com/googleplay/android-developer/answer/10281818)).
+  - Links out exist by country, each for apps enrolled in its program, through its API, reported and with a fee:
+    [external content links](https://support.google.com/googleplay/android-developer/answer/16470497) in the United
+    States, [external offers](https://support.google.com/googleplay/android-developer/answer/14372887) in the European
+    Economic Area, and [billing choice](https://support.google.com/googleplay/android-developer/answer/17161464), beside
+    Google Play's own billing, there and in the United Kingdom (2026-06-30), Australia and Japan (2026-09-30), South
+    Africa, South Korea and Turkey (2026-12-31). No other country where Google Play's billing works has one.
+  - An app where nothing can be bought may say where, "without direct links": "Go to our website to upgrade your
+    subscription to Premium". Those are the words this app uses.
 - Deploy order: either. An older app ignores `plan`.

@@ -4202,7 +4202,7 @@
       }
     },
     "billing": "Un plan inicia sesión en el ordenador del workspace, y el ordenador viene con un plan activo de agentes.chat.",
-    "billingWeb": "Elige uno en Configuración › Plan y facturación.",
+    "billingWeb": "Elige uno en la web, en agentes.chat.",
     "offSystem": "Aún no funciona en {{system}}",
     "offSystemSome_one": "{{names}} aún no funciona en {{system}}",
     "offSystemSome_many": "{{names}} aún no funcionan en {{system}}",
@@ -24514,6 +24514,7 @@
     "lateUntil": "Los agentes siguen trabajando hasta el {{date}}.",
     "latePayer": "{{payer}} paga este espacio de trabajo y puede actualizar el pago.",
     "lateAsk": "Quien paga este espacio de trabajo puede actualizar el pago.",
+    "onWeb": "Cambia la tarjeta, descarga facturas o cancela en la web, en agentes.chat.",
     "people": "Personas",
     "storage": "Almacenamiento",
     "usedOf": "{{used}} de {{limit}}",

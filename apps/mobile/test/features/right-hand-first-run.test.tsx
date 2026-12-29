@@ -8,7 +8,7 @@ const { Platform } = await import("react-native");
 
 const WHO = {
   ios: "Whoever runs this workspace can sort this out.",
-  android: "Choose one in Settings › Plan and billing.",
+  android: "Choose one on the web, at agentes.chat.",
 };
 
 /** The right hand's checklist on the Cloud, for its owner, on this hold. */

@@ -305,21 +305,22 @@ describe("a paid return (the billing service's `?paid=1`)", () => {
     expect(latePayment(words, "en", null, null)).toBeNull();
   });
 
-  test("held for its plan: the hold's words, who can pay for anyone else, and what still works", () => {
+  test("held for its plan: the hold's words, who can pay for anyone else, what still works, and where to choose a plan", () => {
     const words = ((key: string, o?: Record<string, string>) =>
       key === "common.joinSentences" ? `${o?.a} ${o?.b}` : o ? `${key}:${Object.values(o)}` : key) as never;
     const sub = "standing.billing.sub";
     expect(heldPlan(words, "unpaid", { you: true, name: null })).toEqual({
       title: "standing.billing.unpaid",
       text: sub,
-      mine: true,
     });
     expect(heldPlan(words, "unpaid", { you: false, name: "Ana" })).toEqual({
       title: "standing.billing.unpaid",
       text: `billing.latePayer:Ana ${sub}`,
-      mine: false,
     });
-    expect(heldPlan(words, "payment", null)).toEqual({ title: "standing.billing.payment", text: "", mine: true });
+    const choose = "connectAi.billingWeb";
+    expect(heldPlan(words, "payment", null)).toEqual({ title: "standing.billing.payment", text: choose });
+    expect(heldPlan(words, "ended", null).text).toBe(`${sub} ${choose}`);
+    expect(heldPlan(words, "ended", { you: false, name: null }).text).toBe(`billing.lateAsk ${sub}`);
   });
 
   test("what the plan gives, from its limits: seats and files, a bucket of its own counting against none", () => {

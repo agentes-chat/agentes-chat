@@ -9960,7 +9960,7 @@
     "value": "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan."
   },
   "connectAi.billingWeb": {
-    "value": "Choose one in Settings › Plan and billing."
+    "value": "Choose one on the web, at agentes.chat."
   },
   "connectAi.offSystem": {
     "value": "Doesn't run on {{system}} yet"
@@ -58030,6 +58030,9 @@
   },
   "billing.lateAsk": {
     "value": "Whoever pays for this workspace can update it."
+  },
+  "billing.onWeb": {
+    "value": "Change the card, get invoices or cancel on the web, at agentes.chat."
   },
   "billing.people": {
     "value": "People"

@@ -4432,7 +4432,7 @@ export const ptBR = {
       },
     },
     billing: "Um plano entra no computador do workspace, e o computador vem com um plano ativo do agentes.chat.",
-    billingWeb: "Escolha um em Configurações › Plano e cobrança.",
+    billingWeb: "Escolha um na web, em agentes.chat.",
     /**
      * A plan's line in the pickers when it doesn't run on the computer's system (`planOffSystem`), in place of its
      * tiers: `system` is "Windows", "macOS"…
@@ -25250,6 +25250,7 @@ export const ptBR = {
     lateUntil: "Os agentes seguem trabalhando até {{date}}.",
     latePayer: "{{payer}} paga este workspace e pode atualizar o pagamento.",
     lateAsk: "Quem paga este workspace pode atualizar o pagamento.",
+    onWeb: "Troque o cartão, baixe faturas ou cancele na web, em agentes.chat.",
     people: "Pessoas",
     storage: "Armazenamento",
     usedOf: "{{used}} de {{limit}}",

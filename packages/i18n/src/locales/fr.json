@@ -4207,7 +4207,7 @@
       }
     },
     "billing": "Un forfait se connecte sur l'ordinateur du workspace, et l'ordinateur vient avec un forfait agentes.chat actif.",
-    "billingWeb": "Choisissez-en un dans Paramètres › Abonnement et facturation.",
+    "billingWeb": "Choisissez-en un sur le web, sur agentes.chat.",
     "offSystem": "Ne fonctionne pas encore sous {{system}}",
     "offSystemSome_one": "{{names}} ne fonctionne pas encore sous {{system}}",
     "offSystemSome_many": "{{names}} ne fonctionnent pas encore sous {{system}}",
@@ -24648,6 +24648,7 @@
     "lateUntil": "Les agents continuent de travailler jusqu'au {{date}}.",
     "latePayer": "{{payer}} paie cet espace de travail et peut mettre à jour le paiement.",
     "lateAsk": "La personne qui paie cet espace de travail peut mettre à jour le paiement.",
+    "onWeb": "Changez de carte, récupérez vos factures ou résiliez sur le web, sur agentes.chat.",
     "people": "Personnes",
     "storage": "Stockage",
     "usedOf": "{{used}} sur {{limit}}",

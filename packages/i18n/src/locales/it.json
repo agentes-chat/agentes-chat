@@ -4216,7 +4216,7 @@
       }
     },
     "billing": "Un piano accede sul computer del workspace, e il computer arriva con un piano agentes.chat attivo.",
-    "billingWeb": "Scegline uno in Impostazioni › Piano e fatturazione.",
+    "billingWeb": "Scegline uno sul web, su agentes.chat.",
     "offSystem": "Non funziona ancora su {{system}}",
     "offSystemSome_one": "{{names}} non funziona ancora su {{system}}",
     "offSystemSome_many": "{{names}} non funzionano ancora su {{system}}",
@@ -24667,6 +24667,7 @@
     "lateUntil": "Gli agenti continuano a lavorare fino al {{date}}.",
     "latePayer": "{{payer}} paga questo spazio di lavoro e può aggiornare il pagamento.",
     "lateAsk": "Chi paga questo spazio di lavoro può aggiornare il pagamento.",
+    "onWeb": "Cambia la carta, scarica le fatture o disdici sul web, su agentes.chat.",
     "people": "Persone",
     "storage": "Archiviazione",
     "usedOf": "{{used}} su {{limit}}",

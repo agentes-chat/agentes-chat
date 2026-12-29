@@ -1023,8 +1023,8 @@ const HOLD_LEAD = {
 } as const;
 
 /**
- * The phone's words for what a billing hold stops: no button to pay beside them (ADR 0079 §6), so whoever pays reads
- * where (Plan and billing, on Android), and anyone else who can.
+ * The phone's words for what a billing hold stops: paying has no button or link there (ADR 0079 §6, App Store 3.1.1),
+ * so whoever pays reads where, and anyone else who can.
  */
 export const planHoldPhoneLine = (t: TFunction, mayPay: boolean, lead: keyof typeof HOLD_LEAD = "plan") =>
   t("common.joinSentences", {

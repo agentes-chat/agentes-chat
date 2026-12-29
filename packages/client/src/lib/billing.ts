@@ -230,15 +230,20 @@ const whoPays = (t: TFunction, payer: PlanPayer) => ({
 
 /**
  * The workspace held for its plan (`billingHoldOf`), first on Plan and billing where no banner says it (the phone): the
- * hold's words, who can update the payment for anyone else (as `latePayment`), and what still works meanwhile.
+ * hold's words, who can update the payment for anyone else (as `latePayment`), what still works meanwhile, and for
+ * whoever pays, with no plan left to update, where one is chosen (in words: the stores allow no link there).
  */
 export function heldPlan(t: TFunction, hold: BillingHold, payer: PlanPayer) {
   const { mine, who } = whoPays(t, payer);
   return {
     title: t(`standing.billing.${hold}`),
     // Waiting for its first plan, nothing had started: its line says it all.
-    text: joinSentences(t, who, hold !== "payment" && t("standing.billing.sub")),
-    mine,
+    text: joinSentences(
+      t,
+      who,
+      hold !== "payment" && t("standing.billing.sub"),
+      mine && hold !== "unpaid" && t("connectAi.billingWeb"),
+    ),
   };
 }
 

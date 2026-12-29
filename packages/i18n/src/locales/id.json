@@ -3894,7 +3894,7 @@
       }
     },
     "billing": "Paket masuk di komputer workspace, dan komputer itu datang dengan paket agentes.chat yang aktif.",
-    "billingWeb": "Pilih satu di Pengaturan › Paket dan tagihan.",
+    "billingWeb": "Pilih satu di web, di agentes.chat.",
     "offSystem": "Belum berjalan di {{system}}",
     "offSystemSome_other": "{{names}} belum berjalan di {{system}}",
     "pick": {
@@ -23186,6 +23186,7 @@
     "lateUntil": "Agen tetap bekerja sampai {{date}}.",
     "latePayer": "{{payer}} membayar ruang kerja ini dan bisa memperbarui pembayaran.",
     "lateAsk": "Orang yang membayar ruang kerja ini bisa memperbarui pembayaran.",
+    "onWeb": "Ganti kartu, ambil tagihan, atau batalkan di web, di agentes.chat.",
     "people": "Orang",
     "storage": "Penyimpanan",
     "usedOf": "{{used}} dari {{limit}}",

@@ -4700,8 +4700,8 @@ export const en = {
     },
     /** The Cloud's workspace on a billing hold, where a plan would sign in. */
     billing: "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan.",
-    /** After `billing`, on Android, to whoever may pay: where the plan is chosen. "Plan and billing" is the section. */
-    billingWeb: "Choose one in Settings › Plan and billing.",
+    /** After `billing`, on the phone, where paying isn't offered. */
+    billingWeb: "Choose one on the web, at agentes.chat.",
     /**
      * A plan's line in the pickers when it doesn't run on the computer's system (`planOffSystem`), in place of its
      * tiers: `system` is "Windows", "macOS"…
@@ -26062,6 +26062,8 @@ export const en = {
     latePayer: "{{payer}} pays for this workspace and can update it.",
     /** The same when the payer's name can't be shown. */
     lateAsk: "Whoever pays for this workspace can update it.",
+    /** On Android's page, which has no button there: where the plan is managed. */
+    onWeb: "Change the card, get invoices or cancel on the web, at agentes.chat.",
     people: "People",
     /** The plan's one storage number: Drive's files and the workspace computer together. */
     storage: "Storage",

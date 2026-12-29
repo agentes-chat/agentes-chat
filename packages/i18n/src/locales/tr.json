@@ -4036,7 +4036,7 @@
       }
     },
     "billing": "Plan, çalışma alanının bilgisayarında oturum açar ve bilgisayar etkin bir agentes.chat planıyla gelir.",
-    "billingWeb": "Ayarlar › Plan ve faturalandırma bölümünden birini seç.",
+    "billingWeb": "Web'de, agentes.chat'te bir plan seç.",
     "offSystem": "Henüz {{system}} üzerinde çalışmıyor",
     "offSystemSome_one": "{{names}} henüz {{system}} üzerinde çalışmıyor",
     "offSystemSome_other": "{{names}} henüz {{system}} üzerinde çalışmıyor",
@@ -23811,6 +23811,7 @@
     "lateUntil": "Ajanlar {{date}} tarihine kadar çalışmaya devam eder.",
     "latePayer": "Bu çalışma alanının ödemesini {{payer}} yapıyor ve ödemeyi güncelleyebilir.",
     "lateAsk": "Bu çalışma alanının ödemesini yapan kişi ödemeyi güncelleyebilir.",
+    "onWeb": "Web'de, agentes.chat'te kartı değiştirin, faturaları alın veya aboneliği iptal edin.",
     "people": "Kişiler",
     "storage": "Depolama",
     "usedOf": "{{used}} / {{limit}}",

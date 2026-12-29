@@ -1,4 +1,4 @@
-import { keys, useApi, useAuthConfig, useBillingAnswer, useMachines, useWorkspaceLimits } from "@agenteschat/client";
+import { keys, useAuthConfig, useBillingAnswer, useMachines, useWorkspaceLimits } from "@agenteschat/client";
 import {
   billingHoldOf,
   heldPlan,
@@ -11,7 +11,7 @@ import {
 import { billingMeters } from "@agenteschat/client/lib/limits";
 import { computerStorage } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -26,11 +26,9 @@ import {
   Notice,
   SkeletonList,
   Text,
-  useToast,
   weights,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { openPage } from "../ai/parts";
 import { useRefetchOnReturn } from "../shared/hooks";
 import { Gap, Meter, SettingsPage } from "./parts";
 
@@ -45,27 +43,19 @@ export function useBillingShown(): boolean {
 
 /**
  * Settings › Plan and billing (ADR 0079), as the web's: the plan and its next charge (or the day it ends) as the billing
- * service answers them, people and storage against the plan's limits, and the way to that service, where the card, the
- * invoices and cancelling are. A late payment, or the workspace held for its plan, leads the page with its one button,
- * for whoever pays.
+ * service answers them, and people and storage against the plan's limits. A late payment, or the workspace held for its
+ * plan, leads the page. Words only: Google Play allows no button nor link to a page that takes a payment, but the
+ * website may be named, where the plan, the card and the invoices are.
  */
 export function BillingScreen() {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
-  const api = useApi();
-  const toast = useToast();
   const qc = useQueryClient();
   const shown = useBillingShown();
   const limits = useWorkspaceLimits(orgId, shown);
   const { answer, loading } = useBillingAnswer(orgId, i18n.language, shown);
   const computer = computerStorage(useMachines(orgId, shown).data?.find((m) => m.kind === "managed")?.disk ?? null);
-  const open = useMutation({
-    mutationFn: () => api.orgs.billingLink(orgId, "settings"),
-    onSuccess: ({ url }) => openPage(url),
-    onError: () => toast({ title: t("billing.failed"), icon: "x" }),
-    meta: { silent: true },
-  });
-  // The billing service's answer is under the limits' key: both are read again, back from its page (paid by then) too.
+  // The billing service's answer is under the limits' key: both are read again, back in the app (paid by then) too.
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: keys.limits(orgId) }), [qc, orgId]);
   useRefetchOnReturn(refresh);
   const title = t("settings.section.billing");
@@ -93,19 +83,7 @@ export function BillingScreen() {
     <SettingsPage title={title} onRefresh={refresh}>
       <Gap />
       {notice ? (
-        <Notice
-          icon="alert"
-          style={styles.notice}
-          action={
-            notice.mine
-              ? {
-                  label: t(`standing.billing.cta.${hold ?? "unpaid"}`),
-                  onPress: () => open.mutate(),
-                  loading: open.isPending,
-                }
-              : undefined
-          }
-        >
+        <Notice icon="alert" style={styles.notice}>
           <Text variant="small" tone="ink" style={styles.title}>
             {notice.title}
           </Text>
@@ -149,10 +127,7 @@ export function BillingScreen() {
           <Gap />
         </>
       ) : null}
-      <GroupedList>
-        <GroupedRow icon="out" label={t("billing.open")} disabled={open.isPending} onPress={() => open.mutate()} />
-      </GroupedList>
-      <GroupedFooter>{t("settings.sectionText.billing")}</GroupedFooter>
+      <GroupedFooter>{t("billing.onWeb")}</GroupedFooter>
     </SettingsPage>
   );
 }

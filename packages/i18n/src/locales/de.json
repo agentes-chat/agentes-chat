@@ -4060,7 +4060,7 @@
       }
     },
     "billing": "Ein Abo meldet sich auf dem Computer des Workspace an, und den Computer gibt es mit einem aktiven agentes.chat-Abo.",
-    "billingWeb": "Wähle unter Einstellungen › Tarif und Abrechnung einen Tarif.",
+    "billingWeb": "Wähle eines im Web, auf agentes.chat.",
     "offSystem": "Läuft noch nicht unter {{system}}",
     "offSystemSome_one": "{{names}} läuft noch nicht unter {{system}}",
     "offSystemSome_other": "{{names}} laufen noch nicht unter {{system}}",
@@ -23891,6 +23891,7 @@
     "lateUntil": "Die Agenten arbeiten bis {{date}} weiter.",
     "latePayer": "{{payer}} bezahlt diesen Workspace und kann die Zahlung aktualisieren.",
     "lateAsk": "Wer diesen Workspace bezahlt, kann die Zahlung aktualisieren.",
+    "onWeb": "Karte ändern, Rechnungen holen oder kündigen, alles im Web, auf agentes.chat.",
     "people": "Personen",
     "storage": "Speicher",
     "usedOf": "{{used}} von {{limit}}",
