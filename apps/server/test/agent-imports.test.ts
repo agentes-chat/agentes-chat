@@ -308,7 +308,17 @@ const ONLY_SCOUT = (agent: Partial<(typeof BUNDLE.agents)[number]> = {}, ref = B
   leftOut: [],
 });
 
-type Plan = { items: { kind: string; key: string; action: string; reason?: string; targetId?: string }[] };
+type Plan = {
+  items: {
+    kind: string;
+    key: string;
+    action: string;
+    reason?: string;
+    targetId?: string;
+    access?: { mode: string };
+    wider?: true;
+  }[];
+};
 
 describe("imports and the export", () => {
   test("plan, apply, apply again; what came, by source; admins only; the bundle is checked", async () => {
@@ -429,6 +439,144 @@ describe("imports and the export", () => {
     expect(await made()).toEqual(before);
     expect(await bring(team.toReversed())).toEqual(["unchanged", "unchanged", "unchanged"]);
     expect(await made()).toEqual(before);
+  });
+
+  test("a file's words never reach more people than it says: such an update waits for the person's word", async () => {
+    const { b, orgId } = await owner({});
+    const db = (t as TestServer).db;
+    await joinByInvitation(t as TestServer, b, orgId, "bob@example.com");
+    const agent = (department: string, access: unknown, does = department, name = "Writer") => ({
+      key: "writer",
+      name,
+      handle: "writer",
+      role: "Writes",
+      department,
+      access,
+      instructions: `Work of ${does}.`,
+    });
+    /** Another app's file, read and sent as the web app does: a list accepts agents by what they are told to do. */
+    const send = async (app: string, agents: ReturnType<typeof agent>[], accept?: string[], dryRun = false) => {
+      const about = agents.length === 1 ? agents[0] : undefined;
+      const reply = {
+        format: "agenteschat.bundle",
+        version: 1,
+        source: { app, name: "Team" },
+        agents,
+        ...(about && {
+          routines: [
+            {
+              name: `Daily ${about.instructions}`,
+              agent: "writer",
+              prompt: about.instructions,
+              trigger: { cron: "0 9 * * *" },
+            },
+          ],
+          notes: [{ agent: "writer", kind: "fact", content: `Said to ${about.instructions}` }],
+        }),
+      };
+      const bundle = parseImport([{ name: "pasted", text: JSON.stringify(reply) }]);
+      const does = new Map(bundle.agents.map((a) => [a.key, a.instructions]));
+      const acceptWider =
+        accept && bundle.agents.flatMap((a) => (accept.includes(a.instructions) ? `agent:${a.key}` : []));
+      const json = { bundle, dryRun, keepAccess: true, acceptWider };
+      const res = await b(`/api/app/organizations/${orgId}/imports`, { json });
+      expect(res.status).toBe(200);
+      const { items } = (await res.json()) as Plan;
+      return {
+        agents: items
+          .filter((i) => i.kind === "agent")
+          .map((i) => [does.get(i.key), i.action, i.reason, i.wider ?? false, i.access?.mode]),
+        rest: items.filter((i) => i.kind !== "agent").map((i) => [i.kind, i.action, i.reason]),
+      };
+    };
+    const here = async (name = "Writer") =>
+      (
+        await db
+          .select({ does: schema.agents.instructions, mode: schema.agents.audienceMode })
+          .from(schema.agents)
+          .where(and(eq(schema.agents.orgId, orgId), eq(schema.agents.name, name)))
+      )
+        .map((a) => [a.does, a.mode])
+        .sort();
+    const [sales, care, legal] = ["Work of Sales.", "Work of Care.", "Work of Legal."];
+
+    // Words that shut a person out, as text or in a list, never let that person in.
+    const shutOut = [
+      "everyone except bob@example.com",
+      ["everyone except bob@example.com"],
+      "Ana <ana@example.com>, bob@example.com",
+    ];
+    for (const [i, access] of shutOut.entries()) await send("manus", [agent("", access, "", `Closed ${i}`)]);
+    for (const i of shutOut.keys()) expect(await here(`Closed ${i}`)).toEqual([["Work of .", "owner"]]);
+
+    // The private one moves to the department of the one everybody uses, which is gone.
+    await send("grok-bot", [agent("Sales", "everyone"), agent("Care", "private"), agent("Legal", "private")]);
+    const moved = [agent("Sales", "private", "Care"), agent("Legal", "private")];
+    const still = [["Work of Legal.", "unchanged", undefined, false, undefined]];
+    expect((await send("grok-bot", moved, undefined, true)).agents).toEqual([
+      [care, "update", undefined, true, "everyone"],
+      ...still,
+    ]);
+    const before = [
+      [care, "owner"],
+      [legal, "owner"],
+      [sales, "everyone"],
+    ];
+    expect((await send("grok-bot", moved)).agents).toEqual([[care, "skip", "wider_here", true, "everyone"], ...still]);
+    expect(await here()).toEqual(before);
+    // Two trade departments: the open one's words may go into the private one, never the other way.
+    const traded = [agent("Sales", "private", "Care"), agent("Care", "everyone", "Sales"), agent("Legal", "private")];
+    expect((await send("grok-bot", traded)).agents).toEqual([
+      [care, "skip", "wider_here", true, "everyone"],
+      [sales, "update", undefined, false, "owner"],
+      ...still,
+    ]);
+    expect(await here()).toEqual([
+      [legal, "owner"],
+      [sales, "everyone"],
+      [sales, "owner"],
+    ]);
+
+    // Two files with one agent of the name in each: the second's routine and memory stay out with it.
+    await send("claude", [agent("Sales", "everyone", "Sales", "Editor")]);
+    const second = [agent("Care", ["ana@example.com"], "Care", "Editor")];
+    const refused = await send("claude", second);
+    expect(refused).toEqual({
+      agents: [[care, "skip", "wider_here", true, "everyone"]],
+      rest: [
+        ["routine", "skip", "agent_not_picked"],
+        ["note", "skip", "agent_not_picked"],
+      ],
+    });
+    expect(await here("Editor")).toEqual([[sales, "everyone"]]);
+    // Accepted, it comes whole.
+    expect(await send("claude", second, [care])).toEqual({
+      agents: [[care, "update", undefined, true, "everyone"]],
+      rest: [
+        ["routine", "create", undefined],
+        ["note", "create", undefined],
+      ],
+    });
+    expect(await here("Editor")).toEqual([[care, "everyone"]]);
+
+    // Private when it came, opened by hand since, the plan read before that: the server looks again.
+    await send("manus", [agent("", "private", "Care", "Scout")]);
+    const changed = [agent("", "private", "Legal", "Scout")];
+    expect((await send("manus", changed, undefined, true)).agents).toEqual([
+      [legal, "update", undefined, false, "owner"],
+    ]);
+    await db.update(schema.agents).set({ audienceMode: "everyone" }).where(eq(schema.agents.name, "Scout"));
+    expect((await send("manus", changed)).agents).toEqual([[legal, "skip", "wider_here", true, "everyone"]]);
+    expect(await here("Scout")).toEqual([[care, "everyone"]]);
+    expect((await send("manus", changed, [legal])).agents).toEqual([[legal, "update", undefined, true, "everyone"]]);
+    // A file that says nothing of who could use it updates it, as one that says everyone does.
+    for (const [does, access] of [
+      ["Sales", null],
+      ["Care", "everyone"],
+    ] as const)
+      expect((await send("manus", [agent("", access, does, "Scout")])).agents).toEqual([
+        [`Work of ${does}.`, "update", undefined, false, "everyone"],
+      ]);
   });
 
   test("the export downloads as a file and imports into another workspace", async () => {

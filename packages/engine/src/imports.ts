@@ -7,7 +7,15 @@ import { createAgentGroup, MAX_GROUPS, moveAgentToGroup } from "./agent-groups";
 import { createAgent, freeHandle, HANDLE_PATTERN, updateAgent } from "./agents";
 import { type AgentAppearance, setAgentAppearance, validateAppearance } from "./appearance";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact } from "./artifacts";
-import { AUDIENCE_PEOPLE_MAX, type AudienceInput, type AudienceMode, managesAgent, REACH_COLUMNS } from "./audience";
+import {
+  AUDIENCE_PEOPLE_MAX,
+  type AudienceFields,
+  type AudienceInput,
+  type AudienceMode,
+  canTalkTo,
+  managesAgent,
+  REACH_COLUMNS,
+} from "./audience";
 import { recordAudit } from "./audit";
 import { addChannelMember, CHANNEL_NAME_PATTERN, createChannel } from "./channels";
 import type { ConnectorTriggerDeps } from "./connector-triggers";
@@ -16,7 +24,7 @@ import { nextCronTime, zonedParts } from "./cron";
 import { sha256 } from "./crypto";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { cutText, handleLetters } from "./format";
-import { can, requirePermission } from "./organizations";
+import { can, MEMBER_ROLE_IDS, requirePermission } from "./organizations";
 import type { RoutineHookConfig } from "./routine-hooks";
 import { createRoutine, type RoutineDeps, type RoutineTriggerInput, routineTimezone, updateRoutine } from "./routines";
 import { localDate, nextOccurrence, normalizeRule, type ScheduleRule } from "./rrule";
@@ -154,7 +162,9 @@ export type ImportSkipReason =
   | "invalid"
   | "failed"
   /** A note on a created routine: its agent already had the most active routines, so it arrived paused. */
-  | "too_many_routines";
+  | "too_many_routines"
+  /** An agent here is used by somebody the bundle leaves out (`wider`), and the import didn't accept it. */
+  | "wider_here";
 
 export interface ImportItemResult {
   kind: ImportItemKind;
@@ -170,11 +180,19 @@ export interface ImportItemResult {
   approvals?: "always" | "never";
   /** The department a new agent goes to: the workspace's own of that name, else one made with it. */
   department?: string;
-  /** Who will be able to use a new agent, when the import keeps it (`keepAccess`); none: only the importer. */
+  /**
+   * Who will be able to use a new agent, when the import keeps it (`keepAccess`); none: only the importer. On an
+   * update, always: who can use the agent here now.
+   */
   access?: ImportAccess;
+  /**
+   * On an update: somebody who can use the agent here now isn't among those the bundle says, who would get
+   * instructions written for fewer people. Applied only when `ImportInput.acceptWider` names it.
+   */
+  wider?: true;
 }
 
-/** Who will be able to use a new agent. */
+/** Who will be able to use a new agent, or can use one now. */
 export interface ImportAccess {
   /** `owner`: only the importer. `people`: them and the importer. */
   mode: AudienceMode;
@@ -194,6 +212,8 @@ export interface ImportInput {
    * as any new agent does, only their importer's: the person must have seen who gets in.
    */
   keepAccess?: boolean;
+  /** `agent:key` of the `wider` agents the person accepted to update. One left out is skipped (`wider_here`). */
+  acceptWider?: string[];
 }
 
 export interface ImportPlan {
@@ -238,6 +258,16 @@ interface Made {
   live: boolean;
   /** Agents: the handle it got. */
   handle?: string;
+  /** Agents: who can use it now. */
+  reach?: AudienceFields;
+}
+
+/** Somebody here, with their roles: whom a bundle's `access` may name, and who may use an agent. */
+interface Person {
+  userId: string;
+  name: string;
+  email: string;
+  roleIds: string[];
 }
 
 /** What the plan compares the bundle with. */
@@ -255,8 +285,7 @@ export interface ImportState {
   now: Date;
   /** The names of the workspace's departments. */
   departments: string[];
-  /** Who is here: whom a bundle's `access` may name. */
-  people: { userId: string; name: string; email: string }[];
+  people: Person[];
   importerId: string;
   /** The importer manages agents: only then do a bundle's `never` (no approvals) and its departments land. */
   manageAgents?: boolean;
@@ -275,6 +304,8 @@ type Work =
       approvals?: "always" | "never";
       /** Who talks to it, when that is more than its importer. */
       audience?: AudienceInput;
+      /** Who could use it there, for an update nobody accepted as `wider`: checked again as it is applied. */
+      only?: BundleAgent["access"];
     }
   | { kind: "skill"; skill: ParsedSkill }
   | { kind: "channel"; name: string; topic: string; adopt: boolean; agents: { key: string; autoReply: boolean }[] }
@@ -328,6 +359,17 @@ function accessOf(
 }
 
 const sameEmail = (email: string) => email.trim().toLowerCase();
+
+/** Who can use an agent here besides the importer: its owner, the people picked, whoever holds one of its roles. */
+const usersOf = (agent: AudienceFields, { people, importerId }: Pick<ImportState, "people" | "importerId">) =>
+  people.filter((p) => p.userId !== importerId && canTalkTo(agent, p.userId, { talks: true, roleIds: p.roleIds }));
+
+/** Whether the bundle says who could use an agent and leaves one of `users` out. */
+function leavesOut(said: BundleAgent["access"], users: Person[]) {
+  if (!said || said === "everyone") return false;
+  const listed = new Set(Array.isArray(said) ? said.map(sameEmail) : []);
+  return users.some((p) => !listed.has(sameEmail(p.email)));
+}
 
 /** What OpenBot.run calls an agent nobody named. */
 const UNNAMED = /^new agent$/i;
@@ -403,6 +445,9 @@ function triggerProblem(trigger: BundleTrigger, now: Date): ImportSkipReason | n
  * (`trimmed`). A new agent goes to the department of the bundle's name, whatever
  * its case; two of that name here can't be told apart, or no room for one more
  * department: it goes to none. With `keepAccess` it says who will use it.
+ * An update says who uses the agent here now, and is `wider` when the bundle
+ * leaves one of them out: planned so, and skipped with its routines and notes
+ * when applied without the person's word (`acceptWider`).
  * Items come in dependency order: skills, agents, channels,
  * routines, notes.
  */
@@ -498,6 +543,39 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       newHandles.set(key, handle);
     }
   }
+  const accepted = new Set(input.acceptWider);
+  /** What the import does with an agent, and whether its words are for fewer people than use it here. */
+  const stepOf = (a: BundleAgent, r: ReturnType<typeof readAgent>) => {
+    // The model, how much it asks, its department and who uses it are chosen here when the agent is created (onboarding
+    // picks a model the workspace's key runs): never a change at the source.
+    const { approvals: _approvals, department: _department, access, ...hashed } = a;
+    const hash = digest({ ...hashed, model: null });
+    const prev = made("agent", a.key);
+    const users = prev?.live && prev.reach ? usersOf(prev.reach, state) : [];
+    const wider = leavesOut(access, users);
+    // A source that couldn't read this agent (another bot's reply lists it by name only) has nothing to say about it:
+    // what an earlier import brought stays. Its notes and routines are still words for those the source names.
+    const step =
+      prev?.live && !r.instructions && !wider
+        ? { action: "unchanged" as const, targetId: prev.targetId }
+        : compare("agent", a.key, hash);
+    const here: ImportAccess | undefined =
+      step.action === "update" && prev?.reach
+        ? prev.reach.audienceMode === "everyone"
+          ? { mode: "everyone", people: [], missing: [] }
+          : { mode: users.length > 0 ? "people" : "owner", people: users.map((p) => p.name), missing: [] }
+        : undefined;
+    return { hash, step, here, wider: wider && step.action === "update" ? (true as const) : undefined };
+  };
+  const steps = new Map<string, ReturnType<typeof stepOf>>();
+  for (const a of bundle.agents) {
+    const r = read.get(a.key);
+    if (r && !a.builtin && !steps.has(a.key)) steps.set(a.key, stepOf(a, r));
+  }
+  /** Agents whose words stay out, picked or not: their routines and notes carry the same, so they stay out too. */
+  const shut = new Set(
+    [...steps].flatMap(([key, s]) => (s.wider && !input.dryRun && !accepted.has(`agent:${key}`) ? [key] : [])),
+  );
   const departments = new Map<string, string | undefined>();
   for (const name of state.departments)
     departments.set(sameName(name), departments.has(sameName(name)) ? undefined : name);
@@ -518,11 +596,10 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       continue;
     }
     const r = read.get(a.key);
-    if (!r || !take("agent", a.key)) continue;
-    // The model, how much it asks, its department and who uses it are chosen here when the agent is created (onboarding
-    // picks a model the workspace's key runs): never a change at the source.
-    const { approvals: wantedApprovals, department: wantedDepartment, access: wantedAccess, ...hashed } = a;
-    const hash = digest({ ...hashed, model: null });
+    const plan = steps.get(a.key);
+    if (!r || !plan || !take("agent", a.key)) continue;
+    const { approvals: wantedApprovals, department: wantedDepartment, access: wantedAccess } = a;
+    const { hash, step, here, wider } = plan;
     const item = { kind: "agent" as const, key: a.key, label: r.name || a.handle || a.key, hash };
     if (!r.name) {
       skip(item, "invalid");
@@ -535,13 +612,10 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     // An OpenRouter model would need the workspace's OpenRouter key: an import keeps catalog models only.
     const model =
       a.model && !isOpenRouterModel(a.model) && !isCustomModel(a.model) && isKnownModel(a.model) ? a.model : null;
-    // A source that couldn't read this agent (another bot's reply lists it by name only) has nothing to say about
-    // it: what an earlier import brought stays.
-    const prev = made("agent", a.key);
-    const step =
-      prev?.live && !r.instructions
-        ? { action: "unchanged" as const, targetId: prev.targetId }
-        : compare("agent", a.key, hash);
+    if (shut.has(a.key)) {
+      skip({ ...item, access: here, wider: true }, "wider_here");
+      continue;
+    }
     const handle = step.action === "create" ? newHandles.get(a.key) : (made("agent", a.key)?.handle ?? r.wanted);
     if (!handle) {
       skip(item, "invalid");
@@ -554,6 +628,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
         : undefined;
     const department = step.action === "create" && state.manageAgents ? departmentOf(wantedDepartment) : undefined;
     const kept = step.action === "create" && input.keepAccess ? accessOf(wantedAccess, state) : undefined;
+    const access = kept?.access ?? here;
     add({
       ...item,
       ...step,
@@ -561,7 +636,8 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       ...(handle !== r.wanted ? { renamedTo: handle } : {}),
       ...(approvals ? { approvals } : {}),
       ...(department ? { department } : {}),
-      ...(kept ? { access: kept.access } : {}),
+      ...(access ? { access } : {}),
+      ...(wider ? { wider } : {}),
       trimmed,
       work: {
         kind: "agent",
@@ -574,6 +650,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
         skills: a.skills,
         approvals,
         audience: kept?.audience,
+        only: accepted.has(`agent:${a.key}`) ? undefined : wantedAccess,
       },
     });
   }
@@ -632,7 +709,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     const item = { kind: "routine" as const, key: r.key, label: name || prompt.slice(0, 60) || r.key, hash };
     const problem = !prompt
       ? "invalid"
-      : !ready("agent", r.agent)
+      : !ready("agent", r.agent) || shut.has(r.agent)
         ? "agent_not_picked"
         : r.channel !== null && !ready("channel", r.channel)
           ? "channel_not_picked"
@@ -670,7 +747,7 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     const problem =
       !content || !NOTE_KINDS.includes(n.kind)
         ? "invalid"
-        : n.agent !== null && !ready("agent", n.agent)
+        : n.agent !== null && (!ready("agent", n.agent) || shut.has(n.agent))
           ? "agent_not_picked"
           : secret(title, content)
             ? "secret_like"
@@ -689,6 +766,20 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
 
   return { items };
 }
+
+const membersOf = (db: Database, orgId: string) =>
+  db
+    .select({
+      userId: organizationMembers.userId,
+      handle: organizationMembers.handle,
+      name: users.name,
+      email: users.email,
+      roleIds: MEMBER_ROLE_IDS,
+      inUse: accountInUse,
+    })
+    .from(organizationMembers)
+    .innerJoin(users, eq(users.id, organizationMembers.userId))
+    .where(eq(organizationMembers.orgId, orgId));
 
 /** The workspace as the plan needs it, for one source package as this person imported it. */
 export async function loadImportState(
@@ -729,6 +820,7 @@ export async function loadImportState(
         previousHandles: agents.previousHandles,
         archivedAt: agents.archivedAt,
         builtin: agents.builtin,
+        ...REACH_COLUMNS,
       })
       .from(agents)
       .where(eq(agents.orgId, orgId)),
@@ -758,17 +850,7 @@ export async function loadImportState(
           .from(contextItems)
           .where(and(eq(contextItems.orgId, orgId), inArray(contextItems.id, targets("note"))))
       : [],
-    db
-      .select({
-        userId: organizationMembers.userId,
-        handle: organizationMembers.handle,
-        name: users.name,
-        email: users.email,
-        inUse: accountInUse,
-      })
-      .from(organizationMembers)
-      .innerJoin(users, eq(users.id, organizationMembers.userId))
-      .where(eq(organizationMembers.orgId, orgId)),
+    membersOf(db, orgId),
     db.select({ name: agentGroups.name }).from(agentGroups).where(eq(agentGroups.orgId, orgId)),
   ]);
   const agentById = new Map(agentRows.map((a) => [a.id, a]));
@@ -798,6 +880,7 @@ export async function loadImportState(
             adopted: r.adopted,
             live: live[kind]?.(r.targetId) ?? false,
             handle: kind === "agent" ? agentById.get(r.targetId)?.handle : undefined,
+            reach: kind === "agent" ? agentById.get(r.targetId) : undefined,
           },
         ];
       }),
@@ -836,6 +919,8 @@ export interface ImportDeps {
 }
 
 const publicItem = ({ hash: _hash, work: _work, ...item }: PlannedItem): ImportItemResult => item;
+
+const WIDER = "wider_here" satisfies ImportSkipReason;
 
 /** Why an item that was planned couldn't be applied. */
 function failure(error: unknown): ImportSkipReason {
@@ -956,6 +1041,17 @@ export async function applyImport(
     return { type: "schedule", rule: onceRule(new Date(trigger.at), await routineTimezone(db, actorId, orgId)) };
   };
 
+  /** Somebody may have opened the agent since the plan was read. */
+  const leavesOutNow = async (agentId: string, only: BundleAgent["access"]) => {
+    if (!only || only === "everyone") return false;
+    const [[agent], people] = await Promise.all([
+      db.select(REACH_COLUMNS).from(agents).where(eq(agents.id, agentId)),
+      membersOf(db, orgId),
+    ]);
+    return !!agent && leavesOut(only, usersOf(agent, { people: people.filter((p) => p.inUse), importerId: actorId }));
+  };
+  const shut = new Set<string>();
+
   const apply = async (item: PlannedItem, work: Work) => {
     switch (work.kind) {
       case "skill": {
@@ -983,7 +1079,11 @@ export async function applyImport(
           const input = { ...fields, ...model, ...asks, ...shared, handle: work.handle };
           const asksAlways = work.approvals === "always";
           agentId = (await createAgent(db, actorId, orgId, input, defaults, { pubsub, asksAlways })).id;
-        } else await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
+        } else {
+          if (await leavesOutNow(agentId, work.only)) throw WIDER;
+          // Named with no instructions by a source that couldn't read them: the ones here stay.
+          if (work.instructions) await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
+        }
         await remember(item, agentId);
         // Right after its row: a retry finds the agent unchanged and gives it no department.
         await joinDepartment(item, agentId);
@@ -1046,7 +1146,9 @@ export async function applyImport(
     if (item.action === "skip" || item.action === "unchanged" || !work) continue;
     // What it depends on may have failed a step earlier.
     const missing =
-      (work.kind === "routine" || work.kind === "note") && work.agent !== null && !ids.agent.has(work.agent)
+      (work.kind === "routine" || work.kind === "note") &&
+      work.agent !== null &&
+      (!ids.agent.has(work.agent) || shut.has(work.agent))
         ? "agent_not_picked"
         : work.kind === "routine" && work.channel !== null && !ids.channel.has(work.channel)
           ? "channel_not_picked"
@@ -1055,7 +1157,11 @@ export async function applyImport(
       if (missing) throw missing;
       await apply(item, work);
     } catch (error) {
-      Object.assign(item, { action: "skip", reason: missing ?? failure(error) });
+      if (error === WIDER) {
+        shut.add(item.key);
+        item.wider = true;
+      }
+      Object.assign(item, { action: "skip", reason: missing ?? (error === WIDER ? WIDER : failure(error)) });
     }
   }
 

@@ -9,6 +9,7 @@ import {
   createAgentGroup,
   createChannel,
   createOrganization,
+  createRole,
   deleteAgentGroup,
   deleteSkill,
   ForbiddenError,
@@ -731,6 +732,84 @@ describe("who could use an agent there", () => {
       expect(await now()).toEqual(before);
     }
     expect({ ...(await counts()), audit: 0 }).toEqual({ ...made, audit: 0 });
+  });
+
+  test("an update says who uses the agent now, a role by its holders; one the file leaves out keeps it out", async () => {
+    f = await setup();
+    const ana = await addPerson(f.db, f.org.id, "member");
+    const bia = await addPerson(f.db, f.org.id, "member");
+    const finance = await createRole(f.db, f.owner.id, f.org.id, { name: "Finance", permissions: [] });
+    await f.db.insert(schema.organizationMemberRoles).values({ orgId: f.org.id, userId: bia.id, roleId: finance.id });
+    const made = await run({ bundle: saying("private") });
+    const id = made.items[0]?.targetId ?? "";
+    await setAgentAudience(f.db, f.owner.id, f.org.id, id, {
+      mode: "people",
+      userIds: [ana.id],
+      roleIds: [finance.id],
+    });
+    const changed = (access: Access, instructions = "New words.") => {
+      const b = saying(access);
+      return { ...b, agents: b.agents.map((a) => ({ ...a, instructions })) };
+    };
+    const plan = async (access: Access) => (await run({ bundle: changed(access), dryRun: true })).items[0];
+    const people = [ana.name, bia.name];
+    const now = await plan(null);
+    expect([now?.action, now?.access?.mode, now?.access?.people.sort(), now?.wider]).toEqual([
+      "update",
+      "people",
+      people.sort(),
+      undefined,
+    ]);
+    expect((await plan([ana.email.toUpperCase(), bia.email]))?.wider).toBeUndefined();
+    expect((await plan("everyone"))?.wider).toBeUndefined();
+    for (const access of ["private", [], [ana.email]] as Access[]) expect((await plan(access))?.wider).toBe(true);
+    expect((await run({ bundle: changed([ana.email]) })).items[0]).toMatchObject({
+      action: "skip",
+      reason: "wider_here",
+      wider: true,
+    });
+
+    // Named with no instructions, by a source that couldn't read them: what it knows of the agent waits too, and
+    // accepted, the instructions here stay.
+    const note = { key: "n", agent: "a0", kind: "fact" as const, content: "Between us." };
+    const listed = { ...changed("private", ""), notes: [note] };
+    const said = (p: ImportPlan) => p.items.map((i) => [i.action, i.reason]);
+    expect(said(await run({ bundle: listed, pick: ["note:n"] }))).toEqual([["skip", "agent_not_picked"]]);
+    expect(said(await run({ bundle: listed, acceptWider: ["agent:a0"] }))).toEqual([
+      ["update", undefined],
+      ["create", undefined],
+    ]);
+    const [row] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, id));
+    expect(row?.instructions).toBe("Do the work of Agent 0.");
+  });
+
+  test("an agent opened while the import runs keeps its words, and what comes with it stays out", async () => {
+    f = await setup();
+    await addPerson(f.db, f.org.id, "member");
+    const made = await run({ bundle: saying("private", "private") });
+    const second = made.items[1]?.targetId ?? "";
+    const b = saying("private", "private");
+    const publish = f.pubsub.publish.bind(f.pubsub);
+    // The first agent's change is told while the second still waits its turn.
+    const opened = spyOn(f.pubsub, "publish").mockImplementation(async (...args) => {
+      await f.db.update(schema.agents).set({ audienceMode: "everyone" }).where(eq(schema.agents.id, second));
+      return publish(...args);
+    });
+    const plan = await run({
+      bundle: {
+        ...b,
+        agents: b.agents.map((a) => ({ ...a, instructions: "New words." })),
+        notes: [{ key: "n", agent: "a1", kind: "fact", content: "Between us." }],
+      },
+    });
+    expect(opened).toHaveBeenCalled();
+    expect(plan.items.map((i) => [i.key, i.action, i.reason, i.wider])).toEqual([
+      ["a0", "update", undefined, undefined],
+      ["a1", "skip", "wider_here", true],
+      ["n", "skip", "agent_not_picked", undefined],
+    ]);
+    const [row] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, second));
+    expect(row?.instructions).toBe("Do the work of Agent 1.");
   });
 });
 

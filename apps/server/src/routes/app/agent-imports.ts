@@ -215,6 +215,7 @@ const ImportPlan = z
             "invalid",
             "failed",
             "too_many_routines",
+            "wider_here",
           ])
           .optional()
           .openapi({
@@ -237,8 +238,12 @@ const ImportPlan = z
           .optional()
           .openapi({
             description:
-              "With `keepAccess`, who will be able to use a new agent: `owner` is only the importer, `people` the ones named and the importer. `missing`: who the bundle lists and isn't here. None: only the importer.",
+              "With `keepAccess`, who will be able to use a new agent: `owner` is only the importer, `people` the ones named and the importer. `missing`: who the bundle lists and isn't here. None: only the importer. On an update, always: who can use the agent here now.",
           }),
+        wider: z.literal(true).optional().openapi({
+          description:
+            "On an update: somebody who can use the agent here isn't among those the bundle says. Applied only when `acceptWider` names it, else skipped (`wider_here`) with its routines and notes.",
+        }),
       }),
     ),
   })
@@ -378,6 +383,9 @@ export function agentImportRoutes(deps: AppDeps) {
             keepAccess: z.boolean().optional().openapi({
               description:
                 "New agents take who could use them from the bundle (`access`), as the plan says. Default false: only the importer uses them.",
+            }),
+            acceptWider: z.array(z.string().max(300)).max(IMPORT_LIMITS.agents).optional().openapi({
+              description: "`agent:key` of the `wider` agents the person chose to update all the same.",
             }),
           }),
         ),
