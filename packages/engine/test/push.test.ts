@@ -24,10 +24,12 @@ import {
   approvalIsHighRisk,
   type CallsEngine,
   callToken,
+  createAgent,
   createChannel,
   createJobHandlers,
   createLocalKeyWrapper,
   createOrganization,
+  createRole,
   declineCall,
   deliverPush,
   deliverRingOver,
@@ -65,12 +67,15 @@ import {
   RING_AGAIN_MS,
   RING_MS,
   ROUTINE_STALLED_GATHER_MS,
+  readNoticePrefs,
   registerPushDevice,
   remindNotifications,
   renderPush,
   ringTimedOut,
   sealSecret,
   setApprovalWording,
+  setMemberRoles,
+  setNoticeFrom,
   setNoticeLevel,
   setNoticePref,
   snoozeNotification,
@@ -656,6 +661,85 @@ describe("push delivery", () => {
     expect((await setNoticeLevel(f.db, f.org.id, bia.id, "agents")).level).toBe("agents");
     expect((await setNoticePref(f.db, f.org.id, bia.id, "routineReports", false)).level).toBeNull();
     expect((await all()).sort()).toEqual(["agent_reply", "approval", "dm", "mention"]);
+  });
+
+  test("picked by name: only those people, a role's people as they are now, and those agents push; what waits still does", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const [caio, duda] = [await addMember(f.db, f.org.id, "member"), await addMember(f.db, f.org.id, "member")];
+    const finance = await createRole(f.db, f.owner.id, f.org.id, { name: "Finance" });
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Other", handle: "other", role: "Tests" },
+      { model: "claude-sonnet-5-5" },
+    );
+    const from = {
+      allPeople: false,
+      allAgents: false,
+      roleIds: [finance.id],
+      userIds: [caio.id],
+      agentIds: [other.id],
+    };
+    const view = await setNoticeFrom(f.db, f.org.id, bia.id, { ...from, userIds: [caio.id, "gone"] });
+    expect([view.level, view.from]).toEqual(["chosen", from]);
+
+    const tell = (actor: NotificationActor, kind: NotificationKind = "mention", more = {}) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind,
+        groupKey: `${kind}:${crypto.randomUUID()}`,
+        waiting: false,
+        actor,
+        source: { channelId: f.general.id },
+        latest: { text: actor.id },
+        ...more,
+      });
+    const user = (id: string) => ({ type: "user", id }) as const;
+    const agent = (id: string) => ({ type: "agent", id }) as const;
+    const pushed = async (...notices: Promise<unknown>[]) => {
+      await Promise.all(notices);
+      await drain();
+      return push.sent.splice(0).length;
+    };
+    expect(await pushed(tell(user(caio.id)), tell(agent(other.id), "dm"))).toBe(2);
+    expect(
+      await pushed(tell(user(duda.id)), tell(agent(f.agent.id), "dm"), tell(agent(f.agent.id), "agent_reply")),
+    ).toBe(0);
+    // The approval of an agent they didn't pick still waits on them, and a routine that failed is nobody's words.
+    expect(
+      await pushed(tell(agent(f.agent.id), "approval", { waiting: true }), tell(agent(f.agent.id), "routine_failed")),
+    ).toBe(2);
+    // A call is the caller's, though it waits on an answer.
+    const prefs = await readNoticePrefs(f.db, f.org.id, bia.id);
+    const rings = (from: string) => noticeOn(prefs, { kind: "call_incoming", waiting: true, actors: [user(from)] });
+    expect([rings(duda.id), rings(caio.id)]).toEqual([false, true]);
+    // An agent they didn't pick, writing for somebody they did.
+    expect(await pushed(tell(agent(f.agent.id), "dm", { latest: { onBehalfOf: "Caio", onBehalfOfId: caio.id } }))).toBe(
+      1,
+    );
+
+    await setMemberRoles(f.db, f.owner.id, f.org.id, duda.id, [finance.id]);
+    expect(await pushed(tell(user(duda.id)))).toBe(1);
+    await setMemberRoles(f.db, f.owner.id, f.org.id, duda.id, []);
+    expect(await pushed(tell(user(duda.id)))).toBe(0);
+
+    // A level takes over, and the picks are kept for later.
+    const back = await setNoticeLevel(f.db, f.org.id, bia.id, "agents");
+    expect([back.level, back.from]).toEqual(["agents", from]);
+    expect(await pushed(tell(user(duda.id)), tell(agent(f.agent.id), "dm"))).toBe(2);
+  });
+
+  test("an agent picked by who heard only people is heard: its kinds come on, and it may call", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await setNoticeLevel(f.db, f.org.id, bia.id, "people");
+    const nobody = { allPeople: false, allAgents: false, roleIds: [], userIds: [], agentIds: [] };
+    const { categories } = await setNoticeFrom(f.db, f.org.id, bia.id, { ...nobody, agentIds: [f.agent.id] });
+    const on = categories.filter((c) => c.on).map((c) => c.id);
+    expect(on).toEqual(expect.arrayContaining(["replies", "agentMentions", "agentMessages", "agentCalls"]));
   });
 
   test("categories: anything waiting is `waiting`; unknown kinds and stored junk notify nothing", () => {

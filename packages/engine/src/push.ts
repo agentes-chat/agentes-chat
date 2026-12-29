@@ -44,6 +44,7 @@ import {
   noticeCategoryOf,
   noticeOn,
   noticePrefsOf,
+  noticePrefsSql,
   readNoticePrefs,
 } from "./notice-prefs";
 import { mutedFor, type NotificationActor, type NotificationLatest, type NotificationSource } from "./notifications";
@@ -1165,7 +1166,7 @@ export async function noticesSince(db: Database, userId: string, since: Date, no
       row: notifications,
       orgName: organizations.name,
       standing: STANDING_COLUMNS,
-      prefs: organizationMembers.noticePrefs,
+      prefs: noticePrefsSql,
     })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))

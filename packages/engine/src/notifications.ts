@@ -28,7 +28,7 @@ import { wordsGone } from "./forwarded";
 import { queueLiveActivity } from "./live-activity-queue";
 import { type PreviewMeta, readableBody, snippetOf } from "./message-preview";
 import type { Message } from "./messages";
-import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
+import { noticeOn, noticePrefsOf, noticePrefsSql, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
 import { didNotBlockSql } from "./person-blocks";
 import { enqueuePush, planResetAhead } from "./push";
@@ -503,6 +503,8 @@ export interface NotificationLatest {
   title?: string;
   /** `dm`: an agent's message sent for someone else (`send_dm`'s `agentDm.byUserId`): their name, for "on behalf of". */
   onBehalfOf?: string;
+  /** Their id, for who the person wants to hear from (`noticeOn`). */
+  onBehalfOfId?: string;
   /** `mention` or `dm` a routine delivered: the person quiets those apart from what agents say (`noticeCategoryOf`). */
   routine?: true;
   emojis?: string[];
@@ -810,7 +812,7 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       ? didNotBlockSql(input.orgId, organizationMembers.userId, actorUser)
       : undefined;
   const members = await deps.db
-    .select({ userId: organizationMembers.userId, prefs: organizationMembers.noticePrefs })
+    .select({ userId: organizationMembers.userId, prefs: noticePrefsSql })
     .from(organizationMembers)
     .where(and(eq(organizationMembers.orgId, input.orgId), allowed, inArray(organizationMembers.userId, wanted)));
   const out: NotificationView[] = [];

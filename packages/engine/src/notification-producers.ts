@@ -361,7 +361,10 @@ async function notifyOf(
     const byUserId = (meta.agentDm as { byUserId?: unknown } | undefined)?.byUserId;
     const [by] =
       message.authorType === "agent" && typeof byUserId === "string" && byUserId
-        ? await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, byUserId))
+        ? await db
+            .select({ id: schema.users.id, name: schema.users.name })
+            .from(schema.users)
+            .where(eq(schema.users.id, byUserId))
         : [];
     await notify(deps, {
       orgId,
@@ -370,7 +373,7 @@ async function notifyOf(
       groupKey: unasked ? `${unaskedGroup(message.channelId)}${message.id}` : `dm:${message.id}`,
       actor,
       source: where,
-      latest: { ...latest, ...byRoutine, ...(by?.name ? { onBehalfOf: by.name } : {}) },
+      latest: { ...latest, ...byRoutine, ...(by?.name ? { onBehalfOf: by.name, onBehalfOfId: by.id } : {}) },
     });
     return;
   }
