@@ -96,6 +96,32 @@ export const Adding: Story = {
     await expect((await within(document.body).findAllByRole("option")).length).toBeGreaterThan(0);
   },
 };
+/** One row's only level in words, over selects as wide as the longest level of any row. */
+export const OneLevel: Story = {
+  name: "A row with one level",
+  args: {
+    base: [
+      {
+        ...walter,
+        name: "Walter (you)",
+        detail: undefined,
+        level: "owner",
+        levels: [{ value: "owner", label: "Responsible" }],
+        onChange: fn(),
+      },
+      {
+        id: "everyone",
+        name: "Everyone",
+        lead: <Avatar name="Acme" size="sm" />,
+        level: "edit",
+        levels: [...levels, { value: "suggest", label: "Can edit with approval" }],
+        onChange: fn(),
+      },
+    ],
+    subjects: [joao, ada],
+    levelOf: (s) => (s.id === "joao" ? "edit" : undefined),
+  },
+};
 export const LongNames: Story = {
   name: "Long names",
   args: {

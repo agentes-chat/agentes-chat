@@ -16781,11 +16781,40 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-access__row {
   padding-block: var(--row-py);
 }
-.ac-access__row .ac-select {
-  flex: none;
-  width: 132px;
+/* Every row's level as wide as the longest of them (`data-levels`, laid out here and never seen): the selects line up
+   and none of their words is cut. */
+.ac-access__row:has(.ac-access__pick) {
+  --mediarow-axis: max(var(--mediarow-face), var(--control-h-sm));
 }
-/* Narrow: a short name's level stays on its line, a long name takes the line beside its face and the level goes under. */
+.ac-access__pick {
+  flex: none;
+  display: grid;
+  min-width: 132px;
+  font-size: var(--control-fs-sm);
+}
+.ac-access__pick > *,
+.ac-access__pick::before {
+  grid-area: 1 / 1;
+}
+.ac-access__pick::before {
+  content: attr(data-levels);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+  border-inline: 1px solid transparent;
+  padding-inline: var(--control-px-sm) calc(var(--control-px-sm) + var(--space-6));
+}
+/* One level alone is nothing to choose: its word, where the others' stand in their selects. */
+.ac-access__only {
+  align-self: center;
+  border-inline-start: 1px solid transparent;
+  padding-inline-start: var(--control-px-sm);
+  color: var(--ink-muted);
+}
+/* Narrow: a name that fits on two lines beside its level wraps there, so every row keeps one shape. A longer one takes
+   the lines beside its face, and so do all of them where the levels leave no room: the level goes under, from the row's
+   edge to its ×. */
 @container (max-width: 439px) {
   .ac-access__row.ac-mediarow:not(:has(> .ac-access__level)) {
     display: flex;
@@ -16793,12 +16822,30 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
     row-gap: var(--space-2);
   }
   .ac-access__row:not(:has(> .ac-access__level)) > .ac-mediarow__head {
-    flex: 1 1 auto;
+    flex: 9999 1 min-content;
+    flex-basis: calc-size(max-content, size / 2);
     flex-direction: column;
+    min-width: min(104px, 100%);
     max-width: calc(100% - var(--mediarow-face) - var(--space-3));
+    overflow-wrap: break-word;
+  }
+  .ac-access__row:not(:has(> .ac-access__level)) .ac-mediarow__meta {
+    overflow-wrap: anywhere;
   }
   .ac-access__row > .ac-mediarow__end:not(.ac-access__level) {
-    margin-inline-start: auto;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .ac-access__pick {
+    flex: 1 1 auto;
+  }
+  /* One word needs no room for the others: it ends where their selects do. */
+  .ac-access__pick:has(> .ac-access__only) {
+    flex: none;
+    min-width: 0;
+  }
+  .ac-access__pick:has(> .ac-access__only)::before {
+    content: none;
   }
 }
 .ac-access__slot {

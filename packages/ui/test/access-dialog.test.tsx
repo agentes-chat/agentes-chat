@@ -49,7 +49,14 @@ const pick = async (name: string, option: string) => {
 
 describe("AccessDialog", () => {
   const setup = (
-    over: { listed?: Record<string, string>; closed?: string[]; readOnly?: boolean; saving?: boolean } = {},
+    over: {
+      listed?: Record<string, string>;
+      closed?: string[];
+      readOnly?: boolean;
+      saving?: boolean;
+      /** The one level of the row that is always there. */
+      only?: string;
+    } = {},
   ) => {
     const onLevelChange = mock();
     const onSave = mock();
@@ -65,7 +72,9 @@ describe("AccessDialog", () => {
             name: "Todos",
             lead: <span />,
             level: "view",
-            levels: [{ value: "none", label: "Sem acesso" }, ...levels],
+            levels: over.only
+              ? [{ value: "view", label: over.only }]
+              : [{ value: "none", label: "Sem acesso" }, ...levels],
             onChange: onBase,
           },
         ]}
@@ -125,6 +134,14 @@ describe("AccessDialog", () => {
       "Fechar",
       "Fechar",
     ]);
+  });
+
+  test("a row with one level alone says it in words: there is nothing to choose", () => {
+    setup({ only: "Responsável" });
+    const d = within(body().getByRole("dialog"));
+    expect(d.queryByRole("combobox", { name: "Nível de Todos" })).toBeNull();
+    expect(d.getByText("Responsável")).toBeTruthy();
+    expect(d.getByRole("combobox", { name: "Nível de Ana" })).toBeTruthy();
   });
 
   test("someone with no level to get isn't listed nor offered", async () => {

@@ -118,6 +118,7 @@ function AccessRow<L extends string>({
   readOnly,
   slot,
   track,
+  widest,
 }: {
   subject: AccessSubject;
   value: L;
@@ -135,6 +136,8 @@ function AccessRow<L extends string>({
    * being on the list says it, and only the × stands at the end.
    */
   track?: boolean;
+  /** Every level any row has, a line each: the selects are as wide as the longest one, so none is ever cut. */
+  widest?: string;
 }) {
   const alone = track && levels.length < 2;
   return (
@@ -157,14 +160,13 @@ function AccessRow<L extends string>({
               options={levels.map((o) => ({ value: o.value, label: o.label, disabled: !!o.closed, title: o.closed }))}
             />
           ) : (
-            <Select
-              size="sm"
-              aria-label={label}
-              value={value}
-              onValueChange={onChange}
-              options={levels}
-              disabled={levels.length < 2}
-            />
+            <span className="ac-access__pick" data-levels={widest}>
+              {levels.length < 2 ? (
+                <span className="ac-access__only">{levels[0]?.label}</span>
+              ) : (
+                <Select size="sm" aria-label={label} value={value} onValueChange={onChange} options={levels} />
+              )}
+            </span>
           )}
           {onRemove ? (
             <CloseButton label={removeLabel} onClick={onRemove} />
@@ -209,6 +211,9 @@ export function AccessDialog<L extends string = string>({
   const listed = open.filter((s) => levelOf(s) !== undefined);
   const addable = open.filter((s) => levelOf(s) === undefined);
   const track = Boolean(sections);
+  const widest = [...new Set([...base.map((b) => b.levels), ...open.map(levelsFor)].flat().map((l) => l.label))].join(
+    "\n",
+  );
   const search = !readOnly && (
     <SearchSelect
       value={undefined}
@@ -246,6 +251,7 @@ export function AccessDialog<L extends string = string>({
       readOnly={Boolean(readOnly)}
       slot={!track && listed.length > 0}
       track={track}
+      widest={widest}
     />
   ));
   const added = listed.map((s) => (
@@ -260,6 +266,7 @@ export function AccessDialog<L extends string = string>({
       removeLabel={labels.removeOf(s.name)}
       readOnly={Boolean(readOnly)}
       track={track}
+      widest={widest}
     />
   ));
   return (
@@ -277,7 +284,7 @@ export function AccessDialog<L extends string = string>({
           {note && <p className="ac-access__note">{note}</p>}
           {sections ? (
             <>
-              <div className="ac-access__list">{always}</div>
+              {always.length > 0 && <div className="ac-access__list">{always}</div>}
               {!sections.alone && (
                 <section className="ac-access__part">
                   <GroupHeading level={3} title={sections.title} />
