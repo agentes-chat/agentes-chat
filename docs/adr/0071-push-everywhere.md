@@ -325,6 +325,9 @@ and nobody could keep an agent's direct messages and quiet its routines.
    holds. A message an agent writes for a person is from either of the two (`latest.onBehalfOfId`). A call is its
    caller's: a person left out doesn't ring the devices, and an agent left out rings only when asked to call. What waits
    on the person, a routine that stopped and a computer's news come from nobody and notify whoever was picked.
+   They are picked in one list, people, roles and agents together, each with a check: a search and their kind narrow it,
+   and the ones picked before lead their group. Under everyone, or every agent, the rows it covers show as in and can't
+   be left out alone. The same list on the phone.
    The list is kept in the same column (`notice_prefs.from`), ids only, and stays there while a level is on instead.
    A role means who holds it when the notification is made (`noticePrefsSql`), so nobody edits the list as the team
    changes. The inbox keeps everything, as always.

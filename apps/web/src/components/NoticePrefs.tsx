@@ -6,14 +6,26 @@ import {
   useSetNoticeLevel,
   useSetNoticePref,
 } from "@agenteschat/client";
-import { noticeFromText } from "@agenteschat/client/lib/notice-from";
+import { inNoticeFrom } from "@agenteschat/client/lib/notice-from";
 import { NOTICE_LEVELS, noticeGroups } from "@agenteschat/client/lib/notice-prefs";
-import { Card, CardHeader, Icon, OptionList, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
+import {
+  Button,
+  Card,
+  CardHeader,
+  Icon,
+  OptionList,
+  Section,
+  SettingRow,
+  SettingRows,
+  Switch,
+  Token,
+  TokenList,
+} from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingLine } from "@/components/Loading";
-import { NoticeFromDialog, useNoticeSubjects } from "@/components/NoticeFromDialog";
+import { NoticeFromDialog, type NoticeSubject, useNoticeSubjects } from "@/components/NoticeFromDialog";
 import { useOrg } from "@/components/org-context";
 import { OpenThisMacButton } from "@/components/ThisMac";
 import { useBrowserNotices } from "@/components/WebPush";
@@ -121,9 +133,12 @@ export function NoticePrefsSection() {
 
 const LEVEL_ICONS = { people: "members", agents: "agent", all: "bell", chosen: "audiencePeople" } as const;
 
+/** The ones picked shown by name; past them it counts, and the dialog has them all. */
+const NAMED = 8;
+
 /**
- * How much notifies, in one choice: a level, or only the people, roles and agents picked by name, in a dialog. The row
- * under it says who they are and opens it again.
+ * How much notifies, in one choice: a level, or only the people, roles and agents picked by name, in a dialog. Under it,
+ * who they are and the way back to it.
  */
 function NoticeLevelChoice({ prefs }: { prefs: NoticePrefs }) {
   const { t } = useTranslation();
@@ -155,20 +170,40 @@ function NoticeLevelChoice({ prefs }: { prefs: NoticePrefs }) {
       />
       {level === null && <p className="small muted">{t("noticePrefs.level.custom")}</p>}
       {level === "chosen" && from && subjects && (
-        <SettingRows>
-          <SettingRow
-            id="notice-from"
-            title={t("noticePrefs.from.title")}
-            value={noticeFromText(
-              t,
-              from,
-              subjects.map((s) => ({ key: s.id, name: s.name })),
-            )}
-            onOpen={() => setPicking(true)}
-          />
-        </SettingRows>
+        <Section
+          title={t("noticePrefs.from.title")}
+          action={
+            <Button size="sm" onClick={() => setPicking(true)}>
+              {t("profile.audienceEdit")}
+            </Button>
+          }
+        >
+          <Picked who={subjects.filter((s) => inNoticeFrom(from, s.key))} />
+        </Section>
       )}
       {picking && subjects && <NoticeFromDialog from={from} subjects={subjects} onClose={() => setPicking(false)} />}
     </>
+  );
+}
+
+/** Who was picked, a face and a name each. */
+function Picked({ who }: { who: NoticeSubject[] }) {
+  const { t } = useTranslation();
+  if (who.length === 0) return <span className="small muted">{t("noticePrefs.from.nobody")}</span>;
+  // One left out alone takes no less room than its count.
+  const named = who.length > NAMED + 1 ? who.slice(0, NAMED) : who;
+  return (
+    <TokenList label={t("noticePrefs.from.title")}>
+      {named.map((s) => (
+        <li key={s.key}>
+          <Token leading={s.face("token")}>{s.name}</Token>
+        </li>
+      ))}
+      {named.length < who.length && (
+        <li>
+          <Token>{t("notifications.namesMore", { count: who.length - named.length })}</Token>
+        </li>
+      )}
+    </TokenList>
   );
 }
