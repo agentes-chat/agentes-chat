@@ -177,14 +177,17 @@ const NAMES_PAGE = /(^|_)page(_ids?)?$|^(actor|object)_id$/;
 const NAMES_POST = /(story|post)_id$/;
 /** Where it names an Instagram or Threads account, a post there, or a set of Pages: Meta doesn't say which Page's. */
 const NAMES_ELSEWHERE = /^((source_)?(instagram|ig|threads)_.*(id|url)|place_page_set_id)$/;
-/** Where it names a saved creative; with no key, the whole creative is its id. */
-const NAMES_CREATIVE = /^((creative_)?id)?$/;
+/** Where it names a saved creative; with no key, the whole creative is its id. An `id` deeper in is a label's, say. */
+const NAMES_CREATIVE = /^((creative[_.])?id)?$/;
 
 /** An ad's own words, which may start as JSON does ("[New] …"). */
 const WORDS = /^(message|title|body|name|text|caption|(link_)?description)$/;
 
-/** Text that may be JSON, however Meta takes it: also as a JSON string, or after characters nobody sees. */
-const LIKE_JSON = /^[\s\p{C}]*["[{]/u;
+/**
+ * Text that may be JSON, however Meta takes it: also as a JSON string, or after characters nobody sees. No JSON starts
+ * with two braces: that is a placeholder Meta fills in ("{{product.url}}").
+ */
+const LIKE_JSON = /^[\s\p{C}]*(["[]|\{(?!\{))/u;
 /** An id too long for a number, kept as it was written. */
 const keepId = (_key: string, value: unknown, at?: { source?: string }) =>
   Number.isInteger(value) && !Number.isSafeInteger(value) ? (at?.source ?? value) : value;
@@ -205,11 +208,14 @@ function unwrapped(text: string, key: string): unknown {
   return typeof inner === "string" ? unwrapped(inner, key) : inner;
 }
 
-/** A creative with no JSON as text left in it but the ad's words: Meta gets what was checked, not a text to read anew. */
+/**
+ * A creative whose JSON sent as text is written anew from what was read here (the ad's words stay as they are): Meta
+ * gets what was checked, and still text, which is all some fields take (`page_welcome_message`).
+ */
 function plain(value: unknown, key = ""): unknown {
   if (typeof value === "string") {
     const inner = WORDS.test(key) ? value : unwrapped(value, key);
-    return typeof inner === "string" ? inner : plain(inner, key);
+    return typeof inner === "string" ? inner : JSON.stringify(plain(inner, key));
   }
   if (Array.isArray(value)) return value.map((v) => plain(v, key));
   if (value && typeof value === "object")
@@ -217,7 +223,10 @@ function plain(value: unknown, key = ""): unknown {
   return value;
 }
 
-/** Every value a creative holds with its key, however deep. An object in a Page's place stays one value, no Page's id. */
+/**
+ * Every value a creative holds with its key, however deep; an `id` comes with what it is of ("adlabels.id"). An object
+ * in a Page's place stays one value, no Page's id.
+ */
 function leaves(value: unknown, key = ""): [key: string, value: string][] {
   if (typeof value === "string") {
     const inner = unwrapped(value, key);
@@ -225,7 +234,7 @@ function leaves(value: unknown, key = ""): [key: string, value: string][] {
   }
   if (Array.isArray(value)) return value.flatMap((v) => leaves(v, key));
   if (value && typeof value === "object" && !NAMES_PAGE.test(key))
-    return Object.entries(value).flatMap(([k, v]) => leaves(v, k));
+    return Object.entries(value).flatMap(([k, v]) => leaves(v, k === "id" && key ? `${key}.id` : k));
   return [[key, String(value)]];
 }
 
@@ -712,6 +721,7 @@ async function signInHolds(call: NativeCall, work: () => Promise<ToolOutput>) {
     );
   }
 }
+
 type Shared = { id: string; name?: string; business?: { name?: string } };
 
 export const metaAds: NativeService = {

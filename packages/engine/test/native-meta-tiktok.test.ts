@@ -560,12 +560,13 @@ test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the re
   for (const creative of [{ creative: story("55") }, { creative: words }, { creative_id: "8" }])
     expect((await run("create_ad", { ...ad, ...creative })).content).toContain("Created the ad");
 
-  // Meta gets what was checked, not a text it could read another way.
+  // Meta gets what was checked, still as text but not one it could read another way.
   const twice = '{"page_id":"66","page_id":"55","video_data":{"video_id":123456789012345678}}';
   await run("create_ad", { ...ad, creative: { object_story_spec: twice } });
-  const sent = v.calls.filter((c) => c.key.startsWith("POST") && c.key.endsWith("/ads")).at(-1)?.body.creative;
-  expect(JSON.parse(sent ?? "")).toEqual({
-    object_story_spec: { page_id: "55", video_data: { video_id: "123456789012345678" } },
+  const sent = () =>
+    JSON.parse(v.calls.filter((c) => c.key.startsWith("POST") && c.key.endsWith("/ads")).at(-1)?.body.creative ?? "");
+  expect(sent()).toEqual({
+    object_story_spec: '{"page_id":"55","video_data":{"video_id":"123456789012345678"}}',
   });
 
   // Only ad accounts narrowed: a saved creative of the other one is still refused, wherever it is named.
@@ -581,6 +582,17 @@ test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the re
     expect((await run(verb, input)).content).toContain("act_2 is turned off");
   expect(posts()).toBe(asked);
   expect((await run("create_ad", { ...ad, creative_id: "7" })).content).toContain("Created the ad");
+  // A placeholder Meta fills in is no broken JSON, a label's id no saved creative's, and text stays text.
+  const catalogue = {
+    object_story_spec: {
+      page_id: "55",
+      template_data: { link: "{{product.url}}", page_welcome_message: '{"type":"VISUAL_EDITOR"}' },
+    },
+    url_tags: "{{campaign.name}}=1",
+    adlabels: [{ id: "77" }],
+  };
+  expect((await run("create_ad", { ...ad, creative: catalogue })).content).toContain("Created the ad");
+  expect(sent()).toEqual(catalogue);
   await choose({ pages: ["55"] });
 
   // All of one kind again, the other as it was.
