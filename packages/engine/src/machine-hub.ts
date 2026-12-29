@@ -2362,7 +2362,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     const wasWarned = diskWarnLevel(prev?.diskWarned, undefined);
     const use = next?.diskUse;
     const diskWarned = diskWarnLevel(prev?.diskWarned, use);
-    // The agents' one suggestion for this crossing stays taken until the disk is under the line again and a week went by.
+    // The agents' one suggestion for this crossing stays taken until the disk is under `DISK_REARM_USE` and a week has
+    // gone by.
     const askedOver =
       prev?.diskAsked !== undefined &&
       use !== undefined &&

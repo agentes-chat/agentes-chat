@@ -306,7 +306,7 @@ test("a computer that runs every agent as one user gives each person a place the
   expect(await seatPlace(f.db, { ...mine, id: mine.runId })).toMatchObject({
     state: "seat",
     oneUser: true,
-    commands: true,
+    machine: { id: expect.any(String) },
     asks: false,
   });
   expect(rightHandTools("seat", true)).toContain("only a folder and a browser profile of that user");

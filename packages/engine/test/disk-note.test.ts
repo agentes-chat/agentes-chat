@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, schema } from "@agenteschat/db";
@@ -12,6 +12,7 @@ import {
   RIGHT_HAND,
   runPermissionPrompt,
   SPARE_COPIES,
+  TIDIED_TODAY,
   thisTurnText,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -96,6 +97,7 @@ async function reads(
 
 const SUGGESTS = "This once, you may raise it.";
 const QUIET = "Don't bring the disk up";
+const FIGURES = /\d+(%| GB (free|when))/;
 const HABIT = "when a task is over delete the copies, builds and downloads you made only to do it";
 
 describe("what agents read of their computer's disk", () => {
@@ -143,10 +145,12 @@ describe("what agents read of their computer's disk", () => {
     expect(both.filter((r) => r.block.includes(SUGGESTS))).toHaveLength(1);
   });
 
-  test("it suggests only in the DM of someone who may decide, who just wrote there, and only the largest", async () => {
-    const quiet = async (r: ReturnType<typeof reads>) => {
+  test("figures and the suggestion only in the DM of someone who may decide, who just wrote there", async () => {
+    const quiet = async (r: ReturnType<typeof reads>, figures = false) => {
       const { block } = await r;
       expect(block).toContain(QUIET);
+      expect(block).toContain(SPARE_COPIES);
+      expect(FIGURES.test(block.replace(SPARE_COPIES, ""))).toBe(figures);
       expect(block).not.toContain(SUGGESTS);
     };
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
@@ -155,8 +159,9 @@ describe("what agents read of their computer's disk", () => {
     await quiet(reads(f.agent.id, f.owner.id, { channelId: f.general.id }));
     await quiet(reads(f.agent.id, f.owner.id, { background: true }));
     await quiet(reads(f.agent.id, f.owner.id, { routine: true }));
+    // Only the agent that keeps the most suggests.
     await disk({ diskAgents: { [f.agent.id]: 90, [small]: 100 } });
-    await quiet(reads(f.agent.id, f.owner.id));
+    await quiet(reads(f.agent.id, f.owner.id), true);
     // The agent's own owner may decide, whatever their role.
     await disk({ diskAgents: { [f.agent.id]: 120 } });
     await f.db.update(schema.agents).set({ ownerUserId: bia.id }).where(eq(schema.agents.id, f.agent.id));
@@ -179,6 +184,14 @@ describe("what agents read of their computer's disk", () => {
     expect(always.all).not.toContain(HABIT);
   });
 
+  test("a measure of over a day ago says nothing, and spends no suggestion", async () => {
+    const at = new Date(Date.now() - 25 * 3600_000).toISOString();
+    await disk({ at, diskAgents: { [f.agent.id]: 120 } });
+    expect((await reads(f.agent.id, f.owner.id)).block).toBe("");
+    await disk({ diskAgents: { [f.agent.id]: 120 } });
+    expect((await reads(f.agent.id, f.owner.id)).block).toContain(SUGGESTS);
+  });
+
   test("a person's own computer: the standing sentence, never its state", async () => {
     await machine({ kind: "connected", executors: {} });
     const own = await reads(f.agent.id, f.owner.id);
@@ -196,6 +209,10 @@ describe("what agents read of their computer's disk", () => {
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
     expect((await reads(lodi.id, bia.id)).block).toBe("");
     expect((await reads(lodi.id, f.owner.id, { channelId: f.general.id })).block).toBe("");
+    // With the workspace's commands off nobody there can clear anything: nothing said, no suggestion spent.
+    await f.db.insert(schema.orgSandboxSettings).values({ orgId: f.org.id, enabled: false });
+    expect((await reads(lodi.id, f.owner.id)).block).toBe("");
+    await f.db.delete(schema.orgSandboxSettings);
     const handle = (await agentRow(f.agent.id)).handle;
     const first = (await reads(lodi.id, f.owner.id)).block;
     expect(first).toContain(`The agents keeping the most: @${handle} 120 GB.`);
@@ -204,17 +221,25 @@ describe("what agents read of their computer's disk", () => {
     expect(first).not.toContain("spare()");
     expect((await reads(lodi.id, f.owner.id)).block).toContain(QUIET);
     expect((await reads(f.agent.id, f.owner.id)).block).toContain(QUIET);
-    // Every agent one user there: no figure of each, so only the total.
+    // Nobody to name (every agent one user there, or none holds much): only the total, and only a list asked of them.
+    await disk({ diskAgents: { [small]: 5 } });
+    const few = (await reads(lodi.id, f.owner.id)).block;
     await machine({ executors: {} });
     await disk();
     const total = (await reads(lodi.id, f.owner.id)).block;
-    expect(total).toContain("It is 92% full, 30 GB free. Each agent can clear only its own files");
-    expect(total).toContain(SUGGESTS);
+    for (const block of [few, total]) {
+      expect(block).toContain("It is 92% full, 30 GB free. When this person asks to free up space, ask the agents");
+      expect(block).toContain("deleting nothing");
+      expect(block).not.toContain("only its own files");
+      expect(block).toContain(SUGGESTS);
+      expect(block).not.toContain("which agent keeps the most");
+    }
   });
 });
 
 describe("the check that names a repository's spare copies", () => {
   let home: string;
+  let away: string;
   const sh = (script: string, shell = "bash") => {
     const run = Bun.spawnSync([shell, "-c", script], {
       cwd: home,
@@ -234,26 +259,31 @@ describe("the check that names a repository's spare copies", () => {
 
   beforeEach(() => {
     home = realpathSync(mkdtempSync(join(tmpdir(), "spare-")));
+    away = realpathSync(mkdtempSync(join(tmpdir(), "away-")));
     writeFileSync(join(home, "ssh"), '#!/bin/sh\nfor a; do :; done\nexec sh -c "$a"\n', { mode: 0o755 });
     sh(`
       git config --global user.name Ana; git config --global user.email ana@example.com
       git config --global init.defaultBranch main; git config --global advice.detachedHead false
       git config --global protocol.file.allow always
-      git init -q --bare server.git; git init -q seed; cd seed
-      printf 'node_modules/\\n.env\\ndata/\\n' > .gitignore; echo one > a.txt; git add .; git commit -qm one
+      git init -q --bare server.git; git -C server.git config uploadpack.allowFilter true; git init -q seed; cd seed
+      printf 'node_modules/\\n.env\\ndata/\\nbuild/\\nout/\\n' > .gitignore; echo one > a.txt; git add .; git commit -qm one
       git remote add origin git@git.example.com:${home}/server.git; git push -q origin main
       git checkout -q -b fix; echo two > a.txt; git commit -qam two; git push -q origin fix:refs/pull/7/head
     `);
   });
-  afterEach(() => rmSync(home, { recursive: true, force: true }));
+  afterEach(() => {
+    for (const dir of [home, away]) rmSync(dir, { recursive: true, force: true });
+  });
 
   test("only copies whose server has everything in them are named", () => {
     const url = `git@git.example.com:${home}/server.git`;
+    const linux = process.platform === "linux";
     /** Each copy by name, and what is done to a fresh clone of it. */
     const copies: Record<string, string> = {
       ok_clean: "",
       ok_modules: "mkdir -p node_modules/x; echo 1 > node_modules/x/i.js",
       ok_pull: "git fetch -q origin pull/7/head; git checkout -q FETCH_HEAD",
+      ok_build: "mkdir build; echo 1 > build/app.js",
       edited: "echo mine > a.txt",
       hidden_edit: "echo mine > a.txt; git update-index --assume-unchanged a.txt",
       untracked: "echo mine > new.txt",
@@ -272,34 +302,64 @@ describe("the check that names a repository's spare copies", () => {
       from_folder: `git remote set-url origin ${home}/server.git`,
       no_server: "git remote remove origin",
       damaged: "echo nonsense > .git/HEAD",
+      // Cloned from a folder that had work of its own, and only then pointed at the server.
+      repointed: `git remote set-url origin ${url}; git reflog expire --expire=now --all`,
+      // Its branch was pushed, then deleted on the server.
+      branch_gone:
+        "git checkout -q -b tmp; echo mine > a.txt; git commit -qam mine; git push -q origin tmp; git push -q origin :tmp; git fetch -q; git update-ref refs/remotes/origin/tmp tmp",
+      nested: "git init -q build/own; cd build/own; echo mine > a.txt; git add .; git commit -qm mine",
+      film: "mkdir out; echo film > out/film.mp4",
+      with_lost:
+        "git worktree add -q --detach ../worktree_lost; cd ../worktree_lost; echo mine > a.txt; git commit -qam mine; git checkout -q --detach main",
+      // A program works in it: told by /proc, which only Linux has.
+      ...(linux ? { busy: "" } : {}),
       submodule: `git -c protocol.file.allow=always submodule --quiet add ${url} sub; git commit -qm sub; git push -q origin HEAD:refs/heads/sub`,
     };
+    sh(`git clone -q ${url} folder; cd folder; echo mine > a.txt; git commit -qam mine`);
     for (const [name, change] of Object.entries(copies)) {
-      sh(`git clone -q ${url} ${name}; cd ${name}; ${change}`);
+      sh(`git clone -q ${name === "repointed" ? "folder" : url} ${name}; cd ${name}; ${change}`);
     }
+    // The server moved on since: what a copy has is still all there.
+    sh("cd seed; git checkout -q main; echo three > b.txt; git add .; git commit -qm three; git push -q origin main");
+    // Outside the agent's home, reached by a link in it.
+    sh(`git clone -q ${url} ${away}/team; ln -s ${away} shared`);
     sh(`mkdir plain; git init -q empty; mkdir -p .worktrees; git clone -q ${url} .worktrees/task; mkdir ok_clean/sub`);
     sh(`find . -mindepth 1 -exec touch -h -t 202001010000 {} +`);
+    sh(`find ${away} -mindepth 1 -exec touch -h -t 202001010000 {} +`);
     sh(`git clone -q ${url} recent`);
-    const listed = [...Object.keys(copies), "ok_linked", "plain", "empty", ".worktrees/task", "ok_clean/sub", "gone"];
+    const listed = [...Object.keys(copies), "ok_linked", "worktree_lost", "folder", "shared/team", "plain", "empty"];
+    listed.push(".worktrees/task", "ok_clean/sub", "gone", "recent");
+    const inUse = linux ? Bun.spawn(["sleep", "60"], { cwd: join(home, "busy") }) : null;
     for (const shell of ["bash", "sh"]) {
       const named = sh(
-        `${SPARE_COPIES}\nfor d in ${[...listed, "recent"].join(" ")}; do spare "$d" 2>/dev/null; done; true`,
+        `${SPARE_COPIES}\nfor d in ${listed.join(" ")}; do spare "$d" 2>/dev/null; done; rm -rf "$t"`,
         shell,
       );
       expect(named.trim().split("\n").sort()).toEqual(
-        ["ok_clean", "ok_linked", "ok_modules", "ok_pull"].map((n) => join(home, n)).sort(),
+        ["ok_build", "ok_clean", "ok_linked", "ok_modules", "ok_pull"].map((n) => join(home, n)).sort(),
       );
     }
+    inUse?.kill();
   }, 60_000);
 
-  test("an agent's own command rules let the whole check run", () => {
-    const command = `${SPARE_COPIES}\nfor d in ~/copy-1 ~/copy-2; do spare "$d"; done`;
-    for (const level of ["never", "risky"] as const) {
-      const said = runPermissionPrompt(
-        { tool_name: "Bash", input: { command } },
-        { canRun: true, level: level as never },
-      );
-      expect(JSON.parse(said)).toMatchObject({ behavior: "allow" });
-    }
+  test("a home is tidied once a day", () => {
+    expect(sh(TIDIED_TODAY)).toBe("");
+    expect(existsSync(join(home, ".disk-tidied"))).toBe(true);
+    expect(sh(TIDIED_TODAY)).toBe("done\n");
+    sh(`touch -t 202001010000 .disk-tidied`);
+    expect(sh(TIDIED_TODAY)).toBe("");
   });
+
+  test.each([TIDIED_TODAY, `${SPARE_COPIES}\nfor d in ~/copy-1 ~/copy-2; do spare "$d"; done; rm -rf "$t"`])(
+    "an agent's own command rules let it run",
+    (command) => {
+      for (const level of ["never", "risky"] as const) {
+        const said = runPermissionPrompt(
+          { tool_name: "Bash", input: { command } },
+          { canRun: true, level: level as never },
+        );
+        expect(JSON.parse(said)).toMatchObject({ behavior: "allow" });
+      }
+    },
+  );
 });

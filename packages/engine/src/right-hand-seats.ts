@@ -545,12 +545,12 @@ type SeatRunRow = { orgId: string; agentId: string; channelId: string; id: strin
  * workspace's computer runs every agent as one OS user, so a seat there is a folder the other agents' commands can
  * read. It makes no seat: the first request does. `none` too while every tool of a computer is off for it (its
  * grants, the workspace's switch for commands): a prompt never names a computer the run can't use. `machine`: its row,
- * for its disk (`rightHandDiskNote`). `commands`: it may run commands there, and `asks` when each waits for a person.
+ * for its disk (`rightHandDiskNote`), when it may run commands there; `asks` when each waits for a person.
  */
 export async function seatPlace(
   db: Database,
   run: SeatRunRow,
-): Promise<{ state: SeatState; oneUser: boolean; machine?: MachineRow; commands?: boolean; asks?: boolean }> {
+): Promise<{ state: SeatState; oneUser: boolean; machine?: MachineRow; asks?: boolean }> {
   const owner = await runSeat({ db, ...run, runId: run.id });
   const place = await seatPlaceOf(db, run.orgId, owner);
   const machine = place.machineId ? await (await machines()).getMachine(db, run.orgId, place.machineId) : null;
@@ -560,12 +560,11 @@ export async function seatPlace(
   const has = (scope: string) => keys.has(grantKey(null, scope));
   const settings = has(SANDBOX_SCOPE) ? await (await sandbox()).getSandboxSettings(db, run.orgId) : null;
   const commands = settings?.enabled === true;
-  if (!commands && !has(BROWSER_SCOPE) && !has(DESKTOP_SCOPE)) return { state: "none", oneUser, machine };
+  if (!commands && !has(BROWSER_SCOPE) && !has(DESKTOP_SCOPE)) return { state: "none", oneUser };
   return {
     state: place.own ? "own" : owner === SHARED_SEAT ? "shared" : "seat",
     oneUser,
-    machine,
-    commands,
+    ...(commands ? { machine } : {}),
     asks: settings?.requireApproval === true,
   };
 }

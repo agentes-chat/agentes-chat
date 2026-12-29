@@ -449,7 +449,7 @@ export async function rightHandPrompt(
     rightHandTools(
       place?.state ?? "none",
       place?.oneUser,
-      place?.commands ? diskHabit(place.asks === true || agent.approvalsLevel === "always") : "",
+      place?.machine ? diskHabit(place.asks === true || agent.approvalsLevel === "always") : "",
     ),
     input.inDm
       ? "# Where you are\nYour private conversation with this person: answer every message. Nobody else reads it."
