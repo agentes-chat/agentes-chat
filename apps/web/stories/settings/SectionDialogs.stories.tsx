@@ -226,7 +226,9 @@ async function bringTeam(agents: Exported[], leftOut: { kind: string; label: str
   const file = new File([JSON.stringify(bundle)], "agentes-chat-export.json", { type: "application/json" });
   const input = (await dialogOpen()).querySelector<HTMLInputElement>('input[type="file"]');
   await userEvent.upload(input as HTMLInputElement, file);
-  await expect(await page().findByText(new RegExp(agents[0]?.role ?? ""), {}, { timeout: 5000 })).toBeVisible();
+  // The page under the sheet says it too: the sheet's is the last.
+  const role = await page().findAllByText(new RegExp(agents[0]?.role ?? ""), {}, { timeout: 5000 });
+  await expect(role.at(-1)).toBeVisible();
 }
 const supportDepartment = edit((s) => {
   s.agentGroups = [{ id: "g-support", name: "Support", agentIds: [ADA_ID], color: "green", icon: "message" }];

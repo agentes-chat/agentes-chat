@@ -215,7 +215,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
     {
       scope: "read",
       title: "List people",
-      description: `The workspace's people (id, name, handle, workspace role, role names) and its roles with their ids, as ${person} sees them. query: part of a name or handle, or a whole email.`,
+      description: `People (id, name, handle, workspace role, roles) and roles with ids, as ${person} sees them. query: name, handle, full email`,
       input: z.object({ query: text(254).optional(), limit: LIMIT, cursor: CURSOR }).strict(),
       readOnly: true,
       destructive: false,

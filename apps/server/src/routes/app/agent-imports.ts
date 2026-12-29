@@ -121,6 +121,9 @@ const Bundle = z
             .nullish()
             .catch(undefined)
             .openapi({
+              // Said here: the document can't read a schema through its catch.
+              type: ["string", "array", "null"],
+              items: { type: "string", maxLength: 500 },
               description:
                 "Who could use it there: `everyone`, `private`, or the people's emails. Read only with `keepAccess`, for a new agent.",
             }),
