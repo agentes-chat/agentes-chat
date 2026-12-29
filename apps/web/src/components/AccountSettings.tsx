@@ -160,7 +160,6 @@ export function AccountSection() {
             <SettingRow
               id="account-two-step"
               title={t("twoStep.title")}
-              hint={t("twoStep.about")}
               status={twoStepStatus(t, i18n.language, twoStep, me.user.twoStep)}
               onOpen={() => setAccount("two-step")}
             />

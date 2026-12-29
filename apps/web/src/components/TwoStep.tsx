@@ -10,6 +10,7 @@ import {
   DialogBody,
   DialogFooter,
   Field,
+  InfoHint,
   Input,
   Locked,
   QrCode,
@@ -163,7 +164,10 @@ function SetUp({ onCodes, onClose }: { onCodes: (codes: string[]) => void; onClo
         <DialogBody>
           {secret ? (
             <>
-              <p>{t("twoStep.scan")}</p>
+              <p className="ac-hintline">
+                <span>{t("twoStep.scan")}</span>
+                <InfoHint name={t("common.about", { label: t("twoStep.title") })}>{t("twoStep.about")}</InfoHint>
+              </p>
               <div className="two-step__scan">
                 <div className="phone-code__qr">
                   <QrCode text={secret.uri} label={t("twoStep.qr")} />
