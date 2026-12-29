@@ -314,6 +314,13 @@ describe("Quais bancos: one database, or every database of the server", () => {
     expect(flow().textContent).toContain("Qual agente vai usar?");
   });
 
+  test("a database called `postgres` goes by where it is, unless the person names it", async () => {
+    const { sent } = await connect("postgres://reader:pw@db.abc.supabase.co/postgres");
+    expect(sent).toMatchObject({ provider: "supabase", label: "Supabase" });
+    cleanup();
+    expect((await connect("postgres://reader:pw@db.example.com/postgres")).sent).not.toHaveProperty("label");
+  });
+
   test("an address with no database, kept to one", async () => {
     const { updates } = await connect("postgres://reader:pw@db.acme.com");
     await choose("Só este banco");
