@@ -303,9 +303,14 @@ export const VoiceOfferAskOwner: StoryObj = screen(ENG, {
   state: (s) => {
     s.messages.push(
       said("w-voice", { type: "agent", id: ATLAS_ID }, "Turn on voice messages", 5, {
-        meta: { actionCard: { kind: "voice_setup", forUserId: "u-walter", why: "So your voice notes become text." } },
+        meta: {
+          actionCard: { kind: "voice_setup", forUserId: "u-walter", params: { why: "So voice notes become text." } },
+        },
       } as Partial<Message>),
     );
     return voiceNotReady({ userId: "u-joao", name: "João" })(s);
+  },
+  play: async () => {
+    await expect(await page().findByRole("button", { name: "Ask João" }, { timeout: 5000 })).toBeVisible();
   },
 });
