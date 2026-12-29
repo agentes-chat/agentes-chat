@@ -128,11 +128,15 @@ function AccessRow<L extends string>({
   readOnly?: boolean;
   /** Some row can be taken out: every row keeps the × 's place, so the levels line up. */
   slot?: boolean;
-  /** The levels as a track with every choice in sight, not a select. */
+  /**
+   * The levels as a track with every choice in sight, not a select. With a single one there is nothing to choose:
+   * being on the list says it, and only the × stands at the end.
+   */
   track?: boolean;
 }) {
+  const alone = track && levels.length < 2;
   return (
-    <div className="ac-access__row ac-mediarow ac-mediarow--row">
+    <div className={cx("ac-access__row ac-mediarow ac-mediarow--row", alone && "ac-access__row--plain")}>
       <span className="ac-mediarow__face">{subject.lead}</span>
       <span className={cx("ac-mediarow__head", track && subject.detail && "ac-captop")}>
         <b className="ac-access__name">{subject.name}</b>
@@ -142,7 +146,7 @@ function AccessRow<L extends string>({
         <span className="ac-mediarow__end ac-access__level">{levels.find((o) => o.value === value)?.label}</span>
       ) : (
         <span className="ac-mediarow__end">
-          {track ? (
+          {alone ? null : track ? (
             <Segmented
               size="sm"
               label={label}

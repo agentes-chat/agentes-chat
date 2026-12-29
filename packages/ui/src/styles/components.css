@@ -16851,6 +16851,14 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   .ac-access--sections .ac-access__list:has(.ac-close) .ac-access__level {
     margin-inline-end: 0;
   }
+  /* With no track to put under the name, the × alone ends its line. */
+  .ac-access--sections .ac-access__row.ac-access__row--plain {
+    flex-wrap: nowrap;
+  }
+  .ac-access--sections .ac-access__row--plain > .ac-mediarow__end:not(.ac-access__level) {
+    flex: none;
+    margin-inline-start: auto;
+  }
 }
 
 /*
