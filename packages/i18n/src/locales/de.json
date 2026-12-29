@@ -18754,7 +18754,8 @@
         "link": "Eine Signatur darf keine Webadresse, E-Mail-Adresse, Telefonnummer und keinen QR-Code enthalten. Entferne das, um zu speichern.",
         "unsafe": "Das könnte jemanden beleidigen oder ihm schaden und darf deshalb nicht in eine Signatur. Ändere es, um zu speichern."
       },
-      "signatureUnchecked": "Wir konnten das gerade nicht prüfen, deshalb hat sich nichts geändert. Versuche es in einer Minute noch einmal."
+      "signatureUnchecked": "Wir konnten das gerade nicht prüfen, deshalb hat sich nichts geändert. Versuche es in einer Minute noch einmal.",
+      "signatureLocked": "Dieser Workspace nutzt eine Signatur für alle Agenten."
     },
     "emailDomain": {
       "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",

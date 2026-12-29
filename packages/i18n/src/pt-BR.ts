@@ -19623,6 +19623,7 @@ export const ptBR = {
         unsafe: "Isto pode ofender ou prejudicar alguém, então não pode ir na assinatura. Mude para salvar.",
       },
       signatureUnchecked: "Não deu para verificar isto agora, então nada mudou. Tente de novo em um minuto.",
+      signatureLocked: "Este workspace usa uma assinatura só para todos os agentes.",
     },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",

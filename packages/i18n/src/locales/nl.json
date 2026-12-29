@@ -18817,7 +18817,8 @@
         "link": "In een handtekening kan geen webadres, e-mailadres, telefoonnummer of QR-code. Haal het weg om op te slaan.",
         "unsafe": "Dit kan iemand kwetsen of schaden, dus het kan niet in een handtekening. Wijzig het om op te slaan."
       },
-      "signatureUnchecked": "We konden dit nu niet controleren, dus er is niets gewijzigd. Probeer het over een minuut opnieuw."
+      "signatureUnchecked": "We konden dit nu niet controleren, dus er is niets gewijzigd. Probeer het over een minuut opnieuw.",
+      "signatureLocked": "Deze werkruimte gebruikt één handtekening voor alle agents."
     },
     "emailDomain": {
       "invalid": "Typ een domein van jezelf, zoals example.com.",

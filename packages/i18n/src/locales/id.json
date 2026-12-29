@@ -18114,7 +18114,8 @@
         "link": "Tanda tangan tidak boleh berisi alamat web, alamat email, nomor telepon, atau kode QR. Hapus untuk menyimpan.",
         "unsafe": "Ini bisa menyinggung atau merugikan seseorang, jadi tidak bisa ada di tanda tangan. Ubah untuk menyimpan."
       },
-      "signatureUnchecked": "Kami belum bisa memeriksanya sekarang, jadi tidak ada yang berubah. Coba lagi sebentar lagi."
+      "signatureUnchecked": "Kami belum bisa memeriksanya sekarang, jadi tidak ada yang berubah. Coba lagi sebentar lagi.",
+      "signatureLocked": "Ruang kerja ini memakai satu tanda tangan untuk semua agen."
     },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",

@@ -19411,7 +19411,8 @@
         "link": "Una firma non può avere un indirizzo web, un indirizzo email, un numero di telefono o un codice QR. Toglilo per salvare.",
         "unsafe": "Potrebbe offendere o danneggiare qualcuno, quindi non può stare in una firma. Modificala per salvare."
       },
-      "signatureUnchecked": "Ora non siamo riusciti a controllare, quindi non è cambiato nulla. Riprova tra un minuto."
+      "signatureUnchecked": "Ora non siamo riusciti a controllare, quindi non è cambiato nulla. Riprova tra un minuto.",
+      "signatureLocked": "Questo spazio di lavoro usa una sola firma per tutti gli agenti."
     },
     "emailDomain": {
       "invalid": "Scrivi un tuo dominio, come example.com.",

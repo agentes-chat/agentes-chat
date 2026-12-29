@@ -18126,7 +18126,8 @@
         "link": "签名中不能有网址、邮箱地址、电话号码或二维码。请去掉后保存。",
         "unsafe": "这可能冒犯或伤害他人，不能放进签名。请修改后保存。"
       },
-      "signatureUnchecked": "暂时无法检查，所以没有任何改动。请一分钟后再试。"
+      "signatureUnchecked": "暂时无法检查，所以没有任何改动。请一分钟后再试。",
+      "signatureLocked": "此工作区让所有智能体使用同一个签名。"
     },
     "emailDomain": {
       "invalid": "请输入你自己的域名，例如 example.com。",

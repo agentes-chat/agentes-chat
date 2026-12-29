@@ -20187,6 +20187,7 @@ export const en = {
         unsafe: "This could offend or harm someone, so it can't be in a signature. Change it to save.",
       },
       signatureUnchecked: "We couldn't check this right now, so nothing changed. Try again in a minute.",
+      signatureLocked: "This workspace uses one signature for every agent.",
     },
     /** A workspace's own domain for its agents' email (ADR 0333). */
     emailDomain: {
