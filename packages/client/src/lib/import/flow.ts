@@ -14,7 +14,7 @@ import type {
 import { IMPORT_APP_CLIENTS } from "../app-clients";
 import { forbiddenText } from "../errors";
 import { formatBytes } from "../files";
-import { joinNames, NAMES_SHOWN, namesText } from "../format";
+import { joinNames, namesText } from "../format";
 import { hiddenRepoOf, hiddenRepoText } from "../skills";
 import { type ComputerCard, computerChat } from "./computer";
 import {
@@ -74,6 +74,9 @@ export function asksOf(
 /** Names an agent's `accessWords` lists behind its words before "and N more". */
 const ACCESS_NAMES = 20;
 
+/** Names a line under the switch shows before "and N more": addresses are long, and each line stays one on a phone. */
+export const KEPT_NAMES = 1;
+
 /** Whether the bundle says who could use an agent the plan makes: only then is there something to keep. */
 export function saysAccess(bundle: MigrationBundle, items: readonly ImportItemResult[]) {
   const made = new Set(items.flatMap((i) => (i.access ? [i.key] : [])));
@@ -108,7 +111,7 @@ export function accessWords(
   };
 }
 
-export const notHereText = (t: TFunction, missing: string[], max = NAMES_SHOWN) =>
+export const notHereText = (t: TFunction, missing: string[], max = KEPT_NAMES) =>
   t("onboarding.import.access.notHere", { names: namesText(t, missing, max) });
 
 /** Whom the bundle lets use the agents that come and isn't here, each once, as it wrote them. */

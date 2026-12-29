@@ -1,12 +1,12 @@
 import type { ImportItemResult } from "@agenteschat/client";
-import { joinNames, NAMES_SHOWN, namesText } from "@agenteschat/client/lib/format";
+import { joinNames, namesText } from "@agenteschat/client/lib/format";
 import { Icon, SettingRow, Switch, Tip } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { AUDIENCE_ICON } from "@/components/AgentAudience";
 import type { ImportFlowState } from "@/components/ImportFlow";
 import { usePersonalView } from "@/hooks/usePersonalView";
-import { accessWords, notHere, notHereText, ownersAndRoles, saysAccess } from "@/lib/import-flow";
+import { accessWords, KEPT_NAMES, notHere, notHereText, ownersAndRoles, saysAccess } from "@/lib/import-flow";
 
 type Who = NonNullable<ReturnType<typeof accessWords>>;
 
@@ -43,12 +43,12 @@ export function WhoUses({ who }: { who: Who | null }) {
   );
 }
 
-/** A line that names the first few, every one of them on hover and focus. */
+/** A line that names the first, every one of them on hover and focus. */
 function Names({ names, text }: { names: string[]; text: string }) {
   const { t } = useTranslation();
   if (names.length === 0) return null;
   const all = joinNames(names, t);
-  return names.length > NAMES_SHOWN ? (
+  return names.length > KEPT_NAMES ? (
     <Tip look="ac-msg__tip" className="imp-access__line" data-names tip={all} tabIndex={0} aria-description={all}>
       {text}
     </Tip>
@@ -85,7 +85,7 @@ export function ImportAccess({ flow }: { flow: ImportFlowState }) {
         missing.length + left.length > 0 && (
           <>
             <Names names={missing} text={notHereText(t, missing)} />
-            <Names names={left} text={t("onboarding.import.access.left", { names: namesText(t, left, NAMES_SHOWN) })} />
+            <Names names={left} text={t("onboarding.import.access.left", { names: namesText(t, left, KEPT_NAMES) })} />
           </>
         )
       }

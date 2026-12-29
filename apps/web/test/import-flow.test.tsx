@@ -701,7 +701,11 @@ describe("Configurações → Importar e exportar", () => {
     ]);
     const sheet = screen().getByRole("dialog");
     expect(sheet.textContent).toContain("Ainda não estão aqui: nina@example.com");
-    expect(sheet.textContent).toContain("Não vem junto: Nina (bot2) como responsável e Finanças (bot1)");
+    const left = [...sheet.querySelectorAll(".imp-access__line")].at(-1);
+    expect([left?.textContent, left?.getAttribute("aria-description")]).toEqual([
+      "Não vem junto: Nina (bot2) como responsável e mais 1",
+      "Nina (bot2) como responsável e Finanças (bot1)",
+    ]);
     const keep = within(sheet).getByRole("switch", { name: "Manter quem podia usar cada agente" });
     expect(keep.getAttribute("aria-checked")).toBe("true");
     await click(keep);
@@ -722,12 +726,12 @@ describe("Configurações → Importar e exportar", () => {
     expect(applies(kept.state).at(-1)).toMatchObject({ dryRun: false, keepAccess: true });
     cleanup();
 
-    // Many who aren't here: the first few, and every one behind the line.
+    // Many who aren't here: the first, and every one behind the line.
     const crowd = Array.from({ length: 7 }, (_, i) => `p${i}@example.com`);
     await go();
     await paste(team(crowd));
     const line = [...document.querySelectorAll('[role="dialog"] .imp-access__line')][0];
-    expect(line?.textContent).toContain("p3@example.com e mais 3");
+    expect(line?.textContent).toBe("Ainda não estão aqui: p0@example.com e mais 6");
     expect(line?.getAttribute("aria-description")).toContain("p6@example.com");
     cleanup();
 
