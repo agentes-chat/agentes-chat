@@ -497,6 +497,7 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /tokens/:grantId": APPS_AND_TOKENS,
   // CODING
   "POST /agents/:agentId/approval-rules": APPROVED_AHEAD,
+  "PUT /agents/:agentId/approval-rules/:ruleId": APPROVED_AHEAD,
   "PUT /connectors/custom/:serverId/coding-mode": CODING_MODE,
   "PUT /connectors/:connectionId/resources": AD_ACCOUNTS,
   "PUT /agents/:agentId/coding": CODING,
