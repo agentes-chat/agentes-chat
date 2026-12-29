@@ -1,7 +1,7 @@
 import type { ApiClient, SkillAccess, SkillDetail } from "@agenteschat/client";
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { ADA_ID, ATLAS_ID, fakeSkillChangesOf, NOW, ORG_ID } from "../../test/fake-api";
+import { ADA_ID, ADMIN_ROLE_ID, ATLAS_ID, fakeSkillChangesOf, NOW, ORG_ID } from "../../test/fake-api";
 import type { FakeSkillChanges } from "../../test/fakes/skill-changes";
 import { goTo } from "../app";
 import { dialogOpen, openMenu, press } from "../plays";
@@ -119,6 +119,7 @@ const ACCESS: SkillAccess = {
   users: { userIds: [], roleIds: [] },
   agents: null,
   approverAgentId: null,
+  approverRoleId: null,
 };
 const give = ({ api, id }: Prepared, patch: Partial<SkillDetail>) => api.skills.update(ORG_ID, id, patch as never);
 
@@ -298,11 +299,11 @@ export const Editing: StoryObj = one(undefined, async () => {
   await userEvent.type(text, " Nor an order's address.");
 });
 
-/** Suggesting a change on someone else's skill, before anything is typed. */
+/** Editing someone else's skill, which waits for them, before anything is typed. */
 export const Suggesting: StoryObj = one(
   (p) => give(p, joaoAnswers()),
   async () => {
-    await press("Suggest a change");
+    await press("Edit");
     await page().findByRole("textbox", { name: "Text" });
   },
   { member: true },
@@ -329,9 +330,9 @@ export const Access: StoryObj = one(
   },
 );
 
-/** The same list for who doesn't set it: read only. */
+/** The same list for who doesn't set it: read only, with the role that approves. */
 export const AccessReadOnly: StoryObj = one(
-  (p) => give(p, joaoAnswers({ approverAgentId: ADA_ID })),
+  (p) => give(p, joaoAnswers({ approverRoleId: ADMIN_ROLE_ID })),
   async () => {
     await press("Access");
     await dialogOpen();

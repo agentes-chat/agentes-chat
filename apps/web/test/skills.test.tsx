@@ -412,7 +412,7 @@ describe("a skill's page", () => {
     expect(hidden.getAttribute("aria-disabled")).toBe("true");
     await key(times, "Escape");
 
-    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Todos · Sugere"]);
+    expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Todos · Edita com aprovação"]);
     expect(rowsOf("Versões")[0]).toContain("em uso");
   });
 
@@ -715,40 +715,42 @@ describe("versions of a skill", () => {
       within(beside("Versões")).getByRole("button", { name: new RegExp(`^Versão ${care.version + 1}(?!,)`) }),
     );
     await settle(6);
-    await press("Sugerir esta versão");
+    await press("Pedir esta versão");
     expect(card().getAttribute("aria-label")).toBe("Sua mudança espera João aprovar");
     expect(marks("add", text())).toContain("Um");
   });
 });
 
 describe("changing a skill someone else answers for", () => {
-  test("Sugerir mudança: it waits for who answers for it, and its author may edit it or take it back", async () => {
+  test("Edita com aprovação: it waits for who answers for it, and its author may edit it or take it back", async () => {
     const { state, api, care } = await asMember();
     await page(`/${care.id}`, state, api);
-    await press("Sugerir mudança");
+    await press("Editar");
     expect(one().textContent).toContain("João aprova antes de valer.");
     await type(editor(), "# Atendimento\n\nSeja breve, cordial e claro.");
-    await press(/^Enviar sugestão/);
+    await press(/^Enviar para aprovação/);
     // The skill is still as it was; the page shows the change, marked, and where it stands.
     expect(card().getAttribute("aria-label")).toBe("Sua mudança espera João aprovar");
     expect(card().textContent).toContain("Passou na avaliação");
     expect(marks("add", text())).toContain("claro");
     expect((await api.skills.get(ORG_ID, care.id)).body).not.toContain("claro");
     // One change of one's own at a time, and no deciding it oneself.
-    expect(within(one()).queryByRole("button", { name: "Sugerir mudança" })).toBeNull();
+    expect(within(one()).getAllByRole("button", { name: "Editar" })).toEqual([
+      within(card()).getByRole("button", { name: "Editar" }),
+    ]);
     expect(within(card()).queryByRole("button", { name: "Aprovar" })).toBeNull();
 
     // Editing starts from what was sent, and the new one takes its place.
     await press("Editar", card());
     expect(editor().value).toContain("cordial e claro.");
     await type(editor(), "# Atendimento\n\nSeja claro.");
-    await press(/^Enviar sugestão/);
+    await press(/^Enviar para aprovação/);
     expect((await api.skills.get(ORG_ID, care.id)).open).toHaveLength(1);
     expect(marks("add", text())).toContain("claro");
 
-    await press("Cancelar sugestão", card());
+    await press("Cancelar mudança", card());
     expect(card()).toBeNull();
-    expect(toast().at(-1)).toContain("Sugestão cancelada.");
+    expect(toast().at(-1)).toContain("Mudança cancelada.");
     await toastAction("Desfazer");
     await settle(8);
     expect(card().getAttribute("aria-label")).toBe("Sua mudança espera João aprovar");
@@ -812,16 +814,16 @@ describe("changing a skill someone else answers for", () => {
     changes.opinion = (_agent, c) =>
       c.number === 1 ? { ok: true, why: "Mais curto." } : { ok: false, why: "Muda o tom." };
     await page(`/${care.id}`, state, api);
-    await press("Sugerir mudança");
+    await press("Editar");
     expect(one().textContent).toContain("Atlas aprova antes de valer.");
     await type(editor(), "# Atendimento\n\nSeja claro.");
-    await press(/^Enviar sugestão/);
+    await press(/^Enviar para aprovação/);
     expect(card()).toBeNull();
     expect(text().textContent).toContain("Seja claro.");
 
-    await press("Sugerir mudança");
+    await press("Editar");
     await type(editor(), "# Atendimento\n\nSeja frio.");
-    await press(/^Enviar sugestão/);
+    await press(/^Enviar para aprovação/);
     // From here the person decides, so it is their name that it waits for.
     expect(card().getAttribute("aria-label")).toBe("Sua mudança espera João aprovar");
     expect(card().textContent).toContain("Muda o tom.");
@@ -831,7 +833,7 @@ describe("changing a skill someone else answers for", () => {
   test("who only uses it reads it, with no way to change it", async () => {
     const { state, api, care } = await asMember({ everyone: "use" });
     await page(`/${care.id}`, state, api);
-    expect(within(one()).queryByRole("button", { name: /^(Editar|Sugerir mudança)$/ })).toBeNull();
+    expect(within(one()).queryByRole("button", { name: /^Editar$/ })).toBeNull();
     await press("Acessos");
     const list = screen().getByRole("dialog", { name: "Acessos de Atendimento" });
     expect(within(list).queryByRole("button", { name: "Salvar" })).toBeNull();
@@ -1106,19 +1108,34 @@ describe("Acessos of a skill", () => {
     const { state, api, care } = await seeded();
     await page(`/${care.id}`, state, api);
     await press("Acessos");
-    expect(dialog().textContent).toContain("Quem sugere espera você aprovar.");
+    expect(dialog().textContent).toContain("Quem edita com aprovação espera você.");
     await choose(level("Todos"), "Só usa");
     await click(within(dialog()).getByRole("combobox", { name: "Adicionar pessoa ou cargo" }));
     await click(screen().getByRole("option", { name: /^João/ }));
     await settle(4);
     await choose(level("João"), "Edita");
-    await choose(within(dialog()).getByRole("combobox", { name: /^Quem aprova as sugestões/ }), "Atlas");
-    expect(dialog().textContent).toContain("Quem sugere espera Atlas aprovar.");
+    await choose(within(dialog()).getByRole("combobox", { name: /^Quem aprova/ }), "Atlas");
+    expect(dialog().textContent).toContain("Quem edita com aprovação espera Atlas.");
     await press("Salvar", dialog());
     expect(calls(state, "skills.setAccess")).toEqual([
       [care.id, { everyone: "use", editors: { userIds: [JOAO], roleIds: [] }, approverAgentId: ATLAS_ID }],
     ]);
     expect(rowsOf("Acessos")).toEqual(["Você · Responsável", "Atlas · Aprova", "Todos · Só usa", "João · Edita"]);
+  });
+
+  test("a cargo approves in the agent's place, and the list says so", async () => {
+    const { state, api, care } = await seeded();
+    await api.skills.setAccess?.(ORG_ID, care.id, { approverAgentId: ATLAS_ID });
+    state.calls.length = 0;
+    await page(`/${care.id}`, state, api);
+    await press("Acessos");
+    await choose(within(dialog()).getByRole("combobox", { name: /^Quem aprova/ }), "Admin");
+    expect(dialog().textContent).toContain("Quem edita com aprovação espera Admin.");
+    await press("Salvar", dialog());
+    expect(calls(state, "skills.setAccess")).toEqual([
+      [care.id, { approverAgentId: null, approverRoleId: "role-admin" }],
+    ]);
+    expect(rowsOf("Acessos")[1]).toBe("Admin · Aprova");
   });
 
   test("passing it on: the other person answers for it, and whoever did still edits it", async () => {
@@ -1131,7 +1148,11 @@ describe("Acessos of a skill", () => {
     await choose(level("João"), "Responsável");
     await press("Salvar", dialog());
     expect(toast().at(-1)).toContain("João agora é responsável por Atendimento.");
-    expect(rowsOf("Acessos").slice(0, 3)).toEqual(["João · Responsável", "Todos · Sugere", "Você · Edita"]);
+    expect(rowsOf("Acessos").slice(0, 3)).toEqual([
+      "João · Responsável",
+      "Todos · Edita com aprovação",
+      "Você · Edita",
+    ]);
   });
 
   test("closed to the ones on the list: it is gone for everybody else", async () => {

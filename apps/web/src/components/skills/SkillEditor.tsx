@@ -180,7 +180,7 @@ export function SkillEditor({
                 disabled={!maySave || saving || asking}
                 onClick={save}
               >
-                {t(answers || level === "edit" ? "common.save" : "skills.change.sendSuggestion")}
+                {t(answers || level === "edit" ? "common.save" : "skills.change.sendForApproval")}
               </Button>
             </>
           }

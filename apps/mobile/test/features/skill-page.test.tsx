@@ -74,7 +74,7 @@ describe("a skill's page", () => {
   test("its agents, who has access and its versions, each list opening on the whole of it", async () => {
     const { state } = await page("Atendimento");
     expect(controls()).toEqual(
-      expect.arrayContaining(["Agents", "Access", "You, Responsible", "Everyone, Suggests", "Version 2, in use"]),
+      expect.arrayContaining(["Agents", "Access", "You, Responsible", "Everyone, Edits with approval", "Version 2, in use"]),
     );
     await press("Agents");
     await press(/^Atlas/);
@@ -386,7 +386,7 @@ describe("a skill's page", () => {
     meWithRole(state, ["post"]);
     await page("Relatório semanal", { state, server: onlyUsed });
     expect(words()).toContain("Decisões, entregas e pendências.");
-    expect(controls().filter((name) => /Edit|Suggest a|Ask Lodi/.test(name))).toEqual([]);
+    expect(controls().filter((name) => /^Edit$|Ask Lodi/.test(name))).toEqual([]);
     await press("Access");
     expect(words()).toContain("Only uses");
     expect(controls().filter((name) => /Save|Add a person/.test(name))).toEqual([]);

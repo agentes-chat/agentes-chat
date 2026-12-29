@@ -101,7 +101,7 @@ export function ProposalTray({ at, id }: { at: string; id: string }) {
         <Button
           variant="primary"
           wide
-          label={t(you.level === "edit" ? "common.save" : "skills.change.sendSuggestion")}
+          label={t(you.level === "edit" ? "common.save" : "skills.change.sendForApproval")}
           loading={save.isPending}
           onPress={() =>
             guard(`${proposal.description}\n${proposal.body}\n${words}`, {

@@ -140,7 +140,7 @@ function Editor({
   return (
     <>
       <SheetTitle
-        title={t(edits ? "skills.edit" : "skills.change.suggest")}
+        title={t("skills.edit")}
         subtitle={skillTitle(s)}
         hint={s.source === "url" && s.sourceUrl ? t("skills.editLinkNote") : undefined}
       />
@@ -181,7 +181,7 @@ function Editor({
         <Button
           variant="primary"
           wide
-          label={t(edits ? "common.save" : "skills.change.sendSuggestion")}
+          label={t(edits ? "common.save" : "skills.change.sendForApproval")}
           loading={pending}
           disabled={
             !pending && (same(text, on) || empty || overLimit(text.description, WHEN) || overLimit(text.body, HOW))

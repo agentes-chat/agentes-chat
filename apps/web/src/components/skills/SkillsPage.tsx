@@ -279,7 +279,7 @@ export function SkillsPage({
                         })
                       }
                     >
-                      {t(you.level === "edit" ? "skills.edit" : "skills.change.suggest")}
+                      {t("skills.edit")}
                     </MenuItem>
                   )}
                   {!s.ownerUserId && s.access && (

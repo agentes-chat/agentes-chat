@@ -50,11 +50,13 @@ interface Given {
   open?: number;
   /** João answers for the skill, and the person reading holds no right over agents. */
   member?: Partial<SkillAccess>;
+  /** What is set on it where the person reading answers for it. */
+  mine?: Partial<SkillAccess>;
   changes?: (fake: FakeSkillChanges) => void;
 }
 
 /** The page of the skill the team answers customers with. */
-async function page({ edits = [], puts = [], open, member, changes }: Given = {}) {
+async function page({ edits = [], puts = [], open, member, mine, changes }: Given = {}) {
   const state = withRightHand(seedState());
   if (member) meWithRole(state, ["post"]);
   const sent: string[] = [];
@@ -72,7 +74,10 @@ async function page({ edits = [], puts = [], open, member, changes }: Given = {}
       const care = (await list(ORG_ID)).find((s) => s.name === "Atendimento");
       if (!care) throw new Error("no skill");
       const { update } = api.skills;
-      await update(ORG_ID, care.id, { responsibleUserId: ME } as never);
+      await update(ORG_ID, care.id, {
+        responsibleUserId: ME,
+        ...(mine ? { access: teamAccess(mine) } : {}),
+      } as never);
       for (const [i, body] of edits.entries())
         await api.skills.saveText?.(ORG_ID, care.id, {
           description: care.description,
@@ -250,21 +255,21 @@ describe("changing a skill someone else answers for", () => {
 
   test("a suggestion waits for who answers for it, and its author edits it or takes it back", async () => {
     const { now } = await page({ member: {} });
-    await press("Suggest a change");
+    await press("Edit");
     expect(words()).toContain("João approves it before it's in use.");
     await type(TEXT, "# Atendimento\n\nSeja breve, cordial e claro.");
-    await press("Send suggestion");
+    await press("Send for approval");
     expect(words()).toContain("Your change is waiting for João");
     expect(words()).toContain("It passed the check");
     expect((await now()).body).toBe(WAS);
     // One change of one's own at a time, and no deciding it oneself.
-    expect(controls().filter((name) => /Suggest a|Approve|Ask Lodi/.test(name))).toEqual([]);
+    expect(controls().filter((name) => /^Edit$|Approve|Ask Lodi/.test(name))).toEqual(["Edit"]);
 
-    await write("Edit", "# Atendimento\n\nSeja claro.", "Send suggestion");
+    await write("Edit", "# Atendimento\n\nSeja claro.", "Send for approval");
     expect((await now()).open).toHaveLength(1);
     await press("Take back");
     expect(words()).toContain("You took your change back.");
-    expect(controls()).toContain("Suggest a change");
+    expect(controls()).toContain("Edit");
     await press("Undo");
     expect(words()).toContain("Your change is waiting for João");
   });
@@ -276,7 +281,7 @@ describe("changing a skill someone else answers for", () => {
     await press("Send");
     await settle(4);
     expect(words()).toContain("João approves it before it's in use.");
-    await press("Send suggestion");
+    await press("Send for approval");
     expect(asked(state, "skills.saveText").at(-1)?.[2]).toMatchObject({ words: "Add the hours" });
     expect(words()).toContain("Your change is waiting for João");
   });
@@ -375,7 +380,7 @@ describe("the list", () => {
       },
     });
     await press(/^Atendimento/, { hold: 600 });
-    expect(controls()).toEqual(["Suggest a change"]);
+    expect(controls()).toEqual(["Edit"]);
   });
 });
 
@@ -415,7 +420,7 @@ describe("a skill's versions", () => {
 
   test("who only suggests sends it for approval", async () => {
     const got = await open({ edits: ["Um texto.", "Dois textos."], member: {} }, "Version 3");
-    await press("Suggest this version");
+    await press("Request this version");
     expect((await got.now()).open).toEqual([expect.objectContaining({ kind: "restore", mine: true })]);
     expect((await got.now()).body).toBe("Dois textos.");
   });
@@ -430,15 +435,15 @@ describe("who has access to a skill", () => {
   test("what everyone may do, a person who edits, who approves: only what changed is sent", async () => {
     const { state } = await page();
     await press("Access");
-    expect(words()).toContain("Who suggests waits for you to approve.");
+    expect(words()).toContain("Who edits with approval waits for you.");
     await level("Everyone", "Only uses");
     await press("Add a person or a role");
     await press(/^João/);
     await press("Back");
     await level("João", "Edits");
-    await press(/^Who approves suggestions/);
+    await press(/^Who approves/);
     await press("Atlas");
-    expect(words()).toContain("Who suggests waits for Atlas to approve.");
+    expect(words()).toContain("Who edits with approval waits for Atlas.");
     await press("Save");
     expect(asked(state, "skills.setAccess")).toEqual([
       [ORG_ID, id, { everyone: "use", editors: { userIds: [JOAO], roleIds: [] }, approverAgentId: ATLAS_ID }],
@@ -446,6 +451,19 @@ describe("who has access to a skill", () => {
     expect(controls()).toEqual(
       expect.arrayContaining(["You, Responsible", "Atlas, Approves", "Everyone, Only uses", "João, Edits"]),
     );
+  });
+
+  test("a role approves in the agent's place, and the list says so", async () => {
+    const { state } = await page({ mine: { approverAgentId: ATLAS_ID } });
+    await press("Access");
+    await press(/^Who approves/);
+    await press(/^Admin/);
+    expect(words()).toContain("Who edits with approval waits for Admin.");
+    await press("Save");
+    expect(asked(state, "skills.setAccess")).toEqual([
+      [ORG_ID, id, { approverAgentId: null, approverRoleId: "role-admin" }],
+    ]);
+    expect(controls()).toContain("Admin, Approves");
   });
 
   test("passed on, the other person answers for it, and whoever did still edits it", async () => {
@@ -472,6 +490,6 @@ describe("who has access to a skill", () => {
     await press("Close");
     await press("Discard");
     expect(asked(state, "skills.setAccess")).toEqual([]);
-    expect(controls()).toContain("Everyone, Suggests");
+    expect(controls()).toContain("Everyone, Edits with approval");
   });
 });

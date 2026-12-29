@@ -96,7 +96,7 @@ export function useSkillActs() {
       edit: {
         icon: "doc",
         sf: "doc.text",
-        label: t(s.you && s.you.level !== "edit" ? "skills.change.suggest" : "skills.edit"),
+        label: t("skills.edit"),
         onPress: () => edit(s),
       },
       remove: {

@@ -235,7 +235,7 @@ function OneSkill({ id, teach, change }: { id: string; teach: boolean; change: s
       {...(mayChange && !open.mine && skill.data
         ? {
             action: {
-              label: t(you.level === "edit" ? "skills.edit" : "skills.change.suggest"),
+              label: t("skills.edit"),
               opens: true,
               onPress: editChange ?? (() => acts.edit(s)),
             },

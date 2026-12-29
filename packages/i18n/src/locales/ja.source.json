@@ -29795,11 +29795,8 @@
   "skills.change.marksRemoved": {
     "value": "Removed"
   },
-  "skills.change.suggest": {
-    "value": "Suggest a change"
-  },
-  "skills.change.sendSuggestion": {
-    "value": "Send suggestion"
+  "skills.change.sendForApproval": {
+    "value": "Send for approval"
   },
   "skills.change.approve": {
     "value": "Approve"
@@ -29928,13 +29925,13 @@
     "value": "Access to {{name}}"
   },
   "skills.access.edits": {
-    "value": "Who edits changes it at once, after the check. Who suggests waits for {{name}} to approve."
+    "value": "Who edits changes it at once, after the check. Who edits with approval waits for {{name}}."
   },
   "skills.access.editsYou": {
-    "value": "Who edits changes it at once, after the check. Who suggests waits for you to approve."
+    "value": "Who edits changes it at once, after the check. Who edits with approval waits for you."
   },
   "skills.access.editsAny": {
-    "value": "Who edits changes it at once, after the check. Who suggests waits for someone who manages agents."
+    "value": "Who edits changes it at once, after the check. Who edits with approval waits for someone who manages agents."
   },
   "skills.access.closed": {
     "value": "Only who is on the list sees it. An agent uses it only when one of these people asks."
@@ -29946,7 +29943,7 @@
     "value": "Edits"
   },
   "skills.access.level.suggest": {
-    "value": "Suggests"
+    "value": "Edits with approval"
   },
   "skills.access.level.use": {
     "value": "Only uses"
@@ -29994,7 +29991,7 @@
     "value": "What {{name}} can do"
   },
   "skills.access.approver": {
-    "value": "Who approves suggestions"
+    "value": "Who approves"
   },
   "skills.access.approverHint": {
     "value": "A new address, a file that runs or a permission always waits for a person."
@@ -30029,8 +30026,8 @@
   "skills.versions.use": {
     "value": "Use this version"
   },
-  "skills.versions.suggest": {
-    "value": "Suggest this version"
+  "skills.versions.request": {
+    "value": "Request this version"
   },
   "skills.versions.used": {
     "value": "{{name}} is back to the text of version {{version}}."
@@ -47484,19 +47481,19 @@
     "value": "Only the person responsible for this skill or someone who manages agents can do this."
   },
   "errors.skill.notDecider": {
-    "value": "Only the person responsible for this skill decides its changes."
+    "value": "Only whoever approves this skill's changes can decide this."
   },
   "errors.skill.ownChange": {
     "value": "Someone else approves your own change."
   },
   "errors.skill.notEditor": {
-    "value": "You can suggest a change to this skill, not edit it."
+    "value": "Your changes to this skill need approval."
   },
   "errors.skill.notSuggester": {
     "value": "You can use this skill, not change it."
   },
   "errors.skill.approverNotHere": {
-    "value": "This agent isn't in the workspace anymore. Choose another."
+    "value": "Who you chose to approve isn't in the workspace anymore. Choose again."
   },
   "errors.skill.tooManyOpinions": {
     "value": "Enough agents have read this change."
