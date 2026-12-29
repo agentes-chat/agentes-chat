@@ -1392,9 +1392,93 @@ describe("agentes.chat bundle", () => {
     expect(again.notes[0]?.key).toBe(first.notes[0]?.key);
     expect(again.notes[0]?.agent).toBe("writer");
     expect(again.todo[0]?.agents).toEqual(["editor"]);
-    // Two agents with one name stay two.
-    const twins = read({ agents: [writer, { ...writer, key: "writer-b" }] });
-    expect(twins.agents.map((a) => a.key)).toEqual(["writer", "writer-writer-b"]);
+  });
+
+  test("agents of one name all come, each its own by its department, then by its instructions, in any order", () => {
+    const [writer] = ourBundle.agents;
+    const of = (department: string | null, instructions: string, key = "writer") => ({
+      ...writer,
+      key,
+      handle: key,
+      department,
+      instructions,
+      skills: [],
+    });
+    const read = (agents: object[], over: object = {}) =>
+      parseImport([{ name: "pasted", text: JSON.stringify({ ...ourBundle, agents, channels: [], ...over }) }]);
+    const keysOf = (b: ReturnType<typeof read>) => Object.fromEntries(b.agents.map((a) => [a.instructions, a.key]));
+    const team = [
+      of("Sales", "Sell."),
+      of("Care", "Help."),
+      of("Legal", "Check."),
+      of("Legal", "Sign."),
+      of(null, "Rest."),
+    ];
+    const first = read(team);
+    expect(first.agents.map((a) => [a.name, a.department, a.handle])).toEqual([
+      ["Writer", "Sales", "writer"],
+      ["Writer", "Care", "writer"],
+      ["Writer", "Legal", "writer"],
+      ["Writer", "Legal", "writer"],
+      ["Writer", undefined, "writer"],
+    ]);
+    expect(new Set(first.agents.map((a) => a.key)).size).toBe(5);
+    // None takes the key of the one agent an earlier file had under this name.
+    expect(first.agents.map((a) => a.key)).not.toContain("writer");
+    // Another order, and other keys: each keeps its own.
+    expect(keysOf(read(team.toReversed()))).toEqual(keysOf(first));
+    expect(keysOf(read(team.toReversed().map((a, i) => ({ ...a, key: `writer-${i}`, handle: "" }))))).toEqual(
+      keysOf(first),
+    );
+    // New instructions, the same department: still the same agent.
+    const [sales, care] = read([of("sales ", "Sell more."), of("Care", "Help.")]).agents;
+    expect([sales?.key, care?.key]).toEqual([keysOf(first)["Sell."], keysOf(first)["Help."]] as string[]);
+    expect(new Set(read([of("Sales", "Sell."), of("Sales", "Sell.")]).agents.map((a) => a.key)).size).toBe(2);
+
+    // What names one by a key of its own goes there. What could be either's goes to neither, and is listed.
+    const routine = { ...ourBundle.routines[0], channel: null };
+    const refs = read([of("Sales", "Sell.", "writer-sales"), of("Care", "Help.", "writer-care")], {
+      routines: [
+        { ...routine, agent: "writer-care" },
+        { ...routine, name: "Lost", agent: "Writer" },
+      ],
+      notes: [{ key: "n", agent: "Writer", kind: "fact", content: "Private to one of them." }],
+    });
+    expect(refs.routines.map((r) => r.agent)).toEqual([keysOf(refs)["Help."]] as string[]);
+    expect(refs.notes).toEqual([]);
+    expect(refs.leftOut).toEqual(
+      expect.arrayContaining([
+        { kind: "routine", label: "Lost" },
+        { kind: "notes", label: expect.stringContaining("Writer/") },
+      ]),
+    );
+    expect(EXPORT_PROMPT).toContain("When two agents have the same name");
+  });
+
+  test("a file with one key on two agents says which one it leaves out", () => {
+    const [writer] = ourBundle.agents;
+    const b = parseImport([
+      {
+        name: "agentes-chat-export.json",
+        text: JSON.stringify({
+          ...ourBundle,
+          source: { app: "agenteschat", ref: "org-1", name: "Acme", files: [] },
+          agents: [writer, { ...writer, name: "Editor" }],
+          leftOut: [
+            { kind: "role", label: "Finance (Writer)", agent: "writer" },
+            { kind: "role", label: "Finance (Gone)", agent: "gone" },
+          ],
+        }),
+      },
+    ]);
+    expect(b.agents.map((a) => a.name)).toEqual(["Writer"]);
+    expect(b.leftOut).toEqual(
+      expect.arrayContaining([
+        { kind: "other", label: "Editor" },
+        { kind: "role", label: "Finance (Writer)", agent: "writer" },
+        { kind: "role", label: "Finance (Gone)" },
+      ]),
+    );
   });
 
   test("who could use an agent comes only as it was asked for; any other answer says nothing", () => {
@@ -1404,7 +1488,14 @@ describe("agentes.chat bundle", () => {
         .agents[0];
     expect(read("everyone")?.access).toBe("everyone");
     expect(read("private")?.access).toBe("private");
-    expect(read([" Ana@example.com ", "", { email: "bia@example.com" }])?.access).toEqual(["Ana@example.com"]);
+    expect(read([" Ana@example.com ", "", { email: "bia@example.com" }])?.access).toEqual([
+      "Ana@example.com",
+      "bia@example.com",
+    ]);
+    // One person or some, as text. A name alone stays as written: the preview says they aren't here.
+    expect(read("ana@example.com")?.access).toEqual(["ana@example.com"]);
+    expect(read("Ana <ana@example.com>, bia@example.com")?.access).toEqual(["ana@example.com", "bia@example.com"]);
+    expect(read([{ name: "Bia" }, "Caio"])?.access).toEqual(["Bia", "Caio"]);
     for (const none of [null, undefined, "", "my team", {}, [], [{}]])
       expect("access" in (read(none) ?? {})).toBe(false);
     expect(EXPORT_PROMPT).toContain('"access"');

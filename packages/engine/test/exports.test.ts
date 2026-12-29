@@ -201,6 +201,9 @@ test("export: what everyone may see, never keys; imported into another workspace
   expect((await into()).items.every((i) => i.action === "unchanged")).toBe(true);
 });
 
+const keyOf = (bundle: Awaited<ReturnType<typeof exportBundle>>, handle: string) =>
+  bundle.agents.find((a) => a.handle === handle)?.key ?? "";
+
 test("export: who uses each agent, by email; another person's agent and a role are listed as left out", async () => {
   f = await setup();
   const { db, owner, org } = f;
@@ -231,10 +234,23 @@ test("export: who uses each agent, by email; another person's agent and a role a
     hers: [ana.email],
   });
   expect(bundle.leftOut.filter((l) => l.kind === "owner" || l.kind === "role")).toEqual([
-    { kind: "role", label: "Finance (byrole)", reason: "agent_role" },
-    { kind: "owner", label: `${ana.name} (hers)`, reason: "agent_owner" },
+    { kind: "role", label: "Finance (byrole)", reason: "agent_role", agent: keyOf(bundle, "byrole") },
+    { kind: "owner", label: `${ana.name} (hers)`, reason: "agent_owner", agent: keyOf(bundle, "hers") },
   ]);
   expect(JSON.stringify(bundle).includes(gone.email)).toBe(false);
+
+  // Her account blocked: still named, as a person and as an owner. The import finds nobody in use there.
+  await db.update(schema.users).set({ blockedAt: new Date() }).where(eq(schema.users.id, ana.id));
+  const blocked = await exportBundle(db, owner.id, org.id);
+  expect(blocked.agents.find((a) => a.handle === "shared")?.access).toEqual([owner.email, ana.email]);
+  expect(blocked.leftOut).toContainEqual({
+    kind: "owner",
+    label: `${ana.name} (hers)`,
+    reason: "agent_owner",
+    agent: keyOf(blocked, "hers"),
+  });
+  // Nobody else is left to use them: "everyone" was only who exports, and the team they go to is no such team.
+  expect(blocked.agents.find((a) => a.handle === "open")?.access).toBe("private");
 });
 
 test("export: routines asked in a DM come, paused ones paused; the right hand comes marked and lands on the other's own", async () => {

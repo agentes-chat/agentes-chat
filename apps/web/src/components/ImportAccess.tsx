@@ -2,11 +2,11 @@ import type { ImportItemResult } from "@agenteschat/client";
 import { joinNames, NAMES_SHOWN, namesText } from "@agenteschat/client/lib/format";
 import { Icon, SettingRow, Switch, Tip } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { AUDIENCE_ICON } from "@/components/AgentAudience";
 import type { ImportFlowState } from "@/components/ImportFlow";
 import { usePersonalView } from "@/hooks/usePersonalView";
-import { accessWords, notHere, notHereText, saysAccess } from "@/lib/import-flow";
+import { accessWords, notHere, notHereText, ownersAndRoles, saysAccess } from "@/lib/import-flow";
 
 type Who = NonNullable<ReturnType<typeof accessWords>>;
 
@@ -16,28 +16,30 @@ export function accessOf(flow: ImportFlowState, item: ImportItemResult, t: TFunc
   return planned && saysAccess(planned.bundle, planned.items) ? accessWords(t, item, flow.keepAccess) : null;
 }
 
-/** An agent's line with who will be able to use them at its end: the names on hover and focus. */
-export function WithAccess({ who, children }: { who: Who; children: ReactNode }) {
-  return (
+/** Under an agent's role, who will be able to use them: the names on hover and focus. */
+export function WhoUses({ who }: { who: Who | null }) {
+  if (!who) return null;
+  const words = (
     <>
-      {children}
-      {children ? " · " : ""}
-      {who.more.length > 0 ? (
-        <Tip
-          look="ac-msg__tip imp-who__tip"
-          className="imp-who"
-          tip={who.more.map((line) => <span key={line}>{line}</span>)}
-          tabIndex={0}
-          aria-description={who.more.join(". ")}
-          // Inside the row's label: a tap for the names doesn't untick the agent.
-          onClick={(e) => e.preventDefault()}
-        >
-          {who.text}
-        </Tip>
-      ) : (
-        who.text
-      )}
+      <Icon name={AUDIENCE_ICON[who.mode]} size={14} />
+      <span>{who.text}</span>
     </>
+  );
+  return who.more.length > 0 ? (
+    <Tip
+      look="ac-msg__tip imp-who__tip"
+      className="imp-row__line imp-who ac-iconline"
+      data-names
+      tip={who.more.map((line) => <span key={line}>{line}</span>)}
+      tabIndex={0}
+      aria-description={who.more.join(". ")}
+      // Inside the row's label: a tap for the names doesn't untick the agent.
+      onClick={(e) => e.preventDefault()}
+    >
+      {words}
+    </Tip>
+  ) : (
+    <span className="imp-row__line imp-who ac-iconline">{words}</span>
   );
 }
 
@@ -47,7 +49,7 @@ function Names({ names, text }: { names: string[]; text: string }) {
   if (names.length === 0) return null;
   const all = joinNames(names, t);
   return names.length > NAMES_SHOWN ? (
-    <Tip look="ac-msg__tip" className="imp-who imp-access__line" tip={all} tabIndex={0} aria-description={all}>
+    <Tip look="ac-msg__tip" className="imp-access__line" data-names tip={all} tabIndex={0} aria-description={all}>
       {text}
     </Tip>
   ) : (
@@ -56,8 +58,8 @@ function Names({ names, text }: { names: string[]; text: string }) {
 }
 
 /**
- * Under the agents that come: keep who could use each one there, and who of them isn't here yet. When the file doesn't
- * say, one line: they are only the importer's.
+ * Under the agents that come: keep who could use each one there, and while it is on, who of them isn't here yet and
+ * which owners and roles stay behind. When the file doesn't say, one line: they are only the importer's.
  */
 export function ImportAccess({ flow }: { flow: ImportFlowState }) {
   const { t } = useTranslation();
@@ -74,8 +76,8 @@ export function ImportAccess({ flow }: { flow: ImportFlowState }) {
       </p>
     );
   }
-  const missing = notHere(items, flow.pick);
-  const left = bundle.leftOut.filter((l) => l.kind === "owner" || l.kind === "role").map((l) => l.label);
+  const missing = flow.keepAccess ? notHere(items, flow.pick) : [];
+  const left = flow.keepAccess ? ownersAndRoles(t, bundle, items, flow.pick) : [];
   return (
     <SettingRow
       title={t("onboarding.import.access.keep")}
@@ -88,7 +90,7 @@ export function ImportAccess({ flow }: { flow: ImportFlowState }) {
         )
       }
     >
-      <Switch checked={flow.keepAccess} onCheckedChange={flow.setKeepAccess} disabled={flow.progress !== null} />
+      <Switch checked={flow.keepAccess} onCheckedChange={flow.setKeepAccess} disabled={flow.accessSent} />
     </SettingRow>
   );
 }

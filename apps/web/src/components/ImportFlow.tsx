@@ -48,7 +48,7 @@ import { failedOffline } from "@/chat/offline";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { HelpLink } from "@/components/HelpLink";
-import { accessOf, ImportAccess, WithAccess } from "@/components/ImportAccess";
+import { accessOf, ImportAccess, WhoUses } from "@/components/ImportAccess";
 import {
   type ImportFocus,
   ImportSheet,
@@ -185,6 +185,8 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
   const [copyFiles, setCopyFiles] = useState(true);
   // "Keep who could use each agent", on until turned off.
   const [keepAccess, setKeepAccess] = useState(true);
+  // Asked for once, it stays: a try that failed may have made agents with it, and a later one never changes theirs.
+  const [accessSent, setAccessSent] = useState(false);
   const [copy, setCopy] = useState<{
     done: number;
     total: number;
@@ -305,6 +307,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       setReport(null);
       setCopyFiles(parsed.files.filter((f) => !f.skip).length <= MANY_FILES);
       setKeepAccess(true);
+      setAccessSent(false);
       setCopy(null);
       setCard(bundleOrigin(bundle).card);
     } catch (cause) {
@@ -338,6 +341,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       setReport(null);
       setCopyFiles(false);
       setKeepAccess(true);
+      setAccessSent(false);
       setCopy(null);
       setCard(bundleOrigin(bundle).card);
     } catch (cause) {
@@ -397,6 +401,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
     const ids = picksOf(planned.items, pick, blockedItems(planned.bundle, planned.items, pick));
     if (ids.length === 0) return [];
     setProgress({ done: 0, total: ids.length });
+    setAccessSent(true);
     try {
       const items = await applyInChunks(
         api,
@@ -481,6 +486,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
     setCopyFiles,
     keepAccess,
     setKeepAccess,
+    accessSent,
     copy,
     /** The agents here after the import, by key (for links to their files). */
     agentIds: agentIds.current,
@@ -1075,10 +1081,6 @@ function Row({
     );
   }
 
-  // Who will be able to use a new agent goes on their first line.
-  const who = reason ? null : accessOf(flow, item, t);
-  if (who && lines.length === 0) lines.push("");
-
   const notes: string[] = [];
   if (reason) notes.push(whyText(t, item.kind, reason));
   // A channel's update only brings agents in: its name and topic stay as people here left them.
@@ -1104,11 +1106,12 @@ function Row({
   const text = (
     <>
       <span className="imp-row__title">{title}</span>
-      {lines.map((l, i) => (
+      {lines.map((l) => (
         <span key={l} className="imp-row__line">
-          {i === 0 && who ? <WithAccess who={who}>{l}</WithAccess> : l}
+          {l}
         </span>
       ))}
+      {!reason && <WhoUses who={accessOf(flow, item, t)} />}
       {notes.map((n) => (
         <span key={n} className="imp-row__note">
           {n}

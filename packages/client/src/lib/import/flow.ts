@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { ApiClient } from "../../api/client";
 import { ApiError } from "../../api/http";
 import type {
+  AudienceMode,
   BundleAgent,
   BundleNote,
   BundleTodo,
@@ -73,24 +74,27 @@ export function asksOf(
 /** Names an agent's `accessWords` lists behind its words before "and N more". */
 const ACCESS_NAMES = 20;
 
-/** Whether the bundle says who could use its agents and the plan makes one: only then is there something to keep. */
-export const saysAccess = (bundle: MigrationBundle, items: readonly ImportItemResult[]) =>
-  items.some((i) => i.access) && bundle.agents.some((a) => a.access);
+/** Whether the bundle says who could use an agent the plan makes: only then is there something to keep. */
+export function saysAccess(bundle: MigrationBundle, items: readonly ImportItemResult[]) {
+  const made = new Set(items.flatMap((i) => (i.access ? [i.key] : [])));
+  return bundle.agents.some((a) => a.access && made.has(a.key));
+}
 
 /**
- * Who will be able to use an agent the plan makes, in few words, and behind them (`more`) the people by name and who of
- * the list isn't here. Null for one that isn't new. `keep`: the person keeps who could use each agent there; else each
+ * Who will be able to use an agent the plan makes: its audience (the icon's), few words, and behind them (`more`) the
+ * people by name and who of the list isn't here. Null for one that isn't new. `keep`: the person keeps who could use each agent there; else each
  * is only theirs.
  */
 export function accessWords(
   t: TFunction,
   item: ImportItemResult,
   keep: boolean,
-): { text: string; more: string[] } | null {
+): { mode: AudienceMode; text: string; more: string[] } | null {
   if (item.action !== "create" || !item.access) return null;
-  if (!keep) return { text: t("onboarding.import.access.onlyYou"), more: [] };
+  if (!keep) return { mode: "owner", text: t("onboarding.import.access.onlyYou"), more: [] };
   const { mode, people, missing } = item.access;
   return {
+    mode,
     text:
       mode === "everyone"
         ? t("onboarding.import.access.everyone")
@@ -111,6 +115,21 @@ export const notHereText = (t: TFunction, missing: string[], max = NAMES_SHOWN) 
 export const notHere = (items: readonly ImportItemResult[], pick: ReadonlySet<string>) => [
   ...new Set(items.flatMap((i) => (i.action === "create" && pick.has(itemId(i)) && i.access?.missing) || [])),
 ];
+
+/** The roles and owners the bundle leaves behind of the agents that come: an owner as what they were there. */
+export function ownersAndRoles(
+  t: TFunction,
+  bundle: MigrationBundle,
+  items: readonly ImportItemResult[],
+  pick: ReadonlySet<string>,
+): string[] {
+  const coming = new Set(
+    items.flatMap((i) => (i.kind === "agent" && i.action === "create" && pick.has(itemId(i)) ? [i.key] : [])),
+  );
+  const of = (kind: "owner" | "role") =>
+    bundle.leftOut.filter((l) => l.kind === kind && (!l.agent || coming.has(l.agent))).map((l) => l.label);
+  return [...new Set([...of("owner").map((name) => t("onboarding.import.access.asOwner", { name })), ...of("role")])];
+}
 
 /** Apps that answer `EXPORT_PROMPT`: the brand, and the `source.app` the prompt suggests it writes. */
 export const EXPORT_PROMPT_APPS = [

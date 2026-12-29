@@ -179,6 +179,8 @@ export interface LeftOut {
   kind: LeftOutKind;
   /** What it is, in the source's words (a name, a key, a file). */
   label: string;
+  /** The agent it was about, by key. */
+  agent?: string;
 }
 
 export type Trigger = BundleRoutine["trigger"];
@@ -724,8 +726,8 @@ export class Draft {
     return this.files.filter((f) => f.name.startsWith(prefix));
   }
 
-  left(kind: LeftOutKind, label: string) {
-    if (label.trim()) this.leftOut.push({ kind, label: label.trim() });
+  left(kind: LeftOutKind, label: string, agent?: string) {
+    if (label.trim()) this.leftOut.push({ kind, label: label.trim(), ...(agent ? { agent } : {}) });
   }
 
   /** Words for the person, in their language (`ParseOptions.say`); without them, the values alone. */

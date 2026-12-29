@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type {
   ApiClient,
+  BundleAgent,
   ImportedFile,
   ImportFileInput,
   ImportInput,
@@ -28,9 +29,11 @@ import {
   isGithubLink,
   NOT_GITHUB,
   notHere,
+  ownersAndRoles,
   PER_APPLY,
   picksOf,
   retryable,
+  saysAccess,
   sliceBundle,
   todoLine,
 } from "@/lib/import-flow";
@@ -202,11 +205,11 @@ describe("who will be able to use each agent", () => {
   });
 
   test("in few words, the names and who isn't here behind them; only the importer when it isn't kept", () => {
-    expect(accessWords(t, access("everyone"), true)).toEqual({ text: "everyone", more: [] });
+    expect(accessWords(t, access("everyone"), true)).toEqual({ mode: "everyone", text: "everyone", more: [] });
     const some = access("people", ["Ana"], ["bia@example.com"]);
     expect(accessWords(t, some, true)?.text).toBe("people [1]");
     expect(accessWords(t, some, true)?.more).toHaveLength(2);
-    expect(accessWords(t, some, false)).toEqual({ text: "onlyYou", more: [] });
+    expect(accessWords(t, some, false)).toEqual({ mode: "owner", text: "onlyYou", more: [] });
     expect(accessWords(t, access("owner", [], ["bia@example.com"]), true)).toMatchObject({ text: "onlyYou" });
     expect(accessWords(t, { ...some, action: "unchanged" }, true)).toBeNull();
     expect(accessWords(t, item("agent:a"), true)).toBeNull();
@@ -220,6 +223,30 @@ describe("who will be able to use each agent", () => {
       of("agent:c", "z@example.com"),
     ];
     expect(notHere(items, new Set(["agent:a", "agent:b"]))).toEqual(["x@example.com", "y@example.com"]);
+  });
+
+  test("the owners and roles left behind, only of the agents that come; something to keep, only for one it makes", () => {
+    const agentOf = (key: string, access?: "everyone") => ({ ...bundle().agents[0], key, access }) as BundleAgent;
+    const b = bundle({
+      agents: [agentOf("a"), agentOf("b", "everyone")],
+      leftOut: [
+        { kind: "role", label: "Finance (A)", agent: "a" },
+        { kind: "owner", label: "Nina (A)", agent: "a" },
+        { kind: "role", label: "Legal (B)", agent: "b" },
+        { kind: "role", label: "Support" },
+        { kind: "file", label: "x" },
+      ],
+    });
+    const items = [access("owner"), item("agent:b")];
+    expect(ownersAndRoles(t, b, items, new Set(["agent:a"]))).toEqual([
+      'asOwner ["Nina (A)"]',
+      "Finance (A)",
+      "Support",
+    ]);
+    expect(ownersAndRoles(t, b, items, new Set())).toEqual(["Support"]);
+    // Only the one already here says who could use it.
+    expect(saysAccess(b, items)).toBe(false);
+    expect(saysAccess(b, [access("owner"), { ...access("everyone"), key: "b" }])).toBe(true);
   });
 });
 

@@ -15,11 +15,11 @@ import {
   RadioGroup,
 } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { failedOffline } from "@/chat/offline";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { accessOf, ImportAccess, WithAccess } from "@/components/ImportAccess";
+import { accessOf, ImportAccess, WhoUses } from "@/components/ImportAccess";
 import type { ImportFlowState } from "@/components/ImportFlow";
 import { SectorChip } from "@/components/SectorSelect";
 import type { FlowStep, ImportWorkflow } from "@/lib/import";
@@ -197,11 +197,6 @@ export function useChoiceSheet({
   };
   const sectorOf = (i: ImportItemResult) =>
     i.department && <SectorChip orgId={orgId} name={i.department} className="imp-row__chip ac-tail" />;
-  /** An agent's line, with who will be able to use them at its end. */
-  const withAccess = (i: ImportItemResult, line: string): ReactNode => {
-    const who = accessOf(flow, i, t);
-    return who ? <WithAccess who={who}>{codeAndBold(line)}</WithAccess> : codeAndBold(line);
-  };
   const row = (i: ImportItemResult) => (
     <PickRow
       key={itemId(i)}
@@ -210,7 +205,7 @@ export function useChoiceSheet({
       reason={blocked.get(itemId(i))}
       lead={leadOf(i)}
       title={titleOf(i)}
-      line={withAccess(i, lineOf(i))}
+      line={lineOf(i)}
       sector={sectorOf(i)}
     />
   );
@@ -296,7 +291,8 @@ export function useChoiceSheet({
         radio={pickable.length > 1}
         lead={leadOf(i)}
         title={titleOf(i)}
-        line={withAccess(i, ownLine(i.key))}
+        line={ownLine(i.key)}
+        who={accessOf(flow, i, t)}
         sector={sectorOf(i)}
       />
     ));
@@ -551,7 +547,7 @@ function PickRow({
   reason: ImportSkipReason | undefined;
   lead: ReactNode;
   title: string;
-  line: ReactNode;
+  line: string;
   /** The department an agent comes to, at the row's end. */
   sector: ReactNode;
 }) {
@@ -575,7 +571,8 @@ function PickRow({
       </span>
       <label htmlFor={rowId} className="imp-row__text ac-actrow__text">
         <span className="imp-row__title">{title}</span>
-        <span className="imp-row__line">{why ?? line}</span>
+        <span className="imp-row__line">{why ?? codeAndBold(line)}</span>
+        {!why && <WhoUses who={accessOf(flow, item, t)} />}
       </label>
       {can && sector}
     </li>
@@ -589,13 +586,15 @@ function OneRow({
   lead,
   title,
   line,
+  who,
   sector,
 }: {
   value: string;
   radio: boolean;
   lead: ReactNode;
   title: string;
-  line: ReactNode;
+  line: string;
+  who: ComponentProps<typeof WhoUses>["who"];
   sector: ReactNode;
 }) {
   const rowId = useId();
@@ -608,12 +607,14 @@ function OneRow({
       {radio ? (
         <label htmlFor={rowId} className="imp-row__text ac-actrow__text">
           <span className="imp-row__title">{title}</span>
-          <span className="imp-row__line">{line}</span>
+          <span className="imp-row__line">{codeAndBold(line)}</span>
+          <WhoUses who={who} />
         </label>
       ) : (
         <span className="imp-row__text ac-actrow__text">
           <span className="imp-row__title">{title}</span>
-          <span className="imp-row__line">{line}</span>
+          <span className="imp-row__line">{codeAndBold(line)}</span>
+          <WhoUses who={who} />
         </span>
       )}
       {sector}

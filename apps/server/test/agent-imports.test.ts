@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { parseImport } from "@agenteschat/client/lib/import/index";
 import { and, eq, schema } from "@agenteschat/db";
 import { ARTIFACT_LIMITS, listZip, setOrgLimits, zip } from "@agenteschat/engine";
 import {
@@ -389,6 +390,45 @@ describe("imports and the export", () => {
     expect((await anon(imports, { json: { bundle: BUNDLE, dryRun: true } })).status).toBe(401);
     expect((await anon(imports)).status).toBe(401);
     expect((await anon(`/api/app/organizations/${orgId}/export`)).status).toBe(401);
+  });
+
+  test("two agents of one name, imported again in another order: each keeps its instructions and who uses it", async () => {
+    const { b, orgId } = await owner({});
+    const writer = (department: string, access: string) => ({
+      key: "writer",
+      name: "Writer",
+      handle: "writer",
+      role: "Writes",
+      department,
+      access,
+      instructions: `Work of ${department}.`,
+    });
+    const team = [writer("Sales", "everyone"), writer("Care", "private"), writer("Legal", "private")];
+    const bring = async (agents: object[]) => {
+      const reply = { format: "agenteschat.bundle", version: 1, source: { app: "grok-bot", name: "Team" }, agents };
+      const bundle = parseImport([{ name: "pasted", text: JSON.stringify(reply) }]);
+      const json = { bundle, dryRun: false, keepAccess: true };
+      const plan = (await (await b(`/api/app/organizations/${orgId}/imports`, { json })).json()) as Plan;
+      return plan.items.map((i) => i.action);
+    };
+    const made = async () =>
+      (
+        await (t as TestServer).db
+          .select({ does: schema.agents.instructions, mode: schema.agents.audienceMode })
+          .from(schema.agents)
+          .where(and(eq(schema.agents.orgId, orgId), eq(schema.agents.name, "Writer")))
+      )
+        .map((a) => [a.does, a.mode])
+        .sort();
+    expect(await bring(team)).toEqual(["create", "create", "create"]);
+    const before = [
+      ["Work of Care.", "owner"],
+      ["Work of Legal.", "owner"],
+      ["Work of Sales.", "everyone"],
+    ];
+    expect(await made()).toEqual(before);
+    expect(await bring(team.toReversed())).toEqual(["unchanged", "unchanged", "unchanged"]);
+    expect(await made()).toEqual(before);
   });
 
   test("the export downloads as a file and imports into another workspace", async () => {

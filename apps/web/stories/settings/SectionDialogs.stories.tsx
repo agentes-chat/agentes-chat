@@ -214,7 +214,7 @@ export const ImportFromFile: StoryObj = settingsScreen(settings("import"), {
 /** An agent of another app's export. */
 type Exported = { name: string; role: string; department?: string; access?: string | string[] };
 /** Import › the file sheet given an export with these agents, on its first step: who comes. */
-async function bringTeam(agents: Exported[], leftOut: { kind: string; label: string }[] = []) {
+async function bringTeam(agents: Exported[], leftOut: { kind: string; label: string; agent?: string }[] = []) {
   await press("I have a file or link");
   const bundle = {
     format: "agenteschat.bundle",
@@ -259,8 +259,8 @@ export const ImportKeepsAccess: StoryObj = {
     state: supportDepartment,
     play: async () => {
       await bringTeam(SHARED_TEAM, [
-        { kind: "role", label: "Finance (Otis)" },
-        { kind: "owner", label: "Theodora (Juno)" },
+        { kind: "role", label: "Finance (Otis)", agent: "Otis" },
+        { kind: "owner", label: "Theodora (Juno)", agent: "Juno" },
       ]);
       await expect(await page().findByRole("switch", { name: "Keep who could use each agent" })).toBeChecked();
     },
@@ -274,7 +274,7 @@ export const ImportAccessOff: StoryObj = settingsScreen(settings("import"), {
   play: async () => {
     await bringTeam(SHARED_TEAM);
     await press("Keep who could use each agent", "switch");
-    await expect((await page().findAllByText(/· Only you/)).length).toBe(SHARED_TEAM.length);
+    await expect((await page().findAllByText("Only you")).length).toBe(SHARED_TEAM.length);
   },
 });
 

@@ -154,10 +154,10 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
       .orderBy(asc(channels.createdAt)),
     db.select({ id: agentGroups.id, name: agentGroups.name }).from(agentGroups).where(eq(agentGroups.orgId, orgId)),
     db
-      .select({ id: users.id, name: users.name, email: users.email })
+      .select({ id: users.id, name: users.name, email: users.email, inUse: accountInUse })
       .from(organizationMembers)
       .innerJoin(users, eq(users.id, organizationMembers.userId))
-      .where(and(eq(organizationMembers.orgId, orgId), accountInUse)),
+      .where(eq(organizationMembers.orgId, orgId)),
     db.select({ id: orgRoles.id, name: orgRoles.name }).from(orgRoles).where(eq(orgRoles.orgId, orgId)),
   ]);
   const departmentOf = new Map(departments.map((d) => [d.id, d.name]));
@@ -256,18 +256,21 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
   const leftOut: MigrationBundle["leftOut"] = [];
   const personOf = new Map(people.map((p) => [p.id, p]));
   const roleName = new Map(roles.map((r) => [r.id, r.name]));
+  // Where nobody else is, "everyone" is only who exports: nobody chose to open these agents to the team they go to.
+  const alone = !people.some((p) => p.inUse && p.id !== actorId);
   /**
    * Who uses the agent, as a list of people: its owner and the ones picked. A role has no equal elsewhere, and whoever
-   * imports an agent owns it, so both are said in `leftOut`.
+   * imports an agent owns it, so both are said in `leftOut`. A blocked account is listed too: the import names who it
+   * doesn't find in use there.
    */
   const accessOf = (a: (typeof agentRows)[number]): BundleAgent["access"] => {
     const owner = a.ownerUserId ? personOf.get(a.ownerUserId) : undefined;
     if (owner && owner.id !== actorId)
-      leftOut.push({ kind: "owner", label: `${owner.name} (${a.name})`, reason: "agent_owner" });
+      leftOut.push({ kind: "owner", label: `${owner.name} (${a.name})`, reason: "agent_owner", agent: a.id });
     const roleIds = [a.ownerRoleId, ...(a.audienceMode === "people" ? a.audienceRoleIds : [])];
     for (const name of new Set(roleIds.flatMap((id) => (id && roleName.get(id)) || [])))
-      leftOut.push({ kind: "role", label: `${name} (${a.name})`, reason: "agent_role" });
-    if (a.audienceMode === "everyone") return "everyone";
+      leftOut.push({ kind: "role", label: `${name} (${a.name})`, reason: "agent_role", agent: a.id });
+    if (a.audienceMode === "everyone") return alone ? "private" : "everyone";
     const ids = [a.ownerUserId, ...(a.audienceMode === "people" ? a.audienceUserIds : [])];
     const who = [...new Set(ids)].flatMap((id) => (id && personOf.get(id)) || []);
     return who.some((p) => p.id !== actorId) ? who.map((p) => p.email) : "private";

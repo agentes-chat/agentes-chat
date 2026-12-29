@@ -54,8 +54,11 @@ export interface MigrationBundle {
     url?: string;
     agents: string[];
   }[];
-  /** What stays behind, with why when the export knows (`reason`: a code such as `private_or_archived_channel`). */
-  leftOut: { kind: string; label: string; reason?: string }[];
+  /**
+   * What stays behind, with why when the export knows (`reason`: a code such as `private_or_archived_channel`) and the
+   * key of the agent it was about (`agent`: an owner or a role).
+   */
+  leftOut: { kind: string; label: string; reason?: string; agent?: string }[];
 }
 
 export interface BundleAgent {
