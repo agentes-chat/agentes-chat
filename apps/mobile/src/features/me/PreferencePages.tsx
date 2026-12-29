@@ -11,6 +11,7 @@ import {
   useSetShowActivity,
   useSetStart,
 } from "@agenteschat/client";
+import { noticeFromText } from "@agenteschat/client/lib/notice-from";
 import { NOTICE_LEVELS, noticeGroups, noticeKey } from "@agenteschat/client/lib/notice-prefs";
 import { type AppLocale, readyLocales } from "@agenteschat/i18n/locale";
 import type { SoundStyle } from "@agenteschat/ui/sfx";
@@ -30,6 +31,8 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, S
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { pickOne } from "../shared/PickerSheet";
+import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { NoticeFromTray, useNoticeSubjects } from "./NoticeFromTray";
 import { Page } from "./parts";
 
 /**
@@ -110,7 +113,16 @@ const NOTICE_ICONS: Record<NoticeCategory, IconName> = {
  * they are, never dimmed: they still decide the browser and the Mac app, and the phone's switch says it is off.
  */
 export function NotificationsPage() {
+  return (
+    <SheetHostProvider>
+      <Notifications />
+    </SheetHostProvider>
+  );
+}
+
+function Notifications() {
   const { t } = useTranslation();
+  const sheet = useSheet();
   const toast = useToast();
   const { orgId } = useOrg();
   const push = usePushSwitch();
@@ -121,8 +133,10 @@ export function NotificationsPage() {
   const setLevel = useSetNoticeLevel(orgId);
   const failed = () => toast({ title: t("noticePrefs.failed"), icon: "x" });
   const level = prefs.data?.level;
+  const from = prefs.data?.from;
+  const subjects = useNoticeSubjects();
   const shown = prefs.data?.categories ?? [];
-  const groups = noticeGroups(shown);
+  const groups = prefs.data ? noticeGroups(prefs.data) : [];
   const on = push.on ?? false;
   // Asked again as the person comes back from the phone's settings.
   const active = useAppActive();
@@ -187,10 +201,30 @@ export function NotificationsPage() {
                   <GroupedRow
                     key={l}
                     label={t(`noticePrefs.level.${l}`)}
+                    sub={t(`noticePrefs.level.text.${l}`)}
+                    subLines={0}
                     checked={level === l}
                     onPress={() => void setLevel.mutateAsync(l).catch(failed)}
                   />
                 ))}
+                {/* Whose, picked by name in a tray. A server from before it has none. */}
+                {from === undefined ? null : (
+                  <GroupedRow
+                    label={t("noticePrefs.level.chosen")}
+                    sub={
+                      level === "chosen" && from && subjects
+                        ? noticeFromText(t, from, subjects)
+                        : t("noticePrefs.level.text.chosen")
+                    }
+                    subLines={0}
+                    checked={level === "chosen"}
+                    disabled={!subjects}
+                    onPress={() =>
+                      subjects &&
+                      sheet.open(<NoticeFromTray from={from} chosen={level === "chosen"} subjects={subjects} />)
+                    }
+                  />
+                )}
               </GroupedList>
               {level === null ? <GroupedFooter>{t("noticePrefs.level.custom")}</GroupedFooter> : null}
             </>
@@ -201,7 +235,7 @@ export function NotificationsPage() {
                 {...(i === 0
                   ? {
                       hint: {
-                        name: t("common.about", { label: t("noticePrefs.whatTitle") }),
+                        name: t("common.about", { label: t(`noticePrefs.group.${g.id}`) }),
                         text: t("mobile.me.notificationsKindsHint"),
                       },
                     }
