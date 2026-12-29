@@ -16,19 +16,29 @@ test("a level is asked of the server whole, and a kind changed after it reads as
   expect(words()).toContain("Customized");
 });
 
-test("picked by name: who was added is asked of the server, and their kinds alone are listed", async () => {
+test("people, roles and agents are picked together, and their kinds alone are listed", async () => {
   const state = seedState();
   await show(<NotificationsPage />, { state });
   await press(/^Selected/);
-  expect(pressable("Save")).toBeNull();
-  await press("Add people, roles or agents");
   await press(/^Atlas/);
-  await press("Back");
   await press("Save");
   const [, from] = asked(state, "notifications.setPrefFrom").at(-1) ?? [];
-  expect(from).toEqual({ allPeople: false, allAgents: false, roleIds: [], userIds: [], agentIds: [ATLAS_ID] });
+  const atlas = { allPeople: false, allAgents: false, roleIds: [], userIds: [], agentIds: [ATLAS_ID] };
+  expect(from).toEqual(atlas);
   expect(words()).toContain("Agents' replies");
   expect(words()).not.toContain("When a person mentions you");
+
+  await press(/^Selected/);
+  await press(/^João/);
+  await press(/^All agents/);
+  expect(pressable(/^Atlas/)).toBeNull();
+  await press("Save");
+  expect(asked(state, "notifications.setPrefFrom").at(-1)?.[1]).toEqual({
+    ...atlas,
+    allAgents: true,
+    userIds: ["u-joao"],
+    agentIds: [],
+  });
 });
 
 test("on a server from before the split, its switches say all they hold and no level is offered", async () => {
