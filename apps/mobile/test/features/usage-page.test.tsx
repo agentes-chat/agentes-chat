@@ -6,7 +6,7 @@ import {
   usageFirstDay,
   usageRunsOut,
 } from "../../../web/test/fakes/usage-overview";
-import { motion, spokenActions, styleOf } from "../native";
+import { motion, places, spokenActions, styleOf } from "../native";
 import {
   ADA_ID,
   controls,
@@ -283,4 +283,37 @@ test("a department's meter is ink under 80% of its budget, amber from there and 
     expect(drawn.find((s) => s.width === `${percent}%`)?.backgroundColor).toBe(tone);
     expect(drawn.some((s) => s.left === "80%")).toBe(true);
   }
+});
+
+test("a budget's notice opens the page at its departments, once: another period leaves the page where it is", async () => {
+  const at = spyOn(places, "get").mockReturnValue(() => [700, 44]);
+  const went = spyOn(HTMLElement.prototype, "scrollTo");
+  try {
+    const state = usageDepartmentBudgets(seedState());
+    await show(<UsageScreen opens="usage" />, { state });
+    expect(went).not.toHaveBeenCalled();
+    await show(<UsageScreen opens="usage" way="departments" />, { state });
+    const [[to] = []] = went.mock.calls as unknown as [{ y: number }][];
+    // Clear of the page's bar.
+    expect(to?.y).toBeGreaterThan(560);
+    expect(to?.y).toBeLessThan(700);
+    await press("This month");
+    await press("Last 7 days");
+    expect(went).toHaveBeenCalledTimes(1);
+  } finally {
+    at.mockRestore();
+    went.mockRestore();
+  }
+});
+
+test("with the largest letters a department's name has the row's whole width, its number under it", async () => {
+  const state = usageDepartmentBudgets(seedState());
+  const beside = async (fontScale: number) => {
+    await show(<UsageScreen opens="usage" way="departments" />, { state, fontScale });
+    const row = toPress(/^Atendimento, /);
+    const name = [...row.querySelectorAll("*")].find((el) => el.textContent === "Atendimento")?.parentElement;
+    return styleOf(name as Element).flexDirection === "row";
+  };
+  expect(await beside(1)).toBe(true);
+  expect(await beside(2.4)).toBe(false);
 });

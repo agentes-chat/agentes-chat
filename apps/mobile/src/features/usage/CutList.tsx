@@ -29,6 +29,7 @@ import {
   useTheme,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { useRowType } from "@/ui/text-scale";
 import { AgentFace } from "../shared/Face";
 import { NoResults } from "../shared/FirstUse";
 import { AccountRows, LimitLine, SourceLogo } from "./AccountRows";
@@ -128,6 +129,9 @@ function CutRow({
     ? partLine(locale, c, c.share > 0 ? c.tokens / c.share : 0)
     : formatPercent(locale, c.share * 100);
   const limit = c.source ? accountLimit(t, locale, c.source) : null;
+  // The largest letters leave a name no width beside its number: each on its own line, as in the kit's rows.
+  const { fullWidth } = useRowType();
+  const [line, grow] = fullWidth ? [] : [styles.line, styles.grow];
   const content = (
     <>
       <View style={styles.lead}>
@@ -146,16 +150,16 @@ function CutRow({
         )}
       </View>
       <View style={styles.words}>
-        <View style={styles.line}>
-          <Text variant="subhead" tone="ink" style={[styles.bold, styles.grow]}>
+        <View style={line}>
+          <Text variant="subhead" tone="ink" style={[styles.bold, grow]}>
             {breaksAfterAt(c.name)}
           </Text>
           <Text variant="subhead" tone="ink" style={[styles.bold, styles.tabular]}>
             {tokens}
           </Text>
         </View>
-        <View style={styles.line}>
-          <Text variant="footnote" tone="muted" style={styles.grow}>
+        <View style={line}>
+          <Text variant="footnote" tone="muted" style={grow}>
             {c.sub}
           </Text>
           <View style={styles.share}>
@@ -191,6 +195,10 @@ function BudgetLine({ percent, text }: GroupBudget) {
   const level = budgetLevel(percent);
   return (
     <View style={styles.budget}>
+      {/* First its words, as on the web: the row's share of the whole period, right over the bar, read as the bar's. */}
+      <Text variant="footnote" tone="muted" style={styles.tabular}>
+        {text}
+      </Text>
       {/* The words say it all. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Meter
@@ -200,9 +208,6 @@ function BudgetLine({ percent, text }: GroupBudget) {
           {...(level ? { color: level === "over" ? c.danger : c.warn } : {})}
         />
       </View>
-      <Text variant="caption" tone="muted" style={styles.tabular}>
-        {text}
-      </Text>
     </View>
   );
 }
