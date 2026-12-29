@@ -1059,6 +1059,7 @@ export function createToolGateway(deps: {
           authority,
           claimed,
           calling,
+          alone: sources !== deps.sources,
           mission: () => (mission ??= missionOfRun(ctx)),
           sandbox: () => (sandbox ??= getSandboxSettings(ctx.db, ctx.orgId)),
           profiles: () => (profiles ??= browserProfilesFor(ctx.db, ctx.orgId, ctx.agentId)),

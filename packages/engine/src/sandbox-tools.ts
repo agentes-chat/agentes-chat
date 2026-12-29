@@ -2831,9 +2831,9 @@ export function createSandboxToolSource(
         await deviceRoster(ctx.db, ctx.orgId),
         computer.kind === "machine" ? computer.machineId : null,
       );
-      // Words of a description alone: a call reads none.
+      // Words of a description alone.
       const holds =
-        !run?.calling && keepsRunning(computer)
+        !run?.alone && keepsRunning(computer)
           ? await holdsText({ db: ctx.db, ...(deps.pubsub ? { pubsub: deps.pubsub } : {}) }, ctx.orgId, ctx.agentId)
           : "";
       const tools = keep(

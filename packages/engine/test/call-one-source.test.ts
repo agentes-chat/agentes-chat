@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
+import { schema, tracingLogger } from "@agenteschat/db";
 import {
   createApiKeyConnection,
   createConnectorToolSource,
@@ -11,10 +11,14 @@ import {
 import { requestSecretTool } from "../src/secret-request-tool";
 import { fakeGithubMcp } from "./fake-mcp";
 import { type Fixture, setup } from "./fixtures";
+import { connectedComputer } from "./machine-fixtures";
 import { runContext } from "./mail-fixtures";
 
 let f: Fixture;
+const { logQuery } = tracingLogger;
 afterEach(async () => {
+  tracingLogger.logQuery = logQuery;
+  await f?.machineHub?.stop();
   const current = f;
   f = undefined as unknown as Fixture;
   await current?.close();
@@ -133,4 +137,34 @@ test("asked of its source alone, our tool still wins its name, and what a run ma
   own.files?.splice(0);
   expect(await one.call(ctx, "upload_file")).toMatchObject({ isError: true, content: "Unknown tool upload_file" });
   expect([...one.asked].sort()).toEqual([...one.all, "files"].sort());
+});
+
+test("find_tools tells what the agent keeps running, and finds its tool by a kept program's name; a call of another tool reads none of it", async () => {
+  f = await setup({ machines: true, permissionTools: true });
+  await connectedComputer(f, { hello: { mode: "system", executors: {} } });
+  const ctx: ToolContext = { ...(await runContext(f)), loadedGroups: [] };
+  let reads = 0;
+  tracingLogger.logQuery = (query = "") => {
+    if (query.includes('from "machine_holds"')) reads++;
+    logQuery();
+  };
+  const call = async (name: string, input: Record<string, unknown>) => {
+    reads = 0;
+    const r = await f.tools?.invoke(ctx, { toolUseId: crypto.randomUUID(), name, input });
+    if (r?.type !== "result") throw new Error(`expected a result, got ${r?.type}`);
+    expect(r.output.isError).toBeFalsy();
+    return r.output.content;
+  };
+  const until = new Date(Date.now() + 86_400_000).toISOString();
+  await call("keep_running", { what: "Greenhouse sensor log", why: "writes a reading each hour", until });
+
+  for (const query of ["keep_running", "greenhouse sensor"]) {
+    const said = await call("find_tools", { query });
+    expect(said).toContain("- keep_running");
+    expect(said).toContain("Your holds now:");
+    expect(said).toContain('"Greenhouse sensor log": until ');
+    expect(reads).toBeGreaterThan(0);
+  }
+  await call("list_tasks", {});
+  expect(reads).toBe(0);
 });
