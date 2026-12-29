@@ -1473,12 +1473,12 @@ export async function updateWikiPage(
 /** The body with `text` added: at the end, or at the end of the section `section` (created if missing). */
 export function appendToSection(body: string, text: string, section?: string | null) {
   const add = text.trim();
-  if (!section) return body.trim() ? `${body.replace(/\s+$/, "")}\n\n${add}\n` : `${add}\n`;
+  if (!section) return body.trim() ? `${body.trimEnd()}\n\n${add}\n` : `${add}\n`;
   const range = findSection(body, section);
-  if (!range) return `${body.replace(/\s+$/, "")}${body.trim() ? "\n\n" : ""}## ${section.trim()}\n\n${add}\n`;
-  const before = body.slice(0, range.end).replace(/\s+$/, "");
+  if (!range) return `${body.trimEnd()}${body.trim() ? "\n\n" : ""}## ${section.trim()}\n\n${add}\n`;
+  const before = body.slice(0, range.end).trimEnd();
   const after = body.slice(range.end);
-  return `${before}\n\n${add}\n${after ? `\n${after.replace(/^\s+/, "")}` : ""}`;
+  return `${before}\n\n${add}\n${after ? `\n${after.trimStart()}` : ""}`;
 }
 
 /** The body with the section's content replaced (heading kept; added at the end if missing). */
@@ -1486,7 +1486,7 @@ export function replaceSection(body: string, section: string, text: string) {
   const range = findSection(body, section);
   if (!range) return appendToSection(body, text, section);
   const after = body.slice(range.end);
-  return `${body.slice(0, range.contentStart)}\n${text.trim()}\n${after ? `\n${after.replace(/^\s+/, "")}` : ""}`;
+  return `${body.slice(0, range.contentStart)}\n${text.trim()}\n${after ? `\n${after.trimStart()}` : ""}`;
 }
 
 /** Where a `#`-heading section is: from its line to the next heading of the same or a higher level. */
