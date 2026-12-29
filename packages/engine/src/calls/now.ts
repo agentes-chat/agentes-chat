@@ -108,9 +108,23 @@ const DOING_ON_DESKTOP: Readonly<Record<string, string>> = {
 const STEP_VERBS = 3;
 
 /** Our own tools by the name people read ("List dashboards"): the call hears work is under way, whatever tool it uses. */
-const OWN_TOOLS: ReadonlyMap<string, string> = new Map(Object.entries(en.toolNames.label));
+const OWN_TOOLS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    ...en.toolNames.label,
+    // The Vault holds contacts and addresses too, and those labels call all of it passwords.
+    vault_list: en.builtinTools.vault_list.label,
+    vault_save: en.builtinTools.vault_save.label,
+    vault_delete: en.builtinTools.vault_delete.label,
+  }),
+);
 /** Said in passing, never what the work is on. */
-const ASIDES: ReadonlySet<string> = new Set(["react", "set_status"]);
+const ASIDES: ReadonlySet<string> = new Set([
+  "commit_co_author",
+  "post_update",
+  "react",
+  "set_status",
+  "work_in_background",
+]);
 
 const hostIn = (address: unknown) => {
   const url = typeof address === "string" && webAddress(address);
