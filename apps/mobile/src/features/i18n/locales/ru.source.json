@@ -5102,6 +5102,9 @@
   "devices.connect.appConnected": {
     "value": "Connected: {{name}}"
   },
+  "devices.connect.asServer": {
+    "value": "{{name}} runs as a server, and a phone needs a computer connected with the app."
+  },
   "devices.connect.appLine": {
     "value": "Can't install the app on it? Use a terminal line"
   },
@@ -5242,6 +5245,9 @@
   },
   "devices.iphone.noHost": {
     "value": "An iPhone connects through a Mac of yours. Connect one first."
+  },
+  "devices.iphone.connectMac": {
+    "value": "Connect a Mac"
   },
   "devices.iphone.step1": {
     "value": "Plug into {{host}}"
