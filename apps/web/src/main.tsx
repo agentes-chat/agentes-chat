@@ -95,7 +95,7 @@ if (onMeetingView()) await (await import("./meeting/boot")).showMeetingView();
 catchEarlyErrors();
 tolerateForeignDomEdits();
 dropKeylessKeyEvents();
-// The desktop app says it is one: its window's User-Agent is a browser's (the access records, ADR 0351).
+// The desktop app says it is one: its window's User-Agent is a browser's (the access records, ADR 0353).
 const api = createApiClient(inDesktopApp() ? { headers: () => DESKTOP_CLIENT_HEADERS } : {});
 const authConfig = api.account.authConfig();
 // The session and the server's facts are asked now, beside the language's file, instead of after it, the snapshot

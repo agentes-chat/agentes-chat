@@ -645,7 +645,7 @@ export const words: EmailWords = {
       },
     },
   },
-  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  /** A sign-in from a browser or app new to the account (ADR 0353). */
   newSignIn: {
     subject: "agentes.chat 계정에 새로운 로그인",
     preheader: "이 계정에서 처음 사용된 브라우저나 앱입니다.",

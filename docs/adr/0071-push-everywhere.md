@@ -273,7 +273,7 @@ open workspace.
 
 A phone's push registration had no session, so a phone signed out from another device, or by a password reset, went on
 showing the account's notifications on its lock screen. That is the case "Sign out other devices" exists for
-([0351](0351-access-records-and-recent-sign-ins.md)).
+([0353](0353-access-records-and-recent-sign-ins.md)).
 
 1. A phone's row in `push_devices`, and its Live Activity's in `live_activity_devices`, say the session that registered
    them and go with it, as a browser's always did. A registration whose session ended is refused (401).

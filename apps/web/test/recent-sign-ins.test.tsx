@@ -37,6 +37,16 @@ test("Sua conta › Entradas recentes: with what, how and from where, and the tw
   expect(document.querySelector("#add-password")).not.toBeNull();
 });
 
+test("two-step sign-in and the recent sign-ins stand together, under the password", async () => {
+  const state = seedState();
+  if (state.me) state.me = { ...state.me, user: { ...state.me.user, twoStep: false } };
+  state.recentSignIns = SIGN_INS;
+  await renderApp(ACCOUNT, { api: createFakeApi(state) });
+  await settle(6);
+  const card = (row() as HTMLElement).closest(".ac-card")?.textContent ?? "";
+  expect(card).toMatch(/Criar uma senha nova\s*Verificação em duas etapas\s*Desligada\s*Entradas recentes/);
+});
+
 test("a server from before the records offers no such row", async () => {
   await renderApp(ACCOUNT, { api: createFakeApi(seedState()) });
   await settle(6);

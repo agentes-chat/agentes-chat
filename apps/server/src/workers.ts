@@ -177,7 +177,7 @@ export interface WorkerDeps {
   artifacts?: ArtifactDeps;
   /** Feedback's pictures and videos (ADR 0160): the sweep under their purge jobs. */
   feedbackFiles?: FeedbackFileDeps;
-  /** `ACCESS_RECORDS_DAYS`: older access records go daily (ADR 0351); absent, none do. */
+  /** `ACCESS_RECORDS_DAYS`: older access records go daily (ADR 0353); absent, none do. */
   accessRecordsDays?: number;
   /** Voice recordings (deleting them past their retention, ADR 0100). */
   voice?: VoiceDeps;

@@ -11,7 +11,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { Page } from "./parts";
 
 /**
- * My last sign-ins, pushed from Conta (ADR 0351): each with its browser or app, how and from where, and under them the
+ * My last sign-ins, pushed from Conta (ADR 0353): each with its browser or app, how and from where, and under them the
  * two ways out for one that wasn't mine. A new password is set on the web, as adding one is.
  */
 export function RecentSignInsPage() {

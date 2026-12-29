@@ -37,6 +37,7 @@ import {
   ForbiddenError,
   feedbackDestination,
   finishEmailChange,
+  forgetRememberedDevices,
   forgetUnboundPhones,
   generateConnectCode,
   hasPassword,
@@ -221,7 +222,7 @@ export function createAuth(deps: {
     return startedAt !== null && (await undoneSince(db, userId, startedAt));
   };
 
-  // A refused try, on the account it names (ADR 0351): a failure is logged and changes no answer.
+  // A refused try, on the account it names (ADR 0353): a failure is logged and changes no answer.
   const refusedSignIn = (email: string, headers: Headers | undefined) =>
     void recordFailedSignIn(db, email, accessFrom(headers ?? new Headers(), config.TRUSTED_PROXIES)).catch((error) =>
       log.error("refused sign-in not recorded", { error }),
@@ -776,7 +777,7 @@ const authRequest = new AsyncLocalStorage<{
   handedOver?: boolean;
 }>();
 
-/** The way in behind each path of ours or Better Auth's that makes a session (ADR 0351). */
+/** The way in behind each path of ours or Better Auth's that makes a session (ADR 0353). */
 const WAYS_IN: Record<string, schema.AccessWay> = {
   "/sign-in/email": "password",
   "/sign-up/email": "password",
@@ -1745,7 +1746,8 @@ function emailCodeSignIn(deps: {
 
 /**
  * Ends every session of `userId` but the one that asks ("Sign out other devices"), and with each the pushes of its
- * browser or phone. Their sockets close at their next recheck. AI apps and personal tokens stay: a new password cuts
+ * browser or phone; none is remembered at the second step any more, this one included (ADR 0352). Their sockets close at
+ * their next recheck. AI apps and personal tokens stay: a new password cuts
  * those (`replacePassword`).
  */
 export async function signOutOthers(db: Database, userId: string, keepToken: string) {
@@ -1754,6 +1756,7 @@ export async function signOutOthers(db: Database, userId: string, keepToken: str
       .delete(schema.sessions)
       .where(and(eq(schema.sessions.userId, userId), ne(schema.sessions.token, keepToken)));
     await forgetUnboundPhones(tx, userId);
+    await forgetRememberedDevices(tx, userId);
   });
   caches.sessions.clear();
 }

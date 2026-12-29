@@ -9,6 +9,7 @@ import {
   GOOGLE_ENV,
   googleSignIn,
   lastCode,
+  seedOrg,
   signUp,
   type TestServer,
 } from "./harness";
@@ -310,6 +311,7 @@ describe("on a server that sends email", () => {
       t = await createTestServer();
       const ana = browser(t);
       await signUpConfirmed(ana, "ana@example.com");
+      const { orgId } = await seedOrg(ana);
       const userId = (await userOf("ana@example.com"))?.id ?? "";
       expect((await change(ana, { newEmail: "thief@example.com" })).status).toBe(200);
       await openLink(ana, "thief@example.com");
@@ -319,6 +321,8 @@ describe("on a server that sends email", () => {
       await undoEmailChange(t.db, await tokenIn("ana@example.com", "/email-undo"));
       expect((await userOf("ana@example.com"))?.twoFactorEnabled).toBe(kept);
       expect(await t.db.select().from(schema.twoFactors)).toHaveLength(kept ? 1 : 0);
+      const lines = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "auth.two_step"));
+      expect(lines.map((l) => [l.orgId, l.details])).toEqual(kept ? [] : [[orgId, { change: "off" }]]);
     });
   }
 

@@ -8,7 +8,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useToast } from "@/lib/toast";
 
 /**
- * Sua conta › Recent sign-ins (ADR 0351): each with its browser or app, how and from where, and the two ways
+ * Sua conta › Recent sign-ins (ADR 0353): each with its browser or app, how and from where, and the two ways
  * out for one that wasn't theirs. Signing out the others is done at once: this browser stays signed in.
  */
 export function RecentSignInsDialog({

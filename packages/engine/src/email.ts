@@ -292,7 +292,7 @@ export type EmailTemplate =
       url: string;
     }
   /**
-   * The account was signed in from a program new to it (ADR 0351) at `at` (ISO), shown in the reader's `timeZone`: with
+   * The account was signed in from a program new to it (ADR 0353) at `at` (ISO), shown in the reader's `timeZone`: with
    * what (`program`, a browser's name, and `os`), from where (`address`, and `country`'s two letters where known).
    * `url` is Your account's recent sign-ins.
    */

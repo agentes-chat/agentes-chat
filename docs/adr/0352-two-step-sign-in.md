@@ -30,10 +30,13 @@ one, a code sent to its mailbox.
    connections and computers never sign in, so nothing changes for them.
 4. **A confirmation link confirms the address and signs nobody in** when the account has a second step: it proves the
    mailbox alone.
-5. A sign-in that waits is no sign-in: no session is left, no event says one happened, and the account already open in the
-   browser stays open. It lasts 10 minutes.
+5. A sign-in that waits is no sign-in: no session is left, no event, access record or notice says one happened, no phone
+   can register for pushes, and the account already open in the browser stays open. It lasts 10 minutes. Once it stands
+   it is on record as the second step's ([0353](0353-access-records-and-recent-sign-ins.md)): by the app's code or a
+   remembered device, or by a recovery code. A wrong code is counted there as a wrong password is.
 6. **"Remember this device for 30 days"** on the web, counted from its last sign-in there, for each of the accounts
-   a browser holds. Turning two-step sign-in off forgets every device. The phone doesn't offer it: it stays signed in,
+   a browser holds. Turning two-step sign-in off forgets every device, and so do "Sign out other devices" and a new password
+   set from inside the account, the browser that asks included. The phone doesn't offer it: it stays signed in,
    and signing out clears what would remember it.
 
 ### Limits
@@ -55,7 +58,8 @@ one, a code sent to its mailbox.
 11. The secret and the recovery codes are encrypted (authenticated, XChaCha20-Poly1305, by Better Auth) with a key derived
     from `AGENTES_SECRET`, as the server's own key for its other secrets is. A copy of the database opens none of them. A new
     `AGENTES_SECRET` makes them unreadable, with everything else it protects.
-12. **"This wasn't me"** (ADR 0088) takes back a second step set up since the change of address it undoes. One set up
+12. **"This wasn't me"** (ADR 0088) takes back a second step set up since the change of address it undoes, with its line in
+    the audit logs and no email: the page it was pressed on says it. One set up
     before stays, even minutes before: its press proves the old mailbox alone, and somebody who sets up two steps and then
     leaves a mailbox others read would lose both to them. Its cost: a thief with the password who set theirs up first
     leaves the owner to the 7 days below.

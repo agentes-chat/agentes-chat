@@ -38,6 +38,8 @@ function signInWay(t: TFunction, way: string | null): string | null {
     case "device":
     case "owner":
       return t(`signIns.recent.way.${way}`);
+    case "recovery_code":
+      return t("twoStep.signIn.recoveryLabel");
     default:
       return null;
   }

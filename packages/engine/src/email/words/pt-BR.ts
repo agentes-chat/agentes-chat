@@ -686,7 +686,7 @@ export const ptBR: Words = {
       },
     },
   },
-  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  /** A sign-in from a browser or app new to the account (ADR 0353). */
   newSignIn: {
     subject: "Nova entrada na sua conta do agentes.chat",
     preheader: "De um navegador ou app que sua conta ainda não tinha usado.",

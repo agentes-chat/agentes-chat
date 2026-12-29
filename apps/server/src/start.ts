@@ -844,7 +844,7 @@ async function boot(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
-  // What the requests here noted of where accounts are used from (ADR 0351): one statement a minute, for all of them.
+  // What the requests here noted of where accounts are used from (ADR 0353): one statement a minute, for all of them.
   const accessNotes = setInterval(
     () =>
       void writeAccess(database.db).catch((error: unknown) => log.warn("access records not written yet", { error })),

@@ -57,7 +57,7 @@ function parseRequest(value: string | undefined): RequestRecord | null {
 
 /**
  * What a session handed over by another one keeps of it: it signed in when that one did, so it proves no fresher
- * sign-in (`signedInLately`). `signedInAt` is when this device did, for the person's recent sign-ins (ADR 0351).
+ * sign-in (`signedInLately`). `signedInAt` is when this device did, for the person's recent sign-ins (ADR 0353).
  */
 export const handedOverFrom = (session: { createdAt: Date }) => ({
   createdAt: session.createdAt,

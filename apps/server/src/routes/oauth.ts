@@ -342,7 +342,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
   }
 }
 
-/** A call an app makes for a person (ADR 0351). It named itself when connected: its User-Agent is only its library's. */
+/** A call an app makes for a person (ADR 0353). It named itself when connected: its User-Agent is only its library's. */
 const noteAppAccess = (deps: AppDeps, c: Context, principal: { userId: string; app: { name: string } }) =>
   noteAccess(principal.userId, {
     ...accessFrom(c.req.raw.headers, deps.config.TRUSTED_PROXIES),

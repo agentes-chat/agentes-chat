@@ -105,10 +105,15 @@ export async function turnTwoStepOn(deps: TwoStepDeps, userId: string, backupCod
 export async function dropTwoStep(tx: Executor, userId: string) {
   const [row] = await tx.delete(twoFactors).where(eq(twoFactors.userId, userId)).returning({ id: twoFactors.id });
   await tx.update(users).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(users.id, userId));
+  await forgetRememberedDevices(tx, userId);
+  return row !== undefined;
+}
+
+/** Every "Remember this device" of `userId`: the next sign-in on each asks for a code again. */
+export async function forgetRememberedDevices(tx: Executor, userId: string) {
   await tx
     .delete(verifications)
     .where(and(eq(verifications.value, userId), like(verifications.identifier, "trust-device-%")));
-  return row !== undefined;
 }
 
 export async function turnTwoStepOff(deps: TwoStepDeps, userId: string) {

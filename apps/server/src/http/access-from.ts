@@ -21,7 +21,7 @@ export function programOf(userAgent: string, client?: string | null): Pick<Acces
 }
 
 /**
- * Where a request came from and with what, for the access records (ADR 0351): the address every rate limit counts
+ * Where a request came from and with what, for the access records (ADR 0353): the address every rate limit counts
  * (`requestIp`), and the country only where Cloudflare in front says it. A server not behind it takes the client's word
  * for the country, so the address always shows beside it.
  */

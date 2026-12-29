@@ -116,7 +116,6 @@ export function AccountPage() {
   const [saving, setSaving] = useState(false);
   const { changePhoto, uploading } = useChangePhoto();
   const blockedPeople = useBlockedPeopleRow();
-  const signIns = useSignIns().data;
   const [error, setError] = useState<string | null>(null);
   const handleField = useRef<TextInputInstance | null>(null);
 
@@ -240,20 +239,12 @@ export function AccountPage() {
         </GroupedField>
       </GroupedList>
       {shownProblem || error ? <GroupedFooter wrong>{shownProblem ?? error}</GroupedFooter> : null}
-      <TwoStepRow />
+      <SignInSafety />
       <SignInRows />
       <UsageRow />
       <SharingRow />
       <View style={styles.gapBig} />
       <GroupedList>
-        {signIns?.recent ? (
-          <GroupedRow
-            icon="lock"
-            label={t("signIns.recent.title")}
-            chevron
-            onPress={() => router.push("/me/sign-ins")}
-          />
-        ) : null}
         {blockedPeople}
         <GroupedRow
           icon="laptop"
@@ -340,24 +331,38 @@ function SharingRow() {
   );
 }
 
-/** Two-step sign-in (ADR 0352): on, off, or the day it goes off. Its page (`TwoStepPage`) changes it. */
-function TwoStepRow() {
+/**
+ * Who can get in and who did: two-step sign-in (ADR 0352: on, off, or the day it goes off) and the recent sign-ins (ADR
+ * 0353), each on its own page and only where the server has it.
+ */
+function SignInSafety() {
   const { t, i18n } = useTranslation();
   const on = useMe().data?.user.twoStep;
   const state = useTwoStep(on === true).data;
-  if (on === undefined) return null;
+  const recent = useSignIns().data?.recent;
+  if (on === undefined && !recent) return null;
   return (
     <>
       <View style={styles.gapBig} />
       <GroupedList>
-        <GroupedRow
-          icon="lock"
-          label={t("twoStep.title")}
-          hint={{ name: t("common.about", { label: t("twoStep.title") }), text: t("twoStep.about") }}
-          status={twoStepStatus(t, i18n.language, state, on)}
-          chevron
-          onPress={() => router.push("/me/two-step")}
-        />
+        {on !== undefined && (
+          <GroupedRow
+            icon="lock"
+            label={t("twoStep.title")}
+            hint={{ name: t("common.about", { label: t("twoStep.title") }), text: t("twoStep.about") }}
+            status={twoStepStatus(t, i18n.language, state, on)}
+            chevron
+            onPress={() => router.push("/me/two-step")}
+          />
+        )}
+        {recent && (
+          <GroupedRow
+            icon="clock"
+            label={t("signIns.recent.title")}
+            chevron
+            onPress={() => router.push("/me/sign-ins")}
+          />
+        )}
       </GroupedList>
     </>
   );

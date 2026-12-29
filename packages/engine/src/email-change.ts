@@ -7,7 +7,7 @@ import { sha256 } from "./crypto";
 import { emailLocale, queueEmail } from "./email";
 import { ConflictError, NotFoundError } from "./errors";
 import { dropPasswordLinks } from "./password-link";
-import { dropTwoStep, twoStepRow } from "./two-step";
+import { dropTwoStep, tellTwoStep, twoStepRow } from "./two-step";
 
 const { users, sessions, verifications, accounts, pushDevices, liveActivityDevices } = schema;
 
@@ -237,7 +237,10 @@ export async function undoEmailChange(db: Database, token: string, now = new Dat
     await clearPassword(tx, undo.userId, now);
     // A second step set up since then asks for a code only they have.
     const step = await twoStepRow(tx, undo.userId);
-    if (step && step.createdAt >= new Date(undo.since)) await dropTwoStep(tx, undo.userId);
+    if (step && step.createdAt >= new Date(undo.since) && (await dropTwoStep(tx, undo.userId)) && step.verified) {
+      // The page they pressed it on tells them; the audit log keeps it.
+      await tellTwoStep(tx, { publicUrl: "", emailDelivers: false }, undo.userId, "off");
+    }
     await dropPasswordLinks(tx, undo.userId);
     await tx.delete(pushDevices).where(eq(pushDevices.userId, undo.userId));
     await tx.delete(liveActivityDevices).where(eq(liveActivityDevices.userId, undo.userId));

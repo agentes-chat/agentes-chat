@@ -766,7 +766,7 @@ export const en = {
       },
     },
   },
-  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  /** A sign-in from a browser or app new to the account (ADR 0353). */
   newSignIn: {
     subject: "New sign-in to your agentes.chat account",
     preheader: "From a browser or app your account hadn't used before.",

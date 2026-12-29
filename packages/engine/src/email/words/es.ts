@@ -722,7 +722,7 @@ export const words: EmailWords = {
       },
     },
   },
-  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  /** A sign-in from a browser or app new to the account (ADR 0353). */
   newSignIn: {
     subject: "Nuevo inicio de sesión en tu cuenta de agentes.chat",
     preheader: "Desde un navegador o una app que tu cuenta no había usado antes.",

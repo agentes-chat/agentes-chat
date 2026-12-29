@@ -92,7 +92,7 @@ export async function recordContentViewed(
   await insertEvents(db, [{ type: "content.viewed", orgId, data }]);
 }
 
-/** `access_records.viewed`, whether events are on or not: an account's access records never leave without it (ADR 0351). */
+/** `access_records.viewed`, whether events are on or not: an account's access records never leave without it (ADR 0353). */
 export async function recordAccessViewed(
   db: Executor,
   view: { userId: string; reason: string; operator: string; from: string; to: string },
@@ -351,7 +351,7 @@ export async function adoptRestoredOperatorEvents(db: Executor): Promise<number>
 
 /**
  * Deletes events older than `days`; returns how many. Who read an account's access records stays at least as long as
- * the records do (`accessRecordsDays`, ADR 0351).
+ * the records do (`accessRecordsDays`, ADR 0353).
  */
 export async function pruneOperatorEvents(
   db: Executor,

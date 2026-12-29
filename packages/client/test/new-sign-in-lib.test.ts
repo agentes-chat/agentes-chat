@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
-import type { AppNotification } from "../src/api/types";
+import type { AppNotification, RecentSignIn } from "../src/api/types";
 import { newSignInLine } from "../src/lib/devices";
 import { normalizeUserCode, systemOfUserAgent } from "../src/lib/machines";
 import { openTarget } from "../src/lib/notifications";
 import { signInLink } from "../src/lib/server";
+import { signInWhen } from "../src/lib/sign-ins";
 
 const tFor = (lng: string) => {
   const instance = i18next.createInstance();
@@ -33,6 +34,14 @@ test("a new sign-in says what the device said of itself, and opens the recent si
   const account = { to: "/org/$orgId/settings/$section", params: { section: "account" } } as const;
   expect(openTarget(chrome)).toEqual({ ...account, search: { account: "sign-ins" } });
   expect(openTarget(notice({ reason: "github", title: "eve-gh" }))).toEqual(account);
+});
+
+test("a sign-in by the second step says which code it was", () => {
+  const at = new Date().toISOString();
+  const by = (way: string) =>
+    signInWhen(tFor("en"), "en", { at, client: "web", program: "chrome", os: "windows", way } as RecentSignIn);
+  expect(by("second_step")).toEndWith("Second step");
+  expect(by("recovery_code")).toEndWith("Recovery code");
 });
 
 test("the device's system from its user agent; the code as typed; the token only in the link's fragment", () => {

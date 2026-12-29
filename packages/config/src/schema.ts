@@ -370,7 +370,7 @@ export const envVars = {
   ACCESS_RECORDS_DAYS: {
     schema: z.coerce.number().int().min(0).max(3650).default(180),
     description:
-      "Days this server keeps from which address and program each account was used, and its sign-ins (ADR 0351): the person sees their own sign-ins under Your account, and is told of one from a program new to their account. Kept after signing out and after the account is deleted, since some laws ask for it. Brazil's asks a company for 6 months, which can be 184 days: under it, set at least that. 0 = keep none.",
+      "Days this server keeps from which address and program each account was used, and its sign-ins (ADR 0353): the person sees their own sign-ins under Your account, and is told of one from a program new to their account. Kept after signing out and after the account is deleted, since some laws ask for it. Brazil's asks a company for 6 months, which can be 184 days: under it, set at least that. 0 = keep none.",
     section: "Sign-in",
   },
   OWNER_CLAIM_SHA256: {

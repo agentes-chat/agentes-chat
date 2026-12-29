@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { and, eq, like, schema } from "@agenteschat/db";
+import { enableOperatorEvents, keepAccessRecords } from "@agenteschat/engine";
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
 import {
@@ -453,4 +454,180 @@ test("a server that sends no email has it with no setup, and no way out by mail"
   expect((await read(await signIn(b))).twoFactorRedirect).toBe(true);
   expect((await b("/api/auth/two-factor/lost", { json: {} })).status).toBe(404);
   expect((await totp(b, await code(secret))).status).toBe(200);
+});
+
+/*
+ * With the access records (ADR 0353): a sign-in is one only once its second step is right, so nothing says or keeps one
+ * before.
+ */
+
+const CHROME =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0";
+/** A browser that says what it is and where from in every request. */
+const program = (userAgent: string, address = "203.0.113.7"): Browser => {
+  const b = browser(t);
+  const headers = { "user-agent": userAgent, "x-forwarded-for": address };
+  return Object.assign(((path, init) => b(path, { ...init, headers: { ...headers, ...init?.headers } })) as Browser, {
+    cookie: b.cookie,
+  });
+};
+/** Ana on Chrome with two-step sign-in on, in a server that keeps the records and the operator's events. */
+async function recorded(env: Record<string, string> = {}) {
+  t = await createTestServer({ env });
+  keepAccessRecords(180, t.config.AGENTES_SECRET);
+  enableOperatorEvents();
+  const ana = program(CHROME);
+  await signUp(ana, ANA);
+  const { orgId } = await seedOrg(ana);
+  return { ana, orgId, ...(await turnOn(ana)) };
+}
+afterEach(() => {
+  keepAccessRecords(0, "");
+  enableOperatorEvents(false);
+});
+type SignIns = { recent: { way: string | null; program: string | null; address: string | null }[]; refused: number };
+const signIns = async (b: Browser) => (await (await b("/api/app/me/sign-ins")).json()) as SignIns;
+const ways = async (b: Browser) => (await signIns(b)).recent.map((r) => `${r.program} ${r.way}`);
+/** Everything that says, keeps or lets happen that somebody signed in. */
+const traces = async () => ({
+  records: (await t.db.select().from(schema.accessRecords)).filter((r) => !["used", "failed"].includes(r.way)).length,
+  events: (await t.db.select().from(schema.operatorEvents)).filter((e) => e.type === "session.created").length,
+  sessions: (await t.db.select().from(schema.sessions)).length,
+  notices: (await t.db.select().from(schema.notifications)).filter((n) => n.kind === "new_sign_in").length,
+  mails: (await t.db.select().from(schema.outbox)).filter(
+    (j) => (j.payload as { template?: { kind?: string } }).template?.kind === "new_sign_in",
+  ).length,
+  phones: (await t.db.select().from(schema.pushDevices)).length,
+});
+const refusedTries = async (b: Browser, expected: number) => {
+  // Written after the answer, which doesn't wait for it.
+  for (let i = 0; i < 100 && (await signIns(b)).refused < expected; i++) await Bun.sleep(10);
+  await Bun.sleep(20);
+  return (await signIns(b)).refused;
+};
+
+test("a right password alone leaves no trace of a sign-in; the right code leaves each of them once", async () => {
+  const { ana, secret } = await recorded();
+  const before = await traces();
+  const other = program(FIREFOX, "198.51.100.9");
+  expect((await read(await signIn(other))).twoFactorRedirect).toBe(true);
+  expect((await totp(other, "000000")).status).toBe(401);
+  const phone = { token: "a".repeat(64), platform: "ios", locale: "en", appId: "chat.agentes.app" };
+  expect((await other("/api/app/push/devices", { json: phone })).status).toBe(401);
+  expect(await traces()).toEqual(before);
+  expect(await ways(ana)).toEqual(["chrome password"]);
+
+  expect((await totp(other, await code(secret))).status).toBe(200);
+  expect(await traces()).toEqual({
+    records: before.records + 1,
+    events: before.events + 1,
+    sessions: before.sessions + 1,
+    notices: 1,
+    mails: 1,
+    phones: 0,
+  });
+  expect((await signIns(ana)).recent[0]).toMatchObject({
+    way: "second_step",
+    program: "firefox",
+    address: "198.51.100.9",
+  });
+  expect((await other("/api/app/push/devices", { json: phone })).status).toBe(204);
+});
+
+test("an emailed code alone leaves no trace either, nor does a confirmation link", async () => {
+  await recorded();
+  await t.db.update(schema.accounts).set({ password: null });
+  const before = await traces();
+  expect((await read(await emailCode(program(FIREFOX)))).twoFactorRedirect).toBe(true);
+  expect(await traces()).toEqual(before);
+
+  const confirm = async () => {
+    await t.db.update(schema.users).set({ emailVerified: false });
+    await browser(t)("/api/auth/send-verification-email", { json: { email: ANA } });
+    await t.drain();
+    const link = t.email.sent.flatMap((m) => m.text.match(/http\S*verify-email\S*/) ?? []).at(-1) ?? "";
+    const b = program(FIREFOX);
+    expect((await b(new URL(link).pathname + new URL(link).search)).status).toBe(302);
+    return b;
+  };
+  await confirm();
+  expect(await traces()).toEqual(before);
+  // With no second step the link does sign in, and that is on record.
+  await t.db.delete(schema.twoFactors);
+  await t.db.update(schema.users).set({ twoFactorEnabled: false });
+  expect(await ways(await confirm())).toEqual(["firefox email_code", "chrome password"]);
+  expect(await traces()).toMatchObject({ records: before.records + 1, events: before.events + 1 });
+});
+
+test("the wrong codes of the second step are counted as wrong passwords are", async () => {
+  const { ana, secret, codes } = await recorded();
+  const b = program(FIREFOX);
+  await signIn(b);
+  expect((await totp(b, "000000")).status).toBe(401);
+  expect((await recovery(b, "AAAA-AAAA")).status).toBe(401);
+  expect(await refusedTries(ana, 2)).toBe(2);
+  const right = await code(secret);
+  expect((await totp(b, right)).status).toBe(200);
+  const thief = program(FIREFOX);
+  await signIn(thief);
+  expect((await totp(thief, right)).status).toBe(401);
+  await thief("/api/auth/two-factor/lost", { json: {} });
+  await t.drain();
+  const wrong = lastCode(t) === "000000" ? "111111" : "000000";
+  expect((await thief("/api/auth/two-factor/lost", { json: { code: wrong } })).status).toBe(400);
+  expect(await refusedTries(ana, 4)).toBe(4);
+  // A right one, and one of a sign-in that ran out, count nothing.
+  expect((await recovery(thief, codes[0] as string)).status).toBe(200);
+  expect((await totp(program(FIREFOX), "000000")).status).toBe(401);
+  expect(await refusedTries(ana, 5)).toBe(4);
+});
+
+test("the list says a recovery code, and a remembered device as its second step; signing out the others forgets it", async () => {
+  const { ana, codes } = await recorded();
+  const laptop = program(FIREFOX);
+  await signIn(laptop);
+  const trusted = { code: codes[0], trustDevice: true };
+  expect((await laptop("/api/auth/two-factor/verify-backup-code", { json: trusted })).status).toBe(200);
+  expect(await ways(ana)).toEqual(["firefox recovery_code", "chrome password"]);
+  await laptop("/api/auth/sign-out", { json: {} });
+  later(60_000);
+  expect((await read(await signIn(laptop))).twoFactorRedirect).toBeUndefined();
+  expect(await ways(ana)).toEqual(["firefox second_step", "firefox recovery_code", "chrome password"]);
+
+  expect((await ana("/api/app/me/sessions", { method: "DELETE" })).status).toBe(204);
+  expect(await whoIs(laptop)).toBeNull();
+  expect((await read(await signIn(laptop))).twoFactorRedirect).toBe(true);
+  expect(await whoIs(ana)).toBe(ANA);
+});
+
+test("the 7-day way leaves its lines, and a sign-in only once the day comes", async () => {
+  const { ana } = await recorded();
+  const b = program(FIREFOX);
+  await signIn(b);
+  const before = await traces();
+  const lost = (json: Json) => b("/api/auth/two-factor/lost", { json });
+  await lost({});
+  await t.drain();
+  expect((await lost({ code: lastCode(t) })).status).toBe(200);
+  expect(await audited()).toEqual(["on", "ending"]);
+  expect((await traces()).records).toBe(before.records);
+  later(7 * 86_400_000 + 60_000);
+  expect((await read(await signIn(b))).twoFactorRedirect).toBeUndefined();
+  expect(await audited()).toEqual(["on", "ending", "off"]);
+  expect(await ways(ana)).toEqual(["firefox password", "chrome password"]);
+});
+
+test("a provider's own sign-in is on record by its name, once", async () => {
+  t = await createTestServer({ env: GOOGLE_ENV });
+  keepAccessRecords(180, t.config.AGENTES_SECRET);
+  const ana = program(CHROME);
+  await signUp(ana, ANA);
+  await googleSignIn(t, "web", ANA);
+  await turnOn(ana);
+  const { browser: b } = await googleSignIn(t, "web", ANA);
+  expect(await whoIs(b)).toBe(ANA);
+  expect((await t.db.select().from(schema.accessRecords)).filter((r) => r.way === "google")).toMatchObject([
+    { times: 2 },
+  ]);
 });

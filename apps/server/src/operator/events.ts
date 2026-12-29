@@ -121,7 +121,7 @@ export function registerOperatorEvents(api: OpenAPIHono, { db, config, sessions 
       tags,
       summary: "From where and with what one account was used in a period, oldest first",
       description:
-        "What this server keeps for `ACCESS_RECORDS_DAYS` (ADR 0351), a deleted account's too: one row per day (UTC), address, program and way, with its first and last time. Never with the read-only token. The read is recorded first, as `access_records.viewed` in the events.",
+        "What this server keeps for `ACCESS_RECORDS_DAYS` (ADR 0353), a deleted account's too: one row per day (UTC), address, program and way, with its first and last time. Never with the read-only token. The read is recorded first, as `access_records.viewed` in the events.",
       request: {
         params: z.object({
           userId: z

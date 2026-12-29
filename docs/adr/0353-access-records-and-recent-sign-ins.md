@@ -1,4 +1,4 @@
-# 0351. Access records and a person's recent sign-ins
+# 0353. Access records and a person's recent sign-ins
 
 - Status: Accepted
 - Date: 2026-12-29
@@ -32,7 +32,8 @@ and in a controlled environment, and hand them over only by court order (Marco C
    the records on and off. AI apps and personal tokens are noted at their own gate, which already reads the grant, and at
    the one-time link an app sends a file to. A use Postgres refuses for what it says is dropped alone: the statement is
    everybody's.
-3. **Sign-ins are written as they happen**, since they are few and the notice below depends on them.
+3. **Sign-ins are written as they happen**, since they are few and the notice below depends on them. One that waits for its
+   second step ([0352](0352-two-step-sign-in.md)) isn't one yet: nothing is written or told until the code is right.
 4. **The address is the one every rate limit counts** (`requestIp`, past `TRUSTED_PROXIES`). It is stored sealed with a key
    derived from `AGENTES_SECRET`, so a copy of the database alone gives nobody's address. The nonce comes from the account
    and the address, so the day's row is found again. A new `AGENTES_SECRET` leaves older addresses unreadable.
@@ -56,7 +57,8 @@ and in a controlled environment, and hand them over only by court order (Marco C
    session handed over by another device keeps that one's `created_at` (it proves no fresher sign-in), so its own start
    is in `sessions.signed_in_at`.
 8. **What to do is on the same screen**: sign out the other devices, done at once, and set a new password. A device signed
-   out gets no more pushes either ([0071](0071-push-everywhere.md), amendment of 2026-12-29). AI apps and tokens stay when
+   out gets no more pushes either ([0071](0071-push-everywhere.md), amendment of 2026-12-29), and none is remembered at the
+   second step any more. AI apps and tokens stay when
    devices are signed out; a new password cuts those (ADR 0119).
 9. **Whoever runs the server, one account and a period at a time**: `GET /review/users/{userId}/access-records` of the
    operator API, with `OPERATOR_API_TOKEN` alone (the read-only token is refused), a reason and who asks. The read is

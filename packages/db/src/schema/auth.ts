@@ -163,7 +163,7 @@ export const ACCESS_CLIENTS = ["web", "desktop", "phone", "app"] as const;
 export type AccessClient = (typeof ACCESS_CLIENTS)[number];
 
 /**
- * From where and with what each account was used (ADR 0351): a row per day, address, program and way, with its first and
+ * From where and with what each account was used (ADR 0353): a row per day, address, program and way, with its first and
  * last time. No foreign key on purpose: a record outlives signing out and the account itself, until `ACCESS_RECORDS_DAYS`
  * ends it. Not Better Auth's.
  */

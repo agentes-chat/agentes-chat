@@ -1179,7 +1179,7 @@ export function accountRoutes(deps: AppDeps) {
               )
               .openapi({
                 description:
-                  "Your last sign-ins, the latest first (ADR 0351): with what, from where and how. `way` is null for a session open since before this server kept them. `current`: the one you are asking from.",
+                  "Your last sign-ins, the latest first (ADR 0353): with what, from where and how. `way` is null for a session open since before this server kept them. `current`: the one you are asking from.",
               }),
             refused: z.number().int().openapi({
               description: "Sign-ins to your account refused for their password or code in the last 7 days.",
@@ -1225,7 +1225,7 @@ export function accountRoutes(deps: AppDeps) {
       security,
       summary: "Sign out your other devices",
       description:
-        "Ends every session of yours but this one, everywhere. AI apps and personal tokens stay connected: a new password cuts those too.",
+        "Ends every session of yours but this one, everywhere, and forgets the devices remembered at the second step. AI apps and personal tokens stay connected: a new password cuts those too.",
       responses: { 204: noContent[204], 401: errors[401] },
     }),
     async (c) => {

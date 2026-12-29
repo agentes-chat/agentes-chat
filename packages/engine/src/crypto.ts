@@ -263,7 +263,7 @@ export function safeEqual(a: string, b: string): boolean {
 }
 
 /**
- * An access record's network address (ADR 0351), sealed for its account. The nonce comes from the address itself, so one
+ * An access record's network address (ADR 0353), sealed for its account. The nonce comes from the address itself, so one
  * address of one account always seals the same and its day's row is found again; no two addresses share one.
  */
 export function sealAccessAddress(masterSecret: string, userId: string, address: string): string {

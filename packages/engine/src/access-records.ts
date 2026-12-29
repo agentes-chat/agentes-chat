@@ -21,7 +21,7 @@ import { type NotificationDeps, notify } from "./notifications";
 import { recordAccessViewed } from "./operator-events";
 
 /**
- * From where and with what each account was used (ADR 0351). A signed-in request only notes itself in this process's
+ * From where and with what each account was used (ADR 0353). A signed-in request only notes itself in this process's
  * memory (`noteAccess`); once a minute one statement writes what is new (`writeAccess`), so no request waits for a query
  * and none is added per request. A sign-in is written as it happens (`recordSignIn`).
  */

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { RECOVERY_CODES } from "../../../web/test/fake-api";
+import { SIGN_INS } from "../../../web/test/sign-ins";
 import {
   asked,
   type FakeState,
@@ -19,6 +20,7 @@ import {
 
 const { SignInScreen } = await import("../../src/features/auth/SignInScreen");
 const { TwoStepStep } = await import("../../src/features/auth/SignInSteps");
+const { AccountPage } = await import("../../src/features/me/AccountPage");
 const { TwoStepPage } = await import("../../src/features/me/TwoStepPage");
 const { GeneralScreen } = await import("../../src/features/settings/GeneralScreen");
 const { TwoStepWorkspace } = await import("../../src/ui/auth/TwoStepWorkspace");
@@ -117,6 +119,15 @@ describe("its page in Conta", () => {
     await press("Keep it on");
     expect(asked(state, "account.keepTwoStep")).toHaveLength(1);
   });
+});
+
+test("Conta: two-step sign-in and the recent sign-ins are one group", async () => {
+  const state = withTwoStep(true);
+  state.recentSignIns = SIGN_INS;
+  await show(<AccountPage />, { state });
+  expect(words()).toMatch(/Two-step sign-in\s*On\s*Recent sign-ins/);
+  await press("Recent sign-ins");
+  expect(phone.opened.at(-1)).toBe("/me/sign-ins");
 });
 
 describe("a workspace that asks everybody for it", () => {
