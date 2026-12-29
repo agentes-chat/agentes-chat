@@ -2207,7 +2207,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   column-gap: 6px;
   align-items: start;
 }
-.ac-msg__error-line > .ac-msg__error {
+.ac-msg__error-row > .ac-msg__error-line > .ac-msg__error {
   min-width: 0;
   margin: 0;
   font-size: var(--msg-text);
