@@ -68,7 +68,7 @@ const withBlock = () => {
         channelId: ENG_ID,
         content: {
           kind: "block",
-          subtitle: "Pick where it goes",
+          subtitle: "Choose a destination",
           spec: {
             parts: [
               { type: "choice", name: "channel", label: "Channel", options: ["Email", "Search ads", "Social"] },

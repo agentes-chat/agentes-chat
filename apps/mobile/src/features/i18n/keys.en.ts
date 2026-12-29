@@ -404,7 +404,7 @@ export const featureKeysEn = {
     to: "To",
     line: "Add a line, if you like",
     send: "Send to {{name}}",
-    pick: "Pick where it goes",
+    pick: "Choose a destination",
     more: "+{{count}}",
     firstTen: "The first {{count}} go in this message.",
     waiting: "Receiving…",

@@ -359,7 +359,7 @@
     "to": "A chi",
     "line": "Scrivi qualcosa, se vuoi",
     "send": "Invia a {{name}}",
-    "pick": "Scegli dove va",
+    "pick": "Scegli una destinazione",
     "more": "+{{count}}",
     "firstTen": "I primi {{count}} vanno in questo messaggio.",
     "waiting": "Ricezione…",

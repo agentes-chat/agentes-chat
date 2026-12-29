@@ -386,7 +386,7 @@ export const featureKeysPtBR = {
     to: "Para quem",
     line: "Escreva algo, se quiser",
     send: "Enviar para {{name}}",
-    pick: "Escolha para onde vai",
+    pick: "Escolha um destino",
     more: "+{{count}}",
     firstTen: "Vão os {{count}} primeiros nesta mensagem.",
     waiting: "Recebendo…",

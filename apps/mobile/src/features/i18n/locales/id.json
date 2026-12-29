@@ -341,7 +341,7 @@
     "to": "Kepada",
     "line": "Tambahkan pesan, kalau mau",
     "send": "Kirim ke {{name}}",
-    "pick": "Pilih tujuannya",
+    "pick": "Pilih tujuan",
     "more": "+{{count}}",
     "firstTen": "{{count}} item pertama dikirim di pesan ini.",
     "waiting": "Menerima…",

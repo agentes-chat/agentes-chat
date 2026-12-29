@@ -368,7 +368,7 @@
     "to": "Do",
     "line": "Dopisz coś, jeśli chcesz",
     "send": "Wyślij do: {{name}}",
-    "pick": "Wybierz, dokąd trafi",
+    "pick": "Wybierz miejsce docelowe",
     "more": "+{{count}}",
     "firstTen": "Do tej wiadomości trafi pierwszych {{count}}.",
     "waiting": "Odbieranie…",

@@ -350,7 +350,7 @@
     "to": "Aan wie",
     "line": "Schrijf er iets bij, als je wilt",
     "send": "Versturen naar {{name}}",
-    "pick": "Kies waar het heen gaat",
+    "pick": "Kies een bestemming",
     "more": "+{{count}}",
     "firstTen": "De eerste {{count}} gaan mee in dit bericht.",
     "waiting": "Ontvangen…",

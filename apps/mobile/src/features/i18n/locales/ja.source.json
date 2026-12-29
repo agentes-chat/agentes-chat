@@ -810,7 +810,7 @@
     "value": "Send to {{name}}"
   },
   "share.pick": {
-    "value": "Pick where it goes"
+    "value": "Choose a destination"
   },
   "share.more": {
     "value": "+{{count}}"

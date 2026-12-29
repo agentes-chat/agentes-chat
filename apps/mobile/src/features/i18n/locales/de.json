@@ -350,7 +350,7 @@
     "to": "An",
     "line": "Schreib etwas dazu, wenn du magst",
     "send": "An {{name}} senden",
-    "pick": "Wähle, wohin es geht",
+    "pick": "Ziel auswählen",
     "more": "+{{count}}",
     "firstTen": "Die ersten {{count}} kommen in diese Nachricht.",
     "waiting": "Wird empfangen…",

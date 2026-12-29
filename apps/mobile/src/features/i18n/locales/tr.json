@@ -350,7 +350,7 @@
     "to": "Kime",
     "line": "İsterseniz birkaç kelime ekleyin",
     "send": "{{name}} ajanına gönder",
-    "pick": "Nereye gideceğini seçin",
+    "pick": "Hedef seçin",
     "more": "+{{count}}",
     "firstTen": "Bu mesajla ilk {{count}} tanesi gider.",
     "waiting": "Alınıyor…",
