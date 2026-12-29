@@ -1157,7 +1157,7 @@ export const en = {
         howTo: "How to connect, app by app",
         paste: "Paste this request into the app:",
         prompt:
-          "Use the agentes.chat MCP server you just connected ({{url}}) to move what you have to agentes.chat. First call import_summary to see what is already there, so nothing is duplicated. Then, for every agent, instruction, skill and routine you have, create the equivalent with create_agent, create_skill and create_routine, and save what each agent should remember with add_memory.",
+          "Use the agentes.chat MCP server you just connected ({{url}}) to move what you have to agentes.chat. First call import_summary to see what is already there, so nothing is duplicated. Then, for every agent, instruction, skill and routine you have, create the equivalent with create_agent, create_skill and create_routine, and save what each agent should remember with add_memory. Keep who can use each agent, with the audience of create_agent: everyone if my whole team can use the agent today, people for the ones who can, each found by their whole email with list_people, and owner if only I can or you can't tell. Never guess it. If two agents have the same name, add each one's department to the name, because create_agent makes only one agent of each name. At the end, tell me which agents were already there, and who could use an agent and isn't in the workspace yet.",
         promptLabel: "Request for your AI app",
         copy: "Copy the request",
         copied: "Now paste it into your AI app.",
@@ -1370,6 +1370,8 @@ export const en = {
         invalid: "It came incomplete, or in a shape we can't use here.",
         failed: "Couldn't be created right now. Try again.",
         too_many_routines: "Arrives paused: its agent is at the limit of active routines.",
+        /** On an agent already here, under who uses them now: the file has them for fewer people, so they aren't ticked. */
+        wider_here: "The file leaves out people who use them now.",
       },
       whyExists: {
         skill: "A skill with this name already exists here. It stays as it is.",
@@ -1566,6 +1568,24 @@ export const en = {
       never: "Keys, passwords and chat history never come along.",
       /** Under the preview, when it makes new agents. */
       private: "New agents answer only you until you share each one on their page.",
+      /** Who will be able to use each agent, kept from the other app. */
+      access: {
+        /** The switch under the agents. */
+        keep: "Keep who could use each agent",
+        /** On a line of its own under an agent's role, after an icon for it. */
+        onlyYou: "Only you",
+        /** Same place: the whole workspace. */
+        everyone: "Everyone here",
+        /** Same place: {{count}} is the other people. */
+        people_one: "You and {{count}} person",
+        people_other: "You and {{count}} people",
+        /** People the other app lists who aren't in this workspace. {{names}}: their emails. */
+        notHere: "Not here yet: {{names}}",
+        /** {{names}}: "Finance (Otis)", a role and the agent it could use, or an owner (`asOwner`). */
+        left: "Doesn't come: {{names}}",
+        /** One of the names above, an owner: "Nina (Otis) as owner". */
+        asOwner: "{{name}} as owner",
+      },
       go_one: "Import {{count}} item",
       go_other: "Import {{count}} items",
       nothingNew: "All of this is already here.",
@@ -5209,6 +5229,50 @@ export const en = {
         "Answers to strangers can use {{name}}'s instructions and {{org}}'s description. {{name}} can also look things up in the wiki, tasks, shared files, team memory and public channels they can read. Then a person approves the answer before it leaves.",
       done: "Done",
     },
+    /**
+     * What stands under an agent's emails: a picture the server draws of the agent with its name, a picture of the
+     * person's own, or words alone. "AI agent at Acme" is under all three, always in English, and nobody changes it.
+     */
+    signature: {
+      title: "Signature",
+      of: "{{name}}'s signature",
+      /** The same for all of the workspace's agents at once. */
+      everyones: "Every agent's signature",
+      /** Which of the three it is: three tabs side by side, and a line in the settings. */
+      made: "Made for {{name}}",
+      /** The first tab again: for an agent whose name is too long to stand in it, and for all of them at once. */
+      madeOne: "Made for the agent",
+      madeEach: "Made for each agent",
+      picture: "Your picture",
+      text: "Text only",
+      /** The same line when the agent has none of its own, and when the workspace lets none have one. */
+      workspaces: "The workspace's",
+      locked: "The workspace uses one for every agent",
+      /** The end of a made-up email the signature is shown under. */
+      sample: "Thursday at 10:00 works for us. The chairs arrive the day before.",
+      /** What is behind the agent in the picture made for it. */
+      sky: { color: "The agent's color", light: "Light", day: "Day", night: "Night" },
+      /** A line of the person's own under the picture, and an example of one. */
+      line: "Your own line",
+      example: "Orders and deliveries",
+      /** The words of a signature with no picture. */
+      words: "Your text",
+      twoLines: "It can have two lines at most.",
+      choose: "Choose a picture",
+      change: "Change picture",
+      remove: "Remove",
+      /** Where the picture will be, before there is one. */
+      size: "A wide one works best, such as 800 by 200 pixels.",
+      drag: "Drag it to choose the part that shows",
+      use: "Use this picture",
+      /** Leaves the agent's own for the workspace's, then what the toast says. */
+      follow: "Use the workspace's",
+      follows: "{{name}} signs as the workspace does",
+      /** Settings, Workspace, Agents' email: what comes after is `madeForIt`, `picture` or `text`. */
+      everyone: "Every agent signs with",
+      madeForIt: "A picture made for each agent",
+      ownAllowed: "Agents can have their own",
+    },
     /** After the agent's @ changed. */
     addressStays: "{{name}}'s email address stays {{address}}.",
     /** Settings, Workspace, Agents' email. */
@@ -7335,6 +7399,8 @@ export const en = {
       restore_files_one: "Restore {{count}} file from the Drive's trash",
       restore_files_other: "Restore {{count}} files from the Drive's trash",
       request_branch_push: "Push to {{branch}} in {{repo}} (24 h, no force push)",
+      /** A file an agent would send to an address outside. {{name}}: the file's name. {{host}}: the site it goes to (`files.example.com`), never cut. */
+      send_file_to_url: "Send “{{name}}” to {{host}}",
       action: {
         merge: "Merge",
         deploy: "Deploy",
@@ -20139,6 +20205,15 @@ export const en = {
       fileVirus: "This email has a virus, so its files can't be opened.",
       fileTooLarge: "This file is over {{maxMb}} MB, too large to open here. Ask the sender for a link to it.",
       serviceDown: "The mail service isn't answering right now. Try again in a minute.",
+      /** Why the words or the picture a person wants under an agent's emails can't be saved. */
+      signature: {
+        money: "This reads like a request for money or a password, so it can't be in a signature. Change it to save.",
+        poses: "This looks like it's from another company or person, so it can't be in a signature. Change it to save.",
+        link: "A signature can't have a web address, an email address, a phone number or a QR code. Take it out to save.",
+        unsafe: "This could offend or harm someone, so it can't be in a signature. Change it to save.",
+      },
+      signatureUnchecked: "We couldn't check this right now, so nothing changed. Try again in a minute.",
+      signatureLocked: "This workspace uses one signature for every agent.",
     },
     /** A workspace's own domain for its agents' email (ADR 0333). */
     emailDomain: {
