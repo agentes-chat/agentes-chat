@@ -263,6 +263,19 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
     expect(await fileText(f, v3, "references/guide.md")).toBe("New guide.");
   });
 
+  test("asked by someone who may only suggest, an agent without the skill reads it and sends their change to who answers for it", async () => {
+    f = await setup({ skillTools: true, judge: passSkillChecks });
+    const { author, skill } = await personSkill(f);
+    await f.db.delete(schema.agentSkills).where(eq(schema.agentSkills.skillId, skill.id));
+    const run = await personRun(f);
+    expect((await invoke(run, "load_skill", { name: "deploy" })).content).toContain("# deploy\n1. Build.");
+    await usedSkill(run);
+    const out = await invoke(run, "update_skill", { name: "deploy", body: "# deploy\n1. Build twice." });
+    expect(out.content).toContain(`waits for ${author.name}`);
+    expect(await changes()).toMatchObject([{ byUserId: f.owner.id, byAgentId: f.agent.id, status: "waiting" }]);
+    expect((await getSkill(f.db, f.owner.id, f.org.id, skill.id)).version).toBe(1);
+  });
+
   test("off for the workspace: agents leave a person's skill alone on their own; a skill's own switch wins; only who answers for it changes them", async () => {
     f = await setup({ skillTools: true, judge: passSkillChecks });
     const { skill } = await personSkill(f);

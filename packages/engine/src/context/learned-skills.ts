@@ -100,7 +100,7 @@ export interface SkillChange {
   changes: { id: string; checking: boolean }[];
   waitsFor?: { id: string; name: string } | null;
   scripts: string[];
-  why?: "outside";
+  why?: "outside" | "person";
   personal?: boolean;
 }
 
@@ -286,9 +286,11 @@ export async function changeSkillAsAgent(
       ? "edit"
       : await agentsSkillLevel(ctx.db, skill);
   const theirs = asker && !skill.ownerUserId ? (personSkillLevel(skill, words, asker) ?? "use") : "use";
-  // A change someone asks an agent for is theirs, at their level: an agent that may do more is no way round it.
+  // A change someone asks an agent for is theirs, at their level: an agent that may do more is no way round it, and one
+  // that hasn't the skill reached it only through them.
   const theyAsked =
     RANK[theirs] > RANK[agentsLevel] ||
+    (managed && !!asker && !skill.ownerUserId) ||
     (!!asker &&
       !skill.ownerUserId &&
       !answers &&
@@ -324,7 +326,8 @@ export async function changeSkillAsAgent(
       scripts: scripts.map(toFile),
     });
   const live = answers && !skill.ownerUserId ? [...textFiles, ...scripts] : textFiles;
-  const why = trust === "low" && !answers ? "outside" : undefined;
+  // Their own personal skill through another agent, in no words of theirs: they confirm it.
+  const why = trust === "low" && !answers ? "outside" : managed && !decides ? "person" : undefined;
   if (skill.ownerUserId && scripts.length > 0)
     throw new ValidationError(
       "This is a personal skill, and this change would need someone else's review. Show the person the change to make in their Skills.",
@@ -392,11 +395,11 @@ export async function changeSkillAsAgent(
   return { action: "proposed", proposalIds, changes: [], scripts: [], ...(why ? { why } : {}), personal: true };
 }
 
-/** An agent's change to a team skill it doesn't answer for: evaluated, or waiting, as `level` says. */
 /** What an agent is told when its change failed and the check gave no reason. */
 const NO_REASON =
   "Nothing says why: look for a check or an approval it drops, a step it contradicts, or something it sends to someone new.";
 
+/** An agent's change to a team skill it doesn't answer for: evaluated, or waiting, as `level` says. */
 async function submitAsAgent(
   deps: { db: Database; pubsub?: PubSub; blobs?: BlobStoreResolver; context?: ContextDeps },
   ctx: RunCtx & { db: Database },

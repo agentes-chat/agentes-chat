@@ -2672,8 +2672,9 @@ export async function agentSkillByName(
 }
 
 /**
- * A skill of the workspace by name that `personId` may change on its page (`maySkill`): the team's, else their own
- * personal one. What an agent reads and changes for that person, though it isn't on for the agent.
+ * A skill of the workspace by name that `personId` may change on its page or suggest changes to (`maySkill`): the
+ * team's, else their own personal one. What an agent reads and changes for that person, at their level, though it isn't
+ * on for the agent.
  */
 export async function skillPersonMayChange(db: Database, orgId: string, name: string, personId: string) {
   const membership = await getMembership(db, personId, orgId);
@@ -2690,7 +2691,7 @@ export async function skillPersonMayChange(db: Database, orgId: string, name: st
       ),
     )
     .orderBy(sql`${skills.ownerUserId} is not null`);
-  return rows.find((s) => maySkill(s, personId, membership, "change")) ?? null;
+  return rows.find((s) => maySkill(s, personId, membership, "suggest")) ?? null;
 }
 
 /** The active agents that have this skill on, by handle. */
