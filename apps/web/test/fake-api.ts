@@ -998,7 +998,7 @@ export interface FakeState {
   exportError?: ApiError;
   /** Make `orgs.deletionCode` and `account.deletionCode` fail with this error (`reauth.code_wait`…). */
   codeError?: ApiError;
-  /** `account.twoStep` (ADR 0351); unset: off. */
+  /** `account.twoStep` (ADR 0352); unset: off. */
   twoStep?: TwoStep;
   /** What `account.startTwoStep` refuses until it gets a proof (`reauth.password`, `reauth.code`, `reauth.sign_in`). */
   twoStepAsks?: string;

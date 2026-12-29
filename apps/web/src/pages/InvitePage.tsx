@@ -507,7 +507,7 @@ function EmailInvitation({
   const [error, setError] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
   const [pending, setPending] = useState(false);
-  // The password was right and the account asks for its second step (ADR 0351).
+  // The password was right and the account asks for its second step (ADR 0352).
   const [second, setSecond] = useState(false);
   const running = useRef(false);
   const header = useRef<HTMLElement>(null);

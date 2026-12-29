@@ -16,7 +16,7 @@ import {
 } from "./harness";
 
 /*
- * Two-step sign-in (ADR 0351): a password, or the emailed code that stands in for one, is not enough once a person set
+ * Two-step sign-in (ADR 0352): a password, or the emailed code that stands in for one, is not enough once a person set
  * up an authenticator app, and every way around it is closed: a mailbox, a stolen session, a code used twice, guessing.
  */
 

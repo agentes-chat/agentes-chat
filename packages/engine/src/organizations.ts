@@ -131,7 +131,7 @@ export interface Membership {
   standing?: WorkspaceStanding;
   /** What opens when the app starts here (listMemberships). */
   start?: StartChoice;
-  /** Its people are led to set up two-step sign-in (listMemberships, ADR 0351). */
+  /** Its people are led to set up two-step sign-in (listMemberships, ADR 0352). */
   twoStepRequired?: boolean;
   /** The person pays for the workspace's plan, as the billing service said (listMemberships, ADR 0079). */
   paysPlan?: boolean;

@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   mono: { fontFamily: MONO, fontSize: 12, lineHeight: 17 },
 });
 
-/** An owner asks everybody here for two-step sign-in (ADR 0351): theirs first, which the row opens until it is on. */
+/** An owner asks everybody here for two-step sign-in (ADR 0352): theirs first, which the row opens until it is on. */
 function RequireTwoStepRow() {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();

@@ -232,7 +232,7 @@ export type EmailTemplate =
   | { kind: "sign_in_code"; locale: EmailLocale; code: string; email: string; support: string | null; url: string }
   /**
    * A code to type on the sign-in page, after the password, by who lost their authenticator app and recovery codes: it
-   * starts the days after which two-step sign-in goes off (ADR 0351). With `on`, by a signed-in person with no password,
+   * starts the days after which two-step sign-in goes off (ADR 0352). With `on`, by a signed-in person with no password,
    * before they set it up. As `sign_in_code` otherwise.
    */
   | {

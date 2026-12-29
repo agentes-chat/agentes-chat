@@ -34,7 +34,7 @@ import { z } from "zod";
 import { type Auth, signedInLately } from "./auth";
 
 /**
- * Two-step sign-in (ADR 0351): after the password, or the code that stands in for one, a code from the person's
+ * Two-step sign-in (ADR 0352): after the password, or the code that stands in for one, a code from the person's
  * authenticator app or a recovery code. Better Auth's two-factor plugin holds a sign-in until the code is right, counts
  * the tries (5 a sign-in, then 10 wrong ones in a row lock the account's second step for 15 minutes) and remembers a
  * device for 30 days. Setting it up and turning it off go through `/api/app/me/two-step`, with our own proofs, so the

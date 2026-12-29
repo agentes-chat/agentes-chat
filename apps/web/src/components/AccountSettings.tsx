@@ -72,7 +72,7 @@ import { LanguageSelect } from "./LanguageSelect";
 /**
  * Configurações › Sua conta: your profile in this workspace (its time zone too), your e-mail and language, whether
  * agents' work shows under their replies, where the app opens, whether your browsers send usage data, opening the
- * phone app, a password for an account without one, two-step sign-in (ADR 0351), the people you blocked here (ADR 0347),
+ * phone app, a password for an account without one, two-step sign-in (ADR 0352), the people you blocked here (ADR 0347),
  * your plans' limits (ADR 0063 §5), and last, deleting the account. How the app and conversations look is Aparência's
  * (`AppearanceSettings.tsx`, ADR 0159 addendum of 2026-12-13).
  */

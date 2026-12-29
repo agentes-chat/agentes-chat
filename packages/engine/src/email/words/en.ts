@@ -389,7 +389,7 @@ export const en = {
       "It works for 10 minutes. If it wasn't you, don't share it and tell the people who run this server." as Text,
     why: "You got this email because someone asked to sign in to your agentes.chat account with a code.",
   },
-  /** Two-step sign-in (ADR 0351): what changed (`two_step`), and the code of who lost the app (`two_step_code`). */
+  /** Two-step sign-in (ADR 0352): what changed (`two_step`), and the code of who lost the app (`two_step_code`). */
   twoStep: {
     preheader: "If it wasn't you, check your account now.",
     on: {

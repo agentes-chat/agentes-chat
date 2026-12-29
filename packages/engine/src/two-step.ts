@@ -9,7 +9,7 @@ import { withoutTrailingSlashes } from "./url-text";
 const { organizationMembers, organizationSettings, twoFactors, users, verifications } = schema;
 
 /**
- * Two-step sign-in (ADR 0351), apart from the codes: what the account's row says, who is told of a change, and the way
+ * Two-step sign-in (ADR 0352), apart from the codes: what the account's row says, who is told of a change, and the way
  * out for somebody who lost the app and the recovery codes. The codes and their encryption are Better Auth's
  * (apps/server two-step.ts).
  */
@@ -126,7 +126,7 @@ export async function twoStepWentOff(deps: TwoStepDeps, userId: string, now = ne
 }
 
 /**
- * The way out for who lost the app and every recovery code, and the only one (ADR 0351): the password and the mailbox
+ * The way out for who lost the app and every recovery code, and the only one (ADR 0352): the password and the mailbox
  * proven, the second step goes off in `TWO_STEP_OFF_DAYS`, never sooner whoever asks. The account's address is told
  * and any device still signed in can keep it on. A second ask changes nothing.
  */
@@ -175,7 +175,7 @@ export async function twoStepPolicy(db: Database, actorId: string, orgId: string
 
 /**
  * An owner asks it of everybody in the workspace, or stops. The apps lead whoever has none to set it up when they next
- * open the workspace; nobody loses access (ADR 0351). The owner has it first: nobody asks what they don't do.
+ * open the workspace; nobody loses access (ADR 0352). The owner has it first: nobody asks what they don't do.
  */
 export async function requireTwoStep(db: Database, actorId: string, orgId: string, on: boolean) {
   const before = await twoStepPolicy(db, actorId, orgId);

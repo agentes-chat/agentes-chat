@@ -699,7 +699,7 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
   );
 }
 
-/** An owner asks everybody here for two-step sign-in (ADR 0351): theirs first, which the switch opens until it is on. */
+/** An owner asks everybody here for two-step sign-in (ADR 0352): theirs first, which the switch opens until it is on. */
 function RequireTwoStepRow() {
   const { t } = useTranslation();
   const { org, me } = useOrg();

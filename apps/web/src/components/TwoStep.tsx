@@ -31,7 +31,7 @@ import { useToast } from "@/lib/toast";
 import "./two-step.css";
 
 /**
- * Two-step sign-in (Settings › Your account, ADR 0351). Off: an authenticator app scans the code, its first 6 digits
+ * Two-step sign-in (Settings › Your account, ADR 0352). Off: an authenticator app scans the code, its first 6 digits
  * turn it on, and the recovery codes show this once. On: new recovery codes, or off again, each with a code. One about
  * to go off (somebody said the app and the codes are lost) is kept on from here.
  */

@@ -20,7 +20,7 @@ import { Quiet } from "./sign-in-parts";
 type Stage = "app" | "recovery" | "lost" | "lostCode" | "lostDone";
 
 /**
- * The second step of a sign-in (ADR 0351), once the password or the emailed code was right: the authenticator app's
+ * The second step of a sign-in (ADR 0352), once the password or the emailed code was right: the authenticator app's
  * code, else a recovery code, else, with both lost, a code by e-mail that turns two-step sign-in off 7 days later, as on
  * the web. It offers no "remember this device": the phone keeps its session, and signing out forgets the server's
  * cookies. `onDone`: signed in. `onStartOver`: back to the password.

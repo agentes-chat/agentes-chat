@@ -127,7 +127,7 @@ export function PasswordStage({
   wrong: boolean;
   onWrong: (wrong: boolean) => void;
   onForgot: () => void;
-  /** The password was right and the account asks for its second step (ADR 0351). */
+  /** The password was right and the account asks for its second step (ADR 0352). */
   onSecondStep: () => void;
 }) {
   const { t } = useTranslation();

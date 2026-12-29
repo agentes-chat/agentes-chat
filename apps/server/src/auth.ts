@@ -234,7 +234,7 @@ export function createAuth(deps: {
       "/multi-session/revoke",
       KEEP_DEVICE_SESSIONS,
       LEAVE_DEVICE_SESSION,
-      // The second step's settings go through `/api/app/me/two-step` (ADR 0351).
+      // The second step's settings go through `/api/app/me/two-step` (ADR 0352).
       ...TWO_STEP_CLOSED_PATHS,
     ],
     // Derived from AGENTES_SECRET so self-hosters manage a single secret.

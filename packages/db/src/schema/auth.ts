@@ -14,7 +14,7 @@ export const users = pgTable("users", {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
-  /** The second step of signing in is on (`twoFactors`, ADR 0351): Better Auth's two-factor plugin reads it. */
+  /** The second step of signing in is on (`twoFactors`, ADR 0352): Better Auth's two-factor plugin reads it. */
   twoFactorEnabled: boolean().notNull().default(false),
   /** The app's language (a code of `@agenteschat/i18n/locale`): emails and pushes are written in it. */
   locale: text(),
@@ -136,7 +136,7 @@ export const verifications = pgTable(
 );
 
 /**
- * A person's second step at sign-in (ADR 0351): Better Auth's two-factor plugin's table, one row a person, whose
+ * A person's second step at sign-in (ADR 0352): Better Auth's two-factor plugin's table, one row a person, whose
  * `secret` and `backupCodes` it encrypts with a key derived from AGENTES_SECRET. `verified` turns true with the first
  * right code: until then the row is a setup nobody finished, which asks nothing.
  */

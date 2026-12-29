@@ -142,7 +142,7 @@ function Gate() {
   // Apagar conta opened from that screen goes over it: the screen steps aside while it is open.
   const pathname = usePathname();
   const deletingAccount = pathname === "/account-delete";
-  // A workspace that asks everybody for two-step sign-in, to somebody with none (ADR 0351): asked as it opens, never over
+  // A workspace that asks everybody for two-step sign-in, to somebody with none (ADR 0352): asked as it opens, never over
   // the work of who was in it when its owner started asking. Its page goes over that screen as the deletion's does.
   const asked = useRef({ orgId: "", must: false });
   const lacksTwoStep = Boolean(orgId && me.data?.asksTwoStep?.includes(orgId));

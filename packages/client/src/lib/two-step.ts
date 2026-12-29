@@ -3,7 +3,7 @@ import type { Me, TwoStep } from "../api/types";
 import { formatShortDate } from "./format";
 import { normalizeUserCode } from "./machines";
 
-/** A password (or an emailed code) that was right, on an account with two-step sign-in (ADR 0351): nobody is in yet. */
+/** A password (or an emailed code) that was right, on an account with two-step sign-in (ADR 0352): nobody is in yet. */
 export const TWO_STEP_NEEDED = "TWO_STEP_NEEDED";
 
 /** Better Auth's answer to a sign-in that waits for its second step. */

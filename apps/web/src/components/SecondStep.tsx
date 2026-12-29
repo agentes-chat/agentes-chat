@@ -12,7 +12,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 type View = "app" | "recovery" | "lost" | "lostCode" | "lostDone";
 
 /**
- * The second step of a sign-in (ADR 0351), in place of the sign-in's form once the password, or the emailed code, was
+ * The second step of a sign-in (ADR 0352), in place of the sign-in's form once the password, or the emailed code, was
  * right: the authenticator app's code, else a recovery code, else, with both lost, a code by e-mail that turns two-step
  * sign-in off 7 days later. `onDone`: signed in. `onStartOver`: back to the password, with why when the sign-in ran out.
  */

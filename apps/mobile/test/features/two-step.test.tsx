@@ -15,7 +15,7 @@ import {
   words,
 } from "../render";
 
-/* Two-step sign-in on the phone (ADR 0351): the sign-in's second step, its page in Conta, a workspace that asks for it. */
+/* Two-step sign-in on the phone (ADR 0352): the sign-in's second step, its page in Conta, a workspace that asks for it. */
 
 const { SignInScreen } = await import("../../src/features/auth/SignInScreen");
 const { TwoStepStep } = await import("../../src/features/auth/SignInSteps");

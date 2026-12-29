@@ -30,7 +30,7 @@ import { copyText, goBack } from "../shared/parts";
 import { Page } from "./parts";
 
 /**
- * Two-step sign-in, pushed over Conta (ADR 0351), as the web's Sua conta. Off: the authenticator app opens with the key,
+ * Two-step sign-in, pushed over Conta (ADR 0352), as the web's Sua conta. Off: the authenticator app opens with the key,
  * its first 6 digits turn it on, and the recovery codes show this once. On: new recovery codes, or off again, each with
  * a code. One about to go off (somebody said the app and the codes are lost) is kept on from here.
  */
@@ -168,6 +168,7 @@ function SetUp({ onCodes }: { onCodes: (codes: string[]) => void }) {
     body = (
       <>
         <Lead>{t("twoStep.scan")}</Lead>
+        <Gap />
         <GroupedList>
           <GroupedRow
             icon="lock"
@@ -266,6 +267,7 @@ function Codes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
       footer={<Button variant="primary" wide label={t("twoStep.saved")} onPress={onSaved} />}
     >
       <Lead>{t("twoStep.codesText")}</Lead>
+      <Gap />
       <GroupedList>
         <View style={styles.codes}>
           {codes.map((code) => (
@@ -344,6 +346,7 @@ function Manage({
         {offAt ? (
           <>
             <Lead>{t("twoStep.ending", { day: twoStepDay(i18n.language, offAt) })}</Lead>
+            <Gap />
             <Button
               variant="primary"
               label={t("twoStep.keep")}

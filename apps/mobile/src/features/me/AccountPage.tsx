@@ -331,7 +331,7 @@ function SharingRow() {
   );
 }
 
-/** Two-step sign-in (ADR 0351): on, off, or the day it goes off. Its page (`TwoStepPage`) changes it. */
+/** Two-step sign-in (ADR 0352): on, off, or the day it goes off. Its page (`TwoStepPage`) changes it. */
 function TwoStepRow() {
   const { t, i18n } = useTranslation();
   const on = useMe().data?.user.twoStep;

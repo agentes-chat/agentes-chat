@@ -23,7 +23,7 @@ const byOperator = (row: AuditRow) => row.action === OPERATOR_READ || row.action
 /** Whoever runs the server tells the workspace, afterwards, that it read content to investigate suspected abuse. */
 export const OPERATOR_DISCLOSED = "operator.content_review_disclosed";
 
-/** What a person changed on their two-step sign-in (`auth.two_step`, ADR 0351). */
+/** What a person changed on their two-step sign-in (`auth.two_step`, ADR 0352). */
 const TWO_STEP_CHANGES = ["on", "off", "codes", "recovery", "ending", "kept"] as const;
 
 /** The shortcuts over the list: one view at a time. */

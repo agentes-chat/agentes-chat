@@ -191,7 +191,7 @@ const Me = z
           "Signs in with a password. False for social sign-ins only, and for the owner the desktop app signs in.",
       }),
       twoStep: z.boolean().openapi({
-        description: "Two-step sign-in is on (`/me/two-step`, ADR 0351).",
+        description: "Two-step sign-in is on (`/me/two-step`, ADR 0352).",
       }),
       emailVerified: z.boolean().openapi({
         description: "The person opened the link that confirms their email address.",

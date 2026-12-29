@@ -476,7 +476,7 @@ const KNOWN = {
   "reauth.code_tries": "errors.code.tries",
   "reauth.code_limit": "errors.code.limit",
   "reauth.code_wait": "errors.code.wait",
-  // Two-step sign-in (ADR 0351): ours, then Better Auth's at the sign-in's second step.
+  // Two-step sign-in (ADR 0352): ours, then Better Auth's at the sign-in's second step.
   "two_step.code_wrong": "errors.code.wrong",
   "two_step.tries": "auth.tooManyTries",
   "two_step.on": "twoStep.alreadyOn",

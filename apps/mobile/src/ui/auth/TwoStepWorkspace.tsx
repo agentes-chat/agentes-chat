@@ -10,7 +10,7 @@ import { useTheme } from "../theme";
 import { AuthScaffold } from "./AuthScaffold";
 
 /**
- * The chosen workspace's owner asks everybody for two-step sign-in and this person has none (ADR 0351), as the web's
+ * The chosen workspace's owner asks everybody for two-step sign-in and this person has none (ADR 0352), as the web's
  * `TwoStepScreen`: set it up, another of their workspaces, or Sair. It covers the app; its page opens over it.
  */
 export function TwoStepWorkspace({ state }: { state: OrgState }) {

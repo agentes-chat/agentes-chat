@@ -634,7 +634,7 @@ export interface ApiClient {
      * `reauth.sign_in` (403) without a sign-in in the last 10 minutes.
      */
     addPassword(password: string): Promise<void>;
-    /** My two-step sign-in (ADR 0351). */
+    /** My two-step sign-in (ADR 0352). */
     twoStep(): Promise<TwoStep>;
     /**
      * A secret for my authenticator app. After 10 minutes signed in it asks for proof (403): `reauth.password`,

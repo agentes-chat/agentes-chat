@@ -93,7 +93,7 @@ const DAY_MS = 86_400_000;
 /**
  * What a code emailed to a person's own address proves (ADR 0088 §2): deleting a workspace (`workspace:<id>`) or the
  * account, resetting a workspace (`reset:<id>`), a new address for it, a sign-in with no password, or for its second
- * step (ADR 0351) that the app and the recovery codes are lost, at a sign-in, or that it may be set up (`two-step-on`).
+ * step (ADR 0352) that the app and the recovery codes are lost, at a sign-in, or that it may be set up (`two-step-on`).
  * One waits per person and purpose, in Better Auth's `verifications`, so a code proves only its own purpose.
  */
 export type ProofPurpose =

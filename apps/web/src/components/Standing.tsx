@@ -320,7 +320,7 @@ export function SuspendedScreen({ org, me }: { org: OrgSummary; me: Me }) {
 }
 
 /**
- * The workspace's owner asks everybody for two-step sign-in and this person has none (ADR 0351): set up here, then the
+ * The workspace's owner asks everybody for two-step sign-in and this person has none (ADR 0352): set up here, then the
  * workspace. Their other workspaces and Sair stay a click away.
  */
 export function TwoStepScreen({ org, me }: { org: OrgSummary; me: Me }) {

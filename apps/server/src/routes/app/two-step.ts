@@ -31,7 +31,7 @@ const Policy = z.object({
   missing: z.number().int().openapi({ description: "People in the workspace who have no two-step sign-in yet." }),
 });
 
-/** Two-step sign-in (ADR 0351): the person's own, and an owner asking it of everybody in a workspace. */
+/** Two-step sign-in (ADR 0352): the person's own, and an owner asking it of everybody in a workspace. */
 export function twoStepRoutes(deps: AppDeps) {
   const { db, config } = deps;
   const app = createAppRouter(deps);

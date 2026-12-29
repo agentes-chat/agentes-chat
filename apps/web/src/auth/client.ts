@@ -69,7 +69,7 @@ export interface AuthClient {
   /** Signs in with the code `sendEmailCode` emailed. `TWO_STEP_NEEDED` as `signIn`. */
   signInEmailCode(input: { email: string; code: string }): Promise<AuthResult>;
   /**
-   * The second step of the sign-in that answered `TWO_STEP_NEEDED` (ADR 0351): the authenticator app's code, or a
+   * The second step of the sign-in that answered `TWO_STEP_NEEDED` (ADR 0352): the authenticator app's code, or a
    * recovery code (`recovery`). `remember`: this browser isn't asked again for 30 days.
    */
   twoStep(input: { code: string; recovery: boolean; remember: boolean }): Promise<AuthResult>;

@@ -17256,7 +17256,7 @@ export const en = {
     /** The provider's account has another email address: only the same address links (`email_does_not_match`). */
     emailMismatch: "That account uses another email address. Link one with this account's address.",
   },
-  /** Two-step sign-in (ADR 0351): a code from an authenticator app after the password. */
+  /** Two-step sign-in (ADR 0352): a code from an authenticator app after the password. */
   twoStep: {
     title: "Two-step sign-in",
     on: "On",
@@ -22517,7 +22517,7 @@ export const en = {
       period: "{{from}} to {{to}}",
     },
     change: {
-      /** Two-step sign-in (ADR 0351): what a person changed on their own account, and an owner asking it of everybody. */
+      /** Two-step sign-in (ADR 0352): what a person changed on their own account, and an owner asking it of everybody. */
       twoStep: {
         on: "Turned on two-step sign-in",
         off: "Turned off two-step sign-in",

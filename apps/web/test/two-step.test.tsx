@@ -10,7 +10,7 @@ import { createFakeApi, ORG_ID, RECOVERY_CODES, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, screen, settle } from "./render";
 
-/* Two-step sign-in on the web (ADR 0351): the sign-in's second step, setting it up, and a workspace that asks for it. */
+/* Two-step sign-in on the web (ADR 0352): the sign-in's second step, setting it up, and a workspace that asks for it. */
 
 afterEach(() => {
   cleanup();

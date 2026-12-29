@@ -265,7 +265,7 @@ export function AuthPage({
   const [error, setError] = useState<string | null>(refusal);
   const [wrong, setWrong] = useState(false);
   const [pending, setPending] = useState(false);
-  // The password, or the emailed code, was right and the account asks for its second step (ADR 0351).
+  // The password, or the emailed code, was right and the account asks for its second step (ADR 0352).
   const [second, setSecond] = useState(false);
   const [show, setShow] = useState(false);
   const [caps, setCaps] = useState(false);
