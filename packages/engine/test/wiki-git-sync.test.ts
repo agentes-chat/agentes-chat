@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, schema } from "@agenteschat/db";
-import { type ConnectorDeps, createApiKeyConnection } from "../src/connectors/connections";
+import { type ConnectorDeps, createApiKeyConnection, setConnectionAudience } from "../src/connectors/connections";
 import {
   createWikiPage,
   deleteWikiPage,
@@ -455,6 +455,39 @@ test("a workspace reset stops Git, erases the comparison and keeps the team acco
   expect(w.show("guide.md")).toBe("Git edit");
   expect(w.show("later.md")).toBe("new in Git");
 }, 30_000);
+
+test("someone the Git account isn't for neither reads its repositories nor syncs with it", async () => {
+  const w = await workspace();
+  await w.remote({ "Plan.md": "secret" });
+  const other = await addMember(w.db, w.orgId, "admin");
+  const only = (userIds: string[]) =>
+    setConnectionAudience(w.db, w.userId, w.orgId, w.connection.id, { everyone: false, roleIds: [], userIds });
+  const at = { connectionId: w.connection.id, repoPath: "gitlab:acme/team/notes" };
+  await only([w.userId]);
+  const asked = [
+    () => listWikiGitBranches(w.deps, other.id, w.orgId, at),
+    () => listWikiGitFolders(w.deps, other.id, w.orgId, { ...at, branch: "main" }),
+    () => previewWikiGitSync(w.deps, other.id, w.orgId, { ...at, branch: "main", directory: "docs/wiki" }),
+    () => configureWikiGitSync(w.deps, other.id, w.orgId, { ...at, branch: "main", directory: "docs/wiki" }),
+  ];
+  for (const ask of asked) await expect(ask()).rejects.toMatchObject({ code: "wiki.git_connection_unavailable" });
+  // Refused before it runs: the sync of whoever it is for doesn't read as failing.
+  for (const start of [
+    () => syncWikiGitRepository(w.deps, other.id, w.orgId),
+    () => setWikiGitSyncEnabled(w.deps, other.id, w.orgId, true),
+  ])
+    await expect(start()).rejects.toMatchObject({ code: "connector.not_for_you" });
+  expect(await w.saved()).toMatchObject({ lastError: null });
+  expect(await w.sync()).toMatchObject({ pulled: 1 });
+
+  // Closed to who set it up, the clock stops using it in their name too.
+  await only([other.id]);
+  await w.remote({ "Plan.md": "newer" });
+  w.advance(10);
+  expect(await runDueWikiGitSyncs(w.deps)).toBe(0);
+  expect((await w.page("plan")).body).toBe("secret");
+  expect(await w.saved()).toMatchObject({ lastError: "wiki.git_auth_required" });
+});
 
 test("a team reconnect on the same host preserves mappings without redirecting sync to a different server", async () => {
   const w = await workspace();

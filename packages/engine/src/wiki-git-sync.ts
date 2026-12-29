@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { holdEvents } from "@agenteschat/adapters";
 import { and, type Database, eq, isNotNull, isNull, lte, ne, not, or, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
+import { isForSql } from "./connectors/audience";
 import type { ConnectorDeps } from "./connectors/connections";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { githubToken, hostConnectionToken } from "./git/branches";
@@ -233,9 +234,10 @@ const auditSync = (
     details: { host, repository: repoPath, branch, directory, sharesLimited },
   });
 
-/** A repository someone is choosing: the team's own active account, and a path its host understands. */
+/** A repository someone is choosing: a team account that is for them (ADR 0350), active, and a path its host understands. */
 async function chosenRepository(
   db: Database,
+  userId: string,
   orgId: string,
   input: { connectionId: string; repoPath: string },
 ): Promise<Target> {
@@ -248,6 +250,7 @@ async function chosenRepository(
         eq(connectorConnections.orgId, orgId),
         isNull(connectorConnections.revokedAt),
         isNull(connectorConnections.ownerUserId),
+        isForSql(userId),
       ),
     )
     .limit(1);
@@ -267,7 +270,7 @@ export async function listWikiGitBranches(
   input: { connectionId: string; repoPath: string },
 ) {
   await requireManager(deps.db, userId, orgId, false);
-  const at = await address(deps, await chosenRepository(deps.db, orgId, input), "read");
+  const at = await address(deps, await chosenRepository(deps.db, userId, orgId, input), "read", userId);
   return (deps.remote ?? wikiGitRemote).branches(at);
 }
 
@@ -280,7 +283,7 @@ export async function listWikiGitFolders(
 ) {
   await requireManager(deps.db, userId, orgId, false);
   const branch = wikiBranch(input.branch);
-  const at = await address(deps, await chosenRepository(deps.db, orgId, input), "read");
+  const at = await address(deps, await chosenRepository(deps.db, userId, orgId, input), "read", userId);
   return { folders: await (deps.remote ?? wikiGitRemote).folders(at, branch) };
 }
 
@@ -288,9 +291,9 @@ export async function listWikiGitFolders(
  * Before a destination is kept: its branch has to be there. One that isn't is made only when the person said so, from
  * the branch the repository opens on. An empty repository gets its branch from the first sync.
  */
-async function settleBranch(deps: WikiGitSyncDeps, target: Target, branch: string, create = false) {
+async function settleBranch(deps: WikiGitSyncDeps, userId: string, target: Target, branch: string, create = false) {
   const remote = deps.remote ?? wikiGitRemote;
-  const at = await address(deps, target, "write");
+  const at = await address(deps, target, "write", userId);
   const { defaultBranch, branches } = await remote.branches(at);
   if (!defaultBranch || branches.includes(branch)) return;
   if (!create) throw branchMissing();
@@ -350,8 +353,8 @@ export async function previewWikiGitSync(
   await requireWikiFolder(db, userId, orgId, folder, true);
   const branch = wikiBranch(input.branch);
   const directory = wikiDirectory(input.directory);
-  const target = await chosenRepository(db, orgId, input);
-  const at = await address(deps, target, "read");
+  const target = await chosenRepository(db, userId, orgId, input);
+  const at = await address(deps, target, "read", userId);
   const { defaultBranch, branches } = await (deps.remote ?? wikiGitRemote).branches(at);
   const missing = !!defaultBranch && !branches.includes(branch);
   if (missing && !input.createBranch) throw branchMissing();
@@ -430,7 +433,7 @@ export async function configureWikiGitSync(
   const intervalMinutes = input.intervalMinutes ?? 5;
   if (![1, 5, 15, 30, 60].includes(intervalMinutes))
     throw new ValidationError("Choose a supported sync interval", "wiki.git_invalid_interval");
-  const target = await chosenRepository(deps.db, orgId, input);
+  const target = await chosenRepository(deps.db, userId, orgId, input);
   const ofFolder = and(eq(wikiGitSyncs.orgId, orgId), eq(wikiGitSyncs.folder, folder));
   const [current] = await deps.db
     .select({ branch: wikiGitSyncs.branch, connectionId: wikiGitSyncs.connectionId, repoPath: wikiGitSyncs.repoPath })
@@ -439,7 +442,7 @@ export async function configureWikiGitSync(
   const sameRepository = (sync: Pick<Sync, "connectionId" | "repoPath">) =>
     sync.connectionId === target.connectionId && sync.repoPath === target.repoPath;
   if (!current || (sameRepository(current) && current.branch !== branch))
-    await settleBranch(deps, target, branch, input.createBranch);
+    await settleBranch(deps, userId, target, branch, input.createBranch);
   const now = deps.now?.() ?? new Date();
   const saved = await deps.db.transaction(async (tx) => {
     // Asking the repository takes a while, and what allowed it may have changed.
@@ -530,6 +533,7 @@ export async function setWikiGitSyncEnabled(
   await deps.db.transaction(async (tx) => {
     const sync = await findSync(tx, userId, orgId, id, { edit: true, lock: true });
     if (!sync) throw missing();
+    if (enabled) await requireAccountFor(tx, userId, sync);
     const now = deps.now?.() ?? new Date();
     assertIdle(sync, now);
     await tx
@@ -542,7 +546,23 @@ export async function setWikiGitSyncEnabled(
 
 const unavailable = () =>
   new ForbiddenError("Reconnect the workspace Git account to sync this repository", "wiki.git_auth_required");
-async function teamConnection(db: Database, sync: Target) {
+/** Refuses to start a sync in the name of someone its account isn't for (ADR 0350), before anything counts as failed. */
+async function requireAccountFor(db: Database, userId: string, sync: Sync) {
+  const [closed] = await db
+    .select({ id: connectorConnections.id })
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.id, sync.connectionId),
+        eq(connectorConnections.orgId, sync.orgId),
+        not(isForSql(userId)),
+      ),
+    );
+  if (closed) throw new ForbiddenError("The Git account of this sync isn't open to you", "connector.not_for_you");
+}
+
+/** The account a repository is reached with, while it is for the person the sync runs as: closed to them, it stops. */
+async function teamConnection(db: Database, sync: Target, userId: string) {
   const [connection] = await db
     .select()
     .from(connectorConnections)
@@ -554,6 +574,7 @@ async function teamConnection(db: Database, sync: Target) {
         isNull(connectorConnections.ownerUserId),
         eq(connectorConnections.status, "active"),
         eq(connectorConnections.connector, sync.host),
+        isForSql(userId),
       ),
     )
     .limit(1);
@@ -561,8 +582,8 @@ async function teamConnection(db: Database, sync: Target) {
   return connection;
 }
 
-async function address(deps: WikiGitSyncDeps, target: Target, access: "read" | "write") {
-  const connection = await teamConnection(deps.db, target);
+async function address(deps: WikiGitSyncDeps, target: Target, access: "read" | "write", userId: string) {
+  const connection = await teamConnection(deps.db, target, userId);
   const host = gitHostOf(connection.connector);
   if (!host) throw unavailable();
   const repoPath = wikiRepositoryPath(host.id, target.repoPath);
@@ -587,8 +608,8 @@ async function address(deps: WikiGitSyncDeps, target: Target, access: "read" | "
   };
 }
 
-const destination = async (deps: WikiGitSyncDeps, sync: Sync) => ({
-  ...(await address(deps, sync, "write")),
+const destination = async (deps: WikiGitSyncDeps, sync: Sync, userId: string) => ({
+  ...(await address(deps, sync, "write", userId)),
   branch: sync.branch,
   directory: sync.directory,
 });
@@ -634,14 +655,14 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, id: str
     if (!owned || until <= clock(deps)) throw leaseLost();
     await requireManager(db, userId, orgId);
     await requireWikiFolder(db, userId, orgId, sync.folder, true);
-    await teamConnection(db, sync);
+    await teamConnection(db, sync, userId);
   };
   const line = { orgId, syncId: sync.id, userId: scheduled ? null : userId };
   try {
     await requireManager(db, userId, orgId);
     await requireWikiFolder(db, userId, orgId, sync.folder, true);
     const open = deps.withRepository ?? withWikiGitRepository;
-    return await open(await destination(deps, sync), async (repo) => {
+    return await open(await destination(deps, sync, userId), async (repo) => {
       const events = holdEvents(deps.wiki.pubsub);
       const { outgoing, leaving, pulled, conflicts, found } = await db.transaction(async (tx) => {
         await check(tx, true);
@@ -721,6 +742,7 @@ export async function syncWikiGitRepository(deps: WikiGitSyncDeps, userId: strin
   await requireManager(deps.db, userId, orgId);
   const sync = await findSync(deps.db, userId, orgId, id, { edit: true });
   if (!sync) throw missing();
+  await requireAccountFor(deps.db, userId, sync);
   const result = await run(deps, userId, orgId, sync.id);
   if (!result) throw missing();
   return result;
