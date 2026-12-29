@@ -151,7 +151,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
           longitude: num(-180, 180).optional(),
           accuracy: num(0, 1_000_000).optional(),
           talk_ask_id: ID.optional(),
-          ask: z.enum(["channel_agent", "create_agents", "webhook", "voice", "connector", "agent_ai"]).optional(),
+          ask: z.enum(["channel_agent", "create_agents", "webhook", "voice", "connector"]).optional(),
           channel_id: ID.optional(),
           provider: z.enum(["github", "sentry"]).optional(),
           idempotency_key: KEY,
@@ -331,9 +331,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
                     ? { what, provider: need(a, "provider", args.provider) }
                     : what === "connector"
                       ? { what, messageId: need(a, "message_id", args.message_id) }
-                      : what === "agent_ai"
-                        ? { what, agentId: await agentId() }
-                        : { what };
+                      : { what };
               return askAdmins(ev, p.userId, p.orgId, ask);
             }
           }
