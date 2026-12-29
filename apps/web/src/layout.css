@@ -12905,7 +12905,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 @media (max-width: 640px) {
   .ai-panel__row > .ac-btn,
   .agp-addacct__step > .ac-btn,
-  .agp-addacct__acts > .ac-btn {
+  .agp-addacct .agp-addacct__acts > * {
     max-width: 100%;
     height: auto;
     min-height: var(--control-h-sm);
@@ -12926,7 +12926,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   .agp-addacct__step > .agp-addacct__acts {
     flex-basis: 100%;
   }
-  .agp-addacct__acts > .ac-btn {
+  .agp-addacct__acts > * {
     flex: 1 1 auto;
   }
   /* The panel's one main button under its form (the endpoint's "Concluir") as wide as the panel, as a card's is. */
