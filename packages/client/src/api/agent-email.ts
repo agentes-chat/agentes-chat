@@ -193,6 +193,8 @@ export function useSignaturePreview(orgId: string, of: SignatureOf, signature: A
     queryKey: keys.signaturePreview(orgId, of, drawn),
     queryFn: () => emailOf(api).signaturePreview(orgId, of, drawn as AgentSignature),
     enabled: Boolean(drawn && api.agentEmail),
+    // The agent's look, the names and the logo in it may have changed since it was last shown.
+    refetchOnMount: "always",
     // Never another agent's.
     placeholderData: (previous, query) => (query?.queryKey.includes(of.agentId) ? previous : undefined),
   });

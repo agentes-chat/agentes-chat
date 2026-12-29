@@ -36,6 +36,7 @@ import {
   Textarea,
   useUnsavedInDialog,
 } from "@agenteschat/ui";
+import { WALLPAPER_PAGE } from "@agenteschat/ui/sky/wallpaper";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmailSignature } from "@/components/EmailSignature";
@@ -167,15 +168,17 @@ function SignatureEditor({
     if (picked) setFrame({ ...picked, file });
     else toast.show(t("errors.wallpaper.type"), "error");
   };
+  const { kind, background, line, text } = draft;
+  const words = signatureWords(kind === "text" ? text : line);
   if (frame)
     return (
       <PictureFraming
         frame={frame}
         name={agent.name}
-        shown={preview.data}
+        shown={preview.data && { ...preview.data, lines: words }}
         onChange={setFrame}
         onUse={async (sent) => {
-          const use = draft.kind === "picture" ? "picture" : "photo";
+          const use = kind === "picture" ? "picture" : "photo";
           const { id } = await onPicture({ of, ...sent, x: frame.x, y: frame.y, use });
           change(use === "picture" ? { picture: id } : { photo: id, background: { photo: id } });
           setFrame(null);
@@ -188,8 +191,6 @@ function SignatureEditor({
   const at = JSON.stringify(now);
   const error = failed?.at === at ? failed.error : null;
   const said = error ? <span role="alert">{errorText(t, error, i18n.language)}</span> : undefined;
-  const { kind, background, line, text } = draft;
-  const words = signatureWords(kind === "text" ? text : line);
   const tooLong =
     kind === "text" ? overLimit(text, textLimit) || words.length > SIGNATURE_LINES : overLimit(line, lineLimit);
   const save = async (next: AgentSignature) => {
@@ -218,6 +219,8 @@ function SignatureEditor({
   };
   const pick = () => input.current?.click();
   const missing = kind === "picture" && !draft.picture;
+  // The last one stands while the next is drawn, but words alone have no picture to stand there.
+  const drawing = preview.isPending || (preview.isPlaceholderData && !preview.data?.picture);
   return (
     <>
       <Locked when={saving}>
@@ -239,7 +242,7 @@ function SignatureEditor({
                 art={
                   missing ? (
                     <span className="email-sign__picture email-sign__empty">{t("agentEmail.signature.size")}</span>
-                  ) : preview.isPending && kind !== "text" ? (
+                  ) : drawing && kind !== "text" ? (
                     <Skeleton shape="block" className="email-sign__picture" />
                   ) : undefined
                 }
@@ -410,14 +413,18 @@ function PictureFraming({
   const { t, i18n } = useTranslation();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const drag = useFrameDrag(sending ? null : frame, onChange);
+  const drag = useFrameDrag(sending ? null : frame, (next) => {
+    // Only what shows was refused: another part of it can be sent.
+    if (next.x !== frame.x || next.y !== frame.y) setError(null);
+    onChange(next);
+  });
   const { file, img, w, h } = frame;
   const cut = Math.abs(w / h - RATIO) > 0.02;
   const use = async () => {
     setSending(true);
     setError(null);
     try {
-      // A PNG keeps its sharp letters and what is see-through in it.
+      // A PNG keeps its sharp letters.
       const asIs = file.type === "image/png" && file.size <= PHOTO_BYTES && Math.max(w, h) <= PHOTO_SIDE;
       await onUse(
         asIs ? { imageBase64: await fileToBase64(file), contentType: file.type } : await shrinkPhoto(file, img),
@@ -439,6 +446,8 @@ function PictureFraming({
                 className="email-sign__picture email-sign__frame"
                 role="img"
                 aria-label={t("agentEmail.signature.drag")}
+                // What is see-through in it leaves on white, in either theme.
+                style={{ background: WALLPAPER_PAGE.light }}
                 {...drag}
               >
                 <img

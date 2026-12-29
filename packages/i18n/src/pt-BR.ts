@@ -4860,7 +4860,6 @@ export const ptBR = {
         "Respostas a pessoas de fora podem usar as instruções de {{name}} e a descrição de {{org}}. {{name}} também pode consultar a wiki, as tarefas, os arquivos compartilhados, a memória do time e os canais públicos que pode ler. Nesse caso, uma pessoa aprova a resposta antes de ela sair.",
       done: "Pronto",
     },
-    /** After the agent's @ changed. */
     signature: {
       title: "Assinatura",
       of: "Assinatura de {{name}}",
@@ -4890,6 +4889,7 @@ export const ptBR = {
       madeForIt: "Uma imagem feita para o agente",
       ownAllowed: "Um agente pode ter a própria",
     },
+    /** After the agent's @ changed. */
     addressStays: "O endereço de e-mail de {{name}} continua sendo {{address}}.",
     /** Settings, Workspace, Agents' email. */
     workspace: {

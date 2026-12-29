@@ -6,6 +6,7 @@ setupDom();
 import { type AgentSignature, ApiError, type ApprovalEmail, type SignatureShown } from "@agenteschat/client";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
+import { STALE_MS } from "../src/app/query-client";
 import { EmailLetter } from "../src/components/EmailLetter";
 import { englishAnswers, inEnglish } from "../stories/english";
 import { ADA_ID, createFakeApi, fakeAgentEmailOf, ORG_ID, seedState, withRightHand } from "./fake-api";
@@ -167,6 +168,8 @@ test("a photo is dragged to the part that shows, and stays chosen beside the oth
   const { sent } = await editor();
   await pick("Your photo", 800, 600);
   const frame = screen().getByRole("img", { name: "Drag it to choose the part that shows" });
+  // What is see-through in it leaves on white, in the dark theme too.
+  expect(frame.getAttribute("style")).toContain("#ffffff");
   // Shown at 400 by 100, the photo is 300 tall: 200 of it can move.
   Object.defineProperties(frame, { clientWidth: { value: 400 }, clientHeight: { value: 100 } });
   await act(async () => {
@@ -204,6 +207,59 @@ test("a refused picture says why where it was framed, and none is a signature wi
   await press("Cancel");
   expect(off("Save")).toBe(true);
   expect(sent("update")).toEqual([]);
+});
+
+test("a refused picture can be moved until what it was refused for is out of it", async () => {
+  const { fake, sent } = await editor((f) => {
+    f.refuse = refusal("signature_refused", 422, "link");
+  });
+  await pick("Your photo", 800, 600);
+  await press("Use this picture");
+  expect(off("Use this picture")).toBe(true);
+  const frame = screen().getByRole("img", { name: "Drag it to choose the part that shows" });
+  Object.defineProperties(frame, { clientWidth: { value: 400 }, clientHeight: { value: 100 } });
+  await act(async () => {
+    fireEvent.pointerDown(frame, { clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(frame, { clientX: 10, clientY: 110 });
+    fireEvent.pointerUp(frame);
+  });
+  expect(dialog().textContent).not.toContain("phone number");
+  fake.refuse = null;
+  await press("Use this picture");
+  expect(sent("signaturePicture").at(-1)?.[2]).toMatchObject({ y: 0 });
+  expect(button("Your photo").getAttribute("aria-pressed")).toBe("true");
+});
+
+test("a picture on its way holds its place, also after words alone", async () => {
+  const { api } = await editor((f) => void f.signatures.set(ADA_ID, { kind: "text", text: "Orders" }));
+  if (api.agentEmail) api.agentEmail.signaturePreview = () => new Promise(() => {});
+  await kind("Made for Ada");
+  expect(paper().querySelector(".ac-skeleton")).toBeTruthy();
+  expect(within(paper()).queryByText("Ada")).toBeNull();
+});
+
+test("a signature is drawn again each time its settings open: the agent may look different by now", async () => {
+  const { state, services } = await open(TAB);
+  // As in the app, where what was just read is shown again unasked.
+  services.queryClient.setDefaultOptions({ queries: { retry: false, staleTime: STALE_MS } });
+  await press("Email settings");
+  const drawn = () => within(dialog()).getByRole("img", { name: "Ada" }).getAttribute("src");
+  const before = drawn();
+  await press("Done");
+  const ada = state.agents.find((a) => a.id === ADA_ID);
+  if (ada) ada.appearance = { ...ada.appearance, color: "rose" };
+  await press("Email settings");
+  expect(drawn() === before).toBe(false);
+});
+
+test("Esc asks before it drops what was typed, and the line stays in sight while a photo is framed", async () => {
+  await editor();
+  await type("Your own line", "Orders");
+  await act(async () => fireEvent.keyDown(dialog(), { key: "Escape" }));
+  await settle();
+  await press("Keep editing");
+  await pick("Your photo", 800, 600);
+  expect(paper().textContent).toContain("OrdersAI agent at Acme");
 });
 
 test("a workspace with no logo is offered no switch for it", async () => {
