@@ -3338,8 +3338,6 @@
       "summary": "요약",
       "noOwner": "담당자 없음",
       "task": "작업 #{{number}}",
-      "more_other": "요약에 {{count}}개 더",
-      "makeTasks": "작업 만들기",
       "open": "요약 열기",
       "tabRecap": "요약",
       "tabTranscript": "대화 기록",

@@ -3338,8 +3338,6 @@
       "summary": "摘要",
       "noOwner": "无负责人",
       "task": "任务 #{{number}}",
-      "more_other": "纪要中还有 {{count}} 项",
-      "makeTasks": "创建任务",
       "open": "打开纪要",
       "tabRecap": "纪要",
       "tabTranscript": "文字记录",

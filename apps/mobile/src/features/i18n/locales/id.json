@@ -3338,8 +3338,6 @@
       "summary": "Ringkasan",
       "noOwner": "Tanpa penanggung jawab",
       "task": "Tugas #{{number}}",
-      "more_other": "{{count}} lagi di ringkasan",
-      "makeTasks": "Buat tugas",
       "open": "Buka ringkasan",
       "tabRecap": "Ringkasan",
       "tabTranscript": "Transkrip",

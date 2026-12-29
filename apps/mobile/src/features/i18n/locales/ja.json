@@ -3338,8 +3338,6 @@
       "summary": "概要",
       "noOwner": "担当者なし",
       "task": "タスク #{{number}}",
-      "more_other": "まとめにあと{{count}}件",
-      "makeTasks": "タスクを作成",
       "open": "まとめを開く",
       "tabRecap": "まとめ",
       "tabTranscript": "文字起こし",

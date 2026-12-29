@@ -1035,8 +1035,9 @@ function Row({
           <MenuMark />
         </View>
       ) : null}
-      {checked ? (
-        <View style={[onLine(ROW_MARK.check), dim]}>
+      {checked || (many && buttons) ? (
+        // Among several picks with a button after the check, its room is kept: a touch moves neither it nor the words.
+        <View style={[onLine(ROW_MARK.check), checked ? dim : styles.unseen]}>
           <CheckMark />
         </View>
       ) : null}
@@ -1435,6 +1436,7 @@ function StackedField({ label, hint, children, onPress, fills = false }: Omit<Gr
 
 const styles = StyleSheet.create({
   off: { opacity: 0.4 },
+  unseen: { opacity: 0 },
   marked: { fontWeight: "600" },
   list: { borderRadius: SOFT_RADIUS, borderCurve: "continuous", overflow: "hidden" },
   piece: { overflow: "hidden", borderCurve: "continuous" },
