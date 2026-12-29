@@ -30,16 +30,7 @@ import { outsideChatOf, queueSurfaceRelay } from "./relay";
  * handed to an agent). It names the link it was made for, so it ends with that link, and with what carries it.
  */
 
-const {
-  agentConsultations,
-  agentRuns,
-  agents,
-  channelReads,
-  channels,
-  messages,
-  routineRuns,
-  routines,
-} = schema;
+const { agentConsultations, agentRuns, agents, channelReads, channels, messages, routineRuns, routines } = schema;
 const { surfaceDeliveries } = schema;
 
 export interface ToldThere {
