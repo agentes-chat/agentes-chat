@@ -204,6 +204,7 @@ import {
   standingJudge,
   streamClosed,
   type ToolSource,
+  tellGroupBudget,
   turnLock,
   type VaultDeps,
   type VoiceDeps,
@@ -334,6 +335,7 @@ export function buildEngine(o: EngineOptions) {
       await notifyOwnerOnBudget(adapters.pubsub, db)(e);
       await queueBudgetEmail(db, config.PUBLIC_URL, e);
     },
+    onGroupSpend: (e) => tellGroupBudget({ db, pubsub: adapters.pubsub }, e),
     embeddings,
     errors: o.errors,
   });

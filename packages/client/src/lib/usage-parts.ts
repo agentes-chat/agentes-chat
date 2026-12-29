@@ -1,10 +1,11 @@
 import type { PosterAgent, PosterData, PosterId } from "@agenteschat/ui/usage/poster-data";
 import type { TFunction } from "i18next";
-import type { AgentGroup, AgentLookInput, UsageOverview, UsagePart } from "../api/types";
+import type { AgentGroup, AgentLookInput, AppNotification, UsageOverview, UsagePart } from "../api/types";
 import { agentSections, NO_GROUP } from "./agent-groups";
 import { hourLabel } from "./calendar";
 import {
   dateFormat,
+  formatBudgetUsd,
   formatInt,
   formatMonth,
   formatPercent,
@@ -60,7 +61,42 @@ export interface UsageCut {
   /** A department's mark, and its tone. */
   mark?: { color: string; icon: string };
   source?: OverviewSource;
+  /** A department's month against its own budget. */
+  budget?: GroupBudget;
 }
+
+export interface GroupBudget {
+  percent: number;
+  text: string;
+}
+
+/**
+ * A department's month against its budget: what its agents used and what is left, or the share alone for who sees no
+ * money. Null without a budget.
+ */
+export function groupBudget(
+  t: TFunction,
+  locale: string,
+  group: Pick<AgentGroup, "budgetUsedPercent" | "monthlyBudgetUsd" | "spentUsd">,
+): GroupBudget | null {
+  const { budgetUsedPercent: percent, monthlyBudgetUsd: budget, spentUsd: spent } = group;
+  if (percent === undefined || budget === null) return null;
+  if (budget === undefined || spent === undefined)
+    return { percent, text: t("usageOverview.apiShare", { percent: formatPercent(locale, percent) }) };
+  const usd = (n: number) => formatBudgetUsd(locale, n);
+  const amounts = { spent: usd(spent), budget: usd(budget) };
+  return {
+    percent,
+    text:
+      spent > budget
+        ? t("usageOverview.departmentOver", { ...amounts, over: usd(spent - budget) })
+        : t("usageOverview.departmentLeft", { ...amounts, left: usd(budget - spent) }),
+  };
+}
+
+/** A department near or over its monthly budget, in one sentence: the notice's headline. */
+export const departmentBudgetLine = (t: TFunction, n: Pick<AppNotification, "source" | "latest">) =>
+  t("notifications.departmentBudget", { name: n.source.label ?? "", percent: n.latest.percent ?? 0 });
 
 export interface UsageCuts {
   by: UsageWay;
@@ -89,9 +125,15 @@ const both = (a: readonly number[] = [], b: readonly number[] = []) =>
 
 /**
  * The period by department, the biggest first and the agents in none last, each the sum of its agents: tokens and
- * shares, never an amount.
+ * shares, with its own budget's month beside them when `budgets`, the only amount here.
  */
-function departmentCuts(t: TFunction, locale: string, agents: readonly UsageCut[], groups: readonly AgentGroup[]) {
+function departmentCuts(
+  t: TFunction,
+  locale: string,
+  agents: readonly UsageCut[],
+  groups: readonly AgentGroup[],
+  budgets: boolean,
+): UsageCut[] {
   const { ungrouped, groups: sections } = agentSections(agents, groups, (c) => c.key);
   const cut = (key: string, name: string, mark: NonNullable<UsageCut["mark"]>, own: readonly UsageCut[]) => {
     const responses = own.every((c) => c.responses !== undefined) ? sum(own.map((c) => c.responses ?? 0)) : undefined;
@@ -122,9 +164,10 @@ function departmentCuts(t: TFunction, locale: string, agents: readonly UsageCut[
   return [
     ...sections
       .filter((s) => s.items.length > 0)
-      .map(({ group: g, items }) =>
-        cut(g.id, g.name, { color: g.color ?? "graphite", icon: g.icon ?? "person" }, items),
-      )
+      .map(({ group: g, items }) => ({
+        ...cut(g.id, g.name, { color: g.color ?? "graphite", icon: g.icon ?? "person" }, items),
+        budget: (budgets && groupBudget(t, locale, g)) || undefined,
+      }))
       .sort((a, b) => b.tokens - a.tokens),
     ...(ungrouped.length > 0
       ? [cut(NO_GROUP, t("agentGroups.none"), { color: "graphite", icon: "person" }, ungrouped)]
@@ -181,7 +224,8 @@ export function usageCuts(
     by === "agents"
       ? agents()
       : by === "departments"
-        ? departmentCuts(t, locale, agents(), groups)
+        ? // A budget is this month's, over every account.
+          departmentCuts(t, locale, agents(), groups, view.period === "month" && !view.account)
         : by === "models"
           ? view.models.map((m) => ({
               ...part(m),

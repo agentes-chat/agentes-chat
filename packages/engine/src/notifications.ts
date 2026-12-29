@@ -107,6 +107,13 @@ export const NOTIFICATION_KINDS = [
    */
   "budget_paused",
   /**
+   * A department's agents used 80%, then all, of its monthly budget (`group-budget.ts`): who leads it and who covers for
+   * them, else who manages agents, once per department, month, budget and mark. Its name in `source.label`, the share in
+   * `latest.percent`, never an amount; `latest.text` says it for an app that doesn't know the kind. It stops nobody, so
+   * it doesn't wait; done once the budget changes or goes.
+   */
+  "department_budget",
+  /**
    * An agent back from its plan or budget skipped catch-ups that looked handled (ADR 0136): its owner, one row per line
    * (`count` the conversations they can read), opening the latest skipped note. Inbox only (no category, no push).
    */

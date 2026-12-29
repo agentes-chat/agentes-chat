@@ -148,6 +148,25 @@ describe("departments", () => {
     expect(await departments(f)).toEqual([]);
   });
 
+  test("a department's monthly budget is set, read and undone, with the person's own rights", async () => {
+    f = await setup({ rightHand: true });
+    const ctx = await lodiRun(f, f.owner.id, "cria o setor Vendas com orçamento de 150 dólares por mês");
+    const NANO = 1_000_000_000;
+    await act(f, ctx, { action: "department", input: { op: "create", name: "Vendas", monthly_budget_usd: 150 } });
+    expect(await departments(f)).toMatchObject([{ name: "Vendas", monthlyBudgetNanoUsd: 150 * NANO }]);
+    const read = await act(f, ctx, { action: "department", input: { op: "budget", department: "vendas" } });
+    expect(read.content).toContain("Vendas used 0% of its monthly budget (US$0.00 of US$150.00).");
+    await act(f, ctx, {
+      action: "department",
+      input: { op: "update", department: "Vendas", monthly_budget_usd: 0 },
+    });
+    expect(await departments(f)).toMatchObject([{ monthlyBudgetNanoUsd: null }]);
+    const none = await act(f, ctx, { action: "department", input: { op: "budget", department: "Vendas" } });
+    expect(none.content).toBe("Vendas has no monthly budget.");
+    await undoAll(f, ctx);
+    expect(await departments(f)).toEqual([]);
+  });
+
   test("a name already taken is reused, not made again; two of one name merge on a card", async () => {
     f = await setup({ rightHand: true });
     const ctx = await lodiRun(f, f.owner.id, "cria o setor Financeiro");
