@@ -38,6 +38,7 @@ import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
 import { ApprovalDecision, useApprovalEntries } from "../approvals/ApprovalDecision";
+import { writtenWords } from "../approvals/logic";
 import {
   ApprovalMark,
   approvalHeadline,
@@ -46,6 +47,7 @@ import {
   useApproveNow,
   useRefuseApproval,
 } from "../approvals/parts";
+import { RequestLines } from "../approvals/RequestLines";
 import { WHERE_MARK, WhereLine } from "../chat/asks";
 import { chatHref } from "../links/logic";
 import { useOpenQueue } from "../queue/QueueSheet";
@@ -385,7 +387,7 @@ export function WhoRow({ agentId, working, state }: { agentId: string; working: 
 /**
  * "What Iara asks": the request whole (what, then where a connector's acts as the conversation's card says it, its mark
  * at the text's size and the place in words, or any other's own detail; never the values it runs with, which its screen
- * lists), Approve and Decline as in the conversation's card (a request that leaves the workspace is held to approve),
+ * lists, but for the first lines of what it will write), Approve and Decline as in the conversation's card (a request that leaves the workspace is held to approve),
  * and under them that the agent goes on once approved.
  */
 function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
@@ -396,6 +398,8 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
   const detail = a.connector ? null : approvalDetail(a, { t });
+  // With an email's subject under it, its line is left with who else it goes to: the title names only the first.
+  const to = a.email ? [...a.email.to, ...a.email.cc, ...a.email.bcc] : [];
   return (
     <>
       <GroupedHeader>{t("mobile.taskManager.asks", agentGrammar(name))}</GroupedHeader>
@@ -407,11 +411,16 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
               where={where.card}
               mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}
             />
-          ) : detail ? (
+          ) : detail && !writtenWords(a) ? (
             <Text variant="small" tone="muted">
               {detail}
             </Text>
+          ) : to.length > 1 ? (
+            <Text variant="small" tone="muted">
+              {to.join(", ")}
+            </Text>
           ) : null}
+          <RequestLines approval={a} onRead={() => router.push(`/approval/${a.id}`)} />
           <View style={styles.decide}>
             <ApprovalDecision
               high={high}
