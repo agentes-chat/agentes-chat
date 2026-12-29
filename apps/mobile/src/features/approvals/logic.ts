@@ -142,7 +142,10 @@ export interface RequestWords {
   text: string;
 }
 
-/** As much of a long text as is read for its first lines: a card is drawn often, and a file's text may be a book. */
+/**
+ * How many characters of words are read for a text's first lines: a card is drawn often, and a file's text may be a
+ * book. Far more than any card shows, so a text that goes on past them never passes for a whole one.
+ */
 const STARTS = 2000;
 
 /** A line without its formatting marks, a list's item still told as one. */
@@ -150,6 +153,23 @@ function plainRow(line: string) {
   const words = plainLine(line);
   const mark = /^\s*(?:[-*+]|(\d+[.)]))\s/.exec(line);
   return mark && words ? `${mark[1] ?? "•"} ${words}` : words;
+}
+
+/**
+ * How a text starts, its lines with no words left out. Counted in the words kept, never in the text as written: past a
+ * long run of empty lines or an address there may be more, and a card that shows a text whole says it is all there.
+ */
+function firstRows(text: string) {
+  const rows: string[] = [];
+  let read = 0;
+  for (const line of text.split("\n")) {
+    const row = line.trim() && plainRow(line);
+    if (!row) continue;
+    rows.push(row);
+    read += row.length;
+    if (read > STARTS) break;
+  }
+  return rows.join("\n");
 }
 
 /**
@@ -169,7 +189,7 @@ export function writtenWords(a: Approval): RequestWords | null {
     return {
       kind: change?.kind,
       files,
-      text: change ? change.text.slice(0, STARTS).split("\n").map(plainRow).filter(Boolean).join("\n") : "",
+      text: change ? firstRows(change.text) : "",
     };
   const own = typed(ownRequestWords(a) ?? "");
   return own && own.replace(/\s+/g, " ") !== approvalWords(a) ? { text: own } : null;

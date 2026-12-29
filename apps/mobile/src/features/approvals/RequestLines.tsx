@@ -10,6 +10,8 @@ import { writtenWords } from "./logic";
 
 /** How many lines of what a request writes its card shows. */
 const LINES = 3;
+/** How many of an email's subject. */
+const SUBJECT_LINES = 2;
 /** What a card and its page keep at their sides. */
 const CARD_SIDES = 4 * PAGE_X;
 
@@ -36,7 +38,10 @@ export function RequestLines({
   const { subject, kind, files, text } = words;
   const lines = brief ? 2 : LINES;
   // Told from its letters, in the room a card has on this phone, so nothing on the card moves once it is drawn.
-  const long = linesOf(text, width - CARD_SIDES, variantMetrics(os, "subhead").fontSize * scale) > lines;
+  const past = (said: string, most: number) =>
+    linesOf(said, width - CARD_SIDES, variantMetrics(os, "subhead").fontSize * scale) > most;
+  const longSubject = past(subject ?? "", SUBJECT_LINES);
+  const long = longSubject || past(text, lines);
   const more = (
     <Text variant="subhead" style={styles.strong}>
       {t("agentPage.overview.readAll")}
@@ -45,7 +50,7 @@ export function RequestLines({
   return (
     <View style={styles.words}>
       {subject !== undefined ? (
-        <Text variant="subhead" numberOfLines={2} style={styles.strong}>
+        <Text variant="subhead" numberOfLines={longSubject ? SUBJECT_LINES : undefined} style={styles.strong}>
           {subject || t("approval.email.noSubject")}
         </Text>
       ) : kind && !brief ? (

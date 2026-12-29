@@ -63,6 +63,33 @@ describe("what a request will send, on the card that decides it", () => {
     expect(pressable("Read all")).toBeNull();
   });
 
+  test("words far under a short start are never passed for a text shown whole", async () => {
+    const text = `The report is out.${"\n".repeat(2100)}The old one is deleted on Friday.`;
+    await card(post({ params: { text } }));
+    expect(words()).toContain("The old one is deleted on Friday.");
+    // Past what a card reads, it says there is more, and a strip opens it.
+    const long = post({ params: { text: `The report is out.\n\n${"It has every store. ".repeat(200)}\nThe end.` } });
+    await card(long);
+    expect(words()).not.toContain("The end.");
+    expect(pressable("Read all")).not.toBeNull();
+    await show(<RequestCard approval={long} width={330} />, { state: seedState() });
+    expect(pressable("Approve")).toBeNull();
+    expect(pressable("Read it")).not.toBeNull();
+  });
+
+  test("a link reads as its name, however long its address and wherever it stands", () => {
+    const file = (name: string) => `[${name}](https://files.example.com/${name}.pdf?key=${"a1b2".repeat(250)})`;
+    const text = `${file("October")} and ${file("November")}`;
+    expect(writtenWords(post({ params: { text } }))?.text).toBe("October and November");
+  });
+
+  test("a subject too long for its two lines ends in Read all, the text under it short or not", async () => {
+    const { state, a } = email();
+    if (a.email) Object.assign(a.email, { subject: "Your order of October and its delivery ".repeat(6), body: "Ok." });
+    await card(a, state);
+    expect(pressable("Read all")).not.toBeNull();
+  });
+
   test("one to read first shows none of its words: its key opens it", async () => {
     const { state, a } = email({ readFirst: true });
     await card(a, state);
