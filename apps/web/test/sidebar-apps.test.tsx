@@ -111,6 +111,32 @@ describe("the section", () => {
     expect(within(rowOf("Pedidos")).getByRole("img", { name: "Pausado" })).toBeTruthy();
   });
 
+  test("one with nothing live yet says so", async () => {
+    await go(list([{ ...ORDERS, waits: true }]));
+    expect(within(rowOf("Pedidos")).getByRole("img", { name: "Nada no ar ainda" })).toBeTruthy();
+  });
+
+  test("in a personal workspace the section moves among the others, kept for me, and in a team's it stays", async () => {
+    const heading = () => within(section() as HTMLElement).getByRole("button", { name: "Apps do workspace" });
+    const blocks = () => [...nav().querySelectorAll<HTMLElement>(".sidebar__block")].map((b) => b.dataset.section);
+    const { state } = await go(list([ORDERS]), `c/${ENG_ID}`, (s) => {
+      const org = s.me?.organizations[0];
+      if (org) org.mode = "personal";
+    });
+    const apps = blocks().indexOf("apps");
+    expect(blocks()[apps - 1]).toBe("channels");
+    await act(async () => fireEvent.contextMenu(heading()));
+    await settle(3);
+    await click(screen().getByRole("menuitem", { name: "Mover para cima" }));
+    expect(blocks().indexOf("apps")).toBe(apps - 1);
+    expect(state.calls.find((c) => c.method.endsWith("setSidebarOrder"))?.args[1]).toEqual([
+      ...["tools", "agents", "apps", "channels", "people"],
+    ]);
+    cleanup();
+    await go(list([ORDERS]));
+    expect(section()?.querySelector(".sidebar__section-grip")).toBeNull();
+  });
+
   test("an app made meanwhile shows without a reload", async () => {
     const { state, sockets } = await go(list([ORDERS]));
     const socket = sockets.last();

@@ -47,7 +47,7 @@ function seed(access: Partial<FakeAppAccess>, more: Partial<FakeState> = {}) {
 
 describe("a place an app asks to read, on the phone (ADR 0409 §6)", () => {
   const open = async (pieces: WorkspaceAppReachRequest["pieces"]) => {
-    const state = seed({ request: fakeReachRequest({ pieces }) });
+    const state = seed({ request: fakeReachRequest({ pieces, goesLive: true }) });
     await show(<AppRequestScreen id="ask-1" />, { state });
     return state;
   };
@@ -78,6 +78,7 @@ describe("a place an app asks to read, on the phone (ADR 0409 §6)", () => {
     ]);
     await on("It can read a channel", "Pick a channel: Orders written there");
     await press(/^general/);
+    expect(words()).toContain("Choose something in each list");
     // The wiki needs no pick, and the folder is left out.
     await press("Approve 2");
     expect(sent(state, "decideRequest")).toEqual([

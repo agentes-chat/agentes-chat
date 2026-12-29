@@ -6682,10 +6682,10 @@
       "browserProfileRequest": "<b>{{name}}</b> bittet um ein weiteres Browserprofil für <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> hat den Bildschirm des Computers von <b>{{agent}}</b> übernommen",
       "planLent": "<b>{{name}}</b> hat dein {{plan}}-Abo mit <b>{{agent}}</b> verbunden",
-      "planNearWeekly": "<b>{{plan}}</b> hat {{percent}} % des Wochenlimits verbraucht",
-      "planNearMonthly": "<b>{{plan}}</b> hat {{percent}} % des Monatslimits verbraucht",
       "planServes": "Dein {{plan}} dient jetzt dem ganzen Workspace",
       "planModelDropped": "{{model}} ist nicht mehr bei {{plan}}. <b>{{name}}</b> nutzt {{runs}}, bis du ein anderes Modell wählst.",
+      "planNearWeekly": "<b>{{plan}}</b> hat {{percent}} % des Wochenlimits verbraucht",
+      "planNearMonthly": "<b>{{plan}}</b> hat {{percent}} % des Monatslimits verbraucht",
       "audienceNarrowed": "Nur du kannst jetzt mit <b>{{name}}</b> sprechen: Der Tarif einer anderen Person ist weg, und dein eigener antwortet nur dir.",
       "routineWaitingPlan": "<b>{{name}}</b> wartet, bis sein Abo zurückgesetzt wird, um eine Routine auszuführen",
       "routineWaitingPlanAt_one": "{{count}} Routine wartet, bis {{plan}} {{when}} wieder verfügbar ist",
@@ -7248,8 +7248,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -9859,13 +9859,13 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
-      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "finishedTitle": "{{name}} hat es erledigt",
       "finishedMeta": "{{when}} · übergeben von {{name}}",
       "answer": "Antworten",
       "stalledTitle": "{{name}} hat {{when}} aufgehört",
+      "downstream": "Delegierte Arbeit",
       "stalledText": "Die Aufgabe liegt noch bei {{name}}, aber gerade läuft keine Ausführung.",
       "started": "begonnen {{when}}",
       "starting": "Startet…",
@@ -12554,14 +12554,14 @@
       "title": "Nutzungsreihenfolge",
       "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt.",
       "signedOut": "Abgemeldet · übersprungen",
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "none": "Mit zwei Konten auf einem Computer erscheint ihre Reihenfolge hier.",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
-      "allMakers": "Alle Anbieter",
-      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -13311,6 +13311,28 @@
     "autoApp": "Automatisch",
     "autoHint": "{{agent}} wählt aus den zugelassenen Apps aus. Wenn du eine bestimmte App möchtest, sag es im Chat.",
     "preference": "Bevorzugte App",
+    "mode": {
+      "title": "Standardberechtigung der Threads",
+      "ask": {
+        "title": "Beaufsichtigt",
+        "description": "Fragt, bevor Befehle laufen und Dateien geändert werden."
+      },
+      "edits": {
+        "title": "Änderungen annehmen",
+        "description": "Genehmigt Änderungen und fragt vor anderen Aktionen."
+      },
+      "auto": {
+        "title": "Automatisch",
+        "description": "Die KI genehmigt Routineaktionen und fragt bei riskanten nach. Wo dieser Modus nicht verfügbar ist, laufen Threads mit „Änderungen annehmen“ oder „Beaufsichtigt“. OpenCode fragt immer."
+      },
+      "full": {
+        "title": "Vollzugriff",
+        "description": "Führt Befehle aus und ändert Dateien ohne Nachfrage."
+      },
+      "fullConfirm": "Threads, die Agenten über diese Verbindung starten, ändern Dateien und führen Befehle aus, ohne jemanden zu fragen.",
+      "fullAction": "Vollzugriff geben",
+      "approvals": "Freigaben in agentes.chat gelten weiterhin, und Agenten auf Immer fragen fragen weiterhin nach Freigabe."
+    },
     "storeT3": "Bitte im Chat einen Agenten, an deinen T3 Code-Projekten zu arbeiten.",
     "storeOrca": "Arbeite vom Chat aus mit lokalen Repositorys in Orca.",
     "storeMaestri": "Bitte die Agenten in deinen Maestri-Workspaces im Chat, Code zu schreiben.",
@@ -13486,33 +13508,11 @@
     },
     "audit": {
       "destination_changed": "Hat die Programmier-App oder das Projekt des Agenten geändert",
+      "mode_changed": "Hat die Berechtigungen der Programmier-App auf {{mode}} gesetzt",
       "started": "Hat eine Programmieraufgabe gestartet",
       "sent": "Hat Anweisungen zu einer Programmieraufgabe gesendet",
       "stopped": "Hat eine Programmieraufgabe gestoppt",
-      "merged": "Hat den PR einer Code-Sitzung zusammengeführt",
-      "mode_changed": "Hat die Berechtigungen der Programmier-App auf {{mode}} gesetzt"
-    },
-    "mode": {
-      "title": "Standardberechtigung der Threads",
-      "ask": {
-        "title": "Beaufsichtigt",
-        "description": "Fragt, bevor Befehle laufen und Dateien geändert werden."
-      },
-      "edits": {
-        "title": "Änderungen annehmen",
-        "description": "Genehmigt Änderungen und fragt vor anderen Aktionen."
-      },
-      "auto": {
-        "title": "Automatisch",
-        "description": "Die KI genehmigt Routineaktionen und fragt bei riskanten nach. Wo dieser Modus nicht verfügbar ist, laufen Threads mit „Änderungen annehmen“ oder „Beaufsichtigt“. OpenCode fragt immer."
-      },
-      "full": {
-        "title": "Vollzugriff",
-        "description": "Führt Befehle aus und ändert Dateien ohne Nachfrage."
-      },
-      "fullConfirm": "Threads, die Agenten über diese Verbindung starten, ändern Dateien und führen Befehle aus, ohne jemanden zu fragen.",
-      "fullAction": "Vollzugriff geben",
-      "approvals": "Freigaben in agentes.chat gelten weiterhin, und Agenten auf Immer fragen fragen weiterhin nach Freigabe."
+      "merged": "Hat den PR einer Code-Sitzung zusammengeführt"
     }
   },
   "codeSessions": {
@@ -14033,9 +14033,9 @@
     "change": "Farbe ändern",
     "useDefault": "Standard verwenden",
     "suggested": "Vorgeschlagene Farben",
+    "reset": "Wieder die Standardfarbe.",
     "sampleMention": "@Agent",
-    "sampleLink": "Ein Link",
-    "reset": "Wieder die Standardfarbe."
+    "sampleLink": "Ein Link"
   },
   "look": {
     "previous": "Zurück",
@@ -29990,6 +29990,8 @@
       "newer": "Es gibt eine neuere Version, {{version}}. Hier geht es um Version {{of}}.",
       "opens": "Version {{version}} ist inzwischen live, und das hier öffnet sie.",
       "next": "Neue Anfrage ansehen",
+      "needsAll": "Version {{version}} geht erst live, wenn sie alles hat, was sie braucht.",
+      "needsPicks": "Wähle in jeder Liste etwas aus, dann ist das Kästchen angehakt. Version {{version}} geht erst live, wenn sie alles hat, was sie braucht.",
       "asked": "Worum sie gebeten hat"
     },
     "talk": {

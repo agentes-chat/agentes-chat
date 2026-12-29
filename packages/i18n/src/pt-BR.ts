@@ -31547,6 +31547,9 @@ export const ptBR = {
       newer: "Há uma Versão mais nova, a {{version}}. Este pedido é da Versão {{of}}.",
       opens: "A Versão {{version}} já está no ar, e é ela que este pedido abre.",
       next: "Ver o novo pedido",
+      needsAll: "A Versão {{version}} só vai ao ar quando tiver tudo de que precisa.",
+      needsPicks:
+        "Escolha algo em cada lista para marcar a caixa dela. A Versão {{version}} só vai ao ar quando tiver tudo de que precisa.",
       asked: "O que ele pediu",
     },
     talk: {

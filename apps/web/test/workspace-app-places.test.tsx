@@ -66,11 +66,21 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
   const wiki = fakePlacePiece("wiki", { is: "wiki", label: "Regras" });
 
   test("nothing is given until a place is picked, and a channel is read from now on unless its history is chosen", async () => {
-    const { calls } = await inbox({ pieces: [room, docs, wiki] });
-    expect([box(/Pedidos/).disabled, box(/Notas/).disabled, box(/Regras/).disabled]).toEqual([true, true, false]);
+    const { calls } = await inbox({ pieces: [room, docs, wiki], goesLive: true });
+    const ticked = () => [/Pedidos/, /Notas/, /Regras/].map((name) => box(name).getAttribute("aria-checked"));
+    expect(ticked()).toEqual(["false", "false", "true"]);
+    expect(screen().getByText(/^Escolha algo em cada lista/)).toBeTruthy();
+    // A box with nothing picked opens its list, which is what ticks it.
+    await act(async () => fireEvent.click(box(/Notas/)));
+    await settle(3);
+    expect(screen().getByRole("listbox", { name: "Escolha uma pasta" })).toBeTruthy();
+    expect(ticked()).toEqual(["false", "false", "true"]);
+    await act(async () => fireEvent.keyDown(screen().getByRole("listbox"), { key: "Escape" }));
+    await settle(3);
     await pick(screen().getByRole("combobox", { name: "Escolha um canal: Pedidos" }), "general");
     await pick(screen().getByRole("combobox", { name: "Escolha uma pasta: Notas" }), /todos/);
-    expect(box(/Pedidos/).getAttribute("aria-checked")).toBe("true");
+    expect(ticked()).toEqual(["true", "true", "true"]);
+    expect(screen().queryByText(/^Escolha algo em cada lista/)).toBeNull();
     await press("Aprovar 3");
     expect(calls("decideRequest")).toEqual([
       [

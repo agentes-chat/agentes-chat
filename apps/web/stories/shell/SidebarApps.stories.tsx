@@ -86,6 +86,13 @@ export const CountsAndPaused: StoryObj = screen(home, {
 });
 CountsAndPaused.name = "Counts and a paused app";
 
+/** One that waits for an approval, so nothing of it is live. */
+export const NothingLiveYet: StoryObj = screen(home, {
+  state: withApps([app("Second brain", { waits: true }), app(NINETY, { waits: true, waiting: 2 }), app("Orders")]),
+  play: sidebar,
+});
+NothingLiveYet.name = "Nothing live yet";
+
 /** Nobody made one yet, and I may ask for the first. */
 export const None: StoryObj = screen(home, { state: withApps([]), play: sidebar });
 
@@ -169,7 +176,9 @@ export const PersonalWorkspaceShrunk: StoryObj = screen(home, { state: withApps(
 PersonalWorkspaceShrunk.name = "Personal workspace, shrunk";
 
 /** Every app, by where it shows in the sidebar. */
-export const AllApps: StoryObj = screen(all, { state: withApps([...some, app("Stock", { state: "paused" })]) });
+export const AllApps: StoryObj = screen(all, {
+  state: withApps([...some, app("Stock", { state: "paused" }), app("Second brain", { waits: true })]),
+});
 AllApps.name = "All apps";
 
 export const AllAppsWorstNames: StoryObj = screen(all, { state: withApps(names) });

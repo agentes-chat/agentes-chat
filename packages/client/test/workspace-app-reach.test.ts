@@ -5,6 +5,7 @@ import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "../src/in
 import {
   accessChange,
   accessOf,
+  needsText,
   pieceNotes,
   pieceTitle,
   reachGroups,
@@ -81,6 +82,21 @@ describe("ticking a request", () => {
     expect(sweep([tool("a"), tool("b")], new Set([anywhere.id])).has(anywhere.id)).toBe(true);
     // Nothing for a button to tick at once.
     expect(sweepOf([person("ana"), anywhere], none)).toBeNull();
+  });
+
+  test("what the Version needs and isn't ticked is said beside the buttons, and what must be picked first", () => {
+    const room = { id: "place:room", kind: "place", name: "room", is: "channel", label: "Orders", now: null };
+    const asks = [host("api.example.com"), room as unknown as WorkspaceAppReachPiece, tool("a"), person("ana")];
+    const said = (ticked: string[], over: Partial<WorkspaceAppReachRequest> = {}) =>
+      needsText(t, request({ goesLive: true, pieces: asks, ...over }), {
+        ticks: new Set(ticked),
+        unpicked: ({ id }) => id === room.id && !ticked.includes(id),
+      });
+    expect(said(["host:api.example.com"])).toStartWith("Choose something in each list");
+    expect(said([room.id])).toBe("Version 6 goes live only once it has everything it needs.");
+    // Neither a tool nor whom it opens to holds it back, and nor does anything where no Version waits.
+    expect(said(["host:api.example.com", room.id])).toBeNull();
+    expect(said([], { goesLive: false })).toBeNull();
   });
 
   test("past six things it is read under headings", () => {

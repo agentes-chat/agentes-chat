@@ -2,13 +2,13 @@
  * A person's Workspace apps in their own order, for the sidebar, the page that lists them, search and "Go to…" (ADR 0401
  * §8, ADR 0260's addendum of 2026-12-21).
  */
-import { and, asc, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { appNoticeCounts } from "../notifications";
 import { requirePermission } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
 import { appAskerRefusal } from "./apps";
 import { buildersFor } from "./guide";
-import { type AppLevel, appLevelSql, isDraftSql, seesAppSql } from "./seen";
+import { type AppLevel, appLevelSql, editsAppSql, isDraftSql, seesAppSql } from "./seen";
 import { actsSql } from "./standing";
 
 const { workspaceAppPlaces, workspaceApps, workspaceAppVersions } = schema;
@@ -25,6 +25,8 @@ export interface ListedApp {
   /** What the person may do with it. */
   level: AppLevel;
   state: "live" | "paused";
+  /** Nothing of it is live yet: its page says so, and leads to what its Version waits for. */
+  waits: boolean;
   place: schema.WorkspaceAppPlace;
   /** What of it waits on the person, and what only informs and they didn't read: none while they mute it. */
   waiting: number;
@@ -39,6 +41,13 @@ export interface AppList {
   apps: ListedApp[];
 }
 
+/**
+ * Over a row of `workspace_apps`: the newest Version its builder doesn't try any more has a page. An app that was never
+ * live is listed by it for whoever may have it changed: one that was imported, and waits for an approval, was nowhere.
+ */
+const newestHasPageSql = sql`(select v.kit_major is not null from workspace_app_versions v
+  where v.app_id = workspace_apps.id and not v.held order by v.number desc limit 1)`;
+
 /** The apps a person sees that have a page to open, in their order: the ones they never placed come last, oldest first. */
 export async function listWorkspaceApps(db: Database, orgId: string, userId: string): Promise<AppList> {
   await requirePermission(db, userId, orgId, "read");
@@ -52,10 +61,11 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
         draft: isDraftSql,
         level: sql<AppLevel>`${appLevelSql(userId)}`,
         acts: actsSql(),
+        waits: sql<boolean>`${workspaceApps.liveVersionId} is null`,
         place: workspaceAppPlaces.place,
       })
       .from(workspaceApps)
-      .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+      .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
       .leftJoin(
         workspaceAppPlaces,
         and(eq(workspaceAppPlaces.appId, workspaceApps.id), eq(workspaceAppPlaces.userId, userId)),
@@ -65,7 +75,10 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
           eq(workspaceApps.orgId, orgId),
           isNull(workspaceApps.archivedAt),
           seesAppSql(userId),
-          isNotNull(workspaceAppVersions.kitMajor),
+          or(
+            isNotNull(workspaceAppVersions.kitMajor),
+            and(isNull(workspaceApps.liveVersionId), editsAppSql(userId), newestHasPageSql),
+          ),
         ),
       )
       .orderBy(sql`${workspaceAppPlaces.position} asc nulls last`, asc(workspaceApps.createdAt), asc(workspaceApps.id)),

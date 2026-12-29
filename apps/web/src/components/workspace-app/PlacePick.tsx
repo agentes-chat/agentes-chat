@@ -17,13 +17,19 @@ import { useOrg } from "@/components/org-context";
 import { softBreaks } from "@/lib/soft-breaks";
 
 type Hand = ReturnType<typeof useReachTicks>;
-
-/** Which channel or folder of the workspace an app reads or posts in (ADR 0409 §6, §10), picked by whoever approves it. */
-export function PlacePick({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
-  return piece.is === "folder" ? <Folder piece={piece} hand={hand} /> : <Channel piece={piece} hand={hand} />;
+interface PickProps {
+  piece: PlacePiece;
+  hand: Hand;
+  /** How many times its box was pressed with nothing picked: each opens the list. */
+  pressed: number;
 }
 
-function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
+/** Which channel or folder of the workspace an app reads or posts in (ADR 0409 §6, §10), picked by whoever approves it. */
+export function PlacePick(props: PickProps) {
+  return props.piece.is === "folder" ? <Folder {...props} /> : <Channel {...props} />;
+}
+
+function Channel({ piece, hand, pressed }: PickProps) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const channels = useChannels(org.id);
@@ -32,7 +38,7 @@ function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
   return (
     <>
       <div className="wa-reach__picks">
-        <Picker piece={piece} hand={hand} choices={choices} list={channels} />
+        <Picker piece={piece} hand={hand} pressed={pressed} choices={choices} list={channels} />
         {choosesHistory(piece, hand.pickOf(piece)) && (
           <Select
             size="sm"
@@ -52,13 +58,19 @@ function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
   );
 }
 
-function Folder({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
+function Folder({ piece, hand, pressed }: PickProps) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const folders = useDriveFolders(org.id);
   return (
     <div className="wa-reach__picks">
-      <Picker piece={piece} hand={hand} choices={folderChoices(t, folders.data ?? [])} list={folders} />
+      <Picker
+        piece={piece}
+        hand={hand}
+        pressed={pressed}
+        choices={folderChoices(t, folders.data ?? [])}
+        list={folders}
+      />
     </div>
   );
 }
@@ -66,11 +78,10 @@ function Folder({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
 function Picker({
   piece,
   hand,
+  pressed,
   choices,
   list,
-}: {
-  piece: PlacePiece;
-  hand: Hand;
+}: PickProps & {
   choices: PlaceChoiceRow[];
   /** What the choices are read from. */
   list: { isPending: boolean; isLoadingError: boolean; refetch: () => Promise<unknown> };
@@ -87,6 +98,8 @@ function Picker({
     );
   return (
     <SearchSelect
+      key={pressed}
+      defaultOpen={pressed > 0}
       disabled={list.isPending}
       size="sm"
       className="wa-reach__place"

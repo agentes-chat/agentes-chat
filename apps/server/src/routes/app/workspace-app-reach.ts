@@ -240,6 +240,10 @@ const Request = z
       description:
         "The live Version, where that is a later one: approving opens it, and `pieces` and `skills` tell of it.",
     }),
+    goesLive: z.boolean().openapi({
+      description:
+        "The Version it is for goes live once all that it needs of `pieces` is approved, and with less it doesn't. A tool, the email addresses and whom it opens to or notifies are nothing it needs.",
+    }),
     why: z.string().nullable(),
     askedBy: z.object({ userId: z.string().nullable(), agentId: z.string().nullable() }),
     createdAt: z.string(),

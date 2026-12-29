@@ -226,8 +226,8 @@ export function AppScreen({ app, at, talk }: { app: string; at?: string; talk?: 
                 label={t("workspaceApps.act.restore")}
                 onPress={() => run("restore")}
               />
-            ) : reads && opened?.without === "needs_update" ? (
-              // The Version built again, or what broke in it, is there (ADR 0410 §9).
+            ) : reads && (opened?.without === "needs_update" || opened?.without === "nothing_live") ? (
+              // The Version built again, or what broke in it, is there (ADR 0410 §9), and what one that isn't live waits for.
               <Button
                 variant="secondary"
                 label={t("workspaceApps.versions.title")}

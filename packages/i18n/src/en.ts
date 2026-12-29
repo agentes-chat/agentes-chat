@@ -33148,6 +33148,11 @@ export const en = {
       newer: "There is a newer Version, {{version}}. This is about Version {{of}}.",
       opens: "Version {{version}} is live by now, and it is the one this opens.",
       next: "See the new request",
+      /** Beside the buttons, while something the Version needs isn't ticked. */
+      needsAll: "Version {{version}} goes live only once it has everything it needs.",
+      /** The same, with nothing picked yet for some of it: a channel, a folder, an agent. */
+      needsPicks:
+        "Choose something in each list, and its box is ticked. Version {{version}} goes live only once it has everything it needs.",
       /** Opens the list of it on a request that is over. */
       asked: "What it asked for",
     },

@@ -15,6 +15,7 @@ import { privateChannels } from "@agenteschat/client/lib/workspace-app-places";
 import {
   askWhom,
   isPicked,
+  needsText,
   newerText,
   pieceNotes,
   pieceTitle,
@@ -214,6 +215,7 @@ function Open({
   const newer = newerText(t, request);
   const groups = reachGroups(pieces);
   const long = groups[0]?.kind !== null;
+  const needs = decides ? needsText(t, request, hand) : null;
   const alone = asksNobodyLine(t, hand.toolChoices(), useWorkspaceApprovalsLevel(org.id));
   const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
     answer.mutate(what, { onError: (error) => toast.show(errorText(t, error), "error") });
@@ -300,6 +302,7 @@ function Open({
             })}
             {alone && <p className="wa-reach__note">{alone}</p>}
             {request.skills.length > 0 && <Skills request={request} />}
+            {needs && <p className="wa-reach__note">{needs}</p>}
             {/* A long list keeps its buttons in sight, at the foot of whatever scrolls it. */}
             {long && (
               <div className="wa-reach__foot ac-acts">
@@ -359,6 +362,9 @@ function Piece({
 }) {
   const { t } = useTranslation();
   const id = useId();
+  /** How many times its box was pressed with nothing picked: each opens its list, which is what ticks it. */
+  const [pressed, setPressed] = useState(0);
+  const picks = hand && { hand, pressed };
   const boxed = hand?.boxed ?? false;
   const on = hand?.ticks.has(piece.id) ?? true;
   const title = pieceTitle(t, piece, names);
@@ -377,8 +383,8 @@ function Piece({
           <Checkbox
             id={id}
             checked={on}
-            disabled={hand?.held(piece)}
-            onCheckedChange={(tick) => hand?.tick(piece.id, tick)}
+            disabled={hand?.held(piece) && !hand.unpicked(piece)}
+            onCheckedChange={(tick) => (hand?.unpicked(piece) ? setPressed(pressed + 1) : hand?.tick(piece.id, tick))}
           />
         ) : (
           <Icon name={iconOf(piece)} size={16} tone="muted" />
@@ -429,10 +435,10 @@ function Piece({
             {softBreaks(note, "._")}
           </p>
         ))}
-        {hand && isPicked(piece) && <PlacePick piece={piece} hand={hand} />}
-        {hand && piece.kind === "agent" && <AgentPick piece={piece} hand={hand} />}
-        {hand && piece.kind === "person" && <PersonPick piece={piece} hand={hand} />}
-        {hand && piece.kind === "browser" && <BrowserPick piece={piece} hand={hand} />}
+        {picks && isPicked(piece) && <PlacePick piece={piece} {...picks} />}
+        {picks && piece.kind === "agent" && <AgentPick piece={piece} {...picks} />}
+        {picks && piece.kind === "person" && <PersonPick piece={piece} {...picks} />}
+        {picks && piece.kind === "browser" && <BrowserPick piece={piece} {...picks} />}
         {tool && (
           <p className="wa-reach__note">
             <b>{appToolKindWords(t, tool.does)}</b> {tool.description}

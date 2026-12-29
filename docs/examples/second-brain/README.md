@@ -20,7 +20,8 @@ Before that, change two things in them, or ask the agent to:
 - **The channels.** `lib/places.ts` names them "Team talk" and "Decisions", which is what people read beside each note. Another
   channel is one more line there, and one more Need by the same name in `index.ts`.
 
-The app then waits for whoever manages the workspace's apps, who picks:
+The app then waits for whoever manages the workspace's apps, and it goes live once they have given all of this, so make
+the two channels, the folder and the agent first:
 
 - a channel for each of the two, read from then on. For a private one that has to be a member of it,
 - a folder of the Drive, and the wiki, for answers alone: no note is made of them,

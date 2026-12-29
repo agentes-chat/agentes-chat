@@ -16,7 +16,16 @@ export const agentOptions = (agents: readonly Pick<Agent, "id" | "name" | "handl
   }));
 
 /** Which agent an app gives work to and how far that may go (ADR 0409 §12), picked by whoever approves it. */
-export function AgentPick({ piece, hand }: { piece: AgentPiece; hand: ReturnType<typeof useReachTicks> }) {
+export function AgentPick({
+  piece,
+  hand,
+  pressed,
+}: {
+  piece: AgentPiece;
+  hand: ReturnType<typeof useReachTicks>;
+  /** How many times its box was pressed with nothing picked: each opens the list. */
+  pressed: number;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const agents = useAgents(org.id);
@@ -34,6 +43,8 @@ export function AgentPick({ piece, hand }: { piece: AgentPiece; hand: ReturnType
     <>
       <div className="wa-reach__picks">
         <SearchSelect
+          key={pressed}
+          defaultOpen={pressed > 0}
           disabled={agents.isPending}
           size="sm"
           className="wa-reach__place"

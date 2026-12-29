@@ -888,6 +888,8 @@ export interface ReachRequest {
   newer: number | null;
   /** The live Version, where that is a later one: what is approved opens it, and `pieces` and `skills` tell of it. */
   opens: number | null;
+  /** The Version it names goes live once all that it needs of `pieces` is approved, and with less it doesn't. */
+  goesLive: boolean;
   why: string | null;
   askedBy: ReachActor;
   createdAt: Date;
@@ -909,7 +911,7 @@ export interface ReachRequest {
 }
 
 async function requestView(db: Database, row: RequestRow, app: App, viewer: Viewer): Promise<ReachRequest> {
-  const { named, opens } = await versionsOf(db, row, app);
+  const { named, waits, opens } = await versionsOf(db, row, app);
   const [{ number }, { declaration }] = [named, opens];
   const from = {
     appId: app.id,
@@ -944,6 +946,7 @@ async function requestView(db: Database, row: RequestRow, app: App, viewer: View
     version: number,
     newer: newer > number ? newer : null,
     opens: opens.id === named.id ? null : opens.number,
+    goesLive: row.status === "pending" && waits && !named.held,
     why: row.why,
     askedBy: { userId: row.userId, agentId: row.agentId },
     createdAt: row.createdAt,

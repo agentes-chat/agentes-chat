@@ -62,11 +62,6 @@ describe("what whoever manages apps approves", () => {
     }
     return screen().getAllByRole("option");
   };
-  const choose = async (from: string, name: RegExp) => {
-    const one = (await options(from)).find((option) => name.test(option.textContent ?? ""));
-    await act(async () => fireEvent.click(one as HTMLElement));
-    await settle(3);
-  };
 
   test("nothing is given until a computer is picked, and one for all of the app's browsers", async () => {
     const { calls } = await inbox({
@@ -76,10 +71,13 @@ describe("what whoever manages apps approves", () => {
     const boxes = () =>
       screen()
         .getAllByRole("checkbox")
-        .map((box) => (box as HTMLButtonElement).disabled);
-    expect(boxes()).toEqual([true, true]);
-    await choose(PICK, /Office Mac/);
-    expect(boxes()).toEqual([false, false]);
+        .map((box) => box.getAttribute("aria-checked"));
+    // Pressing a box shows the computers.
+    expect(boxes()).toEqual(["false", "false"]);
+    await press(/portal\.example\.com/, "checkbox");
+    await act(async () => fireEvent.click(screen().getByRole("option", { name: /Office Mac/ })));
+    await settle(3);
+    expect(boxes()).toEqual(["true", "false"]);
     // Only the one it was picked for is ticked.
     expect(screen().getByRole("button", { name: "Aprovar 1" })).toBeTruthy();
     await press(/example\.net/, "checkbox");

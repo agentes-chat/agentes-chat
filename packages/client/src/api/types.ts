@@ -126,6 +126,8 @@ export interface WorkspaceAppEntry {
   level: WorkspaceAppLevel;
   /** An Archived app is on no such list. */
   state: Exclude<WorkspaceAppStanding["state"], "archived">;
+  /** Nothing of it is live yet: its page says what for. Absent from a server of before it listed one. */
+  waits?: boolean;
   place: WorkspaceAppPlace;
   /** How many things in it wait for me. Absent from a server of before it counted. */
   waiting?: number;
@@ -594,6 +596,8 @@ export interface WorkspaceAppReachRequest {
   newer?: number | null;
   /** The live Version, where that is a later one: approving opens it, and `pieces` and `skills` tell of it. */
   opens?: number | null;
+  /** That Version goes live once all it needs of `pieces` is approved, and with less it doesn't. */
+  goesLive?: boolean;
   why: string | null;
   askedBy: { userId: string | null; agentId: string | null };
   createdAt: string;
@@ -11879,7 +11883,7 @@ export type SidebarPlace = "always" | "more" | "auto";
 /** Where I put each tool I moved, in one workspace (`GET …/me/sidebar`); the others keep their default. */
 export type SidebarItems = Partial<Record<SidebarItem, SidebarPlace>>;
 /** A section of the sidebar, in the order I put them (`SIDEBAR_SECTIONS` in packages/engine/src/sidebar-items.ts). */
-export type SidebarSection = "tools" | "channels" | "agents" | "people";
+export type SidebarSection = "tools" | "apps" | "channels" | "agents" | "people";
 /** How AGENTES orders each group (`AGENT_SORTS` in packages/engine/src/sidebar-items.ts). */
 export type AgentSort = "workspace" | "mine" | "working";
 /** "Fixar no topo": agent, channel and user ids on top of their own section, in order. */

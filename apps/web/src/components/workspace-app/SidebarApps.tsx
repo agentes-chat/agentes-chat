@@ -244,8 +244,8 @@ export function SidebarApps({
 }
 
 /**
- * An app in the sidebar (ADR 0401 §8): its mark, its name, "Draft", a mark when it is Paused, and one count: in red what
- * waits on me, else what is only unread.
+ * An app in the sidebar (ADR 0401 §8): its mark, its name, "Draft", a mark when it is Paused or nothing of it is live yet,
+ * and one count: in red what waits on me, else what is only unread.
  */
 function AppRow({
   app,
@@ -280,6 +280,11 @@ function AppRow({
       {paused && (
         <span className="sidebar__kind sidebar__app-paused" role="img" aria-label={t("workspaceApps.paused")}>
           <Icon name="pause" size={16} />
+        </span>
+      )}
+      {!paused && app.waits && (
+        <span className="sidebar__kind sidebar__app-paused" role="img" aria-label={t("workspaceApps.nothingLive")}>
+          <Icon name="waiting" size={16} />
         </span>
       )}
       <AppCount app={app} />
@@ -319,9 +324,10 @@ export function AppsWaiting({ apps }: { apps: MyApps }) {
 }
 
 /** What an app is beside its name, in words. */
-export const appTags = ({ draft, state }: WorkspaceAppEntry) => [
+export const appTags = ({ draft, state, waits }: WorkspaceAppEntry) => [
   ...(draft ? (["workspaceApps.draft"] as const) : []),
   ...(state === "paused" ? (["workspaceApps.paused"] as const) : []),
+  ...(waits ? (["workspaceApps.nothingLive"] as const) : []),
 ];
 
 /** "More apps": the ones out of sight, in a panel beside the sidebar. */

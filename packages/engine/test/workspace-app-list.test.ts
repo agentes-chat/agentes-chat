@@ -97,6 +97,7 @@ describe("the apps a person sees", () => {
         draft: true,
         level: "edit",
         state: "live",
+        waits: false,
         place: "shown",
         waiting: 0,
         unread: 0,
@@ -114,6 +115,21 @@ describe("the apps a person sees", () => {
     expect((await list()).apps).toEqual([]);
     await version(headless, 1, { "index.ts": code("Now with a page"), "page.tsx": PAGE });
     expect((await list()).apps).toMatchObject([{ handle: "headless", name: "Now with a page" }]);
+  });
+
+  test("one whose first Version waits for an approval shows to whoever may have it changed, and to nobody else", async () => {
+    const row = await empty("inbox");
+    const editor = await addMember(f.db, f.org.id, "member", "carla");
+    const user = await addMember(f.db, f.org.id, "member", "davi");
+    await f.db.insert(schema.workspaceAppAudience).values([
+      { orgId: f.org.id, appId: row.id, userId: editor.id, level: "edit" },
+      { orgId: f.org.id, appId: row.id, userId: user.id, level: "use" },
+    ]);
+    const calls = code("Inbox").replace("defineApp({", 'defineApp({ hosts: ["api.example.com"],');
+    await version(row, null, { "index.ts": calls, "page.tsx": PAGE });
+    for (const { id } of [f.owner, editor])
+      expect((await list(id)).apps).toMatchObject([{ handle: "inbox", level: "edit", state: "live", waits: true }]);
+    expect((await list(user.id)).apps).toEqual([]);
   });
 
   test("a workspace on hold has them all Paused", async () => {

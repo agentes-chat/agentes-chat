@@ -118,13 +118,14 @@ export type MyApps = ReturnType<typeof useMyApps>;
 export function useAppStatus() {
   const { t } = useTranslation();
   return useCallback(
-    ({ draft, state, waiting = 0, unread = 0, muted }: WorkspaceAppEntry) =>
+    ({ draft, state, waits, waiting = 0, unread = 0, muted }: WorkspaceAppEntry) =>
       [
         waiting > 0 && t("notifications.summaryWaiting", { count: waiting }),
         waiting === 0 && unread > 0 && t("shell.unread", { count: unread }),
         muted && t("workspaceApps.notices.muted"),
         draft && t("workspaceApps.draft"),
         state === "paused" && t("workspaceApps.paused"),
+        waits && t("workspaceApps.nothingLive"),
       ]
         .filter(Boolean)
         .join(" · "),

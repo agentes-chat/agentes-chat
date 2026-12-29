@@ -151,6 +151,9 @@ the outside hosts it calls, the agents that get its tools, where it posts and wh
   "Later"). Connecting an account is a separate act after the approval (ADR 0408). Past six pieces they are grouped
   under "Accounts", "Outside addresses", "Webhooks", "Keeps running", "In the workspace" and "For agents". One button
   approves what is ticked, with "Not now" beside it.
+- **The card says when less is not enough.** While something the Version needs isn't ticked, it says that the Version
+  goes live only with all of it. A piece that waits for a choice (a channel, an agent) is ticked by making it, and
+  pressing its box opens the list to choose from.
 - **A piece that reaches anywhere starts unticked.** "Fetch any public site" and its like carry a mark and a warning,
   and neither "tick all" nor the main button takes them in: the person ticks each by itself.
 - The requester decides on the card if they hold `manage_apps`. Otherwise the card sends the request to the holders'
@@ -233,7 +236,8 @@ A new Version's tier comes from comparing its Declaration with the app's approve
 
 - **Apps are a section of the sidebar's list**, after the inbox row: rows under a "Workspace apps" heading that folds as
   Canais does. The section's menu leads to a page that lists every app the person can use.
-- **One entry per app**, and none for an app with no page. The product draws no navigation between an app's pages:
+- **One entry per app**, and none for an app with no page. One that was never live is there for whoever may have it
+  changed (ADR 0260, addendum of 2026-12-29). The product draws no navigation between an app's pages:
   how they are reached is the app's own to draw, in its page (ADR 0410).
 - **An entry shows** the app mark Integration apps already use (a color and the name's initial), the name, a red
   count for what waits on the person, a quiet count for what is only unread, a "Draft" tag, and a mark when Paused.

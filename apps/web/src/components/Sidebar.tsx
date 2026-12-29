@@ -696,18 +696,17 @@ export const Sidebar = memo(function Sidebar() {
   const appRows = <SidebarApps apps={apps} rail={rail} drag={appDrag.row} />;
   // After the inbox in a team's list, after the group conversations in a personal one (ADR 0260, addendum of 2026-12-21).
   const appsPart = apps.section && !(rail && apps.apps.length === 0) && (
-    <div key="apps" className="sidebar__block" data-section="apps">
-      <SidebarSection
-        id="apps"
-        label={t("settings.workspaceApps.title")}
-        sections={sections}
-        className="sidebar__section--part"
-        summary={<AppsWaiting apps={apps} />}
-        action={<AppsSectionMenu apps={apps} />}
-      >
-        {appRows}
-      </SidebarSection>
-    </div>
+    <SidebarSection
+      id="apps"
+      label={t("settings.workspaceApps.title")}
+      sections={sections}
+      className="sidebar__section--part"
+      summary={<AppsWaiting apps={apps} />}
+      action={<AppsSectionMenu apps={apps} />}
+      headProps={personal ? sectionMenu("apps") : undefined}
+    >
+      {appRows}
+    </SidebarSection>
   );
 
   // The person may list the agents apart (the chat settings' `agentList`), in either mode: a part per sector after the
@@ -756,6 +755,7 @@ export const Sidebar = memo(function Sidebar() {
         <AppStoreRow />
       </div>
     ),
+    apps: appsPart,
     channels: channelsPart,
     agents: (dir.loading || rightHand || team.length > 0 || createAgentItem.length > 0) && (
       <>
@@ -969,7 +969,11 @@ export const Sidebar = memo(function Sidebar() {
       <div className="sidebar__block" data-section="tools">
         <div className="sidebar__group sidebar__tools">{toolRow("waiting")}</div>
       </div>
-      {appsPart}
+      {appsPart && (
+        <div className="sidebar__block" data-section="apps">
+          {appsPart}
+        </div>
+      )}
       {favoriteRows.length > 0 && (
         <div className="sidebar__block" data-section="favorites">
           <SidebarSection
@@ -1108,12 +1112,7 @@ export const Sidebar = memo(function Sidebar() {
         onContextMenu={(e) => spaceEvent(e) && sidebarMenu.onContextMenu(e)}
       >
         {personal
-          ? sectionOrder.order.map((id) => (
-              <Fragment key={id}>
-                {personalBlocks[id] && sectionOrder.block(id, personalBlocks[id], !rail)}
-                {id === "channels" && appsPart}
-              </Fragment>
-            ))
+          ? sectionOrder.order.map((id) => personalBlocks[id] && sectionOrder.block(id, personalBlocks[id], !rail))
           : teamList}
       </div>
       <SidebarUnreadHint listRef={navRef} />

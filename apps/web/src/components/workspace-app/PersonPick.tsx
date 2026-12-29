@@ -6,7 +6,16 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 
 /** Whom an app may ask to come to a page of its browser (ADR 0411 §10), picked by whoever approves it. */
-export function PersonPick({ piece, hand }: { piece: PersonPiece; hand: ReturnType<typeof useReachTicks> }) {
+export function PersonPick({
+  piece,
+  hand,
+  pressed,
+}: {
+  piece: PersonPiece;
+  hand: ReturnType<typeof useReachTicks>;
+  /** How many times its box was pressed with nothing picked: each opens the list. */
+  pressed: number;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { members } = useDirectory(org.id);
@@ -15,6 +24,8 @@ export function PersonPick({ piece, hand }: { piece: PersonPiece; hand: ReturnTy
   return (
     <div className="wa-reach__picks">
       <SearchSelect
+        key={pressed}
+        defaultOpen={pressed > 0}
         disabled={members.length === 0}
         size="sm"
         className="wa-reach__place"

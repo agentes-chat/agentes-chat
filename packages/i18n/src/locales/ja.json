@@ -6408,10 +6408,10 @@
       "browserProfileRequest": "<b>{{name}}</b>が<b>{{agent}}</b>用のブラウザプロファイルの追加を求めています",
       "desktopTaken": "<b>{{name}}</b>が<b>{{agent}}</b>のコンピューターの画面の操作を引き継ぎました",
       "planLent": "<b>{{name}}</b>さんがあなたの {{plan}} プランを<b>{{agent}}</b>に接続しました",
-      "planNearWeekly": "<b>{{plan}}</b>が週の上限の{{percent}}%を使いました",
-      "planNearMonthly": "<b>{{plan}}</b>が月の上限の{{percent}}%を使いました",
       "planServes": "あなたの{{plan}}は workspace 全体で使えるようになりました",
       "planModelDropped": "{{model}}が{{plan}}から外れました。別のモデルを選ぶまで、<b>{{name}}</b>は{{runs}}を使います。",
+      "planNearWeekly": "<b>{{plan}}</b>が週の上限の{{percent}}%を使いました",
+      "planNearMonthly": "<b>{{plan}}</b>が月の上限の{{percent}}%を使いました",
       "audienceNarrowed": "<b>{{name}}</b> と話せるのは今はあなただけです。ほかの人のプランが外れ、あなた自身のプランはあなたにだけ応答します。",
       "routineWaitingPlan": "<b>{{name}}</b>はルーティンを実行するため、プランのリセットを待っています",
       "routineWaitingPlanAt_other": "{{count}}件のルーティンが{{plan}}の再開（{{when}}）を待っています",
@@ -6959,8 +6959,8 @@
           "waits": "上限に達したら、リセットされるまで待ちます。",
           "now": "その間は{{account}}で続けます。",
           "waitsNow": "リセットされるまで待ちます。",
-          "ownFirst": "このコンピューターのアカウントを先に使う",
-          "otherMaker": "{{account}}（{{maker}}）"
+          "otherMaker": "{{account}}（{{maker}}）",
+          "ownFirst": "このコンピューターのアカウントを先に使う"
         },
         "pinned": "このアカウントのみ",
         "pinnedHint": "上限に達したら、次のアカウントに移らず、このアカウントのリセットを待ちます。",
@@ -9484,13 +9484,13 @@
     },
     "work": {
       "label": "{{name}}の作業",
-      "downstream": "委任した作業",
       "runningTitle": "{{name}}が作業中です",
       "waitingTitle": "{{name}}があなたを待っています",
       "finishedTitle": "{{name}}が完了しました",
       "finishedMeta": "{{when}} · {{name}}から引き継ぎ",
       "answer": "回答する",
       "stalledTitle": "{{name}}は{{when}}に停止しました",
+      "downstream": "委任した作業",
       "stalledText": "タスクはまだ{{name}}が担当していますが、実行中の処理はありません。",
       "started": "{{when}}に開始",
       "starting": "開始中…",
@@ -12037,14 +12037,14 @@
       "title": "使用順",
       "sub": "上限に達すると、エージェントは次のアカウントに移ります。",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "すべてのプロバイダー",
+      "allMakersHint": "上限に達すると、エージェントはプロバイダーを問わず余裕のある次のアカウントで続け、最初のアカウントがリセットされたら戻ります。Googleが認めていないため、Geminiのアカウントから別のGeminiアカウントへ移ることはありません。",
       "signedOut": "ログアウト済み · スキップ",
       "held": "保留中 · スキップ",
       "oneAgents": "1体のエージェント専用 · スキップ",
       "none": "1台のコンピューターにアカウントが2つあると、その順番がここに表示されます。",
       "fallback": "すべてのプランが上限に達したらAPIキーで続ける",
-      "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。",
-      "allMakers": "すべてのプロバイダー",
-      "allMakersHint": "上限に達すると、エージェントはプロバイダーを問わず余裕のある次のアカウントで続け、最初のアカウントがリセットされたら戻ります。Googleが認めていないため、Geminiのアカウントから別のGeminiアカウントへ移ることはありません。"
+      "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。"
     },
     "credits": {
       "label": "上限後にChatGPTクレジットを使う",
@@ -12780,6 +12780,28 @@
     "autoApp": "自動",
     "autoHint": "{{agent}} が許可されたアプリの中から選びます。使いたいアプリがある場合は、チャットで指定してください。",
     "preference": "優先するアプリ",
+    "mode": {
+      "title": "スレッドの既定の権限",
+      "ask": {
+        "title": "監視付き",
+        "description": "コマンドの実行とファイルの変更の前に確認します。"
+      },
+      "edits": {
+        "title": "編集を自動承認",
+        "description": "編集は承認し、その他の操作の前に確認します。"
+      },
+      "auto": {
+        "title": "自動",
+        "description": "AI が日常的な操作を承認し、リスクのある操作は確認します。このモードを使えない場合、スレッドは「編集を自動承認」または「監視付き」で実行されます。OpenCode は常に確認します。"
+      },
+      "full": {
+        "title": "フルアクセス",
+        "description": "確認せずにコマンドを実行し、ファイルを変更します。"
+      },
+      "fullConfirm": "この接続でエージェントが始めるスレッドは、誰にも確認せずにファイルを変更しコマンドを実行します。",
+      "fullAction": "フルアクセスを与える",
+      "approvals": "agentes.chat の承認は引き続き適用され、「常に確認する」のエージェントは引き続き承認を求めます。"
+    },
     "storeT3": "チャットでエージェントに T3 Code のプロジェクトの作業を依頼できます。",
     "storeOrca": "チャットから Orca のローカルリポジトリで作業できます。",
     "storeMaestri": "チャットから Maestri のワークスペースにいるエージェントにコーディングを依頼できます。",
@@ -12945,33 +12967,11 @@
     },
     "audit": {
       "destination_changed": "エージェントのコーディングアプリまたはプロジェクトを変更しました",
+      "mode_changed": "コーディングアプリの権限を {{mode}} に変更しました",
       "started": "コーディングタスクを開始しました",
       "sent": "コーディングタスクに指示を送りました",
       "stopped": "コーディングタスクを停止しました",
-      "merged": "コードセッションの PR をマージしました",
-      "mode_changed": "コーディングアプリの権限を {{mode}} に変更しました"
-    },
-    "mode": {
-      "title": "スレッドの既定の権限",
-      "ask": {
-        "title": "監視付き",
-        "description": "コマンドの実行とファイルの変更の前に確認します。"
-      },
-      "edits": {
-        "title": "編集を自動承認",
-        "description": "編集は承認し、その他の操作の前に確認します。"
-      },
-      "auto": {
-        "title": "自動",
-        "description": "AI が日常的な操作を承認し、リスクのある操作は確認します。このモードを使えない場合、スレッドは「編集を自動承認」または「監視付き」で実行されます。OpenCode は常に確認します。"
-      },
-      "full": {
-        "title": "フルアクセス",
-        "description": "確認せずにコマンドを実行し、ファイルを変更します。"
-      },
-      "fullConfirm": "この接続でエージェントが始めるスレッドは、誰にも確認せずにファイルを変更しコマンドを実行します。",
-      "fullAction": "フルアクセスを与える",
-      "approvals": "agentes.chat の承認は引き続き適用され、「常に確認する」のエージェントは引き続き承認を求めます。"
+      "merged": "コードセッションの PR をマージしました"
     }
   },
   "codeSessions": {
@@ -13480,9 +13480,9 @@
     "change": "色を変更",
     "useDefault": "デフォルトに戻す",
     "suggested": "おすすめの色",
+    "reset": "デフォルトの色に戻しました。",
     "sampleMention": "@エージェント",
-    "sampleLink": "リンク",
-    "reset": "デフォルトの色に戻しました。"
+    "sampleLink": "リンク"
   },
   "look": {
     "previous": "前へ",
@@ -21585,8 +21585,8 @@
     "moveFailed": "現在、このタスクは移動できません。",
     "viewQuestion": "質問を見る",
     "viewApproval": "リクエストを見る",
-    "openConversation": "会話を開く",
     "lastSaid": "最後のメッセージ · {{time}}",
+    "openConversation": "会話を開く",
     "plan": "エージェントの計画",
     "planProgress": "{{total}}件中{{done}}件",
     "lastUpdate": "最終更新",
@@ -29070,6 +29070,8 @@
       "newer": "より新しいバージョン{{version}}があります。これはバージョン{{of}}についてのものです。",
       "opens": "現在はバージョン{{version}}が稼働していて、これで公開されるのはそのバージョンです。",
       "next": "新しいリクエストを見る",
+      "needsAll": "バージョン{{version}}は、必要なものがすべてそろうまで稼働しません。",
+      "needsPicks": "各リストから選ぶと、その項目にチェックが入ります。バージョン{{version}}は、必要なものがすべてそろうまで稼働しません。",
       "asked": "求めた内容"
     },
     "talk": {

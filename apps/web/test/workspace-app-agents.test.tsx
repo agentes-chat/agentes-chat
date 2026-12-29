@@ -66,7 +66,14 @@ describe("what whoever manages apps approves", () => {
       pieces: [fakeAgentPiece("reader"), fakeAgentPiece("writer", { label: "Replies" })],
     });
     const box = (name: RegExp) => screen().getByRole("checkbox", { name }) as HTMLButtonElement;
-    expect([box(/people order/).disabled, box(/Replies/).disabled]).toEqual([true, true]);
+    const ticked = () => [/people order/, /Replies/].map((name) => box(name).getAttribute("aria-checked"));
+    // Pressing its box shows the agents, and ticks nothing by itself.
+    await act(async () => fireEvent.click(box(/Replies/)));
+    await settle(3);
+    expect(screen().getByRole("option", { name: /Ada/ })).toBeTruthy();
+    expect(ticked()).toEqual(["false", "false"]);
+    await act(async () => fireEvent.keyDown(screen().getByRole("listbox"), { key: "Escape" }));
+    await settle(3);
     await pick("Escolha um agente: Reading what people order", /Atlas/);
     await pick("Escolha um agente: Replies", /Ada/);
     expect(screen().queryByText(/ainda pedem a uma pessoa/)).toBeNull();

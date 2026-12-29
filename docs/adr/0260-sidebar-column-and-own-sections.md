@@ -303,3 +303,14 @@ Code: engine `sidebar-items.ts` (`hiddenAgents`, `SIDEBAR_HIDDEN_LIMIT`); server
 `lib/sidebar-view.ts` (`hideAgent`, `showAgent`); web `Sidebar.tsx` (`useChannelSections`), `hooks/useSidebarPins.ts`
 (`hiddenEntry`), `SidebarSetup.tsx`; phone `features/chats/logic.ts` (`onMyList`, `sectorSections`), `useMyList.ts`,
 `features/channel-sectors/PickSectorScreen.tsx`.
+
+## Addendum (2026-12-29): the Workspace apps move, and an app that isn't live yet is listed
+
+1. **In a personal workspace the section moves** as the others do: by its grip, by its heading's menu and in Personalizar
+   a barra lateral. It is `apps` in the saved order, and starts after "Group conversations". An order saved without it, by
+   a build that couldn't move it or by a screen of somebody with no such section, has it right after the channels. A
+   team's list keeps its fixed order (§1 of the addendum of 2026-12-21).
+2. **An app nothing of which is live yet is listed**, with its mark for that, to whoever may have it changed: its owner
+   and the edit level. It was in no list, so whoever imported one that waits for an approval, or approved a part of what it
+   asks, had no way back to it but the inbox. Its page says that nothing is live, and leads to the request and to its
+   Versions. Whoever may only use it sees it once it is live, and one whose newest Version has no page still has no entry.

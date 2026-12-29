@@ -196,6 +196,8 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
       else history.delete(piece);
       setState({ ...now, history });
     },
+    /** Nothing is picked for it yet, which is what ticks it. */
+    unpicked: (piece: WorkspaceAppReachPiece) => isPickable(piece) && !pickOf(piece),
     /** Why its box can't be ticked: nothing is picked for it yet, or only a member of the private channels may. */
     held: (piece: WorkspaceAppReachPiece) =>
       (isPickable(piece) && !pickOf(piece)) || (piece.kind === "audience" && piece.privately?.member === false),
@@ -453,6 +455,22 @@ export const newerText = (t: TFunction, { version, newer, opens }: WorkspaceAppR
     : newer
       ? t("workspaceApps.reach.newer", { version: newer, of: version })
       : null;
+
+/** What a Version goes live without: what agents may do with it, who uses it or hears of it, and people's addresses. */
+const NOT_NEEDED: readonly WorkspaceAppReachPiece["kind"][] = ["tool", "audience", "notify", "emails"];
+/**
+ * Beside the buttons, while the ticks leave out something the Version needs: that it doesn't go live with less. The card
+ * reads as if each thing could be left for later, and an app approved in part opened for nobody and said nothing.
+ */
+export function needsText(
+  t: TFunction,
+  { version, goesLive, pieces }: WorkspaceAppReachRequest,
+  { ticks, unpicked }: Pick<ReturnType<typeof useReachTicks>, "ticks" | "unpicked">,
+): string | null {
+  const left = goesLive ? pieces.filter(({ id, kind }) => !NOT_NEEDED.includes(kind) && !ticks.has(id)) : [];
+  if (left.length === 0) return null;
+  return t(`workspaceApps.reach.${left.some(unpicked) ? "needsPicks" : "needsAll"}`, { version });
+}
 
 /* What it may call outside. */
 

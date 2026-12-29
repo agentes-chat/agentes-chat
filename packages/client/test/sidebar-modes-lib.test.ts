@@ -50,7 +50,7 @@ describe("the sidebar's defaults by the workspace's mode (ADR 0159)", () => {
   });
 
   test("personal: the agents before the group conversations, every section and tool once", () => {
-    expect(sidebarSections(true)).toEqual(["tools", "agents", "channels", "people"]);
+    expect(sidebarSections(true)).toEqual(["tools", "agents", "channels", "apps", "people"]);
     expect([...PERSONAL_SIDEBAR_SECTIONS].sort()).toEqual([...SIDEBAR_SECTIONS].sort());
     expect([...PERSONAL_SIDEBAR_ITEMS].sort()).toEqual([...SIDEBAR_ITEMS].sort());
     expect(sidebarItemOrder(true).indexOf("routines")).toBeLessThan(sidebarItemOrder(true).indexOf("drive"));

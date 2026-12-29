@@ -30,6 +30,7 @@ import {
   choosesHistory,
   fieldsSaid,
   isPicked,
+  needsText,
   newerText,
   type PersonPiece,
   type PlacePiece,
@@ -194,6 +195,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
   const answer = useAnswerAppRequest(orgId, request.id);
   const { decides, sent } = request;
   const alone = asksNobodyLine(t, hand.toolChoices(), useWorkspaceApprovalsLevel(orgId));
+  const needs = decides ? needsText(t, request, hand) : null;
   const busy = answer.isPending;
   const asked = busy ? answer.variables : undefined;
   const approving = Array.isArray(asked) && asked.length > 0;
@@ -323,6 +325,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
           </GroupedList>
         </>
       ) : null}
+      {needs ? <GroupedFooter>{needs}</GroupedFooter> : null}
     </SettingsPage>
   );
 }

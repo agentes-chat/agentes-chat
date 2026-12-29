@@ -1195,11 +1195,12 @@ export function managementRoutes(deps: AppDeps) {
 
   const SidebarOrder = z
     .array(z.enum(SIDEBAR_SECTIONS))
-    .length(SIDEBAR_SECTIONS.length)
+    .min(SIDEBAR_SECTIONS.length - 1)
+    .max(SIDEBAR_SECTIONS.length)
     .refine((order) => new Set(order).size === order.length, { message: "Each section once" })
     .openapi("SidebarOrder", {
       description:
-        "The sidebar's sections in your order: `tools` (the tools on top), `channels`, `agents`, `people` (direct messages).",
+        "The sidebar's sections in your order: `tools` (the tools on top), `apps` (the Workspace apps), `channels`, `agents`, `people` (direct messages). Sent without `apps`, they stay after `channels`.",
     });
 
   app.openapi(

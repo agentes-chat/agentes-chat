@@ -211,6 +211,7 @@ const ROOM = fakePlacePiece("room", { history: true });
 /** A channel, a folder, the wiki and the list of people: the first two are given nothing until whoever decides picks which. */
 export const ItsPlaces: StoryObj = inbox(
   {
+    goesLive: true,
     pieces: [
       ROOM,
       fakePlacePiece("notes", { is: "folder", label: "Delivery notes" }),

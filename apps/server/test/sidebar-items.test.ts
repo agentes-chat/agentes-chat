@@ -197,10 +197,10 @@ test("the sections' order: each person's own, per workspace, every section once,
   const order = async (b = owner) => ((await (await b(`${sidebar}/order`)).json()) as { order: unknown }).order;
   const put = (json: unknown, b = owner) => b(`${sidebar}/order`, { method: "PUT", json });
 
-  expect(await order()).toEqual(["tools", "channels", "agents", "people"]);
+  expect(await order()).toEqual(["tools", "apps", "channels", "agents", "people"]);
   await owner(sidebar, { method: "PATCH", json: { item: "wiki", place: "always" } });
 
-  const agentsFirst = ["agents", "people", "tools", "channels"];
+  const agentsFirst = ["agents", "people", "apps", "tools", "channels"];
   const saved = await put({ order: agentsFirst });
   expect(saved.status).toBe(200);
   expect(await saved.json()).toEqual({ order: agentsFirst });
@@ -217,16 +217,23 @@ test("the sections' order: each person's own, per workspace, every section once,
     ["agents", "people", "tools"],
     ["agents", "agents", "tools", "channels"],
     ["agents", "people", "tools", "drive"],
+    ["agents", "people", "apps", "apps", "tools"],
   ])
     expect((await put({ order: bad })).status).toBe(400);
   expect(await order()).toEqual(agentsFirst);
 
   // Someone else keeps their own.
   const member = await joinByInvitation(t, owner, orgId, "member@example.com");
-  expect(await order(member)).toEqual(["tools", "channels", "agents", "people"]);
+  expect(await order(member)).toEqual(["tools", "apps", "channels", "agents", "people"]);
+
+  // An app from before the Workspace apps could be moved, or one that shows none, sends the order without them.
+  const without = await put({ order: ["people", "channels", "tools", "agents"] });
+  expect(await without.json()).toEqual({ order: ["people", "channels", "apps", "tools", "agents"] });
 
   // "Restaurar ordem padrão".
-  expect(await (await put({ order: null })).json()).toEqual({ order: ["tools", "channels", "agents", "people"] });
+  expect(await (await put({ order: null })).json()).toEqual({
+    order: ["tools", "apps", "channels", "agents", "people"],
+  });
   expect(((await (await owner(sidebar)).json()) as { items: unknown }).items).toEqual({ drive: "more" });
 });
 
@@ -270,6 +277,7 @@ test("the tools' order: each person's own, per workspace, every tool once, besid
     "people",
     "tools",
     "channels",
+    "apps",
     "agents",
   ]);
 

@@ -96,9 +96,9 @@ export const offeredTools = (order: readonly SidebarItem[], code: boolean | unde
 export const SIDEBAR_COUNTED: readonly SidebarItem[] = ["waiting", "threads"];
 
 /** The sidebar's sections in their default order (mirrors `SIDEBAR_SECTIONS`, packages/engine/src/sidebar-items.ts). */
-export const SIDEBAR_SECTIONS: readonly SidebarSection[] = ["tools", "channels", "agents", "people"];
-/** The same in a personal workspace (ADR 0159): the agents before the group conversations. */
-export const PERSONAL_SIDEBAR_SECTIONS: readonly SidebarSection[] = ["tools", "agents", "channels", "people"];
+export const SIDEBAR_SECTIONS: readonly SidebarSection[] = ["tools", "apps", "channels", "agents", "people"];
+/** The same in a personal workspace (ADR 0159): the agents before the group conversations, the Workspace apps after. */
+export const PERSONAL_SIDEBAR_SECTIONS: readonly SidebarSection[] = ["tools", "agents", "channels", "apps", "people"];
 
 /** The sections' default order in a workspace of this mode. */
 export const sidebarSections = (personal = false) => (personal ? PERSONAL_SIDEBAR_SECTIONS : SIDEBAR_SECTIONS);

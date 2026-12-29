@@ -281,8 +281,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                   </Button>
                 </>
               ) : (
-                // The Version built again, or what broke in it, is there (ADR 0410 §9).
-                without === "needs_update" &&
+                // The Version built again, or what broke in it, is there (ADR 0410 §9), and what one that isn't live waits for.
+                (without === "needs_update" || without === "nothing_live") &&
                 reads && (
                   <Button size="sm" asChild>
                     <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
