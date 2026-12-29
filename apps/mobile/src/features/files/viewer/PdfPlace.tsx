@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   pillIn: { justifyContent: "center", paddingHorizontal: SPACE[3] },
   number: { fontVariant: ["tabular-nums"] },
   widest: { opacity: 0 },
-  now: { ...StyleSheet.absoluteFill, alignItems: "flex-end" },
+  now: { ...StyleSheet.absoluteFill, alignItems: "center" },
   scrub: {
     flex: 1,
     flexDirection: "row",
