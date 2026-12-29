@@ -43,10 +43,17 @@ export function SignatureSample({
   row?: boolean;
 }) {
   const { org } = useOrg();
-  const preview = useSignaturePreview(org.id, of, signature);
+  const none = row && signature.kind === "text";
+  const preview = useSignaturePreview(org.id, of, none ? undefined : signature);
+  if (none) return null;
   const size = cx("email-sign__picture", row && "email-sign__picture--row");
   if (preview.data?.picture) return <img className={size} src={preview.data.picture} alt={name} />;
-  if (preview.isPending) return <Skeleton shape="block" className={size} />;
+  if (preview.isPending)
+    return signature.kind === "text" ? (
+      <Skeleton shape="block" height={60} />
+    ) : (
+      <Skeleton shape="block" className={size} />
+    );
   if (row || !preview.data) return null;
   const lines = signatureWords((signature.kind === "text" ? signature.text : signature.line) ?? "");
   return <EmailSignature shown={{ ...preview.data, lines }} name={name} />;
