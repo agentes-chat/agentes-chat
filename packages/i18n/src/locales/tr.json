@@ -372,9 +372,9 @@
       "short": "tüm ajanları görme"
     },
     "assign_work": {
-      "title": "Ajanlara uzun iş verme",
-      "desc": "Kendi kendine süren uzun işler isteme.",
-      "short": "uzun iş verme"
+      "title": "Ajanların görevlerini silme",
+      "desc": "Bir ajanın ya da uygulamanın oluşturduğu görevleri silme.",
+      "short": "ajanların görevlerini silme"
     },
     "manage_routines": {
       "title": "Rutin oluşturma",

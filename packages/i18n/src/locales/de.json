@@ -372,9 +372,9 @@
       "short": "alle Agenten sehen"
     },
     "assign_work": {
-      "title": "Agenten lange Arbeit geben",
-      "desc": "Längere Arbeit anfragen, die von selbst weiterläuft.",
-      "short": "lange Arbeit geben"
+      "title": "Aufgaben der Agenten löschen",
+      "desc": "Aufgaben löschen, die ein Agent oder eine App angelegt hat.",
+      "short": "Aufgaben der Agenten löschen"
     },
     "manage_routines": {
       "title": "Routinen erstellen",

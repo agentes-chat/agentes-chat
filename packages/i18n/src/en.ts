@@ -413,9 +413,9 @@ export const en = {
       short: "see all agents",
     },
     assign_work: {
-      title: "Give agents long work",
-      desc: "Ask for long work that carries on by itself.",
-      short: "give long work",
+      title: "Delete agents' tasks",
+      desc: "Delete tasks an agent or an app created.",
+      short: "delete agents' tasks",
     },
     manage_routines: {
       title: "Create routines",

@@ -405,9 +405,9 @@ export const ptBR = {
       short: "ver todos os agentes",
     },
     assign_work: {
-      title: "Dar trabalho longo aos agentes",
-      desc: "Pedir trabalho longo, que segue sozinho.",
-      short: "dar trabalho longo",
+      title: "Excluir tarefas dos agentes",
+      desc: "Excluir tarefas que um agente ou um app criou.",
+      short: "excluir tarefas dos agentes",
     },
     manage_routines: {
       title: "Criar rotinas",

@@ -382,9 +382,9 @@
       "short": "voir tous les agents"
     },
     "assign_work": {
-      "title": "Confier de longs travaux aux agents",
-      "desc": "Demander un long travail qui avance tout seul.",
-      "short": "confier de longs travaux"
+      "title": "Supprimer les tâches des agents",
+      "desc": "Supprimer les tâches créées par un agent ou une app.",
+      "short": "supprimer les tâches des agents"
     },
     "manage_routines": {
       "title": "Créer des routines",

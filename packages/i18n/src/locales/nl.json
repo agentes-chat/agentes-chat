@@ -372,9 +372,9 @@
       "short": "alle agents zien"
     },
     "assign_work": {
-      "title": "Agents lang werk geven",
-      "desc": "Vragen om lang werk dat vanzelf doorloopt.",
-      "short": "lang werk geven"
+      "title": "Taken van agents verwijderen",
+      "desc": "Taken verwijderen die een agent of app heeft gemaakt.",
+      "short": "taken van agents verwijderen"
     },
     "manage_routines": {
       "title": "Routines maken",

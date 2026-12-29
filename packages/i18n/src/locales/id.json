@@ -362,9 +362,9 @@
       "short": "lihat semua agen"
     },
     "assign_work": {
-      "title": "Beri agen pekerjaan panjang",
-      "desc": "Minta pekerjaan panjang yang berjalan sendiri.",
-      "short": "beri pekerjaan panjang"
+      "title": "Hapus tugas agen",
+      "desc": "Menghapus tugas yang dibuat agen atau aplikasi.",
+      "short": "hapus tugas agen"
     },
     "manage_routines": {
       "title": "Buat rutinitas",

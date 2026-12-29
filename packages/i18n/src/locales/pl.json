@@ -392,9 +392,9 @@
       "short": "widok wszystkich agentów"
     },
     "assign_work": {
-      "title": "Zlecanie agentom długich prac",
-      "desc": "Zlecanie długiej pracy, która toczy się sama.",
-      "short": "zlecanie długich prac"
+      "title": "Usuwanie zadań agentów",
+      "desc": "Usuwanie zadań utworzonych przez agenta lub aplikację.",
+      "short": "usuwanie zadań agentów"
     },
     "manage_routines": {
       "title": "Tworzenie rutyn",

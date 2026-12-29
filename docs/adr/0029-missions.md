@@ -360,6 +360,8 @@ in `packages/engine/src/missions-retired.ts` and in `packages/client/src/lib/mis
   cancel it still can. Work running or queued finishes and reports, and a person's message there still puts the agent
   to work. What is gone is what it did by itself: it no longer wakes up to keep going (`mission.keep_going` does
   nothing). A mission still proposed can only be read and canceled.
+- **The permission says what is left of it.** `assign_work` ("Give agents missions") now only decides who deletes a
+  task an agent or an app created, so Roles calls it "Delete agents' tasks". Its key and who holds it stay.
 
 **2. Threads lists the threads that are mine.** Over every channel, `GET …/threads` returns the threads the person
 follows, the ones with a message that mentions them and the ones where something waits on them (`mineSql` in

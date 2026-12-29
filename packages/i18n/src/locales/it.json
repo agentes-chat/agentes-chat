@@ -382,9 +382,9 @@
       "short": "vedere tutti gli agenti"
     },
     "assign_work": {
-      "title": "Affidare lavori lunghi agli agenti",
-      "desc": "Chiedere lavori lunghi che vanno avanti da soli.",
-      "short": "affidare lavori lunghi"
+      "title": "Eliminare le attività degli agenti",
+      "desc": "Eliminare le attività create da un agente o da un'app.",
+      "short": "eliminare le attività degli agenti"
     },
     "manage_routines": {
       "title": "Creare routine",
