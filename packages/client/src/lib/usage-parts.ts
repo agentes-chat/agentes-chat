@@ -1,6 +1,6 @@
 import type { PosterAgent, PosterData, PosterId } from "@agenteschat/ui/usage/poster-data";
 import type { TFunction } from "i18next";
-import type { AgentGroup, AgentLookInput, AppNotification, UsageOverview, UsagePart } from "../api/types";
+import type { AgentGroup, AgentLookInput, UsageOverview, UsagePart } from "../api/types";
 import { agentSections, NO_GROUP } from "./agent-groups";
 import { hourLabel } from "./calendar";
 import {
@@ -29,6 +29,7 @@ import {
   sourceState,
   usdText,
 } from "./usage-overview";
+import { USAGE_WAYS, type UsageWay } from "./usage-ways";
 
 /*
  * Configurações › IA e uso › Consumo as one page (ADR 0296, addendum of 2026-12-23), shared by the web and the phone:
@@ -36,9 +37,7 @@ import {
  * the numbers and words of the pictures people share. The server sends numbers; every word is here.
  */
 
-/** The ways to look at the period, in the order the apps offer them. */
-export const USAGE_WAYS = ["agents", "departments", "models", "accounts"] as const;
-export type UsageWay = (typeof USAGE_WAYS)[number];
+export { USAGE_WAYS, type UsageWay };
 
 /** One agent, department, model or account's part of the period: everything the page can say of it alone. */
 export interface UsageCut {
@@ -102,10 +101,6 @@ export function groupBudget(
         : t("usageOverview.departmentLeft", { ...amounts, left: usd(budget - used) }),
   };
 }
-
-/** A department near or over its monthly budget, in one sentence: the notice's headline. */
-export const departmentBudgetLine = (t: TFunction, n: Pick<AppNotification, "source" | "latest">) =>
-  t("notifications.departmentBudget", { name: n.source.label ?? "", percent: n.latest.percent ?? 0 });
 
 export interface UsageCuts {
   by: UsageWay;

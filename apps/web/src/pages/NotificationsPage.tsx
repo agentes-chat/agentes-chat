@@ -40,6 +40,7 @@ import {
   askersOf,
   canClearAll,
   channelOf,
+  departmentBudgetLine,
   groupByDay,
   headlineName,
   headlineNames,
@@ -69,7 +70,6 @@ import { proposerOf } from "@agenteschat/client/lib/proposals";
 import { routineNotificationWords } from "@agenteschat/client/lib/routine-view";
 import { secretNoticeLine } from "@agenteschat/client/lib/secret-requests";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
-import { departmentBudgetLine } from "@agenteschat/client/lib/usage-parts";
 import {
   Button,
   Chip,

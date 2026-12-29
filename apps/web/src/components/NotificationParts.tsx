@@ -9,6 +9,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   askersOf,
   channelOf,
+  departmentBudgetLine,
   headlineName,
   runFailedGroupOf,
   widgetNoticeOf,
@@ -17,7 +18,6 @@ import {
 import { usageWhen } from "@agenteschat/client/lib/plan-usage";
 import type { Words } from "@agenteschat/client/lib/routine-view";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
-import { departmentBudgetLine } from "@agenteschat/client/lib/usage-parts";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Avatar, ComputerIcon, cx, Icon, ProviderLogo } from "@agenteschat/ui";
 import type { TFunction } from "i18next";

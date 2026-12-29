@@ -5,6 +5,7 @@
  * it, and the "Lembrar depois" times. No React, no i18n: the page turns these
  * into words.
  */
+import type { TFunction } from "i18next";
 import type {
   AiStatus,
   AppNotification,
@@ -18,7 +19,7 @@ import { isServerUrl } from "./custom-tools";
 import { latestFirst } from "./format";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
-import type { UsageWay } from "./usage-parts";
+import type { UsageWay } from "./usage-ways";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
 export const NOTIFICATION_FILTERS = ["all", "mentions", "waiting", "unread", "reactions"] as const satisfies Exclude<
@@ -858,3 +859,7 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;
+
+/** A department near or over its monthly budget, in one sentence: the notice's headline. */
+export const departmentBudgetLine = (t: TFunction, n: Pick<AppNotification, "source" | "latest">) =>
+  t("notifications.departmentBudget", { name: n.source.label ?? "", percent: n.latest.percent ?? 0 });

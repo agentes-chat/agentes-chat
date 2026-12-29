@@ -4,7 +4,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { personalSettingsShort, settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { settingsEntry, settingsNav, teamSettings } from "@agenteschat/client/lib/settings-nav";
 import { isSurfaceLinkResult, type SurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
-import { USAGE_WAYS, type UsageWay } from "@agenteschat/client/lib/usage-parts";
+import { USAGE_WAYS, type UsageWay } from "@agenteschat/client/lib/usage-ways";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { IconName } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
