@@ -361,11 +361,7 @@ label.imp-row__text {
 .imp-who__tip {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-/* On the rows' own inset, under them. */
-.imp-access {
-  padding-inline: 14px;
+  gap: var(--space-half);
 }
 .imp-row[data-off] .imp-row__title {
   color: var(--muted);

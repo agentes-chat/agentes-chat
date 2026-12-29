@@ -19,7 +19,6 @@ const meta = {
         "components/IntegrationApps.tsx",
         "components/GifKeyCard.tsx",
         "components/GitHubAppPanel.tsx",
-        "components/ImportAccess.tsx",
         "components/ImportFlow.tsx",
         "components/ImportSheet.tsx",
       ],

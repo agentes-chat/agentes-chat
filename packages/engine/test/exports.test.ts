@@ -387,7 +387,10 @@ test("export zip: the bundle, the wiki and the Drive in their folders, only what
   const { id: roleId } = await createRole(db, owner.id, org.id, { name: "Agentes", permissions: ["manage_agents"] });
   await setMemberRoles(db, owner.id, org.id, member.id, [roleId]);
   const theirs = await unzipped(await exportEntries(deps, member.id, org.id));
-  expect((JSON.parse(theirs.text("agentes-chat.json") ?? "") as MigrationBundle).leftOut).toEqual(before);
+  expect((JSON.parse(theirs.text("agentes-chat.json") ?? "") as MigrationBundle).leftOut).toEqual([
+    ...before,
+    { kind: "owner", label: `${owner.name} (Dev)`, reason: "agent_owner" },
+  ]);
   expect(theirs.paths).toEqual(zip.paths);
 });
 

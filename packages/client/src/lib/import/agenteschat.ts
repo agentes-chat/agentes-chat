@@ -70,7 +70,7 @@ Use exactly this shape:
       "handle": "<the same as key>",
       "role": "<its role or title, in one line>",
       "department": "<the name of the team or department it is in, or null>",
-      "access": <"everyone" when my whole team can use it, "private" when only I can, ["ana@example.com"] with the email of each person who can when only some can, or null when you can't tell>,
+      "access": "<everyone, private, or a list of people's emails, as the rules say, or null>",
       "instructions": "<its full standing instructions or system prompt, word for word>",
       "model": "<the model it runs on, or null>",
       "appearance": {},
@@ -101,7 +101,7 @@ Rules:
 - "agents" has one entry for every agent I have, and the same goes for every skill, scheduled task and group chat. An export with only you in it is wrong when I have other agents. If you are a single assistant, you are one agent.
 - If you really can't read another agent's instructions from here, still list it with its name and role and "instructions": "". I will paste this request in that agent's own chat to fill it in.
 - Use each agent's name, in lowercase with hyphens, as its "key", so the same agent gets the same key every time I export.
-- "access" says who can use the agent today. Never guess it: write null when your product doesn't tell you.
+- "access" is who can use the agent today: "everyone" when my whole team can, "private" when only I can, else a list with the email of each person who can, such as ["ana@example.com"]. Write null when your product doesn't tell you. Never guess it.
 - Copy instructions, skills and routine prompts exactly. Do not summarize or shorten them.
 - A skill's "markdown" is its whole SKILL.md: the frontmatter with a lowercase, hyphenated name and a description, then the body.
 - A task that runs once uses "trigger": { "at": "<ISO 8601 date and time with its offset>" }. A task that starts on an event (an email, a message, a webhook) goes in "leftOut" with kind "routine".

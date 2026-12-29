@@ -64,7 +64,6 @@ export function ImportAccess({ flow }: { flow: ImportFlowState }) {
   const left = bundle.leftOut.filter((l) => l.kind === "owner" || l.kind === "role").map((l) => l.label);
   return (
     <SettingRow
-      className="imp-access"
       title={t("onboarding.import.access.keep")}
       sub={left.length > 0 && t("onboarding.import.access.left", { names: joinNames(left, t) })}
       status={missing.length > 0 && notHereText(t, missing)}
