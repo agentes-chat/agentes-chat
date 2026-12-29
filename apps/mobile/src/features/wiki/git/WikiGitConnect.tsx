@@ -12,6 +12,7 @@ import { accessIn, foldersIn, wikiPlaces } from "@agenteschat/client/lib/wiki-pl
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, GroupedFooter, GroupedList, GroupedRow, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
+import { AppOnlyRepos } from "../../connectors/AppOnlyRepos";
 import { Folded, Gap, ReadOnlyNote, SettingsPage } from "../../settings/parts";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useOrgId } from "../../shared/hooks";
@@ -220,6 +221,7 @@ function Connect({
           onPress={() => void chooseRepository()}
         />
       </GroupedList>
+      {host === "github" ? <AppOnlyRepos /> : null}
       {branches.isError ? <GroupedFooter>{errorText(t, branches.error)}</GroupedFooter> : null}
       {repoPath && !branches.isError ? (
         <>
