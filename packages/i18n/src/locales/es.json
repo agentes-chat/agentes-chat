@@ -4205,6 +4205,7 @@
     },
     "billing": "Un plan inicia sesión en el ordenador del workspace, y el ordenador viene con un plan activo de agentes.chat.",
     "billingWeb": "Elige uno en la web, en agentes.chat.",
+    "billingEmail": "Los detalles del plan llegan por correo.",
     "offSystem": "Aún no funciona en {{system}}",
     "offSystemSome_one": "{{names}} aún no funciona en {{system}}",
     "offSystemSome_many": "{{names}} aún no funcionan en {{system}}",

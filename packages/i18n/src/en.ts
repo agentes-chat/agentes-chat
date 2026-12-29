@@ -4709,6 +4709,8 @@ export const en = {
     billing: "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan.",
     /** After `billing`, on the phone, where paying isn't offered. */
     billingWeb: "Choose one on the web, at agentes.chat.",
+    /** In its place on the iPhone, where the app can't say that: an email about the plan goes to its owner. */
+    billingEmail: "The plan's details come by email.",
     /**
      * A plan's line in the pickers when it doesn't run on the computer's system (`planOffSystem`), in place of its
      * tiers: `system` is "Windows", "macOS"…

@@ -3897,6 +3897,7 @@
     },
     "billing": "Paket masuk di komputer workspace, dan komputer itu datang dengan paket agentes.chat yang aktif.",
     "billingWeb": "Pilih satu di web, di agentes.chat.",
+    "billingEmail": "Detail paketnya dikirim lewat email.",
     "offSystem": "Belum berjalan di {{system}}",
     "offSystemSome_other": "{{names}} belum berjalan di {{system}}",
     "pick": {

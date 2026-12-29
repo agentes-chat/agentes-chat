@@ -3882,6 +3882,7 @@
     },
     "billing": "プランはワークスペースのコンピューターにサインインします。そのコンピューターには有効なagentes.chatプランが必要です。",
     "billingWeb": "Webのagentes.chatで選んでください。",
+    "billingEmail": "プランの詳細はメールでお知らせします。",
     "offSystem": "{{system}} ではまだ動きません",
     "offSystemSome_other": "{{names}} は {{system}} ではまだ動きません",
     "pick": {

@@ -4372,6 +4372,7 @@
     },
     "billing": "Plan loguje się na komputerze workspace'u, a komputer jest dostępny z aktywnym planem agentes.chat.",
     "billingWeb": "Wybierz plan w przeglądarce, na agentes.chat.",
+    "billingEmail": "Szczegóły planu przyjdą e-mailem.",
     "offSystem": "Jeszcze nie działa w systemie {{system}}",
     "offSystemSome_one": "{{names}} jeszcze nie działa w systemie {{system}}",
     "offSystemSome_few": "{{names}} jeszcze nie działają w systemie {{system}}",

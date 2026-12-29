@@ -9968,6 +9968,9 @@
   "connectAi.billingWeb": {
     "value": "Choose one on the web, at agentes.chat."
   },
+  "connectAi.billingEmail": {
+    "value": "The plan's details come by email."
+  },
   "connectAi.offSystem": {
     "value": "Doesn't run on {{system}} yet"
   },

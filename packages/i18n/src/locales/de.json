@@ -4061,8 +4061,9 @@
         "unshare": "Nur für mich"
       }
     },
-    "billing": "Ein Abo meldet sich auf dem Computer des Workspace an, und den Computer gibt es mit einem aktiven agentes.chat-Abo.",
+    "billing": "Ein Abo meldet sich auf dem Computer des Workspace an, und den Computer gibt es mit einem aktiven agentes.chat-Tarif.",
     "billingWeb": "Wähle eines im Web, auf agentes.chat.",
+    "billingEmail": "Die Details zum Tarif kommen per E-Mail.",
     "offSystem": "Läuft noch nicht unter {{system}}",
     "offSystemSome_one": "{{names}} läuft noch nicht unter {{system}}",
     "offSystemSome_other": "{{names}} laufen noch nicht unter {{system}}",
