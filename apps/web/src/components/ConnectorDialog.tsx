@@ -23,7 +23,7 @@ import {
 } from "@agenteschat/client/lib/access-levels";
 import { canEditAudience, managesAgent } from "@agenteschat/client/lib/audience";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
-import { connectRoutineFound, connectRoutineName, connectRoutineOf } from "@agenteschat/client/lib/connect-routines";
+import { connectRoutineFound, connectRoutineOf, connectRoutineOffer } from "@agenteschat/client/lib/connect-routines";
 import {
   type ConnectedItem,
   connectedItems,
@@ -501,7 +501,13 @@ export function whoToBe(list: Agent[], off: readonly string[], setOff: (off: str
 }
 
 /** What the choice and the checks read. */
-type WhoShown = Pick<Who, "list" | "loaded" | "level" | "levels" | "save" | "check" | "tail" | "allTail" | "line">;
+export type WhoShown = Pick<
+  Who,
+  "list" | "loaded" | "level" | "levels" | "save" | "check" | "tail" | "allTail" | "line"
+> & {
+  /** The picks are being saved together: nothing changes until then. A choice that saves each change never holds. */
+  busy?: boolean;
+};
 
 /** "Quem usa" of a connection, each change saved at once. */
 function WhoPage({ item }: { item: ConnectedItem }) {
@@ -656,7 +662,7 @@ export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
  * to pick. "Personalizado" (tools picked one by one on the agent's page) is only shown as what it is now: picking a
  * level replaces it. `null`: the agents differ, so no level is marked.
  */
-function LevelMenu({
+export function LevelMenu({
   label,
   value,
   choices,
@@ -674,7 +680,7 @@ function LevelMenu({
   ];
   const words = value ? t(`access.level.${value}`) : t("connectorUse.who.mixed");
   return (
-    <span className="ac-mediarow__end">
+    <span className="ac-mediarow__end conn-who__level">
       <Menu
         label={label}
         align="end"
@@ -752,7 +758,7 @@ function AgentCheck({
  * and a "Selecionar todos" row over them that turns every agent shown (the search's, while one is typed) on or off at
  * once and puts the ones that are on at one level. "Escolher agentes" and connecting's last step show it.
  */
-function WhoChecks({ who }: { who: WhoShown }) {
+export function WhoChecks({ who }: { who: WhoShown }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();
@@ -770,39 +776,41 @@ function WhoChecks({ who }: { who: WhoShown }) {
       isEmpty={shown.length === 0}
       emptyText={t("common.noMatch", { q: query.trim() })}
     >
-      <div className="conn-who">
-        {shown.length > 1 ? (
-          <div className="scope-row conn-who__row conn-who__row--check">
-            <span className="conn-who__check">
-              <Checkbox
-                id="conn-who-all"
-                checked={on === shown.length ? true : on > 0 ? "indeterminate" : false}
-                onCheckedChange={(all) =>
-                  who.check(
-                    shown.map((a) => a.id),
-                    all,
-                  )
-                }
-              />
-            </span>
-            {/* Its words as far from its check as each agent's face is from theirs. */}
-            <label htmlFor="conn-who-all" className="conn-who__pick conn-who__all">
-              {t("connectorUse.who.all")}
-            </label>
-            {who.allTail(shown)}
-          </div>
-        ) : null}
-        {shown.map((a) => (
-          <AgentCheck
-            key={a.id}
-            agent={a}
-            line={who.line(a)}
-            checked={level(a.id) !== "none"}
-            onChange={(checked) => who.check([a.id], checked)}
-            tail={who.tail(a)}
-          />
-        ))}
-      </div>
+      <Locked when={who.busy ?? false}>
+        <div className="conn-who">
+          {shown.length > 1 ? (
+            <div className="scope-row conn-who__row conn-who__row--check">
+              <span className="conn-who__check">
+                <Checkbox
+                  id="conn-who-all"
+                  checked={on === shown.length ? true : on > 0 ? "indeterminate" : false}
+                  onCheckedChange={(all) =>
+                    who.check(
+                      shown.map((a) => a.id),
+                      all,
+                    )
+                  }
+                />
+              </span>
+              {/* Its words as far from its check as each agent's face is from theirs. */}
+              <label htmlFor="conn-who-all" className="conn-who__pick conn-who__all">
+                {t("connectorUse.who.all")}
+              </label>
+              {who.allTail(shown)}
+            </div>
+          ) : null}
+          {shown.map((a) => (
+            <AgentCheck
+              key={a.id}
+              agent={a}
+              line={who.line(a)}
+              checked={level(a.id) !== "none"}
+              onChange={(checked) => who.check([a.id], checked)}
+              tail={who.tail(a)}
+            />
+          ))}
+        </div>
+      </Locked>
     </DialogSearchList>
   );
 }
@@ -1126,7 +1134,7 @@ function RoutineRow({ app }: { app: string | null }) {
   const start = useStartRoutine();
   const found = connectRoutineOf(app);
   if (!found || !routines.data || agents.isPending) return null;
-  const name = connectRoutineName(t, found);
+  const { title, text } = connectRoutineOffer(t, i18n.language, found, { agent: offer.agent?.name });
   const made = connectRoutineFound(t, found, routines.data);
   const agentName = (id: string) => agents.data?.find((a) => a.id === id)?.name ?? "";
   const when =
@@ -1141,10 +1149,10 @@ function RoutineRow({ app }: { app: string | null }) {
         })
       : agentName(made.agentId)
     : offer.agent
-      ? t(`connectFlow.routine.${found.template}`, { name: offer.agent.name })
+      ? text
       : t("connectFlow.routine.noAgent");
   return (
-    <SettingRow title={name} sub={line} htmlFor="conn-routine">
+    <SettingRow title={title} sub={line} htmlFor="conn-routine">
       {made ? (
         <MadeRoutineSwitch routine={made} />
       ) : (

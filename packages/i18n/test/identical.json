@@ -3738,6 +3738,7 @@
       "format.tokensBillions"
     ],
     "id": [
+      "connectAi.chatgptCode.where",
       "call.page.chat",
       "artifacts.versionShort",
       "coding.branch",
@@ -4355,6 +4356,7 @@
       "agentEmail.folder.spam"
     ],
     "pl": [
+      "connectAi.chatgptCode.where",
       "call.page.agent",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
