@@ -237,7 +237,7 @@ export function SkillAccessDialog({
                 ...dir.agents.map((a) => ({
                   value: `a:${a.id}`,
                   label: a.name,
-                  group: t("nav.agents"),
+                  group: t("shell.agents"),
                   leading: <AgentAvatar agentId={a.id} name={a.name} size="xs" />,
                 })),
                 // One that approves and is no longer listed still shows as the choice it is.

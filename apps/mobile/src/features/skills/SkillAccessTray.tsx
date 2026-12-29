@@ -205,7 +205,7 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
           leading: owner ? { kind: "person", userId: owner } : { kind: "icon", name: "shield" },
         },
         ...roleOptions,
-        ...inGroup(t("nav.agents"), agentOptions(dir.agents)),
+        ...inGroup(t("shell.agents"), agentOptions(dir.agents)),
       ],
     }).then((key) => {
       if (key === null) return;
