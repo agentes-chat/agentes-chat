@@ -15,19 +15,8 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  confirmAction,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  Locked,
-  RowBones,
-  Text,
-  useToast,
-} from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Locked, RowBones, useToast } from "@/ui";
 import { Note } from "../ai/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -59,13 +48,7 @@ function Lines({ refused, lines }: { refused: RefusedPick | null; lines: readonl
   const { t } = useTranslation();
   return (
     <>
-      {refused ? (
-        <GroupedFooter>
-          <Text variant="footnote" tone="danger">
-            {inviteRefusalText(t, refused)}
-          </Text>
-        </GroupedFooter>
-      ) : null}
+      {refused ? <GroupedFooter wrong>{inviteRefusalText(t, refused)}</GroupedFooter> : null}
       {lines.map((line) => (
         <GroupedFooter key={line}>{line}</GroupedFooter>
       ))}
@@ -257,16 +240,16 @@ export function EditInvitationScreen() {
   return (
     <SettingsPage
       title={title}
+      subtitle={t("members.invitations.label", { email: inv.email })}
       action={{ label: t("common.save"), onPress: () => void save(), disabled: !changed || expired || !start.loaded }}
       busy={busy}
     >
-      {/* Whose it is, whole: a long address wraps here, where the bar would cut it. */}
-      <GroupedFooter>{t("members.invitations.label", { email: inv.email })}</GroupedFooter>
       {expired ? (
         <>
-          <View style={styles.note}>
-            <Note icon="clock">{t("invites.invitationExpired")}</Note>
-          </View>
+          <Note icon="clock" inset>
+            {t("invites.invitationExpired")}
+          </Note>
+          <Gap />
           <GroupedList>
             <GroupedRow icon="replay" label={t("members.invitations.renew")} onPress={() => void renew()} />
           </GroupedList>
@@ -281,7 +264,3 @@ export function EditInvitationScreen() {
     </SettingsPage>
   );
 }
-
-const styles = StyleSheet.create({
-  note: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
-});
