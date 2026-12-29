@@ -1,6 +1,7 @@
 import type { ApiClient, EndedTask, ManagedTask, TaskManagerView } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
+import { WORST_SIGN_INS } from "../../web/test/sign-ins";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
 
 /**
@@ -94,6 +95,13 @@ const PAUSED_WAIT: NonNullable<ManagedTask["wait"]> = {
 const held = { status: "waiting_input", held: "computer_busy", work: null, wait: PAUSED_WAIT } as const;
 
 export const SAMPLES: Record<string, Sample> = {
+  /** Recent sign-ins with the longest addresses, a device that said nothing and tries refused. */
+  "sign-ins-worst": {
+    state: (state) => {
+      state.recentSignIns = WORST_SIGN_INS;
+      state.refusedSignIns = 1284;
+    },
+  },
   /** `/task-manager`: work going on, the pause in the bar's "…". */
   "agents-working": {
     state: (state) => {

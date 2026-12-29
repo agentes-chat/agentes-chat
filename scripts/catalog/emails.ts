@@ -61,6 +61,17 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     newEmail: "walter.white@example.com",
     url: `${APP}/email-undo?token=${TOKEN}`,
   },
+  new_sign_in: {
+    kind: "new_sign_in",
+    at: DUE,
+    timeZone: "America/New_York",
+    client: "web",
+    program: "firefox",
+    os: "linux",
+    address: "2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6",
+    country: "PT",
+    url: `${ORG_URL}/settings/account?account=sign-ins`,
+  },
   github_linked: {
     kind: "github_linked",
     locale: "en",

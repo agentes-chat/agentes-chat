@@ -92,6 +92,7 @@ import {
   isAgentesCloud,
   isBlockedAddress,
   isLockTimeout,
+  keepAccessRecords,
   laneLimits,
   listHosts,
   loadManagedCaptchaPolicy,
@@ -129,6 +130,7 @@ import {
   vapidKeys,
   vapidSubject,
   widenDmHowTos,
+  writeAccess,
 } from "@agenteschat/engine";
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
 import {
@@ -210,6 +212,7 @@ export function applyBootSwitches(config: Config) {
   setMessageLinkBase(config.PUBLIC_URL);
   // The operator API's events feed records only while that API is on (ADR 0056).
   enableOperatorEvents(Boolean(config.OPERATOR_API_TOKEN));
+  keepAccessRecords(config.ACCESS_RECORDS_DAYS, config.AGENTES_SECRET);
   setSurfaces(surfacesFromConfig(config).map((s) => s.surface));
   // What the server itself says of an approval (a push, an outside chat surface) reads as the apps' cards do.
   setApprovalWording(approvalWording);
@@ -817,6 +820,7 @@ async function boot(
     outbox,
     builtInDatabase: !database.client,
     role: config.SERVER_ROLE,
+    accessRecordsDays: config.ACCESS_RECORDS_DAYS,
     bootTasks,
     errors,
     // The channels its push relay opened are its own sender's to close (ADR 0210 addendum of 2026-12-01).
@@ -834,6 +838,12 @@ async function boot(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
+  // What the requests here noted of where accounts are used from (ADR 0351): one statement a minute, for all of them.
+  const accessNotes = setInterval(
+    () =>
+      void writeAccess(database.db).catch((error: unknown) => log.warn("access records not written yet", { error })),
+    60_000,
+  );
   let stopping = false;
   const load = worker
     ? null
@@ -1089,6 +1099,10 @@ async function boot(
     // Their close frames get a moment to leave before the forced stop cuts the sockets.
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
+    clearInterval(accessNotes);
+    await writeAccess(database.db, Date.now(), true).catch((error: unknown) =>
+      log.warn("the last access records were lost", { error }),
+    );
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();
     await database.close();

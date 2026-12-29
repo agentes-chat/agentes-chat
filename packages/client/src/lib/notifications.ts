@@ -18,6 +18,7 @@ import { isServerUrl } from "./custom-tools";
 import { latestFirst } from "./format";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
+import { RECENT_SIGN_INS_OPEN } from "./sign-ins";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
 export const NOTIFICATION_FILTERS = ["all", "mentions", "waiting", "unread", "reactions"] as const satisfies Exclude<
@@ -542,8 +543,13 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
-  // A sign-in on another device: Your account, where a new password ends every other session.
-  if (n.kind === "new_sign_in") return { to: "/org/$orgId/settings/$section", params: { section: "account" } };
+  // A sign-in on another device: my recent sign-ins, which sign the others out. A GitHub account linked: Your account.
+  if (n.kind === "new_sign_in")
+    return {
+      to: "/org/$orgId/settings/$section",
+      params: { section: "account" },
+      ...(n.latest.reason === "github" ? {} : { search: { account: RECENT_SIGN_INS_OPEN } }),
+    };
   // The agents can't send email, or the workspace's own domain went: Settings, Workspace, Agents' email says why and what to do.
   if (n.kind === "mail_paused" || n.kind === "mail_domain")
     return { to: "/org/$orgId/settings/$section", params: { section: "email" } };

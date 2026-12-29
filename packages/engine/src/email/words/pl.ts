@@ -707,6 +707,20 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "Nowe logowanie na Twoje konto agentes.chat",
+    preheader: "Z przeglądarki lub aplikacji, której to konto jeszcze nie używało.",
+    headline: "Nowe logowanie na Twoje konto",
+    body: "Na Twoje konto zalogowano się z przeglądarki lub aplikacji, której jeszcze nie używało.",
+    facts: { when: "Kiedy", using: "Czym", place: "Skąd" },
+    notYou:
+      "To nie Ty? Wyloguj swoje inne urządzenia, a potem ustaw nowe hasło. Jedno i drugie znajdziesz pod tym przyciskiem.",
+    button: "Zobacz ostatnie logowania",
+    why: "Dostajesz tę wiadomość, bo na Twoje konto agentes.chat zalogowano się z nowej przeglądarki lub aplikacji.",
+    phoneApp: "aplikacja agentes",
+    desktopApp: "Aplikacja na komputer",
+  },
   githubLinked: {
     subject: "Do twojego konta agentes.chat połączono konto GitHub",
     preheader: "Jeśli to nie ty, możesz je odłączyć przez 7 dni.",

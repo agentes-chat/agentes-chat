@@ -16,7 +16,7 @@ const tFor = (lng: string) => {
 const notice = (latest: AppNotification["latest"]) =>
   ({ kind: "new_sign_in", source: {}, latest, actors: [] }) as unknown as AppNotification;
 
-test("a new sign-in says what the device said of itself, and opens Your account", () => {
+test("a new sign-in says what the device said of itself, and opens the recent sign-ins", () => {
   const en = tFor("en");
   const chrome = notice({ reason: "code", browser: "chrome 142", os: "windows", ip: "203.0.113.7" });
   expect(newSignInLine(en, chrome)).toBe("New sign-in to your account: Chrome 142 · Windows · 203.0.113.7");
@@ -27,7 +27,12 @@ test("a new sign-in says what the device said of itself, and opens Your account"
   expect(newSignInLine(en, notice({ reason: "github", title: "eve-gh" }))).toBe(
     "GitHub account @eve-gh was linked to your account. Not you? Unlink it in your account.",
   );
-  expect(openTarget(chrome)).toEqual({ to: "/org/$orgId/settings/$section", params: { section: "account" } });
+  expect(newSignInLine(en, notice({ browser: "desktop", os: "darwin" }))).toBe(
+    "New sign-in to your account: Desktop app · macOS",
+  );
+  const account = { to: "/org/$orgId/settings/$section", params: { section: "account" } };
+  expect(openTarget(chrome)).toEqual({ ...account, search: { account: "sign-ins" } });
+  expect(openTarget(notice({ reason: "github", title: "eve-gh" }))).toEqual(account);
 });
 
 test("the device's system from its user agent; the code as typed; the token only in the link's fragment", () => {

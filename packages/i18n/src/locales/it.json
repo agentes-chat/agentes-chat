@@ -16311,7 +16311,25 @@
     "unlinked": "{{provider}} scollegato.",
     "linkedToast": "Collegato. Ora puoi accedere con questo.",
     "last": "È il tuo unico modo di accedere. Aggiungi una password o collegane un altro prima.",
-    "emailMismatch": "Quell'account usa un altro indirizzo email. Collegane uno con l'indirizzo di questo account."
+    "emailMismatch": "Quell'account usa un altro indirizzo email. Collegane uno con l'indirizzo di questo account.",
+    "recent": {
+      "title": "Accessi recenti",
+      "refused_one": "{{count, number}} password o codice errato negli ultimi 7 giorni.",
+      "refused_many": "{{count, number}} password o codici errati negli ultimi 7 giorni.",
+      "refused_other": "{{count, number}} password o codici errati negli ultimi 7 giorni.",
+      "notYou": "Uno non eri tu? Disconnetti gli altri dispositivi e crea una nuova password.",
+      "signOutOthers": "Disconnetti gli altri dispositivi",
+      "signedOutOthers": "Gli altri tuoi dispositivi sono disconnessi.",
+      "desktop": "App desktop",
+      "unknown": "Browser sconosciuto",
+      "way": {
+        "password": "Password",
+        "email_code": "Codice via email",
+        "second_step": "Secondo passaggio",
+        "device": "Altro dispositivo",
+        "owner": "Chiave del proprietario"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "Il collegamento è stato annullato. Non è cambiato niente.",

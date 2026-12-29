@@ -621,6 +621,20 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "agentes.chat hesabınıza yeni giriş",
+    preheader: "Hesabınızın daha önce kullanmadığı bir tarayıcı veya uygulamadan.",
+    headline: "Hesabınıza yeni giriş",
+    body: "Hesabınıza, daha önce kullanmadığı bir tarayıcı veya uygulamadan giriş yapıldı.",
+    facts: { when: "Ne zaman", using: "Neyle", place: "Nereden" },
+    notYou:
+      "Siz değil miydiniz? Diğer cihazlarınızın oturumunu kapatın, sonra yeni bir şifre oluşturun. İkisi de bu düğmenin arkasında.",
+    button: "Son girişleri görün",
+    why: "Bu e-postayı, agentes.chat hesabınıza yeni bir tarayıcı veya uygulamadan giriş yapıldığı için aldınız.",
+    phoneApp: "agentes uygulaması",
+    desktopApp: "Masaüstü uygulaması",
+  },
   githubLinked: {
     subject: "agentes.chat hesabınıza bir GitHub hesabı bağlandı",
     preheader: "Siz değilseniz 7 gün boyunca bağlantıyı kaldırabilirsiniz.",

@@ -4885,6 +4885,12 @@ export const useSignIns = () => {
   return useQuery({ queryKey: keys.signIns, queryFn: () => api.account.signIns() });
 };
 
+/** Ends every session of mine but this one; its caller says how it went. */
+export function useSignOutOthers() {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.account.signOutOthers(), meta: { silent: true } });
+}
+
 /** Unlinks a provider: the list, and every workspace's GitHub panel (whose comments wake agents), read again. */
 export function useUnlinkSignIn() {
   const api = useApi();

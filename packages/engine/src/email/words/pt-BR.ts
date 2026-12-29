@@ -605,6 +605,19 @@ export const ptBR: Words = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "Nova entrada na sua conta do agentes.chat",
+    preheader: "De um navegador ou app que sua conta ainda não tinha usado.",
+    headline: "Nova entrada na sua conta",
+    body: "Alguém entrou na sua conta por um navegador ou app que ela ainda não tinha usado.",
+    facts: { when: "Quando", using: "Com", place: "De" },
+    notYou: "Não foi você? Saia dos outros aparelhos e crie uma senha nova. Os dois ficam atrás deste botão.",
+    button: "Ver entradas recentes",
+    why: "Você recebeu este e-mail porque alguém entrou na sua conta do agentes.chat por um navegador ou app novo.",
+    phoneApp: "app agentes",
+    desktopApp: "App de computador",
+  },
   githubLinked: {
     subject: "Uma conta do GitHub foi vinculada à sua conta do agentes.chat",
     preheader: "Se não foi você, dá para desvincular por 7 dias.",

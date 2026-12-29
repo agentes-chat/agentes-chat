@@ -672,6 +672,19 @@ export const en = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "New sign-in to your agentes.chat account",
+    preheader: "From a browser or app your account hadn't used before.",
+    headline: "New sign-in to your account",
+    body: "Your account was signed in from a browser or app it hadn't used before." as Text,
+    facts: { when: "When", using: "With", place: "From" },
+    notYou: "Not you? Sign out your other devices, then set a new password. Both are behind this button." as Text,
+    button: "See recent sign-ins",
+    why: "You got this email because your agentes.chat account was signed in from a new browser or app.",
+    phoneApp: "agentes app",
+    desktopApp: "Desktop app",
+  },
   /** An outside chat surface linked to the account (ADR 0187), or unlinked by it. */
   githubLinked: {
     subject: "A GitHub account was linked to your agentes.chat account",

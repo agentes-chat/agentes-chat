@@ -7,6 +7,7 @@ import {
 import { humanCheckHeaders } from "@agenteschat/client/lib/human-check";
 import { createAuthClient } from "better-auth/client";
 import { announceAccountChange, leaveFor, loadAs } from "@/lib/accounts";
+import { DESKTOP_CLIENT_HEADERS, inDesktopApp } from "@/lib/desktop";
 import type { AuthClient, AuthResult } from "./client";
 
 type Refusal = {
@@ -60,6 +61,8 @@ export function createBetterAuthClient(origin = window.location.origin, language
     fetchOptions: {
       onRequest: (request) => {
         if (language) request.headers.set("accept-language", language());
+        if (inDesktopApp())
+          for (const [name, value] of Object.entries(DESKTOP_CLIENT_HEADERS)) request.headers.set(name, value);
       },
     },
   });

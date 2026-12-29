@@ -603,6 +603,20 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "agentes.chat アカウントへの新しいサインイン",
+    preheader: "このアカウントで初めて使われたブラウザまたはアプリからです。",
+    headline: "アカウントへの新しいサインイン",
+    body: "このアカウントで初めて使われたブラウザまたはアプリからサインインがありました。",
+    facts: { when: "日時", using: "使用したもの", place: "場所" },
+    notYou:
+      "心当たりがない場合は、ほかのデバイスをサインアウトし、新しいパスワードを作成してください。どちらもこのボタンの先にあります。",
+    button: "最近のサインインを見る",
+    why: "agentes.chat アカウントに新しいブラウザまたはアプリからサインインがあったため、このメールをお送りしています。",
+    phoneApp: "agentes アプリ",
+    desktopApp: "デスクトップアプリ",
+  },
   githubLinked: {
     subject: "agentes.chat アカウントに GitHub アカウントが連携されました",
     preheader: "心当たりがなければ、7 日間は連携を解除できます。",

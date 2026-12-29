@@ -43,6 +43,7 @@ export type OperatorEventType =
   | "task.finished"
   | "desktop_control.ended"
   | "content.viewed"
+  | "access_records.viewed"
   | "support.requested"
   | "support.replied"
   | "platform_ai.threshold"
@@ -89,6 +90,15 @@ export async function recordContentViewed(
 ) {
   const { orgId, ...data } = view;
   await insertEvents(db, [{ type: "content.viewed", orgId, data }]);
+}
+
+/** `access_records.viewed`, whether events are on or not: an account's access records never leave without it (ADR 0351). */
+export async function recordAccessViewed(
+  db: Executor,
+  view: { userId: string; reason: string; operator: string; from: string; to: string },
+) {
+  const { userId, ...data } = view;
+  await insertEvents(db, [{ type: "access_records.viewed", userId, data }]);
 }
 
 /**

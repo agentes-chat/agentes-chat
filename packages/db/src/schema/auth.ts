@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, pgTable, primaryKey, smallint, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
  * Tables owned by Better Auth (people signing in). Columns mirror Better
@@ -131,4 +131,62 @@ export const verifications = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.identifier)],
+);
+
+/**
+ * How an account was used in an access record: `used`, a signed-in request; `failed`, a refused sign-in; any other, a
+ * sign-in by that way (`device`: handed over by another of the person's devices, `owner`: this server's owner link or
+ * key, `other`: a way that names itself nowhere).
+ */
+export const ACCESS_WAYS = [
+  "used",
+  "failed",
+  "password",
+  "email_code",
+  "google",
+  "github",
+  "apple",
+  "second_step",
+  "device",
+  "owner",
+  "other",
+] as const;
+export type AccessWay = (typeof ACCESS_WAYS)[number];
+
+/** A browser, the desktop app, the phone app, or an AI app or token that acts for the person. */
+export const ACCESS_CLIENTS = ["web", "desktop", "phone", "app"] as const;
+export type AccessClient = (typeof ACCESS_CLIENTS)[number];
+
+/**
+ * From where and with what each account was used (ADR 0351): a row per day, address, program and way, with its first and
+ * last time. No foreign key on purpose: a record outlives signing out and the account itself, until `ACCESS_RECORDS_DAYS`
+ * ends it. Not Better Auth's.
+ */
+export const accessRecords = pgTable(
+  "access_records",
+  {
+    userId: text().notNull(),
+    day: date().notNull(),
+    /** Sealed for the account (`sealAccessAddress`): a copy of the database alone tells nobody's address. */
+    address: text().notNull(),
+    client: text().$type<AccessClient>().notNull(),
+    /** The browser's name (`chrome`) or the AI app's; empty when it didn't say. */
+    program: text().notNull(),
+    /** As `systemOfUserAgent` says it; empty when unknown. */
+    os: text().notNull(),
+    way: text().$type<AccessWay>().notNull(),
+    /** Two letters, only where the proxy in front already says it. */
+    country: text(),
+    /** Sign-ins, or refused tries. A `used` row counts nothing. */
+    times: integer().notNull().default(0),
+    /** This sign-in was told to the person as one from a program new to their account. */
+    told: boolean().notNull().default(false),
+    firstAt: timestamp({ withTimezone: true }).notNull(),
+    lastAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.day, t.address, t.client, t.program, t.os, t.way] }),
+    // The daily prune's.
+    index().on(t.day),
+  ],
 );

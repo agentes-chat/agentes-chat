@@ -1,0 +1,367 @@
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gt,
+  gte,
+  lt,
+  ne,
+  notInArray,
+  rowsOf,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { openAccessAddress, sealAccessAddress } from "./crypto";
+import { emailLocale, queueEmail } from "./email";
+import { type NotificationDeps, notify } from "./notifications";
+import { recordAccessViewed } from "./operator-events";
+
+/**
+ * From where and with what each account was used (ADR 0351). A signed-in request only notes itself in this process's
+ * memory (`noteAccess`); once a minute one statement writes what is new (`writeAccess`), so no request waits for a query
+ * and none is added per request. A sign-in is written as it happens (`recordSignIn`).
+ */
+
+const { accessRecords, organizationMembers, organizationSettings, sessions, users } = schema;
+type AccessWay = schema.AccessWay;
+type AccessClient = schema.AccessClient;
+
+const DAY_MS = 86_400_000;
+/** How often a use already on record is written again: only its last time moved. */
+export const ACCESS_REWRITE_MS = 15 * 60_000;
+/** Rows an account may add in a day by one way (`used`, `failed`): a client that changes what it says of itself stops there. */
+export const ACCESS_ROWS_A_DAY = 500;
+const WRITE_BATCH = 1000;
+const PROGRAM_CHARS = 80;
+/** Your account's `?account=` that opens the recent sign-ins (mirrored in packages/client sign-ins.ts). */
+const RECENT_SIGN_INS_OPEN = "sign-ins";
+
+/** Where a request came from and what made it. */
+export interface AccessFrom {
+  address: string | null;
+  client: AccessClient;
+  program: string | null;
+  os: string | null;
+  country: string | null;
+}
+
+interface AccessUse extends AccessFrom {
+  userId: string;
+  day: string;
+  firstAt: number;
+  lastAt: number;
+  writtenAt: number;
+}
+
+let kept: { secret: string } | null = null;
+const uses = new Map<string, AccessUse>();
+
+/** Off with 0 days: nothing is noted or written, and the daily prune takes what there was. */
+export function keepAccessRecords(days: number, secret: string) {
+  kept = days > 0 ? { secret } : null;
+  if (!kept) uses.clear();
+}
+
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** A signed-in request of `userId`: only noted here, never a query. */
+export function noteAccess(userId: string, from: AccessFrom, now = Date.now()) {
+  if (!kept) return;
+  const day = dayOf(now);
+  const key = [userId, day, from.address, from.client, from.program, from.os].join("\n");
+  const use = uses.get(key);
+  if (use) use.lastAt = now;
+  else uses.set(key, { ...from, userId, day, firstAt: now, lastAt: now, writtenAt: 0 });
+}
+
+type Row = AccessFrom & {
+  userId: string;
+  way: AccessWay;
+  firstAt: number;
+  lastAt: number;
+  times: number;
+  told?: boolean;
+};
+
+/** Adds each row, or moves its times on the day's row there is. */
+async function upsert(db: Executor, secret: string, rows: Row[]) {
+  const values = rows.map((r) => ({
+    user_id: r.userId,
+    day: dayOf(r.firstAt),
+    address: sealAccessAddress(secret, r.userId, r.address ?? ""),
+    client: r.client,
+    program: r.program?.slice(0, PROGRAM_CHARS) ?? "",
+    os: r.os ?? "",
+    way: r.way,
+    country: r.country,
+    times: r.times,
+    told: r.told ?? false,
+    first_at: new Date(r.firstAt).toISOString(),
+    last_at: new Date(r.lastAt).toISOString(),
+  }));
+  await db.execute(sql`
+    insert into ${accessRecords} (user_id, day, address, client, program, os, way, country, times, told, first_at, last_at)
+    select v.user_id, v.day, v.address, v.client, v.program, v.os, v.way, v.country, v.times, v.told, v.first_at, v.last_at
+    from (
+      select *, row_number() over (partition by user_id, day, way) as nth
+      from jsonb_to_recordset(${JSON.stringify(values)}::jsonb) as r(
+        user_id text, day date, address text, client text, program text, os text, way text, country text,
+        times int, told boolean, first_at timestamptz, last_at timestamptz)
+    ) v
+    where v.way not in ('used', 'failed') or v.nth + (
+      select count(*) from ${accessRecords} a where a.user_id = v.user_id and a.day = v.day and a.way = v.way
+    ) <= ${ACCESS_ROWS_A_DAY}
+    on conflict (user_id, day, address, client, program, os, way) do update set
+      first_at = least(${accessRecords.firstAt}, excluded.first_at),
+      last_at = greatest(${accessRecords.lastAt}, excluded.last_at),
+      times = ${accessRecords.times} + excluded.times,
+      told = ${accessRecords.told} or excluded.told,
+      country = coalesce(excluded.country, ${accessRecords.country})`);
+}
+
+/**
+ * Writes the uses noted here that are new, or whose last time moved and was written `ACCESS_REWRITE_MS` ago (`all`:
+ * every one, as the server stops). Returns how many rows it wrote. What fails to be written is tried at the next call.
+ */
+export async function writeAccess(db: Database, now = Date.now(), all = false): Promise<number> {
+  const due: AccessUse[] = [];
+  for (const [key, use] of uses) {
+    const moved = use.lastAt > use.writtenAt;
+    if (moved && (all || now - use.writtenAt >= ACCESS_REWRITE_MS)) due.push(use);
+    else if (!moved && now - use.writtenAt >= ACCESS_REWRITE_MS) uses.delete(key);
+  }
+  if (!kept) return 0;
+  const { secret } = kept;
+  for (let i = 0; i < due.length; i += WRITE_BATCH) {
+    const batch = due.slice(i, i + WRITE_BATCH);
+    // What moves while the statement runs is still to write.
+    const seen = batch.map((use) => use.lastAt);
+    await upsert(
+      db,
+      secret,
+      batch.map((use) => ({ ...use, way: "used", times: 0 })),
+    );
+    batch.forEach((use, n) => {
+      use.writtenAt = seen[n] as number;
+    });
+  }
+  return due.length;
+}
+
+/**
+ * A sign-in of `userId`, written now. Returns whether the person should hear of it: the account was used before, never
+ * from this program (its client, name and system) in what is kept, and no other such sign-in was told in the last day.
+ * `tell: false` for a way that tells by itself.
+ */
+export async function recordSignIn(
+  db: Database,
+  input: { userId: string; way: AccessWay; from: AccessFrom; tell: boolean },
+  now = Date.now(),
+): Promise<boolean> {
+  if (!kept) return false;
+  const { userId, way, from } = input;
+  const same = and(
+    eq(accessRecords.client, from.client),
+    eq(accessRecords.program, from.program ?? ""),
+    eq(accessRecords.os, from.os ?? ""),
+  );
+  const [before] = await db
+    .select({
+      any: sql<boolean>`count(*) > 0`,
+      known: sql<boolean>`coalesce(bool_or(${same}), false)`,
+      told: sql<boolean>`coalesce(bool_or(${accessRecords.told} and ${accessRecords.lastAt} > ${new Date(now - DAY_MS).toISOString()}::timestamptz), false)`,
+    })
+    .from(accessRecords)
+    .where(and(eq(accessRecords.userId, userId), ne(accessRecords.way, "failed")));
+  const told = Boolean(input.tell && before?.any && !before.known && !before.told);
+  await upsert(db, kept.secret, [{ ...from, userId, way, firstAt: now, lastAt: now, times: 1, told }]);
+  return told;
+}
+
+/**
+ * Tells the person of a sign-in `recordSignIn` found new: a row in the inbox of their first workspace, and an email
+ * where the server sends any (`publicUrl`; null: it doesn't). It never names a method or anything secret.
+ */
+export async function tellNewProgram(
+  deps: NotificationDeps,
+  input: { userId: string; sessionId: string; from: AccessFrom },
+  publicUrl: string | null,
+  now = new Date(),
+) {
+  const { userId, sessionId, from } = input;
+  const [person] = await deps.db
+    .select({
+      email: users.email,
+      locale: users.locale,
+      orgId: organizationMembers.orgId,
+      timeZone: sql<string>`coalesce(${organizationMembers.timezone}, ${organizationSettings.timezone}, 'UTC')`,
+    })
+    .from(users)
+    .leftJoin(organizationMembers, eq(organizationMembers.userId, users.id))
+    .leftJoin(organizationSettings, eq(organizationSettings.orgId, organizationMembers.orgId))
+    .where(eq(users.id, userId))
+    .orderBy(asc(organizationMembers.createdAt))
+    .limit(1);
+  if (!person) return;
+  if (person.orgId) {
+    await notify(deps, {
+      orgId: person.orgId,
+      userIds: [userId],
+      kind: "new_sign_in",
+      groupKey: `new_sign_in:${sessionId}`,
+      source: {},
+      latest: {
+        browser: from.client === "phone" ? "app" : from.client === "desktop" ? "desktop" : (from.program ?? undefined),
+        os: from.os ?? undefined,
+        ip: from.address ?? undefined,
+      },
+    });
+  }
+  if (!publicUrl) return;
+  const page = person.orgId ? `/org/${person.orgId}/settings/account?account=${RECENT_SIGN_INS_OPEN}` : "/";
+  await queueEmail(deps.db, {
+    orgId: null,
+    key: `new-sign-in:${sessionId}`,
+    to: [person.email],
+    template: {
+      kind: "new_sign_in",
+      locale: emailLocale(person.locale),
+      at: now.toISOString(),
+      timeZone: person.timeZone,
+      ...from,
+      url: `${publicUrl.replace(/\/$/, "")}${page}`,
+    },
+  });
+}
+
+/** A sign-in refused for its password or code, on the account with this id or email. None: nothing is kept. */
+export async function recordFailedSignIn(
+  db: Database,
+  account: { id: string } | { email: string },
+  from: AccessFrom,
+  now = Date.now(),
+) {
+  if (!kept) return;
+  let userId = "id" in account ? account.id : undefined;
+  if ("email" in account) {
+    const [found] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, account.email.trim().toLowerCase()));
+    userId = found?.id;
+  }
+  if (userId) await upsert(db, kept.secret, [{ ...from, userId, way: "failed", firstAt: now, lastAt: now, times: 1 }]);
+}
+
+const opened = (secret: string, r: typeof accessRecords.$inferSelect) => ({
+  address: openAccessAddress(secret, r.userId, r.address) || null,
+  client: r.client,
+  program: r.program || null,
+  os: r.os || null,
+  country: r.country,
+  way: r.way,
+  times: r.times,
+  firstAt: r.firstAt,
+  lastAt: r.lastAt,
+});
+export type AccessRecord = ReturnType<typeof opened>;
+
+export const RECENT_SIGN_INS = 10;
+/** Refused tries are counted over these days, apart from the list: many of them never push the sign-ins out of it. */
+export const REFUSED_DAYS = 7;
+
+/**
+ * The person's own sign-ins, the latest first, and how many tries were refused lately. A session still open from before
+ * the records (or past their time) stands in the list too, its way unknown, so the one reading it is always there.
+ */
+export async function recentSignIns(
+  db: Database,
+  secret: string,
+  userId: string,
+  programOf: (userAgent: string) => Pick<AccessFrom, "client" | "program" | "os">,
+): Promise<{ signIns: (Omit<AccessRecord, "way"> & { way: AccessWay | null })[]; refused: number }> {
+  const ofSignIns = and(eq(accessRecords.userId, userId), notInArray(accessRecords.way, ["used", "failed"]));
+  const [rows, [oldest], [tries]] = await Promise.all([
+    db.select().from(accessRecords).where(ofSignIns).orderBy(desc(accessRecords.lastAt)).limit(RECENT_SIGN_INS),
+    db
+      .select({ at: sql<Date | null>`min(${accessRecords.firstAt})`.mapWith(accessRecords.firstAt) })
+      .from(accessRecords)
+      .where(ofSignIns),
+    db
+      .select({ n: sql<number>`coalesce(sum(${accessRecords.times}), 0)::int` })
+      .from(accessRecords)
+      .where(
+        and(
+          eq(accessRecords.userId, userId),
+          eq(accessRecords.way, "failed"),
+          gte(accessRecords.lastAt, new Date(Date.now() - REFUSED_DAYS * DAY_MS)),
+        ),
+      ),
+  ]);
+  const refused = tries?.n ?? 0;
+  const signIns = rows.map((r) => opened(secret, r));
+  if (signIns.length === RECENT_SIGN_INS) return { signIns, refused };
+  const older = await db
+    .select({ address: sessions.ipAddress, userAgent: sessions.userAgent, at: sessions.createdAt })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        gt(sessions.expiresAt, new Date()),
+        oldest?.at ? lt(sessions.createdAt, new Date(oldest.at.getTime() - 60_000)) : undefined,
+      ),
+    )
+    .orderBy(desc(sessions.createdAt))
+    .limit(RECENT_SIGN_INS - signIns.length);
+  const all = [
+    ...signIns,
+    ...older.map((s) => ({
+      ...programOf(s.userAgent ?? ""),
+      address: s.address || null,
+      country: null,
+      way: null,
+      times: 1,
+      firstAt: s.at,
+      lastAt: s.at,
+    })),
+  ];
+  return { signIns: all.sort((a, b) => b.lastAt.getTime() - a.lastAt.getTime()), refused };
+}
+
+export const ACCESS_PAGE_MAX = 5000;
+
+/**
+ * One account's records in a period, the oldest first, for whoever runs this server: a deleted account's too. The read
+ * is recorded first (`access_records.viewed`), so none happens unseen.
+ */
+export async function operatorAccessRecords(
+  db: Database,
+  secret: string,
+  input: { userId: string; from: Date; to: Date; reason: string; operator: string },
+) {
+  const { userId, from, to, reason, operator } = input;
+  await recordAccessViewed(db, { userId, reason, operator, from: from.toISOString(), to: to.toISOString() });
+  const rows = await db
+    .select()
+    .from(accessRecords)
+    .where(and(eq(accessRecords.userId, userId), gte(accessRecords.lastAt, from), lt(accessRecords.firstAt, to)))
+    .orderBy(accessRecords.firstAt)
+    .limit(ACCESS_PAGE_MAX + 1);
+  return {
+    records: rows.slice(0, ACCESS_PAGE_MAX).map((r) => opened(secret, r)),
+    truncated: rows.length > ACCESS_PAGE_MAX,
+  };
+}
+
+/** Deletes the records past `days` days; with 0, every one from before today. Returns how many. */
+export async function pruneAccessRecords(db: Executor, days: number, now = Date.now()): Promise<number> {
+  const [row] = rowsOf<{ n: number }>(
+    await db.execute(sql`
+      with gone as (delete from ${accessRecords} where ${accessRecords.day} < ${dayOf(now - days * DAY_MS)}::date returning 1)
+      select count(*)::int as n from gone`),
+  );
+  return row?.n ?? 0;
+}

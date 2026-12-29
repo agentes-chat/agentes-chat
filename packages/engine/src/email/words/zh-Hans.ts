@@ -541,6 +541,19 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "你的 agentes.chat 账号有新的登录",
+    preheader: "来自此账号从未使用过的浏览器或应用。",
+    headline: "你的账号有新的登录",
+    body: "有人从此账号从未使用过的浏览器或应用登录了你的账号。",
+    facts: { when: "时间", using: "使用", place: "来自" },
+    notYou: "不是你本人？请退出其他设备，然后设置新密码。点击此按钮即可完成这两项操作。",
+    button: "查看最近的登录",
+    why: "你收到这封邮件，是因为有人从新的浏览器或应用登录了你的 agentes.chat 账号。",
+    phoneApp: "agentes 应用",
+    desktopApp: "桌面应用",
+  },
   githubLinked: {
     subject: "一个 GitHub 账号已关联到你的 agentes.chat 账号",
     preheader: "如果不是你本人操作，7 天内可以解除关联。",

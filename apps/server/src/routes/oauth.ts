@@ -20,6 +20,7 @@ import {
   isAgentesCloud,
   isIntegrationBearer,
   mcpRequestHeaders,
+  noteAccess,
   type OauthDeps,
   openAppFileLink,
   receiveAppFile,
@@ -36,6 +37,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { accessFrom } from "../http/access-from";
 import { withUploadRoom } from "../http/body-limit";
 import { requestLimitIp } from "../http/client-ip";
 import { apiError } from "../http/errors";
@@ -328,6 +330,13 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
         });
         const res = await serve(request, principal, parsed ?? undefined, largeBody(c));
         await touchGrant(deps.db, principal.grantId);
+        // The app named itself when it was connected: its User-Agent is only its library's.
+        noteAccess(principal.userId, {
+          ...accessFrom(c.req.raw.headers, deps.config.TRUSTED_PROXIES),
+          client: "app",
+          program: principal.app.name,
+          os: null,
+        });
         // Buffered: ChatGPT refuses a chunked JSON answer, so it goes with a Content-Length.
         const body = await res.arrayBuffer();
         const headers = new Headers(res.headers);

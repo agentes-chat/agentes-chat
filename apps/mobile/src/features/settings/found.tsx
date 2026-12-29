@@ -1,4 +1,4 @@
-import { useAuthConfig, useLinksShown, useTakesBlocks } from "@agenteschat/client";
+import { useAuthConfig, useLinksShown, useSignIns, useTakesBlocks } from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { markTerms, searchTerms } from "@agenteschat/client/lib/search-filters";
 import { Fragment, useMemo } from "react";
@@ -36,16 +36,17 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const appIcon = icon.supported && icon.icon !== null;
   const links = useLinksShown() === true;
   const takesBlocks = useTakesBlocks();
+  const recentSignIns = useSignIns().data?.recent !== undefined;
   const active = Boolean(q.trim());
   const index = useMemo(
     () =>
       active
         ? prepareSettings(
-            settingsIndex({ org, others, appIcon, about, contact, feedback, links, takesBlocks }),
+            settingsIndex({ org, others, appIcon, about, contact, feedback, links, takesBlocks, recentSignIns }),
             (key) => t(key),
           )
         : [],
-    [active, org, others, appIcon, about, contact, feedback, links, takesBlocks, t],
+    [active, org, others, appIcon, about, contact, feedback, links, takesBlocks, recentSignIns, t],
   );
   return useMemo(() => findSettings(q, index), [q, index]);
 }

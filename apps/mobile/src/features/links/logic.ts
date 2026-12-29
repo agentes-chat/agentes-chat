@@ -53,6 +53,7 @@ export type AppHref =
   | "/me/members"
   | "/me/approvals"
   | "/me/account"
+  | "/me/sign-ins"
   | "/settings/right-hand"
   | "/settings/storage"
   | "/settings/email"
@@ -326,8 +327,8 @@ export function notificationHref(
   )
     return isSafeId(s.agentId) ? `/agent/${s.agentId}` : null;
   if (n.kind === "approval") return isSafeId(s.approvalId) ? `/approval/${s.approvalId}` : null;
-  // A sign-in on another device: Conta, where a new password on the web ends every other session.
-  if (n.kind === "new_sign_in") return "/me/account";
+  // A sign-in on another device: my recent sign-ins, which sign the others out. A GitHub account linked: Conta.
+  if (n.kind === "new_sign_in") return n.latest?.reason === "github" ? "/me/account" : "/me/sign-ins";
   // The agent's model left its plan's list: its model, to choose another.
   if (n.kind === "plan_model_dropped") return isSafeId(s.agentId) ? `/agent-model/${s.agentId}` : null;
   // An agent paused on its budget: its page, where its budget is raised.

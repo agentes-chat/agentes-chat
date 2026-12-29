@@ -16284,7 +16284,25 @@
     "unlinked": "{{provider}} délié.",
     "linkedToast": "Lié. Vous pouvez maintenant vous connecter avec.",
     "last": "C'est votre seul moyen de connexion. Ajoutez un mot de passe ou liez-en un autre d'abord.",
-    "emailMismatch": "Ce compte utilise une autre adresse e-mail. Liez-en un avec l'adresse de ce compte."
+    "emailMismatch": "Ce compte utilise une autre adresse e-mail. Liez-en un avec l'adresse de ce compte.",
+    "recent": {
+      "title": "Connexions récentes",
+      "refused_one": "{{count, number}} mot de passe ou code erroné ces 7 derniers jours.",
+      "refused_many": "{{count, number}} mots de passe ou codes erronés ces 7 derniers jours.",
+      "refused_other": "{{count, number}} mots de passe ou codes erronés ces 7 derniers jours.",
+      "notYou": "L'une d'elles n'était pas vous ? Déconnectez vos autres appareils et créez un nouveau mot de passe.",
+      "signOutOthers": "Déconnecter les autres appareils",
+      "signedOutOthers": "Vos autres appareils sont déconnectés.",
+      "desktop": "App de bureau",
+      "unknown": "Navigateur inconnu",
+      "way": {
+        "password": "Mot de passe",
+        "email_code": "Code par e-mail",
+        "second_step": "Deuxième étape",
+        "device": "Autre appareil",
+        "owner": "Clé du propriétaire"
+      }
+    }
   },
   "oauthReturn": {
     "cancelled": "La connexion a été annulée. Rien n'a changé.",

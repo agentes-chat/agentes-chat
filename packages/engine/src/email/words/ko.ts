@@ -578,6 +578,19 @@ export const words: EmailWords = {
       },
     },
   },
+  /** A sign-in from a browser or app new to the account (ADR 0351). */
+  newSignIn: {
+    subject: "agentes.chat 계정에 새로운 로그인",
+    preheader: "이 계정에서 처음 사용된 브라우저나 앱입니다.",
+    headline: "계정에 새로운 로그인",
+    body: "이 계정에서 처음 사용된 브라우저나 앱으로 로그인했습니다.",
+    facts: { when: "시간", using: "사용한 앱", place: "위치" },
+    notYou: "본인이 아닌가요? 다른 기기를 로그아웃한 다음 새 비밀번호를 만드세요. 둘 다 이 버튼에서 할 수 있습니다.",
+    button: "최근 로그인 보기",
+    why: "agentes.chat 계정에 새로운 브라우저나 앱으로 로그인하여 이 이메일을 보내드립니다.",
+    phoneApp: "agentes 앱",
+    desktopApp: "데스크톱 앱",
+  },
   githubLinked: {
     subject: "agentes.chat 계정에 GitHub 계정이 연결됐어요",
     preheader: "본인이 아니라면 7일 동안 연결을 해제할 수 있어요.",

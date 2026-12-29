@@ -79,6 +79,7 @@ import {
   sortAgents,
   splitPinned,
 } from "@agenteschat/client/lib/sidebar-view";
+import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/sign-ins";
 import { badgeCount, looksUnread } from "@agenteschat/client/lib/unread";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -206,6 +207,7 @@ import "../pages/calendar.css";
 const ProfileDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.ProfileDialog));
 const EmailDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.EmailDialog));
 const AddPasswordDialog = lazyDialog(() => import("./AddPassword").then((m) => m.AddPasswordDialog));
+const RecentSignInsDialog = lazyDialog(() => import("./RecentSignIns").then((m) => m.RecentSignInsDialog));
 const DeleteAccountDialog = lazyDialog(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
 const OpenOnPhoneDialog = lazyDialog(() => import("./OpenOnPhone").then((m) => m.OpenOnPhoneDialog));
 
@@ -2605,6 +2607,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     phone: useEverTrue(phone),
     email: useEverTrue(account === "email"),
     password: useEverTrue(account === "password"),
+    signIns: useEverTrue(account === RECENT_SIGN_INS_OPEN),
     delete: useEverTrue(account === "delete"),
   };
   // The app's "Show QR code" for this server (Settings › Server on this {{device}}, ADR 0265).
@@ -2801,6 +2804,13 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
         )}
         {mounted.email && <EmailDialog open={account === "email"} onClose={() => setAccount(null)} />}
         {mounted.password && <AddPasswordDialog open={account === "password"} onClose={() => setAccount(null)} />}
+        {mounted.signIns && (
+          <RecentSignInsDialog
+            open={account === RECENT_SIGN_INS_OPEN}
+            onClose={() => setAccount(null)}
+            onNewPassword={() => setAccount("password")}
+          />
+        )}
         {mounted.delete && <DeleteAccountDialog open={account === "delete"} onClose={() => setAccount(null)} />}
       </Suspense>
     </>
