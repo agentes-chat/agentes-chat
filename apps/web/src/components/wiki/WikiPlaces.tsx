@@ -215,6 +215,7 @@ function PageList({ pages, sort, where = false }: { pages: WikiPageSummary[]; so
           selectAll={{ label: t("wiki.bulk.selectAll"), checked: picks.all, onToggle: picks.toggleAll }}
           clear={{ label: t("drive.clearSelection"), onClear: picks.clear }}
           container={workArea()}
+          className="wiki-bulk"
         >
           <Button size="sm" variant="ghost" icon="drive" onClick={() => setDoing("move")}>
             {t("wiki.move")}
@@ -539,7 +540,7 @@ export function WikiFolderPlace({ folder }: { folder: string }) {
         actions={
           <>
             {folder && <AccessButton of={{ folder }} />}
-            <NewPage folder={folder} />
+            {(all.length > 0 || subs.length > 0) && <NewPage folder={folder} />}
             {folder && writes && (
               <MoreMenu plain label={t("artifacts.more", { title: here.name })} title={t("wiki.more")}>
                 <MenuEntries entries={folderMenu(folder)} />

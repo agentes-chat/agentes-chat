@@ -201,6 +201,7 @@ export function WikiTrash() {
               .join(" · "),
           }))}
           busy={busy}
+          barClass="wiki-bulk"
           {...(writes ? { onRestore: restore, onPurge: setPurging } : {})}
         />
       )}

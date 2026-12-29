@@ -14,6 +14,13 @@
   min-height: 0;
   position: relative;
 }
+/* The bar of the pages picked hangs from the whole work area: centred on the pages, never over the tree. */
+@media (min-width: 901px) {
+  .wiki-bulk {
+    inset-inline-start: 272px;
+    max-width: calc(100% - 272px - 2 * var(--space-4));
+  }
+}
 .wiki__center {
   min-width: 0;
   min-height: 0;
@@ -201,6 +208,10 @@ html:not([data-pointer]) :is(.wiki-tree__row, .wiki-tree__name):focus-visible {
 }
 .wiki-tree__fold[aria-expanded="true"] {
   rotate: 90deg;
+}
+.wiki-tree__fold--empty {
+  flex: none;
+  width: var(--control-h-sm);
 }
 .wiki-tree__name {
   flex: 1;
@@ -470,6 +481,10 @@ html:not([data-pointer]) :is(.wiki-card__name > a, .wiki-list__name):focus-visib
 }
 .wiki-list__row[data-picked] {
   background: var(--chosen-bg);
+}
+/* A menu's 2 between rows: two picked or under the pointer never join at their round corners. */
+.wiki-list__row + .wiki-list__row {
+  margin-block-start: var(--space-half);
 }
 /* The page's icon, and in its place the box that picks it: under the pointer, on touch, and on every row once one is
    picked. */

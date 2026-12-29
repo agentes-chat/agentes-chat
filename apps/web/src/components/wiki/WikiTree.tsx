@@ -328,6 +328,8 @@ function FolderRow({
   const { t } = useTranslation();
   const { writes, newPage, folderMenu } = useWiki();
   const menu = folderMenu(folder.path);
+  // Open or not, there is nothing in it: with a chevron, the pages listed after it read as its own.
+  const empty = folder.pages.length + folder.folders.length === 0;
   return (
     <div
       className={cx("wiki-tree__folder", writes && "wiki-tree__folder--acts")}
@@ -335,16 +337,20 @@ function FolderRow({
       style={depthOf(depth)}
       {...entityMenu(() => [{ kind: "header", label: folder.name }, ...menu])}
     >
-      <Button
-        variant="ghost"
-        size="sm"
-        iconOnly
-        icon="chevronRight"
-        className="wiki-tree__fold"
-        aria-expanded={open}
-        aria-label={t("wiki.folderInside", { folder: folder.name })}
-        onClick={onFold}
-      />
+      {empty ? (
+        <span className="wiki-tree__fold wiki-tree__fold--empty" />
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon="chevronRight"
+          className="wiki-tree__fold"
+          aria-expanded={open}
+          aria-label={t("wiki.folderInside", { folder: folder.name })}
+          onClick={onFold}
+        />
+      )}
       <WikiLink to={{ at: "folder", folder: folder.path }} className="wiki-tree__name">
         <Icon name="drive" size={14} tone="faint" />
         <span className="wiki-tree__t">{folder.name}</span>

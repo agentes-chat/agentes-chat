@@ -1137,6 +1137,9 @@ describe("the wiki's folders", () => {
     await settle(6);
     expect(screen().getByRole("heading", { level: 1, name: "Vendas" })).toBeTruthy();
     expect(document.body.textContent).toContain("Nenhuma página aqui ainda");
+    // One way to start its first page, and no arrow in the list: an open one would claim the pages listed after it.
+    expect(within(center).getAllByRole("button", { name: "Nova página" })).toHaveLength(1);
+    expect(list().queryByRole("button", { name: "O que há em Vendas" })).toBeNull();
     await click(
       within(screen().getByRole("navigation", { name: "Caminho da pasta" })).getByRole("link", { name: "Processos" }),
     );
