@@ -1948,6 +1948,7 @@
     "markUnread": "Als ungelesen markieren",
     "muteChannel": "Kanal stummschalten",
     "unmuteChannel": "Stummschaltung aufheben",
+    "mutedNote": "Hier meldet sich nur noch, was auf dich wartet",
     "mention": "Erwähnen",
     "copyHandle": "@{{handle}} kopieren",
     "handleCopied": "@ kopiert.",
@@ -2175,6 +2176,7 @@
   "noticePrefs": {
     "whereTitle": "Wo sie ankommen",
     "whatTitle": "Worüber du benachrichtigt wirst",
+    "mutedNote": "Stummgeschaltete Kanäle und Threads benachrichtigen dich nicht. Was auf dich wartet, meldet sich weiterhin.",
     "browser": "Dieser Browser",
     "phoneOn": "In der Handy-App, auch bei gesperrtem Handy",
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
@@ -11552,7 +11554,7 @@
       "follow": "Thread folgen",
       "unfollow": "Thread nicht mehr folgen",
       "followed": "Du folgst diesem Thread jetzt",
-      "unfollowed": "Du folgst diesem Thread nicht mehr"
+      "unfollowed": "Du folgst diesem Thread nicht mehr und er benachrichtigt dich nicht"
     },
     "notes": {
       "archivedTitle": "Nur lesen.",

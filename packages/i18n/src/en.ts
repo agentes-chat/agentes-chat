@@ -2180,6 +2180,8 @@ export const en = {
     markUnread: "Mark as unread",
     muteChannel: "Mute channel",
     unmuteChannel: "Unmute channel",
+    /** Said once a channel is muted: what still alerts there. */
+    mutedNote: "Only what waits for you still alerts you here",
     mention: "Mention",
     copyHandle: "Copy @{{handle}}",
     handleCopied: "@ copied.",
@@ -2431,6 +2433,7 @@ export const en = {
   noticePrefs: {
     whereTitle: "Where they arrive",
     whatTitle: "What notifies you",
+    mutedNote: "Channels and threads you muted don't alert you. What waits for you still does.",
     browser: "This browser",
     phoneOn: "In the phone app, even with the phone locked",
     macHelp: "While the app is open, even in the background",
@@ -12774,7 +12777,7 @@ export const en = {
       follow: "Follow thread",
       unfollow: "Unfollow thread",
       followed: "You now follow this thread",
-      unfollowed: "You no longer follow this thread",
+      unfollowed: "You no longer follow this thread and it won't alert you",
     },
     notes: {
       archivedTitle: "Read only.",

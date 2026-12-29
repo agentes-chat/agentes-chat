@@ -1945,6 +1945,7 @@
     "markUnread": "Markeren als ongelezen",
     "muteChannel": "Kanaal dempen",
     "unmuteChannel": "Kanaal niet meer dempen",
+    "mutedNote": "Hier krijg je alleen nog een melding van wat op jou wacht",
     "mention": "Vermelden",
     "copyHandle": "@{{handle}} kopiëren",
     "handleCopied": "@ gekopieerd.",
@@ -2172,6 +2173,7 @@
   "noticePrefs": {
     "whereTitle": "Waar ze binnenkomen",
     "whatTitle": "Waarover je meldingen krijgt",
+    "mutedNote": "Gedempte kanalen en threads geven je geen melding. Wat op jou wacht wel.",
     "browser": "Deze browser",
     "phoneOn": "In de telefoonapp, ook als je telefoon vergrendeld is",
     "macHelp": "Zolang de app open is, ook op de achtergrond",
@@ -11591,7 +11593,7 @@
       "follow": "Thread volgen",
       "unfollow": "Thread niet meer volgen",
       "followed": "Je volgt deze thread nu",
-      "unfollowed": "Je volgt deze thread niet meer"
+      "unfollowed": "Je volgt deze thread niet meer en krijgt er geen meldingen van"
     },
     "notes": {
       "archivedTitle": "Alleen lezen.",

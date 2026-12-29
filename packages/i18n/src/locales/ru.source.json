@@ -4745,6 +4745,9 @@
   "contextMenu.unmuteChannel": {
     "value": "Unmute channel"
   },
+  "contextMenu.mutedNote": {
+    "value": "Only what waits for you still alerts you here"
+  },
   "contextMenu.mention": {
     "value": "Mention"
   },
@@ -5329,6 +5332,9 @@
   },
   "noticePrefs.whatTitle": {
     "value": "What notifies you"
+  },
+  "noticePrefs.mutedNote": {
+    "value": "Channels and threads you muted don't alert you. What waits for you still does."
   },
   "noticePrefs.browser": {
     "value": "This browser"
@@ -28037,7 +28043,7 @@
     "value": "You now follow this thread"
   },
   "threads.actions.unfollowed": {
-    "value": "You no longer follow this thread"
+    "value": "You no longer follow this thread and it won't alert you"
   },
   "threads.notes.archivedTitle": {
     "value": "Read only."

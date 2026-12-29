@@ -1944,6 +1944,7 @@
     "markUnread": "Okunmadı olarak işaretle",
     "muteChannel": "Kanalı sessize al",
     "unmuteChannel": "Kanalın sesini aç",
+    "mutedNote": "Burada yalnızca sizi bekleyenler bildirim gönderir",
     "mention": "Bahset",
     "copyHandle": "@{{handle}} kopyala",
     "handleCopied": "@ kopyalandı.",
@@ -2171,6 +2172,7 @@
   "noticePrefs": {
     "whereTitle": "Nereye gelir",
     "whatTitle": "Neler bildirim gönderir",
+    "mutedNote": "Sessize aldığınız kanallar ve ileti dizileri bildirim göndermez. Sizi bekleyenler gönderir.",
     "browser": "Bu tarayıcı",
     "phoneOn": "Telefon uygulamasında, telefon kilitliyken bile",
     "macHelp": "Uygulama açıkken, arka planda bile",
@@ -11486,7 +11488,7 @@
       "follow": "İleti dizisini takip et",
       "unfollow": "İleti dizisini takip etmeyi bırak",
       "followed": "Artık bu ileti dizisini takip ediyorsunuz",
-      "unfollowed": "Artık bu ileti dizisini takip etmiyorsunuz"
+      "unfollowed": "Artık bu ileti dizisini takip etmiyorsunuz ve bildirim almayacaksınız"
     },
     "notes": {
       "archivedTitle": "Salt okunur.",

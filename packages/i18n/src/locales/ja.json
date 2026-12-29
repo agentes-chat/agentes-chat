@@ -1876,6 +1876,7 @@
     "markUnread": "未読にする",
     "muteChannel": "チャンネルをミュート",
     "unmuteChannel": "ミュートを解除",
+    "mutedNote": "ここでは、あなたの対応待ちだけを通知します",
     "mention": "メンション",
     "copyHandle": "@{{handle}}をコピー",
     "handleCopied": "@をコピーしました。",
@@ -2103,6 +2104,7 @@
   "noticePrefs": {
     "whereTitle": "届く場所",
     "whatTitle": "通知する内容",
+    "mutedNote": "ミュートしたチャンネルとスレッドは通知しません。あなたの対応待ちは通知します。",
     "browser": "このブラウザ",
     "phoneOn": "スマートフォンのアプリで。ロック中でも届きます",
     "macHelp": "アプリが開いている間。バックグラウンドでも届きます",
@@ -11091,7 +11093,7 @@
       "follow": "スレッドをフォロー",
       "unfollow": "スレッドのフォローをやめる",
       "followed": "このスレッドをフォローしました",
-      "unfollowed": "このスレッドのフォローをやめました"
+      "unfollowed": "このスレッドのフォローをやめました。通知も届きません"
     },
     "notes": {
       "archivedTitle": "閲覧のみ。",
