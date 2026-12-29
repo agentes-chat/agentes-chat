@@ -108,6 +108,7 @@ export function useVisibleChannels() {
   return {
     list: (channels.data ?? []).filter((c) => !dmIds.has(c.id)),
     ready: channels.isSuccess && !dms.isPending,
+    channels,
   };
 }
 

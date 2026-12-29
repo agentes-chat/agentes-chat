@@ -10205,16 +10205,18 @@ const sidebarOrderKey = (orgId: string, personal: boolean) =>
 const sidebarToolOrderKey = (orgId: string, personal: boolean) =>
   [...keys.sidebarToolOrder(orgId), personal ? "personal" : "team"] as const;
 
-/** The sidebar's sections in my order in this workspace (the default of its mode until it loads). */
-export const useSidebarOrder = (orgId: string, personal = false): SidebarSection[] => {
+/**
+ * The sidebar's sections in my order in this workspace (the default of its mode until it loads). An order is saved
+ * whole: nothing moves before `read` has its data, or the default with one step would replace mine.
+ */
+export const useSidebarOrder = (orgId: string, personal = false) => {
   const api = useApi();
-  return (
-    useQuery({
-      queryKey: sidebarOrderKey(orgId, personal),
-      queryFn: () => api.orgs.sidebarOrder(orgId),
-      staleTime: 60_000,
-    }).data ?? [...sidebarSections(personal)]
-  );
+  const read = useQuery({
+    queryKey: sidebarOrderKey(orgId, personal),
+    queryFn: () => api.orgs.sidebarOrder(orgId),
+    staleTime: 60_000,
+  });
+  return { order: read.data ?? [...sidebarSections(personal)], read };
 };
 
 /** Saves my section order (`null`: the default): the sidebar changes at once and goes back if the server refuses. */
@@ -10258,7 +10260,8 @@ export const useSidebarView = (orgId: string, enabled = true): SidebarView =>
  * Changes my sidebar view: the sidebar changes at once and what changed goes to the server, one request at a time, so
  * the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo each
  * other; a refusal brings back what the server keeps. The parts I didn't touch aren't sent: this window's copy of them
- * may be older than what I changed on another device.
+ * may be older than what I changed on another device. A change made before the view is here is made to what the server
+ * keeps, read first: made to the default, it would replace my favorites and sections.
  */
 export function useSetSidebarView(orgId: string) {
   const api = useApi();
@@ -10268,7 +10271,8 @@ export function useSetSidebarView(orgId: string) {
   const save = useMutation({
     mutationKey,
     scope: { id: `sidebar-view:${orgId}` },
-    mutationFn: (view: SidebarView) => api.orgs.setSidebarView(orgId, view),
+    mutationFn: async (view: SidebarView | (() => Promise<SidebarView>)) =>
+      api.orgs.setSidebarView(orgId, typeof view === "function" ? await view() : view),
     onError: () => {
       if (qc.isMutating({ mutationKey }) > 1) return;
       void qc.invalidateQueries({ queryKey: key });
@@ -10282,15 +10286,17 @@ export function useSetSidebarView(orgId: string) {
     onError: (error: unknown) => void = () => {},
     onSaved: () => void = () => {},
   ) => {
-    void qc.cancelQueries({ queryKey: key });
-    const now = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
-    const next = change(now);
-    qc.setQueryData(key, next);
-    const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
-    // Servers of before the other parts ask for these two in every save.
-    save
-      .mutateAsync({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) })
-      .then(onSaved, onError);
+    /** Shows the view changed, and gives what goes to the server. */
+    const show = (now: SidebarView): SidebarView => {
+      void qc.cancelQueries({ queryKey: key });
+      const next = change(now);
+      qc.setQueryData(key, next);
+      const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
+      // Servers of before the other parts ask for these two in every save.
+      return { agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) };
+    };
+    const now = qc.getQueryData<SidebarView>(key);
+    save.mutateAsync(now ? show(now) : async () => show(await api.orgs.sidebarView(orgId))).then(onSaved, onError);
   };
 }
 
@@ -10308,7 +10314,8 @@ export const useIssuesView = (orgId: string) => {
 /**
  * Changes how I look at Tarefas (`null`: back to the default): the screen changes at once and the whole view goes to
  * the server, one request at a time, so the last change is what stays. Each change starts from the screen's latest
- * view, so two quick ones never undo each other; a refusal brings back what the server keeps.
+ * view, so two quick ones never undo each other; a refusal brings back what the server keeps. A change made before the
+ * view is here is made to what the server keeps, read first: the whole view goes, so the default's rest would replace mine.
  */
 export function useSetIssuesView(orgId: string) {
   const api = useApi();
@@ -10318,7 +10325,8 @@ export function useSetIssuesView(orgId: string) {
   const save = useMutation({
     mutationKey,
     scope: { id: `issues-view:${orgId}` },
-    mutationFn: (view: IssuesView) => api.orgs.setIssuesView(orgId, view),
+    mutationFn: async (view: IssuesView | (() => Promise<IssuesView>)) =>
+      api.orgs.setIssuesView(orgId, typeof view === "function" ? await view() : view),
     onError: () => {
       if (qc.isMutating({ mutationKey }) > 1) return;
       void qc.invalidateQueries({ queryKey: key });
@@ -10329,26 +10337,30 @@ export function useSetIssuesView(orgId: string) {
     },
   });
   return (change: IssuesViewChange | null) => {
-    void qc.cancelQueries({ queryKey: key });
-    const now = qc.getQueryData<IssuesView>(key) ?? ISSUES_VIEW_DEFAULT;
-    const next = withIssuesView(change ? now : ISSUES_VIEW_DEFAULT, change ?? {});
-    qc.setQueryData(key, next);
-    save.mutate(next);
+    const show = (now: IssuesView) => {
+      void qc.cancelQueries({ queryKey: key });
+      const next = withIssuesView(now, change ?? {});
+      qc.setQueryData(key, next);
+      return next;
+    };
+    const now = change ? qc.getQueryData<IssuesView>(key) : ISSUES_VIEW_DEFAULT;
+    save.mutate(now ? show(now) : async () => show(await api.orgs.issuesView(orgId)));
   };
 }
 
 /**
  * The sidebar's tools in my order in this workspace (the default of its mode until it loads); a tool the app gained
- * since the order was saved goes at its end, as the server's `sidebarToolOrderOf` does.
+ * since the order was saved goes at its end, as the server's `sidebarToolOrderOf` does. Saved whole, as
+ * `useSidebarOrder`'s.
  */
-export const useSidebarToolOrder = (orgId: string, personal = false): SidebarItem[] => {
+export const useSidebarToolOrder = (orgId: string, personal = false) => {
   const api = useApi();
-  const saved = useQuery({
+  const read = useQuery({
     queryKey: sidebarToolOrderKey(orgId, personal),
     queryFn: () => api.orgs.sidebarToolOrder(orgId),
     staleTime: 60_000,
-  }).data;
-  return knownToolOrder(saved ?? [], personal);
+  });
+  return { order: knownToolOrder(read.data ?? [], personal), read };
 };
 
 /** Saves my order of the tools (`null`: the default): the sidebar changes at once and goes back if the server refuses. */

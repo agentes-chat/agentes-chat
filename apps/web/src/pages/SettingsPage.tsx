@@ -92,7 +92,7 @@ import { DevicesSection } from "@/components/devices/DevicesSection";
 import { ImportExportSection } from "@/components/ImportFlow";
 import { IntegrationAppsSection } from "@/components/IntegrationApps";
 import { BillingMeters } from "@/components/Limits";
-import { ErrorState, LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingCards, LoadingList } from "@/components/Loading";
 import { MediaSettingsSection } from "@/components/MediaSettings";
 import { useNavDrawer } from "@/components/NavDrawer";
 import { NoticePrefsSection } from "@/components/NoticePrefs";
@@ -446,31 +446,51 @@ function BillingSection() {
  * the time zone, name, checks and mode, and no tiles.
  */
 function GeneralSection() {
-  const { t } = useTranslation();
   const { org } = useOrg();
   const settings = useSettings(org.id);
+  return (
+    <>
+      {settings.data ? (
+        <GeneralForm key={org.id} settings={settings.data} />
+      ) : settings.isError ? (
+        <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+      ) : (
+        <LoadingCards count={2} />
+      )}
+      {/* Once the form's place has its first answer, so the form never pushes these down. */}
+      {settings.isFetched && (
+        <>
+          <TeamMemoryCard />
+          <UsageStatisticsCard />
+          <ProblemReportCard />
+          {org.role === "owner" && !org.deletion && <WorkspaceDangerCard org={org} />}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * What the settings fill. Drawn only once they are here: each field saves by itself, so one typed in while empty would
+ * replace what the workspace has.
+ */
+function GeneralForm({ settings }: { settings: OrgSettings }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
   const update = useUpdateSettings(org.id);
   const editable = can(org, "configure");
   const personal = isPersonal(org);
-  const [name, setName] = useState("");
-  const [context, setContext] = useState("");
-  const [timezone, setTimezone] = useState("");
+  // Filled once per workspace (its `key`): a refetch after a save must not undo what is being typed.
+  const [name, setName] = useState(settings.name);
+  const [context, setContext] = useState(settings.context);
+  const [timezone, setTimezone] = useState(settings.timezone);
   const [logo, setLogo] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [saved, setSaved] = useState(false);
-  const loaded = useRef<string | null>(null);
   const contextTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const contextRef = useRef<HTMLTextAreaElement>(null);
   const contextLimit = useTextLimit(FIELD_LIMITS.workspaceContext);
-  // Filled once per org: a refetch after a save must not undo what is being typed.
-  useEffect(() => {
-    if (!settings.data || loaded.current === org.id) return;
-    loaded.current = org.id;
-    setName(settings.data.name);
-    setContext(settings.data.context);
-    setTimezone(settings.data.timezone);
-  }, [settings.data, org.id]);
   useEffect(
     () => () => {
       clearTimeout(contextTimer.current);
@@ -492,10 +512,10 @@ function GeneralSection() {
   const saveName = () => {
     const next = name.trim();
     if (!next) {
-      setName(settings.data?.name ?? "");
+      setName(settings.name);
       return;
     }
-    if (next !== settings.data?.name) save({ name: next });
+    if (next !== settings.name) save({ name: next });
   };
   const changeContext = (value: string) => {
     setContext(value);
@@ -505,7 +525,7 @@ function GeneralSection() {
   };
   const flushContext = () => {
     clearTimeout(contextTimer.current);
-    if (settings.data && context !== settings.data.context && !overLimit(context, contextLimit)) save({ context });
+    if (context !== settings.context && !overLimit(context, contextLimit)) save({ context });
   };
   const addIdea = (label: string) => {
     const value = `${context.replace(/\s*$/, "")}${context.trim() ? "\n\n" : ""}${label}: `;
@@ -556,7 +576,7 @@ function GeneralSection() {
         value={timezone || "UTC"}
         onChange={(zone) => {
           setTimezone(zone);
-          if (zone !== settings.data?.timezone) save({ timezone: zone });
+          if (zone !== settings.timezone) save({ timezone: zone });
         }}
         disabled={!editable}
         aria-label={t("settings.timezone")}
@@ -567,9 +587,9 @@ function GeneralSection() {
     <SettingRow title={actionCheck} hint={t(modeKey(org, "settings.actionCheckHelp"))}>
       <Switch
         id="set-action-check"
-        checked={settings.data?.actionCheck ?? true}
+        checked={settings.actionCheck}
         onCheckedChange={(on) => save({ actionCheck: on })}
-        disabled={!editable || !settings.data}
+        disabled={!editable}
       />
     </SettingRow>
   ); // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
@@ -654,11 +674,6 @@ function GeneralSection() {
       {personal ? contextCard : workspaceCard}
       {personal ? workspaceCard : contextCard}
 
-      <TeamMemoryCard />
-
-      <UsageStatisticsCard />
-      <ProblemReportCard />
-      {org.role === "owner" && !org.deletion && <WorkspaceDangerCard org={org} />}
       <OrgLogoDialog open={logo} onClose={() => setLogo(false)} />
       <WorkspaceModeDialog
         open={switching}
