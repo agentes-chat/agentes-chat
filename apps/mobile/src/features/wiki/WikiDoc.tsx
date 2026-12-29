@@ -38,19 +38,32 @@ export const WikiDoc = memo(function WikiDoc({
       {blocks.map((b, i) => (
         // Blocks have no ids; their order is the text's.
         // biome-ignore lint/suspicious/noArrayIndexKey: see above
-        <Block key={i} block={b} pages={pages} onOpenLink={onOpenLink} onToggleTask={onToggleTask} onHolds={onHolds} />
+        <WikiBlock
+          key={i}
+          block={b}
+          pages={pages}
+          onOpenLink={onOpenLink}
+          onToggleTask={onToggleTask}
+          onHolds={onHolds}
+        />
       ))}
     </View>
   );
 });
 
-interface DocActs {
-  onOpenLink: (title: string, page: WikiPageSummary | undefined) => void;
+/** Where a `[[link]]` leads. A text outside the wiki leads nowhere: there it reads as its words. */
+interface Links {
+  pages?: WikiPageSummary[] | undefined;
+  onOpenLink?: ((title: string, page: WikiPageSummary | undefined) => void) | undefined;
+}
+
+interface DocActs extends Links {
   onToggleTask?: ((line: number) => void) | undefined;
   onHolds?: ((replaced: Replaced) => void) | undefined;
 }
 
-function Block({
+/** One of its blocks, for a text too long to be drawn whole. */
+export const WikiBlock = memo(function WikiBlock({
   block: b,
   pages,
   onOpenLink,
@@ -58,7 +71,6 @@ function Block({
   onHolds,
 }: DocActs & {
   block: DocBlock;
-  pages: WikiPageSummary[];
 }) {
   const c = useColors();
   const runs = (r: DocRun[], line: TextVariant = "body") => (
@@ -93,32 +105,34 @@ function Block({
     case "task":
       return (
         <View style={[styles.item, nested(b.level)]}>
-          <Pressable
-            onPress={
-              onToggleTask
-                ? () => {
-                    tapHaptic();
-                    onToggleTask(b.line);
-                  }
-                : undefined
-            }
-            disabled={!onToggleTask}
-            hitSlop={12}
-            accessibilityRole="checkbox"
-            accessibilityLabel={b.runs
-              .flatMap((run) => (run.kind === "link" ? run.label : run.inline))
-              .map((span) => span.text)
-              .join("")}
-            accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
-            // Ink, as a task's criteria check: blue is the agents' color, and a fixed white broke on dark.
-            style={({ pressed }) => [
-              styles.box,
-              b.done ? { backgroundColor: c.ink } : { borderWidth: 1.5, borderColor: c.line2 },
-              pressed && styles.pressed,
-            ]}
-          >
-            {b.done ? <Icon name="check" size={13} color={c.bg} /> : null}
-          </Pressable>
+          <LineIcon size={BOX}>
+            <Pressable
+              onPress={
+                onToggleTask
+                  ? () => {
+                      tapHaptic();
+                      onToggleTask(b.line);
+                    }
+                  : undefined
+              }
+              disabled={!onToggleTask}
+              hitSlop={12}
+              accessibilityRole="checkbox"
+              accessibilityLabel={b.runs
+                .flatMap((run) => (run.kind === "link" ? run.label : run.inline))
+                .map((span) => span.text)
+                .join("")}
+              accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
+              // Ink, as a task's criteria check: blue is the agents' color, and a fixed white broke on dark.
+              style={({ pressed }) => [
+                styles.box,
+                b.done ? { backgroundColor: c.ink } : { borderWidth: 1.5, borderColor: c.line2 },
+                pressed && styles.pressed,
+              ]}
+            >
+              {b.done ? <Icon name="check" size={13} color={c.bg} /> : null}
+            </Pressable>
+          </LineIcon>
           <Text variant="body" tone={b.done ? "muted" : "ink2"} style={styles.grow} selectable>
             {runs(b.runs)}
           </Text>
@@ -189,7 +203,9 @@ function Block({
     case "rule":
       return <View style={[styles.rule, { backgroundColor: c.line2 }]} />;
   }
-}
+});
+
+const NO_PAGES: WikiPageSummary[] = [];
 
 /** What a page says of itself, or of a part of it, once another one holds: the page to read, who confirmed it and when. */
 function ReplacedNote({
@@ -239,19 +255,19 @@ const CALLOUTS = { note: "info", tip: "checkc", warning: "alert" } as const;
 const nested = (level: number) => (level > 0 ? { marginLeft: level * NEST } : undefined);
 /** A level's step in: a marker's width and its gap. */
 const NEST = 24;
+/** A task's box, on the first line of its words at any text size. */
+const BOX = 20;
 
 /** A line's runs: words with the chat's marks, links pressable inline. */
 function Runs({
   runs,
   line,
-  pages,
+  pages = NO_PAGES,
   onOpenLink,
-}: {
+}: Links & {
   runs: DocRun[];
   /** The variant their `Text` is set in. */
   line: TextVariant;
-  pages: WikiPageSummary[];
-  onOpenLink: (title: string, page: WikiPageSummary | undefined) => void;
 }) {
   const c = useColors();
   return (
@@ -259,6 +275,8 @@ function Runs({
       {runs.map((r, i) => {
         // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
         if (r.kind === "text") return <Spans key={i} inline={r.inline} line={line} />;
+        // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
+        if (!onOpenLink) return <Spans key={i} inline={[r.label]} line={line} />;
         const page = resolveWikiLink(pages, r.title);
         return (
           <TapText
@@ -280,14 +298,16 @@ function Runs({
   );
 }
 
+/** Between two blocks. A heading has as much of its own over it, so a section starts as one group with its text. */
+export const BLOCK_GAP = SPACE[3];
+
 const styles = StyleSheet.create({
-  // 12 between blocks, 24 over a heading (its 12 on the gap), so a section starts as one group with its text.
-  doc: { gap: 12 },
+  doc: { gap: BLOCK_GAP },
   heading: { marginTop: 12 },
   item: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   mark: { minWidth: 14 },
   grow: { flex: 1, minWidth: 0 },
-  box: { width: 20, height: 20, borderRadius: 6, marginTop: 2, alignItems: "center", justifyContent: "center" },
+  box: { width: BOX, height: BOX, borderRadius: 6, alignItems: "center", justifyContent: "center" },
   // A plate, as a quote in the conversation: the plates' room and the scale's item corner.
   quote: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS.md },
   callout: { flexDirection: "row", gap: SPACE[2] },
