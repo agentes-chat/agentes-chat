@@ -5,10 +5,11 @@ import type { UsageWay } from "@agenteschat/client/lib/usage-parts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View, type ViewInstance } from "react-native";
+import { Platform, StyleSheet, View, type ViewInstance } from "react-native";
 import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { useOrg } from "@/providers/org";
 import { DOCK, Dock, type HeaderAction, Segmented, useTheme } from "@/ui";
+import { BAR_FADE } from "@/ui/bar-fade";
 import { SCREEN_X, SPACE } from "@/ui/rhythm";
 import { AccountsTab, useAddsAi } from "../ai/AccountsTab";
 import { AgentsAiTab, useAgentPicks } from "../ai/AgentsAiTab";
@@ -23,6 +24,9 @@ import { usePageBar } from "../shared/usePageBar";
 import { type AiUsageTab, tabKeys } from "./logic";
 import { MyUsageCard, PeopleList } from "./people";
 import { UsageTab } from "./UsageTab";
+
+/** Over the list a page comes down to: past what the iPhone's bar fades, a gap under Android's, which is opaque. */
+const UNDER_BAR = Platform.OS === "ios" ? BAR_FADE : SPACE[3];
 
 /**
  * IA e uso, as the web's: the AIs there are (Contas), what each agent thinks with (Agentes), how much was used (Consumo)
@@ -76,7 +80,7 @@ function AiAndUsage({ opens, way }: { opens: AiUsageTab; way: UsageWay | undefin
       if (!due.current || !page) return;
       due.current = false;
       ways.measureLayout(page, (_x, y) =>
-        scroll.current?.scrollTo({ y: Math.max(0, y - bar - SPACE[3]), animated: !reducedMotion }),
+        scroll.current?.scrollTo({ y: Math.max(0, y - bar - UNDER_BAR), animated: !reducedMotion }),
       );
     },
     [bar, reducedMotion],
