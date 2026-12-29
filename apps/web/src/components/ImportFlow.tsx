@@ -95,6 +95,7 @@ import {
   importApplyErrorText,
   isGithubLink,
   itemId,
+  kindIds,
   kindsLine,
   MANY_FILES,
   madeByImport,
@@ -871,7 +872,6 @@ function Group({
   const { t } = useTranslation();
   const long = rows.length > SHOWN + 2;
   const [open, setOpen] = useState(!long);
-  const free = rows.filter((i) => choosable(i) && !blocked.has(itemId(i))).map(itemId);
   // What starts unticked is ticked on its own row, never by the group's box.
   const all = rows.filter((i) => comesByDefault(i) && !blocked.has(itemId(i))).map(itemId);
   const on = all.filter((id) => flow.pick.has(id)).length;
@@ -882,7 +882,7 @@ function Group({
         {all.length > 0 ? (
           <Checkbox
             checked={on === 0 ? false : on === all.length ? true : "indeterminate"}
-            onCheckedChange={(v) => flow.toggle(v ? all : free, v)}
+            onCheckedChange={(v) => flow.toggle(kindIds(rows, v), v)}
             aria-label={t("onboarding.import.bringAll", { group: title })}
           />
         ) : (

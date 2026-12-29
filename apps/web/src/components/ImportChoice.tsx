@@ -30,6 +30,7 @@ import {
   comesByDefault,
   importApplyErrorText,
   itemId,
+  kindIds,
   picksOf,
 } from "@/lib/import-flow";
 import { fromApiRule, ruleSentence, scheduleSentence } from "@/lib/recurrence";
@@ -272,7 +273,7 @@ export function useChoiceSheet({
                 : "indeterminate"
         }
         disabled={can.length === 0}
-        onCheckedChange={(next) => flow.toggle(can.map(itemId), next)}
+        onCheckedChange={(next) => flow.toggle(kindIds(rows, next), next)}
         onOpen={() => setView({ step, open: { group: g } })}
       />
     );

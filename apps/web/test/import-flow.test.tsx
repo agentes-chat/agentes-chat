@@ -813,6 +813,21 @@ describe("Configurações → Importar e exportar", () => {
     expect(boxes()).toEqual(["false", "false", "false"]);
     await click(all);
     expect(boxes()).toEqual(["false", "true", "true"]);
+    // A kind turned off stays off for an agent ticked after it, on the page and in the sheet.
+    const memories = () => screen().getByRole("checkbox", { name: "Trazer tudo em Memória" });
+    await click(memories());
+    await click(screen().getByRole("checkbox", { name: "Trazer bot0" }));
+    expect(memories().getAttribute("aria-checked")).toBe("false");
+    cleanup();
+
+    const none = await paste();
+    const sheet = within(screen().getByRole("dialog"));
+    await click(sheet.getByRole("button", { name: "Continuar" }));
+    await click(sheet.getByRole("checkbox"));
+    await click(sheet.getByRole("button", { name: "Voltar" }));
+    await click(screen().getByRole("checkbox", { name: "Trazer bot0" }));
+    await bring();
+    expect(sent(none)).toEqual([["agent:bot0", "agent:bot1", "agent:bot2"], 0, ["agent:bot0"]]);
   });
 
   test("after a try that failed, who could use each agent stays as it was sent: an agent made with it keeps it", async () => {

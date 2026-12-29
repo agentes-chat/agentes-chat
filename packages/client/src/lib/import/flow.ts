@@ -113,6 +113,14 @@ export function accessWords(
   };
 }
 
+/** `accessWords` as a preview shows it: always of an update, of a new agent only when the bundle says it of any. */
+export const accessShown = (
+  t: TFunction,
+  { bundle, items }: { bundle: MigrationBundle; items: readonly ImportItemResult[] },
+  item: ImportItemResult,
+  keep: boolean,
+) => (item.action === "update" || saysAccess(bundle, items) ? accessWords(t, item, keep) : null);
+
 export const notHereText = (t: TFunction, missing: string[], max = KEPT_NAMES) =>
   t("onboarding.import.access.notHere", { names: namesText(t, missing, max) });
 
@@ -278,6 +286,13 @@ export const choosable = (item: ImportItemResult) => item.action === "create" ||
  * leaves out (`wider`) starts unticked: bringing it is the person's choice.
  */
 export const comesByDefault = (item: ImportItemResult) => choosable(item) && !item.wider;
+
+/**
+ * What one box over a whole kind ticks or unticks, of its `rows`. What can't come yet (`blockedItems`) is in it too: a
+ * kind turned off stays off for an agent ticked later.
+ */
+export const kindIds = (rows: readonly ImportItemResult[], on: boolean) =>
+  rows.filter(on ? comesByDefault : choosable).map(itemId);
 
 /** The `wider` agents the person ticked, as the server asks for them (`ImportInput.acceptWider`). */
 export const widerPicked = (items: readonly ImportItemResult[], pick: ReadonlySet<string>) =>

@@ -6,16 +6,13 @@ import { useTranslation } from "react-i18next";
 import { AUDIENCE_ICON } from "@/components/AgentAudience";
 import type { ImportFlowState } from "@/components/ImportFlow";
 import { usePersonalView } from "@/hooks/usePersonalView";
-import { accessWords, KEPT_NAMES, notHere, notHereText, ownersAndRoles, saysAccess } from "@/lib/import-flow";
+import { accessShown, KEPT_NAMES, notHere, notHereText, ownersAndRoles, saysAccess } from "@/lib/import-flow";
 
-type Who = NonNullable<ReturnType<typeof accessWords>>;
+type Who = NonNullable<ReturnType<typeof accessShown>>;
 
 /** Who will be able to use an agent the import makes, null when the file doesn't say it of any; who uses one it updates. */
 export function accessOf(flow: ImportFlowState, item: ImportItemResult, t: TFunction): Who | null {
-  const planned = flow.planned;
-  return planned && (item.action === "update" || saysAccess(planned.bundle, planned.items))
-    ? accessWords(t, item, flow.keepAccess)
-    : null;
+  return flow.planned && accessShown(t, flow.planned, item, flow.keepAccess);
 }
 
 /** Under an agent's role, who will be able to use them or does now: the names on hover and focus, then why it isn't ticked. */
