@@ -3807,12 +3807,12 @@
       }
     },
     /**
-     * A quiet word button right after a small plated one, last in its row of actions (`.ac-acts`), has that one's room
-     * around its words: its plate, shown on hover, is never the narrow one of the two.
+     * A quiet word button right after a small plated one, last in a card's line of buttons (`.ac-card > .ac-acts`), has
+     * that one's room around its words: its plate, shown on hover, is never the narrow one of the two.
      */
     quietpad(out) {
       for (const el of document.querySelectorAll(
-        ".ac-acts > .ac-btn--sm:not(.ac-btn--ghost,.ac-btn--icon) + .ac-btn--sm.ac-btn--ghost:last-child:not(.ac-btn--icon,[aria-pressed])",
+        ".ac-card > .ac-acts > .ac-btn--sm:not(.ac-btn--ghost,.ac-btn--icon) + .ac-btn--sm.ac-btn--ghost:last-child:not(.ac-btn--icon,[aria-pressed])",
       )) {
         const plated = el.previousElementSibling;
         if (!seen(el) || !seen(plated) || !sameLine(el.getBoundingClientRect(), plated.getBoundingClientRect()))

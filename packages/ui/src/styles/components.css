@@ -473,11 +473,11 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
 /*
  * A ghost with words beside a plated button has that one's room around its words, or its hover looks narrow next to it.
  * Its margin gives back what its padding takes, so at rest nothing moves: only its plate grows, 4 from its neighbour.
- * Not where another ghost follows, whose box it would cover (rule 18), nor first in the row, where its plate would come
- * closer to the card's edge than 8. One that wraps to a line of its own does come to 4 there: CSS can't tell it wrapped,
- * and its words still start on the row's edge.
+ * Only in a card's line of buttons of its own (and a dialog's footer): at the end of another row it stands on the card's
+ * edge, where its plate would come closer to it than 8. Nor where another ghost follows, whose box it would cover (rule
+ * 18). One that wraps to a line of its own does come to 4 from the edge: CSS can't tell it wrapped.
  */
-.ac-acts
+:is(.ac-card > .ac-acts, .ac-approval__actions)
   > .ac-btn:not(.ac-btn--ghost)
   + .ac-btn--ghost:not(.ac-btn--icon, [aria-pressed]):is(:last-child, :has(+ .ac-btn:not(.ac-btn--ghost))),
 .ac-dialog__foot > .ac-btn--ghost:not(.ac-btn--icon):first-child:has(+ .ac-btn:not(.ac-btn--ghost)),
