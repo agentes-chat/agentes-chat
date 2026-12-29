@@ -17202,6 +17202,8 @@
       "some_other": "{{names}} 可以使用。",
       "someMore": "{{names}} 和另外 {{count}} 个智能体可以使用。",
       "nobody": "还没有智能体可以使用。",
+      "which": "由哪个智能体使用？",
+      "nobodyYet": "暂时没有",
       "asks_other": "{{count}} 项操作会在聊天中请求审批。",
       "adjust": "调整",
       "ok": "完成"
@@ -17276,6 +17278,7 @@
     "url": "数据库地址",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "请粘贴以 postgres:// 开头的地址，或填写“高级”下的各项。",
+    "found_other": "此服务器上有 {{count}} 个数据库。",
     "scope": "哪些数据库",
     "scopeOne": "仅此数据库",
     "scopeAll": "服务器上的全部",
@@ -17339,7 +17342,6 @@
       "no_databases": "此用户无法打开此服务器上的任何数据库。请检查权限或名称开头。"
     },
     "connect": "连接",
-    "connectedToast": "{{name}} 已连接。",
     "connectedToastAll_other": "{{name}} 已连接，共 {{count}} 个数据库。",
     "count_other": "{{count}} 个数据库",
     "prefixRow": "以 {{prefix}} 开头的数据库",
@@ -17447,9 +17449,7 @@
     },
     "oauthText": "你会用 {{company}} 账号登录，然后回到这里。",
     "continueWith": "通过 {{company}} 连接",
-    "returned": "邮箱已连接。现在选择智能体可以做什么。",
     "failed": "无法连接邮箱。请重试。",
-    "connectedToast": "{{address}} 已连接。",
     "imapText": {
       "icloud": "智能体使用应用专用密码登录你的 iCloud，绝不使用你的 Apple 密码。",
       "gmail": "智能体使用应用专用密码登录你的 Gmail，绝不使用你的 Google 密码。",
@@ -17576,7 +17576,6 @@
       "invalid": "请填写邮箱，比如 hello@yourcompany.com。",
       "newFrom": "新邮件的发件地址",
       "newFromHelp": "回复始终从收到邮件的那个地址发出。",
-      "later": "之后你可以在“地址”中更改。",
       "saved": "{{address}} 的地址已保存。"
     },
     "agent": {

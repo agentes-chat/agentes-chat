@@ -43331,6 +43331,12 @@
   "connectFlow.done.nobody": {
     "value": "No agent can use it yet."
   },
+  "connectFlow.done.which": {
+    "value": "Which agent uses it?"
+  },
+  "connectFlow.done.nobodyYet": {
+    "value": "Nobody yet"
+  },
   "connectFlow.done.asks": {
     "value": {
       "one": "{{count}} action asks for approval in the chat.",
@@ -43493,6 +43499,12 @@
   "database.urlInvalid": {
     "value": "Paste an address that starts with postgres://, or fill in the fields under Advanced."
   },
+  "database.found": {
+    "value": {
+      "one": "This server has {{count}} database.",
+      "other": "This server has {{count}} databases."
+    }
+  },
   "database.scope": {
     "value": "Which databases"
   },
@@ -43633,9 +43645,6 @@
   },
   "database.connect": {
     "value": "Connect"
-  },
-  "database.connectedToast": {
-    "value": "{{name}} connected."
   },
   "database.connectedToastAll": {
     "value": {
@@ -43880,14 +43889,8 @@
   "mail.continueWith": {
     "value": "Connect with {{company}}"
   },
-  "mail.returned": {
-    "value": "Email connected. Now choose what agents can do."
-  },
   "mail.failed": {
     "value": "Couldn't connect the email. Try again."
-  },
-  "mail.connectedToast": {
-    "value": "{{address}} connected."
   },
   "mail.imapText.icloud": {
     "value": "Agents sign in to your iCloud with an app password, never your Apple password."
@@ -44167,9 +44170,6 @@
   },
   "mail.addresses.newFromHelp": {
     "value": "Replies always go out from the address the email was sent to."
-  },
-  "mail.addresses.later": {
-    "value": "You can change this later in Addresses."
   },
   "mail.addresses.saved": {
     "value": "Addresses of {{address}} saved."

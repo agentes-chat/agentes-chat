@@ -121,6 +121,11 @@
 .conn-who__every {
   color: var(--ink2);
 }
+/* What starts with the agents picked, between the list and the footer: whole, while a long list scrolls over it. */
+.conn-who__under {
+  flex: none;
+  padding: 0 var(--dialog-pad) var(--form-gap);
+}
 /* The level: its words and the mark that opens its menu, a small ghost button that reaches out by its padding, so its
    chevron ends on the row's edge as a row's chevron does. */
 .conn-level {

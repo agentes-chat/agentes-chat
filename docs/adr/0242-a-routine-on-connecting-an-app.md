@@ -30,6 +30,8 @@ the rest.
    When as choices). Done makes it; switched off, Done only closes. A mailbox's flow shows it in "Who can use it",
    where its readers are chosen: it follows that choice, and with nobody reading the mailbox yet its switch is off and
    it says to give an agent access. A server whose tools still wait for a level shows none.
+   *Amended 2026-12-29:* a mailbox connects on one question, which agent uses it (ADR 0038). Its routine shows there as
+   one line, with its switch and the agent's name, for the agents checked. Who does it and when are changed in Routines.
 3. **It starts at once.** Made, its first run is asked for right away and a toast says so with Undo, which deletes it.
    A routine's first run asked for by a person speaks even without news (`context.ts`), so the first summary reaches
    them; later runs keep the template's report (only with news, by default).

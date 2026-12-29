@@ -10243,6 +10243,11 @@ export interface DatabaseConnection {
   agents: { agentId: string }[];
 }
 
+/** A database just connected, and how many others of its server the same user can open (its own `postgres` aside). */
+export interface DatabaseConnected extends DatabaseConnection {
+  otherDatabases: number;
+}
+
 /** Why a database didn't connect (`422 { error }`). */
 export type DatabaseConnectError = "auth" | "unreachable" | "blocked_host" | "tls" | "no_databases" | "unknown";
 

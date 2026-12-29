@@ -185,6 +185,7 @@ import type {
   CustomConnectStart,
   CustomServer,
   DatabaseActionName,
+  DatabaseConnected,
   DatabaseConnection,
   DatabaseConnectionInput,
   DatabaseTable,
@@ -2813,7 +2814,7 @@ export interface ApiClient {
   databases: {
     list(orgId: string): Promise<DatabaseConnection[]>;
     /** Tested first; a `422` carries `DatabaseConnectError` as its code. */
-    connect(orgId: string, input: DatabaseConnectionInput): Promise<DatabaseConnection>;
+    connect(orgId: string, input: DatabaseConnectionInput): Promise<DatabaseConnected>;
     /** A new name, tools on or off, or a new address or password (tested first). */
     update(
       orgId: string,

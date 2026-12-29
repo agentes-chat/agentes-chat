@@ -17730,6 +17730,8 @@
       "some_other": "{{names}} kullanabilir.",
       "someMore": "{{names}} ve {{count}} kişi daha kullanabilir.",
       "nobody": "Henüz hiçbir ajan kullanamıyor.",
+      "which": "Hangi ajan kullansın?",
+      "nobodyYet": "Şimdilik hiçbiri",
       "asks_one": "{{count}} işlem sohbette onay ister.",
       "asks_other": "{{count}} işlem sohbette onay ister.",
       "adjust": "Ayarla",
@@ -17805,6 +17807,8 @@
     "url": "Veritabanı adresi",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "postgres:// ile başlayan bir adres yapıştırın ya da Gelişmiş altındaki alanları doldurun.",
+    "found_one": "Bu sunucuda {{count}} veritabanı var.",
+    "found_other": "Bu sunucuda {{count}} veritabanı var.",
     "scope": "Hangi veritabanları",
     "scopeOne": "Yalnızca bu veritabanı",
     "scopeAll": "Sunucudakilerin tümü",
@@ -17868,7 +17872,6 @@
       "no_databases": "Bu kullanıcı bu sunucudaki hiçbir veritabanını açamıyor. İzinlerini veya adın başını kontrol edin."
     },
     "connect": "Bağla",
-    "connectedToast": "{{name}} bağlandı.",
     "connectedToastAll_one": "{{name}} {{count}} veritabanıyla bağlandı.",
     "connectedToastAll_other": "{{name}} {{count}} veritabanıyla bağlandı.",
     "count_one": "{{count}} veritabanı",
@@ -17982,9 +17985,7 @@
     },
     "oauthText": "{{company}} hesabınızla giriş yapıp buraya geri dönersiniz.",
     "continueWith": "{{company}} ile bağlan",
-    "returned": "E-posta bağlandı. Şimdi ajanların neler yapabileceğini seçin.",
     "failed": "E-posta bağlanamadı. Tekrar deneyin.",
-    "connectedToast": "{{address}} bağlandı.",
     "imapText": {
       "icloud": "Ajanlar iCloud'unuza Apple şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
       "gmail": "Ajanlar Gmail'inize Google şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
@@ -18111,7 +18112,6 @@
       "invalid": "Bir e-posta kullanın, örneğin merhaba@sirketiniz.com.",
       "newFrom": "Yeni e-postalar şu adresten gider",
       "newFromHelp": "Yanıtlar her zaman e-postanın gönderildiği adresten gider.",
-      "later": "Bunu daha sonra Adresler bölümünden değiştirebilirsiniz.",
       "saved": "{{address}} adresleri kaydedildi."
     },
     "agent": {

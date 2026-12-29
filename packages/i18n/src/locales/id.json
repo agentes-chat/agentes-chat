@@ -17190,6 +17190,8 @@
       "some_other": "{{names}} bisa memakainya.",
       "someMore": "{{names}} dan {{count}} lainnya bisa memakainya.",
       "nobody": "Belum ada agen yang bisa memakainya.",
+      "which": "Agen mana yang memakainya?",
+      "nobodyYet": "Belum ada dulu",
       "asks_other": "{{count}} tindakan meminta persetujuan di chat.",
       "adjust": "Sesuaikan",
       "ok": "Selesai"
@@ -17264,6 +17266,7 @@
     "url": "Alamat database",
     "urlPlaceholder": "postgres://user:sandi@host/db",
     "urlInvalid": "Tempel alamat yang diawali postgres://, atau isi kolom di bagian Lanjutan.",
+    "found_other": "Server ini punya {{count}} database.",
     "scope": "Database mana",
     "scopeOne": "Hanya database ini",
     "scopeAll": "Semua di server",
@@ -17327,7 +17330,6 @@
       "no_databases": "Pengguna ini tidak bisa membuka database apa pun di server ini. Periksa izinnya atau awalan namanya."
     },
     "connect": "Hubungkan",
-    "connectedToast": "{{name}} terhubung.",
     "connectedToastAll_other": "{{name}} terhubung dengan {{count}} database.",
     "count_other": "{{count}} database",
     "prefixRow": "database yang diawali {{prefix}}",
@@ -17435,9 +17437,7 @@
     },
     "oauthText": "Kamu masuk dengan akun {{company}} lalu kembali ke sini.",
     "continueWith": "Hubungkan dengan {{company}}",
-    "returned": "Email terhubung. Sekarang pilih apa yang boleh dilakukan agen.",
     "failed": "Tidak bisa menghubungkan email. Coba lagi.",
-    "connectedToast": "{{address}} terhubung.",
     "imapText": {
       "icloud": "Agen masuk ke iCloud-mu dengan kata sandi aplikasi, bukan kata sandi Apple-mu.",
       "gmail": "Agen masuk ke Gmail-mu dengan kata sandi aplikasi, bukan kata sandi Google-mu.",
@@ -17564,7 +17564,6 @@
       "invalid": "Pakai email, seperti halo@perusahaanmu.com.",
       "newFrom": "Email baru dikirim dari",
       "newFromHelp": "Balasan selalu dikirim dari alamat tujuan email itu dikirim.",
-      "later": "Kamu bisa mengubah ini nanti di Alamat.",
       "saved": "Alamat {{address}} tersimpan."
     },
     "agent": {

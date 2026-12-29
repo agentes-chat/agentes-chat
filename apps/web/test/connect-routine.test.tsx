@@ -200,33 +200,46 @@ describe("a mailbox's routine, where its readers are chosen", () => {
     return { state, api };
   }
 
-  test("nobody reads it yet: off, saying what to do; one reader makes it theirs, made with the access", async () => {
+  test("starts with the agent picked as the mailbox connects, and its own notice takes it back", async () => {
     const { api } = mailbox();
     await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });
     await settle(8);
-    await click(within(flow()).getByRole("button", { name: "Continuar" }));
+    expect(screen().getByRole("dialog", { name: "vendas@acme.example conectado" })).toBeTruthy();
+    await click(within(flow()).getByRole("button", { name: "Pronto" }));
+    await settle(8);
+    const [routine] = (await api.routines.list(ORG_ID)).filter((r) => r.name === "E-mails que pedem resposta");
+    expect(routine).toMatchObject({ agentId: ADA_ID, target: { type: "dm" } });
+    expect(routine?.prompt).toContain("Só a caixa vendas@acme.example.");
+    await click(screen().getByRole("button", { name: "Desfazer" }));
+    await settle(4);
+    expect(await api.routines.list(ORG_ID)).not.toContainEqual(
+      expect.objectContaining({ name: "E-mails que pedem resposta" }),
+    );
+  });
+
+  test("not made as it connected: Quem pode usar offers it, off until an agent there may read the mailbox", async () => {
+    const { api } = mailbox();
+    await renderApp(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, { api });
+    await settle(8);
+    await click(within(flow()).getByRole("button", { name: "Ninguém por enquanto" }));
+    await settle(4);
+    await click(screen().getByRole("button", { name: "Ajustar" }));
     await settle(4);
     const who = screen().getByRole("dialog", { name: "Quem pode usar vendas@acme.example" });
     const routineSwitch = () => within(who).getByRole("switch", { name: "Criar a rotina E-mails que pedem resposta" });
     expect(routineSwitch().getAttribute("aria-checked")).toBe("false");
     expect(routineSwitch().hasAttribute("disabled")).toBe(true);
     expect(who.textContent).toContain("Dê acesso a um agente acima e ele cuida disso para você.");
-
     await click(
       within(within(who).getByRole("radiogroup", { name: "Nível de Ada" })).getByRole("radio", { name: "Ler" }),
     );
     expect(routineSwitch().getAttribute("aria-checked")).toBe("true");
-    expect(who.textContent).toContain(
-      "Ada lê seus e-mails e te manda no privado o que precisa de resposta, já com rascunho.",
-    );
     // Only who reads it may run it.
-    const agents = within(who).getByRole("combobox", { name: "Quem faz" });
-    expect(agents.textContent).toContain("Ada");
-
+    expect(within(who).getByRole("combobox", { name: "Quem faz" }).textContent).toContain("Ada");
     await click(within(who).getByRole("button", { name: "Continuar" }));
     await settle(8);
-    const [routine] = (await api.routines.list(ORG_ID)).filter((r) => r.name === "E-mails que pedem resposta");
-    expect(routine).toMatchObject({ agentId: ADA_ID, target: { type: "dm" } });
-    expect(routine?.prompt).toContain("Só a caixa vendas@acme.example.");
+    expect(await api.routines.list(ORG_ID)).toContainEqual(
+      expect.objectContaining({ name: "E-mails que pedem resposta", agentId: ADA_ID }),
+    );
   });
 });

@@ -1,4 +1,4 @@
-import type { ApiClient } from "@agenteschat/client";
+import type { ApiClient, MailAccount } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fakeMailOf } from "../../test/fake-api";
 import { MAIL_PROVIDERS } from "../../test/fakes/mail";
@@ -37,3 +37,33 @@ export const ICloud: StoryObj = connect("iCloud");
 
 /** Gmail: signing in happens on Google's page. */
 export const Gmail: StoryObj = connect("Gmail");
+
+/** Back from Google: which agent uses the mailbox, the likeliest one picked, and the routine that starts with them. */
+export const WhichAgent: StoryObj = screen(`/org/${ORG_ID}/settings/connectors?mail=connected&account=mail-1`, {
+  prepare: async (api) => {
+    mailOn(api);
+    const mail = fakeMailOf.get(api);
+    const me = await api.me();
+    if (mail)
+      mail.accounts = [
+        {
+          id: "mail-1",
+          provider: "gmail",
+          via: "composio",
+          preset: null,
+          address: "walter@example.com",
+          label: "walter@example.com",
+          offActions: [],
+          askActions: [],
+          aliases: [],
+          defaultFrom: null,
+          status: "active",
+          lastError: null,
+          createdAt: new Date().toISOString(),
+          ownerUserId: me?.user.id ?? null,
+          agents: [],
+        } satisfies MailAccount,
+      ];
+  },
+  play: () => dialogOpen(/walter@example.com connected/),
+});

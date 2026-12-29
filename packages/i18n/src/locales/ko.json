@@ -17129,6 +17129,8 @@
       "some_other": "{{names}}이(가) 사용할 수 있어요.",
       "someMore": "{{names}} 외 {{count}}명이 사용할 수 있어요.",
       "nobody": "아직 사용할 수 있는 에이전트가 없어요.",
+      "which": "어떤 에이전트가 사용하나요?",
+      "nobodyYet": "지금은 없음",
       "asks_other": "작업 {{count}}개는 채팅에서 승인을 요청해요.",
       "adjust": "조정",
       "ok": "완료"
@@ -17203,6 +17205,7 @@
     "url": "데이터베이스 주소",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "postgres://로 시작하는 주소를 붙여넣거나, 고급 설정의 항목을 채우세요.",
+    "found_other": "이 서버에는 데이터베이스가 {{count}}개 있어요.",
     "scope": "어떤 데이터베이스",
     "scopeOne": "이 데이터베이스만",
     "scopeAll": "서버의 전체",
@@ -17266,7 +17269,6 @@
       "no_databases": "이 사용자는 이 서버의 어떤 데이터베이스도 열 수 없습니다. 권한이나 이름의 시작 부분을 확인하세요."
     },
     "connect": "연결",
-    "connectedToast": "{{name}}을(를) 연결했어요.",
     "connectedToastAll_other": "{{name}}이(가) 데이터베이스 {{count}}개와 연결되었습니다.",
     "count_other": "데이터베이스 {{count}}개",
     "prefixRow": "{{prefix}}(으)로 시작하는 데이터베이스",
@@ -17374,9 +17376,7 @@
     },
     "oauthText": "{{company}} 계정으로 로그인한 뒤 여기로 돌아와요.",
     "continueWith": "{{company}}로 연결",
-    "returned": "이메일을 연결했어요. 이제 에이전트가 할 수 있는 일을 고르세요.",
     "failed": "이메일을 연결하지 못했어요. 다시 시도하세요.",
-    "connectedToast": "{{address}}을(를) 연결했어요.",
     "imapText": {
       "icloud": "에이전트는 Apple 비밀번호가 아니라 앱 비밀번호로 iCloud에 로그인해요.",
       "gmail": "에이전트는 Google 비밀번호가 아니라 앱 비밀번호로 Gmail에 로그인해요.",
@@ -17503,7 +17503,6 @@
       "invalid": "hello@yourcompany.com 같은 이메일을 사용하세요.",
       "newFrom": "새 이메일 발신 주소",
       "newFromHelp": "답장은 항상 이메일을 받은 주소로 나가요.",
-      "later": "나중에 주소에서 바꿀 수 있어요.",
       "saved": "{{address}}의 주소를 저장했어요."
     },
     "agent": {

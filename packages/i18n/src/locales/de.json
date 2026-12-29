@@ -17805,6 +17805,8 @@
       "some_other": "{{names}} können ihn nutzen.",
       "someMore": "{{names}} und {{count}} weitere können ihn nutzen.",
       "nobody": "Noch kann ihn kein Agent nutzen.",
+      "which": "Welcher Agent nutzt es?",
+      "nobodyYet": "Vorerst keiner",
       "asks_one": "{{count}} Aktion fragt im Chat nach Freigabe.",
       "asks_other": "{{count}} Aktionen fragen im Chat nach Freigabe.",
       "adjust": "Anpassen",
@@ -17880,6 +17882,8 @@
     "url": "Adresse der Datenbank",
     "urlPlaceholder": "postgres://benutzer:passwort@host/db",
     "urlInvalid": "Füg eine Adresse ein, die mit postgres:// beginnt, oder füll die Felder unter Erweitert aus.",
+    "found_one": "Dieser Server hat {{count}} Datenbank.",
+    "found_other": "Dieser Server hat {{count}} Datenbanken.",
     "scope": "Welche Datenbanken",
     "scopeOne": "Nur diese Datenbank",
     "scopeAll": "Alle auf dem Server",
@@ -17943,7 +17947,6 @@
       "no_databases": "Dieser Benutzer kann keine Datenbank auf diesem Server öffnen. Prüfe seine Rechte oder den Namensanfang."
     },
     "connect": "Verbinden",
-    "connectedToast": "{{name}} verbunden.",
     "connectedToastAll_one": "{{name}} mit {{count}} Datenbank verbunden.",
     "connectedToastAll_other": "{{name}} mit {{count}} Datenbanken verbunden.",
     "count_one": "{{count}} Datenbank",
@@ -18057,9 +18060,7 @@
     },
     "oauthText": "Du meldest dich mit deinem {{company}}-Konto an und kommst hierher zurück.",
     "continueWith": "Mit {{company}} verbinden",
-    "returned": "E-Mail verbunden. Wähle jetzt, was Agenten tun dürfen.",
     "failed": "Die E-Mail konnte nicht verbunden werden. Versuch es noch einmal.",
-    "connectedToast": "{{address}} verbunden.",
     "imapText": {
       "icloud": "Agenten melden sich mit einem App-Passwort bei deiner iCloud an, nie mit deinem Apple-Passwort.",
       "gmail": "Agenten melden sich mit einem App-Passwort bei deinem Gmail an, nie mit deinem Google-Passwort.",
@@ -18186,7 +18187,6 @@
       "invalid": "Gib eine E-Mail-Adresse ein, etwa hallo@deinefirma.de.",
       "newFrom": "Neue E-Mails gehen raus von",
       "newFromHelp": "Antworten gehen immer von der Adresse raus, an die die E-Mail ging.",
-      "later": "Du kannst das später unter Adressen ändern.",
       "saved": "Adressen von {{address}} gespeichert."
     },
     "agent": {

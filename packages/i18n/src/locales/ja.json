@@ -17135,6 +17135,8 @@
       "some_other": "{{names}}が使えます。",
       "someMore": "{{names}}ほか{{count}}人が使えます。",
       "nobody": "まだ使えるエージェントはいません。",
+      "which": "どのエージェントが使いますか？",
+      "nobodyYet": "今はなし",
       "asks_other": "{{count}}件の操作は、チャットで承認を求めます。",
       "adjust": "調整",
       "ok": "完了"
@@ -17209,6 +17211,7 @@
     "url": "データベースのアドレス",
     "urlPlaceholder": "postgres://ユーザー:パスワード@ホスト/DB",
     "urlInvalid": "postgres://で始まるアドレスを貼り付けるか、「詳細」の項目を入力してください。",
+    "found_other": "このサーバーには {{count}} 個のデータベースがあります。",
     "scope": "対象のデータベース",
     "scopeOne": "このデータベースだけ",
     "scopeAll": "サーバーのすべて",
@@ -17272,7 +17275,6 @@
       "no_databases": "このユーザーはこのサーバーのどのデータベースも開けません。権限か名前の先頭を確認してください。"
     },
     "connect": "接続",
-    "connectedToast": "{{name}}を接続しました。",
     "connectedToastAll_other": "{{name}} を {{count}} 個のデータベースと接続しました。",
     "count_other": "{{count}} 個のデータベース",
     "prefixRow": "{{prefix}} で始まるデータベース",
@@ -17380,9 +17382,7 @@
     },
     "oauthText": "{{company}}アカウントでログインして、ここに戻ってきます。",
     "continueWith": "{{company}}で接続",
-    "returned": "メールを接続しました。次に、エージェントができることを選んでください。",
     "failed": "メールを接続できませんでした。もう一度お試しください。",
-    "connectedToast": "{{address}}を接続しました。",
     "imapText": {
       "icloud": "エージェントは、Appleのパスワードではなく、アプリパスワードでiCloudにログインします。",
       "gmail": "エージェントは、Googleのパスワードではなく、アプリパスワードでGmailにログインします。",
@@ -17509,7 +17509,6 @@
       "invalid": "hello@yourcompany.comのようなメールアドレスを使ってください。",
       "newFrom": "新しいメールの送信元",
       "newFromHelp": "返信は常に、メールが送られてきたアドレスから送信されます。",
-      "later": "あとで「アドレス」で変更できます。",
       "saved": "{{address}}のアドレスを保存しました。"
     },
     "agent": {

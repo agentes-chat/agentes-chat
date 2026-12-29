@@ -465,6 +465,22 @@ test("a whole server: no database name needed, the first database is the sample,
   expect(d.opened.length).toBeGreaterThan(before);
 });
 
+test("connecting says how many other databases the server has, its own `postgres` aside, and never fails for it", async () => {
+  d = await databaseSetup();
+  const others = async (url: string, input = {}) => {
+    const r = await createDatabaseConnection(d.deps, d.f.owner.id, d.f.org.id, { url, ...input });
+    return r.ok ? r.otherDatabases : r.error;
+  };
+  d.state.server = ["app", "postgres"];
+  expect(await others("postgres://reader:s3cret@db.example.com/app")).toBe(0);
+  d.state.server = ["app", "billing", "crm", "postgres"];
+  expect(await others("postgres://reader:s3cret@db.example.com/app")).toBe(2);
+  expect(await others("postgres://reader:s3cret@db.example.com", { wholeServer: true })).toBe(2);
+  // PGlite's own list: `postgres` alone.
+  d.state.server = null;
+  expect(await others("postgres://reader:s3cret@db.example.com/app")).toBe(0);
+});
+
 test("the server's real list: no templates, by prefix", async () => {
   d = await databaseSetup();
   const names = async (prefix: string) =>

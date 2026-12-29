@@ -19172,6 +19172,10 @@ export const en = {
       /** More agents than the sentence names: `count` is how many more (always 2 or more). */
       someMore: "{{names}} and {{count}} more can use it.",
       nobody: "No agent can use it yet.",
+      /** Under the title as a mailbox or a database connects, over a check per agent with the likeliest one on. */
+      which: "Which agent uses it?",
+      /** The quiet button beside Done there: it ends with no agent. */
+      nobodyYet: "Nobody yet",
       asks_one: "{{count}} action asks for approval in the chat.",
       asks_other: "{{count}} actions ask for approval in the chat.",
       adjust: "Adjust",
@@ -19259,6 +19263,9 @@ export const en = {
     url: "Database address",
     urlPlaceholder: "postgres://user:password@host/db",
     urlInvalid: "Paste an address that starts with postgres://, or fill in the fields under Advanced.",
+    /** Over "Which databases", asked only where the server has more than one. */
+    found_one: "This server has {{count}} database.",
+    found_other: "This server has {{count}} databases.",
     scope: "Which databases",
     scopeOne: "Just this database",
     scopeAll: "All on the server",
@@ -19324,7 +19331,6 @@ export const en = {
       no_databases: "This user can't open any database on this server. Check its permissions or the start of the name.",
     },
     connect: "Connect",
-    connectedToast: "{{name}} connected.",
     connectedToastAll_one: "{{name}} connected with {{count}} database.",
     connectedToastAll_other: "{{name}} connected with {{count}} databases.",
     count_one: "{{count}} database",
@@ -19420,9 +19426,7 @@ export const en = {
     company: { gmail: "Google", outlook: "Microsoft" },
     oauthText: "You sign in with your {{company}} account and come back here.",
     continueWith: "Connect with {{company}}",
-    returned: "Email connected. Now choose what agents can do.",
     failed: "Couldn't connect the email. Try again.",
-    connectedToast: "{{address}} connected.",
     imapText: {
       icloud: "Agents sign in to your iCloud with an app password, never your Apple password.",
       gmail: "Agents sign in to your Gmail with an app password, never your Google password.",
@@ -19527,7 +19531,6 @@ export const en = {
       invalid: "Use an email, like hello@yourcompany.com.",
       newFrom: "New emails go out from",
       newFromHelp: "Replies always go out from the address the email was sent to.",
-      later: "You can change this later in Addresses.",
       saved: "Addresses of {{address}} saved.",
     },
     agent: {

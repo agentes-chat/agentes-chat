@@ -526,7 +526,7 @@ export function whoToBe(list: Agent[], off: readonly string[], setOff: (off: str
 }
 
 /** What the choice and the checks read. */
-type WhoShown = Pick<
+export type WhoShown = Pick<
   Who,
   "list" | "loaded" | "level" | "levels" | "busy" | "save" | "check" | "tail" | "allTail" | "line"
 >;
@@ -687,7 +687,7 @@ export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
  * to pick. "Personalizado" (tools picked one by one on the agent's page) is only shown as what it is now: picking a
  * level replaces it. `null`: the agents differ, so no level is marked.
  */
-function LevelMenu({
+export function LevelMenu({
   label,
   value,
   choices,
@@ -787,7 +787,7 @@ function AgentCheck({
  * and a "Selecionar todos" row over them that turns every agent shown (the search's, while one is typed) on or off at
  * once and puts the ones that are on at one level. "Escolher agentes" and connecting's last step show it.
  */
-function WhoChecks({ who }: { who: WhoShown }) {
+export function WhoChecks({ who }: { who: WhoShown }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();

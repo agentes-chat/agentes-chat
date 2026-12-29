@@ -147,9 +147,18 @@ export function useStartRoutine() {
 /**
  * The routine's line, under what connecting said: what it does with the agent's name in it and its switch on the
  * title's line, then who does it and when (the selects of Routines). With nobody to run it (a mailbox nobody reads
- * yet), the switch is off and the line says what to do.
+ * yet), the switch is off and the line says what to do. `brief`: the line alone, where one thing is asked already
+ * (`WhichAgent`); who does it and when are then changed in Routines.
  */
-export function RoutineOfferRow({ offer, waitsForAccess = false }: { offer: RoutineOffer; waitsForAccess?: boolean }) {
+export function RoutineOfferRow({
+  offer,
+  waitsForAccess = false,
+  brief = false,
+}: {
+  offer: RoutineOffer;
+  waitsForAccess?: boolean;
+  brief?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const timezone = useZone();
@@ -171,10 +180,12 @@ export function RoutineOfferRow({ offer, waitsForAccess = false }: { offer: Rout
           </span>
           <Switch checked disabled onCheckedChange={waitsToLoad} aria-label={t("connectFlow.routine.on", { name })} />
         </div>
-        <div className="ac-props cflow-routine__props">
-          <Skeleton shape="block" width={112} className="cflow-routine__select" />
-          <Skeleton shape="block" width={248} className="cflow-routine__select" />
-        </div>
+        {!brief && (
+          <div className="ac-props cflow-routine__props">
+            <Skeleton shape="block" width={112} className="cflow-routine__select" />
+            <Skeleton shape="block" width={248} className="cflow-routine__select" />
+          </div>
+        )}
       </SkeletonGroup>
     );
   if (!agent && !waitsForAccess) return null;
@@ -207,7 +218,7 @@ export function RoutineOfferRow({ offer, waitsForAccess = false }: { offer: Rout
           aria-label={t("connectFlow.routine.on", { name })}
         />
       </label>
-      {on && agent && (
+      {on && agent && !brief && (
         <div className="ac-props cflow-routine__props">
           <Select
             size="sm"

@@ -22,7 +22,7 @@ export interface FakeDatabases {
   nextError: DatabaseConnectError | null;
   /** The next connection's user can change data. */
   canWrite: boolean;
-  /** A whole server's databases. */
+  /** The databases of the server every address is on. */
   server: string[];
   /** Per agent, per connection. */
   agentDatabases: Map<string, Map<string, AgentDatabase>>;
@@ -85,7 +85,7 @@ export function createFakeDatabases(log: (method: string, ...args: unknown[]) =>
         agents: [],
       };
       fake.connections.push(connection);
-      return clone(connection);
+      return { ...clone(connection), otherDatabases: fake.server.filter((n) => n !== database).length };
     },
     update: async (orgId, connectionId, input) => {
       log("databases.update", orgId, connectionId, input);

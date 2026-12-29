@@ -18684,6 +18684,8 @@ export const ptBR = {
       /** More agents than the sentence names: `count` is how many more (always 2 or more). */
       someMore: "{{names}} e mais {{count}} podem usar.",
       nobody: "Nenhum agente pode usar ainda.",
+      which: "Qual agente vai usar?",
+      nobodyYet: "Ninguém por enquanto",
       asks_one: "{{count}} ação pede aprovação no chat.",
       asks_other: "{{count}} ações pedem aprovação no chat.",
       adjust: "Ajustar",
@@ -18770,6 +18772,8 @@ export const ptBR = {
     url: "Endereço do banco",
     urlPlaceholder: "postgres://usuario:senha@host/banco",
     urlInvalid: "Cole um endereço que comece com postgres://, ou preencha os campos em Avançado.",
+    found_one: "Este servidor tem {{count}} banco.",
+    found_other: "Este servidor tem {{count}} bancos.",
     scope: "Quais bancos",
     scopeOne: "Só este banco",
     scopeAll: "Todos do servidor",
@@ -18836,7 +18840,6 @@ export const ptBR = {
         "Esse usuário não consegue abrir nenhum banco desse servidor. Confira as permissões ou o começo do nome.",
     },
     connect: "Conectar",
-    connectedToast: "{{name}} conectado.",
     connectedToastAll_one: "{{name}} conectado com {{count}} banco.",
     connectedToastAll_other: "{{name}} conectado com {{count}} bancos.",
     count_one: "{{count}} banco",
@@ -18935,9 +18938,7 @@ export const ptBR = {
     company: { gmail: "Google", outlook: "Microsoft" },
     oauthText: "Você entra com a sua conta {{company}} e volta para cá.",
     continueWith: "Conectar com {{company}}",
-    returned: "E-mail conectado. Agora escolha o que os agentes podem fazer.",
     failed: "Não deu para conectar o e-mail. Tente de novo.",
-    connectedToast: "{{address}} conectado.",
     imapText: {
       icloud: "Os agentes entram no seu iCloud com uma senha de app, nunca com a sua senha da Apple.",
       gmail: "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
@@ -19042,7 +19043,6 @@ export const ptBR = {
       invalid: "Use um e-mail, como contato@suaempresa.com.",
       newFrom: "E-mails novos saem de",
       newFromHelp: "Respostas saem sempre pelo endereço que recebeu o e-mail.",
-      later: "Dá para mudar depois em Endereços.",
       saved: "Endereços de {{address}} salvos.",
     },
     agent: {

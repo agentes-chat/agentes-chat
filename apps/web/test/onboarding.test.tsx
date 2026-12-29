@@ -1070,7 +1070,7 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     expect(left).toEqual(["https://composio.example/connect/gmail"]);
     cleanup();
 
-    // Back from Google: the flow reopens on what the mailbox does, then who may use it, Iara writing.
+    // Back from Google: the flow asks which agent uses the mailbox, Iara picked and writing.
     mail.accounts = [
       {
         id: "mail-1",
@@ -1092,12 +1092,10 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     ];
     await renderApp("/onboarding?mail=connected&account=mail-1", { api });
     await settle(20);
-    expect(screen().getByRole("dialog", { name: "O que atende@acme.com.br faz" })).toBeTruthy();
-    await click(within(flow()).getByRole("button", { name: "Continuar" }), 8);
-    const iara = within(flow()).getByRole("radiogroup", { name: "Nível de Iara" });
-    expect(within(iara).getByRole("radio", { checked: true }).textContent).toBe("Ler e escrever");
-    const lodi = within(flow()).getByRole("radiogroup", { name: "Nível de Lodi" });
-    expect(within(lodi).getByRole("radio", { checked: true }).textContent).toBe("Sem acesso");
+    expect(screen().getByRole("dialog", { name: "atende@acme.com.br conectado" })).toBeTruthy();
+    const picks = within(flow()).getAllByRole("checkbox", { name: /^(Iara|Lodi)/ });
+    expect(picks.map((c) => c.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect(within(flow()).getByRole("button", { name: "Acesso de Iara: Ler e escrever" })).toBeTruthy();
   });
 
   test("on a server without Composio, Gmail connected by app password from the onboarding row shows as connected", async () => {
@@ -1129,18 +1127,10 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     expect(mail.accounts.map((m) => ({ provider: m.provider, preset: m.preset }))).toEqual([
       { provider: "imap", preset: "gmail" },
     ]);
-    // Its addresses, what it does, who may use it (Iara writing), the rules, and done.
-    expect(screen().getByRole("dialog", { name: "Endereços de atende@acme.com.br" })).toBeTruthy();
-    await click(within(flow()).getByRole("button", { name: "Continuar" }), 8);
-    expect(screen().getByRole("dialog", { name: "O que atende@acme.com.br faz" })).toBeTruthy();
-    await click(within(flow()).getByRole("button", { name: "Continuar" }), 8);
-    expect(screen().getByRole("dialog", { name: "Quem pode usar atende@acme.com.br" })).toBeTruthy();
-    const iara = within(flow()).getByRole("radiogroup", { name: "Nível de Iara" });
-    expect(within(iara).getByRole("radio", { checked: true }).textContent).toBe("Ler e escrever");
-    await click(within(flow()).getByRole("button", { name: "Continuar" }), 10);
-    expect(screen().getByRole("dialog", { name: "Regras em atende@acme.com.br" })).toBeTruthy();
-    await click(within(flow()).getByRole("button", { name: "Concluir" }), 10);
-    expect(screen().queryByRole("dialog", { name: "Regras em atende@acme.com.br" })).toBeNull();
+    // Which agent uses it: Iara, picked. Done, and nothing else to answer.
+    expect(screen().getByRole("dialog", { name: "atende@acme.com.br conectado" })).toBeTruthy();
+    await click(within(flow()).getByRole("button", { name: "Pronto" }), 10);
+    expect(screen().queryByRole("dialog", { name: "atende@acme.com.br conectado" })).toBeNull();
     expect(calls(state, "mail.setAgent").length).toBeGreaterThan(0);
     // The row says Connected, with the address (and when its routine runs).
     const [row] = appRows();

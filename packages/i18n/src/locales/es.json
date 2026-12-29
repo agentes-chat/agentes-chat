@@ -18340,6 +18340,8 @@
       "some_other": "{{names}} pueden usarlo.",
       "someMore": "{{names}} y {{count}} más pueden usarlo.",
       "nobody": "Ningún agente puede usarlo todavía.",
+      "which": "¿Qué agente lo usa?",
+      "nobodyYet": "Ninguno por ahora",
       "asks_one": "{{count}} acción pide aprobación en el chat.",
       "asks_many": "{{count}} acciones piden aprobación en el chat.",
       "asks_other": "{{count}} acciones piden aprobación en el chat.",
@@ -18416,6 +18418,9 @@
     "url": "Dirección de la base de datos",
     "urlPlaceholder": "postgres://usuario:clave@host/bd",
     "urlInvalid": "Pega una dirección que empiece con postgres://, o completa los campos en Avanzado.",
+    "found_one": "Este servidor tiene {{count}} base de datos.",
+    "found_many": "Este servidor tiene {{count}} bases de datos.",
+    "found_other": "Este servidor tiene {{count}} bases de datos.",
     "scope": "Qué bases de datos",
     "scopeOne": "Solo esta base",
     "scopeAll": "Todas las del servidor",
@@ -18479,7 +18484,6 @@
       "no_databases": "Este usuario no puede abrir ninguna base de este servidor. Revisa sus permisos o el comienzo del nombre."
     },
     "connect": "Conectar",
-    "connectedToast": "{{name}} conectada.",
     "connectedToastAll_one": "{{name}} conectado con {{count}} base.",
     "connectedToastAll_many": "{{name}} conectado con {{count}} bases.",
     "connectedToastAll_other": "{{name}} conectado con {{count}} bases.",
@@ -18599,9 +18603,7 @@
     },
     "oauthText": "Inicias sesión con tu cuenta de {{company}} y vuelves aquí.",
     "continueWith": "Conectar con {{company}}",
-    "returned": "Correo conectado. Ahora elige qué pueden hacer los agentes.",
     "failed": "No se pudo conectar el correo. Inténtalo de nuevo.",
-    "connectedToast": "{{address}} conectado.",
     "imapText": {
       "icloud": "Los agentes entran a tu iCloud con una contraseña de app, nunca con tu contraseña de Apple.",
       "gmail": "Los agentes entran a tu Gmail con una contraseña de app, nunca con tu contraseña de Google.",
@@ -18728,7 +18730,6 @@
       "invalid": "Usa un correo, como hola@tuempresa.com.",
       "newFrom": "Los correos nuevos salen desde",
       "newFromHelp": "Las respuestas siempre salen desde la dirección a la que se envió el correo.",
-      "later": "Puedes cambiar esto después en Direcciones.",
       "saved": "Direcciones de {{address}} guardadas."
     },
     "agent": {

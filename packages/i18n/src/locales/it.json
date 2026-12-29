@@ -18437,6 +18437,8 @@
       "some_other": "{{names}} possono usarlo.",
       "someMore": "{{names}} e altri {{count}} possono usarlo.",
       "nobody": "Nessun agente può ancora usarlo.",
+      "which": "Quale agente lo usa?",
+      "nobodyYet": "Nessuno per ora",
       "asks_one": "{{count}} azione chiede l'approvazione in chat.",
       "asks_many": "{{count}} azioni chiedono l'approvazione in chat.",
       "asks_other": "{{count}} azioni chiedono l'approvazione in chat.",
@@ -18513,6 +18515,9 @@
     "url": "Indirizzo del database",
     "urlPlaceholder": "postgres://utente:password@host/db",
     "urlInvalid": "Incolla un indirizzo che inizi con postgres://, oppure compila i campi in Avanzate.",
+    "found_one": "Questo server ha {{count}} database.",
+    "found_many": "Questo server ha {{count}} database.",
+    "found_other": "Questo server ha {{count}} database.",
     "scope": "Quali database",
     "scopeOne": "Solo questo database",
     "scopeAll": "Tutti quelli del server",
@@ -18576,7 +18581,6 @@
       "no_databases": "Questo utente non riesce ad aprire nessun database di questo server. Controlla i permessi o l'inizio del nome."
     },
     "connect": "Collega",
-    "connectedToast": "{{name}} collegato.",
     "connectedToastAll_one": "{{name}} connesso con {{count}} database.",
     "connectedToastAll_many": "{{name}} connesso con {{count}} database.",
     "connectedToastAll_other": "{{name}} connesso con {{count}} database.",
@@ -18696,9 +18700,7 @@
     },
     "oauthText": "Accedi con il tuo account {{company}} e torni qui.",
     "continueWith": "Collega con {{company}}",
-    "returned": "Email collegata. Ora scegli cosa possono fare gli agenti.",
     "failed": "Impossibile collegare l'email. Riprova.",
-    "connectedToast": "{{address}} collegato.",
     "imapText": {
       "icloud": "Gli agenti accedono al tuo iCloud con una password per app, mai con la tua password Apple.",
       "gmail": "Gli agenti accedono al tuo Gmail con una password per app, mai con la tua password Google.",
@@ -18825,7 +18827,6 @@
       "invalid": "Usa un'email, come ciao@tuaazienda.com.",
       "newFrom": "Le nuove email partono da",
       "newFromHelp": "Le risposte partono sempre dall'indirizzo a cui è stata inviata l'email.",
-      "later": "Puoi cambiarlo più tardi in Indirizzi.",
       "saved": "Indirizzi di {{address}} salvati."
     },
     "agent": {

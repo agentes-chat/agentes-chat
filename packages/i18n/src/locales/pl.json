@@ -19061,6 +19061,8 @@
       "some_other": "{{names}} mogą z niego korzystać.",
       "someMore": "{{names}} i jeszcze {{count}} mogą z niego korzystać.",
       "nobody": "Żaden agent nie może jeszcze z niego korzystać.",
+      "which": "Który agent będzie z tego korzystać?",
+      "nobodyYet": "Na razie żaden",
       "asks_one": "{{count}} akcja prosi o zatwierdzenie na czacie.",
       "asks_few": "{{count}} akcje proszą o zatwierdzenie na czacie.",
       "asks_many": "{{count}} akcji prosi o zatwierdzenie na czacie.",
@@ -19138,6 +19140,10 @@
     "url": "Adres bazy danych",
     "urlPlaceholder": "postgres://user:haslo@host/db",
     "urlInvalid": "Wklej adres zaczynający się od postgres:// albo wypełnij pola w sekcji Zaawansowane.",
+    "found_one": "Ten serwer ma {{count}} bazę.",
+    "found_few": "Ten serwer ma {{count}} bazy.",
+    "found_many": "Ten serwer ma {{count}} baz.",
+    "found_other": "Ten serwer ma {{count}} bazy.",
     "scope": "Które bazy",
     "scopeOne": "Tylko ta baza",
     "scopeAll": "Wszystkie na serwerze",
@@ -19201,7 +19207,6 @@
       "no_databases": "Ten użytkownik nie może otworzyć żadnej bazy na tym serwerze. Sprawdź uprawnienia lub początek nazwy."
     },
     "connect": "Połącz",
-    "connectedToast": "Połączono: {{name}}.",
     "connectedToastAll_one": "{{name}} połączono z {{count}} bazą.",
     "connectedToastAll_few": "{{name}} połączono z {{count}} bazami.",
     "connectedToastAll_many": "{{name}} połączono z {{count}} bazami.",
@@ -19327,9 +19332,7 @@
     },
     "oauthText": "Logujesz się kontem {{company}} i wracasz tutaj.",
     "continueWith": "Połącz przez {{company}}",
-    "returned": "Poczta połączona. Teraz wybierz, co mogą robić agenci.",
     "failed": "Nie udało się połączyć poczty. Spróbuj ponownie.",
-    "connectedToast": "Połączono {{address}}.",
     "imapText": {
       "icloud": "Agenci logują się do twojego iCloud hasłem aplikacji, nigdy hasłem Apple.",
       "gmail": "Agenci logują się do twojego Gmail hasłem aplikacji, nigdy hasłem Google.",
@@ -19456,7 +19459,6 @@
       "invalid": "Użyj adresu e-mail, na przykład hello@twojafirma.com.",
       "newFrom": "Nowe e-maile wychodzą z adresu",
       "newFromHelp": "Odpowiedzi zawsze wychodzą z adresu, na który wysłano e-mail.",
-      "later": "Możesz to później zmienić w sekcji Adresy.",
       "saved": "Zapisano adresy {{address}}."
     },
     "agent": {
