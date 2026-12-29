@@ -108,25 +108,6 @@ export const en = {
     ownerTitle: "A workspace always has an owner",
   },
   rolesPage: {
-    /** The team's connected apps under the roles: who each one is for, by role and by person. */
-    apps: {
-      title: "Apps",
-      hint: "An agent uses an app only when the request comes from someone who can use it. Whoever manages apps decides here, and uses one only if they are on its list too.",
-      /** An app nobody can use for now. */
-      nobody: "Nobody",
-      dialogTitle: "Who can use {{name}}",
-      row: "Who can use it",
-      open: "Anyone can ask agents to use this app.",
-      closed: "Only the people on the list can ask agents to use this app, or give it to an agent.",
-      /** The two choices for the whole workspace, side by side: everyone, or only the people and roles listed. */
-      all: "Everyone",
-      some: "Only some",
-      /** The heading over the list of who was added. */
-      listed: "Roles and people",
-      saved: "Saved who can use {{name}}.",
-      /** The button under the first apps of a long list. */
-      showAll: "See all {{count}}",
-    },
     create: "Create role",
     base: "Base",
     everyoneName: "Everyone",
@@ -18261,6 +18242,24 @@ export const en = {
     },
     needsApp:
       "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md).",
+    /** Who a team connection is for (ADR 0350): everyone, or some roles and people. */
+    audience: {
+      /** The row of the app's dialog that says who may use it, beside the agents that do. */
+      people: "People with access",
+      /** An app nobody can use for now. */
+      nobody: "Nobody",
+      /** The same in the list of apps, where nothing says what it is about. */
+      none: "Nobody has access",
+      dialogTitle: "Who can use {{name}}",
+      open: "Anyone can ask agents to use this app.",
+      closed: "Only the people on the list can ask agents to use this app, or give it to an agent.",
+      /** The two choices for the whole workspace, side by side: everyone, or only the people and roles listed. */
+      all: "Everyone",
+      some: "Only some",
+      /** The heading over the list of who was added. */
+      listed: "Roles and people",
+      saved: "Saved who can use {{name}}.",
+    },
   },
   toolNames: {
     /**

@@ -82,20 +82,6 @@
     "ownerTitle": "工作区必须有一位所有者"
   },
   "rolesPage": {
-    "apps": {
-      "title": "应用",
-      "hint": "只有能使用某个应用的人提出请求时，智能体才会使用它。管理应用的人在这里决定，而他们自己也要在名单上才能使用。",
-      "nobody": "无人",
-      "dialogTitle": "谁可以使用 {{name}}",
-      "row": "谁可以使用",
-      "open": "任何人都可以让智能体使用此应用。",
-      "closed": "只有名单上的人能让智能体使用此应用，或把它交给智能体。",
-      "all": "所有人",
-      "some": "仅部分人",
-      "listed": "角色和成员",
-      "saved": "已保存谁可以使用 {{name}}。",
-      "showAll": "查看全部 {{count}} 个"
-    },
     "create": "创建角色",
     "base": "基础",
     "everyoneName": "所有人",
@@ -16338,7 +16324,19 @@
       "clickhouse": "查询 ClickHouse Cloud 服务。",
       "motherduck": "查询 MotherDuck 和 DuckDB 数据。"
     },
-    "needsApp": "此服务器还没有 {{name}} 应用：运维者需在 {{name}} 注册一个应用并设置其变量（docs/social-apps-checklist.md）。"
+    "needsApp": "此服务器还没有 {{name}} 应用：运维者需在 {{name}} 注册一个应用并设置其变量（docs/social-apps-checklist.md）。",
+    "audience": {
+      "people": "有访问权限的人",
+      "nobody": "无人",
+      "none": "没有人有访问权限",
+      "dialogTitle": "谁可以使用 {{name}}",
+      "open": "任何人都可以让智能体使用此应用。",
+      "closed": "只有名单上的人能让智能体使用此应用，或把它交给智能体。",
+      "all": "所有人",
+      "some": "仅部分人",
+      "listed": "角色和成员",
+      "saved": "已保存谁可以使用 {{name}}。"
+    }
   },
   "toolNames": {
     "order": "modifiers-first",

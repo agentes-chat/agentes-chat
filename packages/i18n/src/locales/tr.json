@@ -84,20 +84,6 @@
     "ownerTitle": "Bir çalışma alanının her zaman bir sahibi vardır"
   },
   "rolesPage": {
-    "apps": {
-      "title": "Uygulamalar",
-      "hint": "Bir ajan uygulamayı yalnızca onu kullanabilen biri istediğinde kullanır. Buna uygulamaları yönetenler burada karar verir ve bir uygulamayı ancak kendileri de listedeyse kullanır.",
-      "nobody": "Hiç kimse",
-      "dialogTitle": "{{name}}: kimler kullanabilir",
-      "row": "Kimler kullanabilir",
-      "open": "Herkes ajanlardan bu uygulamayı kullanmasını isteyebilir.",
-      "closed": "Yalnızca listedekiler ajanlardan bu uygulamayı kullanmasını isteyebilir veya onu bir ajana verebilir.",
-      "all": "Herkes",
-      "some": "Yalnızca bazıları",
-      "listed": "Roller ve kişiler",
-      "saved": "{{name}}: kimlerin kullanabileceği kaydedildi.",
-      "showAll": "{{count}} uygulamanın tümünü gör"
-    },
     "create": "Rol oluştur",
     "base": "Temel",
     "everyoneName": "Herkes",
@@ -16873,7 +16859,19 @@
       "clickhouse": "ClickHouse Cloud hizmetlerinde sorgular.",
       "motherduck": "MotherDuck ve DuckDB verilerinde sorgular."
     },
-    "needsApp": "Bu sunucunun henüz bir {{name}} uygulaması yok: sunucuyu yöneten kişi {{name}}'de bir uygulama kaydeder ve değişkenlerini ayarlar (docs/social-apps-checklist.md)."
+    "needsApp": "Bu sunucunun henüz bir {{name}} uygulaması yok: sunucuyu yöneten kişi {{name}}'de bir uygulama kaydeder ve değişkenlerini ayarlar (docs/social-apps-checklist.md).",
+    "audience": {
+      "people": "Erişimi olanlar",
+      "nobody": "Hiç kimse",
+      "none": "Kimsenin erişimi yok",
+      "dialogTitle": "{{name}}: kimler kullanabilir",
+      "open": "Herkes ajanlardan bu uygulamayı kullanmasını isteyebilir.",
+      "closed": "Yalnızca listedekiler ajanlardan bu uygulamayı kullanmasını isteyebilir veya onu bir ajana verebilir.",
+      "all": "Herkes",
+      "some": "Yalnızca bazıları",
+      "listed": "Roller ve kişiler",
+      "saved": "{{name}}: kimlerin kullanabileceği kaydedildi."
+    }
   },
   "toolNames": {
     "order": "modifiers-first",

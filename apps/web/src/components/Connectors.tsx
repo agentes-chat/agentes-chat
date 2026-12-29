@@ -13,6 +13,7 @@ import {
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
 import { levelIn } from "@agenteschat/client/lib/access-levels";
+import { closedAudienceText } from "@agenteschat/client/lib/app-audience";
 import { codingTiles, computerAppOpeners } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
 import {
@@ -57,6 +58,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useAudiences } from "@/components/AppAudience";
 import { useAppStore } from "@/components/app-store-context";
 import { ConnectedRow } from "@/components/ConnectedRow";
 import { ConnectFlow, type FlowState, useConnectorReturn } from "@/components/ConnectFlow";
@@ -177,6 +179,7 @@ export function ConnectorsSection({
   const members = useDirectory(org.id).members.length;
   const [picked, setPicked] = useState<OwnerTab | null>(null);
   const agents = useAgents(org.id);
+  const audiences = useAudiences();
   const composio = useComposioUsage(org.id);
   const navigate = useNavigate();
   const openService = (key?: string) =>
@@ -311,6 +314,7 @@ export function ConnectorsSection({
     const acts = connectionActs(item, me.user.id, admin);
     const name = itemName(t, item);
     const adds = item.needsReconnect ? null : reconnectAddsText(t, item);
+    const closed = audiences.apps.find((a) => a.id === item.id)?.audience;
     const signIn = () => setFlow({ step: 0, def: item.def, mode: "reconnect", item });
     const reconnectLabel = t("connectors.detail.reconnect");
     const reconnectName = t("connectors.reconnectName", { name });
@@ -319,7 +323,12 @@ export function ConnectorsSection({
       item,
       icon: <ConnectorIcon def={item.def} image={item.image} server={item.server} label={name} />,
       name,
-      sub: [item.account, t("connectors.toolsCount", { count: item.tools })].filter((x): x is string => !!x),
+      // One that isn't everyone's says whose it is first (ADR 0350).
+      sub: [
+        closed && closedAudienceText(t, closed, audiences.roles, audiences.people),
+        item.account,
+        t("connectors.toolsCount", { count: item.tools }),
+      ].filter((x): x is string => !!x),
       need: item.needsReconnect
         ? { text: t("connectors.composio.needsReconnect"), label: reconnectLabel, name: reconnectName, run: signIn }
         : adds
@@ -674,6 +683,7 @@ export function ConnectorsSection({
     mailAccounts.isLoading ||
     databases.isLoading ||
     catalog.isLoading ||
+    audiences.loading ||
     Boolean(forAgentId && (agents.isLoading || (forAgent && access.loading)));
   const filteredEmpty =
     forAgent && !loading && !failed && ownMail.length + listed.length + (admin && !personal ? othersCount : 0) === 0 ? (

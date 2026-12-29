@@ -59,7 +59,6 @@ import { openContextMenu } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
 import { type Names, PersonRow, roleRef, useNames, useRoleNav } from "./parts";
 import { RoleAgents } from "./RoleAgents";
-import { RoleApps } from "./RoleApps";
 import { RoleChannels } from "./RoleChannels";
 import { DeleteRoleDialog, LookDialog, NewRoleDialog, useDuplicate } from "./RoleDialogs";
 import { AddPeopleDialog, RemoveDialog, RemoveMenu, RolePeople } from "./RolePeople";
@@ -577,7 +576,6 @@ function RoleList({ data, people, create }: { data: OrgRoles; people: Person[]; 
                 </List>
               </section>
             )}
-            {!q && can(org, "manage_connectors") && <RoleApps roles={data.roles} people={people} />}
           </div>
         </Locked>
       )}

@@ -86,20 +86,6 @@
     "ownerTitle": "Uno spazio di lavoro ha sempre un proprietario"
   },
   "rolesPage": {
-    "apps": {
-      "title": "App",
-      "hint": "Un agente usa un'app solo quando la richiesta arriva da chi può usarla. Chi gestisce le app decide qui, e ne usa una solo se è anche nell'elenco.",
-      "nobody": "Nessuno",
-      "dialogTitle": "Chi può usare {{name}}",
-      "row": "Chi può usarla",
-      "open": "Chiunque può chiedere agli agenti di usare questa app.",
-      "closed": "Solo chi è nell'elenco può chiedere agli agenti di usare questa app, o darla a un agente.",
-      "all": "Tutti",
-      "some": "Solo alcuni",
-      "listed": "Ruoli e persone",
-      "saved": "Salvato chi può usare {{name}}.",
-      "showAll": "Vedi tutte e {{count}}"
-    },
     "create": "Crea ruolo",
     "base": "Base",
     "everyoneName": "Tutti",
@@ -17589,7 +17575,19 @@
       "clickhouse": "Query sui servizi ClickHouse Cloud.",
       "motherduck": "Query sui dati di MotherDuck e DuckDB."
     },
-    "needsApp": "Questo server non ha ancora un'app {{name}}: chi lo gestisce ne registra una su {{name}} e imposta le sue variabili (docs/social-apps-checklist.md)."
+    "needsApp": "Questo server non ha ancora un'app {{name}}: chi lo gestisce ne registra una su {{name}} e imposta le sue variabili (docs/social-apps-checklist.md).",
+    "audience": {
+      "people": "Persone con accesso",
+      "nobody": "Nessuno",
+      "none": "Nessuno ha accesso",
+      "dialogTitle": "Chi può usare {{name}}",
+      "open": "Chiunque può chiedere agli agenti di usare questa app.",
+      "closed": "Solo chi è nell'elenco può chiedere agli agenti di usare questa app, o darla a un agente.",
+      "all": "Tutti",
+      "some": "Solo alcuni",
+      "listed": "Ruoli e persone",
+      "saved": "Salvato chi può usare {{name}}."
+    }
   },
   "toolNames": {
     "order": "head-first",

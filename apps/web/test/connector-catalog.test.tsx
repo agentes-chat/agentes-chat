@@ -2495,6 +2495,59 @@ describe("the notice that ends connecting", () => {
     expect(toasts().at(-1)).toStartWith("Suporte conectado.Ada pode usar.");
   });
 
+  describe("who may use an app", () => {
+    const people = (where: HTMLElement | null) =>
+      within(where as HTMLElement).getByRole("button", { name: /^Pessoas com acesso/ });
+    const saved = (state: FakeState) =>
+      state.calls.filter((c) => c.method === "connectors.setAudience").map((c) => c.args);
+    /** Adds each one to the open list and saves it. */
+    const giveTo = async (dialog: HTMLElement, ...who: RegExp[]) => {
+      for (const name of who) {
+        await click(within(dialog).getByRole("combobox", { name: "Adicionar pessoa ou cargo" }));
+        await click(screen().getByRole("option", { name }));
+      }
+      await click(within(dialog).getByRole("button", { name: "Salvar" }));
+      await settle(4);
+    };
+
+    test("everyone, as connecting ends; closed there to a role and a person, the list and its dialog say so", async () => {
+      const state = seedState();
+      const api = createFakeApi(state);
+      const res = await api.customConnectors.connect(ORG_ID, {
+        serverUrl: "https://oauth.suporte.example.com",
+        label: "Suporte",
+        returnTo: "/",
+      });
+      if (res.status !== "connected") throw new Error("expected connected");
+      await renderApp(`/org/${ORG_ID}/settings/connectors?connected=custom:${res.server.id}`, { api });
+      await settle(8);
+      expect(people(connectedWho()).textContent).toContain("Todos");
+      await click(people(connectedWho()));
+      const dialog = screen().getByRole("dialog", { name: "Quem pode usar Suporte" });
+      await click(within(dialog).getByRole("radio", { name: "Só alguns" }));
+      await giveTo(dialog, /^Admin/, /^João/);
+      expect(saved(state)).toEqual([
+        [ORG_ID, res.server.id, { everyone: false, roleIds: ["role-admin"], userIds: ["u-joao"] }],
+      ]);
+      expect(people(connectedWho()).textContent).toContain("Só Admin e João");
+      await finishWho();
+      expect(connectionLine("Suporte").textContent).toContain("Só Admin e João");
+      expect(people(await openConnection("Suporte")).textContent).toContain("Só Admin e João");
+    });
+
+    test("a role deleted since leaves nobody with access, and the next save takes it off the list", async () => {
+      const state = seedState();
+      state.audiences["conn-gh"] = { everyone: false, roleIds: ["role-gone"], userIds: [] };
+      await renderApp(`/org/${ORG_ID}/settings/connectors`, { api: createFakeApi(state) });
+      await settle(8);
+      expect(connectionLine("GitHub").textContent).toContain("Ninguém tem acesso");
+      await click(people(await openConnection("GitHub")));
+      await giveTo(screen().getByRole("dialog", { name: "Quem pode usar GitHub" }), /^João/);
+      expect(saved(state)).toEqual([[ORG_ID, "conn-gh", { everyone: false, roleIds: [], userIds: ["u-joao"] }]]);
+      expect(connectionLine("GitHub").textContent).toContain("Só João");
+    });
+  });
+
   test("a server just connected: its tools already work at their levels; nothing is saved", async () => {
     const { state } = await open();
     await byAddress();

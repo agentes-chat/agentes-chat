@@ -82,20 +82,6 @@
     "ownerTitle": "Ruang kerja selalu punya pemilik"
   },
   "rolesPage": {
-    "apps": {
-      "title": "Aplikasi",
-      "hint": "Agen memakai aplikasi hanya saat permintaannya datang dari orang yang boleh memakainya. Yang mengelola aplikasi menentukannya di sini, dan hanya memakainya jika juga ada di daftar.",
-      "nobody": "Tidak ada",
-      "dialogTitle": "Siapa yang boleh memakai {{name}}",
-      "row": "Siapa yang boleh memakai",
-      "open": "Siapa pun bisa meminta agen memakai aplikasi ini.",
-      "closed": "Hanya yang ada di daftar yang bisa meminta agen memakai aplikasi ini, atau memberikannya ke agen.",
-      "all": "Semua orang",
-      "some": "Hanya sebagian",
-      "listed": "Peran dan orang",
-      "saved": "Siapa yang boleh memakai {{name}} sudah disimpan.",
-      "showAll": "Lihat semua {{count}}"
-    },
     "create": "Buat peran",
     "base": "Dasar",
     "everyoneName": "Semua orang",
@@ -16326,7 +16312,19 @@
       "clickhouse": "Kueri di layanan ClickHouse Cloud.",
       "motherduck": "Kueri pada data MotherDuck dan DuckDB."
     },
-    "needsApp": "Server ini belum punya aplikasi {{name}}: pengelolanya mendaftarkan satu di {{name}} dan mengatur variabelnya (docs/social-apps-checklist.md)."
+    "needsApp": "Server ini belum punya aplikasi {{name}}: pengelolanya mendaftarkan satu di {{name}} dan mengatur variabelnya (docs/social-apps-checklist.md).",
+    "audience": {
+      "people": "Orang dengan akses",
+      "nobody": "Tidak ada",
+      "none": "Tidak ada yang punya akses",
+      "dialogTitle": "Siapa yang boleh memakai {{name}}",
+      "open": "Siapa pun bisa meminta agen memakai aplikasi ini.",
+      "closed": "Hanya yang ada di daftar yang bisa meminta agen memakai aplikasi ini, atau memberikannya ke agen.",
+      "all": "Semua orang",
+      "some": "Hanya sebagian",
+      "listed": "Peran dan orang",
+      "saved": "Siapa yang boleh memakai {{name}} sudah disimpan."
+    }
   },
   "toolNames": {
     "order": "head-first",

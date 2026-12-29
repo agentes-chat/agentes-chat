@@ -1,4 +1,4 @@
-import type { Agent, Channel, Connection, OrgRole } from "@agenteschat/client";
+import type { Agent, Channel, OrgRole } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { ATLAS_ID, type FakeState, seedRoles } from "../../test/fake-api";
@@ -14,7 +14,6 @@ const meta = {
       files: [
         "components/roles/RolesSection.tsx",
         "components/roles/RolePermissions.tsx",
-        "components/roles/RoleApps.tsx",
         "components/roles/RoleChannels.tsx",
         "components/roles/RolePeople.tsx",
         "components/roles/RoleDialogs.tsx",
@@ -109,54 +108,6 @@ async function permSwitch(title: string) {
   const row = heading.closest(".roles-perm") as HTMLElement;
   return within(row).getByRole("switch");
 }
-
-/** Four connected apps under the roles: everyone's, a role's and a person's, nobody's, and one for a role alone. */
-function withApps(state: FakeState): FakeState {
-  withRoles(state);
-  const [github] = state.connections as [Connection];
-  const app = (connector: string, label: string): Connection => ({
-    ...github,
-    id: `conn-${connector}`,
-    connector,
-    label,
-  });
-  state.connections = [
-    github,
-    app("linear", "Linear"),
-    app("sentry", "Sentry"),
-    app("custom:warehouse", "Sales warehouse for the whole Northwind group"),
-  ];
-  state.audiences = {
-    "conn-linear": { everyone: false, roleIds: [SUPPORT], userIds: ["u-nina"] },
-    "conn-sentry": { everyone: false, roleIds: [], userIds: [] },
-    "conn-custom:warehouse": { everyone: false, roleIds: [FINANCE], userIds: [] },
-  };
-  return state;
-}
-
-/** The connected apps under the roles, each with who may use it. */
-export const ConnectedApps: StoryObj = {
-  ...settingsScreen(`/org/${ORG_ID}/settings/roles`, { state: withApps }),
-  tags: ["long-text"],
-};
-
-/** Who can use an app: only a role and a person here. */
-export const WhoUsesAnApp: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/roles`, {
-  state: withApps,
-  play: async () => {
-    await press(/^Linear/);
-    await dialogOpen("Who can use Linear");
-  },
-});
-
-/** An app everyone can use: nobody to add. */
-export const EveryoneUsesAnApp: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/roles`, {
-  state: withApps,
-  play: async () => {
-    await press(/^GitHub/);
-    await dialogOpen("Who can use GitHub");
-  },
-});
 
 /** Support's permissions: what it adds to everyone's, each row with who else has it. */
 export const Permissions: StoryObj = { ...role(SUPPORT), tags: ["long-text"] };

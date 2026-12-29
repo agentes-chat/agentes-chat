@@ -82,20 +82,6 @@
     "ownerTitle": "ワークスペースには常にオーナーが必要です"
   },
   "rolesPage": {
-    "apps": {
-      "title": "アプリ",
-      "hint": "エージェントがアプリを使うのは、そのアプリを使える人から頼まれたときだけです。アプリを管理する人がここで決めますが、自分で使うにはその人もリストに入っている必要があります。",
-      "nobody": "なし",
-      "dialogTitle": "{{name}}を使える人",
-      "row": "使える人",
-      "open": "誰でもエージェントにこのアプリを使うよう頼めます。",
-      "closed": "リストにいる人だけが、エージェントにこのアプリを使うよう頼んだり、エージェントに追加したりできます。",
-      "all": "全員",
-      "some": "一部のみ",
-      "listed": "ロールと人",
-      "saved": "{{name}}を使える人を保存しました。",
-      "showAll": "{{count}}件すべてを見る"
-    },
     "create": "ロールを作成",
     "base": "基本",
     "everyoneName": "全員",
@@ -16271,7 +16257,19 @@
       "clickhouse": "ClickHouse Cloud のサービスへのクエリ。",
       "motherduck": "MotherDuck と DuckDB のデータへのクエリ。"
     },
-    "needsApp": "このサーバーにはまだ{{name}}のアプリがありません。運用者が{{name}}でアプリを登録し、変数を設定します（docs/social-apps-checklist.md）。"
+    "needsApp": "このサーバーにはまだ{{name}}のアプリがありません。運用者が{{name}}でアプリを登録し、変数を設定します（docs/social-apps-checklist.md）。",
+    "audience": {
+      "people": "アクセスできる人",
+      "nobody": "なし",
+      "none": "だれもアクセスできません",
+      "dialogTitle": "{{name}}を使える人",
+      "open": "誰でもエージェントにこのアプリを使うよう頼めます。",
+      "closed": "リストにいる人だけが、エージェントにこのアプリを使うよう頼んだり、エージェントに追加したりできます。",
+      "all": "全員",
+      "some": "一部のみ",
+      "listed": "ロールと人",
+      "saved": "{{name}}を使える人を保存しました。"
+    }
   },
   "toolNames": {
     "order": "verb-last",

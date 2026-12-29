@@ -227,42 +227,6 @@
   "roles.ownerTitle": {
     "value": "A workspace always has an owner"
   },
-  "rolesPage.apps.title": {
-    "value": "Apps"
-  },
-  "rolesPage.apps.hint": {
-    "value": "An agent uses an app only when the request comes from someone who can use it. Whoever manages apps decides here, and uses one only if they are on its list too."
-  },
-  "rolesPage.apps.nobody": {
-    "value": "Nobody"
-  },
-  "rolesPage.apps.dialogTitle": {
-    "value": "Who can use {{name}}"
-  },
-  "rolesPage.apps.row": {
-    "value": "Who can use it"
-  },
-  "rolesPage.apps.open": {
-    "value": "Anyone can ask agents to use this app."
-  },
-  "rolesPage.apps.closed": {
-    "value": "Only the people on the list can ask agents to use this app, or give it to an agent."
-  },
-  "rolesPage.apps.all": {
-    "value": "Everyone"
-  },
-  "rolesPage.apps.some": {
-    "value": "Only some"
-  },
-  "rolesPage.apps.listed": {
-    "value": "Roles and people"
-  },
-  "rolesPage.apps.saved": {
-    "value": "Saved who can use {{name}}."
-  },
-  "rolesPage.apps.showAll": {
-    "value": "See all {{count}}"
-  },
   "rolesPage.create": {
     "value": "Create role"
   },
@@ -41089,6 +41053,36 @@
   },
   "connectors.needsApp": {
     "value": "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md)."
+  },
+  "connectors.audience.people": {
+    "value": "People with access"
+  },
+  "connectors.audience.nobody": {
+    "value": "Nobody"
+  },
+  "connectors.audience.none": {
+    "value": "Nobody has access"
+  },
+  "connectors.audience.dialogTitle": {
+    "value": "Who can use {{name}}"
+  },
+  "connectors.audience.open": {
+    "value": "Anyone can ask agents to use this app."
+  },
+  "connectors.audience.closed": {
+    "value": "Only the people on the list can ask agents to use this app, or give it to an agent."
+  },
+  "connectors.audience.all": {
+    "value": "Everyone"
+  },
+  "connectors.audience.some": {
+    "value": "Only some"
+  },
+  "connectors.audience.listed": {
+    "value": "Roles and people"
+  },
+  "connectors.audience.saved": {
+    "value": "Saved who can use {{name}}."
   },
   "toolNames.order": {
     "value": "modifiers-first"

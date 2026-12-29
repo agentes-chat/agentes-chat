@@ -86,20 +86,6 @@
     "ownerTitle": "Un espace de travail a toujours un propriétaire"
   },
   "rolesPage": {
-    "apps": {
-      "title": "Applications",
-      "hint": "Un agent n'utilise une application que si la demande vient d'une personne qui peut l'utiliser. Les personnes qui gèrent les applications en décident ici, et n'en utilisent une que si elles sont aussi sur la liste.",
-      "nobody": "Personne",
-      "dialogTitle": "Qui peut utiliser {{name}}",
-      "row": "Qui peut l'utiliser",
-      "open": "Tout le monde peut demander aux agents d'utiliser cette application.",
-      "closed": "Seules les personnes de la liste peuvent demander aux agents d'utiliser cette application, ou la donner à un agent.",
-      "all": "Tout le monde",
-      "some": "Certains",
-      "listed": "Rôles et personnes",
-      "saved": "Enregistré : qui peut utiliser {{name}}.",
-      "showAll": "Voir les {{count}}"
-    },
     "create": "Créer un rôle",
     "base": "Base",
     "everyoneName": "Tout le monde",
@@ -17566,7 +17552,19 @@
       "clickhouse": "Requêtes sur les services ClickHouse Cloud.",
       "motherduck": "Requêtes sur les données MotherDuck et DuckDB."
     },
-    "needsApp": "Ce serveur n'a pas encore d'app {{name}} : la personne qui l'administre en enregistre une chez {{name}} et définit ses variables (docs/social-apps-checklist.md)."
+    "needsApp": "Ce serveur n'a pas encore d'app {{name}} : la personne qui l'administre en enregistre une chez {{name}} et définit ses variables (docs/social-apps-checklist.md).",
+    "audience": {
+      "people": "Personnes ayant accès",
+      "nobody": "Personne",
+      "none": "Personne n'a accès",
+      "dialogTitle": "Qui peut utiliser {{name}}",
+      "open": "Tout le monde peut demander aux agents d'utiliser cette application.",
+      "closed": "Seules les personnes de la liste peuvent demander aux agents d'utiliser cette application, ou la donner à un agent.",
+      "all": "Tout le monde",
+      "some": "Certains",
+      "listed": "Rôles et personnes",
+      "saved": "Enregistré : qui peut utiliser {{name}}."
+    }
   },
   "toolNames": {
     "order": "head-first",

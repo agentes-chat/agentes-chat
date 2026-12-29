@@ -6052,6 +6052,21 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     },
     connectors: {
       ...http.connectors,
+      // The team's servers too, beside the catalog's connections.
+      audiences: async (orgId) => [
+        ...((await http.connectors.audiences?.(orgId)) ?? []),
+        ...(await customConnectors.list(orgId))
+          .filter((x) => !x.ownerUserId)
+          .map((x) => ({
+            id: x.id,
+            connector: `custom:${x.id}`,
+            label: x.label,
+            accountLabel: x.accountLabel ?? null,
+            serverUrl: x.serverUrl,
+            icon: null,
+            audience: state.audiences[x.id] ?? { everyone: true, roleIds: [], userIds: [] },
+          })),
+      ],
       takeOffAgent: async (orgId, connectionId, agentId) => {
         await http.connectors.takeOffAgent(orgId, connectionId, agentId);
         access.takeOff(connectionId, agentId);

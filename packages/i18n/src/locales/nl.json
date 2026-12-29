@@ -84,20 +84,6 @@
     "ownerTitle": "Een werkruimte heeft altijd een eigenaar"
   },
   "rolesPage": {
-    "apps": {
-      "title": "Apps",
-      "hint": "Een agent gebruikt een app alleen als de vraag komt van iemand die de app mag gebruiken. Wie apps beheert, bepaalt dat hier en gebruikt een app alleen als die zelf ook op de lijst staat.",
-      "nobody": "Niemand",
-      "dialogTitle": "Wie {{name}} mag gebruiken",
-      "row": "Wie de app mag gebruiken",
-      "open": "Iedereen kan agents vragen deze app te gebruiken.",
-      "closed": "Alleen wie op de lijst staat, kan agents vragen deze app te gebruiken of de app aan een agent geven.",
-      "all": "Iedereen",
-      "some": "Alleen sommigen",
-      "listed": "Rollen en mensen",
-      "saved": "Opgeslagen wie {{name}} mag gebruiken.",
-      "showAll": "Alle {{count}} bekijken"
-    },
     "create": "Rol maken",
     "base": "Basis",
     "everyoneName": "Iedereen",
@@ -17011,7 +16997,19 @@
       "clickhouse": "Query's op ClickHouse Cloud-services.",
       "motherduck": "Query's op MotherDuck- en DuckDB-data."
     },
-    "needsApp": "Deze server heeft nog geen {{name}}-app: wie hem beheert registreert er een bij {{name}} en zet de variabelen (docs/social-apps-checklist.md)."
+    "needsApp": "Deze server heeft nog geen {{name}}-app: wie hem beheert registreert er een bij {{name}} en zet de variabelen (docs/social-apps-checklist.md).",
+    "audience": {
+      "people": "Mensen met toegang",
+      "nobody": "Niemand",
+      "none": "Niemand heeft toegang",
+      "dialogTitle": "Wie {{name}} mag gebruiken",
+      "open": "Iedereen kan agents vragen deze app te gebruiken.",
+      "closed": "Alleen wie op de lijst staat, kan agents vragen deze app te gebruiken of de app aan een agent geven.",
+      "all": "Iedereen",
+      "some": "Alleen sommigen",
+      "listed": "Rollen en mensen",
+      "saved": "Opgeslagen wie {{name}} mag gebruiken."
+    }
   },
   "toolNames": {
     "order": "modifiers-first",

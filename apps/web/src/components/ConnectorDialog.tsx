@@ -3,7 +3,6 @@ import {
   keys,
   refreshConnectionUsers,
   useAgents,
-  useAppAudiences,
   useCatalog,
   useConnections,
   useCustomServerAction,
@@ -11,9 +10,7 @@ import {
   useDisconnect,
   useGitHubApp,
   useMoveConnectionToTeam,
-  usePeople,
   useRenameConnection,
-  useRoles,
   useRoutines,
 } from "@agenteschat/client";
 import {
@@ -94,6 +91,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AudienceRow, useAudiences } from "@/components/AppAudience";
 import { brandCover } from "@/components/BrandArt";
 import { CodingModeRow } from "@/components/CodingModeRow";
 import { ConnectorIcon, connectionMark } from "@/components/ConnectorIcon";
@@ -102,7 +100,6 @@ import { FlowTitle } from "@/components/FlowTitle";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { KindTag } from "@/components/plugins/plugin-store";
-import { AppAudienceDialog, AppWho } from "@/components/roles/RoleApps";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useMyRoleIds } from "@/hooks/useMyRoleIds";
 import { Trans } from "@/i18n/Trans";
@@ -337,12 +334,12 @@ export function ConnectorDialog({
                 }
                 {...(acts.giveToAgents ? { onOpen: () => setPage("who") } : {})}
               />
+              <AudienceRow id={item.id} />
               <SettingRow
                 title={t("connectorUse.tools")}
                 value={t("connectors.toolsCount", { count: item.tools })}
                 onOpen={() => setPage("tools")}
               />
-              {!item.ownerUserId && admin && <AudienceRow id={item.id} />}
               {item.server && <CodingModeRow server={item.server} name={name} editable={acts.change} />}
               {routine && acts.change && <RoutineRow app={item.def?.id ?? null} />}
             </SettingRows>
@@ -370,27 +367,6 @@ export function ConnectorDialog({
         onDone={onClose}
       />
     </Dialog>
-  );
-}
-
-/** "Quem pode usar" (ADR 0350): everyone or some cargos and people, the same choice Settings › Cargos lists. */
-function AudienceRow({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const app = useAppAudiences(org.id).data?.find((a) => a.id === id);
-  const roles = useRoles(org.id).data?.roles;
-  const people = usePeople(org.id).data;
-  const [open, setOpen] = useState(false);
-  if (!app || !roles || !people) return null;
-  return (
-    <>
-      <SettingRow
-        title={t("rolesPage.apps.row")}
-        value={<AppWho audience={app.audience} roles={roles} people={people} />}
-        onOpen={() => setOpen(true)}
-      />
-      {open && <AppAudienceDialog app={app} roles={roles} people={people} onClose={() => setOpen(false)} />}
-    </>
   );
 }
 
@@ -910,7 +886,8 @@ export function asksWho(item: ConnectedItem, me: string, admin: boolean) {
 
 /**
  * Connecting's last step, under the service's art: who uses it, as "Escolher agentes" shows it. Connecting gave it to
- * every agent, so each starts checked; a change saves at once. It opens at once, loading while the agents' access is read.
+ * every agent, so each starts checked; a change saves at once. Under them, who may ask an agent to use it, for who sets
+ * that. It opens at once, loading while the agents' access is read.
  * "Pronto", the × or Esc end it with the agents that have it (`connectChosen`: `null` when every agent still has it); it
  * ends with `null` by itself when there is nobody to choose, or the agents' access doesn't list it yet.
  */
@@ -925,14 +902,18 @@ export function ConnectedWho({
   const { org } = useOrg();
   const qc = useQueryClient();
   const who = useWho(item);
-  // The agents' access, read again: trees cached from before connecting don't list the new connection. Only the first
-  // read is waited for: each check reads them again too, and the list stays up meanwhile.
+  const audiences = useAudiences();
+  // The agents' access, read again: trees cached from before connecting don't list the new connection, nor does the list
+  // of who each app is for. Only the first read is waited for: each check reads them again too, and the list stays up meanwhile.
   const [fresh, setFresh] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    void qc.invalidateQueries({ queryKey: keys.access(org.id) }).finally(() => setFresh(true));
+    void Promise.all([
+      qc.invalidateQueries({ queryKey: keys.access(org.id) }),
+      qc.invalidateQueries({ queryKey: keys.appAudiences(org.id) }),
+    ]).finally(() => setFresh(true));
   }, [qc, org.id]);
-  if (!ready && fresh && who.loaded && !who.fetching) setReady(true);
+  if (!ready && fresh && who.loaded && !who.fetching && !audiences.loading) setReady(true);
   const none = ready && (who.list.length === 0 || !who.known);
   const finish = useRef(onDone);
   finish.current = onDone;
@@ -962,7 +943,16 @@ export function ConnectedWho({
       cover={brandCover(connectionLook(item))}
     >
       {ready ? (
-        <WhoChecks who={who} />
+        <>
+          <WhoChecks who={who} />
+          {audiences.apps.some((a) => a.id === item.id) && (
+            <DialogBody className="conn-connected__access">
+              <SettingRows dialog>
+                <AudienceRow id={item.id} />
+              </SettingRows>
+            </DialogBody>
+          )}
+        </>
       ) : (
         <DialogBody>
           <LoadingList count={3} />

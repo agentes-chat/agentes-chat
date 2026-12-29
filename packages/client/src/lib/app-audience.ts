@@ -1,4 +1,6 @@
-import type { ConnectionAudience } from "../api/types";
+import type { TFunction } from "i18next";
+import type { ConnectionAudience, OrgRole, Person } from "../api/types";
+import { namesText } from "./format";
 
 /** A person or a role a team app can be opened to. */
 export interface AudienceSubject {
@@ -22,4 +24,23 @@ export function withInAudience(a: ConnectionAudience, s: AudienceSubject, on: bo
 export function sameAudience(a: ConnectionAudience, b: ConnectionAudience) {
   const same = (x: string[], y: string[]) => x.length === y.length && x.every((id) => y.includes(id));
   return a.everyone === b.everyone && same(a.roleIds, b.roleIds) && same(a.userIds, b.userIds);
+}
+
+/** Who is on a closed app's list, by name: the roles first. A role deleted or a person gone since isn't. */
+const listedNames = (a: ConnectionAudience, roles: OrgRole[], people: Person[]) => [
+  ...roles.filter((r) => a.roleIds.includes(r.id)).map((r) => r.name),
+  ...people.filter((p) => a.userIds.includes(p.userId)).map((p) => p.name),
+];
+
+/** Who may use an app in a few words: "Todos", "Só Suporte e Ana", "Ninguém". */
+export function audienceText(t: TFunction, a: ConnectionAudience, roles: OrgRole[], people: Person[]) {
+  if (a.everyone) return t("connectors.audience.all");
+  const names = listedNames(a, roles, people);
+  return names.length === 0 ? t("connectors.audience.nobody") : t("rolesPage.only", { names: namesText(t, names, 3) });
+}
+
+/** The same beside an app's other facts in a list, where only a closed one says it. */
+export function closedAudienceText(t: TFunction, a: ConnectionAudience, roles: OrgRole[], people: Person[]) {
+  if (a.everyone) return null;
+  return listedNames(a, roles, people).length === 0 ? t("connectors.audience.none") : audienceText(t, a, roles, people);
 }
