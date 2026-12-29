@@ -10,6 +10,7 @@ import { useMePickers } from "../me/pickers";
 import { NoMatch } from "../shared/FirstUse";
 import { useLatest } from "../shared/parts";
 import { useOpenPage } from "../shared/SplitPanes";
+import { useBillingShown } from "./BillingScreen";
 import { usePersonalView } from "./hooks";
 import {
   type FoundSetting,
@@ -37,16 +38,28 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const links = useLinksShown() === true;
   const takesBlocks = useTakesBlocks();
   const recentSignIns = useSignIns().data?.recent !== undefined;
+  const billing = useBillingShown();
   const active = Boolean(q.trim());
   const index = useMemo(
     () =>
       active
         ? prepareSettings(
-            settingsIndex({ org, others, appIcon, about, contact, feedback, links, takesBlocks, recentSignIns }),
+            settingsIndex({
+              org,
+              others,
+              billing,
+              appIcon,
+              about,
+              contact,
+              feedback,
+              links,
+              takesBlocks,
+              recentSignIns,
+            }),
             (key) => t(key),
           )
         : [],
-    [active, org, others, appIcon, about, contact, feedback, links, takesBlocks, recentSignIns, t],
+    [active, org, others, billing, appIcon, about, contact, feedback, links, takesBlocks, recentSignIns, t],
   );
   return useMemo(() => findSettings(q, index), [q, index]);
 }
