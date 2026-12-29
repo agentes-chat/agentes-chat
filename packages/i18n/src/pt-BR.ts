@@ -4528,7 +4528,7 @@ export const ptBR = {
       where: "Configurações\u00a0›\u00a0Segurança",
       open: "Abrir as configurações do ChatGPT",
       on: "Já está ligado",
-      off: "Nada ainda? O login com código deve estar desligado no ChatGPT.",
+      slow: "Este login continua valendo. Se o ChatGPT não deixar você terminar, confira se o login com código está ligado.",
       how: "Ver como ligar",
     },
     zaiTeam: "Num plano de equipe, use a chave da página Team\u00a0Plan.",

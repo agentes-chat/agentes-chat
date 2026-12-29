@@ -346,7 +346,10 @@ until the time ran out.
 - **Asked once.** Whoever has ever signed in to ChatGPT here, on any computer, or signs in to an account again, starts at
   the sign-in. The setting stays above it, done, and opens again from its title. The page opened from another chat app
   knows only the accounts it lists, those on the offered agent's computer: with no ChatGPT among them, it asks.
-- **40 seconds with no answer** (`CHATGPT_STALL_MS`), and the step says the setting is probably off, with a button back
-  to it. The sign-in and its code go on meanwhile, so turning the setting on is all that is left to do.
+- **A minute and a half with no answer** (`CHATGPT_STALL_MS`), and the step says the sign-in still works and that the
+  setting is what to check if ChatGPT doesn't let the person finish, with a button back to it. Someone with the setting
+  on may still be typing a password or a second factor there, so it never says the setting is off. The sign-in and its
+  code go on meanwhile, so turning the setting on is all that is left to do.
   The time counts only while the sign-in can be read: a computer or a server away is said as that, never as the
   setting.
+- **A sign-in that ran out of time** is tried again from the setting, for whoever has it off and never saw it.

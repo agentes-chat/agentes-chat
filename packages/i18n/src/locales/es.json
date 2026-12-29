@@ -4310,7 +4310,7 @@
       "where": "Configuración › Seguridad",
       "open": "Abrir la configuración de ChatGPT",
       "on": "Ya está activado",
-      "off": "¿Nada todavía? El inicio de sesión con código debe de estar desactivado en ChatGPT.",
+      "slow": "Este inicio de sesión sigue valiendo. Si ChatGPT no te deja terminar, comprueba que el inicio de sesión con código esté activado.",
       "how": "Ver cómo activarlo"
     },
     "zaiTeam": "En un plan de equipo, usa la clave de tu página Team Plan.",

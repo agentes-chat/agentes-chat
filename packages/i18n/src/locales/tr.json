@@ -4142,7 +4142,7 @@
       "where": "Ayarlar › Güvenlik",
       "open": "ChatGPT ayarlarını aç",
       "on": "Zaten açık",
-      "off": "Hâlâ bir şey yok mu? Kodla giriş büyük olasılıkla ChatGPT'de kapalı.",
+      "slow": "Bu giriş hâlâ geçerli. ChatGPT tamamlamanıza izin vermezse kodla girişin açık olduğunu kontrol edin.",
       "how": "Nasıl açılacağını gör"
     },
     "zaiTeam": "Ekip planındaysanız Team Plan sayfanızdaki anahtarı kullanın.",

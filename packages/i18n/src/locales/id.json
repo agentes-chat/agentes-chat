@@ -4000,7 +4000,7 @@
       "where": "Settings › Security",
       "open": "Buka pengaturan ChatGPT",
       "on": "Sudah aktif",
-      "off": "Belum ada apa-apa? Masuk dengan kode mungkin belum aktif di ChatGPT.",
+      "slow": "Proses masuk ini masih berlaku. Jika ChatGPT tidak mengizinkanmu menyelesaikannya, pastikan masuk dengan kode sudah aktif.",
       "how": "Lihat cara mengaktifkannya"
     },
     "zaiTeam": "Di paket tim, pakai kunci dari halaman Team Plan-mu.",

@@ -449,6 +449,10 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
     expect([settings, on()].map((b) => b.className.includes("primary"))).toEqual([false, true]);
     await click(on());
     expect(states()).toEqual(["done", "now"]);
+    // The check is a drawing: the step's own words say it is done, to whoever hears the page.
+    const said = () =>
+      [...panel.querySelectorAll(".agp-addacct__step")].map((s) => s.textContent?.includes("(concluído)"));
+    expect(said()).toEqual([true, false]);
     expect(within(panel).queryByRole("img")).toBeNull();
     expect(hintOf("Entre com a conta que tem o seu plano", panel).text).toBe(
       "Conta errada? Saia de lá e tente de novo. A conta fica só no MacBook. Você digita a senha na\u00a0página\u00a0do\u00a0ChatGPT.",
@@ -467,7 +471,7 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
     expect(within(panel).getByRole("link", { name: "Abrir de novo" })).toBeTruthy();
   });
 
-  test("ChatGPT: 40 s with no answer, the setting is probably off; seeing how keeps the same sign-in and its code", async () => {
+  test("ChatGPT: a while with no answer, what to check, true with the setting on or off; seeing how keeps the same sign-in and its code", async () => {
     // The stall's timer is the only one this long: it is kept to run by hand, the clock moved past it.
     const realTimeout = globalThis.setTimeout;
     let stall: (() => void) | null = null;
@@ -486,7 +490,8 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
       expect(stall).toBeNull();
       await withPopup(() => click(within(dialog).getByRole("button", { name: "Entrar com ChatGPT" })));
       await settle(6);
-      const line = "Nada ainda? O login com código deve estar desligado no ChatGPT.";
+      const line =
+        "Este login continua valendo. Se o ChatGPT não deixar você terminar, confira se o login com código está ligado.";
       expect(shownText(panel)).not.toContain(line);
       setSystemTime(new Date(Date.now() + CHATGPT_STALL_MS + 1000));
       await act(async () => stall?.());
@@ -502,6 +507,24 @@ describe("Conectar uma IA: which AI, then its own steps", () => {
     } finally {
       globalThis.setTimeout = realTimeout;
       setSystemTime();
+    }
+  });
+
+  test("ChatGPT: a sign-in that ran out of time is tried again from the setting, any other failure from the sign-in", async () => {
+    for (const [end, first] of [
+      [{ state: "expired" }, "Já está ligado"],
+      [{ state: "failed", code: "timeout" }, "Já está ligado"],
+      [{ state: "failed", code: "network" }, "Entrar com ChatGPT"],
+    ] as const) {
+      const { machines, dialog, choose } = await connect();
+      await choose("ChatGPT");
+      await click(within(dialog).getByRole("button", { name: "Já está ligado" }));
+      machines?.endLogin("login_1", end);
+      await withPopup(() => click(within(dialog).getByRole("button", { name: "Entrar com ChatGPT" })));
+      await settle(8);
+      await click(within(dialog).getByRole("button", { name: "Tentar de novo" }));
+      expect(within(dialog).getByRole("button", { name: first })).toBeTruthy();
+      cleanup();
     }
   });
 
@@ -2322,14 +2345,14 @@ describe("A sign-in through a restart of the server or a reconnect of its comput
     expect(calls(state, "agents.setBrain").map((c) => c.args[2])).toEqual([{ brain: "codex", account: "acct_plus" }]);
   });
 
-  test("ChatGPT's setting isn't blamed while its computer is away: the 40 s count from when it is back", async () => {
+  test("ChatGPT's setting isn't blamed while its computer is away: the wait counts from when it is back", async () => {
     const { dialog, choose, ask } = await reconnecting();
     await choose("ChatGPT");
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
     await click(within(dialog).getByRole("button", { name: "Já está ligado" }));
     await withPopup(() => click(within(dialog).getByRole("button", { name: "Entrar com ChatGPT" })));
     await settle(6);
-    const line = "O login com código deve estar desligado";
+    const line = "confira se o login com código está ligado";
     for (const after of [5_000, 50_000]) {
       await ask(after, offline);
       expect(shownText(panel)).toContain("Reconectando…");

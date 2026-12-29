@@ -15,6 +15,7 @@ import {
   keptSignIn,
   type LoginRead,
   loginFailureLine,
+  loginRanOut,
   loginRead,
   loginReadPasses,
   otherThanHint,
@@ -240,10 +241,14 @@ export function Step({
   children: ReactNode;
   side?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={cx("agp-addacct__step", n !== undefined && "ac-iconline")} data-state={state}>
       {n !== undefined && <i aria-hidden="true">{state === "done" ? <Icon name="check" size={14} /> : n}</i>}
-      <span className="agp-addacct__text">{children}</span>
+      <span className="agp-addacct__text">
+        {children}
+        {state === "done" && <span className="ac-visually-hidden"> {t("onboarding.stepDone")}</span>}
+      </span>
       {side}
     </div>
   );
@@ -756,17 +761,15 @@ function AddAccountFlow({
   const key = code.trim();
   const keyOk = plan ? planKeyFits(plan, key) : key.length > 0;
 
+  const tryAgain = () => {
+    // A new login that came back as another account goes; one signed in again stays the person's account.
+    if (other && !again) void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
+    // ChatGPT's may have run out because its setting is off: the new try starts there.
+    if (kind === "codex" && loginRanOut(shown)) onCodeOn(false);
+    onRetry();
+  };
   const retry = (
-    <Button
-      size="sm"
-      icon="refresh"
-      disabled={applying}
-      onClick={() => {
-        // A new login that came back as another account goes; one signed in again stays the person's account.
-        if (other && !again) void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
-        onRetry();
-      }}
-    >
+    <Button size="sm" icon="refresh" disabled={applying} onClick={tryAgain}>
       {t("common.retry")}
     </Button>
   );
@@ -1122,7 +1125,7 @@ function AddAccountFlow({
                   </Button>
                 }
               >
-                {t("connectAi.chatgptCode.off")}
+                {t("connectAi.chatgptCode.slow")}
               </SettingNote>
             ),
           )}
@@ -1203,15 +1206,7 @@ function AddAccountFlow({
               </Button>
             )}
             {!notShared && (
-              <Button
-                variant="primary"
-                icon="refresh"
-                onClick={() => {
-                  if (other && !again)
-                    void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
-                  onRetry();
-                }}
-              >
+              <Button variant="primary" icon="refresh" onClick={tryAgain}>
                 {t("common.retry")}
               </Button>
             )}

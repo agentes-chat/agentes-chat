@@ -14,6 +14,7 @@ import {
   isUrlWithoutCode,
   keptSignIn,
   loginFailureLine,
+  loginRanOut,
   loginRead,
   loginReadPasses,
   otherThanHint,
@@ -713,7 +714,7 @@ function AddAccountFlow({
               stalled ? (
                 <View style={styles.ended}>
                   <Note icon="info" live>
-                    {t("connectAi.chatgptCode.off")}
+                    {t("connectAi.chatgptCode.slow")}
                   </Note>
                   <Button
                     size="sm"
@@ -801,6 +802,8 @@ function AddAccountFlow({
               onPress={() => {
                 // A new login that came back as another account goes; one signed in again stays the person's account.
                 if (other && !again) void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
+                // ChatGPT's may have run out because its setting is off: the new try starts there.
+                if (kind === "codex" && loginRanOut(result)) onCodeOn(false);
                 onRetry();
               }}
             />

@@ -10166,8 +10166,8 @@
   "connectAi.chatgptCode.on": {
     "value": "It's on"
   },
-  "connectAi.chatgptCode.off": {
-    "value": "Nothing yet? Sign-in with a code is probably off in ChatGPT."
+  "connectAi.chatgptCode.slow": {
+    "value": "This sign-in still works. If ChatGPT doesn't let you finish, check that sign-in with a code is on."
   },
   "connectAi.chatgptCode.how": {
     "value": "See how to turn it on"

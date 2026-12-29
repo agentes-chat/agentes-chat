@@ -414,8 +414,10 @@ test("signed in for nobody in particular, the flow goes on to who uses it, the a
 
 describe("ChatGPT, whose sign-in with a code its settings have to allow first", () => {
   let away = false;
+  let end: AccountLoginStatus = { state: "waiting" };
   afterEach(() => {
     away = false;
+    end = { state: "waiting" };
   });
   const chatGpt = async (accounts: MachineAccount[] = []) => {
     const state = seedState();
@@ -430,7 +432,7 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
       server: (api) => {
         api.machines.accountLogin = async () => {
           if (away) throw OFFLINE;
-          return { state: "waiting" };
+          return end;
         };
         fakeMachinesOf
           .get(api)
@@ -447,6 +449,8 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
     expect(controls()).toEqual(["Open ChatGPT settings", "It's on"]);
     await press("It's on");
     expect(words()).not.toContain("Device code sign-in for Codex");
+    // The check is a drawing: whoever hears the screen is told the step is done.
+    expect(document.querySelectorAll('[aria-label$="(done)"]')).toHaveLength(1);
     expect(controls()).not.toContain("It's on");
     await press("Sign in with ChatGPT");
     await settle();
@@ -454,7 +458,7 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
     expect(words()).toContain("ABCD-1234");
   });
 
-  test("40 s with no answer: it is probably off, and seeing how keeps the same sign-in and its code", async () => {
+  test("a while with no answer: what to check, true with the setting on or off, and seeing how keeps the same sign-in and its code", async () => {
     const realTimeout = globalThis.setTimeout;
     let stall = null as (() => void) | null;
     globalThis.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => {
@@ -469,7 +473,7 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
       await press("It's on");
       await press("Sign in with ChatGPT");
       await settle();
-      const line = "Nothing yet? Sign-in with a code is probably off in ChatGPT.";
+      const line = "This sign-in still works. If ChatGPT doesn't let you finish, check that sign-in with a code is on.";
       expect(words()).not.toContain(line);
       setSystemTime(new Date(Date.now() + CHATGPT_STALL_MS + 1000));
       stall?.();
@@ -494,16 +498,33 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
       away = true;
       await press("Sign in with ChatGPT");
       await settle();
-      setSystemTime(new Date(Date.now() + CHATGPT_STALL_MS + 1000));
+      // Away for less than the wait that fails the sign-in, then back until past the setting's own time.
+      const began = Date.now();
+      setSystemTime(new Date(began + CHATGPT_STALL_MS / 2));
       await readAgain();
       expect(words()).toContain("Reconnecting…");
-      expect(words()).not.toContain("Nothing yet?");
       away = false;
       await readAgain();
+      setSystemTime(new Date(began + CHATGPT_STALL_MS + 1000));
+      await readAgain();
       expect(words()).not.toContain("Reconnecting…");
-      expect(words()).not.toContain("Nothing yet?");
+      expect(words()).not.toContain("check that sign-in with a code is on");
     } finally {
       setSystemTime();
+    }
+  });
+
+  test("a sign-in that ran out of time is tried again from the setting, any other failure from the sign-in", async () => {
+    await chatGpt([account("gpt", "ana@example.com", { kind: "codex", label: "ChatGPT", plan: "plus" })]);
+    for (const [ended, first] of [
+      [{ state: "failed", code: "network" }, "Sign in with ChatGPT"],
+      [{ state: "expired" }, "It's on"],
+    ] as const) {
+      end = ended;
+      await press("Sign in with ChatGPT");
+      await settle();
+      await press("Try again");
+      expect(controls()).toContain(first);
     }
   });
 

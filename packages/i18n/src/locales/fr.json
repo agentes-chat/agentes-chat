@@ -4315,7 +4315,7 @@
       "where": "Paramètres › Sécurité",
       "open": "Ouvrir les paramètres de ChatGPT",
       "on": "C'est activé",
-      "off": "Toujours rien ? La connexion par code est sans doute désactivée dans ChatGPT.",
+      "slow": "Cette connexion est toujours valable. Si ChatGPT ne vous laisse pas terminer, vérifiez que la connexion par code est activée.",
       "how": "Voir comment l'activer"
     },
     "zaiTeam": "Avec un abonnement d'équipe, utilisez la clé de votre page Team Plan.",

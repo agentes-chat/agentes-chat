@@ -328,7 +328,12 @@ export function Step({
   const { t } = useTranslation();
   const c = useColors();
   const head = (
-    <Text variant="callout" tone="ink" style={styles.bold}>
+    <Text
+      variant="callout"
+      tone="ink"
+      style={styles.bold}
+      accessibilityLabel={state === "done" ? `${title} ${t("onboarding.stepDone")}` : undefined}
+    >
       {title}
     </Text>
   );
@@ -361,7 +366,7 @@ export function Step({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ expanded: false, checked: state === "done" }}
+      accessibilityState={{ expanded: false }}
       style={({ pressed }) => [styles.step, pressed && styles.pressed]}
     >
       {row}

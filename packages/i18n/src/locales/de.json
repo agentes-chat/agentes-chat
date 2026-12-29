@@ -4166,7 +4166,7 @@
       "where": "Einstellungen › Sicherheit",
       "open": "ChatGPT-Einstellungen öffnen",
       "on": "Ist eingeschaltet",
-      "off": "Noch nichts? Die Anmeldung mit Code ist in ChatGPT wahrscheinlich aus.",
+      "slow": "Diese Anmeldung gilt weiter. Wenn ChatGPT dich nicht weiterlässt, prüfe, ob die Anmeldung mit Code eingeschaltet ist.",
       "how": "So schaltest du sie ein"
     },
     "zaiTeam": "Nutze bei einem Team-Abo den Schlüssel von der Seite deines Team-Abos.",

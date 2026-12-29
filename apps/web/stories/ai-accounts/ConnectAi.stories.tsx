@@ -66,7 +66,7 @@ const chatGptOn = async () => {
 /** ChatGPT: the setting is on, so the sign-in is what is left. */
 export const ChatGPTSignIn: StoryObj = connect(chatGptOn);
 
-/** ChatGPT: its page open 40 s and nothing yet, so the setting is probably off, one press from how to turn it on. */
+/** ChatGPT: its page open a while and nothing yet: the sign-in still works, and the setting is one press away. */
 export const ChatGPTNoAnswer: StoryObj = connect(async () => {
   await chatGptOn();
   const wait = globalThis.setTimeout;
@@ -80,7 +80,7 @@ export const ChatGPTNoAnswer: StoryObj = connect(async () => {
   }) as typeof setTimeout;
   try {
     await press(/^Sign in with ChatGPT/);
-    await lands(/^Nothing yet/);
+    await lands(/^This sign-in still works/);
   } finally {
     globalThis.setTimeout = wait;
   }

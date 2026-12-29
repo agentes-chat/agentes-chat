@@ -4810,8 +4810,11 @@ export const en = {
       open: "Open ChatGPT settings",
       /** The person's own word that the setting is on, which lets the sign-in start. */
       on: "It's on",
-      /** The sign-in has waited 40 s, with a button that shows the first step again. */
-      off: "Nothing yet? Sign-in with a code is probably off in ChatGPT.",
+      /**
+       * The sign-in has waited a while, with a button that shows the first step again. The person may still be typing a
+       * password there, or the setting may be off: true in both.
+       */
+      slow: "This sign-in still works. If ChatGPT doesn't let you finish, check that sign-in with a code is on.",
       how: "See how to turn it on",
     },
     zaiTeam: "On a team plan, use the key from your Team\u00a0Plan\u00a0page.",
