@@ -8447,9 +8447,6 @@
   "phoneCall.recap.noOwner": {
     "value": "No owner"
   },
-  "phoneCall.recap.due": {
-    "value": "Due {{date}}"
-  },
   "phoneCall.recap.task": {
     "value": "Task #{{number}}"
   },
