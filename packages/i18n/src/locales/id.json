@@ -23181,6 +23181,7 @@
     "planYear": "{{plan}}, tahunan",
     "nextCharge": "Tagihan berikutnya",
     "chargeOn": "{{amount}} pada {{date}}",
+    "tax": "Ditambah pajak jika berlaku.",
     "ends": "Paket berakhir",
     "late": "Pembayaran terakhir gagal.",
     "lateUntil": "Agen tetap bekerja sampai {{date}}.",

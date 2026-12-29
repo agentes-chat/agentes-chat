@@ -198,6 +198,13 @@ export function nextChargeText(t: TFunction, locale: string, plan: PlanFacts | n
   return amount ? t("billing.chargeOn", { amount, date }) : date;
 }
 
+/**
+ * Said under the next charge's amount, which is before tax. Null where no amount shows and under a zero one (a credit
+ * covers the charge), which has nothing to tax.
+ */
+export const chargeTaxText = (t: TFunction, plan: PlanFacts | null) =>
+  /[1-9]/.test(plan?.next?.amount ?? "") ? t("billing.tax") : null;
+
 /** The day a plan that stops renewing ends, or null while it renews. */
 export const planEndText = (locale: string, plan: PlanFacts | null) => (plan?.ends ? planDay(locale, plan.ends) : null);
 

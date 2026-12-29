@@ -24643,6 +24643,7 @@
     "planYear": "{{plan}}, à l'année",
     "nextCharge": "Prochain paiement",
     "chargeOn": "{{amount}} le {{date}}",
+    "tax": "Plus les taxes le cas échéant.",
     "ends": "Fin de l'abonnement",
     "late": "Le dernier paiement n'est pas passé.",
     "lateUntil": "Les agents continuent de travailler jusqu'au {{date}}.",

@@ -58016,6 +58016,9 @@
   "billing.chargeOn": {
     "value": "{{amount}} on {{date}}"
   },
+  "billing.tax": {
+    "value": "Plus tax where it applies."
+  },
   "billing.ends": {
     "value": "Plan ends"
   },

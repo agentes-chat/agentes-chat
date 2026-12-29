@@ -31,8 +31,11 @@ function billing(plan: unknown, payer = { you: true, name: null as string | null
   };
 }
 
-/** The plan, the next charge and its day, people and storage. */
-export const Billing: StoryObj = billing({ ...team, next: { on: "2027-01-12", amount: "$49" } });
+/** The plan, the next charge and its day with the tax beside it, people and storage. */
+export const Billing: StoryObj = {
+  ...billing({ ...team, next: { on: "2027-01-12", amount: "$49" } }),
+  tags: ["narrow", "long-text"],
+};
 
 /** The plan stops renewing: the day it ends in the next charge's place. */
 export const Ending: StoryObj = billing({ ...team, period: "year", ends: "2027-01-12" });

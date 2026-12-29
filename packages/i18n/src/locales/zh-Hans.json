@@ -23248,6 +23248,7 @@
     "planYear": "{{plan}}，按年付费",
     "nextCharge": "下次扣款",
     "chargeOn": "{{date}} 扣款 {{amount}}",
+    "tax": "适用地区另加税费。",
     "ends": "套餐结束日期",
     "late": "上次付款未成功。",
     "lateUntil": "智能体会继续工作到 {{date}}。",

@@ -23126,6 +23126,7 @@
     "planYear": "{{plan}}（年払い）",
     "nextCharge": "次回の請求",
     "chargeOn": "{{date}}に{{amount}}",
+    "tax": "該当する場合は税金が加算されます。",
     "ends": "プランの終了日",
     "late": "前回の支払いが完了しませんでした。",
     "lateUntil": "エージェントは{{date}}まで動き続けます。",

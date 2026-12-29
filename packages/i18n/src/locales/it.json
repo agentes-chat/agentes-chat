@@ -24662,6 +24662,7 @@
     "planYear": "{{plan}}, annuale",
     "nextCharge": "Prossimo addebito",
     "chargeOn": "{{amount}} il {{date}}",
+    "tax": "Più le imposte dove previste.",
     "ends": "Fine del piano",
     "late": "L'ultimo pagamento non è andato a buon fine.",
     "lateUntil": "Gli agenti continuano a lavorare fino al {{date}}.",

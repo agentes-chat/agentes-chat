@@ -6,6 +6,7 @@ import type { AppNotification, OrgSummary } from "../src/api/types";
 import {
   BILLING_HOLDS,
   billingHoldOf,
+  chargeTaxText,
   heldPlan,
   latePayment,
   nextChargeText,
@@ -284,6 +285,12 @@ describe("a paid return (the billing service's `?paid=1`)", () => {
     expect(planEndText("en", of({ ends: on }))).toBe("Jan 12, 2027");
     expect(planEndText("en", of({ next: { on } }))).toBeNull();
     expect(nextChargeText(t, "en", null)).toBeNull();
+    // The amount is before tax: said under it, never where none shows nor under a charge a credit covers whole.
+    for (const said of [amount, "US$ 1.049,50", "100 $"])
+      expect(chargeTaxText(t, of({ next: { on, amount: said } }))).toBe("billing.tax");
+    for (const none of [null, of({ next: { on } }), of({ ends: on }), of({ next: { on, amount: "$0" } })])
+      expect(chargeTaxText(t, none)).toBeNull();
+    expect(chargeTaxText(t, of({ next: { on, amount: "0,00 $" } }))).toBeNull();
   });
 
   test("a late payment: whoever pays may update it, anyone else reads who can", () => {

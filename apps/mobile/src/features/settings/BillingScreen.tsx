@@ -1,6 +1,7 @@
 import { keys, useAuthConfig, useBillingAnswer, useMachines, useWorkspaceLimits } from "@agenteschat/client";
 import {
   billingHoldOf,
+  chargeTaxText,
   heldPlan,
   latePayment,
   nextChargeText,
@@ -101,7 +102,14 @@ export function BillingScreen() {
         <>
           <GroupedList>
             <GroupedRow label={t("billing.plan")} value={planLine(t, plan.name, plan.period)} />
-            {charge ? <GroupedRow label={t("billing.nextCharge")} value={charge} /> : null}
+            {charge ? (
+              <GroupedRow
+                label={t("billing.nextCharge")}
+                value={charge}
+                sub={chargeTaxText(t, plan) ?? undefined}
+                subLines={0}
+              />
+            ) : null}
             {ends ? <GroupedRow label={t("billing.ends")} value={ends} /> : null}
           </GroupedList>
           <Gap />

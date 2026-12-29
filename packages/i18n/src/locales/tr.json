@@ -23806,6 +23806,7 @@
     "planYear": "{{plan}}, yıllık",
     "nextCharge": "Sonraki ödeme",
     "chargeOn": "{{date}} tarihinde {{amount}}",
+    "tax": "Geçerli olduğu yerlerde vergiler eklenir.",
     "ends": "Planın bitişi",
     "late": "Son ödeme gerçekleşmedi.",
     "lateUntil": "Ajanlar {{date}} tarihine kadar çalışmaya devam eder.",

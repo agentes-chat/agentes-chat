@@ -298,9 +298,10 @@ mails send people to "Settings › Plan and billing", which the list didn't have
 - **The answer** may add `"plan": { "name", "period", "next": { "on", "amount" }, "ends", "late": { "until" } }`: the
   plan in force, in the billing service's words and the app's language, its days as `YYYY-MM-DD` on the calendar its own
   pages use. `period` is `month` or `year`. `next` is the next charge, after its discounts and credits, with `amount`
-  only to whoever pays. `ends`, in its place, is the day a plan that stops renewing ends. `late` comes while the last
-  payment failed and the agents still work, with the last day they do. A part that doesn't read is left out
-  (`planFactsOf`), and without `plan` the page shows the rest.
+  only to whoever pays. It is before tax, as its pages' prices are: the page says under it that tax is added where it
+  applies, never under a zero amount nor where none shows. `ends`, in its place, is the day a plan that stops renewing
+  ends. `late` comes while the last payment failed and the agents still work, with the last day they do. A part that
+  doesn't read is left out (`planFactsOf`), and without `plan` the page shows the rest.
 - **A late payment** leads the page: what happened, until when the agents work, and one button, for whoever pays. Anyone
   else who manages billing reads who can update it. Once the workspace is held for it, the web's banner says it alone.
 - **The phone** has the page on Android, in words only (§6 stands): the plan's facts, people and storage, and, to

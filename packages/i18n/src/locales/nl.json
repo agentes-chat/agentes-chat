@@ -24004,6 +24004,7 @@
     "planYear": "{{plan}}, jaarlijks",
     "nextCharge": "Volgende betaling",
     "chargeOn": "{{amount}} op {{date}}",
+    "tax": "Plus belasting waar die geldt.",
     "ends": "Abonnement eindigt",
     "late": "De laatste betaling is niet gelukt.",
     "lateUntil": "De agents werken door tot {{date}}.",

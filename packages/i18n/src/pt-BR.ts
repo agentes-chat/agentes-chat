@@ -25245,6 +25245,7 @@ export const ptBR = {
     planYear: "{{plan}}, anual",
     nextCharge: "Próxima cobrança",
     chargeOn: "{{amount}} em {{date}}",
+    tax: "Mais impostos onde se aplicam.",
     ends: "O plano termina",
     late: "O último pagamento não passou.",
     lateUntil: "Os agentes seguem trabalhando até {{date}}.",

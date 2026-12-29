@@ -26053,6 +26053,8 @@ export const en = {
     /** When the plan is charged next, beside it: the label, and its value where the person sees the amount ("$39"). */
     nextCharge: "Next charge",
     chargeOn: "{{amount}} on {{date}}",
+    /** Under it, only where an amount shows: the amount is before tax. */
+    tax: "Plus tax where it applies.",
     /** In its place once the plan stops renewing: the label of the day it ends. */
     ends: "Plan ends",
     /** A late payment, first on Plan and billing while the agents still work, then how long they do. */

@@ -9,6 +9,7 @@ const { BillingScreen } = await import("../../src/features/settings/BillingScree
 const { WorkspaceScreen } = await import("../../src/features/settings/WorkspaceScreen");
 
 const ON_WEB = "Change the card, get invoices or cancel on the web, at agentes.chat.";
+const TAX = "Plus tax where it applies.";
 const CHOOSE = "Choose one on the web, at agentes.chat.";
 /** What the page has to press ("(off)": a row that only reads). None may lead to where a plan is paid (Google Play). */
 const presses = () => controls().filter((c) => !c.endsWith("(off)"));
@@ -55,7 +56,7 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
   test("the plan, the next charge and people against it, and where the card is, in words", async () => {
     const state = billed({ name: "Team", period: "month", next: { on: "2027-01-12", amount: "$49" } });
     await show(<BillingScreen />, { state });
-    for (const said of ["Team, monthly", "Next charge", "$49 on Jan 12, 2027", "6 of 10", ON_WEB])
+    for (const said of ["Team, monthly", "Next charge", "$49 on Jan 12, 2027", TAX, "6 of 10", ON_WEB])
       expect(words()).toContain(said);
     expect(presses()).toEqual([]);
   });
@@ -125,6 +126,7 @@ describe("Plan and billing on the phone (ADR 0079)", () => {
     expect(words()).toContain("The last payment");
     focusManager.setFocused(true);
     await on().findByText("Next charge");
+    expect(words()).not.toContain(TAX);
     expect(words()).not.toContain("The last payment");
   });
 

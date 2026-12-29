@@ -23886,6 +23886,7 @@
     "planYear": "{{plan}}, jährlich",
     "nextCharge": "Nächste Zahlung",
     "chargeOn": "{{amount}} am {{date}}",
+    "tax": "Zuzüglich Steuern, wo sie anfallen.",
     "ends": "Tarif endet",
     "late": "Die letzte Zahlung ist nicht durchgegangen.",
     "lateUntil": "Die Agenten arbeiten bis {{date}} weiter.",

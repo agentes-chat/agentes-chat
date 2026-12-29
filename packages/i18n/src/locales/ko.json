@@ -23118,6 +23118,7 @@
     "planYear": "{{plan}}, 연간",
     "nextCharge": "다음 결제",
     "chargeOn": "{{date}}에 {{amount}}",
+    "tax": "해당되는 경우 세금 별도.",
     "ends": "요금제 종료일",
     "late": "지난 결제가 처리되지 않았어요.",
     "lateUntil": "에이전트는 {{date}}까지 계속 일해요.",
