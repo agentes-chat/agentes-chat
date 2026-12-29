@@ -778,7 +778,7 @@
   gap: var(--space-1) var(--space-2);
 }
 .team-sector-card__amount {
-  width: 140px;
+  width: 112px;
 }
 .team-gap {
   color: var(--muted);

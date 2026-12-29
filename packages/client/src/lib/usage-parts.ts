@@ -84,13 +84,15 @@ export function groupBudget(
   if (budget === undefined || spent === undefined)
     return { percent, text: t("usageOverview.apiShare", { percent: formatPercent(locale, percent) }) };
   const usd = (n: number) => formatBudgetUsd(locale, n);
-  const amounts = { spent: usd(spent), budget: usd(budget) };
+  // Whole dollars once cents say nothing, rounded before the rest is taken so the three still add up.
+  const used = budget >= 100 ? Math.round(spent) : spent;
+  const amounts = { spent: usd(used), budget: usd(budget) };
   return {
     percent,
     text:
-      spent > budget
-        ? t("usageOverview.departmentOver", { ...amounts, over: usd(spent - budget) })
-        : t("usageOverview.departmentLeft", { ...amounts, left: usd(budget - spent) }),
+      used > budget
+        ? t("usageOverview.departmentOver", { ...amounts, over: usd(used - budget) })
+        : t("usageOverview.departmentLeft", { ...amounts, left: usd(budget - used) }),
   };
 }
 

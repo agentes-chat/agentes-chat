@@ -1,6 +1,7 @@
 import {
   type AgentBrainSummary,
   type AgentEmailLine,
+  type AgentGroupView,
   type Agent as AgentRow,
   type AudienceInput,
   adjustTeamAgent,

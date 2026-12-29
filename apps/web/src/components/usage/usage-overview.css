@@ -422,6 +422,7 @@ html:not([data-pointer]) .uso-cut:focus-visible {
   }
   .uso-budget > span {
     grid-column: 2;
+    margin: 0 var(--space-3) 0 calc(var(--uso-gap) - var(--space-3));
   }
   .uso-cut :is(.uso-cut__part, .uso-limit) {
     display: grid;

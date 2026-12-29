@@ -153,9 +153,8 @@ test("a department's budget: amounts for who sees money, the percentage alone fo
   expect(inbox).toContain('"department_budget"');
   expect(inbox).not.toMatch(money);
 
-  const [none] = (
-    (await (await w.owner(path, { method: "PATCH", json: { monthlyBudgetUsd: null } })).json()) as Groups
-  ).groups;
+  const [none] = ((await (await w.owner(path, { method: "PATCH", json: { monthlyBudgetUsd: null } })).json()) as Groups)
+    .groups;
   expect(none).not.toHaveProperty("monthlyBudgetUsd");
   expect(none).not.toHaveProperty("budgetUsedPercent");
 });

@@ -11,7 +11,14 @@ import { type PosterShot, posterPicture } from "@/components/usage/poster-canvas
 import { STALE_MS } from "../src/app/query-client";
 import { burnMarks } from "../src/components/usage/burn-marks";
 import { ADA_ID, createFakeApi, fakeUsageOverview, meWithRole, ORG_ID, seedState } from "./fake-api";
-import { manyUsageRows, usageAtTheLimit, usageByDepartment, usageDepartmentBudgets, usageFirstDay, usageNone } from "./fakes/usage-overview";
+import {
+  manyUsageRows,
+  usageAtTheLimit,
+  usageByDepartment,
+  usageDepartmentBudgets,
+  usageFirstDay,
+  usageNone,
+} from "./fakes/usage-overview";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -222,7 +229,7 @@ test("a department's budget: what was used and what is left, this month alone, a
   const budgets = () => [...document.querySelectorAll(".uso-budget")].map(text);
   // A link opens the way it asks for.
   expect(within(period()).getByRole("radio", { name: "Setores" }).getAttribute("aria-checked")).toBe("true");
-  expect(budgets()).toEqual(["US$ 1.310 de US$ 1.200 · US$ 110 acima", "US$ 126,4 de US$ 150 · restam US$ 23,6"]);
+  expect(budgets()).toEqual(["US$ 1.310 de US$ 1.200 · US$ 110 acima", "US$ 126 de US$ 150 · restam US$ 24"]);
   expect(document.querySelectorAll(".uso-budget .ac-meter[data-over]")).toHaveLength(1);
   await pick("Período", "Últimos 7 dias");
   expect(budgets()).toEqual([]);
