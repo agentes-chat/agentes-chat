@@ -14,6 +14,8 @@ type DiskMachine = Pick<
   "id" | "name" | "kind" | "pairedByUserId" | "belongsToWorkspace" | "executors" | "load"
 >;
 
+type DiskLoad = Partial<NonNullable<MachineRow["load"]>>;
+
 /** The share of the disk an agent's home holds from which a clean-up of it helps: who holds less isn't named or asked. */
 const HOLDER_SHARE = 0.05;
 
@@ -29,7 +31,7 @@ export const diskHabit = (asks: boolean) =>
 const VOLUMES = "never touch a container's volume or a database, and never open one to look: looking can delete it.";
 
 /** What whoever clears after a person's yes follows; the right hand passes it on. */
-const YES = `Clear only what the person agreed to, and only what is yours. A repository's copy goes only after you looked, one by one, that it has no change, no untracked file (an ignored .env counts), no stash and no commit its server doesn't have (git fetch --prune first); in doubt it stays. And ${VOLUMES} At the end say what you freed and what stayed.`;
+const YES = `Clear only what the person agreed to, and only what is yours. A repository's copy goes only after you looked, one by one, that it has no change, no untracked file, nor an ignored one that can't be built again (.env, data), no stash and no commit its server doesn't have (git fetch --prune first); in doubt it stays. And ${VOLUMES} At the end say what you freed and what stayed.`;
 
 const NOT_NOW = "Don't bring the disk up with people unless they ask.";
 
@@ -61,16 +63,21 @@ const gb = (n: number) => `${n >= 10 ? Math.round(n) : Math.round(n * 10) / 10} 
 
 const title = (name: string) => `# Disk of "${name}"`;
 
-const figures = (load: Pick<NonNullable<MachineRow["load"]>, "diskUse" | "diskFreeGb">) =>
-  `It is ${Math.round((load.diskUse ?? 0) * 100)}% full${load.diskFreeGb === undefined ? "" : `, ${gb(load.diskFreeGb)} free`}.`;
+/** Opens a line; nothing while no measure is of the last day. */
+const figures = (load: DiskLoad) =>
+  load.diskUse === undefined
+    ? ""
+    : `It is ${Math.round(load.diskUse * 100)}% full${load.diskFreeGb === undefined ? "" : `, ${gb(load.diskFreeGb)} free`}. `;
 
 /**
- * Its disk as last told, while that is of the last day and past the line its admins hear of, and it isn't one person's
- * own computer, which is theirs to tidy.
+ * Its disk, from the line its admins hear of, and for as long as the one suggestion stands (`diskAsked`): a yes may come
+ * once the clean-up itself, or a day without a measure, took the disk off that line. Figures only of the last day.
+ * Null on one person's own computer, which is theirs to tidy.
  */
-const fullDisk = (machine: DiskMachine) => {
-  const load = personalComputer(machine) ? null : fresh(machine.load, new Date());
-  return load && (load.diskUse ?? 0) >= DISK_WARN_USE ? load : null;
+const diskToTell = (machine: DiskMachine): DiskLoad | null => {
+  if (personalComputer(machine)) return null;
+  const load: DiskLoad = fresh(machine.load, new Date()) ?? { diskAsked: machine.load?.diskAsked };
+  return load.diskAsked || (load.diskUse ?? 0) >= DISK_WARN_USE ? load : null;
 };
 
 /**
@@ -95,10 +102,11 @@ async function takeSuggestion(db: Database, orgId: string, machineId: string): P
 }
 
 /**
- * What an agent reads of a full disk, once a run, out of the cached prompt. Only the one whose home holds the most, and
- * only while it answers `person`, who just wrote to it in their own DM and may decide (its owner, or who configures the
- * workspace), reads the figures, may suggest a clean-up once a crossing, and is told what a yes means. Everyone else
- * reads one sentence, since anybody may ask them to free up space.
+ * What an agent reads of that disk, once a run, out of the cached prompt. While it answers `person`, who just wrote to
+ * it in their own DM and may decide (its owner, or who configures the workspace), it is told what a yes means, and the
+ * one whose home holds the most reads the figures and may suggest a clean-up once a crossing. The rules don't wait for
+ * holding the most: a clean-up under way changes who does. For anyone else, who may ask it to free up space all the
+ * same, it reads one sentence.
  */
 export async function agentDiskNote(
   db: Database,
@@ -111,22 +119,21 @@ export async function agentDiskNote(
   },
 ): Promise<string | null> {
   const { orgId, agent, machine, person } = input;
-  const load = fullDisk(machine);
+  const load = diskToTell(machine);
   if (!load) return null;
+  const decides =
+    person !== null && (agent.ownerUserId === person || can(await getMembership(db, person, orgId), "configure"));
+  const rules = `If asked to free up space on "${machine.name}", or told yes to it: ${decides ? YES : VOLUMES}`;
   const home = load.diskAgents?.[agent.id] ?? 0;
   const holdsMost =
     home >= Math.max(...Object.values(load.diskAgents ?? {}), (load.diskGb ?? Number.POSITIVE_INFINITY) * HOLDER_SHARE);
-  const decides =
-    holdsMost &&
-    person !== null &&
-    (agent.ownerUserId === person || can(await getMembership(db, person, orgId), "configure"));
-  if (!decides) return `If asked to free up space on "${machine.name}", ${VOLUMES}`;
+  if (!decides || !holdsMost) return rules;
   const suggests = !load.diskAsked && (await takeSuggestion(db, orgId, machine.id));
   return [
     title(machine.name),
-    `${figures(load)} Your home there held ${gb(home)} when it was last measured (every 6 hours).`,
+    `${figures(load)}Your home there held ${gb(home)} when it was last measured (every 6 hours).`,
     suggests ? suggestClearing(input.asks) : NOT_NOW,
-    `If they say yes, or ask you to free up space: ${YES}`,
+    rules,
   ].join("\n");
 }
 
@@ -142,7 +149,7 @@ export async function rightHandDiskNote(
 ): Promise<string | null> {
   const { orgId, machine, person } = input;
   const { agents } = schema;
-  const load = fullDisk(machine);
+  const load = diskToTell(machine);
   if (!load) return null;
   const membership = await getMembership(db, person, orgId);
   if (!membership || !(can(membership, "configure") || machine.pairedByUserId === person)) return null;
@@ -171,9 +178,9 @@ export async function rightHandDiskNote(
   return [
     title(machine.name),
     most.length > 0
-      ? `${figures(load)} The agents keeping the most: ${most.map((a) => `@${a.handle} ${gb(a.holds)}`).join(", ")}. Each agent can clear only its own files there, and you only yours. When this person asks to free up space, hand it to those agents with tell_agent: clear what is left of their finished tasks, or only what this person named. Then tell this person what was freed and what stayed.`
-      : `${figures(load)} When this person asks to free up space, ask the agents that work there with tell_agent to list what of theirs could go, with sizes, deleting nothing and without opening a volume or a database. Then tell this person what needs their yes.`,
+      ? `${figures(load)}The agents keeping the most: ${most.map((a) => `@${a.handle} ${gb(a.holds)}`).join(", ")}. Each agent can clear only its own files there, and you only yours. When this person asks to free up space, hand it to those agents with tell_agent: clear what is left of their finished tasks, or only what this person named. Then tell this person what was freed and what stayed.`
+      : `${figures(load)}When this person asks to free up space, ask the agents that work there with tell_agent to list what of theirs could go, with sizes, deleting nothing and without opening a volume or a database. Then tell this person what needs their yes.`,
     suggests ? suggestAsking(most.length > 0) : NOT_NOW,
-    `Whoever clears follows this; pass it on word for word: ${YES}`,
+    `Write each agent a note of its own, opening with its handle. Whoever clears follows this; pass it on word for word: ${YES}`,
   ].join("\n");
 }

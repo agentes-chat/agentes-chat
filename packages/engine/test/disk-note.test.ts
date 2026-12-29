@@ -140,7 +140,7 @@ describe("what agents read of their computer's disk", () => {
   test("figures and the suggestion only in the DM of someone who may decide, who just wrote there", async () => {
     const quiet = async (r: ReturnType<typeof reads>) => {
       const { block } = await r;
-      expect(block).toStartWith('If asked to free up space on "Build box", never touch');
+      expect(block).toStartWith('If asked to free up space on "Build box", or told yes to it: never touch');
       expect(block).not.toMatch(FIGURES);
       expect(block).not.toContain(SUGGESTS);
     };
@@ -150,9 +150,12 @@ describe("what agents read of their computer's disk", () => {
     await quiet(reads(f.agent.id, f.owner.id, { channelId: f.general.id }));
     await quiet(reads(f.agent.id, f.owner.id, { background: true }));
     await quiet(reads(f.agent.id, f.owner.id, { routine: true }));
-    // Only the agent that keeps the most suggests.
+    // Only the agent that keeps the most suggests; another one asked by who may decide still knows what a yes means.
     await disk({ diskAgents: { [f.agent.id]: 90, [small]: 100 } });
-    await quiet(reads(f.agent.id, f.owner.id));
+    const other = (await reads(f.agent.id, f.owner.id)).block;
+    expect(other).toContain(YES);
+    expect(other).not.toMatch(FIGURES);
+    expect(other).not.toContain(SUGGESTS);
     // The agent's own owner may decide, whatever their role.
     await disk({ diskAgents: { [f.agent.id]: 120 } });
     await f.db.update(schema.agents).set({ ownerUserId: bia.id }).where(eq(schema.agents.id, f.agent.id));
@@ -177,6 +180,28 @@ describe("what agents read of their computer's disk", () => {
     expect((await reads(f.agent.id, f.owner.id)).block).toBe("");
     await disk({ diskAgents: { [f.agent.id]: 120 } });
     expect((await reads(f.agent.id, f.owner.id)).block).toContain(SUGGESTS);
+  });
+
+  test("once suggested, the rules stay under the line and with an old measure: the yes may come then", async () => {
+    await ensureRightHand(f.db, f.org.id);
+    const [lodi] = await f.db.select().from(schema.agents).where(eq(schema.agents.builtin, RIGHT_HAND));
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const diskAsked = new Date().toISOString();
+    const at = new Date(Date.now() - 25 * 3600_000).toISOString();
+    const diskAgents = { [f.agent.id]: 120 };
+    for (const now of [{ diskUse: 0.84 }, { at }]) {
+      await disk({ ...now, diskAgents, diskAsked });
+      for (const id of [f.agent.id, lodi?.id as string]) {
+        const { block } = await reads(id, f.owner.id);
+        expect(block).toContain(YES);
+        expect(block).toContain(VOLUMES);
+        expect(block).not.toContain(SUGGESTS);
+        if ("at" in now) expect(block).not.toMatch(/\d+(%| GB)/);
+      }
+      const { block } = await reads(f.agent.id, bia.id);
+      expect(block).toContain(VOLUMES);
+      expect(block).not.toContain(YES);
+    }
   });
 
   test("a person's own computer: the standing sentence, never its state", async () => {
