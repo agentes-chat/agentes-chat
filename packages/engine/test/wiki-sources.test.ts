@@ -9,7 +9,9 @@ import {
   createPageFromSource,
   createWikiPage,
   createWikiToolSource,
+  deleteMessage,
   drainOutbox,
+  editMessage,
   getWikiPage,
   insertMessage,
   postPersonMessage,
@@ -204,6 +206,37 @@ describe("a page and a channel that disagree", () => {
     expect(here).toContain(open.id);
     expect(here).toContain("vendas");
     expect(here).not.toContain("90 dias");
+  });
+
+  test("a message edited since is read as it says now, and a deleted one is no source any more", async () => {
+    f = await setup({ wikiTools: true, contextTools: true });
+    const sales = await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
+    await addChannelMember(f.db, f.owner.id, f.org.id, sales.id, { agentId: f.agent.id });
+    await page("Entregas", "O prazo de entrega combinado é de 15 dias.");
+    const said = await say(sales.id, "O prazo de entrega combinado com o cliente agora é de 30 dias");
+    const saved = await createPageFromSource(deps(), f.owner.id, f.org.id, {
+      source: { kind: "message", channelId: sales.id, messageId: said.id },
+      title: "Prazo do cliente",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const ask = async () => {
+      await say(f.general.id, `@dev ${QUESTION}`);
+      await drainOutbox(f.db, f.handlers);
+      const [, block = ""] = prompt().split("## Said in channels about this");
+      return block;
+    };
+    const change = { db: f.db, pubsub: f.pubsub };
+    await editMessage(change, f.owner.id, f.org.id, said.id, {
+      body: "O prazo de entrega combinado com o cliente é de 45 dias",
+    });
+    const edited = await ask();
+    expect(edited).toContain("45 dias");
+    expect(edited).not.toContain("agora é de 30 dias");
+
+    await deleteMessage(change, f.owner.id, f.org.id, said.id);
+    expect(await ask()).not.toContain("45 dias");
+    // What was saved to the wiki is the page's own text by then: only editing the page changes it.
+    expect((await getWikiPage(f.db, person(f.owner.id), f.org.id, saved.slug)).body).toContain("30 dias");
   });
 });
 
