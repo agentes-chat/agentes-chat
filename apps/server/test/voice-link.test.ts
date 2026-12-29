@@ -163,7 +163,7 @@ test("a request whose end comes twice runs once", async () => {
   await service.tell({ t: "req", id: 1, method: "POST", path: "/who" });
   const end = { t: "body", id: 1, text: JSON.stringify({ callId: CALL }), last: true };
   await service.tell(end);
-  await service.tell(end);
+  await service.tell({ ...end, text: "" });
   await service.tell({ t: "req", id: 2, method: "POST", path: "/who" });
   await service.tell({ ...end, id: 2 });
   await until(() => reached.length > 1);
