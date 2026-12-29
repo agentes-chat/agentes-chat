@@ -114,7 +114,7 @@ export function SkillEditor({
         setError(null);
         if (approves)
           approve.mutate(
-            { type: "approve", changeId: approves.id, text: { ...text, version: base.version } },
+            { type: "approve", changeId: approves.id, version: base.version, text },
             { onSuccess: (change) => onSaved({ change: change as SkillChange }), onError: refused },
           );
         else

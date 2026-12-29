@@ -877,7 +877,7 @@ describe("a change that waits for me", () => {
     expect(card().textContent).toContain("Mais direta.");
 
     await press("Aprovar", card());
-    expect(calls(state, "skills.approveChange")).toEqual([[change.id]]);
+    expect(calls(state, "skills.approveChange")).toEqual([[change.id, { version: care.version }]]);
     expect(card()).toBeNull();
     expect(text().textContent).toContain("Seja claro e cordial.");
     expect(toast()).toEqual([expect.stringContaining(`Atendimento está na versão ${care.version + 1}.`)]);
@@ -914,9 +914,8 @@ describe("a change that waits for me", () => {
       [
         change.id,
         {
-          description: care.description,
-          body: "# Atendimento\n\nSeja claro, breve e cordial.",
           version: care.version,
+          text: { description: care.description, body: "# Atendimento\n\nSeja claro, breve e cordial." },
         },
       ],
     ]);
@@ -1089,7 +1088,7 @@ describe("a change that waits for me", () => {
     const read = document.querySelector("section.ib-read") as HTMLElement;
     expect(marks("add", read)).toContain("claro");
     await press("Aprovar", read);
-    expect(calls(state, "skills.approveChange")).toEqual([[change.id]]);
+    expect(calls(state, "skills.approveChange")).toEqual([[change.id, { version: care.version }]]);
     expect((await api.skills.get(ORG_ID, care.id)).body).toContain("Seja claro e cordial.");
   });
 });

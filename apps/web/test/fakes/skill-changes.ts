@@ -302,11 +302,11 @@ export function createFakeSkillChanges(
         const { before, after, files, conflict } = clone(row);
         return { ...(await view(row, s)), before, after, files, conflict };
       },
-      approveChange: async (orgId: string, changeId: string, text?: SkillText & { version: number }) => {
-        log("skills.approveChange", orgId, changeId, ...(text ? [text] : []));
+      approveChange: async (orgId: string, changeId: string, read: { version: number; text?: SkillText }) => {
+        log("skills.approveChange", orgId, changeId, read);
         const { row, s } = await waiting(orgId, changeId);
         row.c.decidedByUserId = await person();
-        await apply(orgId, row, s, text ? { description: text.description, body: text.body } : row.after);
+        await apply(orgId, row, s, read.text ?? row.after);
         return view(row, s);
       },
       refuseChange: async (orgId: string, changeId: string, note?: string) => {

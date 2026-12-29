@@ -185,7 +185,7 @@ export function ChangeFoot({
     onPress: () => void decide.mutateAsync({ type: "reopen", changeId: c.id }).then(() => onReopened?.(c.id), failed),
   };
   const act = (type: "approve" | "refuse" | "withdraw") =>
-    void decide.mutateAsync({ type, changeId: c.id }).then((done) => {
+    void decide.mutateAsync({ type, changeId: c.id, version: s.version }).then((done) => {
       successHaptic();
       if (type === "approve") says(s, done);
       else

@@ -130,7 +130,7 @@ describe("a change that waits for me", () => {
     expect(controls()).not.toContain("Ask Lodi for a change");
 
     await press("Approve");
-    expect(asked(state, "skills.approveChange")).toEqual([[ORG_ID, sent[0]]]);
+    expect(asked(state, "skills.approveChange")).toEqual([[ORG_ID, sent[0], { version: 2 }]]);
     expect((await now()).body).toBe("# Atendimento\n\nSeja claro e cordial.");
     expect(words()).toContain("Atendimento is on version 3.");
     expect(controls()).not.toContain("Approve");
@@ -160,7 +160,7 @@ describe("a change that waits for me", () => {
     await type(TEXT, "# Atendimento\n\nSeja claro.");
     await press("Save");
     expect(asked(state, "skills.approveChange")).toEqual([
-      [ORG_ID, sent[0], expect.objectContaining({ body: "# Atendimento\n\nSeja claro." })],
+      [ORG_ID, sent[0], { version: 2, text: expect.objectContaining({ body: "# Atendimento\n\nSeja claro." }) }],
     ]);
     expect(asked(state, "skills.saveText")).toEqual([]);
     expect(controls()).not.toContain("Decline");

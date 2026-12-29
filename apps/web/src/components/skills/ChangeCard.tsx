@@ -90,7 +90,7 @@ export function ChangeCard({
   onEdit,
   children,
 }: {
-  skill: Pick<SkillDetail, "id" | "name" | "title" | "agentIds" | "responsibleUserId" | "access">;
+  skill: Pick<SkillDetail, "id" | "name" | "title" | "version" | "agentIds" | "responsibleUserId" | "access">;
   change: SkillChange;
   /** Opens the editor on it: the author fixing it, or who decides changing it before it goes in. */
   onEdit?: () => void;
@@ -116,7 +116,7 @@ export function ChangeCard({
   const reopen = undo(() => decide.mutate({ type: "reopen", changeId: c.id }));
   // Its card goes with it, so what was done is said from the answer, not from the card.
   const act = (type: "approve" | "refuse" | "withdraw", said: (done: SkillChange) => void) =>
-    void decide.mutateAsync({ type, changeId: c.id }).then(
+    void decide.mutateAsync({ type, changeId: c.id, version: s.version }).then(
       (done) => said(done as SkillChange),
       () => {},
     );

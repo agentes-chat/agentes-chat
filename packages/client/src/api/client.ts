@@ -1951,8 +1951,8 @@ export interface ApiClient {
     restoreVersion?(orgId: string, id: string, version: number): Promise<SkillDetail>;
     /** One change to a team skill, with the text and files before and after. */
     change?(orgId: string, changeId: string): Promise<SkillChangeDetail>;
-    /** Lets a waiting change in, as it is or with `text` edited on `version`. */
-    approveChange?(orgId: string, changeId: string, text?: SkillText & { version: number }): Promise<SkillChange>;
+    /** Lets a waiting change in, read on the skill's `version`: as it is, or with `text` in its place. */
+    approveChange?(orgId: string, changeId: string, read: { version: number; text?: SkillText }): Promise<SkillChange>;
     refuseChange?(orgId: string, changeId: string, note?: string): Promise<SkillChange>;
     /** Takes back one's own change. */
     withdrawChange?(orgId: string, changeId: string): Promise<SkillChange>;

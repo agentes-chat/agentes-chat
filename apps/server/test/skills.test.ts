@@ -363,8 +363,8 @@ test("who sees and edits a skill, and a waiting change: read, let in, refused, p
   expect((await post(member, `skill-changes/${first}/opinion`, { agentId })).status).toBe(403);
   const asked = await post(owner, `skill-changes/${first}/opinion`, { agentId });
   expect(await asked.json()).toMatchObject({ opinions: [{ agentId, state: "reading" }] });
-  const text = { description: "Deploys.", body: "# deploy\n1. All tests.", version: 1 };
-  const approved = await post(owner, `skill-changes/${first}/approve`, { text });
+  const text = { description: "Deploys.", body: "# deploy\n1. All tests." };
+  const approved = await post(owner, `skill-changes/${first}/approve`, { version: 1, text });
   expect(await approved.json()).toMatchObject({ status: "applied", appliedVersion: 2 });
   expect(await (await member(`${base}/skills/${id}/versions/2`)).json()).toMatchObject({
     before: { body: "# deploy" },

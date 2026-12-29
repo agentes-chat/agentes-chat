@@ -8871,7 +8871,7 @@ export function useSetSkillAccess(orgId: string, id: string) {
 
 /** What is decided about a change that waits, or a version brought back. */
 export type SkillDecision =
-  | { type: "approve"; changeId: string; text?: SkillText & { version: number } }
+  | { type: "approve"; changeId: string; version: number; text?: SkillText }
   | { type: "refuse"; changeId: string; note?: string }
   | { type: "withdraw"; changeId: string }
   | { type: "reopen"; changeId: string }
@@ -8888,7 +8888,7 @@ export function useDecideSkillChange(orgId: string, { silent = false } = {}) {
       const s = api.skills;
       const sent =
         d.type === "approve"
-          ? s.approveChange?.(orgId, d.changeId, d.text)
+          ? s.approveChange?.(orgId, d.changeId, { version: d.version, ...(d.text ? { text: d.text } : {}) })
           : d.type === "refuse"
             ? s.refuseChange?.(orgId, d.changeId, d.note)
             : d.type === "withdraw"

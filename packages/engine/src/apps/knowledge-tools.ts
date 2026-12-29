@@ -536,7 +536,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
               if (n.decision === "reopen") return data(await reopenSkillChange(s, p.userId, p.orgId, n.change_id));
               if (n.decision === "ask")
                 return data(await askSkillOpinion(s, p.userId, p.orgId, n.change_id, needArgs(args, a, "agent").agent));
-              const done = await approveSkillChange(s, p.userId, p.orgId, n.change_id);
+              const done = await approveSkillChange(s, p.userId, p.orgId, n.change_id, { version: args.version });
               return data(skillChangeView(done.change, done.skill, null));
             }
             case "skill_version": {

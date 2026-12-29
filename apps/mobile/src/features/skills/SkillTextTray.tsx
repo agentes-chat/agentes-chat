@@ -113,10 +113,9 @@ function Editor({
 
   const saveIt = async () => {
     try {
-      const sent = { ...text, version: on.version };
       const done = theirs
-        ? await approve.mutateAsync({ type: "approve", changeId: theirs.id, text: sent })
-        : await save.mutateAsync(sent);
+        ? await approve.mutateAsync({ type: "approve", changeId: theirs.id, version: on.version, text })
+        : await save.mutateAsync({ ...text, version: on.version });
       successHaptic();
       onSaved?.();
       says(s, done);

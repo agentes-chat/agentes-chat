@@ -343,8 +343,11 @@ export const skillChanges = pgTable(
     body: text().notNull(),
     metadata: jsonb().$type<Record<string, unknown>>(),
     source: jsonb().$type<SkillChangeSource>(),
-    /** Its files: `none` changed, those changed or added (`patch`), or all of the skill's (`whole`). */
-    files: text().$type<"none" | "patch" | "whole">().notNull().default("none"),
+    /**
+     * Its files: `none` changed, those changed or added (`patch`), or all of the skill's (`whole`). `gone`: it had
+     * some, no longer kept, so it can't go in again.
+     */
+    files: text().$type<"none" | "patch" | "whole" | "gone">().notNull().default("none"),
     status: text()
       .$type<"checking" | "returned" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced" | "undone">()
       .notNull()

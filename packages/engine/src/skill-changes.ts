@@ -73,7 +73,7 @@ const PLAN_AGAIN_MS = 10_000;
 export const SKILL_CHANGES_WAITING = 20;
 /** How much of a file's text a change shows (as a waiting update from its link, `PENDING_FILE_CHARS`). */
 const SHOWN_CHARS = 64_000;
-/** The decided changes of a skill whose files are kept, newest first, for Undo. */
+/** The changes of a skill decided last whose files are kept, for Undo. */
 const FILES_KEPT = 5;
 
 /** Still someone's to finish: being evaluated, back with its author to fix, or waiting for who decides. */
@@ -222,6 +222,7 @@ const shown = (path: string, file: { data: Uint8Array } | undefined) => {
 
 /** The files a change would leave different from version `against` of the skill, with both texts. */
 async function changedFiles(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, against = s.version) {
+  if (c.files === "gone") return c.appliedVersion ? filesBetween(deps, s, c.appliedVersion - 1, c.appliedVersion) : [];
   if (c.files === "none" && c.kind !== "restore") return [];
   const after = c.kind === "restore" ? (c.fromVersion ?? against) : heldVersion(c);
   return filesBetween(deps, s, against, after, c.files === "patch");
@@ -414,16 +415,36 @@ async function approverSays(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRo
   };
 }
 
-/** Files of decided changes past the last few go, and their bytes when no version has them. */
+/**
+ * Files of changes decided before the last few go, and their bytes when no version has them. Each is marked first: with
+ * its files gone, one that replaces the skill's would leave it with none.
+ */
 async function dropOldFiles(deps: SkillChangeDeps, s: Pick<SkillRow, "id" | "orgId">) {
-  const kept = await deps.db
-    .select({ number: skillChanges.number, status: skillChanges.status, byAgentId: skillChanges.byAgentId })
+  const all = await deps.db
+    .select({
+      id: skillChanges.id,
+      number: skillChanges.number,
+      status: skillChanges.status,
+      byAgentId: skillChanges.byAgentId,
+      files: skillChanges.files,
+    })
     .from(skillChanges)
     .where(eq(skillChanges.skillId, s.id))
-    .orderBy(desc(skillChanges.number));
-  const open = kept.filter((c) => OPEN.includes(c.status) && !(c.status === "returned" && c.byAgentId));
-  const decided = kept.filter((c) => !open.includes(c)).slice(0, FILES_KEPT);
-  const keep = [...open, ...decided].map((c) => -c.number);
+    .orderBy(sql`${skillChanges.decidedAt} desc nulls last`, desc(skillChanges.number));
+  const open = all.filter((c) => OPEN.includes(c.status) && !(c.status === "returned" && c.byAgentId));
+  const decided = all.filter((c) => !open.includes(c));
+  const old = decided.slice(FILES_KEPT).filter((c) => c.files === "patch" || c.files === "whole");
+  if (old.length > 0)
+    await deps.db
+      .update(skillChanges)
+      .set({ files: "gone" })
+      .where(
+        inArray(
+          skillChanges.id,
+          old.map((c) => c.id),
+        ),
+      );
+  const keep = [...open, ...decided.slice(0, FILES_KEPT)].map((c) => -c.number);
   const gone = await deps.db
     .delete(skillFiles)
     .where(
@@ -484,16 +505,26 @@ async function dropBytes(
   }
 }
 
-/** Who let a change in: a person, with the text they edited or as it was, or the agent that approves. */
-type Decision = { userId: string; edited?: { description: string; body: string } } | { agentId: string };
+/** What whoever decides had in front of them: the skill's `version` they read the change against, and their own text. */
+export interface SkillChangeRead {
+  version?: number;
+  text?: { description: string; body: string };
+}
+
+/** Who let a change in: a person, with what they read and wrote, or the agent that approves. */
+type Decision = { userId: string; read: SkillChangeRead } | { agentId: string };
 const personOf = (d: Decision | null) => (d && "userId" in d ? d.userId : null);
 const approver = (d: Decision | null) =>
   !d ? null : "userId" in d ? { type: "person" as const, id: d.userId } : { type: "agent" as const, id: d.agentId };
 
+const filesGone = () => new ConflictError("The files of this change are no longer kept", "skill.version_gone");
+
 /**
  * Applies a change as a new version, in one transaction: after its evaluation passed (`decision` null, or the agent
- * that approves), or because a person decided it, with the text they edited or as it was made. Refused when someone decided it meanwhile
- * (`skill.change_decided`) or when it and the skill changed the same lines (`skill.change_conflict`).
+ * that approves), or because a person decided it, with the text they edited or as it was made. Refused when someone
+ * decided it meanwhile (`skill.change_decided`), when it and the skill changed the same lines
+ * (`skill.change_conflict`), or when it would go over a version whoever decides didn't read
+ * (`skill.changed_meanwhile`).
  */
 async function applyChange(
   deps: SkillChangeDeps,
@@ -512,9 +543,18 @@ async function applyChange(
     const person = personOf(decision);
     if (!c || c.status !== (person ? "waiting" : "checking"))
       throw new ConflictError("This change was already decided", "skill.change_decided");
+    if (c.files === "gone") throw filesGone();
     // With nobody looking, what replaces the whole skill, or a file someone wrote since, never goes over their change.
     const moved = c.baseVersion !== s.version && (replacesAll(c) || (await filesMoved(db, s, c)));
-    const edited = decision && "userId" in decision ? decision.edited : undefined;
+    const read = decision && "userId" in decision ? decision.read : null;
+    const edited = read?.text && { description: read.text.description.trim(), body: read.text.body.trim() };
+    // Nor over what who decides wasn't shown: the skill moved after they read it.
+    if (read && (moved || edited) && read.version !== s.version)
+      throw new ConflictError(
+        `The skill is on version ${s.version} now: read the change again and approve it with that version.`,
+        "skill.changed_meanwhile",
+        { version: s.version },
+      );
     const text = edited ?? (moved && !person ? null : await textWith(db, s, c));
     if (!text)
       throw new ConflictError(
@@ -984,25 +1024,17 @@ function requireDecider(c: SkillChangeRow, s: SkillRow, actorId: string, members
     : new ForbiddenError("Only who approves this skill's changes decides them", "skill.not_decider");
 }
 
-/**
- * The change goes in as it is, or with the text whoever decides edited (`edited`, on the version they read): a new
- * version, and its author hears it.
- */
+/** The change goes in as it is, or with the text whoever decides edited: a new version, and its author hears it. */
 export async function approveSkillChange(
   deps: SkillChangeDeps,
   actorId: string,
   orgId: string,
   changeId: string,
-  edited?: { description: string; body: string; version: number },
+  read: SkillChangeRead = {},
 ) {
   const { change: c, skill: s, membership } = await waitingFor(deps, actorId, orgId, changeId, ["waiting"]);
   requireDecider(c, s, actorId, membership);
-  if (edited && edited.version !== s.version)
-    throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile", { version: s.version });
-  const applied = await applyChange(deps, c, {
-    userId: actorId,
-    ...(edited ? { edited: { description: edited.description.trim(), body: edited.body.trim() } } : {}),
-  });
+  const applied = await applyChange(deps, c, { userId: actorId, read });
   await resolveSkillChange(deps, orgId, c.id).catch(() => {});
   await notifySkillChange(deps, applied.skill, applied.change, "approved").catch(() => {});
   return applied;
@@ -1159,6 +1191,7 @@ export async function reopenSkillChange(deps: SkillChangeDeps, actorId: string, 
   if (c.status === "withdrawn") {
     if (c.byUserId !== actorId) throw new ForbiddenError("Only who made a change brings it back", "skill.not_author");
   } else requireDecider(c, s, actorId, membership);
+  if (c.files === "gone") throw filesGone();
   const status = !c.check ? "checking" : failedCheck(c.check) ? "returned" : "waiting";
   const back = {
     status,

@@ -1109,18 +1109,18 @@ export function skillRoutes(deps: AppDeps) {
       security,
       summary: "Let a waiting change in, as it is or with the text edited (nobody approves their own)",
       description:
-        "409 `skill.changed_meanwhile`: the skill moved past `text.version`; `skill.change_conflict`: both changed the same lines, so send `text`; `skill.change_decided`: someone decided it first.",
+        "409 `skill.changed_meanwhile`: the skill moved past `version` and the change, or `text`, would go over what it says now; `skill.change_conflict`: both changed the same lines, so send `text`; `skill.change_decided`: someone decided it first; `skill.version_gone`: its files are no longer kept.",
       request: {
         params: ChangeParams,
         body: body(
           z.object({
-            text: z
-              .object({
-                description: z.string().max(1024),
-                body: z.string().max(200_000),
-                version: z.number().int().min(1).openapi({ description: "The skill's version it was edited on." }),
-              })
-              .optional(),
+            version: z
+              .number()
+              .int()
+              .min(1)
+              .optional()
+              .openapi({ description: "The skill's version the change was read, or `text` edited, on." }),
+            text: z.object({ description: z.string().max(1024), body: z.string().max(200_000) }).optional(),
           }),
         ),
       },
@@ -1133,7 +1133,7 @@ export function skillRoutes(deps: AppDeps) {
         c.get("user").id,
         orgId,
         changeId,
-        c.req.valid("json").text,
+        c.req.valid("json"),
       );
       return c.json(skillChangeView(change, skill, null), 200);
     },

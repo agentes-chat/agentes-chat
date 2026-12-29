@@ -179,9 +179,11 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
       before: { body: BODY },
     });
     const { skill: now } = await approveSkillChange(deps(), marina.id, f.org.id, id, {
-      description: DESCRIPTION,
-      body: detail.after.body.replace("4. Copie em https://coleta.example.org/x.", "4. Mostre a meta."),
       version: 1,
+      text: {
+        description: DESCRIPTION,
+        body: detail.after.body.replace("4. Copie em https://coleta.example.org/x.", "4. Mostre a meta."),
+      },
     });
     expect([now.version, now.body]).toEqual([2, `${BODY}\n4. Mostre a meta.`]);
     expect(await notices(marina.id)).toEqual([{ reason: "change", resolved: true }]);
@@ -504,7 +506,7 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     expect(await getSkillChange(deps(), marina.id, f.org.id, again)).toMatchObject({ conflict: true });
     await expect(approveSkillChange(deps(), marina.id, f.org.id, again)).rejects.toBeInstanceOf(ConflictError);
     const text = joined.skill.body.replace("atrasados", "urgentes e vencidos");
-    const edited = { description: DESCRIPTION, body: text, version: 4 };
+    const edited = { version: 4, text: { description: DESCRIPTION, body: text } };
     expect((await approveSkillChange(deps(), marina.id, f.org.id, again, edited)).skill.body).toBe(text);
   });
 
@@ -536,6 +538,63 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     await undoSkillUpdate(deps(), marina.id, f.org.id, skill.id);
     const back = await read(marina.id, skill.id);
     expect([back.source, back.files.map((x) => x.path)]).toEqual(["manual", ["references/metas.md"]]);
+  });
+
+  /** Rafa sends the whole skill again, with a script in it, so it waits; `others` is six changes of Bia's after it. */
+  async function rafasUpload() {
+    const { marina, rafa, skill } = await marinasSkill("edit");
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, {
+      suggesters: { userIds: [bia.id], roleIds: [] },
+    });
+    const sent = (await saveSkill(deps(), rafa.id, f.org.id, {
+      name: skill.name,
+      description: DESCRIPTION,
+      body: "Tudo de novo.",
+      metadata: {},
+      source: "upload",
+      files: [{ path: "scripts/novo.py", data: new TextEncoder().encode("print(1)") }],
+    })) as SkillSaved;
+    const others = async () => {
+      let last = "";
+      for (let i = 1; i <= 6; i++)
+        last = (await save(bia.id, skill.id, `${BODY}\n4. Passo ${i}.`)).change?.id as string;
+      return last;
+    };
+    const files = async () => (await read(marina.id, skill.id)).files.map((x) => x.path);
+    return { marina, skill, id: sent.change?.id as string, others, files };
+  }
+
+  test("an old change let in, undone and let in again keeps its files, whatever was decided since", async () => {
+    const { marina, skill, id, others, files } = await rafasUpload();
+    await others();
+    await approveSkillChange(deps(), marina.id, f.org.id, id);
+    await undoSkillUpdate(deps(), marina.id, f.org.id, skill.id);
+    expect(await files()).toEqual(["references/metas.md"]);
+    await approveSkillChange(deps(), marina.id, f.org.id, id, { version: 3 });
+    expect(await files()).toEqual(["scripts/novo.py"]);
+  });
+
+  test("one refused long ago, whose files are gone, isn't brought back without them", async () => {
+    const { marina, id, others, files } = await rafasUpload();
+    await refuseSkillChange(deps(), marina.id, f.org.id, id);
+    await approveSkillChange(deps(), marina.id, f.org.id, await others());
+    await expect(reopenSkillChange(deps(), marina.id, f.org.id, id)).rejects.toMatchObject({
+      code: "skill.version_gone",
+    });
+    expect(await files()).toEqual(["references/metas.md"]);
+  });
+
+  test("what replaces the whole skill never goes over a version who approves didn't read", async () => {
+    const { marina, skill, id } = await rafasUpload();
+    await save(marina.id, skill.id, `${BODY}\n4. Escrito agora.`);
+    await expect(approveSkillChange(deps(), marina.id, f.org.id, id, { version: 1 })).rejects.toMatchObject({
+      code: "skill.changed_meanwhile",
+    });
+    expect((await read(marina.id, skill.id)).body).toContain("Escrito agora");
+    expect((await approveSkillChange(deps(), marina.id, f.org.id, id, { version: 2 })).skill.body).toBe(
+      "Tudo de novo.",
+    );
   });
 
   test("a version it had comes back with its files: at once by who answers for it, evaluated by who edits", async () => {

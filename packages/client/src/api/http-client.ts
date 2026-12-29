@@ -2081,8 +2081,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       restoreVersion: (orgId, id, version) =>
         request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/versions/${version}/restore`, { json: {} }),
       change: (orgId, id) => request<SkillChangeDetail>(`${org(orgId)}/skill-changes/${enc(id)}`),
-      approveChange: (orgId, id, text) =>
-        request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/approve`, { json: text ? { text } : {} }),
+      approveChange: (orgId, id, read) =>
+        request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/approve`, { json: read }),
       refuseChange: (orgId, id, note) =>
         request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/refuse`, { json: note ? { note } : {} }),
       withdrawChange: (orgId, id) =>
