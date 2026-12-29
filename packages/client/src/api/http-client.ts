@@ -2612,6 +2612,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       prefs: (orgId) => noticePrefs(orgId),
       setPref: (orgId, category, on) => noticePrefs(orgId, { method: "PUT", json: { category, on } }),
       setPrefLevel: (orgId, level) => noticePrefs(orgId, { method: "PUT", json: { level } }),
+      setPrefFrom: (orgId, from) => noticePrefs(orgId, { method: "PUT", json: { from } }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
       talkAsks: (orgId, channelId) => request<{ asks: TalkAsk[] }>(`${org(orgId)}/channels/${channelId}/talk-asks`),
       askToTalk: (orgId, input) => request<TalkAsk>(`${org(orgId)}/talk-asks`, { json: input }),

@@ -9976,11 +9976,27 @@ export type NoticeCategory =
 /** How much notifies in one choice: what people say to me, people and agents (the defaults), or everything. */
 export type NoticeLevel = "people" | "agents" | "all";
 
+/** Whose notifications I want, picked by name: people, whoever holds a role, and agents. */
+export interface NoticeFrom {
+  /** Everyone here, whatever `roleIds` and `userIds` say. */
+  allPeople: boolean;
+  /** Every agent, whatever `agentIds` says. */
+  allAgents: boolean;
+  roleIds: string[];
+  userIds: string[];
+  agentIds: string[];
+}
+
 export interface NoticePrefs {
   /** The categories to show, in the order the settings show them. */
   categories: { id: NoticeCategory; on: boolean }[];
-  /** What the choices add up to; null when they are a mix of my own. Absent from a server before the levels. */
-  level?: NoticeLevel | null;
+  /**
+   * What the choices add up to: `chosen` while `from` decides, null when they are a mix of my own. Absent from a server
+   * before the levels.
+   */
+  level?: NoticeLevel | "chosen" | null;
+  /** Whom I picked by name, now or before a level took over. Null when I never did, absent from a server before it. */
+  from?: NoticeFrom | null;
   /** My phones that get pushes (the phone app). */
   phones: number;
 }

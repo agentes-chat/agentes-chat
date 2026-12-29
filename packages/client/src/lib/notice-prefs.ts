@@ -1,4 +1,5 @@
 import type { NoticeCategory, NoticeLevel, NoticePrefs } from "../api/types";
+import { noticesAgents, noticesPeople } from "./notice-from";
 
 /** Settings › Notifications, shared by the web and the phone (ADR 0071 §8). */
 
@@ -14,11 +15,18 @@ const GROUPS: Record<NoticeGroup, readonly NoticeCategory[]> = {
   work: ["waiting", "waitingEmail", "threads", "tasks", "routines", "computers", "reactions"],
 };
 
-/** The choices the server sent, in their groups; a group with none of them is left out. */
-export function noticeGroups(
-  categories: NoticePrefs["categories"],
-): { id: NoticeGroup; categories: NoticePrefs["categories"] }[] {
+/**
+ * The choices the server sent, in their groups; a group with none of them is left out, and so is the one of whoever
+ * nobody was picked from: its switches would do nothing.
+ */
+export function noticeGroups({
+  categories,
+  level,
+  from,
+}: Pick<NoticePrefs, "categories" | "level" | "from">): { id: NoticeGroup; categories: NoticePrefs["categories"] }[] {
+  const picked = level === "chosen" && from;
   return (Object.keys(GROUPS) as NoticeGroup[])
+    .filter((id) => !picked || id === "work" || (id === "people" ? noticesPeople(picked) : noticesAgents(picked)))
     .map((id) => ({ id, categories: GROUPS[id].flatMap((c) => categories.filter((x) => x.id === c)) }))
     .filter((g) => g.categories.length > 0);
 }

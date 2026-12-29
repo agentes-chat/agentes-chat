@@ -237,6 +237,7 @@ import type {
   MySuggestion,
   NotebookPage,
   NoticeCategory,
+  NoticeFrom,
   NoticeLevel,
   NoticePrefs,
   NotificationCount,
@@ -10277,6 +10278,16 @@ export function useSetNoticeLevel(orgId: string) {
       return { before };
     },
     onError: (_error, _input, context) => qc.setQueryData(keys.noticePrefs(orgId), context?.before),
+    onSuccess: (prefs) => qc.setQueryData(keys.noticePrefs(orgId), prefs),
+  });
+}
+
+/** Only what these people, roles and agents send notifies me. Shown once the server has it: the dialog waits. */
+export function useSetNoticeFrom(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (from: NoticeFrom) => api.notifications.setPrefFrom(orgId, from),
     onSuccess: (prefs) => qc.setQueryData(keys.noticePrefs(orgId), prefs),
   });
 }

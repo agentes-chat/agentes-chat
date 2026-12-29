@@ -331,6 +331,7 @@ import type {
   NewAgentSetup,
   NotebookPage,
   NoticeCategory,
+  NoticeFrom,
   NoticeLevel,
   NoticePrefs,
   NotificationCount,
@@ -2537,6 +2538,7 @@ export interface ApiClient {
     prefs(orgId: string): Promise<NoticePrefs>;
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;
     setPrefLevel(orgId: string, level: NoticeLevel): Promise<NoticePrefs>;
+    setPrefFrom(orgId: string, from: NoticeFrom): Promise<NoticePrefs>;
     /** "Pedir a um admin": an inbox row for whoever may do it (`admin_ask`); how many it reached. */
     askAdmins(orgId: string, ask: AdminAsk): Promise<{ sent: number }>;
     /** "Pedir para falar" in a conversation: my own asks and the waiting ones I may decide. */
