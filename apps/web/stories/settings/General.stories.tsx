@@ -20,6 +20,11 @@ export const NotLoaded: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/gener
   },
 });
 
+/** The workspace's owner has turned automatic learning off. */
+export const LearningOff: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/general`, {
+  state: { agentsLearn: false },
+});
+
 /** Settings with no section named: General opens. */
 export const NoSectionNamed: StoryObj = {
   ...settingsScreen(`/org/${ORG_ID}/settings`),

@@ -7,6 +7,7 @@ import {
   createToolGateway,
   decideProposal,
   enqueueTeamWeeks,
+  getAgent,
   getLodiPrefs,
   IDLE_REASON,
   insertMessage,
@@ -29,9 +30,11 @@ import {
   TEAM_WEEK_JOB,
   type TeamWeekCard,
   teamWeekCardOf,
+  updateOrgSettings,
   weekKey,
 } from "../src";
-import { addMember, type Fixture, setup } from "./fixtures";
+import { reviewLine } from "../src/context/proposal-review";
+import { addMember, type Fixture, queuedReviews, settleQueued, setup, withReview } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -268,6 +271,29 @@ describe("the card", () => {
     await notifyMessage({ db: f.db, pubsub: f.pubsub }, f.org.id, id as string);
     const inbox = await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, f.owner.id));
     expect(inbox.map((n) => [n.kind, n.latest.text])).toContainEqual(["dm", "Sua semana da equipe está pronta"]);
+  });
+
+  test("with automatic learning off, the card's own fixes are left out", async () => {
+    f = await setup({ rightHand: true, reply: withReview({ apply: true, why: "Done." }) });
+    await busyWeek(f);
+    const id = (await postTeamWeek({ db: f.db, pubsub: f.pubsub }, f.org.id, {
+      userId: f.owner.id,
+      slot: SLOT.toISOString(),
+    })) as string;
+    const { card } = await cardOf(f, id);
+    expect(card.proposalIds).toHaveLength(2);
+    const queued = await queuedReviews(f);
+    expect(queued.flatMap((r) => r.ids).sort()).toEqual([...card.proposalIds].sort());
+    expect(queued.map((r) => r.origin)).toEqual(["agent"]);
+
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { agentsLearn: false });
+    expect((await settleQueued(f)).left.sort()).toEqual([...card.proposalIds].sort());
+    const rows = await f.db
+      .select()
+      .from(schema.contextProposals)
+      .where(inArray(schema.contextProposals.id, card.proposalIds));
+    expect(rows.every((r) => r.status === "rejected" && r.review === reviewLine("pt-BR", "leftOut"))).toBe(true);
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.monthlyBudgetNanoUsd).toBeNull();
   });
 
   test("a personal workspace's card says the week is the person's own (ADR 0159)", async () => {

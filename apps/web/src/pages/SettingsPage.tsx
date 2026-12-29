@@ -551,6 +551,16 @@ function GeneralForm({ settings }: { settings: OrgSettings }) {
         {nameRow}
         {!personal && zoneRow}
         {checkRow}
+        {editable && (
+          <SettingRow title={t("settings.agentsLearn")}>
+            <Switch
+              id="set-agents-learn"
+              checked={settings.agentsLearn ?? true}
+              onCheckedChange={(on) => save({ agentsLearn: on })}
+              disabled={!editable}
+            />
+          </SettingRow>
+        )}
         <WorkspaceApprovalsRow />
         {modeRow}
         <CaptchaRecoverySwitch />

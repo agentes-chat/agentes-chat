@@ -1,0 +1,1 @@
+ALTER TABLE "organization_settings" ADD COLUMN "agents_learn" boolean DEFAULT true NOT NULL;

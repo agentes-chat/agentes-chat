@@ -12,18 +12,28 @@ export type WorkspaceMode = (typeof WORKSPACE_MODES)[number];
 
 export const isWorkspaceMode = (v: unknown): v is WorkspaceMode => WORKSPACE_MODES.includes(v as WorkspaceMode);
 
-/** The cache key `updateOrgSettings` drops when the mode changes. */
-export const workspaceModeCacheKey = (orgId: string) => `${orgId}:mode`;
+/** The cache key `updateOrgSettings` drops when the workspace's settings change. */
+export const workspaceSettingsCacheKey = (orgId: string) => `${orgId}:workspace-settings`;
+
+export type WorkspaceSettings = { mode: WorkspaceMode; agentsLearn: boolean };
+
+/** The workspace's mode and whether its agents learn on their own (ADR 0120), defaults when it has no settings row. */
+export async function workspaceSettings(db: Executor, orgId: string): Promise<WorkspaceSettings> {
+  return caches.orgs.getOrLoad(workspaceSettingsCacheKey(orgId), async () => {
+    const [row] = await db
+      .select({ mode: schema.organizationSettings.mode, agentsLearn: schema.organizationSettings.agentsLearn })
+      .from(schema.organizationSettings)
+      .where(eq(schema.organizationSettings.orgId, orgId));
+    return {
+      mode: isWorkspaceMode(row?.mode) ? row.mode : "team",
+      agentsLearn: row?.agentsLearn ?? true,
+    } satisfies WorkspaceSettings;
+  }) as Promise<WorkspaceSettings>;
+}
 
 /** The workspace's mode, `team` when it has no settings row yet. */
 export async function workspaceMode(db: Executor, orgId: string): Promise<WorkspaceMode> {
-  return caches.orgs.getOrLoad(workspaceModeCacheKey(orgId), async () => {
-    const [row] = await db
-      .select({ mode: schema.organizationSettings.mode })
-      .from(schema.organizationSettings)
-      .where(eq(schema.organizationSettings.orgId, orgId));
-    return isWorkspaceMode(row?.mode) ? row.mode : "team";
-  }) as Promise<WorkspaceMode>;
+  return (await workspaceSettings(db, orgId)).mode;
 }
 
 /** Whether the workspace is personal: one person (and maybe their family) with their agents. */
@@ -50,10 +60,11 @@ export async function inWorkspaceWords<T extends { name: string; description: st
   orgId: string,
   tools: T[],
   words: Readonly<Record<string, string>>,
+  mode?: WorkspaceMode,
 ): Promise<T[]> {
   if (!tools.some((t) => words[t.name])) return tools;
   // Only words: a read that fails never fails the listing, which then keeps the team's.
-  if (!(await isPersonalWorkspace(db, orgId).catch(() => false))) return tools;
+  if ((mode ?? (await workspaceMode(db, orgId).catch(() => "team"))) !== "personal") return tools;
   return tools.map((t) => {
     const description = words[t.name];
     return description ? { ...t, description } : t;

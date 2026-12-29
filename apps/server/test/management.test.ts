@@ -228,3 +228,29 @@ test("onboarding keeps the team size and time zone; settings change them", async
   });
   expect((await api("/settings", { method: "PATCH", json: { teamSize: "huge" } })).status).toBe(400);
 });
+
+test("agents learning setting: on by default, changed only by who may configure the workspace", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const as = (b: Browser) => (path: string, init?: Parameters<Browser>[1]) =>
+    b(`/api/app/organizations/${orgId}${path}`, init);
+  const settings = async (b: Browser) =>
+    ((await (await as(b)("/settings")).json()) as { agentsLearn: boolean }).agentsLearn;
+
+  expect(await settings(owner)).toBe(true);
+  expect((await as(owner)("/settings", { method: "PATCH", json: { agentsLearn: "no" } })).status).toBe(400);
+  const off = await as(owner)("/settings", { method: "PATCH", json: { agentsLearn: false } });
+  expect(off.status).toBe(200);
+  expect(await off.json()).toMatchObject({ agentsLearn: false });
+  expect(await settings(owner)).toBe(false);
+
+  const member = await joinByInvitation(t, owner, orgId, "member@example.com", { role: "member" });
+  expect((await as(member)("/settings", { method: "PATCH", json: { agentsLearn: true } })).status).toBe(403);
+  expect(await settings(owner)).toBe(false);
+
+  const admin = await joinByInvitation(t, owner, orgId, "admin@example.com", { role: "admin" });
+  const on = await as(admin)("/settings", { method: "PATCH", json: { agentsLearn: true } });
+  expect(on.status).toBe(200);
+  expect(await settings(owner)).toBe(true);
+});

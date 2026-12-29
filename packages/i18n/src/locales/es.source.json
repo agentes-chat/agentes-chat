@@ -68629,5 +68629,8 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "settings.agentsLearn": {
+    "value": "Allow agents to learn automatically"
   }
 }
