@@ -77,10 +77,32 @@ describe("what a request will send, on the card that decides it", () => {
     expect(pressable("Read it")).not.toBeNull();
   });
 
-  test("a link reads as its name, however long its address and wherever it stands", () => {
+  test("a link reads as its name and the site it leads to, however long its address and wherever it stands", () => {
     const file = (name: string) => `[${name}](https://files.example.com/${name}.pdf?key=${"a1b2".repeat(250)})`;
     const text = `${file("October")} and ${file("November")}`;
-    expect(writtenWords(post({ params: { text } }))?.text).toBe("October and November");
+    expect(writtenWords(post({ params: { text } }))?.text).toBe(
+      "October (files.example.com) and November (files.example.com)",
+    );
+  });
+
+  test("a name that says one site and leads to another says so, in bold or not", async () => {
+    await card(post({ params: { text: "See **[bank.example.com](https://bank.example.net/login)** and `[a](b)`." } }));
+    expect(words()).toContain("See bank.example.com (bank.example.net) and [a](b).");
+    expect(pressable("Read all")).toBeNull();
+  });
+
+  test("an action that writes another text says there is more, and a strip opens it", async () => {
+    const review = post({
+      ...{ tool: "create_pull_request_review", connector: "github" },
+      params: { body: "Looks good.", comments: [{ path: "a.ts", line: 3, body: "Rename this." }] },
+    });
+    await card(review);
+    expect(words()).toContain("Looks good.");
+    await press("Read all");
+    expect(phone.opened).toEqual(["/approval/post"]);
+    await show(<RequestCard approval={review} width={330} />, { state: seedState() });
+    expect(pressable("Approve")).toBeNull();
+    expect(pressable("Read it")).not.toBeNull();
   });
 
   test("a subject too long for its two lines ends in Read all, the text under it short or not", async () => {

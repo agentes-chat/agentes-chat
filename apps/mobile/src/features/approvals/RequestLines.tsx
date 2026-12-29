@@ -17,9 +17,9 @@ const CARD_SIDES = 4 * PAGE_X;
 
 /**
  * The first lines of what a request will send or write, on the card that decides it: an email's subject and how it
- * starts, a post, a comment, a file's text. A longer text ends in "Read all", which opens its tray (`onRead`), or only
- * says so where the whole card is what opens it. `brief`: a request in a list, whose own row opens it. Nothing for one
- * that writes no text or has to be read first (`writtenWords`).
+ * starts, a post, a comment, a file's text. A longer text, or one of several, ends in "Read all", which opens its tray
+ * (`onRead`), or only says so where the whole card is what opens it. `brief`: a request in a list, whose own row opens
+ * it, so a longer text just ends in "…". Nothing for one that writes no text or has to be read first (`writtenWords`).
  */
 export function RequestLines({
   approval,
@@ -35,7 +35,7 @@ export function RequestLines({
   const { width } = useWindowDimensions();
   const words = writtenWords(approval);
   if (!words) return null;
-  const { subject, kind, files, text } = words;
+  const { subject, kind, files, text, more: several } = words;
   const lines = brief ? 2 : LINES;
   // Told from its letters, in the room a card has on this phone, so nothing on the card moves once it is drawn.
   const past = (said: string, most: number) =>
@@ -64,7 +64,7 @@ export function RequestLines({
           {text}
         </Text>
       ) : null}
-      {!long || brief ? null : onRead ? (
+      {!several && (!long || brief) ? null : onRead ? (
         <Pressable
           accessibilityRole="button"
           hitSlop={SPACE[3]}

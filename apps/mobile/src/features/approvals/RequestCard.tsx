@@ -76,12 +76,13 @@ export function RequestCard({
   const whole =
     !width ||
     Boolean(plan) ||
-    fitsStrip(
-      { title: short, words: [where.card, why, ahead, writes?.subject, writes?.files, writes?.text, ...files] },
-      width,
-      scale,
-      os,
-    );
+    (!writes?.more &&
+      fitsStrip(
+        { title: short, words: [where.card, why, ahead, writes?.subject, writes?.files, writes?.text, ...files] },
+        width,
+        scale,
+        os,
+      ));
   const title = whole ? short : named;
   const reads = !whole || a.readFirst === true;
   const open = () => {

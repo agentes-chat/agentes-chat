@@ -397,7 +397,10 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
   const more = useApprovalEntries(a, name, () => approve(true));
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
-  const detail = a.connector ? null : approvalDetail(a, { t });
+  const words = writtenWords(a);
+  // With an email's subject under it, its line is left with who else it goes to: the title names only the first.
+  const to = a.email ? [...a.email.to, ...a.email.cc, ...a.email.bcc] : [];
+  const detail = a.connector ? null : !words ? approvalDetail(a, { t }) : to.length > 1 ? to.join(", ") : null;
   return (
     <>
       <GroupedHeader>{t("mobile.taskManager.asks", agentGrammar(name))}</GroupedHeader>
@@ -409,7 +412,7 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
               where={where.card}
               mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}
             />
-          ) : detail && !writtenWords(a) ? (
+          ) : detail ? (
             <Text variant="small" tone="muted">
               {detail}
             </Text>

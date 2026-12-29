@@ -2,7 +2,7 @@ import type { Approval } from "@agenteschat/client";
 import { approvalCards, approveAlwaysKinds } from "@agenteschat/client/lib/approval-card";
 import { approveAlwaysOffered } from "@agenteschat/client/lib/approval-kind";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
-import { type ApprovalChangeKind, approvalChange } from "@agenteschat/client/lib/approval-review";
+import { type ApprovalChangeKind, approvalChange, writesSeveral } from "@agenteschat/client/lib/approval-review";
 import {
   approvalLetter,
   approvalPostFiles,
@@ -14,6 +14,7 @@ import {
   ownRequestWords,
 } from "@agenteschat/client/lib/approval-words";
 import { plainLine } from "@agenteschat/client/lib/markdown";
+import { linkedName } from "@agenteschat/client/lib/table";
 import type { TFunction } from "i18next";
 import { genderOf } from "../shared/logic";
 
@@ -140,6 +141,8 @@ export interface RequestWords {
   /** The names of the files a post makes public. */
   files?: string;
   text: string;
+  /** It writes another text too, which only its tray says. */
+  more?: boolean;
 }
 
 /**
@@ -148,9 +151,9 @@ export interface RequestWords {
  */
 const STARTS = 2000;
 
-/** A line without its formatting marks, a list's item still told as one. */
+/** A line without its formatting marks, a list's item still told as one and a link with the site it leads to. */
 function plainRow(line: string) {
-  const words = plainLine(line);
+  const words = plainLine(line, undefined, linkedName);
   const mark = /^\s*(?:[-*+]|(\d+[.)]))\s/.exec(line);
   return mark && words ? `${mark[1] ?? "•"} ${words}` : words;
 }
@@ -182,7 +185,7 @@ export function writtenWords(a: Approval): RequestWords | null {
   if (a.readFirst) return null;
   const typed = (text: string) => text.replace(/\s*\n\s*/g, "\n").trim();
   const letter = a.email ?? approvalLetter(a);
-  if (letter) return { subject: letter.subject, text: typed(letter.body) };
+  if (letter) return { subject: letter.subject, text: typed(letter.body), more: !a.email && writesSeveral(a) };
   const change = approvalChange(a);
   const files = approvalPostFiles(a) || undefined;
   if (change || files)
@@ -190,6 +193,7 @@ export function writtenWords(a: Approval): RequestWords | null {
       kind: change?.kind,
       files,
       text: change ? firstRows(change.text) : "",
+      more: writesSeveral(a),
     };
   const own = typed(ownRequestWords(a) ?? "");
   return own && own.replace(/\s+/g, " ") !== approvalWords(a) ? { text: own } : null;
