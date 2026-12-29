@@ -67,7 +67,7 @@ import {
   useTheme,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { NEXT_FIELD, SettingsPage } from "../settings/parts";
+import { Gap, NEXT_FIELD, SettingsPage } from "../settings/parts";
 import { useAskAdmin } from "../shared/AdminAsk";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -648,41 +648,42 @@ function Form({
             </>
           ) : null}
           {ownAddressOffered ? (
-            <GroupedList>
-              <GroupedTextField
-                label={t("connectFlow.ownAddress.label")}
-                hint={{
-                  name: t("common.about", { label: t("connectFlow.ownAddress.label") }),
-                  text: t("connectFlow.ownAddress.help", { name }),
-                }}
-                value={address}
-                onChangeText={setAddress}
-                keyboardType="url"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder={def?.serverUrl}
-              />
-            </GroupedList>
+            <>
+              <Gap />
+              <GroupedList>
+                <GroupedTextField
+                  label={t("connectFlow.ownAddress.label")}
+                  hint={{
+                    name: t("common.about", { label: t("connectFlow.ownAddress.label") }),
+                    text: t("connectFlow.ownAddress.help", { name }),
+                  }}
+                  value={address}
+                  onChangeText={setAddress}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={def?.serverUrl}
+                />
+              </GroupedList>
+            </>
           ) : null}
           {wayInAdvanced ? wayFields : null}
           {way === "own" ? <OwnClientExtras own={ownApp} service={listed} detail={needs?.detail} /> : null}
           {canHeaders ? (
-            <View style={styles.block}>
-              <RequestHeaders
-                rows={headerRows}
-                saved={savedHeaders}
-                dropSaved={dropSaved}
-                open={headersOpen}
-                refused={refused}
-                unreadable={unreadable}
-                onOpen={setHeadersOpen}
-                onChange={(rows, drop) => {
-                  setHeaderRows(rows);
-                  setDropSaved(drop);
-                  setRefused(null);
-                }}
-              />
-            </View>
+            <RequestHeaders
+              rows={headerRows}
+              saved={savedHeaders}
+              dropSaved={dropSaved}
+              open={headersOpen}
+              refused={refused}
+              unreadable={unreadable}
+              onOpen={setHeadersOpen}
+              onChange={(rows, drop) => {
+                setHeaderRows(rows);
+                setDropSaved(drop);
+                setRefused(null);
+              }}
+            />
           ) : null}
         </>
       ) : null}
@@ -772,7 +773,7 @@ const styles = StyleSheet.create({
   mark: { borderRadius: 22, marginBottom: 4, boxShadow: MARK_SHADOW },
   center: { textAlign: "center" },
   recipients: { gap: 8, paddingHorizontal: 4 },
-  // What isn't a grouped list (the headers, the own app's fields, what went wrong) keeps the lists' rhythm.
+  // What isn't a grouped list (the own app's fields, what went wrong) keeps the lists' rhythm.
   block: { paddingTop: 16 },
   guide: { gap: 8, paddingHorizontal: 4 },
 });
