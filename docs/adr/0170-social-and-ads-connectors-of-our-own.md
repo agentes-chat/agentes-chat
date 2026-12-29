@@ -267,7 +267,8 @@ WhatsApp connect through Composio's own apps, in another change.
    result the agent reads (`isError`, `data.code`), as `composioFailure` does, and the agent's reply carries it to the
    person:
    - `connector.needs_reconnect` (HTTP 401, Meta's code 190, TikTok's `access_token_invalid`, Telegram's 401): the
-     connection is marked, its row on the web and the phone shows Reconectar, and the agent says who can do it.
+     connection is marked, its row on the web and the phone shows Reconectar, and the agent says who can do it. Meta
+     also answers 190 for one id (a Page's), so Meta Ads marks it only when `/me` is refused too.
    - `connector.rate_limited` with `retryAt`: from `x-rate-limit-reset`, `retry_after`, Meta's
      `estimated_time_to_regain_access` (codes 4, 17, 613, 80000-80014) or a quota (Threads' 250 posts a day, TikTok's
      `spam_risk_too_many_posts` and 5 pending drafts): "X takes no more posts from @acme until 14:32 UTC. Nothing was
