@@ -79,22 +79,23 @@ export const KEPT_NAMES = 1;
 
 /** Whether the bundle says who could use an agent the plan makes: only then is there something to keep. */
 export function saysAccess(bundle: MigrationBundle, items: readonly ImportItemResult[]) {
-  const made = new Set(items.flatMap((i) => (i.access ? [i.key] : [])));
+  const made = new Set(items.flatMap((i) => (i.action === "create" && i.access ? [i.key] : [])));
   return bundle.agents.some((a) => a.access && made.has(a.key));
 }
 
 /**
- * Who will be able to use an agent the plan makes: its audience (the icon's), few words, and behind them (`more`) the
- * people by name and who of the list isn't here. Null for one that isn't new. `keep`: the person keeps who could use each agent there; else each
- * is only theirs.
+ * Who will be able to use an agent the plan makes, or uses one it updates now: its audience (the icon's), few words,
+ * and behind them (`more`) the people by name and who of the list isn't here. `keep`: the person keeps who could use
+ * each new agent there; else each is only theirs. `why`: the reason a row starts unticked (`comesByDefault`).
  */
 export function accessWords(
   t: TFunction,
   item: ImportItemResult,
   keep: boolean,
-): { mode: AudienceMode; text: string; more: string[] } | null {
-  if (item.action !== "create" || !item.access) return null;
-  if (!keep) return { mode: "owner", text: t("onboarding.import.access.onlyYou"), more: [] };
+): { mode: AudienceMode; text: string; more: string[]; why?: string } | null {
+  if (!choosable(item) || !item.access) return null;
+  if (item.action === "create" && !keep)
+    return { mode: "owner", text: t("onboarding.import.access.onlyYou"), more: [] };
   const { mode, people, missing } = item.access;
   return {
     mode,
@@ -108,6 +109,7 @@ export function accessWords(
       ...(people.length > 0 ? [namesText(t, people, ACCESS_NAMES)] : []),
       ...(missing.length > 0 ? [notHereText(t, missing, ACCESS_NAMES)] : []),
     ],
+    ...(item.wider ? { why: t("onboarding.import.why.wider_here") } : {}),
   };
 }
 
@@ -272,9 +274,20 @@ export const itemId = (item: { kind: string; key: string }) => `${item.kind}:${i
 export const choosable = (item: ImportItemResult) => item.action === "create" || item.action === "update";
 
 /**
+ * A row that starts ticked. An update that would give an agent's new instructions to people the file leaves out
+ * (`wider`) starts unticked: bringing it is the person's choice.
+ */
+export const comesByDefault = (item: ImportItemResult) => choosable(item) && !item.wider;
+
+/** The `wider` agents the person ticked, as the server asks for them (`ImportInput.acceptWider`). */
+export const widerPicked = (items: readonly ImportItemResult[], pick: ReadonlySet<string>) =>
+  items.filter((i) => i.wider && pick.has(itemId(i))).map(itemId);
+
+/**
  * Routines and notes that won't come although checked: the agent (or channel)
- * they need is new here, or a channel the agents would only now join, and
- * unchecked. One that an earlier import brought stays either way.
+ * they need is new here, a channel the agents would only now join, or an
+ * agent more people use than the file says (`wider`), and unchecked. Any
+ * other that an earlier import brought stays either way.
  */
 export function blockedItems(
   bundle: MigrationBundle,
@@ -282,7 +295,9 @@ export function blockedItems(
   pick: ReadonlySet<string>,
 ): Map<string, ImportSkipReason> {
   const onlyIfPicked = new Set(
-    items.filter((i) => i.action === "create" || (i.action === "update" && i.reason === "exists")).map(itemId),
+    items
+      .filter((i) => i.action === "create" || (i.action === "update" && (i.reason === "exists" || i.wider)))
+      .map(itemId),
   );
   const gone = (id: string) => onlyIfPicked.has(id) && !pick.has(id);
   const out = new Map<string, ImportSkipReason>();
@@ -357,7 +372,7 @@ export function sliceBundle(bundle: MigrationBundle, pick: ReadonlySet<string>):
 export async function applyInChunks(
   api: ApiClient,
   orgId: string,
-  input: { bundle: MigrationBundle; pick: string[]; keepAccess?: boolean },
+  input: { bundle: MigrationBundle; pick: string[]; keepAccess?: boolean; acceptWider?: string[] },
   done: Map<string, ImportItemResult>,
   onProgress?: (applied: number) => void,
 ): Promise<ImportItemResult[]> {
@@ -368,6 +383,7 @@ export async function applyInChunks(
       dryRun: false,
       pick,
       ...(input.keepAccess ? { keepAccess: true } : {}),
+      ...(input.acceptWider?.length ? { acceptWider: input.acceptWider } : {}),
     });
     for (const item of items) {
       const before = done.get(itemId(item));

@@ -7677,7 +7677,9 @@ export type ImportSkipReason =
   | "invalid"
   | "failed"
   /** A note on a created routine: its agent already had the most active routines, so it arrived paused. */
-  | "too_many_routines";
+  | "too_many_routines"
+  /** An agent here is used by somebody the bundle leaves out (`wider`), and the person didn't accept it. */
+  | "wider_here";
 
 export interface ImportItemResult {
   kind: ImportItemKind;
@@ -7701,9 +7703,15 @@ export interface ImportItemResult {
   department?: string;
   /**
    * With `keepAccess`, who will be able to use a new agent: `owner` is only the importer, `people` the ones named and
-   * the importer. `missing`: who the bundle lists and isn't here. None: only the importer.
+   * the importer. `missing`: who the bundle lists and isn't here. None: only the importer. On an update, always: who
+   * can use the agent here now.
    */
   access?: { mode: AudienceMode; people: string[]; missing: string[] };
+  /**
+   * On an update: somebody who can use the agent here now isn't among those the bundle says. The server applies it only
+   * when `ImportInput.acceptWider` names it. None from an older server.
+   */
+  wider?: true;
 }
 
 export interface ImportInput {
@@ -7717,6 +7725,8 @@ export interface ImportInput {
   pick?: string[];
   /** New agents take who could use them from the bundle, as the plan says. Off: only the importer uses them. */
   keepAccess?: boolean;
+  /** `agent:key` of the `wider` agents the person chose to update all the same. */
+  acceptWider?: string[];
 }
 
 export interface ImportPlan {

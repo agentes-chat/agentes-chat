@@ -1355,6 +1355,8 @@ export const en = {
         invalid: "It came incomplete, or in a shape we can't use here.",
         failed: "Couldn't be created right now. Try again.",
         too_many_routines: "Arrives paused: its agent is at the limit of active routines.",
+        /** On an agent already here, under who uses them now: the file has them for fewer people, so they aren't ticked. */
+        wider_here: "The file leaves out people who use them now.",
       },
       whyExists: {
         skill: "A skill with this name already exists here. It stays as it is.",

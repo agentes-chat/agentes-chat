@@ -20,6 +20,7 @@ import {
   asksOf,
   blockedItems,
   bundleOrigin,
+  comesByDefault,
   copyAgentFiles,
   defaultMethod,
   filesNotes,
@@ -36,6 +37,7 @@ import {
   saysAccess,
   sliceBundle,
   todoLine,
+  widerPicked,
 } from "@/lib/import-flow";
 
 const bundle = (over: Partial<MigrationBundle> = {}): MigrationBundle => ({
@@ -213,6 +215,22 @@ describe("who will be able to use each agent", () => {
     expect(accessWords(t, access("owner", [], ["bia@example.com"]), true)).toMatchObject({ text: "onlyYou" });
     expect(accessWords(t, { ...some, action: "unchanged" }, true)).toBeNull();
     expect(accessWords(t, item("agent:a"), true)).toBeNull();
+  });
+
+  test("one it updates says who uses them now, kept or not; one the file leaves people out of starts unticked", () => {
+    const update = { ...access("people", ["Ana"]), action: "update" as const };
+    const wider = { ...update, wider: true as const };
+    expect(accessWords(t, update, false)).toMatchObject({ mode: "people", text: "people [1]" });
+    expect(accessWords(t, update, false)).not.toHaveProperty("why");
+    expect(accessWords(t, wider, true)?.why).toBe("wider_here");
+    expect([update, wider, { ...wider, action: "skip" as const }].map(comesByDefault)).toEqual([true, false, false]);
+    expect(widerPicked([wider], new Set())).toEqual([]);
+    expect(widerPicked([wider, access("owner")], new Set(["agent:a"]))).toEqual(["agent:a"]);
+    const b = bundle({ notes: [{ key: "n", agent: "a", kind: "note", content: "x" }] });
+    const without = (i: ImportItemResult) => [...blockedItems(b, [i, item("note:n")], new Set(["note:n"])).keys()];
+    expect([without(update), without(wider)]).toEqual([[], ["note:n"]]);
+    // Nothing to keep where the only one that says it is already here.
+    expect(saysAccess(bundle({ agents: [{ ...agent("a"), access: "private" }] }), [update])).toBe(false);
   });
 
   test("who isn't here, each once, of the agents that come", () => {

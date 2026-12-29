@@ -291,6 +291,30 @@ export const ImportAccessNames: StoryObj = settingsScreen(settings("import"), {
   },
 });
 
+/**
+ * Import › who comes, over agents an earlier import brought: the one everybody uses here is private in the file, so it
+ * starts unticked and says why.
+ */
+export const ImportWiderHere: StoryObj = settingsScreen(settings("import"), {
+  state: edit((s) => {
+    s.importedAgents = {
+      Remy: { mode: "everyone", people: [], missing: [] },
+      Otis: { mode: "people", people: ["João"], missing: [] },
+    };
+  }),
+  play: async () => {
+    await bringTeam([
+      { name: "Remy", role: "Answers customers", access: "private" },
+      { name: "Otis", role: "Reviews code", access: "everyone" },
+      { name: "Tess", role: "Writes the news", access: "private" },
+    ]);
+    const sheet = within(await dialogOpen());
+    await expect(await sheet.findByRole("checkbox", { name: "Bring Remy" })).not.toBeChecked();
+    await expect(sheet.getByRole("checkbox", { name: "Bring Otis" })).toBeChecked();
+    await expect(sheet.getByText("The file leaves out people who use them now.")).toBeVisible();
+  },
+});
+
 /** The page under the sheet: the full preview, with the same words and switch. */
 export const ImportPreviewAccess: StoryObj = settingsScreen(settings("import"), {
   state: supportDepartment,

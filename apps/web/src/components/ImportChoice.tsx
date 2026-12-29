@@ -23,7 +23,15 @@ import { accessOf, ImportAccess, WhoUses } from "@/components/ImportAccess";
 import type { ImportFlowState } from "@/components/ImportFlow";
 import { SectorChip } from "@/components/SectorSelect";
 import type { FlowStep, ImportWorkflow } from "@/lib/import";
-import { agentOwn, blockedItems, choosable, importApplyErrorText, itemId, picksOf } from "@/lib/import-flow";
+import {
+  agentOwn,
+  blockedItems,
+  choosable,
+  comesByDefault,
+  importApplyErrorText,
+  itemId,
+  picksOf,
+} from "@/lib/import-flow";
 import { fromApiRule, ruleSentence, scheduleSentence } from "@/lib/recurrence";
 
 /** What comes with the agents, a row each in the second step, in this order. */
@@ -84,7 +92,7 @@ export function useChoiceSheet({
   const lang = i18n.language;
   const planned = flow.planned;
   const [view, setView] = useState<View>(START);
-  // The onboarding's one agent, by its key; the first that can come until the person picks another.
+  // The onboarding's one agent, by its key; the first that comes by default until the person picks another.
   const [chosen, setChosen] = useState<string | null>(null);
   // A new read starts over at the first step.
   const [of, setOf] = useState(planned);
@@ -93,8 +101,8 @@ export function useChoiceSheet({
     setView(START);
     setChosen(null);
   }
-  const canCome = (planned?.items ?? []).filter((i) => i.kind === "agent" && choosable(i)).map((i) => i.key);
-  const chosenKey = one ? ((chosen && canCome.includes(chosen) ? chosen : canCome[0]) ?? null) : null;
+  const canCome = (planned?.items ?? []).filter((i) => i.kind === "agent" && choosable(i));
+  const chosenKey = one ? ((canCome.find((i) => i.key === chosen) ?? canCome.find(comesByDefault))?.key ?? null) : null;
   // Only the one picked comes, with what is its own: the pick follows the choice.
   const { only } = flow;
   useEffect(() => {

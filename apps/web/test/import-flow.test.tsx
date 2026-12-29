@@ -743,6 +743,78 @@ describe("Configurações → Importar e exportar", () => {
     expect(screen().getByRole("dialog").textContent).toContain("Os agentes novos atendem só você");
   });
 
+  test("an agent more people use here than the file says starts unticked and says why; ticking it tells the server", async () => {
+    const paste = async () => {
+      const state = seedState();
+      state.importedAgents = {
+        bot0: { mode: "everyone", people: [], missing: [] },
+        bot1: { mode: "owner", people: [], missing: [] },
+      };
+      const { state: s } = await go(state);
+      const reply = exportReply("claude", "Time");
+      const agents = ["bot0", "bot1", "bot2"].map((key) => ({
+        ...reply.agents[0],
+        key,
+        handle: key,
+        name: key,
+        access: "private",
+      }));
+      const notes = agents.map((a) => ({ key: a.key, agent: a.key, kind: "fact", content: `Lembrar de ${a.key}` }));
+      await openFile();
+      const field = screen().getByLabelText("Ou cole um link do GitHub ou a resposta do outro app");
+      const pasted = JSON.stringify({ ...reply, agents, skills: [], routines: [], channels: [], notes });
+      await act(async () => fireEvent.paste(field, { clipboardData: { getData: () => pasted } }));
+      await settle(10);
+      return s;
+    };
+    const why = "O arquivo deixa de fora gente que usa este agente hoje.";
+    const boxes = () =>
+      ["bot0", "bot1", "bot2"].map((name) =>
+        screen()
+          .getByRole("checkbox", { name: `Trazer ${name}` })
+          .getAttribute("aria-checked"),
+      );
+    const bring = async () => {
+      const sheet = within(screen().getByRole("dialog"));
+      await click(sheet.getByRole("button", { name: "Continuar" }));
+      await click(sheet.getByRole("button", { name: /^Trazer/ }), 10);
+    };
+    const sent = (state: State) => {
+      const { pick, acceptWider } = applies(state).at(-1) as ImportInput;
+      return [
+        pick?.filter((id) => id.startsWith("agent:")),
+        pick?.filter((id) => id.startsWith("note:")).length,
+        acceptWider,
+      ];
+    };
+
+    const left = await paste();
+    expect(boxes()).toEqual(["false", "true", "true"]);
+    const rows = [...document.querySelectorAll(".imp-choice .imp-row")].map((r) => r.textContent ?? "");
+    expect(rows.map((r) => r.includes(why))).toEqual([true, false, false]);
+    expect(rows[0]).toContain("Todos daqui");
+    await bring();
+    expect(sent(left)).toEqual([["agent:bot1", "agent:bot2"], 2, undefined]);
+    cleanup();
+
+    const ticked = await paste();
+    await click(screen().getByRole("checkbox", { name: "Trazer bot0" }));
+    await bring();
+    expect(sent(ticked)).toEqual([["agent:bot0", "agent:bot1", "agent:bot2"], 3, ["agent:bot0"]]);
+    cleanup();
+
+    // On the page, the group's box brings the others and never this one.
+    await paste();
+    await closeSheet();
+    expect(text()).toContain(why);
+    const all = screen().getByRole("checkbox", { name: "Trazer tudo em Agentes" });
+    expect(all.getAttribute("aria-checked")).toBe("true");
+    await click(all);
+    expect(boxes()).toEqual(["false", "false", "false"]);
+    await click(all);
+    expect(boxes()).toEqual(["false", "true", "true"]);
+  });
+
   test("after a try that failed, who could use each agent stays as it was sent: an agent made with it keeps it", async () => {
     const state = seedState();
     const api = createFakeApi(state);

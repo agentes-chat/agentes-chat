@@ -80,6 +80,7 @@ import {
   CARD_MARK,
   cardName,
   choosable,
+  comesByDefault,
   copyAgentFiles,
   droppedFiles,
   type FileLeft,
@@ -100,6 +101,7 @@ import {
   NOT_GITHUB,
   picksOf,
   todoLine,
+  widerPicked,
 } from "@/lib/import-flow";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { useLeaveGuard } from "@/lib/leave-guard";
@@ -303,7 +305,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
         workflows: parsed.workflows,
         passes: parsed.passes,
       });
-      setPick(new Set(plan.items.filter(choosable).map(itemId)));
+      setPick(new Set(plan.items.filter(comesByDefault).map(itemId)));
       setReport(null);
       setCopyFiles(parsed.files.filter((f) => !f.skip).length <= MANY_FILES);
       setKeepAccess(true);
@@ -337,7 +339,7 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       sent.current = new Set();
       focus.current = "preview";
       setPlanned({ bundle, items: plan.items, skipped: [], files: [], junk: 0, workflows: [], passes: {} });
-      setPick(new Set(plan.items.filter(choosable).map(itemId)));
+      setPick(new Set(plan.items.filter(comesByDefault).map(itemId)));
       setReport(null);
       setCopyFiles(false);
       setKeepAccess(true);
@@ -406,7 +408,12 @@ export function useImportFlow(orgId: string | null, startCard: ImportCard | null
       const items = await applyInChunks(
         api,
         orgId,
-        { bundle: prepare ? prepare(planned.bundle) : planned.bundle, pick: ids, keepAccess },
+        {
+          bundle: prepare ? prepare(planned.bundle) : planned.bundle,
+          pick: ids,
+          keepAccess,
+          acceptWider: widerPicked(planned.items, pick),
+        },
         done.current,
         (n) => setProgress({ done: n, total: ids.length }),
       );
@@ -865,15 +872,17 @@ function Group({
   const long = rows.length > SHOWN + 2;
   const [open, setOpen] = useState(!long);
   const free = rows.filter((i) => choosable(i) && !blocked.has(itemId(i))).map(itemId);
-  const on = free.filter((id) => flow.pick.has(id)).length;
+  // What starts unticked is ticked on its own row, never by the group's box.
+  const all = rows.filter((i) => comesByDefault(i) && !blocked.has(itemId(i))).map(itemId);
+  const on = all.filter((id) => flow.pick.has(id)).length;
   const title = t(`onboarding.import.groups.${kind}`);
   return (
     <section className="imp-group" aria-labelledby={`imp-group-${kind}`}>
       <div className="imp-group__head">
-        {free.length > 0 ? (
+        {all.length > 0 ? (
           <Checkbox
-            checked={on === 0 ? false : on === free.length ? true : "indeterminate"}
-            onCheckedChange={(v) => flow.toggle(free, v)}
+            checked={on === 0 ? false : on === all.length ? true : "indeterminate"}
+            onCheckedChange={(v) => flow.toggle(v ? all : free, v)}
             aria-label={t("onboarding.import.bringAll", { group: title })}
           />
         ) : (

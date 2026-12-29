@@ -1302,6 +1302,7 @@ export const ptBR = {
         invalid: "Veio incompleto ou num formato que não dá para usar aqui.",
         failed: "Não deu para criar agora. Tente de novo.",
         too_many_routines: "Chega pausada: o agente já está no limite de rotinas ativas.",
+        wider_here: "O arquivo deixa de fora gente que usa este agente hoje.",
       },
       whyExists: {
         skill: "Já existe uma skill com esse nome aqui. Ela fica como está.",

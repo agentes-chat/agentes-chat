@@ -1307,7 +1307,8 @@
         "channel_not_picked": "Jego kanał nie jest przenoszony.",
         "invalid": "Przyszło niekompletne lub w formie, której nie możemy tu użyć.",
         "failed": "Nie udało się teraz utworzyć. Spróbuj ponownie.",
-        "too_many_routines": "Przyjdzie wstrzymana: jej agent ma już limit aktywnych rutyn."
+        "too_many_routines": "Przyjdzie wstrzymana: jej agent ma już limit aktywnych rutyn.",
+        "wider_here": "Plik pomija osoby, które teraz korzystają z tego agenta."
       },
       "whyExists": {
         "skill": "Umiejętność o tej nazwie już tu istnieje. Zostaje bez zmian.",

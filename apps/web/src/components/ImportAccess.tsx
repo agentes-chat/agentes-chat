@@ -10,13 +10,15 @@ import { accessWords, KEPT_NAMES, notHere, notHereText, ownersAndRoles, saysAcce
 
 type Who = NonNullable<ReturnType<typeof accessWords>>;
 
-/** Who will be able to use an agent the import makes; null when the file doesn't say it of any. */
+/** Who will be able to use an agent the import makes, null when the file doesn't say it of any; who uses one it updates. */
 export function accessOf(flow: ImportFlowState, item: ImportItemResult, t: TFunction): Who | null {
   const planned = flow.planned;
-  return planned && saysAccess(planned.bundle, planned.items) ? accessWords(t, item, flow.keepAccess) : null;
+  return planned && (item.action === "update" || saysAccess(planned.bundle, planned.items))
+    ? accessWords(t, item, flow.keepAccess)
+    : null;
 }
 
-/** Under an agent's role, who will be able to use them: the names on hover and focus. */
+/** Under an agent's role, who will be able to use them or does now: the names on hover and focus, then why it isn't ticked. */
 export function WhoUses({ who }: { who: Who | null }) {
   if (!who) return null;
   const words = (
@@ -25,21 +27,28 @@ export function WhoUses({ who }: { who: Who | null }) {
       <span>{who.text}</span>
     </>
   );
-  return who.more.length > 0 ? (
-    <Tip
-      look="ac-msg__tip imp-who__tip"
-      className="imp-row__line imp-who ac-iconline"
-      data-names
-      tip={who.more.map((line) => <span key={line}>{line}</span>)}
-      tabIndex={0}
-      aria-description={who.more.join(". ")}
-      // Inside the row's label: a tap for the names doesn't untick the agent.
-      onClick={(e) => e.preventDefault()}
-    >
-      {words}
-    </Tip>
-  ) : (
-    <span className="imp-row__line imp-who ac-iconline">{words}</span>
+  const line =
+    who.more.length > 0 ? (
+      <Tip
+        look="ac-msg__tip imp-who__tip"
+        className="imp-row__line imp-who ac-iconline"
+        data-names
+        tip={who.more.map((line) => <span key={line}>{line}</span>)}
+        tabIndex={0}
+        aria-description={who.more.join(". ")}
+        // Inside the row's label: a tap for the names doesn't untick the agent.
+        onClick={(e) => e.preventDefault()}
+      >
+        {words}
+      </Tip>
+    ) : (
+      <span className="imp-row__line imp-who ac-iconline">{words}</span>
+    );
+  return (
+    <>
+      {line}
+      {who.why && <span className="imp-row__note">{who.why}</span>}
+    </>
   );
 }
 

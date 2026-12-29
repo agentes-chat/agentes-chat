@@ -1243,7 +1243,8 @@
         "channel_not_picked": "Der zugehörige Kanal kommt nicht mit.",
         "invalid": "Kam unvollständig oder in einer Form, die wir hier nicht nutzen können.",
         "failed": "Konnte gerade nicht erstellt werden. Versuch es noch einmal.",
-        "too_many_routines": "Kommt pausiert an: Der zugehörige Agent hat das Limit aktiver Routinen erreicht."
+        "too_many_routines": "Kommt pausiert an: Der zugehörige Agent hat das Limit aktiver Routinen erreicht.",
+        "wider_here": "In der Datei fehlen Personen, die diesen Agenten derzeit nutzen."
       },
       "whyExists": {
         "skill": "Hier gibt es schon einen Skill mit diesem Namen. Er bleibt, wie er ist.",

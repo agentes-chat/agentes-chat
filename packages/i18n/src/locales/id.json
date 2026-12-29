@@ -1211,7 +1211,8 @@
         "channel_not_picked": "Kanalnya tidak ikut dibawa.",
         "invalid": "Datang tidak lengkap, atau dalam bentuk yang tidak bisa kami pakai di sini.",
         "failed": "Tidak bisa dibuat saat ini. Coba lagi.",
-        "too_many_routines": "Tiba dalam keadaan dijeda: agennya sudah mencapai batas rutinitas aktif."
+        "too_many_routines": "Tiba dalam keadaan dijeda: agennya sudah mencapai batas rutinitas aktif.",
+        "wider_here": "File ini tidak mencakup sebagian orang yang kini memakai agen ini."
       },
       "whyExists": {
         "skill": "Sudah ada skill dengan nama ini di sini. Skill itu tetap seperti apa adanya.",
