@@ -1602,6 +1602,8 @@ export function createScheduleToolSource(
   const ownChat = new Set(["schedule_reminder", "create_routine", "update_routine"]);
   return {
     name: "schedule",
+    // Not `runApproved`: the action it stands for is another source's.
+    serves: tools.map((t) => t.name),
     tools: async (ctx) => {
       if (ctx.background) return [...tools, runApproved];
       const surface = await ownChatOffered(ctx);

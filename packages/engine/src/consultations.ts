@@ -406,6 +406,7 @@ export function createAskAgentToolSource(
   };
   return {
     name: "consultations",
+    serves: [ASK_AGENT_TOOL, TELL_AGENT_TOOL],
     tools: async (ctx) => {
       const surface = await ownChatOffered(ctx);
       const tell = surface ? returnsToOwnChat(createTellAgentTool(deps), surface) : createTellAgentTool(deps);
