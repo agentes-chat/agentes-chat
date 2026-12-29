@@ -2843,7 +2843,7 @@
     },
     "threads": {
       "title": "每个话题都有自己的对话",
-      "text": "长按一条消息，可在话题中回复，或把它转为专项任务。",
+      "text": "关注一个话题，或在话题中被提及，它就会显示在这里。",
       "action": "前往聊天"
     },
     "chats": {
@@ -3151,7 +3151,7 @@
     "orderSub": "达到限额时,智能体会换用下一个账号继续。",
     "orderGroup": "{{plan}} · {{computer}}",
     "keyFallback": "所有套餐都达到限额时,改用 API 密钥继续",
-    "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。任务永远不会换到密钥。",
+    "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。",
     "keyFallbackLocked": "只有管理员可以更改。",
     "limits": "限额",
     "usage": "按智能体查看用量",

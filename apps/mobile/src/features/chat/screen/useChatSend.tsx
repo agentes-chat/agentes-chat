@@ -460,7 +460,7 @@ export function useChatSend({
       return;
     }
     if (!text) return;
-    const cmd = parseSlash(text);
+    const cmd = parseSlash(text, Boolean(mission));
     if (!cmd) {
       const own = { ...takeQuotes(text), ...takeAsks() };
       const meta = Object.keys(own).length > 0 ? { ...takeQuote(), ...own } : takeQuote();
