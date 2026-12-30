@@ -130,13 +130,14 @@ function Follow({ store, scope, selected }: { store: HomeStore; scope: WidgetSco
   }, [store, scope, changes]);
 
   useEffect(() => {
-    // Removing a widget (here or by live event) drops its query instead of refetching it.
+    // Removing a widget (here or by live event) drops its query instead of refetching it. So does clearing all the
+    // app has read: only the server says which one it was.
     const cache = qc.getQueryCache();
-    const byQuery = new Map(selected.map((c) => [hashKey(keys.widget(orgId, c.widgetId)), c]));
+    const byQuery = new Map(selected.map((c) => [hashKey(keys.widget(orgId, c.widgetId)), c.key]));
     const stop = cache.subscribe((event) => {
       if (event.type !== "removed") return;
-      const gone = byQuery.get(event.query.queryHash);
-      if (gone) store.update(scope, [{ key: gone.key, action: "forget" }]);
+      const dropped = byQuery.get(event.query.queryHash);
+      if (dropped) void refreshInBackground(({ key }) => key === dropped);
     });
     const off = connection?.onUserEvent((event) => {
       if (event.type !== "dashboard.changed" || !("dashboardId" in event)) return;
@@ -149,7 +150,7 @@ function Follow({ store, scope, selected }: { store: HomeStore; scope: WidgetSco
       stop();
       off?.();
     };
-  }, [store, connection, orgId, qc, scope, selected]);
+  }, [connection, orgId, qc, selected]);
 
   return null;
 }
