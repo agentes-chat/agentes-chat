@@ -208,7 +208,7 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     expect(calls(state, "agentGroups.update")).toEqual([]);
     await set("150");
     expect(calls(state, "agentGroups.update")).toEqual([[INTEGRATIONS, { monthlyBudgetUsd: 150 }]]);
-    expect(group("Integrations").root.textContent).toContain("0% do orçamento");
+    expect(group("Integrations").root.textContent).toMatch(/US\$\s0 de US\$\s150 · restam US\$\s150/);
     await act(async () => fireEvent.blur(field()));
     expect(calls(state, "agentGroups.update")).toHaveLength(1);
     await set("");
@@ -222,6 +222,17 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     expect(group("Integrations").root.textContent).toContain("40% do orçamento");
     expect(group("Integrations").root.textContent).not.toContain("$");
     expect(screen().queryByRole("textbox")).toBeNull();
+  });
+
+  test("a department over its budget says how much was spent, in the color of a budget used up", async () => {
+    const over = { monthlyBudgetUsd: 125_000, spentUsd: 131_250, budgetUsedPercent: 105 };
+    const { root } = await team(
+      withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID], ...over }]),
+    ).then(() => group("Integrations"));
+    const spent = root.querySelector(".team-sector-card__spent");
+    expect(spent?.textContent).toMatch(/US\$\s131\.250 de US\$\s125\.000 · US\$\s6\.250 acima/);
+    expect(spent?.getAttribute("data-level")).toBe("over");
+    expect(root.querySelector(".ac-meter[data-over]")).toBeTruthy();
   });
 
   test("on plans alone nothing offers a budget, and one already there stays", async () => {

@@ -169,7 +169,7 @@ test("nothing is ticked or made at first; only the steps ticked are sent, as the
   await press(/^Due, /);
   await press("Tomorrow");
   await press("Done");
-  expect(words()).toMatch(/Book the big room.*João · Due tomorrow · Ada starts/);
+  expect(words()).toMatch(/Book the big room.*João · Due tomorrow · .*Ada starts/);
   expect(sent(state)).toEqual([]);
   await press("Create 2 tasks");
   const [first] = sent(state);

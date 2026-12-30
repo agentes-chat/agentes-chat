@@ -189,25 +189,34 @@ function CutRow({
   );
 }
 
-/** A department's month against its own budget: amber from the gateway's warning, red once it is used up. */
-function BudgetLine({ percent, text }: GroupBudget) {
+/**
+ * The bar of a department's month against its own budget: amber from the gateway's warning, red once it is used up. Seen
+ * alone: `text` beside it says it all.
+ */
+export function BudgetBar({ percent, text }: GroupBudget) {
   const { colors: c } = useTheme();
   const level = budgetLevel(percent);
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Meter
+        value={Math.min(100, percent)}
+        label={text}
+        mark={80}
+        {...(level ? { color: level === "over" ? c.danger : c.warn } : {})}
+      />
+    </View>
+  );
+}
+
+/** A department's month against its own budget, in words over its bar. */
+function BudgetLine(budget: GroupBudget) {
   return (
     <View style={styles.budget}>
       {/* First its words, as on the web: the row's share of the whole period, right over the bar, read as the bar's. */}
       <Text variant="footnote" tone="muted" style={styles.tabular}>
-        {text}
+        {budget.text}
       </Text>
-      {/* The words say it all. */}
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Meter
-          value={Math.min(100, percent)}
-          label={text}
-          mark={80}
-          {...(level ? { color: level === "over" ? c.danger : c.warn } : {})}
-        />
-      </View>
+      <BudgetBar {...budget} />
     </View>
   );
 }

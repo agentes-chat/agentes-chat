@@ -2474,6 +2474,8 @@ describe("the call's recap", () => {
     // Editing a step ticks it.
     await click(choice().getByRole("button", { name: "Editar Passo 2" }));
     expect(choice().getByRole("checkbox", { name: "Selecionar todas" }).getAttribute("aria-checked")).toBe("mixed");
+    // Its title once, in the field its row names.
+    expect(choice().queryByText("Passo 2", { selector: "bdi" })).toBeNull();
     const title = choice().getByRole("textbox", { name: "Título" });
     await act(async () => fireEvent.change(title, { target: { value: "Passo dois,\ncom mais calma" } }));
     await click(choice().getByRole("button", { name: "Criar 2 tarefas" }));
