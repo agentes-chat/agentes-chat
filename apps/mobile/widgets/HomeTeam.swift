@@ -117,11 +117,12 @@ struct Team: Codable {
   /// A push came within a minute of the last reading (`HomeTeam.look`, NotificationService): it stays as it is until that
   /// minute is over, when one reading does for all that came meanwhile.
   private static func burst(_ size: CGSize) -> (moments: [(at: Date, shown: Shown)], again: Date)? {
-    guard let place = file(size), let read = written(place), let push = written(sharedFile("HomeTeam.soon")), push > read,
-      read.timeIntervalSinceNow > -60, let way = Way.read(), let team = kept(place, way)
+    guard let place = file(size), let last = written(place), let push = written(sharedFile("HomeTeam.soon")), push > last,
+      last.timeIntervalSinceNow > -60, let way = Way.read(), let team = kept(place, way)
     else { return nil }
     let moments = team.from(Date())
-    return moments.isEmpty ? nil : (moments, read + 60)
+    guard !moments.isEmpty else { return nil }
+    return (moments: moments, again: last.addingTimeInterval(60))
   }
 
   private static func written(_ file: URL?) -> Date? {
