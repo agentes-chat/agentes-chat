@@ -165,7 +165,7 @@ p {
 .window-focus[data-on] {
   position: fixed;
   inset: 0;
-  z-index: var(--z-docked);
+  z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
   padding: calc(var(--page-top) + var(--window-top)) var(--page-x) var(--page-x);
