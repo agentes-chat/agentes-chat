@@ -74,15 +74,17 @@ A placement with no card asked the person to open a widget in the app and add it
 most. It shows their agents instead.
 
 - **What it says** covers every workspace of the account the app is on, and only what that person may read, as the
-  Dynamic Island does (ADR 0210): first who waits on them, then who is at work and at what, and that all is quiet when
-  it is. A tap opens that conversation, the inbox or Agentes.
+  Dynamic Island does (ADR 0210): first who waits on them, then who is at work and at what, then who is paused and until
+  when, and that all is quiet when it is. "Finished" is said only of work that ended well, not of a stop or a failure.
+  A tap opens that conversation, the inbox or Agentes.
 - **It asks for no permission of its own.** Whoever sees the phone's Home Screen reads the agents' names and a line of
   what they do, which the Dynamic Island and the Lock Screen already say. A dashboard's data still takes "Allow this
   widget". The iPhone hides both while it is locked, where the person asked it to.
 - **The widget reads it by itself.** It matters most with the app closed, when no JavaScript runs, and iOS wakes an app
   too rarely to keep a line about now true. The iPhone's extension (`widgets/HomeTeam.swift`) and Android's provider
   (`HomeTeam.kt`) ask `GET /api/app/home-widget/team` as the system gives them a turn: each quarter or half hour, when
-  a push from an agent arrives and when the person leaves the app.
+  a push from an agent arrives and when the person leaves the app. A push within a minute of the last reading waits for
+  that minute to end, so a burst takes one reading more, not one each: the system gives a widget a few dozen a day.
 - **With a key of its own.** The session still never leaves the app (decision 3). The app asks for this key with it
   (`POST /api/app/home-widget/key`). It opens that one answer and nothing else, nothing is stored for it, and it ends
   with the session it was made of: a sign-out, a new password, a phone taken off the person's devices. This replaces
@@ -94,6 +96,9 @@ most. It shows their agents instead.
   server, with no new app.
 - **A picture travels once.** It is sent as one pixel for each drawn pixel, for the phone to enlarge, and named by what
   is in it. The phone says which ones it has, and those are left out.
+- **By day it comes by night as well, for an iPhone** (`night=1`). A clear or tinted Home Screen puts its glass in the
+  place of a widget's ground and draws the rest in one colour, each thing as solid as it is light. A night sky lets the
+  glass through and leaves the city, the agents and the words standing. A daytime one would be a white sheet over them.
 - **Until there is an answer** (signed out, a server from before this, the gallery) it shows a still picture with agents
   of nobody's, made by `packages/engine/scripts/home-team-still.ts`.
 - **A card wins where one was chosen.** Edit Widget and Android's picker offer "Your team" ahead of the cards, for
