@@ -363,7 +363,7 @@ const MODEL_TEXT = /issue with the selected model|not_found_error.{0,40}model:|m
  * token does not meet scope requirement user:inference"), or an older Claude Code's own words for a revoked one.
  */
 const SIGN_IN_OVER_TEXT =
-  /\btoken\b.{0,80}\b(?:revoked|scopes?)\b|\brevoked\b.{0,80}\btoken\b|\b(?:missing|insufficient|lacks?)\b.{0,40}\bscopes?\b|account does not have access to Claude\b/i;
+  /\btoken\b.{0,80}\b(?:revoked|scopes?)\b|\b(?:missing|insufficient|lacks?)\b.{0,40}\bscopes?\b|account does not have access to Claude\b/i;
 
 /** Why the provider refused or failed a call (protocol 50), and its HTTP status when the CLI said one. */
 export interface ProviderFailure {

@@ -659,12 +659,18 @@ test("parser: a plan limit is a limit event with its reset time, then plan_limit
 // may change who is signed out.
 const REFUSALS: { name: string; status: number; said: string; api?: string; word?: string; final: object }[] = [
   ...[
-    { name: "403, an HTML block page", said: "403 Attention Required! | Cloudflare" },
-    { name: "403, a block page in another language", said: "403 Acesso negado" },
-    { name: "403, an empty body", said: "403 status code (no body)" },
-    { name: "403, JSON that doesn't say why", said: "403 Request not allowed" },
+    {
+      name: "403, an HTML block page",
+      said: "Failed to authenticate. API Error: 403 Attention Required! | Cloudflare",
+    },
+    { name: "403, a block page in another language", said: "Failed to authenticate. API Error: 403 Acesso negado" },
+    { name: "403, an empty body", said: "Failed to authenticate. API Error: 403 status code (no body)" },
+    { name: "403, JSON that doesn't say why", said: "Failed to authenticate. API Error: 403 Request not allowed" },
     // An older Claude Code leaves the status out of the words.
-    { name: "403, the status only on the result", said: "Attention Required! | Cloudflare" },
+    {
+      name: "403, the status only on the result",
+      said: "Failed to authenticate. API Error: Attention Required! | Cloudflare",
+    },
   ].map((c) => ({
     ...c,
     status: 403,
@@ -674,40 +680,46 @@ const REFUSALS: { name: string; status: number; said: string; api?: string; word
   {
     name: "403, a missing scope",
     status: 403,
-    said: "403 OAuth token does not meet scope requirement user:inference",
+    said: "Failed to authenticate. API Error: 403 OAuth token does not meet scope requirement user:inference",
     final: { code: "not_logged_in", cause: "auth_rejected", httpStatus: 403 },
   },
   {
     name: "403, a missing scope in other words",
     status: 403,
-    said: "403 Missing required scope user:inference",
+    said: "Failed to authenticate. API Error: 403 Missing required scope user:inference",
     final: { code: "not_logged_in", cause: "auth_rejected", httpStatus: 403 },
   },
   {
     name: "403, a revoked token",
     status: 403,
-    said: "OAuth token revoked. Please log in again or contact your administrator.",
+    said: "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator.",
     api: "token_revoked",
+    final: { code: "not_logged_in", cause: "auth_rejected", httpStatus: 403 },
+  },
+  {
+    name: "403, a revoked token in an older Claude Code's words",
+    status: 403,
+    said: "Your account does not have access to Claude. Please login again or contact your administrator.",
     final: { code: "not_logged_in", cause: "auth_rejected", httpStatus: 403 },
   },
   {
     name: "403, a disabled account",
     status: 403,
-    said: "403 Your account has been disabled after an automatic review of your recent activities.",
+    said: "Failed to authenticate. API Error: 403 Your account has been disabled after an automatic review of your recent activities.",
     api: "request_forbidden",
     final: { code: "not_logged_in", cause: "account_disabled", httpStatus: 403 },
   },
   {
     name: "401, JSON",
     status: 401,
-    said: "401 Invalid bearer token",
+    said: "Failed to authenticate. API Error: 401 Invalid bearer token",
     api: "invalid_token",
     final: { code: "not_logged_in", cause: "auth_rejected", httpStatus: 401 },
   },
   {
     name: "401, an HTML page",
     status: 401,
-    said: "401 Unauthorized",
+    said: "Failed to authenticate. API Error: 401 Unauthorized",
     api: "invalid_token",
     final: { code: "not_logged_in", cause: "auth_rejected", httpStatus: 401 },
   },
@@ -715,29 +727,28 @@ const REFUSALS: { name: string; status: number; said: string; api?: string; word
     name: "429",
     status: 429,
     word: "rate_limit",
-    said: "429 This request would exceed your account's rate limit. Please try again later.",
+    said: "API Error: 429 This request would exceed your account's rate limit. Please try again later.",
     api: "rate_limited",
     final: { code: "plan_limit", cause: "quota", httpStatus: 429 },
   },
 ];
 for (const { name, status, said, api, word = "authentication_failed", final } of REFUSALS)
-  for (const api_error of [undefined, api])
+  for (const api_error of api ? [undefined, api] : [undefined])
     test(`parser: ${name}, ${api_error ? "with" : "without"} \`api_error\``, () => {
       const p = new ClaudeStreamParser();
       p.beginTurn();
-      const text = `${status === 429 ? "" : "Failed to authenticate. "}API Error: ${said}`;
       const extra = api_error ? { api_error } : {};
       p.push(
         line({
           type: "assistant",
           parent_tool_use_id: null,
           error: word,
-          message: { id: "m1", content: [{ type: "text", text }] },
+          message: { id: "m1", content: [{ type: "text", text: said }] },
           ...extra,
         }),
       );
       const ended = p.push(
-        line({ type: "result", subtype: "success", is_error: true, api_error_status: status, result: text, ...extra }),
+        line({ type: "result", subtype: "success", is_error: true, api_error_status: status, result: said, ...extra }),
       );
       expect(ended.final).toMatchObject(final);
     });
@@ -798,6 +809,14 @@ test("parser: a failed turn says why the provider failed it, from Claude Code's 
   ).toMatchObject({ code: "claude_failed" });
   // Claude Code retries a 403 only for a revoked token: a refused sign-in, not a disabled account.
   expect(fail(retry("authentication_failed", 403), failed)).toMatchObject({ cause: "auth_rejected", httpStatus: 403 });
+  // A 403 under another word, its status only in the text: no refused sign-in either.
+  expect(
+    fail(errorFrame("unknown", 'API Error: 403 {"error":{"message":"Request not allowed"}}'), {
+      type: "result",
+      is_error: true,
+      result: 'API Error: 403 {"error":{"message":"Request not allowed"}}',
+    }),
+  ).toMatchObject({ code: "claude_failed", cause: "provider_transient", retryable: true, httpStatus: 403 });
   // Only the provider's own words say an account is disabled.
   const disabled = 'API Error: 400 {"error":{"message":"This organization has been disabled."}}';
   expect(
