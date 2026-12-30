@@ -6505,6 +6505,21 @@
     },
     "firstRun": "İlk adımlar · {{total}} adımdan {{done}}"
   },
+  "homeTeam": {
+    "nameWorking": "{{name}} çalışıyor",
+    "working_one": "{{count}} ajan çalışıyor",
+    "working_other": "{{count}} ajan çalışıyor",
+    "nameWaits": "{{name}} sizi bekliyor",
+    "waits_one": "{{count}} ajan sizi bekliyor",
+    "waits_other": "{{count}} ajan sizi bekliyor",
+    "quiet": "Her şey sakin",
+    "team": "Ekibiniz",
+    "finished": "{{name}} bitirdi · {{time}}",
+    "finishedYesterday": "{{name}} dün bitirdi · {{time}}",
+    "see": "Nasıl olduklarını görmek için dokunun",
+    "empty": "Ekibiniz burada görünür",
+    "create": "İlk ajanınızı oluşturun"
+  },
   "notifications": {
     "title": "Gelen kutusu",
     "departmentBudget": "{{name}} bu ayın bütçesinin %{{percent}} kadarını kullandı.",

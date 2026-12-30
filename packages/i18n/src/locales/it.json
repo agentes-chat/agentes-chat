@@ -6737,6 +6737,23 @@
     },
     "firstRun": "Primi passi · {{done}} di {{total}}"
   },
+  "homeTeam": {
+    "nameWorking": "{{name}} al lavoro",
+    "working_one": "{{count}} al lavoro",
+    "working_many": "{{count}} al lavoro",
+    "working_other": "{{count}} al lavoro",
+    "nameWaits": "{{name}} ha bisogno di te",
+    "waits_one": "{{count}} ha bisogno di te",
+    "waits_many": "{{count}} hanno bisogno di te",
+    "waits_other": "{{count}} hanno bisogno di te",
+    "quiet": "Tutto tranquillo",
+    "team": "Il tuo team",
+    "finished": "{{name}} ha finito alle {{time}}",
+    "finishedYesterday": "{{name}} ha finito ieri alle {{time}}",
+    "see": "Tocca per vedere come va",
+    "empty": "Il tuo team compare qui",
+    "create": "Crea il tuo primo agente"
+  },
   "notifications": {
     "title": "Posta in arrivo",
     "departmentBudget": "{{name}} ha usato il {{percent}}% del budget di questo mese.",

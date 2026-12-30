@@ -6724,6 +6724,23 @@
     },
     "firstRun": "Primeros pasos · {{done}} de {{total}}"
   },
+  "homeTeam": {
+    "nameWorking": "{{name}} trabajando",
+    "working_one": "{{count}} trabajando",
+    "working_many": "{{count}} trabajando",
+    "working_other": "{{count}} trabajando",
+    "nameWaits": "{{name}} te necesita",
+    "waits_one": "{{count}} te necesita",
+    "waits_many": "{{count}} te necesitan",
+    "waits_other": "{{count}} te necesitan",
+    "quiet": "Todo tranquilo",
+    "team": "Tu equipo",
+    "finished": "{{name}} terminó a las {{time}}",
+    "finishedYesterday": "{{name}} terminó ayer a las {{time}}",
+    "see": "Toca para ver cómo están",
+    "empty": "Tu equipo aparece aquí",
+    "create": "Crea tu primer agente"
+  },
   "notifications": {
     "title": "Bandeja de entrada",
     "departmentBudget": "{{name}} usó el {{percent}}% del presupuesto de este mes.",

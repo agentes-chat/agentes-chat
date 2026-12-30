@@ -6303,6 +6303,19 @@
     },
     "firstRun": "Langkah pertama · {{done}} dari {{total}}"
   },
+  "homeTeam": {
+    "nameWorking": "{{name}} bekerja",
+    "working_other": "{{count}} bekerja",
+    "nameWaits": "{{name}} butuh kamu",
+    "waits_other": "{{count}} butuh kamu",
+    "quiet": "Semua tenang",
+    "team": "Timmu",
+    "finished": "{{name}} selesai pukul {{time}}",
+    "finishedYesterday": "{{name}} selesai kemarin pukul {{time}}",
+    "see": "Ketuk untuk melihat kabar mereka",
+    "empty": "Timmu muncul di sini",
+    "create": "Buat agen pertamamu"
+  },
   "notifications": {
     "title": "Kotak masuk",
     "departmentBudget": "{{name}} sudah memakai {{percent}}% dari anggaran bulan ini.",

@@ -6285,6 +6285,19 @@
     },
     "firstRun": "入门步骤 · {{done}}/{{total}}"
   },
+  "homeTeam": {
+    "nameWorking": "{{name}} 工作中",
+    "working_other": "{{count}} 个工作中",
+    "nameWaits": "{{name}} 需要你",
+    "waits_other": "{{count}} 个需要你",
+    "quiet": "一切安静",
+    "team": "你的团队",
+    "finished": "{{name}} 在 {{time}} 完成了工作",
+    "finishedYesterday": "{{name}} 昨天 {{time}} 完成了工作",
+    "see": "轻点查看最新动态",
+    "empty": "你的团队会显示在这里",
+    "create": "创建你的第一个智能体"
+  },
   "notifications": {
     "title": "收件箱",
     "departmentBudget": "{{name}} 已用本月预算的 {{percent}}%。",

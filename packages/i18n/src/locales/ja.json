@@ -6284,6 +6284,19 @@
     },
     "firstRun": "最初のステップ · {{total}}件中{{done}}件"
   },
+  "homeTeam": {
+    "nameWorking": "{{name}}が作業中",
+    "working_other": "{{count}}人が作業中",
+    "nameWaits": "{{name}}が待っています",
+    "waits_other": "{{count}}人が待っています",
+    "quiet": "今は静かです",
+    "team": "あなたのチーム",
+    "finished": "{{name}}が{{time}}に完了",
+    "finishedYesterday": "{{name}}が昨日{{time}}に完了",
+    "see": "タップして様子を見る",
+    "empty": "チームはここに表示されます",
+    "create": "最初のエージェントを作成"
+  },
   "notifications": {
     "title": "受信トレイ",
     "departmentBudget": "{{name}} は今月の予算の{{percent}}%を使いました。",
