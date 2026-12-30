@@ -3595,6 +3595,7 @@ async function executeRunInner(
     const {
       [FEEDBACK_SEND]: feedbackSend,
       [TAKES_OFFERS]: takesOffers,
+      [CUT_SHORT]: cutShort,
       ...shown
     } = (meta ?? {}) as Record<string, unknown> & { [FEEDBACK_SEND]?: { key: string; feedback: Feedback } };
     // The caller read where the run answers before its last tool call may have moved it.
@@ -3692,8 +3693,10 @@ async function executeRunInner(
     // file itself (`handedBackTo`); one not everyone here sees stays off it.
     const back =
       note || !channelRow || isAgentOnlyDm(channelRow)
-        ? { files: [], answers: [] }
+        ? { files: [], answers: [], toTell: [] }
         : await handedBackTo(tx, run.orgId, triggerMessage, [...readIds]);
+    // The results its reply tells the people: the apps fold a colleague's own report only for a reply that names it.
+    const tells = !cutShort && !runMeta.toAgent && !shown.bodyCode ? back.toTell : [];
     const handed = back.files.filter((f) => !filesCarried.has(f.id));
     const seenHere = handed.length
       ? await readersSee(
@@ -3736,6 +3739,7 @@ async function executeRunInner(
         ...(teamChecks.length > 0 ? { teamChecks } : {}),
         ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
         ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
+        ...(tells.length > 0 ? { tells } : {}),
       },
       createdAt,
       // Only a call offers one, its own or that of an agent whose answer came back: else the database is asked for none.
@@ -4505,10 +4509,11 @@ async function executeRunInner(
       const upTo = sent && new Date(sent.createdAt.getTime() - 1);
       const m = upTo
         ? shown || carried
-          ? await post(tx, replyThreadId, shown, carried, upTo)
+          ? await post(tx, replyThreadId, shown, { ...carried, [CUT_SHORT]: true }, upTo)
           : null
         : await post(tx, replyThreadId, shown ? `${shown}\n\n${note}` : note, {
             ...(carried ?? {}),
+            [CUT_SHORT]: true,
             // `text`: what the agent wrote; the app adds who stopped it, or why, in the person's language.
             canceled: {
               byUserId: by,
@@ -5613,7 +5618,8 @@ async function executeRunInner(
     delete t.cutReply;
     if (!words) return;
     const m = await db.transaction(async (tx) => {
-      const m = await post(tx, await workThread(tx), words, withFallback(t, takeMemoryUpdates(t)));
+      const meta = { ...takeMemoryUpdates(t), [CUT_SHORT]: true };
+      const m = await post(tx, await workThread(tx), words, withFallback(t, meta));
       t.postedUpTo = t.messages.length;
       t.postedCount++;
       await addRunStep(tx, run, "message", { messageId: m.id, cut: true });
@@ -6881,6 +6887,7 @@ async function executeRunInner(
     const reply = await db.transaction(async (tx) => {
       const m = await post(tx, await workThread(tx), said ? `${said}\n\n${note}` : note, {
         ...(takeMemoryUpdates(t) ?? {}),
+        [CUT_SHORT]: true,
         brainInterrupted: {
           brain: from,
           code: failure.code,
@@ -11291,6 +11298,8 @@ const FEEDBACK_SEND = "feedbackSend";
  * to its next message in the same transaction, which takes them.
  */
 const TAKES_OFFERS = "takesOffers";
+/** On what `post` gets, never saved: words cut off midway, which may stop short of the results its run read. */
+const CUT_SHORT = "cutShort";
 
 /**
  * Moves pending memory updates, artifacts, a proposed mission's link, a suggested code session, the

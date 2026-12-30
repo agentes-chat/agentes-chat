@@ -820,47 +820,28 @@ const FOR_PEOPLE = ["approvalId", "question", "secretRequest", "notice", "files"
 const relayable = (row: RelayRow) =>
   row.author.type === "agent" && row.body.trim() !== "" && !FOR_PEOPLE.some((key) => row.meta?.[key] !== undefined);
 
-const FILES = new Set(["files", "artifacts"]);
-/** Words for whoever reads them, alone or with files. */
-const wordsOf = (row: RelayRow) =>
-  relayable({ ...row, meta: Object.fromEntries(Object.entries(row.meta ?? {}).filter(([key]) => !FILES.has(key))) });
 /** Words with files and nothing else for the person: the files stay, whatever becomes of the words. */
-const carriesFiles = (row: RelayRow) => wordsOf(row) && artifactRefs(row.meta).length > 0;
+const FILES = new Set(["files", "artifacts"]);
+const carriesFiles = (row: RelayRow) =>
+  relayable({ ...row, meta: Object.fromEntries(Object.entries(row.meta ?? {}).filter(([key]) => !FILES.has(key))) }) &&
+  artifactRefs(row.meta).length > 0;
 
 /**
- * What isn't an agent's reply to the people though it has words: a line the server wrote, what it says before slow work
- * or as it goes on in the background, an update on the way, a reply cut off midway, words to another agent.
- */
-const NO_REPLY = ["bodyCode", "sayNow", "longWork", "workUpdate", "brainInterrupted", "interrupted", "toAgent"];
-const repliesHere = (row: RelayRow) => wordsOf(row) && !NO_REPLY.some((key) => row.meta?.[key] !== undefined);
-
-/**
- * The hand-offs whose agent told the person what came of them, by the row that woke it to do so (`refs.wake`) and that
- * it answered here before a person wrote again. One wake stands for every result that came back with it, and those only:
- * their notices are written in one transaction, so they share its time (`reportHandOffs`). With `refs.home` it was told
- * not to repeat what its colleague already posted; woken and silent, it told nobody.
+ * The hand-offs whose agent told the person what came of them, by the row that brought it their result. The server names
+ * on a reply the results its run was woken to tell and had read (`meta.tells`): one that names none told nobody, whenever
+ * it came. Nor did one after the person's next message, which may answer that alone.
  */
 function toldAt(rows: readonly RelayRow[]): ReadonlyMap<string, number> {
   const told = new Map<string, number>();
-  const batches = new Map<string, string[]>();
-  let woken: { ids: string[]; agentId: string | null; at: number }[] = [];
+  const back = new Map<string, number>();
   for (const [at, r] of rows.entries()) {
     const notice = noticeOf(r.meta);
-    if (r.author.type === "person") woken = [];
-    else if (notice?.kind === "consult_reply") {
-      const { consultationId, runId, wake, home } = notice.refs;
-      if (!consultationId || !runId) continue;
-      const key = `${runId} ${r.createdAt}`;
-      const ids = batches.get(key) ?? [];
-      batches.set(key, ids);
-      ids.push(consultationId);
-      if (wake && !home) woken.push({ ids, agentId: r.author.id, at });
-    } else if (repliesHere(r))
-      woken = woken.filter((w) => {
-        if (w.agentId !== r.author.id) return true;
-        for (const id of w.ids) told.set(id, w.at);
-        return false;
-      });
+    if (r.author.type === "person") back.clear();
+    else if (notice?.kind === "consult_reply" && notice.refs.consultationId) back.set(notice.refs.consultationId, at);
+    for (const id of Array.isArray(r.meta?.tells) ? r.meta.tells : []) {
+      const came = back.get(id);
+      if (came !== undefined) told.set(id, came);
+    }
   }
   return told;
 }
