@@ -512,3 +512,13 @@ The two minutes a runner holds a turn after a drop are for a blip or a deploy, w
 - **Its worker's death is no drop.** A held turn whose worker process died has nothing to hand over: the next server hears `not_found` and resumes the run as one cut, told of its open calls, instead of counting another drop of the computer's.
 - **Commands sent with `hold` keep `HELD_TURN_MS`.** A server that gave one up tries to stop it for 90 s more (`stopHeld`), so one held longer could run on beside the agent's second try.
 - **Not longer:** past six minutes our tools' calls give up (`TOOL_CALL_TIMEOUT_MS`), and the agent reads that its tools are gone.
+
+## Addendum (2026-12-30): a background task keeps the bounds of the run that started it
+
+A task's calls (2026-12-21) carry no run, and what guards a run by its id had nothing to look at: it answered "nothing to check". Two ways out of that, by what the guard asks.
+
+- **Who is behind the call** (`ToolContext.bridge.startedByRunId`, `askedByRunOf`): the run that started the task, or the first task it resumes. The gateway holds a task's calls to the same policy, level, saved rules and brakes as that run's; so do a routine's Vault keys, a mailbox's rules, a device's audience, a person's spending limit and what a listed server is told (ADR 0181, which still names no person). What needs an approval is refused (`task.needs_person`); an agent that never asks, and what a rule or a routine's creator already allowed, go on as in the run. With that run gone, nobody is behind the task.
+- **What the call's own work did** (`holderIdOf`): the task. What it read, for the outbound address check (ADR 0117), kept until it ends, and the team check (ADR 0064).
+- **What nobody recorded is taken for the worst.** Whether a task read from outside, or holds something from inside, is always yes.
+- **Never a person's own things.** A task still serves no personal connection, Vault item or skill, whoever started its run.
+- **None of the agent's tools** for a task of work asked for in an outside meeting: that work reads nothing written in its conversation but its thread, and the tools read there.

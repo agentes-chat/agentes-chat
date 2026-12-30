@@ -1026,7 +1026,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
               link: input.link === undefined ? item.link : str(input.link),
-              sourceIds: [sourceId],
+              // A background task's call answers no message.
+              sourceIds: sourceId ? [sourceId] : [],
               channelIds: item.kind === "rule" ? [] : [...new Set([...item.channelIds, ctx.channelId])],
               trust,
               evidence: requester
@@ -1038,14 +1039,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                       ...(quote ? { quote: true } : {}),
                     },
                   ]
-                : [
-                    {
-                      type: "self" as const,
-                      ref: ctx.triggerMessageId,
-                      agentId: ctx.agentId,
-                      at: new Date().toISOString(),
-                    },
-                  ],
+                : sourceId
+                  ? [{ type: "self" as const, ref: sourceId, agentId: ctx.agentId, at: new Date().toISOString() }]
+                  : [],
               confidence: requester ? 0.95 : trust === "low" ? 0.5 : 0.75,
               pinned: item.pinned,
               createdByKind: requester ? ("person" as const) : (item.createdByKind as "agent" | "job"),

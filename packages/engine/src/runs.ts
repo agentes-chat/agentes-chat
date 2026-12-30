@@ -215,6 +215,10 @@ export function replyThreadOf(
 /** Who holds what one agent uses at a time (a browser profile, a phone): the run, or the background task without one. */
 export const holderIdOf = (ctx: Pick<ToolContext, "runId" | "bridge">) => ctx.runId || (ctx.bridge?.taskId ?? "");
 
+/** The run a call answers to: its own, or the one that started the background task it comes from. */
+export const askedByRunOf = (ctx: { runId?: string | null; bridge?: ToolContext["bridge"] }) =>
+  ctx.runId || (ctx.bridge?.startedByRunId ?? "");
+
 /**
  * Allowed transitions of `agent_runs.status` (docs/adr/0008-agent-runs.md):
  * `queued → running → ((waiting_approval | waiting_input) → running)* → done | failed`,

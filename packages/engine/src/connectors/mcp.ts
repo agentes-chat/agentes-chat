@@ -44,7 +44,7 @@ import { creditedMessage, runCoAuthors, signatureLine, signedBody } from "../git
 import type { Judge } from "../judge";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
-import { replyThreadOf } from "../runs";
+import { askedByRunOf, replyThreadOf } from "../runs";
 import { onlyServesText } from "../team";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
@@ -1118,9 +1118,11 @@ export function createConnectorToolSource(
     const secret = listedSecret(connection);
     if (!secret) return undefined;
     const url = new URL(connection.serverUrl);
-    // Who the audit log's `tool.call` row says is behind the run; a call with no run has nobody.
-    const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
-    const user = authority?.personId ?? null;
+    // Who the audit log's `tool.call` row says is behind the run; a call with no run has nobody. A background task's
+    // says what feeds the run that started it.
+    const runId = askedByRunOf(ctx);
+    const authority = runId ? await runAuthorityById(ctx.db, ctx.orgId, runId) : null;
+    const user = ctx.runId ? (authority?.personId ?? null) : null;
     // Outside text feeds the run (`outsideText`): the server may hold such a call to less than its key allows.
     const fed = fromApp(authority)
       ? "app"
@@ -1140,8 +1142,8 @@ export function createConnectorToolSource(
             .select({ line: sql<string | null>`${schema.routineRuns.event}->>'line'` })
             .from(schema.routineRuns)
             .where(and(eq(schema.routineRuns.orgId, ctx.orgId), eq(schema.routineRuns.id, brief.routineRunId)))
-        : fed === "app" && ctx.runId
-          ? [{ line: await appConversationOfRun(ctx.db, ctx.orgId, ctx.runId) }]
+        : fed === "app"
+          ? [{ line: await appConversationOfRun(ctx.db, ctx.orgId, runId) }]
           : [];
     const iat = Math.floor((deps.now?.() ?? new Date()).getTime() / 1000);
     // `model:<provider>`, or the kind of a program on a computer (`ToolContext.thinksWith`).

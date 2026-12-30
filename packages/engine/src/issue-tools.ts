@@ -37,7 +37,7 @@ import { quietNoticeSql } from "./notices";
 import { can, getMembership, listMembers } from "./organizations";
 import { chosenAudience, personBehindCall, visibleToField } from "./requester";
 import { isRightHand, rightHandAway, rightHandReader } from "./right-hand";
-import { replyThreadOf } from "./runs";
+import { askedByRunOf, replyThreadOf } from "./runs";
 import { type Audience, audienceOfConversation } from "./task-access";
 import { ensureTaskConversation } from "./task-conversation";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
@@ -181,7 +181,8 @@ const COMMENTS_CHARS = 16_000;
 async function commentsOf(deps: IssueDeps, ctx: ToolContext, i: IssueView, offset: number) {
   const talk = i.conversation;
   if (!talk?.count || talk.channelId === ctx.channelId) return "";
-  const asked = ctx.runId ? await consultationOrigin(deps.db, ctx.orgId, ctx.runId) : null;
+  const by = askedByRunOf(ctx);
+  const asked = by ? await consultationOrigin(deps.db, ctx.orgId, by) : null;
   for (const channelId of new Set([ctx.channelId, asked?.channelId ?? ctx.channelId]))
     if (!(await nameableIn(deps.db, channelId, i)))
       return `Comments: ${talk.count}, not shown here, since not everyone in this conversation sees this task. Say so if they matter.`;

@@ -8,6 +8,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, desc, eq, gt, inArray, isNull, not, or, schema, sql } from "@agenteschat/db";
 import { stringsIn, stringsOf } from "./format";
+import { holderIdOf } from "./runs";
 import type { ToolContext, ToolOutput } from "./tools/types";
 import { IMAGE_SEARCH_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "./web-tools";
 
@@ -34,7 +35,7 @@ interface RunReads {
   /** What the agent wrote to its browser: where it can make a page or a tool's answer show any address. */
   written: TextPrints;
   names: Map<string, string>;
-  /** Null: a call outside a stored run, never cached. */
+  /** The run, or the background task without one (`holderIdOf`). Null: a call of neither, never cached. */
   runId: string | null;
 }
 
@@ -66,7 +67,7 @@ export const holdsRunReads = (runId: string) => cache.has(runId);
 
 /**
  * Drops a run's reads: one that ended (done, failed, canceled) never checks an address again. A run that parked (an
- * approval, its computer, a plan's limit) keeps them for when it goes on.
+ * approval, its computer, a plan's limit) keeps them for when it goes on. A background task's go when it ends.
  */
 export const forgetRunReads = (runId: string) => evict(runId);
 
@@ -82,7 +83,10 @@ export const outboundCached = (runId?: string) => {
  * run except the public web's. Null: the agent may open it.
  */
 export async function checkOutboundUrl(
-  ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "runId" | "channelId" | "threadRootId" | "triggerMessageId">,
+  ctx: Pick<
+    ToolContext,
+    "db" | "orgId" | "agentId" | "runId" | "bridge" | "channelId" | "threadRootId" | "triggerMessageId"
+  >,
   url: string,
 ): Promise<{ code: OutboundCode; message: string } | null> {
   const reads = await runReads(ctx);
@@ -185,19 +189,22 @@ function addWritten(reads: RunReads, tool: string, input: unknown) {
 
 /**
  * A tool's whole output, as the model got it: run steps keep only its first 4000 characters, and the check must
- * see all of it. Called by the gateway for each result of a stored run, with the call's input.
+ * see all of it. Called by the gateway for each result, with the call's input and who made it (`holderIdOf`).
  */
-export function recordRead(runId: string, tool: string, content: string, data?: unknown, input?: unknown) {
-  if (!UUID.test(runId)) return;
-  const reads = cachedReads(runId);
+export function recordRead(holderId: string, tool: string, content: string, data?: unknown, input?: unknown) {
+  if (!UUID.test(holderId)) return;
+  const reads = cachedReads(holderId);
   addWritten(reads, tool, input);
   addResult(reads, tool, content, data);
 }
 
-async function runReads(ctx: Pick<ToolContext, "db" | "orgId" | "runId">): Promise<RunReads> {
-  // A call outside a stored run (a test's bare context) has no reads.
-  if (!UUID.test(ctx.runId)) return emptyReads();
-  const reads = cachedReads(ctx.runId);
+async function runReads(ctx: Pick<ToolContext, "db" | "orgId" | "runId" | "bridge">): Promise<RunReads> {
+  // A call of no run and no task (a test's bare context) has no reads.
+  const holder = holderIdOf(ctx);
+  if (!UUID.test(holder)) return emptyReads();
+  const reads = cachedReads(holder);
+  // A background task keeps no steps: what this process saw it read is all there is.
+  if (!ctx.runId) return reads;
   const steps = await ctx.db
     .select({ seq: schema.agentRunSteps.seq, kind: schema.agentRunSteps.kind, data: schema.agentRunSteps.data })
     .from(schema.agentRunSteps)
@@ -226,16 +233,17 @@ async function runReads(ctx: Pick<ToolContext, "db" | "orgId" | "runId">): Promi
 
 /**
  * Addresses people and agents wrote where this run answers: its thread, and the channel's latest messages. What
- * this agent posted since the run started is left out: an address it posted itself is no seen address.
+ * this agent posted since the run (or the background task) started is left out: an address it posted itself is no seen
+ * address.
  */
-async function conversationUrls(
-  ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "runId" | "channelId" | "threadRootId" | "triggerMessageId">,
-): Promise<string[]> {
+async function conversationUrls(ctx: Parameters<typeof checkOutboundUrl>[0]): Promise<string[]> {
   const m = schema.messages;
   const ids = [ctx.threadRootId, ctx.triggerMessageId].filter((id) => UUID.test(id));
   if (!UUID.test(ctx.channelId)) return [];
-  const own = UUID.test(ctx.runId)
-    ? sql`(${m.authorAgentId} is not distinct from ${ctx.agentId} and ${m.createdAt} >= (select ${schema.agentRuns.createdAt} from ${schema.agentRuns} where ${schema.agentRuns.id} = ${ctx.runId}))`
+  const holder = holderIdOf(ctx);
+  const by = ctx.runId ? schema.agentRuns : schema.machineTasks;
+  const own = UUID.test(holder)
+    ? sql`(${m.authorAgentId} is not distinct from ${ctx.agentId} and ${m.createdAt} >= (select ${by.createdAt} from ${by} where ${by.id} = ${holder}))`
     : sql`false`;
   const scope = and(eq(m.orgId, ctx.orgId), eq(m.channelId, ctx.channelId), isNull(m.deletedAt), not(own));
   const [thread, recent] = await Promise.all([

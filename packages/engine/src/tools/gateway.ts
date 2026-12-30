@@ -99,7 +99,7 @@ import { toolMachineId } from "../right-hand-seats";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineKeysAllowed, routineKeysKind, routineKeysLent } from "../routine-keys";
 import type { RunRow } from "../run-state";
-import { addRunStep } from "../runs";
+import { addRunStep, askedByRunOf, holderIdOf } from "../runs";
 import { getSandboxSettings } from "../sandbox";
 import { describeWhen } from "../schedule";
 import { REQUEST_SECRET_TOOL } from "../secrets";
@@ -827,10 +827,15 @@ async function wholeInput(live: LiveInput): Promise<Record<string, unknown>> {
   return live.input;
 }
 
-/** Who is behind the call's run (ADR 0053). Null for a mission task's call: no run, the mission's own gates. */
+/**
+ * Who is behind the call's run (ADR 0053), or behind the run that started the background task it comes from. Null for a
+ * mission task's call: no run, the mission's own gates.
+ */
 const authorityOf = (ctx: ToolContext): Promise<RunAuthority | null> => {
   if (ctx.readRun) return authorityOfRun(ctx.db, ctx.readRun);
-  return ctx.runId ? runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : Promise.resolve(null);
+  return ctx.runId || ctx.bridge?.startedByRunId !== undefined
+    ? runAuthorityById(ctx.db, ctx.orgId, askedByRunOf(ctx))
+    : Promise.resolve(null);
 };
 
 const ALLOWED: PolicyDecision = { action: "allow" };
@@ -1997,7 +2002,7 @@ export function createToolGateway(deps: {
       .update(approvals)
       .set({ result: { content: shownOf(tool, output.content), isError: output.isError === true } })
       .where(sql`${approvals.id} = ${approval.id}`);
-    recordRead(ctx.runId, approval.tool, output.content, output.data, approval.params);
+    recordRead(holderIdOf(ctx), approval.tool, output.content, output.data, approval.params);
     const confidential = marks !== undefined;
     const step = {
       toolUseId,
@@ -2014,7 +2019,7 @@ export function createToolGateway(deps: {
         : {}),
     };
     if (confidential) await markedStep(ctx, marks ?? null, step);
-    else await addRunStep(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, "tool_result", step);
+    else if (ctx.runId) await addRunStep(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, "tool_result", step);
     // The audit: the approved action ran (or couldn't any more). Who approved it is the approval's row.
     if (tool) {
       const kind = toolKind(tool).kind;
@@ -2269,7 +2274,7 @@ export function createToolGateway(deps: {
           output.data || outside || confidential
             ? { ...output.data, ...outside, ...(confidential ? { confidential } : {}) }
             : null;
-        recordRead(ctx.runId, call.name, output.content, output.data, call.input);
+        recordRead(holderIdOf(ctx), call.name, output.content, output.data, call.input);
         const result = {
           toolUseId: call.toolUseId,
           name: call.name,
@@ -2361,7 +2366,10 @@ export function createToolGateway(deps: {
       const inside =
         stranger &&
         mailFed(authority) &&
-        (sendsFiles || ((sendsMail || opensWeb || followsUp) && (await holdsInside(ctx.db, ctx, authority.mail))));
+        (sendsFiles ||
+          ((sendsMail || opensWeb || followsUp) &&
+            // With no run, nothing says what it read.
+            (!ctx.runId || (await holdsInside(ctx.db, ctx, authority.mail)))));
       const insideRefusal = !inside
         ? null
         : followsUp
@@ -2717,15 +2725,14 @@ export function createToolGateway(deps: {
       const isPrompt = tool.name === PERMISSION_TOOL && builtIn;
       // A command the computer already refused never runs: nothing to hold or check with the team.
       const refusedHere = isPrompt && promptRefused(tool.name, call.input);
-      const cost =
-        ctx.runId && unrequested(authority) && !refusedHere ? await costOf(ctx, tool.name, call.input) : null;
+      const cost = unrequested(authority) && !refusedHere ? await costOf(ctx, tool.name, call.input) : null;
       if (cost) {
         const refusal = await costlyGate(
           { db: ctx.db, pubsub: deps.pubsub },
           {
             orgId: ctx.orgId,
             agentId: ctx.agentId,
-            runId: ctx.runId,
+            runId: askedByRunOf(ctx),
             channelId: ctx.channelId,
             threadRootId: ctx.threadRootId,
           },
@@ -2754,7 +2761,8 @@ export function createToolGateway(deps: {
       // Not asked for a run someone outside started (`fromApp`): the notice says what the team did, where and when, so
       // anyone could ask it about any address. A person decides on its card.
       if (teamKnows && !fromApp(authority) && (outside || prompt?.action)) {
-        const seen = await checkTeamAction(ctx.db, ctx, {
+        const by = { orgId: ctx.orgId, agentId: ctx.agentId, runId: holderIdOf(ctx), channelId: ctx.channelId };
+        const seen = await checkTeamAction(ctx.db, by, {
           tool: prompt?.action?.tool ?? tool.name,
           targets,
           why: repeatWhy ?? (why || null),

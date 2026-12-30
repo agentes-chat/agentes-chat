@@ -45,6 +45,11 @@ test("a background task's tools work with no run and no message behind them", as
   for (const name of ["react", "start_poll", "ask_agent", "tell_agent", "create_widget", "propose_agent"])
     expect(names).not.toContain(name);
 
+  // It would pause a run for an answer that never reaches a task.
+  expect((await invokeToolForRun(deps, id, { id: "call-0", name: "browser_solve", input: {} })).code).toBe(
+    "tool.unknown",
+  );
+
   const made = await invokeToolForRun(deps, id, {
     id: "call-1",
     name: "create_artifact",

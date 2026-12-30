@@ -148,7 +148,7 @@ import { isRightHandId } from "./right-hand";
 import { machineScope, runSeatId, seatIdOf } from "./right-hand-seats";
 import { routineKeysAllowed, routineKeysLent } from "./routine-keys";
 import { runnerUpdateWay } from "./runner-update";
-import { addRunStep, replyThreadOf } from "./runs";
+import { addRunStep, askedByRunOf, replyThreadOf } from "./runs";
 import {
   agentComputerInfo,
   type ComputerHandle,
@@ -984,7 +984,7 @@ export function createSandboxToolSource(
     const vault = deps.vault;
     const hub = deps.machines?.hub;
     if (!vault || !hub) throw new Error("The Vault isn't available on this server.");
-    const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
+    const authority = await runAuthorityById(ctx.db, ctx.orgId, askedByRunOf(ctx));
     if (fedByRoutine(authority)) {
       const brief = authority.kind === "person" ? null : authority.brief;
       if (!brief) throw new VaultRefusal("not_allowed", ROUTINE_KEYS_REFUSAL);

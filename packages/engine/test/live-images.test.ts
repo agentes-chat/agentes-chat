@@ -26,6 +26,7 @@ import {
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { liveDocsFor, makeLiveFile, personActor } from "./live-fixtures";
+import { runContext } from "./mail-fixtures";
 
 /** Nano Banana 2.1 at 1K, per picture (the workspace's default image model with a Gemini key). */
 const BANANA = 33_600_000;
@@ -362,6 +363,12 @@ describe("an agent's pictures in a conversation", () => {
     expect(await f.db.select().from(schema.liveImageRequests)).toHaveLength(0);
     const [usage] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.kind, "image"));
     expect(usage).toMatchObject({ agentId: f.agent.id, costNanoUsd: 2 * BANANA });
+    // A background task's count on the limit of the person whose run started it.
+    const startedByRunId = (await runContext(f)).runId;
+    const bridge = { machineId: crypto.randomUUID(), taskId: crypto.randomUUID(), startedByRunId };
+    await generateInChat(deps, { ...ctx(), runId: "", bridge }, { prompt: "The same at dawn" });
+    const spent = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.personId, f.owner.id));
+    expect(spent).toMatchObject([{ kind: "image", runId: null }]);
   });
 
   test("variations start from a picture in the conversation; a file that isn't a picture is refused", async () => {

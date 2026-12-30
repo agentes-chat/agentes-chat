@@ -449,10 +449,13 @@ describe("generate_video, as a run calls it", () => {
       expect(out.content).toContain("2 s → 3 s");
       expect(await checkJobs()).toHaveLength(1);
       // A background task has no run and no message behind it: its clip is made and posted all the same.
-      const task = { ...ctxOf(run), runId: "", threadRootId: "", triggerMessageId: "" };
+      const bridge = { machineId: crypto.randomUUID(), taskId: crypto.randomUUID(), startedByRunId: run.id };
+      const task = { ...ctxOf(run), runId: "", threadRootId: "", triggerMessageId: "", bridge };
       expect((await call(run, { prompt: "the same at dawn" }, task)).content).toContain("Started the video");
       const [made] = await f.db.select().from(schema.videoRequests).where(isNull(schema.videoRequests.runId));
       if (!made) throw new Error("no request without a run");
+      // It counts on the limit of the person who asked, as the run that started the task does.
+      expect(made.personId).toBe(f.owner.id);
       await runVideoCheck(deps, f.org.id, made.id);
       expect((await requestRow(made.id))?.status).toBe("done");
       expect(await agentMessages()).toHaveLength(1);

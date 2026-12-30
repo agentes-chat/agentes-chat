@@ -34,7 +34,8 @@ import {
 import type { ModelGateway } from "../gateway";
 import { pictureSize } from "../image-size";
 import { enqueue, type JobHandlers } from "../outbox";
-import { type ProviderFailure, providerFailureOf, replyThreadOf } from "../runs";
+import { askedByRunOf, type ProviderFailure, providerFailureOf, replyThreadOf } from "../runs";
+import type { ToolContext } from "../tools/types";
 import { originFor } from "./access";
 import { getAsset, type LiveAsset, putAsset, readPictureFile } from "./assets";
 import type { LiveDocs } from "./docs";
@@ -771,6 +772,7 @@ export interface AgentImageContext {
   orgId: string;
   agentId: string;
   runId?: string | null;
+  bridge?: ToolContext["bridge"];
   channelId: string;
   /** The run's thread root, trigger and `replyInThread`: where its reply goes (`replyThreadOf`). */
   threadRootId?: string | null;
@@ -979,7 +981,7 @@ export async function generateInChat(
   }
 
   const runId = runOf(actor);
-  const personId = runId ? accountablePerson(await runAuthorityById(db, ctx.orgId, runId)) : null;
+  const personId = accountablePerson(await runAuthorityById(db, ctx.orgId, askedByRunOf(ctx)));
   const limit = AbortSignal.timeout(IMAGE_CALL_TIMEOUT_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, limit]) : limit;
   const none = (failure: ImageFailure, said: ImageProviderSaid | null): ChatImagesView => ({

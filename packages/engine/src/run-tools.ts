@@ -41,6 +41,7 @@ import type { ContactOffer } from "./feedback-tools";
 import { inertLinks, pgSafeStringify } from "./format";
 import type { Judge } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
+import { runBehindTask } from "./machine-tasks";
 import { insertMessage, type Message, messageView, type PostedMessage, workRequest } from "./messages";
 import { notifyMissionApproval } from "./mission-tools";
 import { notifyQuestion } from "./notification-producers";
@@ -838,7 +839,7 @@ const codeSessionOf = async (
 
 /**
  * The tool context of an identity. A run: its row (org and agent must match).
- * A mission task (`taskId`): the task's channel and thread, no run (the
+ * A task (`taskId`): the task's channel and thread, no run (the
  * gateway records no steps), marked as the task's bridge call. `read`: the run's
  * row, when the token's check just read it.
  */
@@ -863,7 +864,12 @@ async function locate(db: Database, id: BridgeIdentity, read?: RunRow): Promise<
         threadRootId: task.threadRootId ?? "",
         triggerMessageId: "",
         ...(codeSession ? { codeSession } : {}),
-        bridge: { machineId: id.machineId, taskId: task.id },
+        bridge: {
+          machineId: id.machineId,
+          taskId: task.id,
+          // A mission's tools keep the mission's own gates.
+          ...(task.missionId ? {} : { startedByRunId: await runBehindTask(db, task) }),
+        },
       },
     };
   }
@@ -956,6 +962,7 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "show_image",
   "browser_ask_person",
   "browser_profile",
+  "browser_solve",
   "desktop_ask_person",
   "wait_for_device",
 ]);

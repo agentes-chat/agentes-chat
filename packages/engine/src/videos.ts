@@ -29,7 +29,7 @@ import { readPictureFile } from "./live/assets";
 import { insertMessage, messageView } from "./messages";
 import { enqueue, type JobHandlers } from "./outbox";
 import { askedFromOutside } from "./outsider";
-import { type ProviderFailure, providerFailureOf, replyThreadOf } from "./runs";
+import { askedByRunOf, type ProviderFailure, providerFailureOf, replyThreadOf } from "./runs";
 import { untrustedBlock } from "./untrusted";
 
 const { agentRuns, videoRequests } = schema;
@@ -344,7 +344,7 @@ export async function requestVideo(
   const audio = input.audio !== false;
   if (!audio && !info.audioOptional) adjusted.push(`${info.label} always makes sound`);
 
-  const personId = accountablePerson(await runAuthorityById(deps.db, ctx.orgId, ctx.runId));
+  const personId = accountablePerson(await runAuthorityById(deps.db, ctx.orgId, askedByRunOf(ctx)));
   const [row] = await deps.db
     .insert(videoRequests)
     .values({
