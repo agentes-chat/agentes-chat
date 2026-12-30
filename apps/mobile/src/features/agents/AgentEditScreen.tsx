@@ -22,6 +22,7 @@ import {
   readBudget,
   takenHandles,
 } from "@agenteschat/client/lib/new-agent";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useMemo, useRef, useState } from "react";
@@ -332,7 +333,7 @@ function EditForm({ id }: { id: string }) {
                     ? t("audience.consultableHint", agentGrammar(agent.name))
                     : t("common.joinSentences", {
                         a: t("audience.consultableHintAlone", agentGrammar(agent.name)),
-                        b: actsAloneLine(t, agent),
+                        b: actsAloneLine(t, generalPage(t, org, true), agent),
                       }),
                 }}
                 toggle={draft.audience.consultable !== false}

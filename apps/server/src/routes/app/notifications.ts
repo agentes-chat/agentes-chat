@@ -134,7 +134,8 @@ const Notification = z
       diskUse: z.number().optional().openapi({ description: "`computer_disk_full`: the share of the disk in use." }),
       diskFreeGb: z.number().optional().openapi({ description: "`computer_disk_full`: the GB left on it." }),
       storage: z.boolean().optional().openapi({
-        description: "`computer_disk_full`: the workspace's own Cloud computer, whose disk Settings › Storage shows.",
+        description:
+          "`computer_disk_full`: the workspace's own Cloud computer, whose disk Settings › Advanced › Storage shows.",
       }),
       since: z
         .string()

@@ -13,7 +13,7 @@ import {
 } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { aiStateOf, onlyOwnerReplies } from "@agenteschat/client/lib/no-ai";
-import { rolePicksInSight } from "@agenteschat/client/lib/personal-view";
+import { generalPage, rolePicksInSight } from "@agenteschat/client/lib/personal-view";
 import { isEveryone, PEOPLE_SEARCH_FROM, sortRoles } from "@agenteschat/client/lib/roles";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -171,7 +171,10 @@ export function AudienceChoice({
               ? t("audience.consultableHint", g)
               : t("common.joinSentences", {
                   a: t("audience.consultableHintAlone", g),
-                  b: actsAloneLine(t, { name: agentName, approvalsLevelOwn: agent?.approvalsLevelOwn }),
+                  b: actsAloneLine(t, generalPage(t, org), {
+                    name: agentName,
+                    approvalsLevelOwn: agent?.approvalsLevelOwn,
+                  }),
                 }),
           }}
           htmlFor={`${idPrefix}-consultable`}

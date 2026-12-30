@@ -30,6 +30,14 @@ export async function workspaceMode(db: Executor, orgId: string): Promise<Worksp
 export const isPersonalWorkspace = async (db: Executor, orgId: string) =>
   (await workspaceMode(db, orgId)) === "personal";
 
+/** Whose list of Settings a workspace shows: personal or a team's, and whether a personal one has other people in it. */
+export async function settingsListOf(db: Executor, orgId: string): Promise<{ personal: boolean; others: boolean }> {
+  const personal = await isPersonalWorkspace(db, orgId);
+  const { organizationMembers } = schema;
+  const others = personal && (await db.$count(organizationMembers, eq(organizationMembers.orgId, orgId))) > 1;
+  return { personal, others };
+}
+
 /** The mode changed: every member's apps read `GET /me` and the settings again and reshape at once. */
 export type WorkspaceModeEvent = { type: "org.mode"; orgId: string; mode: WorkspaceMode };
 

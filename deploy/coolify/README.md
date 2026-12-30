@@ -93,7 +93,7 @@ It must print `https://chat.example.com`, exactly as people type it: no trailing
 
 Sign-up is closed by default (`ALLOW_SIGNUP=false`), with one exception: while no account
 exists, the first one to sign up becomes the owner. Open your domain and create it now; after
-that, people join by invitation from **Settings → Members and invitations**.
+that, people join by invitation from **Settings → People → Invitations**.
 
 If the instance will be reachable before you can get to it, or you want to be the only one who
 can claim it, set `OWNER_CLAIM_SHA256` before the first deploy:

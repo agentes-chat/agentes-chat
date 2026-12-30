@@ -550,7 +550,7 @@ export const envVars = {
   ROUTER_STRATEGY: {
     schema: z.enum(["jev", "llm"]).optional(),
     description:
-      "How the router starts: `jev` (TypeSafe Jev, with the server's Jev key from `TYPESAFE_API_KEY` or Settings › AI accounts) or `llm` (skips Jev). When a step can't decide, the next one does: a small model on the organization's keys, then, on a self-hosted server, the author's own plan, then simple rules. Default: `jev` when a Jev key is set.",
+      "How the router starts: `jev` (TypeSafe Jev, with the server's Jev key from `TYPESAFE_API_KEY` or Settings › AI and usage) or `llm` (skips Jev). When a step can't decide, the next one does: a small model on the organization's keys, then, on a self-hosted server, the author's own plan, then simple rules. Default: `jev` when a Jev key is set.",
     section: "Agents",
   },
   TYPESAFE_API_KEY: {
@@ -1131,7 +1131,7 @@ export const envVars = {
       }, "names a host more than once")
       .optional(),
     description:
-      "MCP servers of your own that are told, verifiably, who is calling (ADR 0181), as `host=secret` pairs separated by commas: the host name of a server connected by address in Settings › Connectors (lower case, with no scheme, port or path) and a secret of at least 32 characters that the server holds too (`openssl rand -base64 48`). Every tool call an agent makes to that server carries, in the request's `params._meta[\"chat.agentes/caller\"]`, a statement signed with the secret (a JWT, HS256): this instance, the workspace, the agent, the run, the connection and the person the run acts for, good for 60 seconds. With it the server can refuse a call that doesn't come from the workspaces and agents it expects, even one that carries its key. Only over https on the default port; a host that isn't listed gets nothing. Unset (default): no call carries it.",
+      "MCP servers of your own that are told, verifiably, who is calling (ADR 0181), as `host=secret` pairs separated by commas: the host name of a server connected by address in Settings › Apps (lower case, with no scheme, port or path) and a secret of at least 32 characters that the server holds too (`openssl rand -base64 48`). Every tool call an agent makes to that server carries, in the request's `params._meta[\"chat.agentes/caller\"]`, a statement signed with the secret (a JWT, HS256): this instance, the workspace, the agent, the run, the connection and the person the run acts for, good for 60 seconds. With it the server can refuse a call that doesn't come from the workspaces and agents it expects, even one that carries its key. Only over https on the default port; a host that isn't listed gets nothing. Unset (default): no call carries it.",
     section: "Connectors",
     example: "tools.example.com=<output of openssl rand -base64 48>",
     secret: true,
@@ -1665,7 +1665,7 @@ export const envVars = {
       .union([z.literal(""), z.url().refine((u) => u.startsWith("https://"), "must be an https URL")])
       .default("https://calls.agentes.chat"),
     description:
-      "agentes.chat's voice service (ADR 0298), where a server it has turned calls on for makes them with no voice service of its own. Nothing is sent there until the server's owner copies the Server ID in Settings › About: the server then asks for up to 7 days whether it has calls, with that ID, the secret that proves it, its version and the number of the protocol it speaks, nothing else. Set it empty (`CALLS_SERVICE_URL=`) to turn this off: no Server ID, and nothing asked. Unused with `VOICE_SERVICE_URL`.",
+      "agentes.chat's voice service (ADR 0298), where a server it has turned calls on for makes them with no voice service of its own. Nothing is sent there until the server's owner copies the Server ID in Settings › Advanced › About agentes.chat: the server then asks for up to 7 days whether it has calls, with that ID, the secret that proves it, its version and the number of the protocol it speaks, nothing else. Set it empty (`CALLS_SERVICE_URL=`) to turn this off: no Server ID, and nothing asked. Unused with `VOICE_SERVICE_URL`.",
     section: "Chat",
     offWhenEmpty: true,
   },

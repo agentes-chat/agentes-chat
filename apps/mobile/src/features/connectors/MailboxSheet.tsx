@@ -12,6 +12,7 @@ import {
   setMailLevel,
 } from "@agenteschat/client/lib/mail";
 import { can } from "@agenteschat/client/lib/permissions";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -150,6 +151,7 @@ export function MailboxSheet({ accountId }: { accountId: string }) {
 function WhoUses({ accountId }: { accountId: string }) {
   const { t } = useTranslation();
   const dir = useDirectory();
+  const { org } = useOrg();
   const level = useWorkspaceApprovalsLevel(useOrgId());
   return (
     <View>
@@ -164,7 +166,7 @@ function WhoUses({ accountId }: { accountId: string }) {
           />
         ))}
       </GroupedList>
-      <GroupedFooter>{asksLine(t, t("mobile.connectors.safe"), level)}</GroupedFooter>
+      <GroupedFooter>{asksLine(t, generalPage(t, org, true), t("mobile.connectors.safe"), level)}</GroupedFooter>
     </View>
   );
 }

@@ -476,6 +476,7 @@ const safeId = (id: string) => id.replace(/[^a-zA-Z0-9]/g, "_");
 /**
  * What agents could do there, in plain words: our lines (`connectors.can.<id>`: "1", "2", "3", and "ask"
  * for what asks approval, the same as the web), or else the service's scopes; what asks, at the workspace's level.
+ * `general`: `generalPage`.
  */
 export function capabilityLines(
   tr: (key: string) => string,
@@ -483,6 +484,7 @@ export function capabilityLines(
   def: Pick<ConnectorDef, "id" | "scopes">,
   scopeLabel: (scope: ConnectorDef["scopes"][number]) => string,
   level: ApprovalsLevel | undefined,
+  general: string,
 ): { text: string; asks: boolean; said?: boolean }[] {
   const base = `connectors.can.${safeId(def.id)}`;
   if (exists(`${base}.1`)) {
@@ -491,7 +493,7 @@ export function capabilityLines(
       .map((n) => ({ text: tr(`${base}.${n}`), asks: false }));
     // Our own line for what asks already says whether it asks ("… pedem sua aprovação"): `said`, nothing to add.
     if (exists(`${base}.ask`)) {
-      lines.push({ ...askingCapability(tr as unknown as TFunction, tr(`${base}.ask`), level), said: true });
+      lines.push({ ...askingCapability(tr as unknown as TFunction, general, tr(`${base}.ask`), level), said: true });
     }
     return lines;
   }
@@ -506,6 +508,7 @@ export function storeDetails(
   personal: boolean,
   connected: boolean,
   level: ApprovalsLevel | undefined,
+  general: string,
 ): {
   how: string;
   who: string | null;
@@ -530,6 +533,7 @@ export function storeDetails(
     def,
     (s) => scopeText(t, s).label,
     level,
+    general,
   );
   return {
     how: t(`connectors.howShort.${how}`),
@@ -544,7 +548,7 @@ export function storeDetails(
       ? caps
       : [
           { text: t("connectors.otherSteps.2"), asks: false, said: true },
-          { ...askingCapability(t, t("connectors.otherSteps.ask"), level), said: true },
+          { ...askingCapability(t, general, t("connectors.otherSteps.ask"), level), said: true },
         ],
     after: !connected && def.needsApp ? t("connectors.needsApp", { name: connectorName(t, def) }) : null,
     host: facts.host,

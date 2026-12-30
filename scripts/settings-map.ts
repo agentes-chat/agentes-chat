@@ -13,11 +13,15 @@ import { dirname, join, relative, resolve } from "node:path";
 import { Glob } from "bun";
 import { featureKeysEn } from "../apps/mobile/src/features/i18n/keys.en";
 import { canEdit } from "../apps/web/src/lib/agent-edit";
-import { MOVED_SETTINGS_SECTIONS, SETTINGS_SECTIONS, settingsNavModel } from "../apps/web/src/pages/settings-sections";
+import {
+  MOVED_SETTINGS_SECTIONS,
+  SETTINGS_SECTIONS,
+  settingsNavModel,
+  settingsShort,
+} from "../apps/web/src/pages/settings-sections";
 import { APP_PAGES } from "../packages/client/src/lib/app-pages";
 import type { Permission } from "../packages/client/src/lib/permissions";
-import { personalSettingsShort } from "../packages/client/src/lib/personal-view";
-import { settingsTabs, teamSettings } from "../packages/client/src/lib/settings-nav";
+import { SETTINGS_PARTS, settingsTabs } from "../packages/client/src/lib/settings-nav";
 import { AGENT_PAGE, type AgentPagePart, SECTION_PARTS } from "../packages/i18n/src/agent-page";
 import { en } from "../packages/i18n/src/en";
 import type { SettingsMapEntry } from "../packages/i18n/src/settings-map";
@@ -26,6 +30,10 @@ import { leaves } from "../packages/i18n/src/tree";
 const ROOT = resolve(import.meta.dir, "..");
 const WEB = join(ROOT, "apps/web/src");
 const PHONE = join(ROOT, "apps/mobile/src/features");
+/** The phone's own list of settings. By path: its sources are typed in the phone's package. */
+const { settingsIndex } = (await import(join(PHONE, "settings/settings-search.ts"))) as {
+  settingsIndex: (reach: Record<string, unknown>) => { id: string; scope: "me" | "workspace" }[];
+};
 export const MAP_FILE = join(ROOT, "packages/i18n/src/settings-map.json");
 
 /**
@@ -145,6 +153,47 @@ const OUTSIDE = new Set([
 
 /** `screen title` of a field a shared form draws on other screens alone: the team's right hand has no speed (ADR 0149). */
 const NOT_THERE = new Set(["right_hand agentPage.work.brain.speed"]);
+
+/**
+ * Rows and headings that only say how things stand now (what is used up, an offer, a permission a program lacks): no
+ * place to send anybody to.
+ */
+const BANNERS = new Set([
+  "components/Limits.tsx#StorageMeter",
+  "components/Machines.tsx#GrantCard",
+  "components/devices/ConnectPhone.tsx#WifiIphoneOffer",
+]);
+
+/**
+ * Where a settings page's component is, besides on it: in one item's own page or window, opened from its list, or on
+ * another of its tabs (their keys). All it draws is there too.
+ */
+const WITHIN: Record<string, NonNullable<SettingsMapEntry["inside"]> | string[]> = {
+  "components/devices/DevicePage.tsx#ComputerPage": "computer",
+  "components/devices/DevicePage.tsx#PhonePage": "phone",
+  "components/devices/BrowserDevice.tsx#BrowserRow": "browser",
+  "components/ai/AiHub.tsx#AccountDialog": "account",
+  "components/ai/AiHub.tsx#OwnSignInDialog": "account",
+  "components/MailConnect.tsx#MailConnectFlow": "mailbox",
+  "components/DatabaseConnect.tsx#DatabaseConnectFlow": "database",
+  "components/ConnectorDialog.tsx#ConnectorDialog": "app",
+  "components/roles/RolesSection.tsx#OwnerPage": "role",
+  "components/roles/RolesSection.tsx#RolePage": "role",
+  "components/PeopleUsage.tsx#LimitsView": ["peopleUsage.tabs.people", "peopleUsage.view.limits"],
+  "pages/SettingsPage.tsx#UsageSection": ["aiFlow.tabs.usage"],
+  "components/vault/VaultConnections.tsx#VaultConnections": ["vault.tab.connections"],
+};
+
+/**
+ * What a condition of a settings page says of the row behind it, as its source writes it (alone, or after its
+ * component's name): the edition it is on, or a note. A person's permission (`can(org, "…")`) is read as it stands.
+ */
+const GATES: Record<string, NonNullable<SettingsMapEntry["edition"]> | "operator"> = {
+  'edition === "selfhost"': "selfhost",
+  "useProblemReports()": "selfhost",
+  // The usage report's switch: the server answers it to who set it up, and never on agentes.chat Cloud.
+  "UsageStatisticsCard data": "operator",
+};
 
 /** What a condition of an agent's page says of the row behind it: the parts it stands behind, a note, or nothing. */
 type Behind = readonly AgentPagePart[] | NonNullable<SettingsMapEntry["note"]> | "now";
@@ -323,6 +372,7 @@ const ELSEWHERE: {
   file: string;
   screen: string;
   path: string[];
+  selfhostPath?: string[];
   page?: string;
   may?: Permission[];
   keys: string[];
@@ -340,6 +390,7 @@ const ELSEWHERE: {
     file: "components/devices/ConnectDialog.tsx",
     screen: "devices",
     path: ["settings.section.devices"],
+    selfhostPath: ["settings.advanced", "settings.section.devices"],
     page: "computers",
     keys: ["devices.connectComputer"],
   },
@@ -380,6 +431,12 @@ const phoneFiles = new Map(
   [...new Glob("**/*.{ts,tsx}").scanSync(PHONE)].map((f) => [join(PHONE, f), readFileSync(join(PHONE, f), "utf8")]),
 );
 const ON_PHONE = [...phoneFiles.values()].join();
+/** The English words on the phone's screens, its own keys' too. */
+const PHONE_WORDS = new Set<unknown>(
+  [...ON_PHONE.matchAll(/"([\w-]+(?:\.[\w-]+)+)"|`([\w.]+\.\$\{[^`]*)`/g)].flatMap(([, key, template]) =>
+    (template ? keysLike(template) : [key ?? ""]).map((k) => words.get(k) ?? phoneWords.get(k)),
+  ),
+);
 
 /**
  * The English words on the phone's screens of the right hand: its settings and its rows on its page, with the
@@ -802,6 +859,55 @@ function wayTo(decl: Decl, pos: number, tag: string, way: Way): Way | null {
   return never ? null : { parts: [...new Set(parts)], ...(note ? { note } : {}), unnamed };
 }
 
+/** Where a row of a settings page is and who has it, on the way down to it. */
+interface Spot {
+  may: Permission[];
+  tab?: string[];
+  inside?: NonNullable<SettingsMapEntry["inside"]>;
+  gate?: (typeof GATES)[string];
+}
+
+/** What the tag at `pos` of `decl` stands behind: permissions, and a gate named in `GATES`. Read once for each tag. */
+function gatesAt(decl: Decl, pos: number): Pick<Spot, "may" | "gate"> {
+  const known = gatesOf.get(decl) ?? new Map<number, Pick<Spot, "may" | "gate">>();
+  gatesOf.set(decl, known);
+  const had = known.get(pos);
+  if (had) return had;
+  const out: Pick<Spot, "may" | "gate"> = { may: [] };
+  const gated = (key: string) => decl.body.includes(key) || key.startsWith(`${decl.name} `);
+  if (!decl.body.includes('can(org, "') && !Object.keys(GATES).some(gated)) return out;
+  const read = (given: string, not: boolean) => {
+    const text = given.trim();
+    const parts = cut(text, not ? "||" : "&&");
+    if (closes(text)) read(text.slice(1, -1), not);
+    else if (parts.length > 1) for (const p of parts) read(p, not);
+    else if (text.startsWith("!") && cut(text, not ? "&&" : "||").length === 1) read(text.slice(1), !not);
+    else if (!not) {
+      const right = text.match(/^can\(org, "(\w+)"\)$/)?.[1] as Permission | undefined;
+      const key = [`${decl.name} ${text}`, text].find((k) => Object.hasOwn(GATES, k));
+      const declared =
+        /^\w+$/.test(text) && decl.body.match(new RegExp(`\\bconst ${text}(?:: [^=]+)? =\\s([^;]+);`))?.[1];
+      if (right) out.may.push(right);
+      else if (key) {
+        out.gate = GATES[key] as (typeof GATES)[string];
+        gatesFound.add(key);
+      } else if (declared && declared.trim() !== text) read(declared.replace(/\s+/g, " "), not);
+    }
+  };
+  for (const { cond, not } of conditionsAt(decl.body, pos)) read(cond, not);
+  known.set(pos, out);
+  return out;
+}
+const gatesOf = new WeakMap<Decl, Map<number, Pick<Spot, "may" | "gate">>>();
+
+/** `spot`, with what the tag at `pos` of `decl` stands behind too. */
+function spotAt(decl: Decl, pos: number, spot: Spot): Spot {
+  const { may, gate } = gatesAt(decl, pos);
+  return { ...spot, ...(gate ? { gate } : {}), may: [...new Set([...spot.may, ...may])] };
+}
+/** The gates some row stood behind, for a listed one that is gone. */
+const gatesFound = new Set<string>();
+
 /** Whether the bracket that opens `text` is the one that closes it. */
 function closes(text: string): boolean {
   if (!text.startsWith("(")) return false;
@@ -816,9 +922,14 @@ function closes(text: string): boolean {
 interface Screen {
   screen: string;
   path: string[];
+  selfhostPath?: string[];
   personalPath?: string[];
+  sharedPath?: string[];
   may?: Permission[];
   edition?: "cloud" | "selfhost";
+  note?: NonNullable<SettingsMapEntry["note"]>;
+  phone?: NonNullable<SettingsMapEntry["phone"]>;
+  webOnly?: true;
   page?: string;
 }
 
@@ -857,31 +968,34 @@ const ALL: Permission[] = [
   ).map((s) => s.slice(1, -1) as Permission),
 ];
 
-/** Every settings section, as a team and as a personal workspace show it. */
+/** Every settings section, as a team and as a personal workspace show it, on each edition. */
 function settingsScreens(): Map<string, Screen> {
   const t = ((k: string) => k) as never;
   const org = (mode: "team" | "personal", permissions = ALL) =>
     ({ id: "o", mode, permissions, agentMail: {} }) as unknown as Parameters<typeof settingsNavModel>[1];
-  const server = (cloud: boolean) => ({ cloud, surface: true, billingUrl: "https://billing.example.com" }) as never;
-  const paths = (mode: "team" | "personal") => {
-    const model = settingsNavModel(t, org(mode), server(true));
-    const selfhost = settingsNavModel(t, org(mode), server(false));
-    const items = [...model.main, ...model.advanced, ...selfhost.main, ...selfhost.advanced];
-    const label = new Map(items.map((i) => [i.id as string, i.label]));
-    const open = SETTINGS_SECTIONS.map((s) => s.id);
-    const short = mode === "team" ? teamSettings(true) : personalSettingsShort();
+  // Billing is a service agentes.chat Cloud runs.
+  const server = (cloud: boolean) =>
+    ({ cloud, surface: true, ...(cloud ? { billingUrl: "https://billing.example.com" } : {}) }) as never;
+  /** Each section's path in one list: its page, under Advanced where the list has it there, then its tab. */
+  const paths = (mode: "team" | "personal", cloud: boolean, others = 0) => {
+    const nav = settingsNavModel(t, org(mode), server(cloud), others);
+    const open = SETTINGS_SECTIONS.filter((s) => s.allowed(org(mode), server(cloud))).map((s) => s.id);
+    const short = settingsShort(org(mode), server(cloud), others);
     const out = new Map<string, string[]>();
-    for (const s of open) {
-      const entry = items.some((i) => i.id === s)
-        ? s
-        : (items.find((i) => settingsTabs(i.id, open, short).includes(s))?.id ?? s);
-      const entryLabel = label.get(entry) ?? `settings.section.${entry}`;
-      out.set(s, entry === s ? [entryLabel] : [entryLabel, `settings.section.${s}`]);
-    }
+    for (const [items, under] of [
+      [nav.main, []],
+      [nav.advanced, ["settings.advanced"]],
+    ] as const)
+      for (const { id, label } of items)
+        for (const s of [id, ...settingsTabs(id, open, short)])
+          out.set(s, [...under, label, ...(s === id ? [] : [`settings.section.${s}`])]);
     return out;
   };
-  const team = paths("team");
-  const personal = paths("personal");
+  const team = paths("team", true);
+  const own = paths("team", false);
+  const personal = [paths("personal", true), paths("personal", false)] as const;
+  const shared = [paths("personal", true, 1), paths("personal", false, 1)] as const;
+  const mobile = settingsIndex({ org: org("team"), links: true, about: true, billing: true });
   const screens = new Map<string, Screen>();
   for (const s of SETTINGS_SECTIONS) {
     const cloud = s.allowed(org("team"), server(true));
@@ -904,18 +1018,29 @@ function settingsScreens(): Map<string, Screen> {
       ...Object.keys(MOVED_SETTINGS_SECTIONS).filter((k) => MOVED_SETTINGS_SECTIONS[k] === s.id),
     ];
     const page = Object.entries(APP_PAGES).find(([, p]) => addresses.some((a) => p.web === `/settings/${a}`))?.[0];
-    const path = team.get(s.id) ?? [];
-    const own = personal.get(s.id) ?? [];
+    const path = team.get(s.id) ?? own.get(s.id) ?? [];
+    const at = ([a, b]: typeof personal) => a.get(s.id) ?? b.get(s.id) ?? path;
+    const differs = (key: "selfhostPath" | "personalPath" | "sharedPath", other: string[], from = path) =>
+      other.join() === from.join() ? {} : { [key]: other };
+    const onPhone = mobile.find((e) => e.id === (s.id === "devices" ? "computers" : s.id));
+    const phone = onPhone?.scope === "me" ? "you" : onPhone && Object.hasOwn(SETTINGS_PARTS, s.id) ? "line" : undefined;
+    const noMail = { ...org("team"), agentMail: undefined } as unknown as Parameters<typeof settingsNavModel>[1];
+    const note = s.id === "links" ? "links" : s.allowed(noMail, server(cloud)) ? undefined : "agentMail";
     screens.set(s.id, {
       screen: s.id,
       path,
-      ...(own.join() !== path.join() ? { personalPath: own } : {}),
+      ...differs("selfhostPath", own.get(s.id) ?? path),
+      ...differs("personalPath", at(personal)),
+      ...differs("sharedPath", at(shared), at(personal)),
       ...(may.length ? { may } : {}),
       ...(cloud && !selfhost
         ? { edition: "cloud" as const }
         : !cloud && selfhost
           ? { edition: "selfhost" as const }
           : {}),
+      ...(note ? { note } : {}),
+      ...(phone ? { phone } : {}),
+      ...(onPhone ? {} : { webOnly: true as const }),
       ...(page ? { page } : {}),
     });
   }
@@ -954,12 +1079,14 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
   const listed = new Set<string>();
   const walked = new Set<string>();
   const ways = new Map<string, Way[]>();
-  const add = (e: SettingsMapEntry, way: Way | null) => {
+  const spots = new Map<string, Spot[]>();
+  const add = (e: SettingsMapEntry, way: Way | null, spot: Spot) => {
     if (!way || NOT_THERE.has(`${e.screen} ${e.title}`)) return;
     // A button and the dialog it opens, of one name, are one place.
     const key = [e.screen, ...new Set([e.card, e.title])].filter(Boolean).join("|");
     if (!entries.has(key)) entries.set(key, e);
     ways.set(key, [...(ways.get(key) ?? []), way]);
+    spots.set(key, [...(spots.get(key) ?? []), spot]);
     for (const cond of way.unnamed) unread.add(`${cond} (name it in AGENT_PAGE, or list it in BEHIND)`);
   };
   for (const [screenId, file, names, under] of starts) {
@@ -973,15 +1100,24 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
       inherited: Heading | undefined,
       call = { tag: "", body: "" },
       before: Way = { parts: [], unnamed: [] },
+      from: Spot = { may: [] },
     ) => {
       const decl = declAt(ref);
       const props = ["title", "label", "hint"].map((p) => attr(call.tag, p));
-      const visit = [ref, inherited?.key, ...props, JSON.stringify(before)].join("|");
+      const visit = [ref, inherited?.key, ...props, JSON.stringify([before, from])].join("|");
       if (!decl || seen.has(visit)) return;
       seen.add(visit);
       walked.add(ref);
       const rel = relative(WEB, decl.file);
       if (Object.hasOwn(SHARED, rel) && SHARED[rel] !== screenId) return;
+      const id = `${rel}#${decl.name}`;
+      const banner = BANNERS.has(id);
+      const within = agents ? undefined : WITHIN[id];
+      if (banner || within) listed.add(id);
+      if (banner) return;
+      const here: Spot = Array.isArray(within)
+        ? { ...from, tab: within }
+        : { ...from, ...(within ? { inside: within } : {}) };
       /** The keys an attribute names, a prop passed on (`title={title}`) by what its caller gives it. */
       const keysOf = (expr: string) => {
         const prop = expr.match(/^\{(?:t\()?(title|label|hint)\)?\}$/)?.[1];
@@ -993,6 +1129,7 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
         const heading = headingAt(decl.body, m.index, inherited);
         // Only an agent's page hides rows by the agent: elsewhere a person's permissions say it (`may`).
         const way = agents ? wayTo(decl, m.index, call.tag, before) : before;
+        const spot = agents ? here : spotAt(decl, m.index, here);
         if (HEADINGS.test(m[0]) || name === "SettingRow") {
           const { end, selfClosing } = tagEnd(decl.body, m.index);
           const tag = decl.body.slice(m.index, end);
@@ -1000,8 +1137,13 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
             const own = headingAt(decl.body, end, undefined);
             // A dialog that asks to confirm ("Delete it?") sets nothing.
             const asks = name === "Dialog" && own && words.get(own.key)?.endsWith("?");
-            if (own && !asks && own.key !== inherited?.key)
-              add({ screen: screenId, ...pick(where), card: own.key, ...(own.hint ? { hint: own.hint } : {}) }, way);
+            // Nor is a dialog of the settings a line of its page: what it sets says its name on the way.
+            if (own && !asks && (agents || name !== "Dialog") && own.key !== inherited?.key)
+              add(
+                { screen: screenId, ...pick(where), card: own.key, ...(own.hint ? { hint: own.hint } : {}) },
+                way,
+                spot,
+              );
             continue;
           }
           const title = attr(tag, "title");
@@ -1038,6 +1180,7 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
                 ...(choices.length ? { choices } : {}),
               },
               way,
+              spot,
             );
           continue;
         }
@@ -1048,7 +1191,7 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
           if (!plus && !inside(decl.body, "SettingsHeadActions", m.index)) continue;
           const [title] = keysIn(decl.body.slice(end, closeOf(decl.body, "Button", end)));
           if (title && !SIDEBAR_BUTTONS.has(title) && !words.get(title)?.includes("{{"))
-            add({ screen: screenId, ...pick(where), ...(heading ? { card: heading.key } : {}), title }, way);
+            add({ screen: screenId, ...pick(where), ...(heading ? { card: heading.key } : {}), title }, way, spot);
           continue;
         }
         if (CONTROLS.test(name)) {
@@ -1080,12 +1223,19 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
               ...(choices.length ? { choices } : {}),
             },
             way,
+            spot,
           );
           continue;
         }
         const next = refOf(decl.file, name);
         if (next && way)
-          walk(next, heading, { tag: decl.body.slice(m.index, tagEnd(decl.body, m.index).end), body: decl.body }, way);
+          walk(
+            next,
+            heading,
+            { tag: decl.body.slice(m.index, tagEnd(decl.body, m.index).end), body: decl.body },
+            way,
+            spot,
+          );
       }
     };
     for (const name of names) {
@@ -1101,14 +1251,28 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
     const lists = [...new Map(all.map((w) => [w.parts.join(), w.parts])).values()];
     if (!free.length)
       entry.when = lists.filter((l) => !lists.some((o) => o.length < l.length && o.every((p) => l.includes(p))));
-    if (notes.every((w) => w.note)) entry.note = notes[0]?.note as NonNullable<SettingsMapEntry["note"]>;
+    if (notes.length && notes.every((w) => w.note))
+      entry.note = notes[0]?.note as NonNullable<SettingsMapEntry["note"]>;
+    const [spot, ...others] = spots.get(key) as [Spot, ...Spot[]];
+    if (spot.tab && others.every((o) => o.tab?.join() === spot.tab?.join())) entry.tab = spot.tab;
+    if (spot.inside && others.every((o) => o.inside))
+      entry.inside = others.every((o) => o.inside === spot.inside) ? spot.inside : "device";
+    const gate = others.every((o) => o.gate === spot.gate) ? spot.gate : undefined;
+    if (gate) entry.edition = gate === "cloud" ? "cloud" : "selfhost";
+    if (gate === "operator") entry.note = gate;
+    // What every way to it asks of the person, besides what the whole page does.
+    const may = [...new Set([...(entry.may ?? []), ...spot.may.filter((p) => others.every((o) => o.may.includes(p)))])];
+    if (may.length) entry.may = may;
   }
+  /** What a page is for: the line under its title, or Devices' own words where it has none. */
+  const hintOf = (screen: string) =>
+    [`settings.sectionText.${screen}`, screen === "devices" ? "devices.empty.text" : ""].find((k) => KEYS.has(k));
   // Every screen by its own name, first of its lines: "where is Billing" finds one whose page has no row to read.
   const all = [...screens.values()].flatMap(({ screen, ...where }) => [
     {
       screen,
       ...pick(where),
-      ...(KEYS.has(`settings.sectionText.${screen}`) ? { hint: `settings.sectionText.${screen}` } : {}),
+      ...(hintOf(screen) ? { hint: hintOf(screen) as string } : {}),
     },
     ...[...entries.values()].filter((e) => e.screen === screen),
   ]);
@@ -1129,12 +1293,21 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
   // The phone draws the same rows by the same words, or has none.
   for (const e of all) {
     const name = e.title ?? e.card;
-    if (!name || !(e.screen === "right_hand" || e.screen.startsWith("agent:"))) continue;
-    if (e.screen === "right_hand" ? !RIGHT_HAND_ON_PHONE.has(words.get(name)) : !ON_PHONE.includes(`"${name}"`))
-      e.webOnly = true;
+    if (!name) continue;
+    const there =
+      e.screen === "right_hand"
+        ? RIGHT_HAND_ON_PHONE.has(words.get(name))
+        : e.screen.startsWith("agent:")
+          ? ON_PHONE.includes(`"${name}"`)
+          : PHONE_WORDS.has(words.get(name));
+    if (!there) e.webOnly = true;
   }
   // A listed row that's gone is listed for nothing.
   for (const id of DATA_ROWS) if (!listed.has(id)) unread.add(`${id} (in DATA_ROWS, no longer found)`);
+  for (const id of [...BANNERS, ...Object.keys(WITHIN)])
+    if (!listed.has(id)) unread.add(`${id} (in BANNERS or WITHIN, no longer found)`);
+  for (const key of Object.keys(GATES))
+    if (!gatesFound.has(key)) unread.add(`${key} (in GATES, no row stands behind it)`);
   // A row on a screen the map never comes to: nobody would miss it from the map alone.
   for (const [file, { decls }] of files) {
     const rel = relative(WEB, file);
@@ -1151,11 +1324,27 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
   return { entries: all, unread: [...unread].sort() };
 }
 
-const pick = ({ path, personalPath, may, edition, page }: Omit<Screen, "screen">) => ({
+const pick = ({
   path,
+  selfhostPath,
+  personalPath,
+  sharedPath,
+  may,
+  edition,
+  note,
+  phone,
+  webOnly,
+  page,
+}: Omit<Screen, "screen">) => ({
+  path,
+  ...(selfhostPath ? { selfhostPath } : {}),
   ...(personalPath ? { personalPath } : {}),
+  ...(sharedPath ? { sharedPath } : {}),
   ...(may ? { may } : {}),
   ...(edition ? { edition } : {}),
+  ...(note ? { note } : {}),
+  ...(phone ? { phone } : {}),
+  ...(webOnly ? { webOnly } : {}),
   ...(page ? { page } : {}),
 });
 

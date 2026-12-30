@@ -126,7 +126,7 @@ test("summarizeGrants: built-ins by group, connections by name, '*' with every c
 
 test("GitHub work goes through the connector and the git proxy, never the person's own gh sign-in", () => {
   expect(GITHUB_GUIDANCE).toContain("Never sign the person in to gh (gh auth login)");
-  expect(GITHUB_GUIDANCE).toContain("reconnect GitHub in Connectors");
+  expect(GITHUB_GUIDANCE).toContain("reconnect GitHub in Settings › Apps");
   // Said to an agent with GitHub (git through our proxy, or the connector's tools), not to one without.
   for (const [name, scope] of [
     ["git_clone", "github:git.read"],

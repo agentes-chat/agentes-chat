@@ -282,7 +282,7 @@ describe("Jev's key (--typesafe-key)", () => {
       problem: {
         check: "jev",
         error: "TypeSafe didn't accept --typesafe-key.",
-        fix: "Copy the key again from https://console.typesafe.ai/keys, or leave the option out and add it later in Settings › AI accounts.",
+        fix: "Copy the key again from https://console.typesafe.ai/keys, or leave the option out and add it later in Settings › AI and usage.",
       },
     });
     expect(await step("no_credit", "ts_empty_5555")).toEqual({
@@ -307,7 +307,7 @@ describe("Jev's key (--typesafe-key)", () => {
       problem: {
         check: "jev",
         error: "OpenRouter didn't accept --typesafe-key.",
-        fix: "Copy the key again from https://openrouter.ai/keys, or leave the option out and add it later in Settings › AI accounts.",
+        fix: "Copy the key again from https://openrouter.ai/keys, or leave the option out and add it later in Settings › AI and usage.",
       },
     });
     expect(await step("no_credit", "sk-or-v1-empty_5555")).toMatchObject({

@@ -888,7 +888,7 @@
         "hermes": "Hermes exporteert vanuit een terminal (`hermes profile export`), als .tar.gz die de telefoon niet kan openen. Importeer het op de computer, of kies hier de .md- en .yaml-bestanden van het profiel.",
         "openclaw": "OpenClaw bewaart agents in de map `~/.openclaw` op de computer. Kies hier de .md-bestanden van een werkruimte, of importeer de hele map op de computer.",
         "paperclip": "Plak hieronder de GitHub-link van het pakket, of kies de COMPANY.md en de andere .md-bestanden.",
-        "agenteschat": "In de andere werkruimte: Instellingen › Importeren en exporteren › Het bestand downloaden. In de app Bestanden pak je het met één tik uit: kies hier de agentes-chat.json die erin zit."
+        "agenteschat": "In de andere werkruimte: Instellingen › Geavanceerd › Importeren en exporteren › Het bestand downloaden. In de app Bestanden pak je het met één tik uit: kies hier de agentes-chat.json die erin zit."
       },
       "pick": "Bestanden kiezen",
       "pasteTitle": "Of plak het antwoord van de andere app of een GitHub-link",
@@ -3537,7 +3537,7 @@
         "recorder": "De recorder is gestopt, dus dit gesprek heeft geen video.",
         "upload": "De video kon niet in de Drive worden bewaard.",
         "disk": "De opnameserver had geen ruimte meer, dus dit gesprek heeft geen video.",
-        "storage": "De bestandsopslag van de workspace heeft de video geweigerd. Een admin kan dit controleren in Instellingen › Opslag."
+        "storage": "De bestandsopslag van de workspace heeft de video geweigerd. Een admin kan dit controleren in Instellingen › Geavanceerd › Opslag."
       }
     },
     "meeting": {

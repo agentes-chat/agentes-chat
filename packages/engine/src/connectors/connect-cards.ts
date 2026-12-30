@@ -1,5 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { appLocale } from "@agenteschat/i18n/locale";
 import { adminAskKey } from "../admin-asks";
 import { publishDelivery } from "../delivery";
 import { publishMessageCreated } from "../events";
@@ -7,6 +8,7 @@ import { messageView } from "../messages";
 import type { Notice } from "../notices";
 import { CARD_WAITS_MS, cardAskGroup } from "../notification-producers";
 import { resolveNotifications } from "../notifications";
+import { localizePlaces, place } from "../places";
 import { deliverNoticeToRun } from "../run-resume";
 import { serverKey } from "./oauth-mcp";
 import { isOwnGitAccount } from "./own-github";
@@ -94,8 +96,13 @@ export async function settleConnectCards(
       .returning();
     if (settled.length === 0) return 0;
     const [person] = connection.createdByUserId
-      ? await deps.db.select({ name: users.name }).from(users).where(eq(users.id, connection.createdByUserId))
+      ? await deps.db
+          .select({ name: users.name, locale: users.locale })
+          .from(users)
+          .where(eq(users.id, connection.createdByUserId))
       : [];
+    const given = (agentId: string) =>
+      localizePlaces(place("agent_access"), appLocale([person?.locale]) ?? "en", { orgId: connection.orgId, agentId });
     for (const message of settled) {
       if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(message)).catch(() => {});
       // Whoever was asked to connect it from this card is answered.
@@ -127,7 +134,7 @@ export async function settleConnectCards(
         from: `Your card to connect ${connection.label}`,
         text: granted
           ? `${who} Its tools are yours now, at the levels people chose. Go on with what the person asked, using them.`
-          : `${who} It isn't on you, so you can't use its tools yet: whoever manages you gives it to you on your page (Connectors). Tell the person this in one short line.`,
+          : `${who} It isn't on you, so you can't use its tools yet: whoever manages you gives it to you on your page, in ${given(run.agentId)}. Tell the person this in one short line.`,
         refs: { messageId: message.id, runId: run.id, connectionId: connection.id },
       };
       const delivered = await deps.db.transaction((tx) => deliverNoticeToRun(tx, run, notice));

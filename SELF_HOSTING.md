@@ -178,7 +178,7 @@ reads the address from Tailscale and writes `PUBLIC_URL`.
 
 **People you invite** need your tailnet too: invite them at https://console.tailscale.com/admin/users
 (**Invite users**), or share only this server with their tailnet (its **⋯** menu on the Machines
-page, **Share**). Then invite them in the app, from **Settings → Members and invitations**.
+page, **Share**). Then invite them in the app, from **Settings → People → Invitations**.
 
 **Running the install again** is safe: the installer skips what's already there, and the setup
 keeps `.env` and fills in only what's missing, asking with your current answers as defaults. A
@@ -794,7 +794,7 @@ here; the phone, the team and the links the site hands out use the address for p
 **Usage statistics.** Like any self-hosted install, it sends agentes.chat an anonymous usage report
 once a day (Optional services and what they receive lists every field in it). To turn it off, put
 `TELEMETRY=off` in `~/.agentes/.env` and start it again (the desktop app's **Send anonymous usage
-statistics** switch does that), or use the switch in **Settings → General → Usage statistics**.
+statistics** switch does that), or use the switch in **Settings → Workspace → Usage statistics**.
 Installed by hand, `agentes-server telemetry` prints the next report and sends nothing (with the server
 stopped); while it runs, and from the desktop app, **See what is sent** there shows the same.
 
@@ -882,12 +882,12 @@ can ask this server's agents for tasks: the person pastes the server's address, 
 picks a workspace, and the app can list agents and channels, send a task to an agent as that person, wait for
 and read the reply, and see recent tasks. It acts with exactly the person's permissions, never approves an
 agent's action (approvals stay with people in the chat) and changes no settings. It is on by default, with
-nothing to configure: Settings → Apps de IA shows the address and the steps for each app.
+nothing to configure: Settings → Your account → AI apps shows the address and the steps for each app.
 
 - **The address** is `PUBLIC_URL` + `/mcp`, for example `https://chat.example.com/mcp` (`/mcp/` works too).
 - **Sign-in** is OAuth 2.1 on this server itself (PKCE, the app registers on its own), which needs https
   except on `localhost`. A server reached over plain http on a LAN: use a **personal token** instead
-  (Settings → Apps de IA → Tokens pessoais), sent as `Authorization: Bearer agp_…`. It works on `/mcp` only, in
+  (Settings → Your account → AI apps → Personal tokens), sent as `Authorization: Bearer agp_…`. It works on `/mcp` only, in
   one workspace. One with no expiry takes a sign-in in the last 10 minutes.
 - **Who calls from where**: claude.ai, the Claude apps and ChatGPT call from their own servers, so the server
   needs a public https address (a domain, or Tailscale Funnel: What needs a public URL). Claude Code, Cursor and
@@ -930,7 +930,7 @@ internet instead, and need it public:
   days and those of open code sessions (at most 25 per installation): comments, reviews on pull requests agents
   opened, merges and closes, and items opened naming the app. Mentions of the app on other repositories, a failed
   check on an agent's branch, discussions and review requests aren't heard then. The GitHub panel in
-  **Settings → Connectors** says so, and checks the installations with GitHub when it opens.
+  **Settings → Apps** says so, and checks the installations with GitHub when it opens.
 - Composio's events (`/api/webhooks/composio`, with `COMPOSIO_API_KEY`): new mail for routines, and connector
   accounts that expired.
 - Email for agents' own addresses (`/api/webhooks/agent-mail`, with `AGENT_MAIL_API_KEY`). Where MillionSend can't
@@ -1079,7 +1079,7 @@ and your own `~/.claude/settings.json`, never load.
 
 **Sign-up.** The first account is allowed unless an owner link or the desktop app's owner key holds
 it (below). After it, with `ALLOW_SIGNUP=false` (the default), only invited people get in: invited by
-email from **Settings → Members and invitations**. A workspace's invitation link lets nobody in by
+email from **Settings → People → Invitations**. A workspace's invitation link lets nobody in by
 itself, nor opens sign-up: whoever opens it asks to join, and an owner or admin approves each person.
 With email set up, whoever asks first proves the address with a 6-digit code sent to it, unless
 they're signed in with that address confirmed. Approving lets in at once a confirmed account with
@@ -1219,7 +1219,7 @@ set to the key of a project of yours at https://composio.dev, they connect throu
 Composio's page with Composio's own app (in English, and the service's consent screen says "Composio"),
 with no key to paste. Without it they don't show in **Add connector**, and the ones waiting on their
 vendor show as coming soon. Composio bills your project per tool call; `COMPOSIO_CALLS_PER_MONTH` caps
-each workspace (0, the default, for none), and **Settings → Usage** shows each workspace its calls this
+each workspace (0, the default, for none), and **Settings → AI and usage** shows each workspace its calls this
 month. To use an OAuth app of your own instead of Composio's, add it to your Composio project as an auth
 config for its toolkit and set `COMPOSIO_AUTH_CONFIGS=googledrive=ac_…` (several pairs separated by
 commas). Point a Composio webhook subscription at `{PUBLIC_URL}/api/webhooks/composio` and set its
@@ -1235,7 +1235,7 @@ any other workspace and from anywhere on the internet. List the server's host wi
 holds too, and every tool call an agent makes to it says, verifiably, who is calling:
 `MCP_CALLER_IDENTITY=tools.example.com=<secret>` (a bare lower-case host name; a secret of at least 32
 characters, `openssl rand -base64 48`; several pairs separated by commas, with no spaces), then restart.
-Connect the server as usual, by its address in **Settings → Connectors**. Each `tools/call` to it then
+Connect the server as usual, by its address in **Settings → Apps**. Each `tools/call` to it then
 carries, in the request's `params._meta["chat.agentes/caller"]`, a JWT signed with the secret (HS256):
 
 | Claim | What it is |
@@ -1271,7 +1271,7 @@ stays with the `provider` that first read it: an agent named there that thinks w
 before it reads anything, and says so. A routine's own run that read such an answer delivers no report.
 The same key from a server you did not list changes nothing. [ADR 0190](docs/adr/0190-confidential-results.md) has the rest.
 
-**Deleting workspaces and accounts.** An owner deletes a workspace in **Settings → General**, with a
+**Deleting workspaces and accounts.** An owner deletes a workspace in **Settings → Workspace**, with a
 code emailed to them (with no email set up, their password instead): it turns read-only for everyone at
 once, its agents stop, and it is deleted for good 7 days later. Until then any owner can restore it. An
 account is deleted from **Settings → Your account**, or the account page on the phone, with the same
@@ -1435,16 +1435,16 @@ It never holds messages, files, names, emails, hostnames, paths, prompts, IP add
 browsers visit, or ids of workspaces, people or computers (the request itself comes from your server's
 address, as any request does). `docker compose run --rm agentes telemetry` (without Docker,
 `agentes-server telemetry`) prints exactly the next report, whether it is on or off, and sends nothing.
-In the app, **Settings → General → Usage statistics → See what is sent** shows the same. Turn it off
+In the app, **Settings → Workspace → Usage statistics → See what is sent** shows the same. Turn it off
 either way:
 
 - `TELEMETRY=off` in `.env`, then `docker compose up -d` (the server reads it when it starts); without
   Docker, in `~/.agentes/.env`, then start it again. This wins over the switch below.
-- The switch in **Settings → General → Usage statistics**. Only the installation's first account (the
+- The switch in **Settings → Workspace → Usage statistics**. Only the installation's first account (the
   person who set it up) sees it.
 
 **Send a report.** Where something fails (an agent's browser that doesn't open, a computer that stopped
-answering, an agent's run that failed, the desktop app's server that won't start) and in **Settings → General**,
+answering, an agent's run that failed, the desktop app's server that won't start) and in **Settings → Workspace**,
 **Send a report** shows a report in full, then sends it to the agentes.chat team only when someone presses **Send**,
 so it goes even with `TELEMETRY=off`. The server posts it as JSON to `PROBLEM_REPORT_URL`
 (`https://telemetry.agentes.chat/v1/problem-report`); the desktop app posts its own (its cover and Settings →
@@ -1587,7 +1587,7 @@ A Gemini key without billing lets Google use what it receives.
 
 Connectors (MCP servers, GitHub, Linear and the others) receive what agents send them, within the
 scopes you grant each agent. Installing a skill from a private GitHub repository downloads it from
-GitHub on the server, with the workspace's GitHub connection (a token pasted in **Settings → Connectors** works
+GitHub on the server, with the workspace's GitHub connection (a token pasted in **Settings → Apps** works
 without an OAuth app) or the GitHub App.
 
 </details>
@@ -1612,7 +1612,7 @@ instruction asks the agent to add it.
 
 There are two ways to set the app up:
 
-- **From Settings.** The server's owner opens **Settings → Connectors** and, on the card **This server's GitHub
+- **From Settings.** The server's owner opens **Settings → Apps** and, on the card **This server's GitHub
   app**, chooses **Create the app on GitHub**. GitHub creates the app under their GitHub account with everything
   filled in, and sends them back; the app's keys are kept sealed in the database (they open only with this
   `AGENTES_SECRET`). To own it under a GitHub organization, transfer it on GitHub afterwards. Only the server's
@@ -1637,14 +1637,14 @@ There are two ways to set the app up:
     permissions: Members read, Projects read and write. Installable by any account.
 
 Then an admin of each workspace installs it on the repositories its agents may use: connecting GitHub offers
-**The agentes.chat app** first, and **GitHub repositories** in **Settings → Connectors** has **Install the agentes.chat
+**The agentes.chat app** first, and **GitHub repositories** in **Settings → Apps** has **Install the agentes.chat
 app** (on the web and the phone). Each account it's installed on has **Manage on GitHub**, GitHub's page where that
 account's repositories are picked, and **Remove**, which also uninstalls the app from that GitHub account. Without a
 GitHub account connected, the app alone is the workspace's GitHub (**Connect a GitHub account** adds one). GitHub
 Projects on a personal account need an account. Admins who aren't the server's owner are told the owner can create
 the app while it's missing. Only an installation made from a workspace's install links to it: one installed on GitHub
 directly, or approved there from a member's request, is refused until it is removed on GitHub and installed again from
-**Settings → Connectors**.
+**Settings → Apps**.
 
 Each call an agent makes gets a token with only what the tool needs, and deleting a repository or adding a ruleset
 asks a person first. An app created before has fewer permissions: add these on GitHub (the app's settings,

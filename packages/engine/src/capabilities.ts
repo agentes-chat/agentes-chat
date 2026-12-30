@@ -2,7 +2,7 @@ import { codingToolBaseName } from "@agenteschat/providers/coding";
 import { UNDOABLE_TOOLS } from "./agent-actions";
 import { OFFER_CONTACT_TOOL } from "./feedback-tools";
 import { NOTEBOOK_GUIDANCE } from "./notebook";
-import { place } from "./places";
+import { place, placeName } from "./places";
 import { productHelpGuidance } from "./product-help";
 import {
   type DirectoryRole,
@@ -308,8 +308,7 @@ export function describeCapabilities(
  * own sign-in. A `gh auth login` on the computer leaves their token there, with all their access, outside the
  * connector's scopes, the approvals and the git proxy's branch rules.
  */
-export const GITHUB_GUIDANCE =
-  "- GitHub: use the GitHub connector's tools and git through `git_clone`; read-only gh (gh pr view, gh run view…) runs without asking only where gh is already signed in. Never sign the person in to gh (gh auth login) nor ask for a GitHub token. When the connector lacks something, say what, and that an admin can reconnect GitHub in Connectors to add it.";
+export const GITHUB_GUIDANCE = `- GitHub: use the GitHub connector's tools and git through \`git_clone\`; read-only gh (gh pr view, gh run view…) runs without asking only where gh is already signed in. Never sign the person in to gh (gh auth login) nor ask for a GitHub token. When the connector lacks something, say what, and that an admin can reconnect GitHub in ${placeName("connectors")} to add it.`;
 
 /**
  * ADR 0176: what an agent leaves running is declared, so people see what runs for them. True in every workspace,
@@ -319,8 +318,7 @@ export const KEEP_RUNNING_GUIDANCE =
   "- A program you leave running that must keep working while nobody uses the computer (a bot, a tunnel, a server called from outside, a job on its own timer, a page in your browser that must stay live): call `keep_running` with its pid and `restart`, the command that starts it again (or `browser` with `until`), so it is kept running, you can bring it back after a restart, and people see what runs for them. Jobs that end go in `start_task`, schedules in a routine; end a hold (`end`) once it's no longer needed.";
 
 /** GitHub for an agent with no computer to clone onto: the connector's tools alone. */
-export const GITHUB_TOOLS_GUIDANCE =
-  "- GitHub: use the GitHub connector's tools. Never ask for a GitHub token. When the connector lacks something, say what, and that an admin can reconnect GitHub in Connectors to add it.";
+export const GITHUB_TOOLS_GUIDANCE = `- GitHub: use the GitHub connector's tools. Never ask for a GitHub token. When the connector lacks something, say what, and that an admin can reconnect GitHub in ${placeName("connectors")} to add it.`;
 
 /** Code or config changed: the reply says how it was checked, so "done" comes with its evidence. */
 export const SAY_HOW_CHECKED =

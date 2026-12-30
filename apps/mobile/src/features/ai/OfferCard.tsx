@@ -37,6 +37,7 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { hostOf } from "@agenteschat/client/lib/import/shared";
 import { can } from "@agenteschat/client/lib/permissions";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { skillTitle } from "@agenteschat/client/lib/skills";
 import { useTranslation } from "react-i18next";
@@ -281,7 +282,7 @@ function UpdateSkills({ card, postedAt }: { card: Extract<Card, { kind: "update_
  */
 function VoiceSetupOffer({ card }: { card: Extract<Card, { kind: "voice_setup" }> }) {
   const { t, i18n } = useTranslation();
-  const { orgId } = useOrg();
+  const { orgId, org } = useOrg();
   const toast = useToast();
   const me = useMeId();
   const settings = useSettings(orgId).data;
@@ -325,6 +326,7 @@ function VoiceSetupOffer({ card }: { card: Extract<Card, { kind: "voice_setup" }
       }
       blocked={t(
         installing ? "voice.local.downloading" : isOwner ? "voice.setup.ownerPhone" : "voice.setup.memberTextNoName",
+        { general: generalPage(t, org) },
       )}
     />
   );

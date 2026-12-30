@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { Member, OrgRole, OrgSummary, WorkspaceMode } from "../api/types";
 import { isPersonal } from "./workspace-mode";
 
@@ -82,6 +83,13 @@ export function settingsSectionNameKey<S extends string>(org: Org, id: S): NameK
   const own = isPersonal(org) && (RENAMED as readonly string[]).includes(id);
   return (own ? `settings.section.${id}Personal` : `settings.section.${id}`) as NameKey<S>;
 }
+
+/**
+ * The page of Settings that holds the workspace's own choices, by the name its list shows: About you in a personal
+ * workspace, Workspace in a team's, General on the phone.
+ */
+export const generalPage = (t: TFunction, org: Org, phone = false): string =>
+  t(isPersonal(org) ? "settings.section.generalPersonal" : phone ? "settings.section.general" : "settings.group.org");
 
 /** The i18n key of a settings section's line under its title, with the personal variant where there is one. */
 export function settingsSectionTextKey<S extends string>(org: Org, id: S): TextKey<S> {

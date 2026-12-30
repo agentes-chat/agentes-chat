@@ -848,7 +848,7 @@ export async function jevStep(p: {
       problem: {
         check: "jev",
         error: `${who} didn't accept --typesafe-key.`,
-        fix: `Copy the key again from ${openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}, or leave the option out and add it later in Settings › AI accounts.`,
+        fix: `Copy the key again from ${openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}, or leave the option out and add it later in Settings › AI and usage.`,
       },
     };
   }

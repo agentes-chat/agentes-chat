@@ -21,6 +21,7 @@ import { helpTr } from "./pages.tr";
 import { helpZhHans } from "./pages.zh-Hans";
 import type { HelpDocument } from "./types";
 
+export { settingsPlace } from "./settings";
 export type { HelpBlock, HelpDocument, HelpSection } from "./types";
 
 /** Each page and the edition it speaks to (tests hold a Cloud page to the Cloud's words). */

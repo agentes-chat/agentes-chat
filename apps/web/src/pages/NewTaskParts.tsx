@@ -2,6 +2,7 @@ import { type Actor, type Agent, useStartAgentOnTask } from "@agenteschat/client
 import { approvalsLevelOf, asksLine } from "@agenteschat/client/lib/approvals-level";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { DatePicker, Icon } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -33,13 +34,14 @@ export function DueDate({ value, onChange }: { value: string | null; onChange: (
 /** Under a new task's fields: the agent picked starts as the task is created, and what it asks before doing. */
 export function AgentStartsNote({ agent, all = false }: { agent: Agent; all?: boolean }) {
   const { t } = useTranslation();
+  const { org } = useOrg();
   return (
     <p className="issue-agent-note ac-iconline">
       <Icon name="shield" size={14} />
       <span>
         {t("common.joinSentences", {
           a: t(all ? "issues.form.agentStartsAll" : "issues.form.agentStarts", agentGrammar(agent.name)),
-          b: asksLine(t, t("issues.form.asks"), approvalsLevelOf(agent), agent),
+          b: asksLine(t, generalPage(t, org), t("issues.form.asks"), approvalsLevelOf(agent), agent),
         })}
       </span>
     </p>

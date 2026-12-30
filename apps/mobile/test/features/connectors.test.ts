@@ -155,7 +155,7 @@ describe("coding apps in the store", () => {
       expect(brandLook(app.iconUrl, app.brandColor).mark).toBe(
         app.provider === "maestri" ? "/brands/maestri.png" : `/connectors/${app.provider}.svg`,
       );
-      const facts = storeDetails(t, existsIn(t), app, false, false, "risky");
+      const facts = storeDetails(t, existsIn(t), app, false, false, "risky", "Geral");
       expect(facts.how).toBe(t(app.provider === "t3" ? "coding.storeViaMcp" : "coding.storeViaComputer"));
       expect(facts.who).toBe(t("coding.storeWho"));
       expect(facts.can.map((c) => c.text)).toEqual([
@@ -181,7 +181,7 @@ describe("coding apps in the store", () => {
     const t = await translator("en");
     const item = def("linear", { kind: "remote_mcp", serverUrl: "https://mcp.example.com/tools" });
     const details = (personal: boolean, connected: boolean) =>
-      storeDetails(t, existsIn(t), item, personal, connected, "risky");
+      storeDetails(t, existsIn(t), item, personal, connected, "risky", "Geral");
     expect(details(false, false)).toMatchObject({
       how: t("connectors.howShort.oneClick"),
       who: t("connectors.store.whoAll"),
@@ -191,9 +191,14 @@ describe("coding apps in the store", () => {
     expect(details(false, true).who).toBeNull();
     // Its tools come once connected: whether the sensitive ones ask is the workspace's level.
     const plain = def("northwind", { kind: "remote_mcp" });
-    const asks = (level: "risky" | "never") => storeDetails(t, existsIn(t), plain, false, false, level).can.at(-1);
+    const asks = (level: "risky" | "never") =>
+      storeDetails(t, existsIn(t), plain, false, false, level, "Geral").can.at(-1);
     expect(asks("risky")).toEqual({ text: t("connectors.otherSteps.ask"), asks: true, said: true });
-    expect(asks("never")).toEqual({ text: t("approvalsLevel.actsAlone"), asks: false, said: true });
+    expect(asks("never")).toEqual({
+      text: t("approvalsLevel.actsAlone", { general: "Geral" }),
+      asks: false,
+      said: true,
+    });
   });
 
   test("only a usable connection offers a chat example, an expired account needs reconnecting first", async () => {
@@ -201,7 +206,7 @@ describe("coding apps in the store", () => {
     const details = (account: CustomServer) => {
       const [app] = codingTiles({ ...base, pair: false, servers: [account] });
       if (!app) throw new Error("Missing T3 Code");
-      return storeDetails(t, existsIn(t), app, false, app.connected, "risky");
+      return storeDetails(t, existsIn(t), app, false, app.connected, "risky", "Geral");
     };
     expect(details(t3)).toMatchObject({
       afterTitle: t("coding.askHint"),
@@ -443,7 +448,7 @@ describe("connectors gallery", () => {
     expect(ids(searchStore(pt, existsIn(pt), rows([def("github"), executor]), "gateway"))).toEqual(["executor"]);
     const tr = pt as unknown as (k: string) => string;
     const exists = (k: string) => tr(k) !== k;
-    expect(capabilityLines(tr, exists, executor, () => "", "risky")).toEqual([
+    expect(capabilityLines(tr, exists, executor, () => "", "risky", "Geral")).toEqual([
       { text: "Achar e ler as ferramentas dos seus apps lá", asks: false },
       { text: "Chamar essas ferramentas e rodar código com elas", asks: false },
       { text: "Por padrão, rodar ferramentas e código pede sua aprovação", asks: true, said: true },
@@ -461,7 +466,7 @@ describe("connectors gallery", () => {
     };
     const tr = (k: string) => words[k] ?? k;
     const exists = (k: string) => k in words;
-    expect(capabilityLines(tr, exists, def("github"), () => "", "risky")).toEqual([
+    expect(capabilityLines(tr, exists, def("github"), () => "", "risky", "Geral")).toEqual([
       { text: "Ler código", asks: false },
       { text: "Abrir PRs", asks: false },
       { text: "Fazer merge", asks: true, said: true },
@@ -472,11 +477,14 @@ describe("connectors gallery", () => {
         { id: "sentry:issues.resolve", label: "Resolve issues", description: "", sensitive: true },
       ],
     });
-    expect(capabilityLines(tr, exists, sentry, (s) => s.label, "risky")).toEqual([
+    expect(capabilityLines(tr, exists, sentry, (s) => s.label, "risky", "Geral")).toEqual([
       { text: "Read issues", asks: false },
       { text: "Resolve issues", asks: true },
     ]);
-    expect(capabilityLines(tr, exists, sentry, (s) => s.label, "never").map((l) => l.asks)).toEqual([false, false]);
+    expect(capabilityLines(tr, exists, sentry, (s) => s.label, "never", "Geral").map((l) => l.asks)).toEqual([
+      false,
+      false,
+    ]);
   });
 
   test("Mailchimp and Ramp on the phone: found by what they do in the phone's language, their plain lines, what asks last", async () => {
@@ -490,16 +498,16 @@ describe("connectors gallery", () => {
     expect(ids(searchStore(pt, existsIn(pt), rows(list), "reembolsos"))).toEqual(["ramp"]);
     const tr = pt as unknown as (k: string) => string;
     const exists = (k: string) => tr(k) !== k;
-    expect(capabilityLines(tr, exists, mailchimp, () => "", "risky")).toEqual([
+    expect(capabilityLines(tr, exists, mailchimp, () => "", "risky", "Geral")).toEqual([
       { text: "Ver públicos, campanhas e resultados", asks: false },
       { text: "Criar segmentos e rascunhos de campanha", asks: false },
       { text: "E-mails de teste e agendamentos pedem sua aprovação", asks: true, said: true },
     ]);
-    expect(capabilityLines(tr, exists, ramp, () => "", "risky").map((l) => l.text)).toEqual([
+    expect(capabilityLines(tr, exists, ramp, () => "", "risky", "Geral").map((l) => l.text)).toEqual([
       "Ver gastos, recibos e contas a pagar",
     ]);
     // At "never" nothing asks: the line that promised it says agents act alone and where that changes.
-    expect(capabilityLines(tr, exists, mailchimp, () => "", "never").at(-1)).toEqual({
+    expect(capabilityLines(tr, exists, mailchimp, () => "", "never", "Geral").at(-1)).toEqual({
       text: "Os agentes agem sem pedir sua aprovação. Mude isso em Configurações\u00a0›\u00a0Geral.",
       asks: false,
       said: true,

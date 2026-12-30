@@ -945,7 +945,7 @@
         "hermes": "Hermes eksportuje z terminala (`hermes profile export`) do pliku .tar.gz, którego telefon nie otworzy. Zaimportuj go na komputerze albo wybierz tutaj pliki .md i .yaml profilu.",
         "openclaw": "OpenClaw trzyma agentów w folderze `~/.openclaw` na komputerze. Wybierz tutaj pliki .md z przestrzeni roboczej albo zaimportuj cały folder na komputerze.",
         "paperclip": "Wklej poniżej link GitHub do pakietu albo wybierz jego COMPANY.md i pozostałe pliki .md.",
-        "agenteschat": "W drugiej przestrzeni roboczej: Ustawienia › Import i eksport › Pobierz plik. W aplikacji Pliki jedno stuknięcie go rozpakuje: wybierz tutaj plik agentes-chat.json ze środka."
+        "agenteschat": "W drugiej przestrzeni roboczej: Ustawienia › Zaawansowane › Import i eksport › Pobierz plik. W aplikacji Pliki jedno stuknięcie go rozpakuje: wybierz tutaj plik agentes-chat.json ze środka."
       },
       "pick": "Wybierz pliki",
       "pasteTitle": "Albo wklej odpowiedź z drugiej aplikacji lub link GitHub",
@@ -3858,7 +3858,7 @@
         "recorder": "Rejestrator się zatrzymał, więc ta rozmowa nie ma wideo.",
         "upload": "Nie udało się zapisać wideo w Drive.",
         "disk": "Na serwerze nagrań zabrakło miejsca, więc ta rozmowa nie ma wideo.",
-        "storage": "Magazyn plików workspace’u odrzucił wideo. Administrator może to sprawdzić w Ustawienia › Magazyn."
+        "storage": "Magazyn plików workspace’u odrzucił wideo. Administrator może to sprawdzić w Ustawienia › Zaawansowane › Miejsce na dane."
       }
     },
     "meeting": {

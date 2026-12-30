@@ -32,20 +32,21 @@ export const PLUGIN_OTHER: Partial<Record<PluginId, string>> = { whatsapp: "what
 
 /**
  * A plugin's capability lines (`plugins.<id>.can`): "1", "2", "3", and "ask" for what asks approval, at the
- * workspace's level (`askingCapability`).
+ * workspace's level (`askingCapability`). `general`: `generalPage`.
  */
 export function pluginCapabilities(
   t: TFunction,
   exists: (key: string) => boolean,
   id: PluginId,
   level: ApprovalsLevel | null | undefined,
+  general: string,
 ) {
   const tt = t as unknown as (key: string) => string;
   const base = `plugins.${WORDS[id]}.can`;
   const lines = (["1", "2", "3"] as const)
     .filter((n) => exists(`${base}.${n}`))
     .map((n) => ({ text: tt(`${base}.${n}`), asks: false }));
-  if (exists(`${base}.ask`)) lines.push(askingCapability(t, tt(`${base}.ask`), level));
+  if (exists(`${base}.ask`)) lines.push(askingCapability(t, general, tt(`${base}.ask`), level));
   return lines;
 }
 

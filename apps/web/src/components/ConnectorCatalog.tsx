@@ -18,6 +18,7 @@ import { POSTGRES_MARK } from "@agenteschat/client/lib/databases";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAIL_BRANDS, type MailChoice } from "@agenteschat/client/lib/mail";
 import { can } from "@agenteschat/client/lib/permissions";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { PLUGIN_OTHER, pluginCapabilities } from "@agenteschat/client/lib/plugins";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { connectorDescription, connectorName, scopeText } from "@agenteschat/client/lib/scopes";
@@ -181,6 +182,7 @@ const safeId = (id: string) => id.replace(/[^a-zA-Z0-9]/g, "_");
 function capabilities(
   t: TFunction,
   exists: (key: string) => boolean,
+  general: string,
   level: ApprovalsLevel | undefined,
   id: string,
   def?: ConnectorDef,
@@ -191,7 +193,7 @@ function capabilities(
     const lines = (["1", "2", "3"] as const)
       .filter((n) => exists(`${base}.${n}`))
       .map((n) => ({ text: tt(`${base}.${n}`), asks: false }));
-    if (exists(`${base}.ask`)) lines.push(askingCapability(t, tt(`${base}.ask`), level));
+    if (exists(`${base}.ask`)) lines.push(askingCapability(t, general, tt(`${base}.ask`), level));
     return lines;
   }
   return (def?.scopes ?? []).map((s) => ({ text: scopeText(t, s).label, asks: s.sensitive && sensitiveAsks(level) }));
@@ -280,6 +282,7 @@ export function useCatalogEntries({
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const level = useWorkspaceApprovalsLevel(org.id);
+  const general = generalPage(t, org);
   const exists = (key: string) => i18n.exists(key);
   const categoryName = (c: StoreCategory) => t(`connectors.category.${c}`);
   // The search's words of a service the catalog doesn't list (a mailbox, the database, a plugin).
@@ -350,7 +353,7 @@ export function useCatalogEntries({
         brandColor: c === "gmail" ? "#EA4335" : c === "icloud" ? "#3693F3" : null,
         look: brandLook(MAIL_BRANDS[c]?.iconUrl, MAIL_BRANDS[c]?.brandColor),
         how: t(`connectors.howShort.${mailAuthKind(c, mail?.providers)}`),
-        can: capabilities(t, exists, level, `mail-${c}`),
+        can: capabilities(t, exists, general, level, `mail-${c}`),
         after: null,
         who: t("connectors.store.whoChoose"),
         again: "add",
@@ -360,7 +363,7 @@ export function useCatalogEntries({
           mailChoiceName(t, c),
           t(`mail.choice.${c}.text`),
           "email",
-          capabilities(t, exists, level, `mail-${c}`),
+          capabilities(t, exists, general, level, `mail-${c}`),
         ),
       }),
     ),
@@ -379,7 +382,7 @@ export function useCatalogEntries({
             brandColor: null,
             look: brandLook(POSTGRES_MARK, null),
             how: t("connectors.howShort.addressPassword"),
-            can: capabilities(t, exists, level, "database"),
+            can: capabilities(t, exists, general, level, "database"),
             after: null,
             who: t("connectors.store.whoChoose"),
             again: "add",
@@ -389,7 +392,7 @@ export function useCatalogEntries({
               t("database.name"),
               t("database.cardText"),
               "dev",
-              capabilities(t, exists, level, "database"),
+              capabilities(t, exists, general, level, "database"),
             ),
           } satisfies CatalogEntry,
         ]
@@ -411,7 +414,7 @@ export function useCatalogEntries({
           brandColor: d.brandColor,
           look: brandLook(d.iconUrl, d.brandColor),
           how: t(`connectors.howShort.${authKind(d)}`),
-          can: capabilities(t, exists, level, d.id, d),
+          can: capabilities(t, exists, general, level, d.id, d),
           // As the server does: a first connection is every agent's (the strip says so); then an MCP server takes
           // another account (no agent yet) and a catalog connector a new sign-in (who uses it stays).
           after:
@@ -449,7 +452,7 @@ export function useCatalogEntries({
         brandColor: recipe.brandColor,
         look: brandLook(pluginMark(recipe).iconUrl, recipe.brandColor),
         how: null,
-        can: pluginCapabilities(t, exists, recipe.id, level),
+        can: pluginCapabilities(t, exists, recipe.id, level, general),
         after: null,
         who: t("connectors.store.whoChoose"),
         again: "add",

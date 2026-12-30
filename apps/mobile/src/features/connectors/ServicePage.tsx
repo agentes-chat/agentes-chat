@@ -1,6 +1,7 @@
 import { type ConnectorDef, useWorkspaceApprovalsLevel } from "@agenteschat/client";
 import { type ConnectedItem, personalAllowed } from "@agenteschat/client/lib/connected";
 import { availableMaestriComputers } from "@agenteschat/client/lib/maestri-pairing";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -84,7 +85,15 @@ function Page({ def, g }: { def: ConnectorDef | CodingTile; g: Gallery }) {
   const existing = "provider" in def ? undefined : connectionOf(def, g.tabs.items);
   const level = useWorkspaceApprovalsLevel(useOrgId());
   const before = useWhoBefore(def, g, !!existing, words.name(def));
-  const facts = storeDetails(t, (key) => i18n.exists(key), def, g.personal, !!existing, level);
+  const facts = storeDetails(
+    t,
+    (key) => i18n.exists(key),
+    def,
+    g.personal,
+    !!existing,
+    level,
+    generalPage(t, g.org, true),
+  );
   const several = "provider" in def && def.targets.length > 1 ? def : null;
   return (
     <ServiceLayout

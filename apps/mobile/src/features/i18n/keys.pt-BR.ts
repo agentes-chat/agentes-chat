@@ -951,7 +951,7 @@ export const featureKeysPtBR = {
           "O OpenClaw guarda os agentes na pasta `~/.openclaw` do computador. Escolha aqui os arquivos .md de um workspace, ou importe a pasta inteira pelo computador.",
         paperclip: "Cole abaixo o link do pacote no GitHub, ou escolha o COMPANY.md e os outros arquivos .md.",
         agenteschat:
-          "No outro workspace: Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo. No app Arquivos, um toque descompacta: escolha o agentes-chat.json que está dentro.",
+          "No outro workspace: Configurações\u00a0›\u00a0Avançado\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo. No app Arquivos, um toque descompacta: escolha o agentes-chat.json que está dentro.",
       },
       pick: "Escolher arquivos",
       pasteTitle: "Ou cole a resposta do outro app ou um link do GitHub",
@@ -3702,7 +3702,7 @@ export const featureKeysPtBR = {
         upload: "Não foi possível salvar o vídeo no Drive.",
         disk: "O servidor de gravação ficou sem espaço, então esta chamada ficou sem vídeo.",
         storage:
-          "O armazenamento de arquivos do workspace recusou o vídeo. Um admin pode conferir em Configurações\u00a0›\u00a0Armazenamento.",
+          "O armazenamento de arquivos do workspace recusou o vídeo. Um admin pode conferir em Configurações\u00a0›\u00a0Avançado\u00a0›\u00a0Armazenamento.",
       },
     },
     meeting: {

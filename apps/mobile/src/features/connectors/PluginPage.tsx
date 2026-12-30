@@ -1,5 +1,6 @@
 import { useWorkspaceApprovalsLevel } from "@agenteschat/client";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { PLUGIN_OTHER, pluginCapabilities, pluginName, pluginWords } from "@agenteschat/client/lib/plugins";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useState } from "react";
@@ -91,7 +92,7 @@ function Page({ plugin, g }: { plugin: PluginTile; g: ReturnType<typeof useGalle
   const agent = defaultPluginAgent(agents, plugin.on, picked);
   const grammar = agent ? agentGrammar(agent.name) : null;
   const level = useWorkspaceApprovalsLevel(useOrgId());
-  const caps = pluginCapabilities(t, (k) => i18n.exists(k), recipe.id, level);
+  const caps = pluginCapabilities(t, (k) => i18n.exists(k), recipe.id, level, generalPage(t, g.org, true));
   // The store's other way to its service, when it opens here (WhatsApp Business, the X connector).
   const otherId = PLUGIN_OTHER[recipe.id];
   const other = otherId ? g.list.find((d) => d.id === otherId && d.available) : undefined;

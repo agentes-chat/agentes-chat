@@ -1004,7 +1004,7 @@ export const featureKeysEn = {
           "OpenClaw keeps agents in the `~/.openclaw` folder on the computer. Pick a workspace's .md files here, or import the whole folder on the computer.",
         paperclip: "Paste the package's GitHub link below, or pick its COMPANY.md and the other .md files.",
         agenteschat:
-          "In the other workspace: Settings\u00a0›\u00a0Import and export\u00a0›\u00a0Download the file. In the Files app, a tap unzips it: pick the agentes-chat.json inside.",
+          "In the other workspace: Settings\u00a0›\u00a0Advanced\u00a0›\u00a0Import and export\u00a0›\u00a0Download the file. In the Files app, a tap unzips it: pick the agentes-chat.json inside.",
       },
       pick: "Choose files",
       pasteTitle: "Or paste the other app's reply or a GitHub link",
@@ -4001,7 +4001,7 @@ export const featureKeysEn = {
         upload: "The video couldn't be saved to the Drive.",
         disk: "The recording server ran out of space, so this call has no video.",
         storage:
-          "The workspace's file storage refused the video. An admin can check it in Settings\u00a0›\u00a0Storage.",
+          "The workspace's file storage refused the video. An admin can check it in Settings\u00a0›\u00a0Advanced\u00a0›\u00a0Storage.",
       },
     },
     /** Lodi in a Google Meet or Teams meeting ({{place}}) someone sent the link of: its card in the conversation. */
