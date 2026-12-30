@@ -23257,8 +23257,8 @@ export const ptBR = {
       yourApproval: "{{name}} espera sua aprovação",
       yourAnswer: "{{name}} espera sua resposta",
       /** Work handed off, at work: the agent it went to and whoever handed it. */
-      helping: "{{to}} está trabalhando a pedido do {{from}}",
-      helping_female: "{{to}} está trabalhando a pedido da {{from}}",
+      helping: "{{to}} trabalha a pedido do {{from}}",
+      helping_female: "{{to}} trabalha a pedido da {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} terminou. {{from}} está escrevendo",
       notDone: "{{to}} não terminou. {{from}} está escrevendo",
