@@ -113,8 +113,6 @@ import {
   callScreenOffJob,
   callScreenShows,
   showAskedScreen,
-  unsayable,
-  waitingCallOf,
 } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
@@ -129,6 +127,7 @@ import {
   pausedInCall,
   unableToAnswer,
 } from "./voice-ai";
+import { unsayable, waitingCallOf } from "./waiting";
 import { callWorkWait, callWorkWaits, ownZone, runWaitNow, waitLine, waitNote } from "./waits";
 import {
   calledAgent,

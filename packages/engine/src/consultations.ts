@@ -50,7 +50,7 @@ import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, n
 import { sharedRequest } from "./browser/device-parts";
 import { PERSONAL_BROWSER } from "./browser/types";
 import { callAskBehind, otherWork, visitedBehindRun } from "./calls/asked";
-import { callOfRun } from "./calls/tools";
+import { callOfRun } from "./calls/waiting";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
 import { getChannelCached } from "./context";
@@ -1233,6 +1233,7 @@ export async function outInCall(db: Executor, at: { orgId: string; agentId: stri
         eq(agentConsultations.askerAgentId, at.agentId),
         eq(agentConsultations.status, "open"),
         sql`not ${headsUpSql(sql`${agentConsultations}`)}`,
+        sql`not ${reportsItselfSql}`,
       ),
     );
   const out: { run: (typeof askers)[number]; personId: string | null }[] = [];
@@ -1256,6 +1257,14 @@ async function endCallWork(db: Database, asker: AgentRun) {
   // Loaded here: the call engine stops runs, and what they asked, through this module.
   await (await import("./calls/bridge")).spokenRunEnded(db, asker, "canceled");
 }
+
+/**
+ * For a select over `agent_consultations`: work handed on that reports to the people itself (`handOverWork`), so nothing
+ * of it comes back to the agent that handed it. Never a question: one whose run moved to the background has a work too,
+ * and its answer still goes to the agent that asked.
+ */
+export const reportsItselfSql = sql<boolean>`(${agentConsultations.kind} = 'note' and exists (select 1 from ${agentWorks}
+  where ${agentWorks.consultationId} = ${agentConsultations.id}))`;
 
 /**
  * For a select over `agent_consultations` (`row` names it): a heads-up (`tell_agent` with `heads_up`), which the
