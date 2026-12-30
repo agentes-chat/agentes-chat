@@ -1,6 +1,6 @@
 import type { Database } from "@agenteschat/db";
 import type { PushLocale } from "../push-messages";
-import { teamMoments } from "./moments";
+import { type Light, type TeamMoment, teamMoments } from "./moments";
 import { type TeamScene, teamPictures, teamRoom } from "./picture";
 import { teamNow } from "./read";
 
@@ -31,6 +31,8 @@ export interface HomeTeam {
     url: string;
     /** Its picture, in `scenes` or already on the phone. */
     scene: string;
+    /** The same agents by night, where the phone asked for it (`homeTeam`'s `night`) and `scene` is of another light. */
+    night?: string;
   }[];
   scenes: Record<string, TeamScene>;
   faces: Record<string, string>;
@@ -47,6 +49,11 @@ export async function homeTeam(
     height: number;
     /** The scenes and faces the phone already has, which are left out. */
     have?: ReadonlySet<string>;
+    /**
+     * Whether each moment comes by night too: an iPhone's Home Screen may draw widgets in one colour over glass, where
+     * dark is clear and light is solid, and a sky by day hides the words.
+     */
+    night?: boolean;
     now?: Date;
   },
 ): Promise<HomeTeam> {
@@ -61,11 +68,17 @@ export async function homeTeam(
   const scenes: HomeTeam["scenes"] = {};
   const faces: HomeTeam["faces"] = {};
   const shown: HomeTeam["moments"] = [];
-  for (const { from, title, line, lines, light, up, url } of moments) {
+  const draw = async ({ up, lines }: TeamMoment, light: Light) => {
     const picture = await teamPictures({ width, height, light, up, lines });
     if (!have?.has(picture.key)) scenes[picture.key] = picture.scene;
     for (const [name, png] of picture.faces) if (!have?.has(name)) faces[name] = png;
-    shown.push({ from, title, line, lines, url, scene: picture.key });
+    return picture.key;
+  };
+  for (const moment of moments) {
+    const { from, title, line, lines, light, url } = moment;
+    const scene = await draw(moment, light);
+    const night = o.night && light !== "night" ? { night: await draw(moment, "night") } : {};
+    shown.push({ from, title, line, lines, url, scene, ...night });
   }
   const busy = now.waiting.length + now.working.length > 0;
   return { v: 1, at: now.at.getTime(), next: busy ? AGAIN.busy : AGAIN.quiet, moments: shown, scenes, faces };

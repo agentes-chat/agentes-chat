@@ -15,25 +15,24 @@ afterEach(async () => {
 
 const { agentRuns, agents } = schema;
 
-/** The owner asks @dev in #general, and its run is at work. */
-async function ownerAsksDev() {
+/** The owner asks @dev in #general, and its run is at work at `now`. */
+async function ownerAsksDev(now = new Date()) {
   const asked = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
     body: "@dev olha os bugs",
   });
-  const now = new Date();
   await f.db
     .update(agentRuns)
     .set({ status: "running", startedAt: new Date(now.getTime() - 2 * 60_000), heartbeatAt: now })
     .where(eq(agentRuns.triggerMessageId, asked.id));
 }
 
-const read = (userId: string, have?: Iterable<string>) =>
+const read = (userId: string, options: Partial<Parameters<typeof homeTeam>[2]> = {}) =>
   homeTeam(f.db, userId, {
     locale: "pt-BR",
     timeZone: "America/Sao_Paulo",
     width: 364,
     height: 170,
-    have: new Set(have),
+    ...options,
   });
 
 test("an agent at work is on its roof, and one the person can't talk to is never told", async () => {
@@ -99,7 +98,21 @@ test("a phone that keeps the pictures gets only the ones it lacks", async () => 
   expect(new Set(Object.keys(first.faces))).toEqual(new Set(stood));
 
   const [lost = "", ...kept] = pictures(first);
-  const again = await read(f.owner.id, kept);
+  const again = await read(f.owner.id, { have: new Set(kept) });
   expect(again.moments.every((m) => drawn.has(m.scene))).toBe(true);
   expect(pictures(again)).toEqual([lost]);
+});
+
+test("where the system draws widgets in one colour, the same agents stand under light words at noon too", async () => {
+  f = await setup();
+  const noon = new Date("2026-12-30T15:00:00Z");
+  await ownerAsksDev(noon);
+  const team = await read(f.owner.id, { night: true, now: noon });
+  const over = team.moments.map((m) => team.scenes[m.night ?? m.scene]);
+  expect(over.map((scene) => scene?.ink)).toEqual(team.moments.map(() => "#ffffff"));
+  const [first] = team.moments;
+  const placed = (scene?: string) => team.scenes[scene ?? ""]?.faces.map(({ x, y }) => ({ x, y }));
+  expect(placed(first?.scene)).toHaveLength(1);
+  expect(placed(first?.night)).toEqual(placed(first?.scene));
+  expect((await read(f.owner.id, { now: noon })).moments.some((m) => m.night)).toBe(false);
 });

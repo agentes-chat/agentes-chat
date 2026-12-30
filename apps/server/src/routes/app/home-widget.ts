@@ -16,7 +16,12 @@ const tags = ["Home Screen widget"];
 /** Per session: a few widgets of a few sizes, each read every quarter of an hour and whenever a push arrives. */
 const READS = { limit: 120, windowMs: 600_000 };
 
-const Side = z.coerce.number().int().min(80).max(1200);
+/** One larger or smaller than a widget is drawn as the nearest there is: the phone fits it to its place. */
+const Side = z.coerce
+  .number()
+  .int()
+  .positive()
+  .transform((side) => Math.min(1200, Math.max(80, side)));
 
 const HomeTeamScene = z
   .object({
@@ -50,6 +55,9 @@ const HomeTeam = z
           scene: z
             .string()
             .openapi({ description: "Its picture's name, in `scenes` unless the phone said it has it." }),
+          night: z.string().optional().openapi({
+            description: "With `night=1`: the name of the same picture by night, when `scene` is of another light.",
+          }),
         }),
       )
       .openapi({ description: "What to show through the next day, by the phone's own clock, with no other read." }),
@@ -106,6 +114,9 @@ export function homeWidgetRoutes(deps: AppDeps) {
             .regex(/^[\da-f,]*$/)
             .optional()
             .openapi({ description: "Names of scenes and faces the phone keeps, by commas: they are left out." }),
+          night: z.enum(["1"]).optional().openapi({
+            description: "Each picture by night as well, for a Home Screen that draws widgets in one color over glass.",
+          }),
         }),
       },
       responses: { 200: json(HomeTeam), ...errors, 429: errorResponse("Too many requests") },
@@ -120,13 +131,14 @@ export function homeWidgetRoutes(deps: AppDeps) {
       }
       const userId = sessionId && (await homeWidgetReader(deps.db, sessionId));
       if (!userId) return apiError(c, 401, "unauthorized", "This key no longer works");
-      const { w, h, tz, have } = c.req.valid("query");
+      const { w, h, tz, have, night } = c.req.valid("query");
       const team = await homeTeam(deps.db, userId, {
         locale: pushLocale(...(c.req.header("accept-language") ?? "").split(",").map((t) => t.split(";")[0])),
         timeZone: tz && isValidTimeZone(tz) ? tz : "UTC",
         width: w,
         height: h,
         have: new Set(have?.split(",")),
+        night: night === "1",
       });
       return c.json(team, 200);
     },
