@@ -83,11 +83,14 @@ export const keys = {
   approvalTrigger: (orgId: string, approvalId: string) => ["org", orgId, "approval-trigger", approvalId] as const,
   catalog: ["connector-catalog"] as const,
   connections: (orgId: string) => ["org", orgId, "connections"] as const,
+  connectionResources: (orgId: string, connectionId: string) =>
+    ["org", orgId, "connection-resources", connectionId] as const,
   githubApp: (orgId: string) => ["org", orgId, "github-app"] as const,
   githubRepos: (orgId: string) => ["org", orgId, "github-repositories"] as const,
   githubAccess: (orgId: string) => ["org", orgId, "github-access"] as const,
   agentRepos: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "repositories"] as const,
   agentMergeRepos: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "merge-repositories"] as const,
+  /** Under `connections`: read again with them. What reads every list there leaves it out: its rows aren't connections. */
   appAudiences: (orgId: string) => ["org", orgId, "connections", "audiences"] as const,
   customServers: (orgId: string) => ["org", orgId, "custom-servers"] as const,
   ownOAuthClient: (orgId: string, serverUrl: string) => ["org", orgId, "own-oauth-client", serverUrl] as const,

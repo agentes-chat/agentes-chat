@@ -1,6 +1,6 @@
 {
   "id": "4965d4fe-8f22-48b4-9677-e1ada015985c",
-  "prevId": "5aebef1d-55a9-4152-a42e-051bdd3bebd6",
+  "prevId": "5b2b3c9c-6c7f-41af-b2c1-48206d22dcb5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10931,6 +10931,12 @@
         "revoked_at": {
           "name": "revoked_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources": {
+          "name": "resources",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }

@@ -35,6 +35,8 @@ const APP_AUDIENCE = "who may use a connected app: a person alone opens it to mo
 const HELD_EMAIL = "Spam of an agent's email: a person alone looks at an email held there and lets it out (ADR 0333)";
 const AGENTS_PAUSE =
   "an admin's own switch over every agent, pressed in the task manager: no program or agent stops or starts them all (ADR 0340)";
+const AD_ACCOUNTS =
+  "a person says which ad accounts and Pages a connection's agents use: no agent widens its own reach (ADR 0170)";
 const CODING_MODE =
   "how much a coding app does without asking, up to full access: a person alone sets it, never an agent (ADR 0320)";
 const PLUMBING = "the app's own plumbing: telemetry, vitals, previews, problem reports, parsing helpers";
@@ -220,6 +222,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /api/app/speech-local": AT_THE_SCREEN,
   "PUT /connectors/custom/:serverId/coding-mode": CODING_MODE,
   "PUT /connectors/:connectionId/audience": APP_AUDIENCE,
+  "PUT /connectors/:connectionId/resources": AD_ACCOUNTS,
   "PUT /agents/:agentId/coding": AT_THE_SCREEN,
   "POST /agents/:agentId/coding/projects": AT_THE_SCREEN,
   "POST /coding-tasks/:id": AT_THE_SCREEN,

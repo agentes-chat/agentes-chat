@@ -133,6 +133,7 @@ import type {
   ComputerTarget,
   Connection,
   ConnectionAudience,
+  ConnectionResources,
   ConnectLink,
   ConnectLinkState,
   ConnectOutcome,
@@ -276,6 +277,7 @@ import type {
   RecentPlace,
   Reminder,
   RemovalPreview,
+  ResourceChoice,
   RightHandApprovals,
   RightHandPlace,
   RoleMailLoss,
@@ -1687,6 +1689,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ),
       rename: (orgId, connectionId, label) =>
         request<Connection>(`${org(orgId)}/connectors/${enc(connectionId)}`, { method: "PATCH", json: { label } }),
+      resources: (orgId, connectionId) =>
+        request<ConnectionResources>(`${org(orgId)}/connectors/${enc(connectionId)}/resources`),
+      setResources: (orgId, connectionId, choice) =>
+        request<Required<ResourceChoice>>(`${org(orgId)}/connectors/${enc(connectionId)}/resources`, {
+          method: "PUT",
+          json: choice,
+        }),
       takeOffAgent: (orgId, connectionId, agentId) =>
         request<void>(`${org(orgId)}/connectors/${enc(connectionId)}/agents/${enc(agentId)}`, { method: "DELETE" }),
       audiences: async (orgId) => (await request<{ apps: AppAudience[] }>(`${org(orgId)}/connectors/audiences`)).apps,

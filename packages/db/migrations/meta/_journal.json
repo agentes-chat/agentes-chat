@@ -3643,30 +3643,37 @@
       "breakpoints": true
     },
     {
+      "idx": 567,
+      "version": "7",
+      "when": 1798582005927,
+      "tag": "0567_connection_resources",
+      "breakpoints": true
+    },
+    {
       "idx": 572,
       "version": "7",
-      "when": 1798579721050,
+      "when": 1798590829095,
       "tag": "0572_skill_access",
       "breakpoints": true
     },
     {
       "idx": 573,
       "version": "7",
-      "when": 1798579721051,
+      "when": 1798590829096,
       "tag": "0573_wiki_folders_git_and_channel",
       "breakpoints": true
     },
     {
       "idx": 574,
       "version": "7",
-      "when": 1798579721052,
+      "when": 1798590829097,
       "tag": "0574_connector_audience",
       "breakpoints": true
     },
     {
       "idx": 575,
       "version": "7",
-      "when": 1798579721053,
+      "when": 1798590829098,
       "tag": "0575_skill_approver_role",
       "breakpoints": true
     }

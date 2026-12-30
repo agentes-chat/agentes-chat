@@ -180,6 +180,7 @@ export * from "./connectors/personal";
 export * from "./connectors/pins";
 export * from "./connectors/presets";
 export * from "./connectors/request-headers";
+export * from "./connectors/resources";
 export * from "./connectors/server-icon";
 export * from "./consultations";
 export * from "./context";
