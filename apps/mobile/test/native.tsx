@@ -34,6 +34,7 @@ plugin({
 });
 
 const {
+  Children,
   createElement: h,
   useCallback,
   useEffect,
@@ -469,6 +470,8 @@ function View({ ref, children, ...p }: Props) {
   );
 }
 
+const spaced = (part: ReactNode) => (typeof part === "string" ? part.replaceAll("\u00a0· ", " · ") : part);
+
 function Text({ ref, children, onPress, ...p }: Props) {
   // The innermost thing pressed takes the finger: a link's press never reaches the button it stands in.
   const pressed = (e: Any) => {
@@ -485,7 +488,7 @@ function Text({ ref, children, onPress, ...p }: Props) {
       onClick={onPress && !p.disabled ? pressed : undefined}
     >
       {/* Where a line may break (`dotEndsLine`) changes no word people read. */}
-      {typeof children === "string" ? children.replaceAll("\u00a0· ", " · ") : children}
+      {Array.isArray(children) ? Children.map(children, spaced) : spaced(children)}
     </span>
   );
 }

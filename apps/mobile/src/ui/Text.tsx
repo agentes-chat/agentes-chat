@@ -1,5 +1,5 @@
 import { dotEndsLine } from "@agenteschat/client/lib/text";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import {
   PixelRatio,
   Platform,
@@ -164,6 +164,8 @@ const BREAKS: RNTextProps | null = os === "android" ? { textBreakStrategy: "simp
  */
 export const EVEN_LINES = { textBreakStrategy: "balanced", lineBreakStrategyIOS: "push-out" } as const;
 
+const dotted = (part: ReactNode) => (typeof part === "string" ? dotEndsLine(part) : part);
+
 /**
  * Text in the design system's scale and tones. Names stay in ink; counts use `Count`.
  *
@@ -207,7 +209,7 @@ export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, chi
       style={[LINE_BOX, sized, { color }, style, line, stops, weight === weights.semibold ? MEDIUM : null]}
     >
       {/* What can be copied stays as it was written. */}
-      {typeof children === "string" && !rest.selectable ? dotEndsLine(children) : children}
+      {rest.selectable ? children : Array.isArray(children) ? Children.map(children, dotted) : dotted(children)}
     </Words>
   );
 }

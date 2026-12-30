@@ -1,5 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test";
-import { createElement, type ReactNode } from "react";
+import { Children, createElement, type ReactNode } from "react";
 import { createFakeApi } from "../../web/test/fake-api";
 import { styleOf } from "./native";
 import { controls, on, seedState, settle, show } from "./render";
@@ -15,7 +15,8 @@ mock.module("react-native", () => ({
   ...native,
   Text: (props: Native) => {
     const { fontSize, lineHeight } = native.StyleSheet.flatten(props.style as object) as Record<string, unknown>;
-    if (typeof props.children === "string") texts[props.children] = [fontSize, lineHeight, props.maxFontSizeMultiplier];
+    const said = Children.toArray(props.children as ReactNode).filter((part) => typeof part === "string");
+    if (said.length > 0) texts[said.join("")] = [fontSize, lineHeight, props.maxFontSizeMultiplier];
     return createElement(RNText, props);
   },
   Pressable: (props: Native) => {
@@ -28,7 +29,7 @@ let server: unknown;
 mock.module("../src/lib/api", () => ({ createApi: () => server, refreshCookieOnRefusal: () => nothing }));
 mock.module("../src/features/home-widgets/HomeWidgetWork", () => ({ HomeWidgetWork: nothing }));
 const { AppProviders } = await import("../src/providers/AppProviders");
-const { Button, HoldButton, LineIcon } = await import("../src/ui");
+const { Button, GroupedRow, HoldButton, LineIcon } = await import("../src/ui");
 const { Text } = await import("../src/ui/Text");
 const { TextScaleProvider } = await import("../src/ui/text-scale");
 
@@ -104,8 +105,18 @@ test("a line joined by dots is drawn to break after one, never before; what can 
   await show(
     <>
       <Text>Ada · Due tomorrow</Text>
+      <Text>
+        {"Ada"} · {"3 files"}
+      </Text>
       <Text selectable>copied · as is</Text>
+      <GroupedRow label="Step 1" sub="Ada · Due tomorrow · 3 files" />
     </>,
   );
-  expect(Object.keys(texts)).toEqual(["Ada\u00a0· Due tomorrow", "copied · as is"]);
+  expect(Object.keys(texts)).toEqual([
+    "Ada\u00a0· Due tomorrow",
+    "Ada\u00a0· 3 files",
+    "copied · as is",
+    "Step 1",
+    "Ada\u00a0· Due tomorrow\u00a0· 3 files",
+  ]);
 });
