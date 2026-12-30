@@ -75,6 +75,7 @@ export function SwipeKeys({
           place={keys.length - 1 - i}
           count={keys.length}
           leads={leads && i === keys.length - 1}
+          parted={i < keys.length - 1 && !(leads && i === keys.length - 2)}
           toward={toward}
           x={x}
           taken={taken}
@@ -92,6 +93,7 @@ function Key({
   place,
   count,
   leads,
+  parted,
   toward,
   x,
   taken,
@@ -104,6 +106,8 @@ function Key({
   place: number;
   count: number;
   leads: boolean;
+  /** The next one toward the edge is as quiet: a hairline between the two, or they read as one. */
+  parted: boolean;
   toward: 1 | -1;
   x: SharedValue<number>;
   /** How much the outermost has the whole strip to itself, 0 to 1. */
@@ -158,6 +162,9 @@ function Key({
           ) : null}
         </Animated.View>
       </Pressable>
+      {parted ? (
+        <View style={[styles.line, toward === 1 ? styles.start : styles.end, { backgroundColor: colors.separator }]} />
+      ) : null}
     </Animated.View>
   );
 }
@@ -176,6 +183,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
   },
+  line: { position: "absolute", top: 0, bottom: 0, width: StyleSheet.hairlineWidth },
   start: { left: 0 },
   end: { right: 0 },
   word: { width: KEY_W - 4, textAlign: "center", fontWeight: weights.semibold },
