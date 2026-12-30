@@ -69,7 +69,7 @@
   },
   "reconnect": {
     "device": "Reconectando… Sin internet",
-    "server": "Reconectando… Servidor sin respuesta",
+    "server": "Reconectando… Servidor no responde",
     "signedOut": "Tu sesión terminó",
     "retry": "Reintentar",
     "signIn": "Iniciar sesión"

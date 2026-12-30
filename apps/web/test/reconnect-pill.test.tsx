@@ -10,6 +10,7 @@ import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { applyStyles, px, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { appCss } from "./app-css";
+import { atRule, rules, topLevel } from "./built-css";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen } from "./render";
 
@@ -88,12 +89,34 @@ test.each([390, 1280])(
   },
 );
 
-// 360 wide holds about 46 characters of the words and their action, a Chinese, Japanese or Korean one counting as two.
+// Read from the sheets: happy-dom's `:has()` matches the conversation's rule on every page.
+test("the action ends on its page's last header icon, and a tablet's status bar counts in the line's room", async () => {
+  const css = await appCss();
+  const narrow = atRule(css, "@media (max-width: 760px)");
+  const last = (sheet: string, selector: RegExp, property: string) =>
+    rules(sheet)
+      .filter((r) => r.selectors.some((s) => selector.test(s)))
+      .flatMap((r) => r.declarations.filter(([p]) => p === property))
+      .at(-1)?.[1];
+  const line = /^html:not\(\[data-desktop\]\) \.reconnect-pill$/;
+  // The workspace's bar: as far from this end as the menu's icon from the other. A conversation's icons end nearer.
+  expect(last(narrow, line, "padding")).toBe("var(--space-2) calc(var(--space-2) + var(--space-3)) var(--space-1)");
+  expect(last(narrow, /\.channel__header\)>\.reconnect-pill$/, "padding-right")).toBe(
+    "calc(var(--space-3) + var(--space-half))",
+  );
+  // The room is the line's `clientHeight`, which holds its padding and not its border: a phone's headers clear the
+  // notch by themselves, a wider window's page doesn't.
+  expect(last(narrow, line, "border-top")).toContain("safe-area-inset-top");
+  expect(last(topLevel(css), /^\.reconnect-pill$/, "padding")).toContain("safe-area-inset-top");
+  expect(last(topLevel(css), /^\.reconnect-pill$/, "border-top")).toBeUndefined();
+});
+
+// 360 wide holds about 45 characters of the words and their action, a Chinese, Japanese or Korean one counting as two.
 test.each(LOCALE_CODES)("%s: the cause and its way out are one line on a phone", async (code) => {
   const { reconnect: said } = (await loadStrings[code]()) as typeof ptBR;
   const wide = /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g;
   for (const line of [said.device + said.retry, said.server + said.retry, said.signedOut + said.signIn])
-    expect(line.length + (line.match(wide)?.length ?? 0)).toBeLessThanOrEqual(46);
+    expect(line.length + (line.match(wide)?.length ?? 0)).toBeLessThanOrEqual(45);
 });
 
 test("signed out while it was down: the pill says so and offers Entrar", async () => {
