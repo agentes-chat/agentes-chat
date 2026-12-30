@@ -29,7 +29,7 @@ import { GROUPED_ROW, SPACE } from "@/ui/rhythm";
 import { openWebPath } from "../links/open-web";
 import { LoadFailed } from "../shared/FirstUse";
 import { useCopyText } from "../shared/parts";
-import { useSheet } from "../shared/SheetHost";
+import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { Page } from "./parts";
 
 /** From this text size on the address is only in the row's tray: the flag alone says from where. */
@@ -150,50 +150,52 @@ export function RecentSignInsPage() {
   const when = useColumn();
   const from = useColumn();
   return (
-    <Page
-      title={t("signIns.recent.title")}
-      onRefresh={() => list.refetch()}
-      footer={
-        <Button
-          variant="primary"
-          wide
-          label={t("signIns.recent.signOutOthers")}
-          loading={others.isPending}
-          onPress={() =>
-            others.mutate(undefined, {
-              onSuccess: () => toast({ title: t("signIns.recent.signedOutOthers") }),
-              onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-            })
-          }
-        />
-      }
-    >
-      <View style={{ paddingTop: SPACE[4] }}>
-        {list.isError && !list.data ? (
-          <LoadFailed onRetry={() => void list.refetch()} />
-        ) : !list.data ? (
-          <SkeletonList rows={3} />
-        ) : (
-          <GroupedList>
-            {(list.data.recent ?? []).map((s) => (
-              <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} when={when} from={from} />
-            ))}
-          </GroupedList>
-        )}
-        {refused > 0 ? <GroupedFooter>{t("signIns.recent.refused", { count: refused })}</GroupedFooter> : null}
-        <GroupedFooter>{t("signIns.recent.notYou")}</GroupedFooter>
-        <View style={{ paddingTop: SPACE[6] }}>
-          <GroupedList>
-            <GroupedRow
-              icon="lock"
-              label={t(hasPassword ? "shell.newPassword" : "shell.addPassword")}
-              chevron
-              onPress={() => openWebPath(`/org/${orgId}?account=password`)}
-            />
-          </GroupedList>
+    <SheetHostProvider>
+      <Page
+        title={t("signIns.recent.title")}
+        onRefresh={() => list.refetch()}
+        footer={
+          <Button
+            variant="primary"
+            wide
+            label={t("signIns.recent.signOutOthers")}
+            loading={others.isPending}
+            onPress={() =>
+              others.mutate(undefined, {
+                onSuccess: () => toast({ title: t("signIns.recent.signedOutOthers") }),
+                onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+              })
+            }
+          />
+        }
+      >
+        <View style={{ paddingTop: SPACE[4] }}>
+          {list.isError && !list.data ? (
+            <LoadFailed onRetry={() => void list.refetch()} />
+          ) : !list.data ? (
+            <SkeletonList rows={3} />
+          ) : (
+            <GroupedList>
+              {(list.data.recent ?? []).map((s) => (
+                <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} when={when} from={from} />
+              ))}
+            </GroupedList>
+          )}
+          {refused > 0 ? <GroupedFooter>{t("signIns.recent.refused", { count: refused })}</GroupedFooter> : null}
+          <GroupedFooter>{t("signIns.recent.notYou")}</GroupedFooter>
+          <View style={{ paddingTop: SPACE[6] }}>
+            <GroupedList>
+              <GroupedRow
+                icon="lock"
+                label={t(hasPassword ? "shell.newPassword" : "shell.addPassword")}
+                chevron
+                onPress={() => openWebPath(`/org/${orgId}?account=password`)}
+              />
+            </GroupedList>
+          </View>
         </View>
-      </View>
-    </Page>
+      </Page>
+    </SheetHostProvider>
   );
 }
 

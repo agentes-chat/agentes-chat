@@ -18,7 +18,6 @@ import {
 
 /* Two-step sign-in on the phone (ADR 0352): the sign-in's second step, its page in Conta, a workspace that asks for it. */
 
-const { SheetHostProvider } = await import("../../src/features/shared/SheetHost");
 const { SignInScreen } = await import("../../src/features/auth/SignInScreen");
 const { TwoStepStep } = await import("../../src/features/auth/SignInSteps");
 const { AccountPage } = await import("../../src/features/me/AccountPage");
@@ -146,12 +145,7 @@ test("Recent sign-ins: a tap on a line shows it whole, with its address to copy"
   const state = seedState();
   const address = "2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6";
   state.recentSignIns = SIGN_INS.map((s) => (s.country === "PT" ? { ...s, address } : s));
-  await show(
-    <SheetHostProvider>
-      <RecentSignInsPage />
-    </SheetHostProvider>,
-    { state },
-  );
+  await show(<RecentSignInsPage />, { state });
   expect(words()).toContain("2001:db8:…:a4b6");
   expect(words()).not.toContain(address);
   await press(/^Firefox · Windows/);
