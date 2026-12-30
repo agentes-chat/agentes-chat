@@ -11121,6 +11121,8 @@ export const ptBR = {
       skipped: "não rodou",
     },
     search: "Buscar rotinas",
+    agentFilter: "Agente",
+    allAgents: "Todos os agentes",
     status: { all: "Todas", active: "Ativas", paused: "Pausadas", event: "Por evento" },
     noResults: "Nenhuma rotina com esses filtros.",
     emptyTitle: "Deixe o trabalho repetido com os agentes",

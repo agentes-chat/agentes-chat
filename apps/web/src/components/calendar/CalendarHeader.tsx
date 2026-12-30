@@ -29,12 +29,15 @@ export interface CalendarNav {
 export function CalendarHeader({
   nav,
   reconnectId,
+  filters,
   order,
   create,
 }: {
   nav?: CalendarNav;
   /** The viewer's Google Calendar connection, where it needs its sign-in again. */
   reconnectId?: string | null;
+  /** Controls between the title and the end actions (the routines' search and agent filter). */
+  filters?: ReactNode;
   /** The routines' order, where there is more than one to order. */
   order?: { value: RoutineOrder; onChange: (order: RoutineOrder) => void };
   create?: { label: string; onPress: () => void };
@@ -93,6 +96,7 @@ export function CalendarHeader({
           </nav>
         )}
       </div>
+      {filters && <div className="cal-bar__filters">{filters}</div>}
       {reconnectId && (
         <Link
           className="ac-link cal-bar__link"

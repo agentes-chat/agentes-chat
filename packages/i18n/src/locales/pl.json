@@ -11013,6 +11013,8 @@
       "skipped": "nie uruchomiono"
     },
     "search": "Szukaj rutyn",
+    "agentFilter": "Agent",
+    "allAgents": "Wszyscy agenci",
     "status": {
       "all": "Wszystkie",
       "active": "Aktywne",

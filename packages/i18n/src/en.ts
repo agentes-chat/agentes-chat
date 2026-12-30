@@ -11566,6 +11566,8 @@ export const en = {
       skipped: "didn't run",
     },
     search: "Search routines",
+    agentFilter: "Agent",
+    allAgents: "All agents",
     status: { all: "All", active: "Active", paused: "Paused", event: "On events" },
     noResults: "No routines match these filters.",
     emptyTitle: "Hand repetitive work to your agents",

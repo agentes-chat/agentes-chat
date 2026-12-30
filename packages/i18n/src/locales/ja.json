@@ -9910,6 +9910,8 @@
       "skipped": "実行されませんでした"
     },
     "search": "ルーティンを検索",
+    "agentFilter": "エージェント",
+    "allAgents": "すべてのエージェント",
     "status": {
       "all": "すべて",
       "active": "有効",

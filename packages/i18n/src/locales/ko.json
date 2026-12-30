@@ -9907,6 +9907,8 @@
       "skipped": "실행 안 됨"
     },
     "search": "루틴 검색",
+    "agentFilter": "에이전트",
+    "allAgents": "모든 에이전트",
     "status": {
       "all": "전체",
       "active": "활성",

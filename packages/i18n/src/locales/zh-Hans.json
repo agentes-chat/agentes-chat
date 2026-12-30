@@ -9952,6 +9952,8 @@
       "skipped": "未运行"
     },
     "search": "搜索例行工作",
+    "agentFilter": "智能体",
+    "allAgents": "所有智能体",
     "status": {
       "all": "全部",
       "active": "运行中",

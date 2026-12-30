@@ -25042,6 +25042,12 @@
   "routines.search": {
     "value": "Search routines"
   },
+  "routines.agentFilter": {
+    "value": "Agent"
+  },
+  "routines.allAgents": {
+    "value": "All agents"
+  },
   "routines.status.all": {
     "value": "All"
   },
