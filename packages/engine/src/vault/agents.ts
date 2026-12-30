@@ -518,8 +518,9 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
  * its keys, and that approving lends their own. Nobody else's approval releases anyone's personal key. `byCard`: this
  * call came through a card, so calling again brings another (unset for a rule's call, a never-asking agent's, an MCP
  * server's): only then does a refusal point at one. `certificates`: the caller is a command, which takes them as files
- * (a list: only these, the ones its card named), and server keys too; anywhere else the name of either finds nothing. `hosts`: where the command plainly sends each key
- * (`keyHostsIn`), refused when that isn't its address, unless `approvedBy` saw the command whole and said yes.
+ * (a list: only these, the ones its card named), and server keys too; anywhere else the name of either finds nothing.
+ * `hosts`: where the command plainly sends each key (`keyHostsIn`), refused when that isn't its address, unless
+ * `approvedBy` saw the command whole and said yes.
  */
 export async function releaseVaultKeys(
   deps: VaultDeps,

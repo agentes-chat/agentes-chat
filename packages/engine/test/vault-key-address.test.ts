@@ -34,7 +34,7 @@ describe("where a command plainly sends a key", () => {
     const bearer = `-H "Authorization: Bearer $ACME_KEY"`;
     const to = { ACME_KEY: ["api.example.com"] };
     expect(hosts(`curl -s ${bearer} https://api.example.com/v1/items | jq .`)).toEqual(to);
-    expect(hosts(`curl -u "$ACME_KEY:" api.example.com/v1`)).toEqual(to);
+    expect(hosts(`curl api.example.com/v1 -u "$ACME_KEY:"`)).toEqual(to);
     expect(hosts(`BASE=https://api.example.com\ncurl ${bearer} "$BASE/v1"`)).toEqual(to);
     expect(hosts(`T="$ACME_KEY"; OUT=$(curl -H "X-Key: $T" https://api.example.com/v1)`)).toEqual(to);
     expect(hosts(`printf '%s' "$ACME_KEY" | curl -d @- https://api.example.com`)).toEqual(to);

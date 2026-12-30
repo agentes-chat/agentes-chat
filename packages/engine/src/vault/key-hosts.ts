@@ -3,6 +3,7 @@
  * that carries the key. Never a guess: a key whose address the text doesn't tell is absent, and nothing changes for it.
  */
 import { siteDomain } from "@agenteschat/adapters/site-domain";
+import { escapeRegExp } from "../format";
 
 /** Stands in a URL for a part only known when the command runs. */
 const UNKNOWN = "zunknownz";
@@ -310,7 +311,7 @@ function script(code: string, r: Reading): void {
       const rest = value?.replace(new RegExp(reads, "g"), "").replace(/\.(?:strip|trim)\(\)/g, "");
       if (value && !/[\w\])]\s*\(/.test(rest ?? "") && carries(value))
         // By its own name: `headers=…` and `headers: …` only name an argument.
-        held.push(new RegExp(`(?<![\\w$."'])${variable.replace(/\$/g, "\\$")}(?![\\w$"'])(?!\\s*[=:](?!=))`));
+        held.push(new RegExp(`(?<![\\w$."'])${escapeRegExp(variable)}(?![\\w$"'])(?!\\s*[=:](?!=))`));
     }
     for (const { url, said } of calls) if (WHOLE_ENV.test(said) || carries(said)) send(r, name, url);
   }

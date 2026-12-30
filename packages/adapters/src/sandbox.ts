@@ -27,10 +27,6 @@ export interface ExecRequest {
   answers?: ExecAnswers;
 }
 
-/**
- * What the call a command answers needs besides its result, kept with the request: when the process that asked is gone
- * by the time the command ends, another gives the answer in its place, without running it again.
- */
 /** One key a command was given: whose approval released it, where it plainly goes, and what that teaches the key. */
 export interface VaultKeyUse {
   itemId: string;
@@ -39,6 +35,10 @@ export interface VaultKeyUse {
   learn?: string[];
 }
 
+/**
+ * What the call a command answers needs besides its result, kept with the request: when the process that asked is gone
+ * by the time the command ends, another gives the answer in its place, without running it again.
+ */
 export interface ExecAnswers {
   /** The bridge's id of the call. */
   callId: string;

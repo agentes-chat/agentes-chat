@@ -120,3 +120,14 @@ targetRules = ["curl-auth-user"]
 condition = "AND"
 paths = ['''^packages/engine/test/sign-in-scrub\.test\.ts$''']
 regexes = ['''^ada:fake-value$''']
+
+# A key-address test's curl line signs in with a shell variable, which holds no value: the rule read its name as one, in
+# one commit of the branch. History stays as it is, so only that exact text in that file in that commit is allowed; the
+# line now names the address first.
+[[allowlists]]
+description = "A shell variable's name in the key-address test's curl line, in one past commit"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+commits = ["bbd2c72c872229cade933759215a14234229545c"]
+paths = ['''^packages/engine/test/vault-key-address\.test\.ts$''']
+regexes = ['''^"\$ACME_KEY:"$''']
