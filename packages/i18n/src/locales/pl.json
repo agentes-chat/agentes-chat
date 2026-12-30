@@ -7179,7 +7179,6 @@
     "newSignIn": {
       "line": "Nowe logowanie na twoje konto: {{device}}",
       "lineBare": "Twoje konto zalogowało się na innym urządzeniu",
-      "app": "aplikacja agentes",
       "github": "Konto GitHub @{{login}} zostało połączone z twoim kontem. To nie ty? Odłącz je na swoim koncie."
     },
     "what": {
