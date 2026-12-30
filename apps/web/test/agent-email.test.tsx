@@ -154,23 +154,103 @@ test("opened, a conversation is read, and it can be marked unread again", async 
   expect(row()?.dataset.unread).toBeUndefined();
 });
 
-test("an email in Spam says why, and shows its text only when asked, as text", async () => {
-  await open(TAB);
+/** The line of an email in Spam, and what it opens. */
+const line = (name: string | RegExp) => {
+  const row = button(name) as HTMLElement;
+  return { row, inside: document.getElementById(row.getAttribute("aria-controls") ?? "") as HTMLElement };
+};
+/** The held texts asked for: each is on record. */
+const readings = (state: FakeState) => state.calls.filter((c) => c.method === "agentEmail.heldText").length;
+
+test("an email in Spam is one line, and pressing it is what asks for its text, once", async () => {
+  const signature = { picture: "/api/app/signature.png", lines: [], ai: "AI agent at Acme" };
+  const { state } = await open(TAB, {
+    change: (mail) => void Object.assign(mail.conversations.get("bank")?.items[0] ?? {}, { signature }),
+  });
   await folder("Spam");
   await click(button(/Urgent: new bank details/));
-  expect(shown()).toContain("This looks like phishing, so Ada hasn't read it.");
-  expect(shown()).not.toContain("Pay the open invoice");
+  const { row, inside } = line(/^accounts@example.net/);
+  expect(row.getAttribute("aria-expanded")).toBe("false");
+  expect(inside.hidden).toBe(true);
+  // Every email here is in Spam, as the folder already says.
+  expect(row.textContent).not.toContain("Spam");
+  expect(screen().queryByRole("button", { name: "Not spam" })).toBeNull();
   // Nothing in it the agent ever read, so nothing to ask it about.
   expect(screen().queryByRole("button", { name: /^Ask Ada/ })).toBeNull();
-  await click(button("Show text"));
-  const text = screen().getByRole("region", { name: "What the email says" });
+  expect(readings(state)).toBe(0);
+  row.focus();
+  await click(row);
+  expect(row.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(row);
+  const text = within(inside).getByRole("region", { name: "What the email says" });
   expect(text.textContent).toContain("https://example.net/pay");
-  expect(text.querySelector("a, img")).toBeNull();
-  expect(document.activeElement).toBe(text);
-  // Asked for again each time: it goes with the screen.
+  // No link of theirs, and no picture, not even one that says it is ours.
+  expect(inside.querySelector("a, img")).toBeNull();
+  // Whoever lets it out has the reason in sight, before the words and the button.
+  expect(inside.textContent).toMatch(
+    /^This looks like phishing, so Ada hasn't read it\..*Pay the open invoice.*Not spam$/,
+  );
+  await click(row);
+  expect(inside.hidden).toBe(true);
+  await click(row);
+  expect(within(inside).getByRole("region").textContent).toContain("Pay the open invoice");
+  expect(readings(state)).toBe(1);
+  // It goes with the screen.
   await click(button("Spam"));
   await click(button(/Urgent: new bank details/));
   expect(shown()).not.toContain("Pay the open invoice");
+});
+
+test("a held text on its way holds its place and the way out, and one that fails says so and asks again", async () => {
+  const { api, state } = await open(`${TAB}&mail=bank`);
+  if (!api.agentEmail) throw new Error("no email");
+  const { heldText } = api.agentEmail;
+  let fail: (error: Error) => void = () => {};
+  api.agentEmail.heldText = () => new Promise((_, reject) => (fail = reject));
+  const { row, inside } = line(/^accounts@example.net/);
+  await click(row);
+  expect(within(inside).getByRole("status", { name: "Loading…" })).toBeDefined();
+  expect(within(inside).getByRole<HTMLButtonElement>("button", { name: "Not spam" }).disabled).toBe(true);
+  await act(async () => fail(new ApiError(503, "agent_mail.service_down", "Down")));
+  await settle(6);
+  expect(within(inside).queryByRole("region")).toBeNull();
+  // Once, in its place: no toast says it again.
+  expect(shown().split("The mail service isn't answering").length).toBe(2);
+  api.agentEmail.heldText = heldText;
+  await click(within(inside).getByRole("button", { name: "Try again" }));
+  expect(within(inside).getByRole("region").textContent).toContain("Pay the open invoice");
+  expect(readings(state)).toBe(1);
+});
+
+test("ten emails in Spam are ten lines, and one whose text can't be read opens to its reason alone", async () => {
+  const { state } = await open(`${TAB}&mail=pile`);
+  const rows = document.querySelectorAll<HTMLElement>(".agp-mail__thread > li > [aria-expanded='false']");
+  expect(rows.length).toBe(10);
+  expect(screen().queryByRole("button", { name: "Not spam" })).toBeNull();
+  const virus = line(/^N /);
+  await click(virus.row);
+  // Its name isn't its address, which says who really wrote.
+  expect(virus.inside.textContent).toBe("This has a virus, so Ada hasn't read it.accounts@example.net");
+  expect(readings(state)).toBe(0);
+  const gone = line(/^Tom Reed/);
+  for (let i = 0; i < 3; i++) await click(gone.row);
+  expect(gone.inside.textContent).toBe(
+    "We couldn't check this for safety, so Ada hasn't read it.tom@example.netNot spam",
+  );
+  expect(readings(state)).toBe(1);
+  const byAddress = line(/^bartholomew/);
+  await click(byAddress.row);
+  expect(byAddress.inside.textContent).not.toContain("bartholomew");
+});
+
+test("opened among other emails, one in Spam has its whole name, however long, and still says Spam", async () => {
+  await open(`${TAB}&folder=spam&mail=pile`, {
+    change: (mail) =>
+      void Object.assign(mail.conversations.get("pile")?.items[0] ?? {}, { state: "received", text: "Hello" }),
+  });
+  const { row } = line(/^Aleksandra/);
+  await click(row);
+  expect(row.textContent).toContain("Aleksandra Wiśniewska-Kowalczyk Montgomery-Fitzgerald IIISpam");
 });
 
 test("not spam goes to the inbox, and one that stays says so", async () => {
@@ -181,11 +261,11 @@ test("not spam goes to the inbox, and one that stays says so", async () => {
   });
   await folder("Spam");
   await click(button(/Urgent: new bank details/));
-  await click(button(/^Not spam/));
+  await click(button(/^accounts@example.net/));
+  await click(button("Not spam"));
   expect(shown()).toContain("It stays in Spam.");
-  expect(button("Not spam, let Ada read it")).toBeDefined();
   fake.refuse = null;
-  await click(button(/^Not spam/));
+  await click(button("Not spam"));
   // The email that was let out keeps the keyboard, so it stays on the screen.
   expect(document.activeElement).toBe(button("accounts@example.net") ?? null);
   expect(shown()).toContain("Moved to the inbox, where Ada can read it");
@@ -206,6 +286,7 @@ test("moved to Spam, a conversation leaves the inbox, and the toast brings it ba
   expect(document.activeElement).toBe(screen().getByRole("radio", { name: /^Inbox/ }));
   await folder("Spam");
   await click(button(/Quote for 40 desk chairs/));
+  await click(button(/^Northwind Supplies/));
   expect(shown()).toContain("Someone here moved this sender's email to Spam, so Ada doesn't read it.");
   await click(button("Undo"));
   expect(fake.conversations.get("quote")?.items.some((i) => i.state === "held")).toBe(false);
@@ -239,7 +320,8 @@ test("a long conversation opens as far back as what the person came for, and hid
   await click(button(/Aleksandra|accounts@example.net|northwind-industries/));
   await click(button("Spam"));
   await click(document.querySelector('[data-mail="long"]') ?? undefined);
-  expect(button("Not spam, let Ada read it")).toBeDefined();
+  // Among emails that aren't, the one in Spam says so.
+  expect(line(/^accounts@example.net/).row.textContent).toContain("accounts@example.netSpam");
   expect(button("Show 2 earlier emails")).toBeDefined();
   const items = fake.conversations.get("long")?.items;
   const last = items?.at(-1);
@@ -266,13 +348,13 @@ test("another conversation in the address brings its own folder", async () => {
   const { router } = await open(TAB);
   await folder("Spam");
   await click(document.querySelector('[data-mail="long"]') ?? undefined);
-  expect(button("Not spam, let Ada read it")).toBeDefined();
+  expect(button(/^accounts@example.net/)).toBeDefined();
   await click(button("Spam"));
   await folder("Inbox");
   await act(async () => router.history.go(-1));
   await settle(6);
   expect(button("Spam")).toBeDefined();
-  expect(button("Not spam, let Ada read it")).toBeDefined();
+  expect(button(/^accounts@example.net/)).toBeDefined();
   await click(button("Spam"));
   // A link to one in the inbox, from Spam.
   await act(async () =>
@@ -340,9 +422,10 @@ test("a server older than the folders offers nothing it doesn't have, and Spam c
   expect(button("Load more")).toBeDefined();
   await folder("Spam");
   await click(button(/Urgent: new bank details/));
-  expect(shown()).toContain("This looks like phishing");
-  for (const name of ["Show text", /^Not spam/, "More options"])
-    expect(screen().queryAllByRole("button", { name })).toEqual([]);
+  const { row, inside } = line(/^accounts@example.net/);
+  await click(row);
+  expect(inside.textContent).toBe("This looks like phishing, so Ada hasn't read it.");
+  for (const name of ["Not spam", "More options"]) expect(screen().queryAllByRole("button", { name })).toEqual([]);
 });
 
 test("one folder's rows are never under another, and no connection is never an empty inbox", async () => {
@@ -381,12 +464,12 @@ test("an answer that failed offers to ask for it", async () => {
 
 test("an email that can't be let out offers only its text", async () => {
   await open(`${TAB}&mail=bank`, {
-    change: (mail) =>
-      void Object.assign(mail.conversations.get("bank")?.items[0] ?? {}, { reason: "virus", releasable: false }),
+    change: (mail) => void Object.assign(mail.conversations.get("bank")?.items[0] ?? {}, { releasable: false }),
   });
-  expect(shown()).toContain("This has a virus, so Ada hasn't read it.");
-  expect(screen().queryByRole("button", { name: /^Not spam/ })).toBeNull();
-  expect(button("Show text")).toBeDefined();
+  await click(button(/^accounts@example.net/));
+  expect(shown()).toContain("This looks like phishing, so Ada hasn't read it.");
+  expect(shown()).toContain("Pay the open invoice");
+  expect(screen().queryByRole("button", { name: "Not spam" })).toBeNull();
 });
 
 test("what waits asks only the person who may decide it, and opens that very request", async () => {

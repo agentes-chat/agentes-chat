@@ -126,7 +126,7 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   color: var(--ink);
   transition: background-color 0.15s;
 }
-.agp-mail__row:hover {
+:is(.agp-mail__row, .agp-mail__press):hover {
   background: var(--plate-soft);
 }
 .agp-mail__dot {
@@ -205,10 +205,10 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   margin-inline-start: var(--space-1);
   color: var(--faint);
 }
-.agp-mail__who:hover > .agp-mail__more {
+:is(.agp-mail__who, .agp-mail__press):hover .agp-mail__more {
   color: var(--ink);
 }
-.agp-mail__who[aria-expanded="true"] > .agp-mail__more {
+:is(.agp-mail__who, .agp-mail__press)[aria-expanded="true"] .agp-mail__more {
   rotate: 180deg;
 }
 .agp-mail__who {
@@ -239,9 +239,17 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
     align-self: center;
     justify-self: start;
   }
-  .agp-mail__to {
+  .agp-mail__names > .agp-mail__to {
     grid-column: 1 / -1;
     margin-inline-start: 0;
+  }
+  /* An open row's whole name goes to the row's end, the time under it. */
+  .agp-mail__press[aria-expanded="true"] > :has(> .agp-mail__line) {
+    grid-column-end: -1;
+  }
+  .agp-mail__press[aria-expanded="true"] > .agp-mail__when {
+    grid-area: 2 / 2 / auto / -1;
+    justify-self: end;
   }
 }
 .agp-mail__facts {
@@ -251,7 +259,8 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   margin: 0 0 var(--space-2);
   font-size: var(--text-sm);
 }
-.agp-mail__facts[hidden] {
+.agp-mail__facts[hidden],
+.agp-mail__inside[hidden] {
   display: none;
 }
 .agp-mail__facts > div {
@@ -264,13 +273,11 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   margin: 0;
   overflow-wrap: anywhere;
 }
-.agp-mail__fact,
-.agp-mail__why {
-  margin: 0;
-}
 .agp-mail__fact {
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .agp-mail__text {
   margin: 0;
@@ -278,14 +285,57 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Asked for, a held email's words stand in an outline of their own, never on the plate our own lines have. */
+/* In Spam an email is a row: its plate reaches out by its padding, so its face stands on the same line and as far from the
+   emails around it as theirs do, and two of them touch, as a list's rows. The plate stands `--action-clear` from the
+   card's sides, and the last one's from its foot. */
+.agp-mail__spam {
+  margin: calc(-1 * var(--row-py)) calc(-1 * var(--action-clear));
+}
+.agp-mail__spam + .agp-mail__spam {
+  margin-block-start: calc(var(--row-py) - var(--space-6));
+}
+.agp-mail__thread:not(:has(+ :not(:empty))) > .agp-mail__spam:last-child {
+  margin-block-end: calc(var(--action-clear) - var(--agp-card-py));
+}
+.agp-mail__press {
+  width: 100%;
+  padding: var(--row-py) var(--action-clear);
+  border-radius: calc(var(--radius-section) - var(--action-clear));
+  transition: background-color 0.15s;
+}
+html:not([data-pointer]) .agp-mail__press:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.agp-mail__line {
+  font-weight: 600;
+}
+.agp-mail__press[aria-expanded="false"] .agp-mail__line {
+  display: flex;
+  align-items: baseline;
+}
+/* Its smaller word stands on the name's line and makes it no taller, or the name would leave the face's middle. */
+.agp-mail__line > .agp-mail__last {
+  line-height: 1;
+}
+/* A box of its own, or a screen reader joins it to the name. */
+.agp-mail__line .agp-mail__to {
+  display: inline-block;
+  font-weight: 400;
+}
+.agp-mail__inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--action-clear) var(--row-py);
+}
+/* A held email's words stand in an outline of their own, never on the plate our own lines have. */
 .agp-mail__held {
+  display: grid;
   padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-item);
-  outline: none;
 }
-/* The two stand a step off the sentence they answer. */
 .agp-mail__acts {
   flex-wrap: wrap;
   row-gap: var(--space-2);

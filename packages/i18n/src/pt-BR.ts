@@ -4814,6 +4814,7 @@ export const ptBR = {
       person: "Alguém daqui moveu os e-mails deste remetente para o spam, então {{name}} não lê.",
       show: "Mostrar texto",
       not: "Não é spam, deixar {{name}} ler",
+      notSpam: "Não é spam",
       textLabel: "O que o e-mail diz",
       noText: "Não tem texto.",
       moved: "Foi para a entrada, onde {{name}} pode ler",

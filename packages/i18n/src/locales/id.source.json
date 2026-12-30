@@ -10766,6 +10766,9 @@
   "agentEmail.spam.not": {
     "value": "Not spam, let {{name}} read it"
   },
+  "agentEmail.spam.notSpam": {
+    "value": "Not spam"
+  },
   "agentEmail.spam.textLabel": {
     "value": "What the email says"
   },
