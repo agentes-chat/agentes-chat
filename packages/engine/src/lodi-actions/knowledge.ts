@@ -13,6 +13,7 @@ import {
   updateCalendarEvent,
 } from "../calendar";
 import { callChannelNamed } from "../calendar-tools";
+import { closedToRun } from "../calls/asked";
 import { MEETING_PLATFORM } from "../calls/meetings";
 import { deleteDashboard, removeWidget } from "../dashboards/service";
 import { ConflictError, NotFoundError } from "../errors";
@@ -180,8 +181,9 @@ const driveFileAction: WorkspaceAction = {
   async resolve(ctx, _person, input) {
     const op = str(input.op);
     const key = str(input.file);
+    const closed = await closedToRun(ctx.db, ctx.orgId, ctx.runId);
     const rows = await ctx.db
-      .select({ id: artifacts.id, title: artifacts.title })
+      .select({ id: artifacts.id, title: artifacts.title, channelId: artifacts.channelId, share: artifacts.share })
       .from(artifacts)
       .where(
         and(
@@ -190,7 +192,11 @@ const driveFileAction: WorkspaceAction = {
         ),
       );
     // Files they can't read are refused by Drive's own call, never named here.
-    const hits = rows.filter((r) => r.id === key || r.title.toLowerCase() === key.toLowerCase());
+    const hits = rows.filter(
+      (r) =>
+        (r.id === key || r.title.toLowerCase() === key.toLowerCase()) &&
+        !(r.channelId && r.share === "conversation" && closed.includes(r.channelId)),
+    );
     if (hits.length !== 1 || !hits[0])
       return `${hits.length ? "Several files" : "No file"} called "${key}": ask for its id.`;
     if (op === "rename" && !str(input.title)) return "Say its new title.";
@@ -522,7 +528,8 @@ const calendarEventAction: WorkspaceAction = {
     // Only one of theirs (as it says): someone else's event, and its title, never reach the card.
     const event = await eventRow(ctx, ctx.orgId, str(input.event));
     const theirs = event?.createdByType === "person" && event.createdById === person;
-    if (!event || event.deletedAt || !theirs)
+    const closed = event?.channelId && (await closedToRun(ctx.db, ctx.orgId, ctx.runId)).includes(event.channelId);
+    if (!event || event.deletedAt || !theirs || closed)
       return `No event of theirs ${str(input.event)}: list_events gives their ids.`;
     if (op !== "update") return { input: { op, eventId: event.id }, words: { title: event.title, variant: op } };
     const patch = {

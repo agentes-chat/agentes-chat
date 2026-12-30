@@ -79,7 +79,7 @@ const YES_UNSPACED =
 const WITH_YES = (
   "thanks,thank you,very much,call,bring,get,invite,add,let,and,him,her,them,in,him now,her now,in now,right now," +
   "right away,that would be great,that's fine,that's right,let's do that,let's do it,good idea,great,perfect,you can," +
-  "obrigado,obrigada,valeu,chama,chame,chamar,chamá lo,chamá la,traz,traga,trazer,convida,convide,convidar,deixa,manda," +
+  "obrigado,obrigada,valeu,chama,chame,chamar,chamá lo,chamá la,traz,traga,trazer,convida,convide,convidar,deixa ele entrar,deixa ela entrar,manda," +
   "entrar,ele,ela,ele agora,ela agora,aqui,pra cá,ser,mesmo,perfeito,ótimo,ótima,boa,ideia," +
   "gracias,llámalo,llámala,tráelo,tráela,invítalo,invítala,llama,llamar,puedes,que venga,que entre,está bien,perfecto," +
   "buena idea,de acuerdo,ahora mismo," +
@@ -91,7 +91,7 @@ const WITH_YES = (
   "grazie,per favore,per piacere,prego,chiamalo,chiamala,chiama,fallo,falla,entrare,venire,invitalo,invitala,pure," +
   "perfetto,buona idea,benissimo,con piacere,subito," +
   "alsjeblieft,alstublieft,dank je,dank u,bedankt,haal hem,haal haar,roep hem,roep haar,erbij,er maar bij,binnen,doe maar,ga je gang," +
-  "is goed,goed idee,hoor,laat hem,laat haar,komen,meteen," +
+  "is goed,goed idee,hoor,laat hem komen,laat haar komen,meteen," +
   "dziękuję,dzięki,zawołaj go,zawołaj ją,zaproś go,zaproś ją,dodaj go,dodaj ją,oczywiście,jak najbardziej,dobry pomysł," +
   "świetnie,zrób to,możesz,niech wejdzie,niech dołączy,od razu," +
   "пожалуйста,спасибо,позови его,позови её,позовите его,позовите её,пригласи его,пригласи её,пригласите его," +

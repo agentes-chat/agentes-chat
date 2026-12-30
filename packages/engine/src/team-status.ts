@@ -209,7 +209,7 @@ export async function teamStatus(
         const seenHere = reads.has(r.channel_id);
         return `- @${handle.get(r.agent_id)}: ${r.failed}${seenHere ? where(r.channel_id) : ` somewhere ${outOfSight}`}`;
       });
-  const waiting = approvals.filter((a) => a.canDecide);
+  const waiting = approvals.filter((a) => a.canDecide && !closed.includes(a.channelId));
   const asked = await forThem(questions.map((q) => q.runId));
   const needs = [
     waiting.length ? `- ${waiting.length} approvals: offer_approvals shows them` : "",

@@ -1,5 +1,6 @@
 import type { Database } from "@agenteschat/db";
 import { type AiStatusDeps, agentAiStates } from "./ai-status";
+import { closedToRun } from "./calls/asked";
 import { readableChannelIds } from "./channels";
 import { describeMessages, messageIdOf } from "./message-links";
 import { operatorExplainMessage } from "./operator-runs";
@@ -52,6 +53,7 @@ export function whyNoAnswerTool(deps: { ai?: Pick<AiStatusDeps, "gateway" | "mac
       const id = messageIdOf(String(input.message ?? ""), ctx.orgId);
       const [m] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
       if (!m || !(await readableChannelIds(ctx.db, ctx.orgId, person, [m.channelId])).has(m.channelId)) return notFound;
+      if ((await closedToRun(ctx.db, ctx.orgId, ctx.runId)).includes(m.channelId)) return notFound;
       const found = await operatorExplainMessage(ctx.db, m.id, { maxHops: MAX_HOPS });
       if (!found || found.message.orgId !== ctx.orgId) return notFound;
       const ai = deps.ai

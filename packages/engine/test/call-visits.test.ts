@@ -7,13 +7,18 @@ import {
   createArtifact,
   createArtifactToolSource,
   createAskAgentToolSource,
+  createCalendarEvent,
+  createCalendarToolSource,
   createCallVoiceToolSource,
   createContextToolSource,
   createIssue,
   createIssueToolSource,
+  createScheduleToolSource,
+  createSetupToolSource,
   createTeamStatusToolSource,
   drainOutbox,
   enableCaches,
+  ensureTaskConversation,
   forgetVoiceConfig,
   insertMessage,
   inviteAgent,
@@ -31,6 +36,8 @@ import {
 import { closedToRun } from "../src/calls/asked";
 import { calledIn } from "../src/calls/bridge";
 import { saysYes } from "../src/format";
+import { KNOWLEDGE_ACTIONS } from "../src/lodi-actions/knowledge";
+import { ROUTINE_ACTIONS } from "../src/lodi-actions/routines";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
 /** Agents that come into the direct call of a person with another agent. */
@@ -357,8 +364,8 @@ test("a yes is heard in every language the app speaks, and only when it is the w
       no: ["Yes?", "Ok so what about the invoice", "please stop", "ok, but later", "ok, don't", "yesterday", "No"],
     },
     pt: {
-      yes: ["sim, pode", "Sim, pode chamar ela agora", "Claro, por favor"],
-      no: ["Pode me mandar o relatório", "claro que não", "já chega", "pode parar", "Sim?", "não"],
+      yes: ["sim, pode", "Sim, pode chamar ela agora", "Claro, deixa ela entrar", "Claro, por favor"],
+      no: ["Pode me mandar o relatório", "Tá bom, deixa", "claro que não", "já chega", "pode parar", "Sim?", "não"],
     },
     es: {
       yes: ["Sí, claro", "Sí, llámalo por favor"],
@@ -377,8 +384,8 @@ test("a yes is heard in every language the app speaks, and only when it is the w
       no: ["Certo che la fattura manca", "Sì, dopo"],
     },
     nl: {
-      yes: ["ja graag", "Ja, haal hem er maar bij"],
-      no: ["Ja, maar eerst de factuur", "Goed, wacht"],
+      yes: ["ja graag", "Ja, laat haar komen", "Ja, haal hem er maar bij"],
+      no: ["Ja, maar eerst de factuur", "Goed, laat hem", "Goed, wacht"],
     },
     pl: {
       yes: ["tak", "Tak, zaproś ją, dziękuję"],
@@ -575,6 +582,161 @@ test("nor anything kept in it: its files, its tasks, the work going on there", a
   expect(await knows(await typed(lodi))).toEqual(["search", "open", "share", "tasks", "task", "comment", "team"]);
   expect(await knows(await typed(leo.id))).toEqual(expect.arrayContaining(["search", "open", "tasks", "task", "team"]));
   await f.db.update(schema.agents).set({ reportsToAgentId: null }).where(eq(schema.agents.id, f.agent.id));
+}, 60_000);
+
+test("nor what was set up in it: routines, reminders, approvals, events, and the conversations of its tasks and code", async () => {
+  const { dm, callId } = await directCall();
+  const lodi = (await rightHandId(f.db, f.org.id)) ?? "";
+  const person = { type: "person" as const, userId: f.owner.id };
+  const routine = async (values: Partial<typeof schema.routines.$inferInsert>) => {
+    const [row] = await f.db
+      .insert(schema.routines)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        name: "KEPT ladder",
+        prompt: "KEPT ladder",
+        target: { type: "conversation", channelId: dm.id, threadId: null },
+        triggerType: "schedule",
+        cron: "0 9 * * *",
+        createdByUserId: f.owner.id,
+        ...values,
+      })
+      .returning();
+    if (!row) throw new Error("no routine");
+    return row;
+  };
+  const paused = await routine({ active: false, pausedReason: "failing" });
+  await routine({ name: "KEPT ladder by message", target: { type: "dm" } });
+  await routine({ name: "OPEN ladder", prompt: "OPEN ladder", target: { type: "channel", channelId: f.general.id } });
+  const once = { triggerType: "once" as const, cron: null, nextRunAt: new Date(Date.now() + 3_600_000) };
+  const reminder = await routine({ ...once, description: "in an hour" });
+  await f.db.insert(schema.approvals).values({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    channelId: dm.id,
+    threadRootId: crypto.randomUUID(),
+    toolUseId: "tool-kept",
+    tool: "github_merge",
+    scope: "github:pr.merge",
+    params: { pr: 42 },
+    actionHash: "hash-kept",
+    title: "KEPT ladder merge",
+    expiresAt: new Date(Date.now() + 3_600_000),
+  });
+  const calendar = { db: f.db, pubsub: f.pubsub, context: f.context };
+  const event = await createCalendarEvent(calendar, f.owner.id, f.org.id, {
+    title: "KEPT ladder talk",
+    start: new Date(Date.now() + 86_400_000).toISOString(),
+    end: new Date(Date.now() + 90_000_000).toISOString(),
+    participants: [],
+    channelId: dm.id,
+  });
+  const words = async (channelId: string, body = "KEPT ladder words") =>
+    (await insertMessage(f.db, { orgId: f.org.id, channelId, author: person, body })).id;
+  const task = await createIssue({ db: f.db, pubsub: f.pubsub }, person, f.org.id, {
+    title: "Rungs",
+    channelId: dm.id,
+  });
+  const onTask = await words((await ensureTaskConversation(f.db, task.id)).channelId);
+  const [session] = await f.db
+    .insert(schema.channels)
+    .values({ orgId: f.org.id, kind: "code", name: "ladder", visibility: "private" })
+    .returning();
+  if (!session) throw new Error("no session");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: session.id, userId: f.owner.id });
+  const inCode = await words(session.id);
+  await f.db
+    .update(schema.messages)
+    .set({ meta: { codeSession: { from: { channelId: dm.id, threadId: null } } } })
+    .where(eq(schema.messages.id, inCode));
+  await f.db.insert(schema.codeSessions).values({
+    orgId: f.org.id,
+    channelId: session.id,
+    rootMessageId: inCode,
+    agentId: f.agent.id,
+    repo: "acme/app",
+    repoDir: "repos/acme/app",
+    title: "Ladder",
+    createdBy: f.owner.id,
+  });
+  const file = await createArtifact(
+    f.artifactDeps,
+    { type: "agent", agentId: f.agent.id, channelId: dm.id },
+    f.org.id,
+    { title: "KEPT ladder plan", content: { kind: "table", columns: ["Step"], rows: [["one"]] } },
+  );
+  const asked = await words(dm.id, "Which ladder?");
+  await f.db.update(schema.agentRuns).set({ status: "done" });
+  await bring(callId, lodi);
+  await bring(callId);
+  later(1_000);
+
+  const sources = [
+    createScheduleToolSource({ pubsub: f.pubsub, context: f.context }),
+    createSetupToolSource({ pubsub: f.pubsub }),
+    createCalendarToolSource(calendar),
+    createContextToolSource(f.context),
+  ];
+  const user = (run: Parameters<typeof ctxOf>[0]) => async (name: string, input: Record<string, unknown>) => {
+    const ctx = ctxOf(run);
+    const tools = (await Promise.all(sources.map((s) => s.tools(ctx)))).flat();
+    return JSON.stringify((await tools.find((t) => t.name === name)?.execute(input, ctx)) ?? "no such tool");
+  };
+  const acts = async (run: Parameters<typeof ctxOf>[0], id: string, input: Record<string, unknown>) => {
+    const action = [...ROUTINE_ACTIONS, ...KNOWLEDGE_ACTIONS].find((a) => a.id === id);
+    return JSON.stringify(await action?.resolve(ctxOf(run), f.owner.id, input));
+  };
+  const knows = async (run: Parameters<typeof ctxOf>[0]) => {
+    const use = user(run);
+    const reads: Record<string, string> = {
+      routines: await use("list_routines", { agent: "all" }),
+      routine: await use("list_routines", { id: paused.id }),
+      reminders: await use("list_reminders", {}),
+      explained: await use("explain_routine", { routine: "ladder" }),
+      agent: await use("explain_agent", { agent: f.agent.handle }),
+      approvals: await use("offer_approvals", { why: "They wait for you." }),
+      events: await use("list_events", {}),
+      event: await use("get_event", { id: event.id }),
+      task: await use("read_conversation", { message: onTask }),
+      code: await use("read_conversation", { message: inCode }),
+      why: (await use("why_no_answer", { message: asked })).replace("Verdict", "KEPT"),
+      actRoutine: await acts(run, "routine_run", { routine: paused.id, op: "stop" }),
+      actFile: await acts(run, "drive_file", { file: file.id, op: "delete" }),
+      actEvent: await acts(run, "calendar_event", { event: event.id, op: "delete" }),
+    };
+    return Object.keys(reads).filter((k) => reads[k]?.includes("KEPT"));
+  };
+  const lodis = await handoff(callId, "What is on for the ladder?", lodi);
+  const leos = await handoff(callId, "What is on for the ladder?", leo.id);
+  const { run: ninas } = await ask(leos, "nina");
+  if (!ninas) throw new Error("a third agent may be asked");
+  for (const run of [lodis, leos, ninas]) {
+    expect(await knows(run)).toEqual([]);
+    expect(await user(run)("cancel_reminder", { id: reminder.id })).toContain("Reminder not found");
+    expect(await user(run)("list_reminders", {})).toContain("that you can read from here");
+    // What reports elsewhere it knows as ever.
+    expect(await user(run)("list_routines", { agent: "all" })).toContain("OPEN ladder");
+  }
+  expect(await user(lodis)("update_routine", { id: paused.id, name: "Ladder" })).toContain("You have no routine");
+  expect(await user(lodis)("offer_approvals", { why: "They wait." })).toContain("that you can read from here");
+
+  // Asked in their own conversation, both know them as ever.
+  await f.db.update(schema.agentRuns).set({ status: "done" });
+  const all = [
+    "routines",
+    "routine",
+    "reminders",
+    "explained",
+    "agent",
+    "approvals",
+    "events",
+    "event",
+    "task",
+    "code",
+  ];
+  expect(await knows(await typed(lodi))).toEqual([...all, "why", "actRoutine", "actFile", "actEvent"]);
+  expect(await knows(await typed(leo.id))).toEqual(expect.arrayContaining(["routines", "routine", "reminders"]));
 }, 60_000);
 
 test("what a run may read costs an ordinary run no query more, and the call's own agent one", async () => {

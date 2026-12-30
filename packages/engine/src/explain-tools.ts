@@ -175,7 +175,7 @@ export function explainTools(deps: { ai?: Pick<AiStatusDeps, "gateway" | "machin
               or(eq(routines.active, false), gt(routines.failuresInRow, 0)),
             ),
           ),
-        routineSeer(db, orgId, person),
+        routineSeer(db, orgId, person, ctx.runId),
       ]);
 
       const lines = [`${agent.name} (@${agent.handle})${owner[0] ? `, responsible person ${owner[0]}` : ""}.`];
@@ -285,7 +285,7 @@ export function explainTools(deps: { ai?: Pick<AiStatusDeps, "gateway" | "machin
           .select()
           .from(routines)
           .where(and(eq(routines.orgId, orgId), isNull(routines.deletedAt))),
-        routineSeer(db, orgId, person),
+        routineSeer(db, orgId, person, ctx.runId),
       ]);
       const seen = rows.filter(sees);
       const lower = asked.toLowerCase();

@@ -4,7 +4,7 @@ import { caches } from "../cache";
 import { callAskOf } from "../notices";
 import { guestHere, heldHere, visitedIn, workChannels } from "./seats";
 
-const { agentRuns, artifacts, callParticipants, calls, channels, issues, messages } = schema;
+const { agentRuns, artifacts, callParticipants, calls, channels, codeSessions, issues, messages } = schema;
 
 type RunRef = { orgId: string; agentId: string; triggerMessageId: string };
 
@@ -74,7 +74,7 @@ export const visitedBehindRun = async (db: Executor, orgId: string, runId: strin
 
 /**
  * The conversations a run reads nothing kept in, whoever it reads for: the one its work visits (`visitedBehindRun`), with
- * those of the tasks and the live files kept there. None for any other run.
+ * those of the tasks, the live files and the code sessions that belong to it. None for any other run.
  */
 export async function closedToRun(db: Executor, orgId: string, runId: string | null | undefined): Promise<string[]> {
   const visit = runId ? await visitedBehindRun(db, orgId, runId) : null;
@@ -87,12 +87,19 @@ export async function closedToRun(db: Executor, orgId: string, runId: string | n
           select conversation_channel_id as id from ${issues} where org_id = ${orgId}::uuid and channel_id = kept.id
           union all
           select conversation_channel_id from ${artifacts}
-            where org_id = ${orgId}::uuid and channel_id = kept.id and share = 'conversation') o
+            where org_id = ${orgId}::uuid and channel_id = kept.id and share = 'conversation'
+          union all
+          select s.channel_id from ${codeSessions} s join ${messages} m on m.org_id = s.org_id and m.id = s.root_message_id
+            where s.org_id = ${orgId}::uuid and m.meta->'codeSession'->'from'->>'channelId' = kept.id::text) o
           where o.id is not null)
       select id from kept`),
   );
   return rows.map((r) => r.id);
 }
+
+/** What a list that came out empty adds, so it never says there is none where the run may not look (`closedToRun`). */
+export const thatItReads = async (db: Executor, orgId: string, runId: string) =>
+  (await visitedBehindRun(db, orgId, runId)) ? " that you can read from here" : "";
 
 /** Whether the agent a run's visit is of has this file before it now, on the call's stage. */
 export async function onVisitStage(db: Executor, orgId: string, runId: string, fileId: string) {
