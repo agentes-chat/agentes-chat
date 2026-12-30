@@ -70,6 +70,12 @@
   .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header) .shell__bar {
     display: none;
   }
+  /* The line over the page (`ReconnectPill`) takes that header's ground. */
+  html:not([data-desktop])
+    .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header)
+    > .reconnect-pill {
+    background: var(--pane);
+  }
   .shell__bar-org {
     flex: 1;
     min-width: 0;
