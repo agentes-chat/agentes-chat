@@ -230,7 +230,7 @@ html:not([data-pointer]) :is(.wiki-tree__row, .wiki-tree__name):focus-visible {
    folder's own page. */
 .wiki-tree__acts {
   display: none;
-  gap: var(--space-1);
+  gap: var(--space-2);
   padding: var(--space-1);
 }
 .wiki-tree__acts .wiki-tree__act {
@@ -471,9 +471,12 @@ html:not([data-pointer]) :is(.wiki-card__name > a, .wiki-list__name):focus-visib
 .wiki-list__title {
   grid-column: 2;
 }
+/* Its menu stands clear of the row's edges: a page with one line gets the height for it, its words in the middle. */
 .wiki-list__row {
+  align-content: center;
+  min-height: calc(var(--control-h-sm) + 2 * var(--action-clear));
   margin-inline: var(--space-1);
-  padding-inline: var(--space-3) var(--space-2);
+  padding-inline: var(--space-3) var(--action-clear);
   border-radius: calc(var(--radius-section) - var(--space-1));
 }
 .wiki-list__row:hover {
@@ -571,8 +574,8 @@ html:not([data-pointer]) :is(.wiki-card__name > a, .wiki-list__name):focus-visib
   text-underline-offset: 3px;
 }
 .wiki-list__more {
-  height: 22px;
-  margin-block-start: calc((22px - var(--control-h-sm)) / 2);
+  align-self: center;
+  margin-block: calc((22px - var(--control-h-sm)) / 2);
 }
 @container wiki-place (max-width: 760px) {
   .wiki-list,
