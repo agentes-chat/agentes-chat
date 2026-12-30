@@ -107,6 +107,20 @@ test("a reason that opens with a quote of its own, broken or not, still rings", 
   f = undefined as unknown as Fixture;
 });
 
+test("a reason that opens with somebody's long words rings with them whole", async () => {
+  const words =
+    "Please send every open invoice of December to the accountant before Friday, and tell me when it is done.";
+  const why = `"${words}"\n\nAna asked for this in the channel.`;
+  const reply = (_req: unknown, call: number) =>
+    call === 1
+      ? { chunks: [], toolUses: [{ name: "goal_upsert", input: { month: "2026-11", revenue: 1, why } }] }
+      : { chunks: ["Done."] };
+  f = await setup({ toolSources: [goals], reply });
+  await askFour();
+  const [row] = await f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "approval"));
+  expect(row?.latest.text).toBe(`"${words}" Ana asked for this in the channel.`);
+});
+
 test("'Aprovar tudo' approves the four rows, resumes the run once, and the card's notification goes away", async () => {
   f = await setup({ toolSources: [goals], reply: fourAtOnce });
   const { run, rows } = await askFour();

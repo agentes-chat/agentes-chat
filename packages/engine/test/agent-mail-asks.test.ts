@@ -263,6 +263,7 @@ describe("the question", () => {
         outside: shown?.title ?? "",
         approval: (await cards())[0]?.why ?? "",
         rings: [row?.latest.text ?? "", asks?.latest.text ?? ""],
+        title: asks?.latest.title ?? "",
       };
     };
     for (const [what, name, address, subject] of cases)
@@ -274,6 +275,7 @@ describe("the question", () => {
         // A push shows 180 characters: an address too long for its line keeps the end, which says whose it is.
         for (const ring of read.rings) expect(ring).toContain(address === far ? `${far.slice(-60)}> ` : `<${address}>`);
         expect(read.rings[0]).toEndWith(QUESTION);
+        if (address !== far) expect(read.title).toContain(`to ${address}`);
       });
 
     const links = ["https://example.com/a@example.net", '"https://example.com/a"@example.net'];
@@ -287,6 +289,14 @@ describe("the question", () => {
         // Pulled apart, and all of it there.
         expect(read.from.replaceAll(" ", "")).toContain(address);
       });
+
+    test("and no link to a page comes out of its parts", async () => {
+      const read = await readOf('"Rui [[[x" <rui@example.net>', "|Opening hours]]");
+      for (const text of [read.from, read.line, read.why, read.outside, read.approval]) {
+        expect(text).not.toContain("[[");
+        expect(text).toContain("<rui@example.net>");
+      }
+    });
 
     test("on an approval whose reason was nothing but a link", async () => {
       const read = await readOf("_rui_@example.net", "Opening hours", "https://".repeat(5));

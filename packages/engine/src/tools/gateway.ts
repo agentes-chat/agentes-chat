@@ -742,10 +742,12 @@ export async function emailOnCard(
   // `plainLines` after it: no gap of blank characters before the address, no pile of accents over the question.
   const plain = (text: string) => plainLines(stripInvisible(text)).trim();
   const { name, address } = senderParts(appAuthorOf(row?.meta)?.sender ?? "");
+  // Last on each part: "[[" starts a link to a page on the web.
+  const apart = (text: string) => text.replace(/\[(?=\[)/g, "[ ");
   // The address stays whole: a link in it is pulled apart, never cut out.
-  const [called, writes] = [inertLinks(plain(name)), apartLinks(plain(address))];
+  const [called, writes] = [apart(inertLinks(plain(name))), apart(apartLinks(plain(address)))];
   const from = called ? `${called} <${writes}>` : writes;
-  const about = cutMarked(typeof subject === "string" ? inertLinks(plain(subject)) : "", 200);
+  const about = cutMarked(typeof subject === "string" ? apart(inertLinks(plain(subject))) : "", 200);
   return {
     from,
     subject: about,

@@ -3,7 +3,7 @@ import { appLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
 import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { answersAppOf, waitsOnPerson } from "./app-answers";
-import { approvalCardThreads, approvalOriginOf, notifiedIds } from "./approvals";
+import { approvalCardThreads, approvalOriginOf, askedByMail, notifiedIds } from "./approvals";
 import { agentManagerIds, agentOwnerIds, OWNER_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import { accountablePerson, runAuthorityById } from "./authority";
@@ -46,6 +46,7 @@ import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
 import { adminChannelSql, fileConversationReaderSql, taskReaderSql, taskReadersAmong } from "./task-access";
+import { isOwnMail } from "./tools/run-policy";
 
 /**
  * Where notifications come from: each flow calls one of these after
@@ -912,8 +913,11 @@ export async function notifyApproval(deps: NotificationDeps, approval: ApprovalR
 
 /** `sealed`: asked in a confidential thread (ADR 0190), so neither its title nor its why leaves its card. */
 const approvalLatest = (approval: ApprovalRow, sealed: boolean) => ({
-  title: sealed ? "" : notificationSnippet(approval.title, 200),
-  text: sealed ? "" : reasonSnippet(approval.why, 200),
+  // An email's names whom it goes to, whose address has to come out as it is.
+  title: sealed
+    ? ""
+    : (isOwnMail({ ...approval, name: approval.tool }) ? cutMarked : notificationSnippet)(approval.title, 200),
+  text: sealed ? "" : (askedByMail(approval) ? reasonSnippet : notificationSnippet)(approval.why, 200),
   origin: approvalOriginOf(approval.origin) ?? undefined,
   expiresAt: approval.expiresAt.toISOString(),
 });
