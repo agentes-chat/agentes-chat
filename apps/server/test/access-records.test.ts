@@ -143,7 +143,7 @@ test("no name an app gives itself, nor a value Postgres refuses, costs anybody e
   noteAccess(id, app(`a${"😀".repeat(90)}b`));
   noteAccess(id, app(`a${"😀".repeat(90)}c`));
   // No column takes it: what a value this module never thought of does to the statement.
-  noteAccess(id, app("odd \0"));
+  noteAccess(id, { ...app("odd"), client: null as never });
   noteAccess("bia", { ...app("Claude Code"), address: "203.0.113.7" });
   expect(await writeAccess(t.db)).toBe(3);
   const kept = await rows();

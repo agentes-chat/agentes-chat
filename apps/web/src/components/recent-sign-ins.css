@@ -4,6 +4,11 @@
  */
 .signins {
   container-type: inline-size;
+  /* The last form is made for the narrowest phone: a window under that scrolls the table, never the dialog. */
+  overflow-x: auto;
+  /* Room for a row's focus ring, which a box that scrolls would cut. */
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
 }
 .signins__table {
   --signins-gap: var(--space-3);
