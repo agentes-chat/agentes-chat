@@ -65,6 +65,12 @@ const BEHIND: {
   notice: Record<NoticeKind, "pressed" | "goes_on" | "marked" | "no">;
   /** Whether what starts a routine brings no text: the time alone. */
   trigger: Record<RoutineTrigger["type"], boolean>;
+  /**
+   * What a person's message may carry in `meta` beside their words: how it came, what it answers or quotes of this
+   * conversation, files they hand over. Any other mark is text from elsewhere (a message passed on, an outside post, a
+   * page, a passage of a file) or a button's words. `readOutside` counts on a card's answer alone (`theirOwn`).
+   */
+  said: ReadonlySet<string>;
 } = {
   notice: {
     thumbs_up: "pressed",
@@ -98,6 +104,13 @@ const BEHIND: {
     wake_skipped: "no",
   },
   trigger: { schedule: true, once: true, event: false, email: false, webhook: false, connector: false },
+  said: new Set([
+    ...["via", "clientId", "ownWords", "readOutside", "voice", "keyHidden", "artifacts", "confidential", "sealedBody"],
+    ...["choiceReply", "answersQuestionId", "answersAppOf", "replyTo", "quotes", "resolved"],
+    ...["channelRefs", "referencedAgentIds", "mentionsEveryone", "everyoneShape", "everyoneAgentIds"],
+    ...["replyToWorkId", "forWork", "forTask", "handOffThread"],
+    ...["steerNow", "steeredRunIds", "steeredWorkIds", "stoppedRunIds", "stopOfRunIds"],
+  ]),
 };
 
 /** Whether a routine's run started with nothing but the time, or a press of "Run now": `event` is what else came. */
@@ -123,7 +136,9 @@ async function askedByThem(db: Executor, run: { orgId: string; agentId: string; 
 }
 
 /** The runs a message in the list goes on from, to be judged in turn; null for one that isn't in it. */
-async function goesOnFrom(db: Executor, orgId: string, m: Asked, personId: string): Promise<string[] | null> {
+async function goesOnFrom(db: Executor, orgId: string, row: Asked, personId: string): Promise<string[] | null> {
+  const m = asWritten(row);
+  if (!m) return null;
   if (m.authorType === "person") return theirOwn(m, personId) ? [] : null;
   if (m.authorType !== "agent") return null;
   const notice = m.meta.notice as Partial<Notice> | undefined;
@@ -137,21 +152,26 @@ async function goesOnFrom(db: Executor, orgId: string, m: Asked, personId: strin
   if (side !== "goes_on" && !(side === "marked" && notice?.refs?.goesOn)) return null;
   const ids = passedOnAsks(m);
   const asks = ids.length > 0 ? await messagesAsked(db, orgId, ids) : [];
-  if (asks.length < ids.length || !asks.every((ask) => theirOwn(ask, personId))) return null;
+  if (asks.length < ids.length || !asks.every((ask) => theirOwn(asWritten(ask), personId))) return null;
   const [from, works] = await Promise.all([cameFromRun(db, orgId, m), noticedWorkRuns(db, orgId, m.meta)]);
   const runs = [...(from ? [from] : []), ...works, ...(notice?.refs?.alsoRunIds?.split(",") ?? [])];
   return runs.length > 0 ? runs : null;
 }
 
+/** A message as it was before it was deleted, which empties its row; null once its words are erased. */
+const asWritten = (m: Asked): Asked | null => (m.deletedAt ? m.kept && { ...m, ...m.kept } : m);
+
 /**
- * Whether a person's message is what `personId` did themselves: words they wrote (`wordsOf`: not passed on, nor sent by
- * a button or a connection that only sends), their answer on a card, or a routine they wrote that the time started.
+ * Whether a person's message is what `personId` did themselves: words they wrote (`wordsOf`) with nothing beside them
+ * but what `BEHIND.said` names, their answer on a card, or a routine they wrote that the time started. A file or a
+ * quote alone has no words of theirs.
  */
-function theirOwn(m: Asked, personId: string): boolean {
-  if (m.authorType !== "person" || m.authorUserId !== personId) return false;
+function theirOwn(m: Asked | null, personId: string): boolean {
+  if (m?.authorType !== "person" || m.authorUserId !== personId) return false;
   const brief = routineBriefOf(m.meta);
   if (brief) return brief.ownWords === true;
-  return !wordsOf({ ...m, body: "" }).others || (Boolean(m.meta.choiceReply) && asksAsPerson(m));
+  if (!Object.keys(m.meta).every((mark) => BEHIND.said.has(mark))) return false;
+  return m.meta.choiceReply ? asksAsPerson(m) : wordsOf(m).typed.trim() !== "";
 }
 
 /**

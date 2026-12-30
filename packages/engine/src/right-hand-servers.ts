@@ -274,7 +274,7 @@ export async function rightHandServerInUse(
   const now = (await lentServers(db, run.orgId, reach.personId, machine)).find(
     (s) => s.on && s.server.name === was.name && (s.from?.id ?? null) === was.agentId,
   );
-  if (!now || !(await runMayUseKeys(db, run, was.keys))) return null;
+  if (!now || !(await runMayUseKeys(db, run, was.keys, was.agentId))) return null;
   return { ...now, personId: reach.personId };
 }
 
@@ -310,12 +310,9 @@ export async function rightHandToolServers(
   if (!machine || servers.length === 0) return null;
   const { now, later } = starting(servers);
   const keyed = (await withKeys(db, orgId, agent.id, actorId, machine, now)).filter((s) => s.keys);
-  const closed = await keysOutOfReach(
-    db,
-    { orgId, agentId: agent.id, userId: actorId },
-    keyed.flatMap((s) => s.keys ?? []),
-  );
-  const keyless = new Set(keyed.flatMap((s) => (s.keys?.some((k) => closed.has(k)) ? [s.name] : [])));
+  const seat = { orgId, agentId: agent.id, userId: actorId };
+  const closed = await Promise.all(keyed.map((s) => keysOutOfReach(db, seat, s.keys ?? [], s.agentId)));
+  const keyless = new Set(keyed.flatMap((s, i) => (closed[i]?.size ? [s.name] : [])));
   return {
     computer: machine.name,
     servers: servers.map((s) => ({

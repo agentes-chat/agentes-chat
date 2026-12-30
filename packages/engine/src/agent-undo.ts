@@ -267,7 +267,7 @@ async function setRoutine(
     .set({
       ...(values as Partial<RoutineRow>),
       // Whose words come back isn't known (`routines.own_words`).
-      ...("prompt" in values || "name" in values ? { ownWords: false } : {}),
+      ...("prompt" in values ? { ownWords: false } : {}),
       nextRunAt,
       ...(deleted !== undefined ? { deletedAt: deleted ? new Date() : null } : {}),
       ...(deleted ? { active: false } : {}),

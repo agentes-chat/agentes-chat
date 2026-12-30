@@ -2522,7 +2522,6 @@ async function routineContext(
       .select({
         name: routines.name,
         prompt: routines.prompt,
-        ownWords: routines.ownWords,
         timezone: routines.timezone,
         createdByUserId: routines.createdByUserId,
         access: routines.access,
@@ -2605,13 +2604,13 @@ async function routineContext(
   // A slot that waited for the agent's AI carries only that wait: nothing fired it.
   const event =
     current?.event && Object.keys(current.event).length > 0 && !current.event.waitedSince ? current.event : null;
-  const name = brief.name || row?.name || "routine";
+  const name = given?.ownWords ? "" : ` «${brief.name || row?.name || "routine"}»`;
   const who = creator ?? "its creator";
-  // Fired on its creator's own words, it never reads what anyone else made of them since (`RightHandReach.full`).
-  const prompt = given?.ownWords && !row?.ownWords ? trigger.body : (row?.prompt ?? trigger.body);
+  // On its creator's own words it reads those it fired with: the routine may be someone else's by now, in their words.
+  const prompt = given?.ownWords ? trigger.body : (row?.prompt ?? trigger.body);
 
   const block = [
-    `# This is a routine run\nYour routine «${name}» started this run: background work that nobody watches. Nobody waits for a reply here and nothing you write here is posted; your message reaches people only through hand_off, which posts it in ${place}.`,
+    `# This is a routine run\nYour routine${name} started this run: background work that nobody watches. Nobody waits for a reply here and nothing you write here is posted; your message reaches people only through hand_off, which posts it in ${place}.`,
     `Its instructions, set up by ${creator ?? "its creator"}:\n${prompt.trim()}`,
     `What it may do: what you can do in any other run. Besides reading, you may change things inside agentes.chat that people can undo (issues, memory, wiki, Drive files) and work on your own branches (agentes/${agent.handle}/…) and their pull requests. ${routineAsks(agent.approvalsLevel, place, brief.webhook === true)} You may also reach other agents and post where ${who} can: tell_agent leaves an agent a note (it wakes and works on it), ask_agent asks one something (the answer reaches you, or ${place} once this run ended), post_message posts in a channel ${who} can post in (an @mention there wakes that agent), and send_dm writes only to ${who}; only agents ${who} can talk to are reached. An @mention in your hand_off message also wakes an agent of ${place} to work on it, as asked by ${who} (one outside it hears nothing: use tell_agent): mention an agent there only when it should act, and not one you already handed it to with tell_agent. ${brief.webhook && agent.approvalsLevel !== "never" ? "Searching the web and opening pages ask a person first here, since a page you open could carry out what you read." : "The web is yours to read (search, open pages, your browser) like anywhere else."}`,
     listed("approved")
@@ -3636,7 +3635,7 @@ export function taskNotice(
   else if (typeof t.lastLine === "string" && t.lastLine)
     parts.push(`Its last line: ${neutralizeUntrusted(t.lastLine)}`);
   if (current && t.routine && typeof t.routine === "object") {
-    const name = typeof t.routine.name === "string" ? ` «${t.routine.name}»` : "";
+    const name = typeof t.routine.name === "string" && t.routine.name ? ` «${t.routine.name}»` : "";
     parts.push(
       `Your routine${name} started this task in its background work; nobody here asked for it.`,
       handoffGuidance(typeof t.routine.report === "string" ? t.routine.report : undefined, personal),
@@ -4064,6 +4063,7 @@ export function toTurns(
     // A routine's call: a person's message posted for its creator on a schedule, not typed by them (an
     // agent's message about its routine's report carries the tag too, and keeps its author's name).
     const routine = m.authorType === "person" ? (m.meta?.routine as { name?: unknown } | undefined) : undefined;
+    const named = routine && !routineBriefOf(m.meta)?.ownWords ? `Routine "${routine.name}"` : "Routine";
     const app = m.authorType === "app" ? appAuthorOf(m.meta) : null;
     const who =
       m.authorAgentId === agentId ? "You" : app ? appWho(app) : (authorId && names.get(authorId)) || "unknown";
@@ -4083,8 +4083,8 @@ export function toTurns(
       : routine && typeof routine.name === "string"
         ? m.meta?.background && m.id !== currentId
           ? // Another run's background work: done on its own; what it found, if anything, comes as a notice.
-            `Routine "${routine.name}", created by ${who}; it ran in the background, not a request to you now`
-          : `Routine "${routine.name}", created by ${who}`
+            `${named}, created by ${who}; it ran in the background, not a request to you now`
+          : `${named}, created by ${who}`
         : who;
     // Quote reply, files and a GIF or a sticker (ADR 0091): from the meta written at post time (no query here).
     const media = mediaOf(m.meta);

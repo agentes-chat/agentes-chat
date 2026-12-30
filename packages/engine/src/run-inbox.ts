@@ -737,7 +737,10 @@ export async function unreadUnanswered(
 
 type AskedRun = Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "createdAt" | "triggerMessageId">;
 
-/** SQL: the messages a run was asked with beside its trigger: handed to it by a run before (`handOn`), or read by it. */
+/**
+ * SQL: the messages a run was asked with beside its trigger: handed to it by a run before (`handOn`), which that run's
+ * trail says too, or read by it.
+ */
 const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${agentRunSteps} s
     cross join lateral jsonb_array_elements_text(s.data->'redispatchedMessageIds') h(id)
     where s.kind = 'context' and s.data->>'toRunId' = ${run.id}
@@ -745,7 +748,7 @@ const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${age
         and p.agent_id = ${run.agentId}::uuid and p.channel_id = ${run.channelId}::uuid
         and p.created_at <= ${run.createdAt.toISOString()}::timestamptz order by p.created_at desc limit 20)
   union select h.id::uuid from ${agentRunSteps} s
-    cross join lateral jsonb_array_elements_text(s.data->'steeredMessageIds') h(id)
+    cross join lateral jsonb_array_elements_text(coalesce(s.data->'steeredMessageIds', s.data->'handedMessageIds')) h(id)
     where s.run_id = ${run.id}::uuid and s.kind = 'context')`;
 
 /**
@@ -1017,6 +1020,8 @@ async function handOn(
       taken.push(m);
     }
     await adopt(taker, taken);
+    if ("created" in out && taken.length > 1)
+      await addRunStep(tx, out.created, "context", { handedMessageIds: taken.map((m) => m.id) });
     return { started: out, last, rows };
   });
   if (!handed) return null;
