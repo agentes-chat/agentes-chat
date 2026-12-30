@@ -8872,6 +8872,8 @@ export const useAgentSkills = (orgId: string, agentId: string, enabled = true) =
 export function useSkillsInRun(orgId: string, agents: readonly Agent[], userId: string) {
   const api = useApi();
   const per = useQueries({ queries: agents.map((a) => agentSkillsQuery(api, orgId, a.id)) });
+  // All at once: one agent's coming in late would push another's from under the person's pick.
+  if (per.some((q) => q.isPending)) return [];
   return agents.flatMap((agent, i) => skillsInRun(per[i]?.data ?? [], userId).map((skill) => ({ agent, skill })));
 }
 

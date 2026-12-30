@@ -2,12 +2,13 @@ import { expect, test } from "bun:test";
 import type { AgentSkill } from "@agenteschat/client";
 import { act } from "react";
 import { ENG_ID, GENERAL_ID, seedDm } from "../../../web/test/fake-api";
-import { draft, openChat, pass } from "../chat";
+import { draft, holdMessage, message, openChat, pass } from "../chat";
 import { ADA_ID, agentFor, controls, field, on, press, seedState, settle, show, type } from "../render";
 
 const { Composer } = await import("../../src/ui/Composer");
 const { insertRef, refQuery } = await import("../../src/features/chat/mentions");
 const { SkillPicker } = await import("../../src/features/chat/SkillPicker");
+const { HoldMenu } = await import("../../src/features/chat/hold/HoldMenu");
 
 const skill = (id: string, name: string, over: Partial<AgentSkill> = {}) =>
   ({
@@ -56,6 +57,8 @@ test('"/" lists the skills the agent can use for me, and a tap starts the messag
   // Only while the word is the whole message: a path or a sentence opens nothing.
   expect(refQuery("see /notes", 10)).toBeNull();
   expect(refQuery("/notes now", 10)).toBeNull();
+  // The caret still in the name before it: whom to call, not what to ask.
+  expect(refQuery("@at /notes", 3)).toEqual({ start: 0, query: "at" });
 });
 
 test("a conversation lists the skills of the agents that answer me in it, or of the one named before the slash", async () => {
@@ -103,4 +106,24 @@ test("a conversation lists the skills of the agents that answer me in it, or of 
   if (atlas) atlas.audience = { mode: "owner", userIds: [] };
   expect(await slash(ENG_ID)).toEqual(["/report, What Ada does"]);
   expect(await slash(ENG_ID, "@atlas /rep")).toEqual([]);
+});
+
+test("editing a message lists no skills: a pick would replace its words, and no agent reads an edit", async () => {
+  const state = seedState();
+  if (state.me) state.me.user.aiSharing = true;
+  state.messages = [message({ body: "/rep", author: { type: "person", id: "u-walter" } })];
+  await openChat({
+    state,
+    server: (api) => {
+      api.skills.forAgent = async () => [skill("report", "report")];
+    },
+    over: <HoldMenu />,
+  });
+  await holdMessage("/rep");
+  await press("Edit message");
+  await pass();
+  await act(async () => field("Editing message").focus());
+  await type("Editing message", "/repo");
+  await pass();
+  expect(controls().filter((name) => name.startsWith("/report"))).toEqual([]);
 });

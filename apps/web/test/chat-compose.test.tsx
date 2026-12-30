@@ -419,13 +419,18 @@ describe("attachments", () => {
     const api = createFakeApi(state);
     const [skill] = await api.skills.list(ORG_ID);
     if (!skill) throw new Error("no skills");
-    // One skill everybody has and one of each agent's own.
+    // One skill everybody has and one of each agent's own. Ada's come in last.
+    let arrive = () => {};
+    const late = new Promise<void>((done) => {
+      arrive = done;
+    });
     api.skills.forAgent = async (_org, id) => {
+      if (id === ADA_ID) await late;
       const own = `only-${state.agents.find((a) => a.id === id)?.handle}`;
       return [
         { ...skill, id: "notes", name: "notes", title: "Notes" },
         { ...skill, id: own, name: own },
-      ].map((s) => ({ ...s, ownerUserId: null, enabled: true, agentWeekUses: 0 }));
+      ].map((s) => ({ ...s, summary: null, description: "", ownerUserId: null, enabled: true, agentWeekUses: 0 }));
     };
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(8);
@@ -437,10 +442,15 @@ describe("attachments", () => {
     const names = () =>
       within(list())
         .getAllByRole("option")
-        .map((o) => o.querySelector(".ac-menu__label > span")?.textContent);
+        .map((o) => o.textContent);
 
     await write("/");
-    expect(names()).toContain("/relatório");
+    // None yet: Atlas's would move under the person's pick.
+    expect(names()[0]).toStartWith("/relatório");
+    expect(names()).not.toContain("/notes");
+    arrive();
+    await settle(4);
+    expect(names()[0]).toStartWith("/relatório");
     expect(names().slice(-4)).toEqual(["/notes", "/only-ada", "/notes", "/only-atlas"]);
     expect(within(list()).getByText("Ada")).toBeTruthy();
     expect(within(list()).getByText("Atlas")).toBeTruthy();

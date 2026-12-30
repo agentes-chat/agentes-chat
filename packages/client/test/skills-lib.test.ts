@@ -60,13 +60,13 @@ test('a "/" asks for a skill only while it is the whole message, of one agent on
     expect(skillAsk(text)).toBeNull();
 });
 
-test('a "/" speaks to the agent named, else to the one whose conversation it is, else to everyone here', () => {
+test('a "/" speaks to the agent whose conversation it is, else to everyone here, or to the one of them named', () => {
   const [ada, atlas] = [{ handle: "Ada" }, { handle: "atlas" }];
   expect(skillAgents("", [ada, atlas])).toEqual([ada, atlas]);
   expect(skillAgents("aDa", [ada, atlas])).toEqual([ada]);
   expect(skillAgents("theo", [ada, atlas])).toEqual([]);
   expect(skillAgents("", [ada, atlas], atlas)).toEqual([atlas]);
-  expect(skillAgents("ada", [ada, atlas], atlas)).toEqual([ada]);
+  expect(skillAgents("atlas", [], atlas)).toEqual([atlas]);
   expect(skillAgents(undefined, [ada, atlas], atlas)).toEqual([]);
 });
 

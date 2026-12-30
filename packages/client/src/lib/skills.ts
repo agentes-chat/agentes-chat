@@ -378,15 +378,15 @@ export function skillAsk(text: string): { handle: string; query: string } | null
   return m && { handle: m[1] ?? "", query: m[2] ?? "" };
 }
 
-/** Whose skills it lists: the agent named, else the one whose conversation it is, else all `here`. No ask, nobody's. */
+/** Whose skills it lists: the agent whose conversation it is, else all `here`, or the one of them named. No ask, nobody's. */
 export function skillAgents<A extends { handle: string }>(
   handle: string | undefined,
   here: readonly A[],
   dmAgent?: A,
 ): readonly A[] {
   if (handle === undefined) return [];
-  if (handle) return here.filter((a) => a.handle.toLowerCase() === handle.toLowerCase());
-  return dmAgent ? [dmAgent] : here;
+  const all = dmAgent ? [dmAgent] : here;
+  return handle ? all.filter((a) => a.handle.toLowerCase() === handle.toLowerCase()) : all;
 }
 
 /** Whether Skills shows "Equipe | Pessoal": a workspace of one person keeps one library, unless personal ones exist. */

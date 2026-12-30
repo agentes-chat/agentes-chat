@@ -100,15 +100,31 @@ test('a "/" after a picked "@handle " opens the commands at the first; the pick 
   expect(box.value).toBe("use notes");
 });
 
-test('Esc closes the "/" list after "@handle " until the "/" goes', async () => {
+test('Esc closes the "/" list after "@handle " while its word is typed', async () => {
   const { box, type } = setup();
   await type("@helga /");
   await act(async () => void fireEvent.keyDown(box, { key: "Escape" }));
   await type("@helga /no");
   expect(screen.queryByRole("listbox")).toBeNull();
-  await type("@helga ");
+  await type("@helga a/b");
   await type("@helga /");
   expect(screen.getByRole("listbox", { name: "Comandos" })).toBeTruthy();
+});
+
+test("the arrows keep the option they reach in view", async () => {
+  const { box, type } = setup();
+  await type("/");
+  const seen: (string | null)[] = [];
+  const { scrollIntoView } = Element.prototype;
+  Element.prototype.scrollIntoView = function () {
+    seen.push(this.textContent);
+  };
+  try {
+    await act(async () => void fireEvent.keyDown(box, { key: "ArrowDown" }));
+  } finally {
+    Element.prototype.scrollIntoView = scrollIntoView;
+  }
+  expect(seen).toEqual(["/report"]);
 });
 
 /** The browser's text editing as far as these tests need it: typing over the selection, its undo and redo. */

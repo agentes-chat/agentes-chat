@@ -1096,7 +1096,8 @@ export function useChatSend({
       sigil === "#" ? (
         <ChannelPicker query={query} pick={pick} />
       ) : sigil === "/" ? (
-        <SkillPicker text={query} agents={talkable} dmAgent={dmAgent} pick={pick} />
+        // An edit reaches no agent.
+        !editedId && <SkillPicker text={query} agents={talkable} dmAgent={dmAgent} pick={pick} />
       ) : (
         <MentionPicker
           query={query}
@@ -1111,7 +1112,7 @@ export function useChatSend({
           }}
         />
       ),
-    [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent, talkable, dmAgent],
+    [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent, talkable, dmAgent, editedId],
   );
   const onType = useCallback((text: string) => sendTyping(threadId, text), [sendTyping, threadId]);
   const onFocusField = useCallback(() => sendIntent("focus"), [sendIntent]);

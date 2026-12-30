@@ -155,17 +155,17 @@ interface RefToken {
 }
 
 /**
- * The "#channel" or "@who" being typed right before the caret, or the "/word" or "@who /word" that is the whole message
- * so far (`skillAsk`); null when none.
+ * The "#channel" or "@who" being typed right before the caret, else the "/word" or "@who /word" that is the whole
+ * message so far (`skillAsk`); null when none.
  */
 export function refQuery(text: string, caret: number): RefToken | null {
-  if (skillAsk(text)) return { start: 0, query: text, sigil: "/" };
   const from = Math.max(0, caret - REF_WINDOW);
   // A window that starts inside the text never reads as its start: no token is long enough to fill it.
   const head = text.slice(from, caret);
   const channel = channelQuery(head, head.length);
   const token = channel ? { ...channel, sigil: "#" as const } : mentionQuery(head, head.length);
-  return token && from > 0 ? { ...token, start: token.start + from } : token;
+  if (!token) return skillAsk(text) && { start: 0, query: text, sigil: "/" };
+  return from > 0 ? { ...token, start: token.start + from } : token;
 }
 
 /** The text after a pick: "#name " for a channel, "@handle " for someone, for a skill the words that ask for it. */

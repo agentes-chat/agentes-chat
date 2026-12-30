@@ -88,6 +88,9 @@ export interface ComposerMentions {
   listLabel: string;
 }
 
+/** "/" commands open only while the box is just "/word" or "@handle /word" (no space yet). */
+const SLASH = /^(?:@\S+ +)?\/(\S*)$/;
+
 /** A "/" command: picking it runs `onPick` (or puts `insert` in the box). */
 export interface ComposerCommand {
   key: string;
@@ -770,8 +773,7 @@ export function Composer({
   const files = (list: FileList | null | undefined) => Array.from(list ?? []);
   const hasFiles = (e: DragEvent) => dragsFiles(e.dataTransfer);
 
-  // "/" commands: only while the box is just "/word" or "@handle /word" (no space yet).
-  const slash = commands ? /^(?:@\S+ +)?\/(\S*)$/.exec(value) : null;
+  const slash = commands ? SLASH.exec(value) : null;
   const slashItems: ComposerSuggestion[] =
     slash && dismissed !== -1
       ? (commands?.list
@@ -816,6 +818,10 @@ export function Composer({
   const isEmoji = !isSlash && !isLink && !isChannel && emojiItems.length > 0;
   const open = items.length > 0;
   const current = Math.min(active, Math.max(0, items.length - 1));
+  // The arrows take a long list along.
+  useEffect(() => {
+    if (open) document.getElementById(`${listId}-${current}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, listId, current]);
 
   const track = (text: string, caret: number) => {
     if (lastTracked.current?.text === text && lastTracked.current.caret === caret) return;
@@ -1141,7 +1147,7 @@ export function Composer({
       value={value}
       disabled={disabled}
       onChange={(e) => {
-        if (dismissed === -1 && !e.target.value.includes("/")) setDismissed(null);
+        if (dismissed === -1 && !SLASH.test(e.target.value)) setDismissed(null);
         onChange(e.target.value);
         track(e.target.value, e.target.selectionStart ?? e.target.value.length);
         notePicked(e.target.selectionStart ?? 0, e.target.selectionEnd ?? 0);
