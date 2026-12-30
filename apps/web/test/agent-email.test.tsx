@@ -781,6 +781,8 @@ test("with no plan in force an address waits for the plan, in every place that s
   };
   await open(TAB, { change: waiting, held: true });
   expect(shown()).toContain("Ada gets an address when the plan starts");
+  // The one it will have is no mailbox yet: nothing to copy and hand out.
+  expect(document.querySelectorAll(".agp-mail__address")).toHaveLength(0);
   await click(button("Email settings"));
   expect(screen().getByRole("dialog").textContent).toContain("Gets an address when the plan starts");
   expect(shown()).not.toContain("Setting up");

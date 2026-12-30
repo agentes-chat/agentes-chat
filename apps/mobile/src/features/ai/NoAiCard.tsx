@@ -1,5 +1,7 @@
 import {
+  type AnswerPress,
   type Message,
+  pressAnswerNow,
   keys as queryKeys,
   useAiAccounts,
   useAiStatus,
@@ -88,6 +90,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const dir = useDirectory();
   const status = useAiStatus(orgId);
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [taken, setTaken] = useState<AnswerPress | null>(null);
   const meId = useMeId();
   const roles = useOwnerRoles();
   const hold = usePlanHold(orgId, org);
@@ -103,7 +106,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const ask = useAskAdmin({ what: "agent_ai", agentId: card?.agentId ?? "" });
   // Told to answer from here: it is answering until it has.
   const told = answer === "answering";
-  const replied = useRepliedSince(orgId, m, card?.agentId ?? "", told);
+  const replied = useRepliedSince(orgId, m, card?.agentId ?? "", told ? taken : null);
   if (!card || m.author.type !== "agent") return null;
   if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
@@ -152,7 +155,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const answerNow = async () => {
     setAnswer("pending");
     try {
-      await api.chat.answerNow(orgId, m.id);
+      setTaken(await pressAnswerNow(api, qc, orgId, m.id));
       setAnswer("answering");
     } catch (error) {
       const code = (error as { code?: string }).code;

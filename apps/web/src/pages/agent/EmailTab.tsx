@@ -292,7 +292,7 @@ export function EmailTab({
             />
           ) : (
             <h2>
-              {address ? (
+              {address && said !== "held" ? (
                 <Button
                   variant="bare"
                   className="agp-mail__address"

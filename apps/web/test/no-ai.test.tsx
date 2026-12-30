@@ -1783,6 +1783,49 @@ describe("receipts and the live block", () => {
     expect(cardRow().textContent).toContain("Ada já tem uma IA.");
     expect(within(cardRow()).queryByRole("button", { name: "Responder agora" })).toBeNull();
   });
+
+  /** Something else Ada said here, after her card. */
+  const later: Message = {
+    id: "m-later",
+    channelId: ENG_ID,
+    threadId: null,
+    author: { type: "agent", id: ADA_ID },
+    body: "O contrato da Orbe vence na sexta.",
+    mentionedAgentIds: [],
+    agentRunId: "r-later",
+    createdAt: new Date(NOW.getTime() + 60_000).toISOString(),
+  };
+  const answerNow = () => click(within(cardRow()).getByRole("button", { name: "Responder agora" }));
+
+  test.each([
+    ["the card", {}],
+    ["her plan's line", { planLine: "computer_away" }],
+  ])("what she said after %s but before 'Responder agora' is not its answer", async (_card, noAi) => {
+    const state = seedState({ aiStatus: aiStatus(true) });
+    state.messages.push(asked([{ agentId: ADA_ID, runId: "r-noai", status: "failed", reason: "no_ai" }]), card(noAi));
+    state.messages.push(later);
+    state.answerNowRuns = [{ agentId: ADA_ID, runId: "r-again" }];
+    const { socket } = await open(state);
+    await answerNow();
+    expect(cardRow().textContent).toContain("Ada está respondendo…");
+    expect(cardRow().querySelectorAll(".rq-done")).toHaveLength(0);
+    const answer = { ...later, id: "m-answer", agentRunId: "r-again", body: "Orbe, Lumen e Quadra." };
+    answer.createdAt = new Date(NOW.getTime() + 120_000).toISOString();
+    await push(socket, { type: "message.created", messageId: answer.id, message: answer });
+    await settle(4);
+    expect(cardRow().textContent).not.toContain("está respondendo");
+    expect(cardRow().querySelectorAll(".rq-done")).toHaveLength(1);
+  });
+
+  test("'Responder agora' on a card she had already answered never waits", async () => {
+    const state = seedState({ aiStatus: aiStatus(true) });
+    state.messages.push(asked([{ agentId: ADA_ID, runId: "r-again", status: "done" }]), card(), later);
+    state.answerNowRuns = [{ agentId: ADA_ID, runId: "r-again" }];
+    await open(state);
+    await answerNow();
+    expect(cardRow().textContent).not.toContain("está respondendo");
+    expect(cardRow().querySelectorAll(".rq-done")).toHaveLength(1);
+  });
 });
 
 describe("the dialog opens by itself only when Jev is sure, for the author, once", () => {

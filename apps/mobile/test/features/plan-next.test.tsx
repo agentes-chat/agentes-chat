@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { ApiClient, Message } from "@agenteschat/client";
+import { type ApiClient, keys, type Message } from "@agenteschat/client";
 import { holdMessage, openChat } from "../chat";
 import {
   asked,
@@ -115,8 +115,12 @@ test("told to answer, the agent is answering until it has, and only then is done
     meta: { bodyCode: "no_ai", noAi: { agentId, forUserId: "u-walter", reason: "no_ai", intent: "task" } },
     createdAt: new Date(Date.now() - 1000).toISOString(),
   };
-  state.messages = [asks];
-  const { client } = await show(<NoAiCard message={asks} />, { state });
+  // It said something else since the card: that is not its answer.
+  const later = { ...asks, id: "m-later", body: "On Friday.", meta: undefined };
+  later.createdAt = new Date(Date.now() - 500).toISOString();
+  state.messages = [asks, later];
+  const { client, org } = await show(<NoAiCard message={asks} />, { state });
+  client.setQueryData(keys.messages(org, GENERAL_ID), [...state.messages]);
   await press("Answer now");
   expect(words()).toContain("is answering…");
   const answer: Message = {

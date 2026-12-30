@@ -378,7 +378,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
             placeholder={t(`agentEmail.searchIn.${folder}`)}
             maxLength={EMAIL_SEARCH_MAX}
           />
-        ) : address ? (
+        ) : address && said !== "held" ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${t("agentEmail.copy")}: ${address}`}

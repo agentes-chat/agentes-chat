@@ -346,6 +346,8 @@ describe("its email", () => {
     };
     await open(undefined, { state: held, server: cloud });
     expect(words()).toContain("Ada gets an address when the plan starts");
+    // The one it will have is no mailbox yet: nothing to copy and hand out.
+    expect(words()).not.toContain("ada@");
     expect(words()).not.toContain("Setting up");
     await open((mail) => Object.assign(adaOf(mail), { state: "failed" }));
     expect(words()).toContain("Ada's address isn't ready yet");

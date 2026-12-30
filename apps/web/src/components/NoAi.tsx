@@ -163,7 +163,7 @@ export function NoAiCard({ message }: { message: Message }) {
   const answer = connect?.answered[message.id];
   // Asked to answer from here: it is answering until it has.
   const told = answer === "answering";
-  const replied = useRepliedSince(org.id, message, card?.agentId ?? "", told);
+  const replied = useRepliedSince(org.id, message, card?.agentId ?? "", told ? connect?.presses[message.id] : null);
   if (!card) return null;
   if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
@@ -500,7 +500,7 @@ function PlanLineCard({
   const ask = useSendAsk({ what: "agent_ai", agentId });
   const answer = connect?.answered[message.id];
   const told = answer === "answering";
-  const replied = useRepliedSince(org.id, message, agentId, told);
+  const replied = useRepliedSince(org.id, message, agentId, told ? connect?.presses[message.id] : null);
   if (told && !replied) return <AnsweringPill name={name} />;
   // It can think again: a decided request, one pill with "Answer now" in it, until it was told to.
   if (ready || told)

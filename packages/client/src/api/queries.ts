@@ -10040,22 +10040,49 @@ export function useThreadMessages(orgId: string, channelId: string | undefined, 
   });
 }
 
+/** A press on "Answer now": the runs that answer it, and how far the conversations this client held then went. */
+export interface AnswerPress {
+  runs: string[];
+  since: string;
+}
+
+/** "Answer now" on a no-AI card, with what `useRepliedSince` needs to know its answer from what was said before it. */
+export async function pressAnswerNow(
+  api: ApiClient,
+  qc: QueryClient,
+  orgId: string,
+  messageId: string,
+): Promise<AnswerPress> {
+  // The server's time, never this device's clock: messages are compared with it.
+  const since = listedMessages(qc, ["org", orgId, "channel"]).reduce(
+    (last, m) => (!m.local && m.createdAt > last ? m.createdAt : last),
+    "",
+  );
+  const { runs } = await api.chat.answerNow(orgId, messageId);
+  return { runs: runs.map((r) => r.runId), since };
+}
+
 /**
  * Whether `agentId` has said something after `message` where that message stands (its channel, or its thread); undefined
- * until that is read. Another "no AI" card of its own is not an answer. Not `enabled`, it reads nothing.
+ * until that is read. Another "no AI" card of its own is not an answer. With `press`, only what came after it counts, or
+ * a run it names that is over (it had answered before this press); null, nobody pressed: it reads nothing.
  */
 export function useRepliedSince(
   orgId: string,
   message: Pick<Message, "channelId" | "threadId" | "createdAt">,
   agentId: string,
-  enabled = true,
+  press?: AnswerPress | null,
 ): boolean | undefined {
   const { channelId, threadId, createdAt } = message;
+  const enabled = press !== null;
   const channel = useMessages(orgId, channelId, enabled && !threadId).data;
   const thread = useThreadMessages(orgId, enabled && threadId ? channelId : undefined, threadId ?? "").data;
   if (!enabled) return undefined;
+  const since = press && press.since > createdAt ? press.since : createdAt;
   return (threadId ? thread : channel)?.some(
-    (m) => m.author.id === agentId && m.createdAt > createdAt && !noAiCardOf(m.meta),
+    (m) =>
+      (m.author.id === agentId && m.createdAt > since && !noAiCardOf(m.meta)) ||
+      m.receipts?.handled.some((h) => h.status === "done" && press?.runs.some((id) => id === h.runId)),
   );
 }
 
