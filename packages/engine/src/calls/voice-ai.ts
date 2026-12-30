@@ -1464,9 +1464,10 @@ export async function decideOnOwnAi(
       once: true,
     });
   });
+  const byRule = async () => whoByRule(input, !!(await outsideMeetingOf(deps.db, call)));
   const decided = async () => {
     const by = await decider(deps, call);
-    if (!by || signal.aborted) return whoByRule(input);
+    if (!by || signal.aborted) return byRule();
     const { s } = by;
     let { ai } = by;
     const startedAt = Date.now();
@@ -1494,22 +1495,22 @@ export async function decideOnOwnAi(
     }
     if (signal.aborted) {
       // Lines asked at once wait on one process: they are late together, for one slow moment.
-      // In an outside meeting it goes on being asked: the rule would answer lines that only mention it.
+      // In an outside meeting it goes on being asked: the rule there answers only a line that calls it.
       if (!hungUp?.aborted && !by.outside && startedAt >= s.deciding.missedAt) {
         s.deciding.missedAt = Date.now();
         missed();
       }
-      return whoByRule(input);
+      return byRule();
     }
     if ("failed" in told) {
       const { code } = told.failed;
       passOver(code === "busy" || code === "machine_offline" ? CALL_READY_EVERY_MS : REFUSED_MS);
-      return { ...whoByRule(input), failed: code };
+      return { ...(await byRule()), failed: code };
     }
     const aside = parseAside(told.text);
     const answer = aside ? [] : parseWho(told.text, keys);
     if (!answer) {
-      // With no other agent to ask, the rule would give it every line.
+      // With no other agent to ask, the rule would give it every line, or in an outside meeting hardly any.
       if (!by.alone) missed();
       throw unreadableWho(told);
     }
