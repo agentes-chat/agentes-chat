@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createFakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { type BrainTool, bridgeToolsFor, invokeToolForRun } from "@agenteschat/engine";
+import { type BridgeIdentity, bridgeToolsFor, invokeToolForRun } from "@agenteschat/engine";
 import { browser, createTestServer, seedOrg, signUp } from "./harness";
 
 test("a background task's tools work with no run and no message behind them", async () => {
@@ -10,26 +10,36 @@ test("a background task's tools work with no run and no message behind them", as
   await signUp(b, "ana@example.com");
   const { orgId, channelId, agentId } = await seedOrg(b);
   const [ana] = await t.db.select().from(schema.users);
+  if (!ana) throw new Error("no person");
   const [machine] = await t.db
     .insert(schema.machines)
-    .values({ orgId, name: "Laptop", pairedByUserId: ana?.id ?? "" })
+    .values({ orgId, name: "Laptop", pairedByUserId: ana.id })
     .returning();
+  if (!machine) throw new Error("no machine");
   const [task] = await t.db
     .insert(schema.machineTasks)
     .values({
       orgId,
       agentId,
       channelId,
-      machineId: machine?.id ?? "",
+      machineId: machine.id,
       title: "Sort",
       executor: "claude",
       status: "running",
     })
     .returning();
+  if (!task) throw new Error("no task");
   const deps = { db: t.db, pubsub: t.adapters.pubsub, tools: t.engine.tools };
-  const id = { orgId, agentId, runId: "", machineId: machine?.id, taskId: task?.id, agentTools: true };
+  const id: BridgeIdentity = {
+    orgId,
+    agentId,
+    runId: "",
+    machineId: machine.id,
+    taskId: task.id,
+    agentTools: true,
+  };
 
-  const names = (await bridgeToolsFor(deps, id)).map((tool: BrainTool) => tool.name);
+  const names = (await bridgeToolsFor(deps, id)).map((tool) => tool.name);
   expect(names).toContain("create_artifact");
   // They post from the run, or point at the message it answers.
   for (const name of ["react", "start_poll", "ask_agent", "tell_agent", "create_widget", "propose_agent"])
