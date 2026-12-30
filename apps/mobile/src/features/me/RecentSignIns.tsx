@@ -1,27 +1,154 @@
-import { useMe, useSignIns, useSignOutOthers } from "@agenteschat/client";
+import { type RecentSignIn, useMe, useSignIns, useSignOutOthers } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { signInPlace, signInProgram, signInWhen } from "@agenteschat/client/lib/sign-ins";
+import { signInLine, signInPlace, signInProgram, signInWhen } from "@agenteschat/client/lib/sign-ins";
+import { anyFlagSvg } from "@agenteschat/ui/brand/all-flags";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { SvgXml } from "react-native-svg";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedFooter, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
+import {
+  Button,
+  Fact,
+  Facts,
+  GroupedFooter,
+  GroupedList,
+  GroupedRow,
+  Icon,
+  RowPressable,
+  SheetFoot,
+  SheetTitle,
+  SkeletonList,
+  Text,
+  textLineOf,
+  useFontScale,
+  useTheme,
+  useToast,
+} from "@/ui";
+import { GROUPED_ROW, SPACE } from "@/ui/rhythm";
 import { openWebPath } from "../links/open-web";
 import { LoadFailed } from "../shared/FirstUse";
+import { useCopyText } from "../shared/parts";
+import { useSheet } from "../shared/SheetHost";
 import { Page } from "./parts";
+
+/** From this text size on the address is only in the row's tray: the flag alone says from where. */
+const LARGE_TEXT = 1.3;
+
+/** The widest of a column's cells, so the list's times and flags start on one line: a row can't see the others'. */
+function useColumn() {
+  const [minWidth, setMinWidth] = useState(0);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width } = e.nativeEvent.layout;
+    setMinWidth((was) => Math.max(was, Math.ceil(width)));
+  };
+  return { onLayout, style: { minWidth } };
+}
+type Column = ReturnType<typeof useColumn>;
+
+const Flag = ({ country, width }: { country: string | null; width: number }) => {
+  const { colors } = useTheme();
+  const xml = anyFlagSvg(country);
+  return xml ? (
+    <View style={[styles.flag, { borderColor: colors.line2 }]}>
+      <SvgXml xml={xml} width={width} height={(width * 2) / 3} />
+    </View>
+  ) : null;
+};
+
+/** One sign-in, one line at any width: what it doesn't say, or says short, is in the tray a tap opens. */
+function SignInRow({ signIn: s, when: whenColumn, from }: { signIn: RecentSignIn; when: Column; from: Column }) {
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const fontScale = useFontScale();
+  const sheet = useSheet();
+  const { icon, words, when, address } = signInLine(t, i18n.language, s);
+  const here = s.current ? t("signIns.recent.here") : null;
+  return (
+    <RowPressable
+      style={styles.row}
+      accessibilityRole="button"
+      accessibilityLabel={[signInProgram(t, s), here, signInWhen(t, i18n.language, s), signInPlace(s)]
+        .filter(Boolean)
+        .join(", ")}
+      onPress={() => sheet.open(<SignInTray signIn={s} />)}
+    >
+      <Icon name={icon === "phone" ? "phone" : "computerLaptop"} size={18} color={colors.ink2} />
+      {/* The words wrap whole under the row's one line, out of sight, the least telling ones first. */}
+      <View style={[styles.words, { height: textLineOf("subhead", fontScale).height }]}>
+        <Text variant="subhead" numberOfLines={1}>
+          {words[0]}
+        </Text>
+        {words.slice(1).map((word) => (
+          <Text key={word} variant="subhead" tone="muted" numberOfLines={1}>
+            {` · ${word}`}
+          </Text>
+        ))}
+      </View>
+      <View {...whenColumn}>
+        <Text variant="footnote" tone="muted" numberOfLines={1}>
+          {here ?? when}
+        </Text>
+      </View>
+      <View {...from} style={[styles.from, from.style]}>
+        <Flag country={s.country} width={18} />
+        {address && fontScale < LARGE_TEXT ? (
+          <Text variant="footnote" tone="muted" numberOfLines={1}>
+            {address}
+          </Text>
+        ) : null}
+      </View>
+    </RowPressable>
+  );
+}
+
+/** A sign-in whole: its time and way, its country by name and its address, to copy. */
+function SignInTray({ signIn: s }: { signIn: RecentSignIn }) {
+  const { t, i18n } = useTranslation();
+  const copyText = useCopyText();
+  const place = signInPlace(s);
+  const { address } = s;
+  return (
+    <>
+      <SheetTitle title={signInProgram(t, s)} {...(s.current ? { subtitle: t("signIns.recent.here") } : {})} />
+      <Facts>
+        <Fact icon="clock" label={signInWhen(t, i18n.language, s)} />
+        {place ? (
+          anyFlagSvg(s.country) ? (
+            <Fact mark={<Flag country={s.country} width={20} />} label={place} />
+          ) : (
+            <Fact icon="globe" label={place} />
+          )
+        ) : null}
+      </Facts>
+      {address ? (
+        <SheetFoot>
+          <Button
+            variant="secondary"
+            wide
+            label={t("agentEmail.copy")}
+            onPress={() => copyText(address, t("agentEmail.copied"))}
+          />
+        </SheetFoot>
+      ) : null}
+    </>
+  );
+}
 
 /**
  * My last sign-ins, pushed from Conta (ADR 0353): each with its browser or app, how and from where, and under them the
  * two ways out for one that wasn't mine. A new password is set on the web, as adding one is.
  */
 export function RecentSignInsPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { orgId } = useOrg();
   const toast = useToast();
   const list = useSignIns();
   const others = useSignOutOthers();
   const hasPassword = useMe().data?.user.hasPassword !== false;
   const refused = list.data?.refused ?? 0;
+  const when = useColumn();
+  const from = useColumn();
   return (
     <Page
       title={t("signIns.recent.title")}
@@ -49,14 +176,7 @@ export function RecentSignInsPage() {
         ) : (
           <GroupedList>
             {(list.data.recent ?? []).map((s) => (
-              <GroupedRow
-                key={`${s.at} ${s.client} ${s.program} ${s.address}`}
-                label={signInProgram(t, s)}
-                value={s.current ? t("signIns.recent.here") : undefined}
-                sub={signInWhen(t, i18n.language, s)}
-                subLines={0}
-                belowText={signInPlace(i18n.language, s) || undefined}
-              />
+              <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} when={when} from={from} />
             ))}
           </GroupedList>
         )}
@@ -76,3 +196,16 @@ export function RecentSignInsPage() {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[2],
+    minHeight: GROUPED_ROW.minHeight,
+    paddingHorizontal: GROUPED_ROW.padX,
+  },
+  words: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
+  from: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  flag: { borderRadius: 2, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+});

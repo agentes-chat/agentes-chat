@@ -18,9 +18,11 @@ import {
 
 /* Two-step sign-in on the phone (ADR 0352): the sign-in's second step, its page in Conta, a workspace that asks for it. */
 
+const { SheetHostProvider } = await import("../../src/features/shared/SheetHost");
 const { SignInScreen } = await import("../../src/features/auth/SignInScreen");
 const { TwoStepStep } = await import("../../src/features/auth/SignInSteps");
 const { AccountPage } = await import("../../src/features/me/AccountPage");
+const { RecentSignInsPage } = await import("../../src/features/me/RecentSignIns");
 const { TwoStepPage } = await import("../../src/features/me/TwoStepPage");
 const { GeneralScreen } = await import("../../src/features/settings/GeneralScreen");
 const { TwoStepWorkspace } = await import("../../src/ui/auth/TwoStepWorkspace");
@@ -138,6 +140,24 @@ test("Conta: two-step sign-in and the recent sign-ins are one group", async () =
   expect(words()).toMatch(/Two-step sign-in\s*On\s*Recent sign-ins/);
   await press("Recent sign-ins");
   expect(phone.opened.at(-1)).toBe("/me/sign-ins");
+});
+
+test("Recent sign-ins: a tap on a line shows it whole, with its address to copy", async () => {
+  const state = seedState();
+  const address = "2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6";
+  state.recentSignIns = SIGN_INS.map((s) => (s.country === "PT" ? { ...s, address } : s));
+  await show(
+    <SheetHostProvider>
+      <RecentSignInsPage />
+    </SheetHostProvider>,
+    { state },
+  );
+  expect(words()).toContain("2001:db8:…:a4b6");
+  expect(words()).not.toContain(address);
+  await press(/^Firefox · Windows/);
+  expect(words()).toContain(`Portugal · ${address}`);
+  await press("Copy address");
+  expect(phone.copied).toEqual([address]);
 });
 
 describe("a workspace that asks everybody for it", () => {

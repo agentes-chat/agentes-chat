@@ -427,6 +427,12 @@ export const envVars = {
     section: "Sign-in",
     example: "10.0.0.0/8,172.16.0.0/12",
   },
+  COUNTRY_FROM_CLOUDFLARE: {
+    schema: z.stringbool().default(false),
+    description:
+      "Set to `true` only when every request reaches this server through Cloudflare, with its IP geolocation on: each sign-in is then kept with the country of its address, as Cloudflare says it (`CF-IPCountry`), and Recent sign-ins shows its flag. Off (default), no country is kept, since anyone could write that header. Nothing is asked of an outside service either way.",
+    section: "Sign-in",
+  },
   TURNSTILE_SITE_KEY: {
     schema: z.string().optional(),
     description:

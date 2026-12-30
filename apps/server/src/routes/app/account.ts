@@ -23,6 +23,7 @@ import {
   type DeletionDeps,
   deriveSecret,
   emailConfirmation,
+  emailLocale,
   getOrganization,
   githubAppInstallable,
   HOST_LOGO_PATH,
@@ -1175,13 +1176,14 @@ export function accountRoutes(deps: AppDeps) {
                   os: z.string().nullable(),
                   address: z.string().nullable(),
                   country: z.string().nullable(),
+                  countryName: z.string().nullable(),
                   way: z.enum(schema.ACCESS_WAYS).nullable(),
                   current: z.boolean(),
                 }),
               )
               .openapi({
                 description:
-                  "Your last sign-ins, the latest first (ADR 0353): with what, from where and how. `way` is null for a session open since before this server kept them. `current`: the one you are asking from.",
+                  "Your last sign-ins, the latest first (ADR 0353): with what, from where and how. `way` is null for a session open since before this server kept them. `country`: its address's then, as two letters, null where this server isn't told it, and `countryName` in your language. `current`: the one you are asking from.",
               }),
             refused: z.number().int().openapi({
               description: "Sign-ins to your account refused for their password or code in the last 7 days.",
@@ -1211,8 +1213,11 @@ export function accountRoutes(deps: AppDeps) {
         sessionId: (await sessionOf(deps.auth, headers))?.session.id ?? "",
       };
       const { signIns, refused } = await recentSignIns(db, config.AGENTES_SECRET, userId, here, programOf);
+      // The phone's JavaScript engine has no `Intl.DisplayNames`.
+      const countries = new Intl.DisplayNames([emailLocale((await myAccount(db, userId)).locale)], { type: "region" });
       const recent = signIns.map(({ lastAt, firstAt: _, times: __, ...rest }) => ({
         ...rest,
+        countryName: rest.country && (countries.of(rest.country) ?? null),
         at: lastAt.toISOString(),
       }));
       return c.json({ providers, recent, refused }, 200);

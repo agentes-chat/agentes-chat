@@ -214,7 +214,7 @@ export function applyBootSwitches(config: Config) {
   setMessageLinkBase(config.PUBLIC_URL);
   // The operator API's events feed records only while that API is on (ADR 0056).
   enableOperatorEvents(Boolean(config.OPERATOR_API_TOKEN));
-  keepAccessRecords(config.ACCESS_RECORDS_DAYS, config.AGENTES_SECRET);
+  keepAccessRecords(config.ACCESS_RECORDS_DAYS, config.AGENTES_SECRET, config.COUNTRY_FROM_CLOUDFLARE);
   setSurfaces(surfacesFromConfig(config).map((s) => s.surface));
   // What the server itself says of an approval (a push, an outside chat surface) reads as the apps' cards do.
   setApprovalWording(approvalWording);

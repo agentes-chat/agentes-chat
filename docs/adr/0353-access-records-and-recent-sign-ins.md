@@ -51,8 +51,11 @@ and in a controlled environment, and hand them over only by court order (Marco C
 ### Who reads it
 
 7. **The person, their own**: Your account › Recent sign-ins, the last 10 with program, way, country where known and
-   address, and how many tries were refused in 7 days. Refused tries never push sign-ins out of the list. The country shows
-   only where Cloudflare in front already says it: nothing is asked outside, and the address is always beside it. A
+   address, and how many tries were refused in 7 days. Refused tries never push sign-ins out of the list. One line
+   each, on the web and the phone: what doesn't fit goes from the end of its words, and the whole of it is in its detail.
+   The country is its address's at the time, kept with the record and drawn as a flag. It comes only from Cloudflare in
+   front (`CF-IPCountry`), and only with `COUNTRY_FROM_CLOUDFLARE`: on a server that isn't behind it anyone could write
+   that header. Off by default: no country is kept, and nothing is ever asked outside. A
    session still open from before the records stands in the list too. The row of the device it is read on says so. A
    session handed over by another device keeps that one's `created_at` (it proves no fresher sign-in), so its own start
    is in `sessions.signed_in_at`.

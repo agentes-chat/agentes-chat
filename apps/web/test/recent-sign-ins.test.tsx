@@ -23,9 +23,10 @@ test("Sua conta › Entradas recentes: with what, how and from where, and the tw
   await click(row() as HTMLElement);
   await settle(6);
   const dialog = within(screen().getByRole("dialog"));
-  expect(dialog.getByText("Firefox · Windows")).toBeTruthy();
-  expect(dialog.getByText(/Senha\s*Portugal · 198\.51\.100\.9/)).toBeTruthy();
-  expect(dialog.getByText("app agentes · iOS")).toBeTruthy();
+  const lines = dialog.getAllByRole("listitem").map((line) => line.textContent);
+  expect(lines[3]).toMatch(/^Firefox · Windows · Senha.+ \d\d:\d\d198\.51\.100\.9$/);
+  expect(lines[1]).toMatch(/^app agentes · iOS · Por outro aparelho/);
+  expect(dialog.getAllByRole("img", { name: "Portugal" })).toHaveLength(1);
   expect(dialog.getAllByText("Este aparelho")).toHaveLength(1);
   expect(dialog.getByText("3 senhas ou códigos errados nos últimos 7 dias.")).toBeTruthy();
   await click(dialog.getByRole("button", { name: "Sair dos outros aparelhos" }));
@@ -35,6 +36,24 @@ test("Sua conta › Entradas recentes: with what, how and from where, and the tw
   await click(dialog.getByRole("button", { name: "Criar uma senha nova" }));
   await settle(6);
   expect(document.querySelector("#add-password")).not.toBeNull();
+});
+
+test("a long address is short in its line, whole in its detail and when copied; no country, no flag", async () => {
+  const state = seedState();
+  const address = "2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6";
+  state.recentSignIns = SIGN_INS.map((s) => ({ ...s, address, country: null, countryName: null }));
+  await renderApp(ACCOUNT, { api: createFakeApi(state) });
+  await settle(6);
+  await click(row() as HTMLElement);
+  await settle(6);
+  const dialog = within(screen().getByRole("dialog"));
+  const [short] = dialog.getAllByText("2001:db8:…:a4b6");
+  expect(dialog.queryAllByRole("img")).toHaveLength(0);
+  expect(short?.closest("[aria-description]")?.getAttribute("aria-description")).toEndWith(address);
+  window.getSelection()?.selectAllChildren(short as HTMLElement);
+  let copied = "";
+  fireEvent.copy(short as HTMLElement, { clipboardData: { setData: (_: string, text: string) => (copied = text) } });
+  expect(copied).toBe(address);
 });
 
 test("two-step sign-in and the recent sign-ins stand together, under the password", async () => {

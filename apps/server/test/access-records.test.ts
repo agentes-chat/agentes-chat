@@ -31,7 +31,7 @@ const from = (userAgent: string, address = "203.0.113.7", more: Record<string, s
 let t: TestServer;
 beforeEach(async () => {
   t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
-  keepAccessRecords(180, t.config.AGENTES_SECRET);
+  keepAccessRecords(180, t.config.AGENTES_SECRET, true);
 });
 afterEach(async () => {
   keepAccessRecords(0, "");
@@ -193,14 +193,50 @@ test("the person sees how each sign-in happened and how many tries were refused,
   const mine = await recent(b);
   expect(mine.refused).toBe(3);
   expect(mine.recent).toMatchObject([
-    { client: "web", program: "firefox", os: "linux", address: "198.51.100.9", country: "PT", way: "password" },
-    { client: "web", program: "chrome", os: "windows", address: "203.0.113.7", country: null, way: "password" },
+    {
+      client: "web",
+      program: "firefox",
+      os: "linux",
+      address: "198.51.100.9",
+      country: "PT",
+      countryName: "Portugal",
+      way: "password",
+    },
+    {
+      client: "web",
+      program: "chrome",
+      os: "windows",
+      address: "203.0.113.7",
+      country: null,
+      countryName: null,
+      way: "password",
+    },
   ]);
   expect(Object.keys(mine.recent[0] ?? {})).not.toContain("userId");
 
   const leo = browser(t);
   await signUp(leo, "leo@example.com");
   expect(await recent(leo)).toMatchObject({ refused: 0, recent: [{ way: "password", program: null }] });
+});
+
+test("a country is kept only from the proxy this server trusts for it, and only for a public address", async () => {
+  const { b, id } = await ana();
+  await t.db.delete(schema.accessRecords);
+  const signInFrom = (address: string) =>
+    signIn(browser(t), from(FIREFOX, address, { "cf-ipcountry": "PT" })).then((res) => expect(res.status).toBe(200));
+  const countries = async () => (await recent(b)).recent.map((r) => [r.address, r.countryName]);
+  await signInFrom("192.168.1.20");
+  await signInFrom("198.51.100.9");
+  // Without `COUNTRY_FROM_CLOUDFLARE`, whoever signs in could have written the header.
+  keepAccessRecords(180, t.config.AGENTES_SECRET);
+  await signInFrom("198.51.100.10");
+  await until(async () => (await rows()).length === 3);
+  await t.db.update(schema.users).set({ locale: "pt-BR" }).where(eq(schema.users.id, id));
+  expect((await countries()).filter(([address]) => address !== "203.0.113.7")).toEqual([
+    ["198.51.100.10", null],
+    ["198.51.100.9", "Portugal"],
+    ["192.168.1.20", null],
+  ]);
 });
 
 test("a phone handed a sign-in shows once, when it was, and each device knows its own", async () => {

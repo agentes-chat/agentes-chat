@@ -60,14 +60,19 @@ interface AccessUse extends AccessFrom {
   writtenAt: number;
 }
 
-let kept: { secret: string } | null = null;
+let kept: { secret: string; countries: boolean } | null = null;
 const uses = new Map<string, AccessUse>();
 
-/** Off with 0 days: nothing is noted or written, and the daily prune takes what there was. */
-export function keepAccessRecords(days: number, secret: string) {
-  kept = days > 0 ? { secret } : null;
+/**
+ * Off with 0 days: nothing is noted or written, and the daily prune takes what there was. `countries`: a request's
+ * country comes from a proxy this server trusts for it. Without it, whoever asks could have written it: none is kept.
+ */
+export function keepAccessRecords(days: number, secret: string, countries = false) {
+  kept = days > 0 ? { secret, countries } : null;
   if (!kept) uses.clear();
 }
+
+const countryKept = (from: AccessFrom) => (kept?.countries ? from.country : null);
 
 /** As its row keeps it: two names that are cut the same are one use. */
 const programKept = (program: string | null) => program && [...program].slice(0, PROGRAM_CHARS).join("");
@@ -104,7 +109,7 @@ async function upsert(db: Executor, secret: string, rows: Row[]) {
     program: programKept(r.program) ?? "",
     os: r.os ?? "",
     way: r.way,
-    country: r.country,
+    country: countryKept(r),
     times: r.times,
     told: r.told ?? false,
     first_at: new Date(r.firstAt).toISOString(),
@@ -247,6 +252,7 @@ export async function tellNewProgram(
       at: now.toISOString(),
       timeZone: person.timeZone,
       ...from,
+      country: countryKept(from),
       url: `${publicUrl.replace(/\/$/, "")}${page}`,
     },
   });

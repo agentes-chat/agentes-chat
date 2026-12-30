@@ -1,0 +1,80 @@
+/* Recent sign-ins: one line each at any width. The columns are the list's, so the times and the addresses line up. */
+.signins {
+  container-type: inline-size;
+}
+.signins__rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.signins__rows > li {
+  display: contents;
+}
+.signins__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-block: var(--row-py);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.signins__what {
+  display: flex;
+  grid-column: 1 / 3;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The words wrap whole under the row's one line, out of sight, the least telling ones first. */
+.signins__words {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  overflow: hidden;
+  white-space: normal;
+}
+.signins__words > b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.signins__words > span {
+  display: inline-block;
+  white-space: pre;
+}
+.signins__from {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.signins__from > img {
+  flex: none;
+  border-radius: var(--radius-cut);
+  /* A white flag's edge on a white page. */
+  outline: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  outline-offset: -1px;
+}
+/* A phone's width: this device's time gives its place to the words that say it is this one. */
+@container (max-width: 400px) {
+  .signins__rows {
+    column-gap: var(--space-2);
+  }
+  .signins__what {
+    display: contents;
+  }
+  .signins__what:has(.signins__here) + .signins__when {
+    display: none;
+  }
+}
+/* The narrowest: the flag alone says from where. */
+@container (max-width: 280px) {
+  .signins__address {
+    display: none;
+  }
+}

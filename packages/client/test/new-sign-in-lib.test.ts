@@ -6,7 +6,7 @@ import { newSignInLine } from "../src/lib/devices";
 import { normalizeUserCode, systemOfUserAgent } from "../src/lib/machines";
 import { openTarget } from "../src/lib/notifications";
 import { signInLink } from "../src/lib/server";
-import { signInWhen } from "../src/lib/sign-ins";
+import { shortAddress, signInWhen } from "../src/lib/sign-ins";
 
 const tFor = (lng: string) => {
   const instance = i18next.createInstance();
@@ -42,6 +42,11 @@ test("a sign-in by the second step says which code it was", () => {
     signInWhen(tFor("en"), "en", { at, client: "web", program: "chrome", os: "windows", way } as RecentSignIn);
   expect(by("second_step")).toEndWith("Second step");
   expect(by("recovery_code")).toEndWith("Recovery code");
+});
+
+test("a long IPv6 keeps its start and its end; an IPv4 and a short one stay whole", () => {
+  expect(shortAddress("2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6")).toBe("2001:db8:…:a4b6");
+  for (const whole of ["198.151.100.109", "2001:db8::1", "::1"]) expect(shortAddress(whole)).toBe(whole);
 });
 
 test("the device's system from its user agent; the code as typed; the token only in the link's fragment", () => {

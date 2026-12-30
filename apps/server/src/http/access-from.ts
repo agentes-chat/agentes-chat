@@ -1,7 +1,8 @@
+import { isIP } from "node:net";
 import { systemOfUserAgent } from "@agenteschat/client/lib/machines";
 import { browserOf } from "@agenteschat/client/lib/problem-report";
 import type { AccessFrom } from "@agenteschat/engine";
-import { requestIp } from "./client-ip";
+import { isInternal, requestIp } from "./client-ip";
 
 /** The phone app's own requests: React Native names only its platform's network library. */
 const PHONE_AGENT = /CFNetwork|okhttp/i;
@@ -22,15 +23,16 @@ export function programOf(userAgent: string, client?: string | null): Pick<Acces
 
 /**
  * Where a request came from and with what, for the access records (ADR 0353): the address every rate limit counts
- * (`requestIp`), and the country only where Cloudflare in front says it. A server not behind it takes the client's word
- * for the country, so the address always shows beside it.
+ * (`requestIp`), and the country Cloudflare in front says it is in, never one of an address with no place on the internet.
+ * Not behind Cloudflare that header is the client's own word, so the records keep it only with `COUNTRY_FROM_CLOUDFLARE`.
  */
 export function accessFrom(headers: Headers, trustedProxies: readonly string[] | undefined): AccessFrom {
   const address = requestIp(headers, trustedProxies);
   const country = headers.get("cf-ipcountry") ?? "";
+  const placed = isIP(address) !== 0 && !isInternal(address) && /^[A-Z]{2}$/.test(country) && country !== "XX";
   return {
     ...programOf(headers.get("user-agent") ?? "", headers.get("x-agentes-client")),
     address: address === "unknown" ? null : address,
-    country: /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null,
+    country: placed ? country : null,
   };
 }

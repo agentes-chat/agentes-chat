@@ -3296,8 +3296,10 @@ export interface RecentSignIn {
   program: string | null;
   os: string | null;
   address: string | null;
-  /** Two letters, where the server knows it. */
+  /** Its address's country then, two letters, where the server knows it. */
   country: string | null;
+  /** That country in the person's language. */
+  countryName: string | null;
   /** `password`, `email_code`, `google`…; null when this server didn't keep it. */
   way: string | null;
   /** The one I am asking from. */
