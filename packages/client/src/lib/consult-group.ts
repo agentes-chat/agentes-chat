@@ -806,10 +806,11 @@ export function consultLineTarget(
   return firstOfRun(messages, fold.consultation.runId) ?? fold.messageId;
 }
 
-/** A message as `relayedAnswers` reads it: who wrote it, its words, its run. */
+/** A message as `relayedAnswers` reads it: who wrote it and when, its words, its run. */
 export interface RelayRow extends ConsultRow {
   author: { type: string; id: string | null };
   body: string;
+  createdAt: string;
 }
 
 /** What a consulted run posts for the person rather than for the agent that asked: a request, a file, a card. */
@@ -819,29 +820,45 @@ const FOR_PEOPLE = ["approvalId", "question", "secretRequest", "notice", "files"
 const relayable = (row: RelayRow) =>
   row.author.type === "agent" && row.body.trim() !== "" && !FOR_PEOPLE.some((key) => row.meta?.[key] !== undefined);
 
-/** Words with files and nothing else for the person: the files stay, whatever becomes of the words. */
 const FILES = new Set(["files", "artifacts"]);
-const carriesFiles = (row: RelayRow) =>
-  relayable({ ...row, meta: Object.fromEntries(Object.entries(row.meta ?? {}).filter(([key]) => !FILES.has(key))) }) &&
-  artifactRefs(row.meta).length > 0;
+/** Words for whoever reads them, alone or with files. */
+const wordsOf = (row: RelayRow) =>
+  relayable({ ...row, meta: Object.fromEntries(Object.entries(row.meta ?? {}).filter(([key]) => !FILES.has(key))) });
+/** Words with files and nothing else for the person: the files stay, whatever becomes of the words. */
+const carriesFiles = (row: RelayRow) => wordsOf(row) && artifactRefs(row.meta).length > 0;
 
 /**
- * The runs whose agent told the person what came of the work it handed over, by the row that woke it to do so
- * (`refs.wake`, one for all the notes of a run) and that it answered here before a person wrote again. With `refs.home`
- * it was told not to repeat what its colleague already posted; woken and silent, it told nobody.
+ * What isn't an agent's reply to the people though it has words: a line the server wrote, what it says before slow work
+ * or as it goes on in the background, an update on the way, a reply cut off midway, words to another agent.
+ */
+const NO_REPLY = ["bodyCode", "sayNow", "longWork", "workUpdate", "brainInterrupted", "interrupted", "toAgent"];
+const repliesHere = (row: RelayRow) => wordsOf(row) && !NO_REPLY.some((key) => row.meta?.[key] !== undefined);
+
+/**
+ * The hand-offs whose agent told the person what came of them, by the row that woke it to do so (`refs.wake`) and that
+ * it answered here before a person wrote again. One wake stands for every result that came back with it, and those only:
+ * their notices are written in one transaction, so they share its time (`reportHandOffs`). With `refs.home` it was told
+ * not to repeat what its colleague already posted; woken and silent, it told nobody.
  */
 function toldAt(rows: readonly RelayRow[]): ReadonlyMap<string, number> {
   const told = new Map<string, number>();
-  let woken: { runId: string; agentId: string | null; at: number }[] = [];
+  const batches = new Map<string, string[]>();
+  let woken: { ids: string[]; agentId: string | null; at: number }[] = [];
   for (const [at, r] of rows.entries()) {
     const notice = noticeOf(r.meta);
     if (r.author.type === "person") woken = [];
-    else if (notice?.kind === "consult_reply" && notice.refs.wake && !notice.refs.home && notice.refs.runId)
-      woken.push({ runId: notice.refs.runId, agentId: r.author.id, at });
-    else if (!notice && r.author.type === "agent" && r.body.trim() !== "")
+    else if (notice?.kind === "consult_reply") {
+      const { consultationId, runId, wake, home } = notice.refs;
+      if (!consultationId || !runId) continue;
+      const key = `${runId} ${r.createdAt}`;
+      const ids = batches.get(key) ?? [];
+      batches.set(key, ids);
+      ids.push(consultationId);
+      if (wake && !home) woken.push({ ids, agentId: r.author.id, at });
+    } else if (repliesHere(r))
       woken = woken.filter((w) => {
         if (w.agentId !== r.author.id) return true;
-        told.set(w.runId, w.at);
+        for (const id of w.ids) told.set(id, w.at);
         return false;
       });
   }
@@ -882,7 +899,7 @@ export function relayedAnswers<T extends RelayRow>(
   for (const [at, row] of rows.entries()) {
     const c = row.agentRunId ? byRun.get(row.agentRunId) : undefined;
     if (!c) continue;
-    const askerTells = !isNote(c) || (told.get(c.runId) ?? -1) > at;
+    const askerTells = !isNote(c) || (told.get(c.id) ?? -1) > at;
     if (askerTells && carriesFiles(row)) wordless.add(row.id);
     if (!relayable(row)) continue;
     if (!askerTells && row.meta?.handedReport !== undefined) {

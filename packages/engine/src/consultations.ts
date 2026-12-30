@@ -1935,7 +1935,9 @@ async function settleOwed(
  * wake names it (`refs.pending`). One claim after each close commits, so the last closer sees every row closed, and row locks with
  * `reported_at` keep a second claim from taking them again: exactly one wake. Oldest first, every notice but the last
  * is only written; the last wakes the agent, and a run of its already at work there that takes it reads the earlier
- * ones with it. Only for a run in a person's conversation (an agents' DM hands back instead).
+ * ones with it. Only for a run in a person's conversation (an agents' DM hands back instead). The notices of one claim
+ * share their `created_at`, the transaction's: the apps read by it which results one wake stands for (`toldAt` in the
+ * client's consult-group.ts).
  */
 export async function reportHandOffs(deps: Deps, asker: AgentRun) {
   const ready = and(

@@ -195,9 +195,12 @@ person who asked got two names and no answer. This replaces the 2026-12-02 rule 
 - **The report draws** as its agent's message, under its own face and name, "asked by Theo" and "See conversation"
   (`relayedAnswers`). A long one shows its first paragraph and "See more", as long talk between agents does (`foldTalk`).
 - **Unless the asking agent told it.** When some of the hand-offs reported nothing to the people, the agent that handed
-  them over is woken to tell what came of all of them (`wake` without `home`). Once it has written here after that wake,
-  before the person's next message, the reports it stands for fold again (`toldAt`): one answer, once. Woken and silent,
-  it told nobody and they stay. The same holds for words beside a file.
+  them over is woken to tell what came of all of them (`wake` without `home`). Once it has replied here after that wake,
+  before the person's next message, the reports that came back with it fold again (`toldAt`): one answer, once. Only
+  those: one run's hand-offs can come back in several goes, and a later wake is about its own. The notices of one go are
+  written in one transaction, so they share their time (`reportHandOffs`). A reply is its own words: not a line the
+  server wrote, a word before slow work, an update, a card or words to another agent. Woken and without one, it told
+  nobody and they stay. The same holds for words beside a file.
 - **Still folded:** the words of an agent asked a question (the asker passes them on), a work's updates on the way, and
   what it says besides its report.
 - **Its agent is named again after it.** A direct conversation names nobody, so the next message of its own agent

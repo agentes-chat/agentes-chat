@@ -641,6 +641,7 @@ describe("a consulted agent's words here (relayedAnswers)", () => {
     author: { type: who === "ana" ? "person" : "agent", id: who },
     agentRunId: runId,
     body,
+    createdAt: "2026-12-30T12:00:00.000Z",
     ...(meta ? { meta } : {}),
   });
   const relayOf = (rows: ReturnType<typeof row>[], list = [asked]) => {
@@ -679,6 +680,26 @@ describe("a consulted agent's words here (relayedAnswers)", () => {
     expect(drawn(back({ wake: "1" }), tells)).toBe(false);
     expect(drawn(back({ wake: "1" }))).toBe(true);
     expect(drawn(back({ wake: "1" }), row("p2", "ana", null), tells)).toBe(true);
+    // Its own words, not a line the server wrote, an update, a card for the person or words to another agent.
+    for (const meta of [
+      { bodyCode: "work_end_canceled" },
+      { workUpdate: { id: "w1" } },
+      { sayNow: { runId: "theo-run-2" } },
+      { longWork: { id: "w1" } },
+      { brainInterrupted: {} },
+      { toAgent: "iris" },
+      { question: {} },
+      { approvalId: "ap1" },
+    ])
+      expect(drawn(back({ wake: "1" }), row("t", "theo", "theo-run-2", "words", meta))).toBe(true);
+    expect(
+      drawn(back({ wake: "1" }), row("t", "theo", "theo-run-2", "words", { artifacts: [{ id: "f1", version: 1 }] })),
+    ).toBe(false);
+    // A later wake about another colleague's result says nothing of one that came back before it.
+    const iris = { ...back({ consultationId: "q2", wake: "1" }), id: "n2" };
+    expect(drawn(back(), { ...iris, createdAt: "2026-12-30T12:20:00.000Z" }, tells)).toBe(true);
+    // Back together, one wake stands for both.
+    expect(drawn(back(), iris, tells)).toBe(false);
     // Told before this one came: that was about another part.
     expect(relayedAnswers([back({ wake: "1" }), tells, report], [handed]).reports.has("q1")).toBe(true);
     // Its updates on the way stay between the agents, and so does a question's answer, which the asker passes on.
@@ -730,6 +751,7 @@ describe("one question or hand-off is one row (placeConsults)", () => {
     author: { type: who === "ana" ? "person" : "agent", id: who },
     agentRunId: runId,
     body: "words",
+    createdAt: iso(0),
     ...more,
   });
   const chat = (n: number) => Array.from({ length: n }, (_, i) => row(`p${i}`, "ana", null));
