@@ -9881,7 +9881,8 @@
       "dmShort": "DM",
       "artifactShort": "Drive",
       "widget": "대시보드 위젯",
-      "widgetNamed": "위젯 “{{title}}”"
+      "widgetNamed": "위젯 “{{title}}”",
+      "unavailable": "사용할 수 없음"
     },
     "toldThere": {
       "and": "{{surface}}(으)로도 전송",
@@ -9960,6 +9961,7 @@
       "what_female": "{{name}}이(가) 하는 일",
       "when": "실행 시점",
       "where": "전달 위치",
+      "whereUnavailable": "이 전달 위치는 더 이상 사용할 수 없어요. 다른 위치를 선택하세요.",
       "runs": "실행 기록",
       "firstRun": "첫 실행은 {{when}}이에요.",
       "eventEvery": "이벤트가 들어올 때마다 실행돼요.",
@@ -10275,6 +10277,8 @@
       "created": "루틴을 만들었어요.",
       "required": "에이전트가 할 일을 적어 주세요.",
       "noAgents": "루틴을 만들기 전에 에이전트를 먼저 만드세요.",
+      "noChannels": "이 에이전트는 전달할 수 있는 채널에 없어요. DM 또는 Drive의 문서를 선택하세요.",
+      "wherePlaceholder": "전달할 위치를 선택하세요",
       "noTelegram": "먼저 Telegram 봇을 연결하세요.",
       "parseError": {
         "schedule_unreadable": "기간을 이해하지 못했어요. “2주마다 월요일 오전 9시”처럼 입력해 보세요.",

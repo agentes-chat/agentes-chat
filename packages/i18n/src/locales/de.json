@@ -10273,7 +10273,8 @@
       "dmShort": "DM",
       "artifactShort": "Drive",
       "widget": "Ein Dashboard-Widget",
-      "widgetNamed": "Das Widget „{{title}}“"
+      "widgetNamed": "Das Widget „{{title}}“",
+      "unavailable": "Nicht verfügbar"
     },
     "toldThere": {
       "and": "Und auf {{surface}}",
@@ -10357,6 +10358,7 @@
       "what_female": "Was {{name}} tut",
       "when": "Wann",
       "where": "Wohin sie liefert",
+      "whereUnavailable": "Dieses Ziel ist nicht mehr verfügbar. Wähle ein anderes.",
       "runs": "Ausführungen",
       "firstRun": "Die erste ist {{when}}.",
       "eventEvery": "Läuft jedes Mal, wenn das Ereignis eintrifft.",
@@ -10672,6 +10674,8 @@
       "created": "Routine erstellt.",
       "required": "Sag, was der Agent tun soll.",
       "noAgents": "Erstelle einen Agenten, bevor du eine Routine erstellst.",
+      "noChannels": "Dieser Agent ist in keinem Kanal, in dem du liefern kannst. Wähle eine Direktnachricht oder ein Dokument im Drive.",
+      "wherePlaceholder": "Wähle, wohin sie liefert",
       "noTelegram": "Verbinde zuerst einen Telegram-Bot.",
       "parseError": {
         "schedule_unreadable": "Der Zeitraum ließ sich nicht lesen. Versuch „alle 2 Wochen montags um 9 Uhr“.",

@@ -9884,7 +9884,8 @@
       "dmShort": "DM",
       "artifactShort": "Drive",
       "widget": "ダッシュボードのウィジェット",
-      "widgetNamed": "ウィジェット「{{title}}」"
+      "widgetNamed": "ウィジェット「{{title}}」",
+      "unavailable": "利用できません"
     },
     "toldThere": {
       "and": "{{surface}} にも送信",
@@ -9963,6 +9964,7 @@
       "what_female": "{{name}}が行うこと",
       "when": "タイミング",
       "where": "送信先",
+      "whereUnavailable": "この送信先はもう利用できません。別の送信先を選んでください。",
       "runs": "実行履歴",
       "firstRun": "初回は{{when}}です。",
       "eventEvery": "イベントが届くたびに実行します。",
@@ -10278,6 +10280,8 @@
       "created": "ルーティンを作成しました。",
       "required": "エージェントにやってほしいことを入力してください。",
       "noAgents": "ルーティンを作成する前に、エージェントを作成してください。",
+      "noChannels": "このエージェントは、送信できるチャンネルに入っていません。DMかDriveのドキュメントを選んでください。",
+      "wherePlaceholder": "送信先を選んでください",
       "noTelegram": "先にTelegramボットを接続してください。",
       "parseError": {
         "schedule_unreadable": "期間を読み取れませんでした。「2週間ごとの月曜9時」のように入力してみてください。",

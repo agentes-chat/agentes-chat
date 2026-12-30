@@ -2439,17 +2439,22 @@ export const useChannelName = (orgId: string, channelId: string | null | undefin
 export const useCallsAgentsHere = (orgId: string, channelId: string) =>
   useChannelsPick(orgId, (list) => list.find((c) => c.id === channelId)?.can?.callAgents !== false) ?? true;
 
+/** Where an agent works, as the viewer sees it. `enabled` false: no request. */
+export function useAgentChannels(orgId: string, agentId: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.agentChannels(orgId, agentId ?? ""),
+    queryFn: () => api.agents.channels(orgId, agentId ?? ""),
+    enabled: enabled && Boolean(agentId),
+  });
+}
+
 /**
  * The channel to call an agent in when my roles don't write to it in a DM (`callChannelOf`). `enabled` false: no
  * request (the agent's channels are only read for the person it concerns).
  */
 export function useAgentCallChannel(orgId: string, agentId: string | undefined, enabled = true) {
-  const api = useApi();
-  const theirs = useQuery({
-    queryKey: keys.agentChannels(orgId, agentId ?? ""),
-    queryFn: () => api.agents.channels(orgId, agentId ?? ""),
-    enabled: enabled && Boolean(agentId),
-  });
+  const theirs = useAgentChannels(orgId, agentId, enabled);
   return callChannelOf(theirs.data, useChannels(orgId).data);
 }
 

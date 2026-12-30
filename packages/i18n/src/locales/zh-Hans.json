@@ -9926,7 +9926,8 @@
       "dmShort": "私信",
       "artifactShort": "Drive",
       "widget": "仪表盘小组件",
-      "widgetNamed": "小组件“{{title}}”"
+      "widgetNamed": "小组件“{{title}}”",
+      "unavailable": "不可用"
     },
     "toldThere": {
       "and": "同时发送到 {{surface}}",
@@ -10004,6 +10005,7 @@
       "what": "{{name}} 做什么",
       "when": "时间",
       "where": "发送到哪里",
+      "whereUnavailable": "此目标已不可用。请选择另一个。",
       "runs": "运行记录",
       "firstRun": "第一次在{{when}}。",
       "eventEvery": "每次事件到来时运行。",
@@ -10319,6 +10321,8 @@
       "created": "例行工作已创建。",
       "required": "请说明智能体要做什么。",
       "noAgents": "请先创建智能体，再创建例行工作。",
+      "noChannels": "此智能体不在你可以发送的任何频道中。请选择私信或 Drive 中的文档。",
+      "wherePlaceholder": "选择发送到哪里",
       "noTelegram": "请先连接一个 Telegram 机器人。",
       "parseError": {
         "schedule_unreadable": "无法识别这个周期。试试“每 2 周的周一上午 9 点”。",

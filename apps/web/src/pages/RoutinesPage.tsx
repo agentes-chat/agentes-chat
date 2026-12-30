@@ -14,6 +14,7 @@ import type {
 } from "@agenteschat/client";
 import {
   ROUTINE_HOOK_METHODS,
+  useAgentChannels,
   useAiStatus,
   useChannels,
   useDms,
@@ -301,6 +302,28 @@ function useTargetLabel() {
       return widgetTitle ? t("routines.target.widgetNamed", { title: widgetTitle }) : t("routines.target.widget");
     return t(target.type === "dm" ? "routines.target.dmShort" : "routines.target.artifactShort");
   };
+}
+
+/**
+ * Where a routine may deliver for `agentId`: the channels the agent works in that I see and may post in (ADR 0053
+ * §4), in my channel list's order. `enabled` false: no read.
+ */
+function useRoutineDestinations(agentId: string | undefined, enabled = true) {
+  const { org } = useOrg();
+  const channels = useChannels(org.id);
+  const read = enabled && Boolean(agentId);
+  const theirs = useAgentChannels(org.id, agentId, read);
+  const loading = read && (channels.isPending || theirs.isPending);
+  const ready = read && !loading && channels.data !== undefined;
+  const list = ready
+    ? (channels.data ?? []).filter(
+        (c) =>
+          theirs.data?.some((a) => a.id === c.id) === true &&
+          (c.isMember || can(org, "administrator")) &&
+          c.can?.post !== false,
+      )
+    : [];
+  return { list, loading, ready };
 }
 
 /** Opens a widget's panel on its board (a home board's opens on Home). */
@@ -1697,7 +1720,6 @@ function RoutineFields({
   const { org } = useOrg();
   const actors = useActors();
   const toast = useToast();
-  const channels = useChannels(org.id);
   const action = useRoutineAction(org.id);
   const targetLabel = useTargetLabel();
   const whereHint = useWhereHint();
@@ -1705,6 +1727,12 @@ function RoutineFields({
   const schedule = when(r);
   const [scheduling, setScheduling] = useState(false);
   const edits = r.canManage && !isWidgetRoutine(r);
+  const [movedAgent, setMovedAgent] = useState<string>();
+  const agentId = movedAgent ?? r.agentId;
+  const destinations = useRoutineDestinations(agentId, edits);
+  useEffect(() => {
+    if (movedAgent !== undefined && r.agentId === movedAgent) setMovedAgent(undefined);
+  }, [movedAgent, r.agentId]);
   const agent = { type: "agent" as const, id: r.agentId };
   const update = (patch: RoutinePatch) =>
     action.mutate(
@@ -1745,19 +1773,35 @@ function RoutineFields({
       ? []
       : [{ value: r.agentId, label: actors.name(agent), description: undefined, leading: actors.avatar(agent, "sm") }]),
   ];
-  const choice = targetChoice(r.target);
-  const channelList = channels.data ?? [];
+  const choice = movedAgent !== undefined ? "" : targetChoice(r.target);
   const where = capitalize(targetLabel(r.target, r.widget?.title), i18n.language);
+  const channelTarget = r.target.type === "channel";
+  const clearsOnAgentChange = channelTarget || r.target.type === "conversation";
+  const unavailable =
+    channelTarget && movedAgent === undefined && destinations.ready && !destinations.list.some((c) => c.id === choice);
   const targetOptions = [
-    ...(choice === TARGET_KEEP || (r.target.type === "channel" && !channelList.some((c) => c.id === choice))
-      ? [{ value: choice, label: where }]
-      : []),
-    ...channelList.map((c) => ({ value: c.id, label: `#${c.name}` })),
+    ...(movedAgent === undefined && choice === TARGET_KEEP ? [{ value: choice, label: where }] : []),
+    ...(channelTarget && movedAgent === undefined && !destinations.ready ? [{ value: choice, label: where }] : []),
+    ...(unavailable ? [{ value: choice, label: t("routines.target.unavailable"), disabled: true }] : []),
+    ...destinations.list.map((c) => ({ value: c.id, label: `#${c.name}` })),
     { value: TARGET_DM, label: t("routines.target.dm"), description: hint("dm") },
     { value: TARGET_ARTIFACT, label: t("routines.target.artifact"), description: hint("artifact") },
   ];
+  const pickAgent = (v: string) => {
+    if (v === agentId) return;
+    // A channel target is for the old agent: the new one needs its own explicit pick (ADR 0053 §4).
+    if (clearsOnAgentChange) {
+      setMovedAgent(v === r.agentId ? undefined : v);
+      return;
+    }
+    update({ agentId: v });
+  };
   const pickTarget = (v: string) => {
     if (v === choice || v === TARGET_KEEP) return;
+    if (movedAgent !== undefined) {
+      update({ agentId: movedAgent, target: targetInputOf(v) });
+      return;
+    }
     update({ target: targetInputOf(v) });
   };
   const reportLine = (v: RoutineReport) => t(`routines.panel.reportHint.${v}`);
@@ -1766,6 +1810,12 @@ function RoutineFields({
   const reportHint = { name: t("common.about", { label: reportLabel }), text: t("routines.report.hint") };
   const whereLabel = t("routines.panel.where");
   const visibility = hint(whereHint(r.target));
+  const channelsEmpty = destinations.ready && destinations.list.length === 0;
+  const whereError = unavailable
+    ? t("routines.panel.whereUnavailable")
+    : movedAgent !== undefined && destinations.ready && !channelsEmpty
+      ? t("routines.form.wherePlaceholder")
+      : undefined;
   const whenId = `rt-when-${r.id}`;
   return (
     <fieldset
@@ -1779,10 +1829,8 @@ function RoutineFields({
             aria-label={t("routines.panel.who")}
             aria-describedby={role ? `rt-who-${r.id}` : undefined}
             disabled={action.isPending}
-            value={r.agentId}
-            onValueChange={(v) => {
-              if (v !== r.agentId) update({ agentId: v });
-            }}
+            value={agentId}
+            onValueChange={pickAgent}
             options={agentOptions}
           />
         ) : (
@@ -1821,21 +1869,30 @@ function RoutineFields({
         label={whereLabel}
         group={!edits}
         hint={{ name: t("common.about", { label: whereLabel }), text: visibility }}
+        error={whereError}
         example={
-          told && (
-            <>
-              {t("routines.toldThere.and", { surface: told })}
-              {" · "}
-              <Button
-                variant="link"
-                aria-label={`${t("routines.stop")}: ${told}`}
-                disabled={action.isPending}
-                onClick={() => tellThere(false)}
-              >
-                {t("routines.stop")}
-              </Button>
-            </>
-          )
+          destinations.loading
+            ? t("common.loading")
+            : (channelsEmpty || told) && (
+                <>
+                  {channelsEmpty && t("routines.form.noChannels")}
+                  {channelsEmpty && told && " · "}
+                  {told && (
+                    <>
+                      {t("routines.toldThere.and", { surface: told })}
+                      {" · "}
+                      <Button
+                        variant="link"
+                        aria-label={`${t("routines.stop")}: ${told}`}
+                        disabled={action.isPending}
+                        onClick={() => tellThere(false)}
+                      >
+                        {t("routines.stop")}
+                      </Button>
+                    </>
+                  )}
+                </>
+              )
         }
       >
         {edits ? (
@@ -1843,9 +1900,10 @@ function RoutineFields({
             wrap
             aria-label={whereLabel}
             value={choice}
-            disabled={action.isPending}
+            disabled={action.isPending || destinations.loading}
             onValueChange={pickTarget}
             options={targetOptions}
+            placeholder={t("routines.form.wherePlaceholder")}
           />
         ) : (
           <span>{targetOptions.find((o) => o.value === choice)?.label ?? where}</span>
@@ -2535,7 +2593,6 @@ export function RoutineDialog({
   const { org, me } = useOrg();
   const toast = useToast();
   const actors = useActors();
-  const channels = useChannels(org.id);
   const action = useRoutineAction(org.id);
   // The agents I may make a routine for (`createsRoutinesFor`: I set up its routines and it answers me, the server's
   // `createRoutine`, ADR 0085 addendum of 2026-11-17; the server checks again), the routine's own kept when editing.
@@ -2548,7 +2605,17 @@ export function RoutineDialog({
   const [pickedAgent, setAgentId] = useState<string>();
   const [pickedTarget, setTarget] = useState<string>();
   const agentId = pickedAgent ?? routine?.agentId ?? agents[0]?.id ?? "";
-  const target = pickedTarget ?? channels.data?.[0]?.id ?? "";
+  const destinations = useRoutineDestinations(agentId, open && !editing);
+  const target = pickedTarget !== undefined ? pickedTarget : destinations.ready ? (destinations.list[0]?.id ?? "") : "";
+  const targetOk =
+    target === TARGET_DM ||
+    target === TARGET_ARTIFACT ||
+    (destinations.ready && destinations.list.some((c) => c.id === target));
+  const pickAgent = (v: string) => {
+    if (v === agentId) return;
+    setAgentId(v);
+    setTarget("");
+  };
   const [prompt, setPrompt] = useState(routine?.prompt ?? "");
   const promptLimit = useTextLimit(FIELD_LIMITS.routinePrompt);
   const [name, setName] = useState(routine?.name ?? "");
@@ -2760,7 +2827,12 @@ export function RoutineDialog({
   };
   const submit = () => {
     setTouched(true);
-    if (!agentId || !scheduleOk || (!editing && (!prompt.trim() || unfilled || overLimit(prompt, promptLimit)))) return;
+    if (
+      !agentId ||
+      !scheduleOk ||
+      (!editing && (!prompt.trim() || unfilled || overLimit(prompt, promptLimit) || !targetOk))
+    )
+      return;
     if (routine) {
       if (!triggerChanged(routine)) {
         onClose();
@@ -2897,7 +2969,7 @@ export function RoutineDialog({
                     <Select
                       wrap
                       value={agentId || undefined}
-                      onValueChange={setAgentId}
+                      onValueChange={pickAgent}
                       options={agents.map((a) => ({
                         value: a.id,
                         label: a.name,
@@ -2906,13 +2978,26 @@ export function RoutineDialog({
                       }))}
                     />
                   </Field>
-                  <Field label={t("routines.panel.where")} id="nr-target">
+                  <Field
+                    label={t("routines.panel.where")}
+                    id="nr-target"
+                    error={
+                      touched && !destinations.loading && !targetOk && destinations.list.length > 0
+                        ? t("routines.form.wherePlaceholder")
+                        : undefined
+                    }
+                    example={
+                      destinations.ready && destinations.list.length === 0 ? t("routines.form.noChannels") : undefined
+                    }
+                  >
                     <Select
                       wrap
                       value={target || undefined}
+                      disabled={destinations.loading}
                       onValueChange={setTarget}
+                      placeholder={destinations.loading ? t("common.loading") : t("routines.form.wherePlaceholder")}
                       options={[
-                        ...(channels.data ?? []).map((c) => ({ value: c.id, label: `#${c.name}` })),
+                        ...destinations.list.map((c) => ({ value: c.id, label: `#${c.name}` })),
                         { value: TARGET_DM, label: t("routines.target.dm") },
                         { value: TARGET_ARTIFACT, label: t("routines.target.artifact") },
                       ]}

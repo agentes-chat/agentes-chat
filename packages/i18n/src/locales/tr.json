@@ -10219,7 +10219,8 @@
       "dmShort": "DM",
       "artifactShort": "Drive",
       "widget": "Bir pano widget'ı",
-      "widgetNamed": "“{{title}}” widget'ı"
+      "widgetNamed": "“{{title}}” widget'ı",
+      "unavailable": "Kullanılamıyor"
     },
     "toldThere": {
       "and": "Ayrıca {{surface}} üzerinden",
@@ -10302,6 +10303,7 @@
       "what": "{{name}} ne yapar",
       "when": "Ne zaman",
       "where": "Nereye gönderir",
+      "whereUnavailable": "Bu hedef artık kullanılamıyor. Başka bir hedef seçin.",
       "runs": "Çalıştırmalar",
       "firstRun": "İlki {{when}}.",
       "eventEvery": "Olay her geldiğinde çalışır.",
@@ -10617,6 +10619,8 @@
       "created": "Rutin oluşturuldu.",
       "required": "Ajanın ne yapması gerektiğini yazın.",
       "noAgents": "Rutin oluşturmadan önce bir ajan oluşturun.",
+      "noChannels": "Bu ajan, gönderebileceğiniz bir kanalda değil. Bir doğrudan mesaj veya Drive'da bir belge seçin.",
+      "wherePlaceholder": "Nereye göndereceğini seçin",
       "noTelegram": "Önce bir Telegram botu bağlayın.",
       "parseError": {
         "schedule_unreadable": "Süre okunamadı. “2 haftada bir pazartesi saat 9'da” gibi deneyin.",

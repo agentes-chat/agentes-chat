@@ -10580,7 +10580,8 @@
       "dmShort": "MD",
       "artifactShort": "Drive",
       "widget": "Un widget de panel",
-      "widgetNamed": "El widget “{{title}}”"
+      "widgetNamed": "El widget “{{title}}”",
+      "unavailable": "No disponible"
     },
     "toldThere": {
       "and": "Y en {{surface}}",
@@ -10669,6 +10670,7 @@
       "what_female": "Qué hace {{name}}",
       "when": "Cuándo",
       "where": "Dónde entrega",
+      "whereUnavailable": "Este destino ya no está disponible. Elige otro.",
       "runs": "Ejecuciones",
       "firstRun": "La primera es {{when}}.",
       "eventEvery": "Se ejecuta cada vez que llega el evento.",
@@ -10984,6 +10986,8 @@
       "created": "Rutina creada.",
       "required": "Di qué debe hacer el agente.",
       "noAgents": "Crea un agente antes de crear una rutina.",
+      "noChannels": "Este agente no está en ningún canal donde puedas entregar. Elige un MD o un documento en Drive.",
+      "wherePlaceholder": "Elige dónde entrega",
       "noTelegram": "Primero conecta un bot de Telegram.",
       "parseError": {
         "schedule_unreadable": "No se pudo leer el período. Prueba “cada 2 semanas el lunes a las 9”.",

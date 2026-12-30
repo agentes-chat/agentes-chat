@@ -10313,7 +10313,8 @@
       "dmShort": "DM",
       "artifactShort": "Drive",
       "widget": "Een dashboardwidget",
-      "widgetNamed": "De widget “{{title}}”"
+      "widgetNamed": "De widget “{{title}}”",
+      "unavailable": "Niet beschikbaar"
     },
     "toldThere": {
       "and": "En op {{surface}}",
@@ -10396,6 +10397,7 @@
       "what": "Wat {{name}} doet",
       "when": "Wanneer",
       "where": "Waar hij levert",
+      "whereUnavailable": "Deze bestemming is niet meer beschikbaar. Kies een andere.",
       "runs": "Runs",
       "firstRun": "De eerste is {{when}}.",
       "eventEvery": "Draait elke keer dat de gebeurtenis binnenkomt.",
@@ -10711,6 +10713,8 @@
       "created": "Routine gemaakt.",
       "required": "Zeg wat de agent moet doen.",
       "noAgents": "Maak een agent voordat je een routine maakt.",
+      "noChannels": "Deze agent zit in geen enkel kanaal waar je kunt leveren. Kies een DM of een document in de Drive.",
+      "wherePlaceholder": "Kies waar hij levert",
       "noTelegram": "Koppel eerst een Telegram-bot.",
       "parseError": {
         "schedule_unreadable": "Kon de periode niet lezen. Probeer “om de 2 weken op maandag om 9:00”.",

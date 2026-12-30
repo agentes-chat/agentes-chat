@@ -10645,7 +10645,8 @@
       "dmShort": "Messaggio diretto",
       "artifactShort": "Drive",
       "widget": "Un widget della dashboard",
-      "widgetNamed": "Il widget “{{title}}”"
+      "widgetNamed": "Il widget “{{title}}”",
+      "unavailable": "Non disponibile"
     },
     "toldThere": {
       "and": "E su {{surface}}",
@@ -10733,6 +10734,7 @@
       "what": "Cosa fa {{name}}",
       "when": "Quando",
       "where": "Dove consegna",
+      "whereUnavailable": "Questa destinazione non è più disponibile. Scegline un'altra.",
       "runs": "Esecuzioni",
       "firstRun": "La prima è {{when}}.",
       "eventEvery": "Parte ogni volta che arriva l'evento.",
@@ -11048,6 +11050,8 @@
       "created": "Routine creata.",
       "required": "Indica cosa deve fare l'agente.",
       "noAgents": "Crea un agente prima di creare una routine.",
+      "noChannels": "Questo agente non è in nessun canale in cui puoi consegnare. Scegli un messaggio diretto o un documento nel Drive.",
+      "wherePlaceholder": "Scegli dove consegna",
       "noTelegram": "Prima collega un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Non sono riuscito a capire il periodo. Prova con “ogni 2 settimane il lunedì alle 9”.",

@@ -11096,6 +11096,7 @@ export const ptBR = {
       artifactShort: "Drive",
       widget: "Um widget de painel",
       widgetNamed: "O widget “{{title}}”",
+      unavailable: "Indisponível",
     },
     toldThere: {
       and: "E no {{surface}}",
@@ -11174,6 +11175,7 @@ export const ptBR = {
       what_female: "O que a {{name}} faz",
       when: "Quando",
       where: "Onde entrega",
+      whereUnavailable: "Este destino não está mais disponível. Escolha outro.",
       runs: "Execuções",
       firstRun: "A primeira é {{when}}.",
       eventEvery: "Roda cada vez que o evento chega.",
@@ -11496,6 +11498,9 @@ export const ptBR = {
       created: "Rotina criada.",
       required: "Diga o que o agente deve fazer.",
       noAgents: "Crie um agente antes de criar uma rotina.",
+      noChannels:
+        "Este agente não está em nenhum canal em que você possa entregar. Escolha uma DM ou um documento no Drive.",
+      wherePlaceholder: "Escolha onde entrega",
       noTelegram: "Conecte um bot do Telegram primeiro.",
       parseError: {
         schedule_unreadable: "Não entendi o período. Tente “a cada 2 semanas na segunda às 9h”.",

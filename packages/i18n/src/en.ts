@@ -11537,6 +11537,7 @@ export const en = {
       artifactShort: "Drive",
       widget: "A dashboard widget",
       widgetNamed: "The widget “{{title}}”",
+      unavailable: "Unavailable",
     },
     /**
      * A routine whose message also goes to its person's own chat on an outside app, {{surface}} ("Example Chat"): beside where it
@@ -11618,6 +11619,7 @@ export const en = {
       what: "What {{name}} does",
       when: "When",
       where: "Where it delivers",
+      whereUnavailable: "This destination is no longer available. Choose another.",
       runs: "Runs",
       firstRun: "The first one is {{when}}.",
       eventEvery: "Runs every time the event arrives.",
@@ -11935,6 +11937,8 @@ export const en = {
       created: "Routine created.",
       required: "Say what the agent should do.",
       noAgents: "Create an agent before creating a routine.",
+      noChannels: "This agent isn't in a channel you can deliver to. Choose a DM or a Drive document.",
+      wherePlaceholder: "Choose where it delivers",
       noTelegram: "Connect a Telegram bot first.",
       parseError: {
         schedule_unreadable: "Couldn't read the schedule. Try “every 2 weeks on Monday at 9am”.",

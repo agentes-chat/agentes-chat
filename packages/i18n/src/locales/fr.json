@@ -10628,7 +10628,8 @@
       "dmShort": "Message direct",
       "artifactShort": "Drive",
       "widget": "Un widget de tableau de bord",
-      "widgetNamed": "Le widget « {{title}} »"
+      "widgetNamed": "Le widget « {{title}} »",
+      "unavailable": "Indisponible"
     },
     "toldThere": {
       "and": "Et sur {{surface}}",
@@ -10717,6 +10718,7 @@
       "what_female": "Ce que fait {{name}}",
       "when": "Quand",
       "where": "Où elle livre",
+      "whereUnavailable": "Cette destination n'est plus disponible. Choisissez-en une autre.",
       "runs": "Exécutions",
       "firstRun": "La première a lieu {{when}}.",
       "eventEvery": "S'exécute à chaque arrivée de l'événement.",
@@ -11032,6 +11034,8 @@
       "created": "Routine créée.",
       "required": "Dites ce que l'agent doit faire.",
       "noAgents": "Créez un agent avant de créer une routine.",
+      "noChannels": "Cet agent n'est dans aucun canal où vous pouvez livrer. Choisissez un message direct ou un document dans le Drive.",
+      "wherePlaceholder": "Choisissez où elle livre",
       "noTelegram": "Connectez d'abord un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Impossible de lire la période. Essayez « toutes les 2 semaines le lundi à 9 h ».",

@@ -10987,7 +10987,8 @@
       "dmShort": "Wiadomość bezpośrednia",
       "artifactShort": "Drive",
       "widget": "Widżet dashboardu",
-      "widgetNamed": "Widżet „{{title}}”"
+      "widgetNamed": "Widżet „{{title}}”",
+      "unavailable": "Niedostępne"
     },
     "toldThere": {
       "and": "Także przez {{surface}}",
@@ -11080,6 +11081,7 @@
       "what": "Co robi {{name}}",
       "when": "Kiedy",
       "where": "Dokąd dostarcza",
+      "whereUnavailable": "Ten cel nie jest już dostępny. Wybierz inny.",
       "runs": "Uruchomienia",
       "firstRun": "Pierwsze: {{when}}.",
       "eventEvery": "Uruchamia się za każdym razem, gdy przyjdzie zdarzenie.",
@@ -11395,6 +11397,8 @@
       "created": "Rutyna utworzona.",
       "required": "Napisz, co agent ma zrobić.",
       "noAgents": "Utwórz agenta, zanim utworzysz rutynę.",
+      "noChannels": "Ten agent nie należy do żadnego kanału, w którym możesz dostarczać. Wybierz wiadomość bezpośrednią lub dokument na Drive.",
+      "wherePlaceholder": "Wybierz, dokąd dostarcza",
       "noTelegram": "Najpierw podłącz bota Telegrama.",
       "parseError": {
         "schedule_unreadable": "Nie udało się odczytać okresu. Spróbuj „co 2 tygodnie w poniedziałek o 9:00”.",
