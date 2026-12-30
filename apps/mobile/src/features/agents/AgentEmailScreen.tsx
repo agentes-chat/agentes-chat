@@ -620,7 +620,6 @@ function ThreadRow({
   // A mark, not "Ada:", which a stranger's own words could start with. In Sent they are always the agent's.
   const ours = Boolean(start) && thread.lastIsOurs && !sent;
   const time = when.short(thread.at);
-  const nameMiddle = textLineOf("body", fontScale).middle;
   const read: SwipeAction | undefined = onMark && {
     label: t(unread ? "contextMenu.markRead" : "contextMenu.markUnread"),
     word: t(unread ? "mobile.chats.swipe.read" : "mobile.chats.swipe.unread"),
@@ -662,7 +661,6 @@ function ThreadRow({
           }
         : {})}
     >
-      {unread ? <View style={[styles.dot, { backgroundColor: c.ink, top: DOT_TOP + nameMiddle }]} /> : null}
       <View style={styles.top}>
         <Text variant="body" numberOfLines={lines} style={[styles.grow, unread ? styles.unread : null]}>
           {name}
@@ -678,16 +676,24 @@ function ThreadRow({
           {mark ? ` ${time}` : time}
         </Text>
       </View>
-      <Text variant="small" tone="ink2" numberOfLines={lines}>
-        {isolate(subject)}
-        {start ? (
-          <Text variant="small" tone="muted">
-            {"  "}
-            {ours ? <InlineIcon name="replyTo" variant="small" color={c.muted} /> : null}
-            {isolate(start)}
-          </Text>
+      <View style={styles.about}>
+        <Text variant="small" tone="ink2" numberOfLines={lines} style={styles.grow}>
+          {isolate(subject)}
+          {start ? (
+            <Text variant="small" tone="muted">
+              {"  "}
+              {ours ? <InlineIcon name="replyTo" variant="small" color={c.muted} /> : null}
+              {isolate(start)}
+            </Text>
+          ) : null}
+        </Text>
+        {/* Under the time, on the first line, as a list row's (`ListRow`): a read one has no room kept for it. */}
+        {unread ? (
+          <View style={[styles.end, { height: textLineOf("small", fontScale).height }]}>
+            <View style={[styles.dot, { backgroundColor: c.ink }]} />
+          </View>
         ) : null}
-      </Text>
+      </View>
     </RowPressable>
   );
   return (
@@ -697,10 +703,6 @@ function ThreadRow({
     </SwipeRow>
   );
 }
-
-const DOT = SPACE[2];
-/** From the row's top to the dot's, less the middle of the name's first line. */
-const DOT_TOP = SPACE[3] - DOT / 2;
 
 const styles = StyleSheet.create({
   head: { paddingHorizontal: SCREEN_X, paddingBottom: SPACE[2], gap: SPACE[3] },
@@ -714,8 +716,9 @@ const styles = StyleSheet.create({
   line: { columnGap: SPACE[4] },
   grow: { flex: 1, minWidth: 0 },
   row: { paddingHorizontal: SCREEN_X, paddingVertical: SPACE[3] },
-  // In the screen's margin, so a read row keeps no room for it.
-  dot: { position: "absolute", left: (SCREEN_X - DOT) / 2, width: DOT, height: DOT, borderRadius: DOT / 2 },
+  about: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[3] },
+  end: { justifyContent: "center" },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   top: { flexDirection: "row", alignItems: "baseline", gap: SPACE[3] },
   unread: { fontWeight: "700" },
   more: { alignItems: "center", paddingTop: SPACE[4] },
