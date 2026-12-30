@@ -197,10 +197,12 @@ person who asked got two names and no answer. This replaces the 2026-12-02 rule 
 - **Unless the asking agent told it.** When some of the hand-offs reported nothing to the people, the agent that handed
   them over is woken to tell what came of all of them (`wake` without `home`), and that notice names every result it
   stands for (`results`). A reply says which of them its run had read (`meta.tells`, from `handedBackTo`), and only a
-  reply that names a report folds it again (`toldAt`): one answer, once. An answer it was writing as they came, its own
-  long work's end, words cut off midway or to another agent, and a line the server wrote name none, so the report stays;
-  so does one told after the person's next message, which may answer that alone. Replies written before this name none
-  either: their reports show. The same holds for words beside a file.
+  reply that names a report folds it again (`toldAt`): one answer, once. An answer finished before it read them names
+  none, on a computer too, where a turn at work is handed the results and reads them later. Nor do words its run goes on
+  from (a promise, the words above an approval's or a question's card), its own long work's end, words cut off midway or
+  to another agent, or a line the server wrote. The report then stays; so does one told after the person's next message,
+  which may answer that alone. Replies written before this name none either: their reports show. The same holds for
+  words beside a file.
 - **Still folded:** the words of an agent asked a question (the asker passes them on), a work's updates on the way, and
   what it says besides its report.
 - **Its agent is named again after it.** A direct conversation names nobody, so the next message of its own agent

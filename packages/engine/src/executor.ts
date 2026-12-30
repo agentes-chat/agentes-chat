@@ -3579,6 +3579,8 @@ async function executeRunInner(
   const filesCarried = new Set<string>();
   /** Messages this run already read (a "stop and send" for one of them has nothing to interrupt). */
   const readIds = new Set<string>();
+  /** Of those, the ones it read for sure: a computer's turn may be handed one and answer before it reads on (`onRead`). */
+  const takenIn = new Set<string>();
   /**
    * Posts as the agent where it replies, at the end of the conversation (what it writes shows whole there, once: none of
    * it went out live, ADR 0010). `note`: a line the server writes about the run (not its words).
@@ -3595,7 +3597,7 @@ async function executeRunInner(
     const {
       [FEEDBACK_SEND]: feedbackSend,
       [TAKES_OFFERS]: takesOffers,
-      [CUT_SHORT]: cutShort,
+      [UNFINISHED]: unfinished,
       ...shown
     } = (meta ?? {}) as Record<string, unknown> & { [FEEDBACK_SEND]?: { key: string; feedback: Feedback } };
     // The caller read where the run answers before its last tool call may have moved it.
@@ -3694,9 +3696,9 @@ async function executeRunInner(
     const back =
       note || !channelRow || isAgentOnlyDm(channelRow)
         ? { files: [], answers: [], toTell: [] }
-        : await handedBackTo(tx, run.orgId, triggerMessage, [...readIds]);
+        : await handedBackTo(tx, run.orgId, triggerMessage, [...takenIn]);
     // The results its reply tells the people: the apps fold a colleague's own report only for a reply that names it.
-    const tells = !cutShort && !runMeta.toAgent && !shown.bodyCode ? back.toTell : [];
+    const tells = !unfinished && !runMeta.toAgent && !shown.bodyCode ? back.toTell : [];
     const handed = back.files.filter((f) => !filesCarried.has(f.id));
     const seenHere = handed.length
       ? await readersSee(
@@ -3830,7 +3832,7 @@ async function executeRunInner(
   const pauseWords = async (lead: string, asksQuestion: boolean) => {
     const said = await heldWords(lead);
     const forTeam = said && said === lead && !asksQuestion && fromApp(await authority());
-    return { said, mark: forTeam ? { pauseLead: true } : {} };
+    return { said, mark: { ...(forTeam ? { pauseLead: true } : {}), [UNFINISHED]: true } };
   };
 
   const saveTranscript = (tx: Executor, t: Transcript) =>
@@ -4509,11 +4511,11 @@ async function executeRunInner(
       const upTo = sent && new Date(sent.createdAt.getTime() - 1);
       const m = upTo
         ? shown || carried
-          ? await post(tx, replyThreadId, shown, { ...carried, [CUT_SHORT]: true }, upTo)
+          ? await post(tx, replyThreadId, shown, { ...carried, [UNFINISHED]: true }, upTo)
           : null
         : await post(tx, replyThreadId, shown ? `${shown}\n\n${note}` : note, {
             ...(carried ?? {}),
-            [CUT_SHORT]: true,
+            [UNFINISHED]: true,
             // `text`: what the agent wrote; the app adds who stopped it, or why, in the person's language.
             canceled: {
               byUserId: by,
@@ -4848,7 +4850,10 @@ async function executeRunInner(
       if (known.length > 0) await addRunStep(db, run, "context", { toldChanges: known });
     }
     if (ids.length === 0 && changes.length === 0) return null;
-    for (const id of ids) readIds.add(id);
+    for (const id of ids) {
+      readIds.add(id);
+      takenIn.add(id);
+    }
     // Rendered as live steering renders them mid-turn (`live-steer.ts`).
     const rows = await renderSteered(db, run.orgId, ids, {
       beforeStart,
@@ -5618,7 +5623,7 @@ async function executeRunInner(
     delete t.cutReply;
     if (!words) return;
     const m = await db.transaction(async (tx) => {
-      const meta = { ...takeMemoryUpdates(t), [CUT_SHORT]: true };
+      const meta = { ...takeMemoryUpdates(t), [UNFINISHED]: true };
       const m = await post(tx, await workThread(tx), words, withFallback(t, meta));
       t.postedUpTo = t.messages.length;
       t.postedCount++;
@@ -5724,7 +5729,12 @@ async function executeRunInner(
     let leadMessage: Message | null = null;
     const pause = await db.transaction(async (tx) => {
       leadMessage = lead
-        ? await post(tx, replyThreadId, lead, withFallback(t, { ...takeMemoryUpdates(t), [TAKES_OFFERS]: false }))
+        ? await post(
+            tx,
+            replyThreadId,
+            lead,
+            withFallback(t, { ...takeMemoryUpdates(t), [TAKES_OFFERS]: false, [UNFINISHED]: true }),
+          )
         : null;
       if (leadMessage) await addRunStep(tx, run, "message", { messageId: leadMessage.id });
       const posted = await postPauseCards(
@@ -6887,7 +6897,7 @@ async function executeRunInner(
     const reply = await db.transaction(async (tx) => {
       const m = await post(tx, await workThread(tx), said ? `${said}\n\n${note}` : note, {
         ...(takeMemoryUpdates(t) ?? {}),
-        [CUT_SHORT]: true,
+        [UNFINISHED]: true,
         brainInterrupted: {
           brain: from,
           code: failure.code,
@@ -7513,6 +7523,7 @@ async function executeRunInner(
       for (const id of ids) readIds.delete(id);
     },
     onRead: async (read) => {
+      for (const m of read) takenIn.add(m.id);
       const t = transcript as Transcript;
       appendUserText(t, read.map((m) => m.text).join("\n\n"));
       widenRequest(t, read.map((m) => m.said).join("\n\n"));
@@ -10124,7 +10135,8 @@ async function executeRunInner(
         const posted =
           text && !repeatsLastPost(text)
             ? await db.transaction(async (tx) => {
-                const m = await post(tx, replyThreadId, text, withFallback(t, withCode(takeMemoryUpdates(t), code)));
+                const meta = { ...takeMemoryUpdates(t), [UNFINISHED]: Boolean(addsTo) };
+                const m = await post(tx, replyThreadId, text, withFallback(t, withCode(meta, code)));
                 t.postedUpTo = t.messages.length;
                 t.postedCount++;
                 markAdds();
@@ -11298,8 +11310,11 @@ const FEEDBACK_SEND = "feedbackSend";
  * to its next message in the same transaction, which takes them.
  */
 const TAKES_OFFERS = "takesOffers";
-/** On what `post` gets, never saved: words cut off midway, which may stop short of the results its run read. */
-const CUT_SHORT = "cutShort";
+/**
+ * On what `post` gets, never saved: words that may stop short of the results its run read. Cut off midway, above a card
+ * its run waits on, or a reply it was sent on from: the next words tell them.
+ */
+const UNFINISHED = "unfinished";
 
 /**
  * Moves pending memory updates, artifacts, a proposed mission's link, a suggested code session, the
