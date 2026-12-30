@@ -43,3 +43,16 @@ Up to four agents meant every agent that could help took a question with one ans
 A request with no mention, hours after the last message, was read with no conversation at all: the 30 minutes above left nothing. The agent that had just done the same for somebody else scored like any other, and one whose role sounded closer got it and passed, so the room stayed silent.
 
 When nothing was said in the last 30 minutes, a person's message of more than one word is now read with the newest 12 messages before the pause, however old, under the same cuts, apart from the live conversation: `earlier_messages` for Jev, `<earlier>` for a small model and a plan, with one rule in every step's words (`EARLIER`): it is over, but it shows which agent does what. Jev hears that rule only in its questions about which agent answers. Continuity, the agent last talked to and "already answered" keep their windows, a live conversation is read as before, and so is an agent's message.
+
+## Addendum (2026-12-29): a request its agent passed on is read once more
+
+An agent the router brings in may pass: it says nothing when the message isn't for it. When it was the wrong pick, its reason often names whose job the message is, and nobody read that reason: nobody else was asked, and the person's request stayed unanswered.
+
+1. When a run the router started for a person's message ends with nothing said, `message.route_again` looks at the message (`passesOn`). It goes on only when every run of the message ended that way, nobody wrote there since (besides what the author added to the same run) and the message is under 30 minutes old.
+2. `routeMessage` reads it once more with `passed`: the agents that passed are no longer candidates, and every step reads each one's reason, cut to 300 characters (`agents_that_passed` for Jev, `<passed>` for a small model and a plan), with one rule in every step's words (`PASSED`).
+3. Only what the step itself picks answers: one agent, at the plain bars (`minScore` for the agent and for the need). No rule in code gives it to anyone: no continuity, no default pick, no responsible agent, no lone agent of the channel. So news and talk between people stay with nobody.
+4. The new decision replaces the first in `routing_decisions`, and its `reason` starts with `routed again`. A message with that marker is never read a third time. Who it picks may pass too.
+5. A reason to pass is for the router alone: no message, event or receipt carries it.
+6. When the second reading still hears a request (`REQUEST_NEED`) and no agent takes it, the receipt carries `request`, and its window says "No agent took this request" beside "Mention an agent". Any other passed message still says "No one replied".
+
+It covers channels and their threads. A direct conversation, which is also where messages from WhatsApp and the other chat apps arrive, has its own agent and never asks the router. An integration app's post and an agent's message are never read again.
