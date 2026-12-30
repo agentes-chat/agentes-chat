@@ -173,11 +173,7 @@ export function ChartDialog({
           <div className="sl-chartdlg__row">
             <Field
               label={t("live.slides.chart.value")}
-              error={
-                bad(draft.value)
-                  ? (asked(draft.value) ?? t("live.slides.chart.notNumber"))
-                  : undefined
-              }
+              error={bad(draft.value) ? (asked(draft.value) ?? t("live.slides.chart.notNumber")) : undefined}
             >
               <Input
                 value={draft.value}

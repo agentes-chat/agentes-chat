@@ -358,7 +358,10 @@ describe("IA e uso › Pessoas", () => {
     expect(amount("João").value).toBe("20");
     await choose("Padrão do workspace", "Sem limite");
     await choose("Padrão do workspace", "Limite por mês");
-    expect([amount("Padrão do workspace").value, amount("Padrão do workspace").getAttribute("aria-invalid")]).toEqual(["20", null]);
+    expect([amount("Padrão do workspace").value, amount("Padrão do workspace").getAttribute("aria-invalid")]).toEqual([
+      "20",
+      null,
+    ]);
     await click(save);
     expect(state.calls.find((c) => c.method === "orgs.setPersonLimits")?.args[1]).toMatchObject({
       defaultUsd: 20,
