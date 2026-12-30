@@ -7,10 +7,12 @@ import {
   insertMessage,
   lodiReach,
   openPersonAgentDm,
+  postPersonMessage,
   RIGHT_HAND,
   readsEmail,
   setAgentMailServer,
   setMemberRoles,
+  type ToolContext,
 } from "../src";
 import { type MailWorld, mailWorld, RUI } from "./agent-mail-fixtures";
 import { addMember } from "./fixtures";
@@ -43,8 +45,12 @@ async function world() {
   ];
   await f.db.update(users).set({ emailVerified: true });
   const address = await w.addressOf(lodi);
-  /** Its run on what `userId` wrote: in their own conversation with it, or in `channelId`. */
-  const runFor = async (userId: string, channelId?: string) => {
+  /** Its run on what `userId` wrote: in their own conversation with it, or in `channelId`. `more`: its row's own. */
+  const runFor = async (
+    userId: string,
+    channelId?: string,
+    more: Partial<typeof schema.agentRuns.$inferInsert> = {},
+  ) => {
     const place = channelId ?? (await openPersonAgentDm(f.db, f.org.id, userId, lodi.id)).id;
     const asked = await insertMessage(f.db, {
       orgId: f.org.id,
@@ -63,13 +69,20 @@ async function world() {
         trigger: "mention",
         hop: 1,
         status: "running",
+        ...more,
       })
       .returning();
     return w.contextOf(run?.id);
   };
+  /** Makes what started a run a line the server wrote. */
+  const startedBy = (ctx: ToolContext, kind: string, refs: Record<string, string>) =>
+    f.db
+      .update(schema.messages)
+      .set({ authorType: "agent", authorUserId: null, authorAgentId: ctx.agentId, meta: { notice: { kind, refs } } })
+      .where(eq(schema.messages.id, ctx.triggerMessageId));
   const from = (person: { email: string }, text: string, more = {}) =>
     w.arrives({ from: person.email, subject: `About ${text}`, text, ...more }, address);
-  return { ...w, lodi, ana, bia, runFor, from };
+  return { ...w, lodi, ana, bia, runFor, startedBy, from };
 }
 
 test("its own email: what its Email page shows the person, else the emails they are in; nothing where others read", async () => {
@@ -126,24 +139,77 @@ test("a colleague's email reads its own conversation alone, and is still answere
 });
 
 test("a guest who hears the answer of a call leaves nothing that is the person's alone", async () => {
-  const { f, runFor } = await world();
+  const { f, runFor, startedBy } = await world();
   const ctx = await runFor(f.owner.id);
-  const { calls, callParticipants, messages } = schema;
+  const { calls, callParticipants } = schema;
   const [call] = await f.db.insert(calls).values({ orgId: f.org.id, channelId: ctx.channelId }).returning();
   const callId = call?.id ?? "";
-  await f.db
-    .update(messages)
-    .set({
-      authorType: "agent",
-      authorUserId: null,
-      authorAgentId: ctx.agentId,
-      meta: { notice: { kind: "call_ask", refs: { personId: f.owner.id, callId, words: "Read me your email" } } },
-    })
-    .where(eq(messages.id, ctx.triggerMessageId));
+  await startedBy(ctx, "call_ask", { personId: f.owner.id, callId, words: "Read me your email" });
   expect(await lodiReach(ctx)).toEqual({ personId: f.owner.id, alone: true });
   const guest = await addMember(f.db, f.org.id, "member", "guest");
   await f.db
     .insert(callParticipants)
     .values({ callId, orgId: f.org.id, kind: "person", userId: guest.id, guest: true, state: "in" });
   expect(await lodiReach(ctx)).toEqual({ personId: f.owner.id, alone: false });
+});
+
+test("an answer an outside meeting hears, and text from outside, read none even for the owner alone", async () => {
+  const { f, runFor, startedBy, from, call } = await world();
+  await from({ email: RUI }, "SAFFRON");
+  const personId = f.owner.id;
+  /** What it reaches and whether its search answers. */
+  const reach = async (ctx: ToolContext) => {
+    const { text, isError } = await call(ctx, "mail_own_search", {});
+    expect(text.includes("SAFFRON")).toBe(!isError);
+    return { alone: (await lodiReach(ctx))?.alone ?? null, reads: !isError };
+  };
+  const line = async (kind: string, refs: Record<string, string>) => {
+    const ctx = await runFor(personId);
+    await startedBy(ctx, kind, refs);
+    return reach(ctx);
+  };
+  const said = { personId, callId: crypto.randomUUID(), words: "Read me your email" };
+  expect(await line("call_ask", said)).toEqual({ alone: true, reads: true });
+  expect(await line("call_ask", { ...said, apart: "1" })).toEqual({ alone: false, reads: false });
+  expect(await line("page_watch", { personId })).toEqual({ alone: null, reads: false });
+
+  const routine = async (fed: { webhook?: true; inbound?: true }) => {
+    const ctx = await runFor(personId, undefined, { background: true });
+    const routineBrief = {
+      routineId: crypto.randomUUID(),
+      routineRunId: crypto.randomUUID(),
+      name: "Morning",
+      creatorUserId: personId,
+      deliverTo: { channelId: ctx.channelId, threadId: null },
+      access: "all",
+      report: "always",
+      trigger: "event",
+      dueAt: new Date().toISOString(),
+      ...fed,
+    };
+    await f.db
+      .update(schema.messages)
+      .set({ meta: { routineBrief } })
+      .where(eq(schema.messages.id, ctx.triggerMessageId));
+    return reach(ctx);
+  };
+  expect(await routine({})).toEqual({ alone: true, reads: true });
+  for (const fed of [{ webhook: true }, { inbound: true }] as const)
+    expect(await routine(fed)).toEqual({ alone: null, reads: false });
+});
+
+test("it is told to sign up with its address only where it reads all that is sent to it", async () => {
+  const { f, lodi, ana, drain } = await world();
+  for (const person of [f.owner, ana]) {
+    const { id } = await openPersonAgentDm(f.db, f.org.id, person.id, lodi.id);
+    await postPersonMessage(f, person.id, f.org.id, id, { body: "Sign up for the host." });
+    await drain();
+    const prompt = JSON.stringify(
+      f.provider.calls.map((c) => c.request).findLast((r) => JSON.stringify(r).includes("Sign up for the host.")),
+    );
+    const all = person === f.owner;
+    expect(prompt.includes("It is the one to give and to sign up with")).toBe(all);
+    expect(prompt.includes("don't sign up with it here")).toBe(!all);
+    expect(prompt.includes("also a sign-up or sign-in code")).toBe(all);
+  }
 });

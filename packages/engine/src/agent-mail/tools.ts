@@ -139,6 +139,10 @@ async function reachOf(ctx: ToolContext, authority: RunAuthority | null): Promis
   return { reads: "theirs", which: and(its, withPerson(reach.personId)) as SQL };
 }
 
+/** Whether a run finds whatever is sent to the agent's address, a sign-up's code included: only then it signs up with it. */
+export const readsAllOwnMail = async (ctx: ToolContext, authority: RunAuthority | null): Promise<boolean> =>
+  (await reachOf(ctx, authority)).reads === "all";
+
 /** The emails a person wrote from, or got at, their account's address: a confirmed one, or it is only a claim. */
 const withPerson = (userId: string): SQL => sql`exists (select 1 from ${users} u
   where u.id = ${userId} and u.email_verified
@@ -283,7 +287,7 @@ function ownMailTools(o: {
 
   const search = make(
     "search",
-    "Search the emails of your own address, newest first: also a sign-up or sign-in code or link sent to it. The answer starts with the address you have now.",
+    `Search the emails of your own address, newest first: ${reads === "all" ? "also a sign-up or sign-in code or link sent to it" : "here only those the person you work for wrote or got"}. The answer starts with the address you have now.`,
     {
       query: { type: "string", maxLength: 200, description: "Words in the subject or the text." },
       from: { type: "string", maxLength: 320, description: "An address, or part of one." },
