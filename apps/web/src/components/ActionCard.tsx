@@ -295,7 +295,7 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
 
 /**
  * "Use this proxy" (`offer_proxy`, ADR 0262) as a waiting pill: who may set it saves it in one click (the server reads
- * the address from the person's message and hides its password there), then the card says where agents come out.
+ * the address from the person's message and hides its password there), then the card says so, and why it doesn't work.
  * Who may not reads that an admin does.
  */
 function ProxyCardView({ card, messageId }: { card: ProxyCard; messageId: string }) {
@@ -306,13 +306,9 @@ function ProxyCardView({ card, messageId }: { card: ProxyCard; messageId: string
   const morphKey = `act:${messageId}`;
   const title = t("actionCard.proxy.title", { proxy: card.label });
   const where = card.machineName ?? t("actionCard.proxy.everyComputer");
-  const exit =
-    card.exit &&
-    proxyTestLine(
-      t,
-      "ip" in card.exit ? { ok: true, ...card.exit } : { ok: false, reason: card.exit.failed },
-      i18n.language,
-    );
+  // Saved, it was tried: only one that doesn't work adds a line (a working one is said on the computer's page).
+  const problem =
+    card.exit && "failed" in card.exit && proxyTestLine(t, { ok: false, reason: card.exit.failed }, i18n.language);
   const may = card.machineId === null ? can(org, "configure") : true;
   return (
     <OfferPill
@@ -338,7 +334,7 @@ function ProxyCardView({ card, messageId }: { card: ProxyCard; messageId: string
         <>
           {card.why && <p>{inlineWords(card.why)}</p>}
           <p className="muted">
-            {[t("actionCard.proxy.for", { where }), card.hasAuth && t("agentProxy.withSignIn"), exit]
+            {[t("actionCard.proxy.for", { where }), card.hasAuth && t("agentProxy.withSignIn"), problem]
               .filter(Boolean)
               .join(" · ")}
           </p>

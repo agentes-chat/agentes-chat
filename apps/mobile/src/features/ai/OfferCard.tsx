@@ -152,27 +152,22 @@ function ConnectApp({ card, messageId }: { card: Extract<Card, { kind: "connect_
   );
 }
 
-/** The web's "Use this proxy" (`offer_proxy`): Save for who may set it; saved, where agents come out. */
+/** The web's "Use this proxy" (`offer_proxy`): Save for who may set it; saved, why it doesn't work if it doesn't. */
 function ProxyOffer({ card, messageId }: { card: Extract<Card, { kind: "proxy_setup" }>; messageId: string }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
   const toast = useToast();
   const act = useAgentProxyMutations(orgId);
   const where = card.machineName ?? t("actionCard.proxy.everyComputer");
-  const exit = card.exit
-    ? proxyTestLine(
-        t,
-        "ip" in card.exit ? { ok: true, ...card.exit } : { ok: false, reason: card.exit.failed },
-        i18n.language,
-      )
-    : "";
+  const problem =
+    card.exit && "failed" in card.exit && proxyTestLine(t, { ok: false, reason: card.exit.failed }, i18n.language);
   const may = card.machineId === null ? can(org, "configure") : true;
   return (
     <OfferShell
       icon="globe"
       title={t("actionCard.proxy.title", { proxy: card.label })}
       why={card.why}
-      detail={[t("actionCard.proxy.for", { where }), card.hasAuth && t("agentProxy.withSignIn"), exit]
+      detail={[t("actionCard.proxy.for", { where }), card.hasAuth && t("agentProxy.withSignIn"), problem]
         .filter(Boolean)
         .join(" · ")}
       done={card.savedAt && t("common.saved")}

@@ -714,7 +714,9 @@ describe("turning on voice messages", () => {
     await click(within(card).getByRole("button", { name: "Baixar 738 MB e ligar" }));
     await settle(4);
     expect(state.calls.some((c) => c.method === "system.installSpeechLocal")).toBe(true);
-    expect(screen().getByText("As mensagens de voz estão ligadas: os agentes leem como texto.")).toBeTruthy();
+    // Its reason stays, and only the button gave way.
+    expect(card.textContent).toContain("Para ouvir seus áudios.");
+    expect(card.querySelector(".ac-eventpill__actions")?.textContent).toBe("Ligado");
   });
 
   test("anyone else asks the owner from it", async () => {

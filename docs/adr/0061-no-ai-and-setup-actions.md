@@ -193,4 +193,4 @@ Now the card stays as it was offered. Its title, the agent's reason and the deta
 
 It covers an AI, an app or a server to connect, a proxy, a skill to install or update, people to invite and voice messages (`OfferPill` on the web, `OfferShell` on the phone), and an agent's event proposal, which keeps its day and its people. On the phone the people card is the same card however it is found: done rows no longer fold to a line on the next visit.
 
-What a connected app does (who uses it, how many of its actions ask) is said by the dialog that connects it and on its page, no longer on the card.
+What a connected app does (who uses it, how many of its actions ask) is said by the dialog that connects it and on its page, no longer on the card. A proxy that works says where agents come out on the computer's page, and one that doesn't still says why on the card.
