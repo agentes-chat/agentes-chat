@@ -294,3 +294,11 @@ test("a name that starts someone else's name: each has its own place", () => {
   expect(splitAtNames("Ada Lima added Ada", ["Ada", "Ada Lima"])).toEqual([1, " added ", 0]);
   expect(splitAtNames("Ada Lima left", ["Ada", "Ada Lima"])).toEqual([1, " left"]);
 });
+
+test("a word made of two names is neither of them", () => {
+  expect(splitAtNames("DevBot called Dev and Bot", ["Dev", "Bot"])).toEqual(["DevBot called ", 0, " and ", 1]);
+  expect(splitAtNames("DevBots: Dev, Bots", ["Dev", "Bots"])).toEqual(["DevBots: ", 0, ", ", 1]);
+  expect(splitAtNames("DevBot left", ["Dev", "Bot"])).toEqual(["DevBot left"]);
+  // Two names with nothing between them, in two scripts, are still two.
+  expect(splitAtNames("さくらMaxに頼む", ["さくら", "Max"])).toEqual([0, 1, "に頼む"]);
+});

@@ -183,15 +183,15 @@ const oneWord = (a = "", b = "") => WORD_CHAR.test(a) && WORD_CHAR.test(b) && un
  * Where `word` first stands as a whole word in `text` ("Max" in "Max está", not in "Maximizando"), or -1. A name in an
  * `UNSPACED` script may have its own script right beside it ("さくら" in "さくらに", "小明" in "已删除小明"): that place
  * counts only when none stands clear, one that opens a word first. A Korean name always opens one: only its particles
- * come right on it.
+ * come right on it. `free` is `text` with the places it can't take blanked out: a word still ends where it does in `text`.
  */
-export function wordIndex(text: string, word: string): number {
+export function wordIndex(text: string, word: string, free = text): number {
   if (!word) return -1;
   const first = unspaced(word[0]);
   const last = unspaced(word.at(-1));
   let opening = -1;
   let inside = -1;
-  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+  for (let at = free.indexOf(word); at >= 0; at = free.indexOf(word, at + 1)) {
     const opens = !oneWord(text[at - 1], word[0]);
     const ends = !oneWord(word.at(-1), text[at + word.length]);
     if (opens && ends) return at;
@@ -209,12 +209,12 @@ export function wordIndex(text: string, word: string): number {
  */
 export function splitAtNames(text: string, names: readonly string[]): (string | number)[] {
   const found: { i: number; at: number; len: number }[] = [];
-  let left = text;
+  let free = text;
   for (const name of [...new Set(names)].sort((a, b) => b.length - a.length)) {
-    const at = wordIndex(left, name);
+    const at = wordIndex(text, name, free);
     if (at < 0) continue;
     found.push({ i: names.indexOf(name), at, len: name.length });
-    left = left.replaceAll(name, " ".repeat(name.length));
+    free = free.replaceAll(name, " ".repeat(name.length));
   }
   const out: (string | number)[] = [];
   let at = 0;
