@@ -883,3 +883,10 @@ it before was refused, and "create it and move into it" would stop halfway.
 
 A department's card shows its lead, substitute and color, and is drawn with its mark. Its name is set under a lock per
 workspace, so two made at the same moment never share one.
+
+## Amendment (2026-12-29): its own email follows the person it works for (§13)
+
+It may do what the person it works for may do, and says in a place only what everyone who reads that place may see. Its
+own mailbox now keeps to this (ADR 0333, item 31). `right-hand-reach.ts` says who a run of it works for and whether they
+alone get the answer (`lodiReach`): `rightHandReader`, and nobody else hears it in a call or a meeting. `explain_agent`
+asks the same before it reads an agent's email.
