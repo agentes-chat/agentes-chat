@@ -14124,11 +14124,23 @@ html:not([data-pointer]) .store-back:focus-visible {
   font-size: var(--text-sm);
   color: var(--ink);
 }
-/* A narrow window has no free middle in its header: under it, clear of the way back and the name. The desktop app's
-   bar has one at every width. */
+/* A narrow window has no free middle in its header, and what a page starts with is its way back: the pill has a strip
+   of its own over the app, and everything starts under it, as under the desktop app's title bar, which has the room at
+   every width. */
 @media (max-width: 760px) {
+  html:not([data-desktop]) {
+    --window-top: var(--reconnect-room, 0px);
+  }
+  html:not([data-desktop]) .shell {
+    padding-top: var(--window-top);
+  }
   html:not([data-desktop]) .reconnect-pill {
-    top: calc(var(--pill-head, var(--space-1)) + var(--space-2));
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-desktop]) .shell {
+    transition: padding-top var(--dur-panel) var(--out);
   }
 }
 .reconnect-pill__text {

@@ -53,8 +53,8 @@ import { useOrg } from "@/components/org-context";
 import { RequestChoices } from "@/components/RequestCard";
 import { colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
-import { useHeadBottom } from "@/hooks/useHeadBottom";
 import { usePageVisible } from "@/hooks/useWindowActive";
+import { isVisibleInActivity } from "@/lib/activity-dom";
 import { island } from "@/lib/island";
 import { softBreaks } from "@/lib/soft-breaks";
 import "./notice-island.css";
@@ -118,7 +118,26 @@ function ShownIsland({ items, snap }: { items: IslandItem[]; snap: IslandSnapsho
   }, [none]);
 
   // Under the conversation's header: its name and controls stay readable and free.
-  const headBottom = useHeadBottom(".channel__header");
+  const href = useRouterState({ select: (s) => s.location.href });
+  const [headBottom, setHeadBottom] = useState<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page brings other headers to measure
+  useLayoutEffect(() => {
+    const heads = () =>
+      [...document.querySelectorAll<HTMLElement>(".channel__header")].filter((el) => isVisibleInActivity(el));
+    const measure = () => {
+      const bottoms = heads().map((h) => h.getBoundingClientRect().bottom);
+      setHeadBottom(bottoms.length ? Math.max(...bottoms) : null);
+    };
+    measure();
+    // The pages' sheet too: a strip above it (an outage) moves the header without resizing it.
+    const ro = new ResizeObserver(measure);
+    for (const el of [...heads(), ...document.querySelectorAll(".shell__pages")]) ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [href]);
 
   // A small waiting notice has no more time to count down. Hover and typing pause the store itself.
   const visible = usePageVisible();

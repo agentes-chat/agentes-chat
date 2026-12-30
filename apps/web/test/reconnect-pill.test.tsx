@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, spyOn, test } from "bun:test";
+import { afterEach, expect, jest, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -46,21 +46,38 @@ test("a dropped connection shows nothing for two minutes, then the pill with its
   expect(pill()).toBeNull();
 });
 
-test("on a narrow window it hangs under the header, clear of the way back and the name", async () => {
-  const unstyle = applyStyles(await appCss(), { width: 390 });
-  const box = spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    return new DOMRect(0, 0, 390, this.matches(".channel__header") ? 56 : 0);
-  });
+test("on a narrow window it has a strip of its own, and the page and every sheet start under it", async () => {
+  const unstyle = applyStyles(await appCss("components/members/members.css"), { width: 390 });
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight") as PropertyDescriptor;
+  Object.defineProperty(HTMLElement.prototype, "offsetHeight", { ...height, get: () => 60 });
+  const sheet = document.createElement("aside");
+  sheet.className = "members-sheet";
+  document.body.append(sheet);
+  const shellTop = () => px(styleOf(document.querySelector(".shell") as Element, "padding-top") || "0");
+  const sheetTop = () => px(styleOf(sheet, "top"));
   try {
     const { sockets } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await act(async () => sockets.last().open());
+    const free = sheetTop();
     jest.useFakeTimers();
     await act(async () => sockets.last().drop());
     await wait(120_000);
     await act(async () => {});
-    expect(px(styleOf(pill() as Element, "top"))).toBeGreaterThan(56);
+    expect(shellTop()).toBeGreaterThan(60);
+    expect(sheetTop()).toBeGreaterThan(60);
+
+    // The desktop app's title bar has the room already.
+    document.documentElement.dataset.desktop = "windows";
+    expect(shellTop()).toBe(0);
+    delete document.documentElement.dataset.desktop;
+
+    await act(async () => sockets.last().open());
+    expect(shellTop()).toBe(0);
+    expect(sheetTop()).toBe(free);
   } finally {
-    box.mockRestore();
+    delete document.documentElement.dataset.desktop;
+    sheet.remove();
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", height);
     unstyle();
   }
 });
