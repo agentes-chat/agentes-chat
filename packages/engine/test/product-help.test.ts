@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { LOCAL_MCP_PROTOCOL, OWN_MCP_PROTOCOL } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { en, serverText } from "@agenteschat/i18n";
 import { helpDocument } from "@agenteschat/i18n/help";
@@ -20,10 +21,13 @@ import {
   productHelp,
   productHelpGuidance,
   RIGHT_HAND,
+  setAgentComputerTarget,
   type ToolContext,
 } from "../src";
+import { caches } from "../src/cache";
 import { MAX_LINES } from "../src/routine-events";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
+import { pairMachine, RUNNER } from "./machine-fixtures";
 
 let f: Fixture | undefined;
 afterEach(async () => {
@@ -392,6 +396,106 @@ describe("product_help: the help pages for agents", () => {
     expect(links(productHelp("onde vejo as rotinas", "pt-BR", "selfhost"))).toContain(
       "https://agentes.chat/pt/docs/overview#where",
     );
+  });
+});
+
+describe("a place on an agent's page is said only when it is there", () => {
+  const TOOLS = en.agentPage.toolServers.title.replace("{{machine}}", "…");
+  const SWITCH = en.agentPage.computer.ownMcp.title;
+  const ADD = en.agentPage.toolServers.add;
+
+  const world = async () => {
+    const fx = await setup({
+      rightHand: true,
+      toolSources: [createProductHelpToolSource("selfhost", { picksComputers: true })],
+    });
+    f = fx;
+    await fx.db.update(schema.users).set({ locale: "en" });
+    const [lodi] = await fx.db.select().from(schema.agents).where(eq(schema.agents.builtin, RIGHT_HAND));
+    if (!lodi) throw new Error("no right hand");
+    /** What `agent` hears asking for the person, and the paths of it. */
+    const ask = async (query: string, input: Record<string, unknown> = {}, agent = lodi, person = fx.owner.id) => {
+      const channelId = (await openPersonAgentDm(fx.db, fx.org.id, person, agent.id)).id;
+      const msg = await insertMessage(fx.db, {
+        orgId: fx.org.id,
+        channelId,
+        author: { type: "person", userId: person },
+        body: query,
+      });
+      const at = { orgId: fx.org.id, agentId: agent.id, channelId, threadRootId: msg.id, triggerMessageId: msg.id };
+      const [run] = await fx.db
+        .insert(schema.agentRuns)
+        .values({ ...at, trigger: "dm", hop: 1, status: "running" })
+        .returning();
+      const r = await fx.tools?.invoke({ db: fx.db, ...at, runId: run?.id ?? "" } as ToolContext, {
+        toolUseId: "tu_help",
+        name: "product_help",
+        input: { query, page: "settings", ...input },
+      });
+      if (r?.type !== "result") throw new Error(`expected a result, got ${r?.type}`);
+      const text = r.output.content;
+      return { text, paths: [...text.matchAll(/^## (.* › .*)$/gm)].map((m) => m[1] as string) };
+    };
+    /** The owner's agent on their computer, whose program lists its servers. */
+    const on = async () => {
+      const deps = { db: fx.db, pubsub: fx.pubsub };
+      const pc = await pairMachine(deps, fx.owner.id, fx.org.id, {
+        name: "Studio",
+        ...RUNNER,
+        protocol: LOCAL_MCP_PROTOCOL,
+      });
+      await setAgentComputerTarget(deps, fx.owner.id, fx.org.id, fx.agent.id, pc.machineId);
+      caches.agents.clear();
+    };
+    return { fx, lodi, ask, on };
+  };
+
+  test("the right hand never gets the path to a switch its page hasn't", async () => {
+    const { ask } = await world();
+    for (const query of ["where do I turn on your tool servers?", "use your MCP servers", "add a tool server"]) {
+      const { text, paths } = await ask(query);
+      for (const row of [TOOLS, SWITCH, ADD]) expect(paths.join("\n")).not.toContain(row);
+      expect(text).toContain("Not on @lodi's page for this person");
+      expect(text).toContain("what needs one goes to an agent that uses it");
+    }
+  });
+
+  test("another agent's page, by its computer: none, one whose program is current, one that is old", async () => {
+    const { fx, ask, on } = await world();
+    const about = () => ask("use your MCP servers, tool servers", { agent: "@dev" });
+    expect((await about()).paths.join("\n")).not.toContain(TOOLS);
+    await on();
+    const now = (await about()).paths.join("\n");
+    expect(now).toContain(`Agent page › Apps › ${TOOLS}`);
+    expect(now).not.toContain(SWITCH);
+    await fx.db.update(schema.machines).set({ protocol: OWN_MCP_PROTOCOL });
+    const old = (await about()).paths.join("\n");
+    expect(old).toContain(`${TOOLS} › ${SWITCH}`);
+    expect(old).not.toContain(ADD);
+  });
+
+  test("a member hears of no row that only the agent's owner has, nor of an agent they may not see", async () => {
+    const { fx, ask, on } = await world();
+    await on();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    await fx.db.update(schema.users).set({ locale: "en" });
+    const dev = { agent: "@dev" };
+    const hers = await ask("tool servers", dev, undefined, bia.id);
+    expect(hers.paths.join("\n")).not.toContain(TOOLS);
+    await fx.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, fx.agent.id));
+    caches.agents.clear();
+    expect((await ask("tool servers", dev, undefined, bia.id)).text).toBe(
+      "No agent @dev the person who asked may see.",
+    );
+  });
+
+  test("about no agent in particular: the path, and whom it shows for", async () => {
+    const { ask } = await world();
+    const { text, paths } = await ask("tool servers", { agent: "any" });
+    expect(paths.join("\n")).toContain(TOOLS);
+    expect(text).toContain("and for an agent on a computer a person connected");
+    const model = await ask("How do I change an agent's model?", { agent: "any" });
+    expect(model.paths[0]).toBe("Agent page › Overview › How … works › Model");
   });
 });
 

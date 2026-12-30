@@ -883,3 +883,24 @@ it before was refused, and "create it and move into it" would stop halfway.
 
 A department's card shows its lead, substitute and color, and is drawn with its mark. Its name is set under a lock per
 workspace, so two made at the same moment never share one.
+
+## Amendment (2026-12-29): the help gives a place only where the page has it (addendum of 2026-12-21)
+
+The settings map holds every row that can exist. A row of an agent's page can hide, by the agent (its computer, its
+email) and by who looks, and the map didn't know: asked where to turn something on, an agent gave the exact path to a
+row that wasn't there.
+
+- **One list of what hides a row** (`AGENT_PAGE` in `packages/i18n/src/agent-page.ts`), each with who or what it shows
+  for. The page, on the web and the phone, asks it before drawing the row, and `product_help` asks the same one.
+- **The map says what each place stands behind** (`when`), read from the page's source with the rest: the conditions
+  around a row, the early returns before it and the dialog it is in. A row hidden behind a condition that is not a named
+  part, nor listed as one that never keeps it away for good (`BEHIND` in `scripts/settings-map.ts`: loading, an open
+  dialog, a choice made beside it, a list with something in it), fails `apps/web/test/settings-map.test.ts`. A row that
+  waits for a choice, for something to list or for an app the agent uses says so (`note`), and one the phone has nothing
+  for by that name says that (`webOnly`).
+- **`product_help` answers for one page and one person** (`agentPageFacts`): the agent it names in `agent`, else its own
+  page, as the person behind the call sees it. A place that isn't there is named as missing, with whom it shows for and
+  never with its path. `agent: "any"` is for no agent in particular: the paths come with whom each shows for. A run with
+  no person behind it gets the same. An agent the person can't find is refused by name alone.
+- **The right hand's settings stand on its own page**, under its Settings tab: the workspace's Settings has no row for
+  it, so the path starts there no more.

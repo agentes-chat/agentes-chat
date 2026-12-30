@@ -380,7 +380,7 @@ function AddApp({ free, primary }: { free: Addable[]; primary?: boolean }) {
       align={primary ? undefined : "end"}
       trigger={
         <Button {...(primary ? { variant: "primary" } : { size: "sm" })} icon="plus">
-          {label}
+          {t("connectors.add")}
         </Button>
       }
     >
