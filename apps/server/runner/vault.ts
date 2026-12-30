@@ -441,13 +441,14 @@ export async function sweepCertificates(tmp = os.tmpdir(), uid = process.getuid?
 /**
  * Opens a command's keys with its agent's one-use key; each value goes into that command's environment only. A
  * certificate is a file, so it is written for this command, in a folder only the agent's user reads: `close` deletes
- * it, and the caller always calls it once the command ended, however it did.
+ * it, and the caller always calls it once the command ended, however it did. `dir`: that folder, for a held command to
+ * be lent it (ADR 0030 level 2).
  */
 export async function openExecKeys(
   vault: RunnerVault,
   agentId: string,
   parsed: ReturnType<typeof parseExecVault>,
-): Promise<{ env: Record<string, string>; close: () => Promise<void> }> {
+): Promise<{ env: Record<string, string>; dir: string | null; close: () => Promise<void> }> {
   const opening = new VaultOpening(vault, agentId);
   const env: Record<string, string> = {};
   let dir: string | null = null;
@@ -477,7 +478,7 @@ export async function openExecKeys(
       env[certificatePasswordName(name)] = certificate.password;
       writeFileSync(env[name], Buffer.from(certificate.file, "base64"), { mode: 0o600 });
     }
-    return { env, close };
+    return { env, dir, close };
   } catch (err) {
     await close();
     if (err instanceof VaultRefusal) throw new RunnerError("not_found", err.message);

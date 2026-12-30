@@ -42,6 +42,11 @@ export interface RunnerConfig {
   maxConcurrentTasks?: number;
   /** The owner's Push harder (`TASK_ROOM_PROTOCOL`): tasks may fill memory down to 0.5 GB free, whatever the processor. */
   pushHarder?: boolean;
+  /**
+   * ADR 0030 level 2, macOS and Linux, off by default: the agents' commands and Claude Code run under Seatbelt or
+   * bubblewrap, held to their folders (`confine.ts`). Only this file turns it on.
+   */
+  confineCommands?: boolean;
   /** A background task is stopped after this many seconds (default 4 h). */
   taskMaxSeconds?: number;
   /** Brain turns (protocol 8): a Claude Code process with no turn this long is closed (default 10). */
@@ -251,6 +256,7 @@ export function normalizeStored(raw: Record<string, unknown>): StoredConfig {
     ...(typeof raw.exec === "boolean" ? { exec: raw.exec } : {}),
     ...(positive(raw.maxConcurrentTasks) ? { maxConcurrentTasks: positive(raw.maxConcurrentTasks) } : {}),
     ...(raw.pushHarder === true ? { pushHarder: true } : {}),
+    ...(raw.confineCommands === true ? { confineCommands: true } : {}),
     ...(positive(raw.taskMaxSeconds) ? { taskMaxSeconds: positive(raw.taskMaxSeconds) } : {}),
     ...(positive(raw.brainIdleMinutes) ? { brainIdleMinutes: positive(raw.brainIdleMinutes) } : {}),
     ...(positive(raw.brainMaxProcesses) ? { brainMaxProcesses: positive(raw.brainMaxProcesses) } : {}),

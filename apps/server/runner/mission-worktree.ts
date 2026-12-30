@@ -1,17 +1,6 @@
-import { spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import type { EventEmitter } from "node:events";
-import {
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import type {
   AgentScope,
@@ -23,6 +12,7 @@ import type {
 } from "@agenteschat/adapters/machine-protocol";
 import { RunnerError } from "./errors";
 import { CONFIG_LIST_ARGS, HARDENED_GIT_ARGS, unsafeConfigMessage, unsafeRepoConfig } from "./git-guard";
+import { copyHere, readHere, runHere, startHere, writeHere } from "./held-work";
 import { isInside, normalizeRequestPath, resolveInWorkspace } from "./paths";
 import { KeyedQueue } from "./queue";
 
@@ -61,9 +51,9 @@ export function git(
   opts: { env?: Record<string, string>; timeoutMs?: number } = {},
 ): Promise<GitResult> {
   return new Promise((resolve) => {
-    let child: ReturnType<typeof spawn>;
+    let child: ChildProcess;
     try {
-      child = spawn("git", args, {
+      child = startHere("git", args, {
         cwd,
         env: { ...process.env, ...(opts.env ?? {}), GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" },
         stdio: ["ignore", "pipe", "pipe"],
@@ -151,7 +141,7 @@ export function readProjectConfig(dir: string): ProjectConfig {
   try {
     const file = path.join(dir, "agentes.json");
     if (!lstatSync(file).isFile()) return {};
-    raw = JSON.parse(readFileSync(file, "utf8"));
+    raw = JSON.parse(readHere(file));
   } catch {
     return {};
   }
@@ -304,7 +294,7 @@ export async function copiedFiles(dir: string): Promise<string[]> {
   const gitDir = await ownGitDir(dir);
   if (!gitDir) return [];
   try {
-    return readFileSync(path.join(gitDir, COPIED_LIST), "utf8")
+    return readHere(path.join(gitDir, COPIED_LIST))
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
@@ -388,7 +378,7 @@ async function copyIgnored(root: string, target: string, config: ProjectConfig):
       mkdirSync(path.dirname(dest), { recursive: true });
       // A folder on the way that is a link out of the worktree: skip.
       if (!isInside(realpathSync(target), realpathSync(path.dirname(dest)))) continue;
-      copyFileSync(source, dest);
+      copyHere(source, dest);
     } catch {
       continue;
     }
@@ -397,7 +387,7 @@ async function copyIgnored(root: string, target: string, config: ProjectConfig):
   const gitDir = copied.length ? await ownGitDir(target) : "";
   if (gitDir) {
     try {
-      writeFileSync(path.join(gitDir, COPIED_LIST), `${copied.join("\n")}\n`);
+      writeHere(path.join(gitDir, COPIED_LIST), `${copied.join("\n")}\n`);
     } catch {
       // Best effort: without the list a commit could take a copied file the repository doesn't ignore.
     }
@@ -410,14 +400,13 @@ async function copyIgnored(root: string, target: string, config: ProjectConfig):
  * shown as untracked; shared by all its worktrees). Best effort.
  */
 export function excludeLocally(cwd: string, pattern: string) {
-  const gitDir = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd, encoding: "utf8", windowsHide: true });
+  const gitDir = runHere("git", ["rev-parse", "--git-common-dir"], cwd);
   if (gitDir.error || gitDir.status !== 0) return;
   const exclude = path.join(path.resolve(cwd, gitDir.stdout.trim()), "info", "exclude");
   try {
-    const current = existsSync(exclude) ? readFileSync(exclude, "utf8") : "";
+    const current = existsSync(exclude) ? readHere(exclude) : "";
     if (!current.split("\n").includes(pattern)) {
-      mkdirSync(path.dirname(exclude), { recursive: true });
-      writeFileSync(exclude, `${current}${current && !current.endsWith("\n") ? "\n" : ""}${pattern}\n`);
+      writeHere(exclude, `${current}${current && !current.endsWith("\n") ? "\n" : ""}${pattern}\n`);
     }
   } catch {
     // only cosmetic
@@ -625,7 +614,7 @@ async function saveUncommitted(
     if (!SHA.test(head)) throw failed("the worktree's branch has no commit to keep the work on");
     // From the worktree's own index, so git reads again only the files that changed; HEAD's when it has none.
     const own = path.join(gitDir, "index");
-    if (existsSync(own)) copyFileSync(own, index);
+    if (existsSync(own)) copyHere(own, index);
     else await run(["read-tree", head], "git read-tree");
     await run(["add", "-A", ...only], "git add");
     const tree = await run(["write-tree"], "git write-tree");

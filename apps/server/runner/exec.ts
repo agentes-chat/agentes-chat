@@ -3,6 +3,7 @@ import type { EventEmitter } from "node:events";
 import { constants, getPriority, setPriority } from "node:os";
 import path from "node:path";
 import type { MachineReplies } from "@agenteschat/adapters/machine-protocol";
+import { type Confinement, confined, heldEnv } from "./confine";
 import { ConsoleDecoder, consoleText } from "./console-text";
 import { windowsPython } from "./executors";
 import type { Spawn } from "./scope-gate";
@@ -87,6 +88,8 @@ export interface ExecOptions {
   onOutput?: (stream: "stdout" | "stderr", chunk: string) => void;
   /** Tests: shorter batching. */
   batchMs?: number;
+  /** ADR 0030 level 2: the command is held to these folders. */
+  confine?: Confinement;
   /** Added to the runner's environment (the agent's secrets, ADR 0027). */
   env?: Record<string, string>;
   /** Applied to everything that leaves the machine: live chunks and the result. */
@@ -316,9 +319,11 @@ export function runCommand(opts: ExecOptions): Promise<ExecReply> {
 
     let child: ChildProcess;
     try {
-      child = spawnBehind(shell.file, shell.args, {
+      const run = opts.confine ? confined(shell.file, shell.args, opts.confine, opts.cwd) : shell;
+      const env = opts.confine ? { ...opts.env, ...heldEnv(opts.confine) } : opts.env;
+      child = spawnBehind(run.file, run.args, {
         cwd: opts.cwd,
-        env: opts.env ? { ...process.env, ...opts.env } : process.env,
+        env: env ? { ...process.env, ...env } : process.env,
         stdio: [opts.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
         detached: process.platform !== "win32",
         windowsHide: true,

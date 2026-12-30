@@ -10,6 +10,7 @@
 //   wdaLocked: WDA says the lock screen shows   wdaRefuse: WDA's error for every call under a session
 //   wdaSay: printed by the helper when a call under a session comes, which then never answers (iOS refusing it)
 //   maestroExit, maestroOutput   javaMissing: maestro says JAVA_HOME isn't set
+//   maestroRead: where maestro copies the flow it was given   maestroShot: a picture it leaves in the folder it runs in
 //   videoFirst: maestro answers once a flow's recording (`*-flow.mp4`, not empty) sits beside its YAML, as on a phone
 //   where the recorder is up before the flow ends (on a loaded machine maestro's process could end before the
 //   recorder's has written a byte, and the flow came back with no video)
@@ -180,6 +181,8 @@ else if (tool === "xcrun" && args[0] === "xcodebuild") {
   else setTimeout(() => process.exit(0), 1500);
 } else if (tool === "open") out("");
 else if (tool === "maestro") {
+  if (state.maestroRead && args.includes("test")) writeFileSync(state.maestroRead, readFileSync(args.at(-1)));
+  if (state.maestroShot && args.includes("test")) writeFileSync(state.maestroShot, png());
   if (args[0] === "--version") out("2.11.0\n");
   else if (state.javaMissing) fail("ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.\n");
   else if (state.videoFirst) {

@@ -135,3 +135,79 @@ Reapplying the same network settings or restarting the daemon does not extend it
 
 An optional `networkRevision` (default 0) identifies the isolation implementation. Increase it when the
 network helper changes behavior at the same path; existing UID contexts then follow the same bounded drain.
+
+## Addendum: level 2 on macOS and Linux, a prototype (2026-12-30)
+
+`"confineCommands": true` in the runner's `config.json` turns it on for a whole computer, every agent on it; off, nothing
+changes. No screen sets it yet, and the switch for each agent that level 2 above describes is the next step. The kernel
+then holds an agent's commands, its background tasks and Claude Code itself to that
+agent's folders, and everything those start inherits it, so the command's text no longer matters. Level 2 above limits
+writes; this closes reads too.
+
+- **macOS** (`confine.ts`): `sandbox-exec` applies a Seatbelt profile written for each start. `/Users`, `/Volumes` and
+  the per-user temp and cache folders are shut except for what is lent.
+- **Linux** (`confine-linux.ts`): bubblewrap gives the process a root folder of its own, with the system's programs read
+  only and what is lent, and processes, shared memory and a `/tmp` of its own. The rest isn't closed there, it isn't
+  there. Sockets that listen on a name instead of a file, and signals to other processes, are closed with Landlock
+  (`agentes-runner hold`, `hold.ts`), from Linux 6.12 on. In system mode each agent's worker holds its own commands, on
+  top of the agent's own user.
+- **Windows**, WSL included: refused, with the reason.
+
+What is lent:
+
+- read and write: the agent's own folder (not the workspace, where the other agents' are), the folders allowed for it,
+  the shared folder, a temp folder of its own (`TMPDIR` and the package managers' caches point there), on macOS `/tmp`,
+  and Claude Code's home (its sign-in and sessions);
+- read only: tools installed in the home, the git config, the runner's program. In Claude Code's home, what a later
+  Claude Code would run (`settings.json`, `hooks`, `plugins`…) is read only as well.
+
+Starting something outside the sandbox is closed too: on macOS opening apps, launchd jobs, Apple Events, the person's
+shortcuts, the simulators' service, and other apps' windows through Accessibility, whose permission a command has when
+the app that runs the runner has it; on both, unix sockets other than the runner's own (Docker's and the session bus's
+among them), other processes' signals and environment.
+
+- **Never loose.** A request is refused, with the reason, where the computer can't hold it: Seatbelt or bubblewrap
+  doesn't start, the runner is root without system mode, or someone's screen listens on a name before Linux 6.12. So are
+  Codex and the other CLIs with a sandbox of their own, which can't start one inside this one. Codex does run held when
+  told not to start its own, which is a later step.
+- **What the runner does for an agent is held as well** (`held-work.ts`). Its git runs a repository's hooks and filters,
+  the owner's own MCP servers start in the agent's folder, and a file it reads, writes or copies there may be a link:
+  loose, each was a way out. What a delegated command leaves where its output is kept is opened without following links.
+  A repository's `.claude` folders that are links to somewhere outside aren't loaded.
+- **A spoken call** is held like a written turn: the Claude Code that hears it starts in the same confinement.
+- **Phones** (`held-flow.ts`). An app to install, and what a recording or a screenshot leaves, is copied in and out held,
+  and an app that is or holds a link to somewhere outside is refused. So is installing on an iPhone simulator, where an
+  app runs on the Mac as the person. A test flow may use only the commands that name no file: no JavaScript, `runScript`,
+  other flow's file, `addMedia`, `assertScreenshot`, `startRecording` or `file:` link. The runner fills in `${NAME}`
+  itself, and Maestro gets the checked flow, not the text it was given.
+- **By computer, not by person.** The runner isn't told who asked, so the owner's own requests are held as well.
+- **A folder allowed later**, and the switch itself, reach the next process, since what is held and lent is fixed when a
+  process starts: one kept open from before isn't used again. A folder replaced by a link after it was allowed isn't
+  lent.
+
+What it doesn't close:
+
+- the network: services listening on `127.0.0.1` (a database, Docker over TCP), and what is in an allowed folder can be
+  sent out;
+- Claude Code's own home: with several agents on one account, their sessions there;
+- sockets inside an allowed folder; on macOS `/tmp` and the names and sizes of paths already known; on Linux the
+  kernel's session keyring and what every user may read in `/etc`;
+- an instant in the runner's own file tools: they check where a path leads right before they open it, so a link put
+  there in between is followed. The runner may also make an empty folder where a link leads;
+- the tools with rules of their own: the desktop, whose terminal runs as the agent's user and isn't held (ADR 0031), the
+  browser (ADR 0040), the person's own apps (ADR 0258), and the coding apps a person paired, such as Orca and Maestri
+  (ADR 0323), whose agents run in those apps, not in the runner.
+
+What stops working in it:
+
+- on both: `sudo`, `crontab`, `at`, sign-ins kept elsewhere in the home, commits signed with the person's key, and git in
+  an allowed folder whose repository starts above it;
+- on macOS: `ps`, `hdiutil create`, `simctl`, `shortcuts`, `swift build`, `xcodebuild`, headless Chrome, `mktemp` with
+  no path, and commands that talk to an app of the person's, such as Orca's. A real Docker wasn't tried;
+- on Linux: programs that need the graphics card or KVM, windows on the agent's desktop, and moving an allowed folder
+  itself. What a command writes elsewhere in the home vanishes or is refused, and one stopped by force takes what it
+  left in the background with it. The list of Claude Code processes that only wait (ADR 0057) has bubblewrap's instead.
+
+Tried with Claude Code 2.1.354 told to read and write outside, on macOS 26.6, on Debian 13 (Linux 6.12, bubblewrap 0.12)
+and on Ubuntu 24.04 (Linux 6.8, bubblewrap 0.9, with the AppArmor profile in `SELF_HOSTING.md`). A start takes about
+5 ms more on that Ubuntu and 0.1 s on that Debian, where the runner starts first for the Landlock step.

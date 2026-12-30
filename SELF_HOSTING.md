@@ -1780,11 +1780,18 @@ Commands run as the user that runs the runner, so give it a dedicated user or a 
 computer, and `agentes-runner folders allow <path>` shares a folder besides the agents' own.
 On a Mac whose runner is a login service, a folder an agent asks for opens a window there to allow it or not.
 
+A prototype, off by default: with `"confineCommands": true` in the runner's `config.json` (restart the runner after),
+the system itself holds each agent's commands and Claude Code to the agent's folder and the ones you allow, on macOS and
+Linux. Linux needs bubblewrap for it (`sudo apt install -y bubblewrap`). Where the computer can't hold a command, and for
+Codex and the other CLIs with a sandbox of their own, nothing runs and the agent is told why. ADR 0030 lists what this
+leaves open and what stops working in it.
+
 Ubuntu 24.04 and later block unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`),
-which the sandboxes of Grok Build (it uses bubblewrap) and of the Antigravity CLI's terminal (it makes its own) need.
-Without them Grok Build doesn't start, and Gemini's own commands don't run: its agents go through agentes.chat's
-instead, which takes longer, and the computer's page says so. Allow the programs you use, each by its own path, rather
-than turning AppArmor off. For Grok Build:
+which the sandboxes of `confineCommands` and Grok Build (both use bubblewrap) and of the Antigravity CLI's terminal (it
+makes its own) need. Without them no agent's command runs with `confineCommands`, Grok Build doesn't start, and Gemini's
+own commands don't run: its agents go through agentes.chat's instead, which takes longer, and the computer's page says
+so. Allow the programs you use, each by its own path, rather than turning AppArmor off. For `confineCommands` and Grok
+Build:
 
 ```sh
 sudo tee /etc/apparmor.d/bwrap >/dev/null <<'PROFILE'

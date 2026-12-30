@@ -64,6 +64,7 @@ import {
   allowedFor,
   ControlError,
   checkFolder,
+  confinementNow,
   parseAgents,
   readAgents,
   realFoldersFor,
@@ -150,6 +151,7 @@ import {
   watchConfig,
   writeConfig,
 } from "./config";
+import type { ConfineHost } from "./confine";
 import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connection";
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
@@ -1583,6 +1585,7 @@ export class RunnerDaemon implements RequestObserver {
       ),
       egressProxy: egressProxyState(),
       ...(c ? { commitHost: new URL(c.server).hostname } : {}),
+      ...(c?.confineCommands ? { confineCommands: true } : {}),
       limits: {
         maxConcurrentTasks: this.taskLimit(c),
         taskMaxSeconds: c?.taskMaxSeconds ?? DEFAULT_LIMITS.taskMaxSeconds,
@@ -1756,6 +1759,8 @@ export class RunnerDaemon implements RequestObserver {
     const secretsDir = path.join(home, "secrets");
     const socketPath = mcpSocketPath(home);
     const mcpCommand = { socketPath, command: this.self.command };
+    const confine: ConfineHost | null =
+      config.confineCommands === true ? { runnerHome: home, mcp: mcpCommand, shared: () => this.shared } : null;
     const tasks = new TaskManager({
       mcp: mcpCommand,
       root: path.join(home, "tasks"),
@@ -1765,6 +1770,7 @@ export class RunnerDaemon implements RequestObserver {
       log,
       agentFolder: (agent) => agentWorkspace(workspaceReal, agent),
       secrets: (agent) => agentSecrets(secretsDir, agent),
+      ...(confine ? { confine: (id, folder) => confinementNow(confine, this.access(), id, folder) } : {}),
       accounts: this.accounts,
       ...(this.self.compiled ? { wrapperCommand: [...this.self.command, "task-wrapper"] } : {}),
       onSettled: (t) => this.taskSettled(t),
@@ -2199,6 +2205,7 @@ export class RunnerDaemon implements RequestObserver {
         ? async (spare) => accountBrains?.warm(spare) || supervisor.warmBrain(spare)
         : async (spare) => brains.warm(spare) || voice.warm(spare),
       codex: { runnerHome: home, mcp: mcpCommand, runs: codexRuns, app: codexApp },
+      ...(confine ? { confine } : {}),
       paused: () => this.stopping || this.pauseState().paused,
       setPause: (paused, until, by) => (paused ? this.pause(until, by) : this.resume()),
       setTaskLimit: ({ maxTasks, pushHarder }) => {

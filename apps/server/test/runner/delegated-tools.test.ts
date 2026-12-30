@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
@@ -14,6 +15,7 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import { ASK_AFTER_TASK, PLAN_MESSAGE } from "@agenteschat/adapters/command-policy";
 import { PERMISSION_TOOL } from "@agenteschat/adapters/machine-protocol";
+import { agentConfinement, confineProblem } from "../../runner/confine";
 import {
   BASH_MAX_TIMEOUT_MS,
   DELEGATED_RESULT_TOKENS,
@@ -1579,4 +1581,57 @@ test("in a background task, what the computer refuses itself says who can't appr
   const turn = setup({}, { onDenied });
   expect(textOf(await turn.call("Bash", { command: "git merge feature" }))).toContain("run_code");
   expect(denied).toEqual([]);
+});
+
+test.if(confineProblem() === null)(
+  "its commands and searches are held to its folders where the computer says so",
+  async () => {
+    const [folder, outside, runnerHome] = [temp("held-"), temp("out-"), temp("runner-")];
+    const file = path.join(outside, "plain.txt");
+    writeFileSync(file, "OUTSIDE");
+    symlinkSync(outside, path.join(folder, "link"));
+    const confine = agentConfinement({ runnerHome, home: temp("home-") }, { id: AGENT.id, folder });
+    dirs.push(confine.temp as string, ...(confine.tmp ? [confine.tmp] : []));
+    // A search is a program too: this one tries to read what it is not asked for.
+    const { call, state } = setup({ folder, cwd: folder, confine }, { rg: ["cat", file, "#"] });
+    state.answer = allow;
+    const made = await call("Bash", { command: "mkdir -p in && cd in && echo made > a.txt && cat a.txt" });
+    expect(textOf(made)).toContain("made");
+    // The next one starts where that one left off.
+    expect(textOf(await call("Bash", { command: "pwd; echo $TMPDIR; echo t > $TMPDIR/t && cat $TMPDIR/t" }))).toBe(
+      `${path.join(folder, "in")}\n${confine.temp}\nt`,
+    );
+    for (const command of [
+      "cat ../link/plain.txt",
+      `cat $(echo ${Buffer.from(file).toString("base64")} | base64 -d)`,
+    ]) {
+      const r = await call("Bash", { command });
+      expect(r.isError).toBe(true);
+      expect(textOf(r)).not.toContain("OUTSIDE");
+    }
+    expect(textOf(await call("Grep", { pattern: "OUT", path: folder }))).not.toContain("OUTSIDE");
+  },
+);
+
+test("a command that leaves a link or a pipe where its output is kept hands over nothing of what it leads to", async () => {
+  const { call, state, folder } = setup();
+  state.answer = allow;
+  const outside = path.join(temp("out-"), "plain.txt");
+  writeFileSync(outside, "OUTSIDE");
+  const go = path.join(folder, "go");
+  const inPlace = async (put: string) => {
+    const started = textOf(
+      await call("Bash", { command: `until [ -e ${go} ]; do sleep 0.02; done`, run_in_background: true }),
+    );
+    const file = /written to: (\S+)\. /.exec(started)?.[1] as string;
+    await call("Bash", { command: `rm ${file} && ${put} ${file} && touch ${go}` });
+    const read = textOf(await call("TaskOutput", { task_id: idIn(started) }));
+    rmSync(go);
+    return read;
+  };
+  for (const put of [`ln -s ${outside}`, "mkfifo"]) {
+    const read = await inPlace(put);
+    expect(read).toContain("<status>completed</status>");
+    expect(read).not.toContain("OUTSIDE");
+  }
 });

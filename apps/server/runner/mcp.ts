@@ -57,6 +57,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { AGY_ALWAYS_LOAD, agyUpFront } from "./agy-tools";
 import { commandApproval, lonePush, pushesOwnBranches, pushThroughProxy } from "./command-gate";
+import { shareSocket } from "./confine-linux";
 import { RUNNER_VERSION } from "./errors";
 import { type LocalSpawn, serveLocal, toolPrefixOf } from "./local-mcp";
 
@@ -750,6 +751,7 @@ export class McpBridge {
       });
     });
     events.on("error", (err: Error) => this.opts.log?.(`mcp endpoint: ${err.message}`));
+    if (process.platform === "linux") shareSocket(socketPath, true);
     return server;
   }
 

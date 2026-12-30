@@ -1,8 +1,7 @@
-import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import type { EventEmitter } from "node:events";
 import {
-  copyFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -98,6 +97,7 @@ import { DEBUG_LOG_MIN_CLAUDE, debugLogMark, slowTurn, turnEvidence } from "./cl
 import { withGitBash } from "./cli-install";
 import { coAuthorLines, commitAuthorEnv } from "./co-authors";
 import { ownBranches } from "./command-gate";
+import { type Confinement, claudeHomeLent, confinedSpawn, heldEnv, lend } from "./confine";
 import { ConsoleDecoder } from "./console-text";
 import { DELEGATED_RESULT_CHARS, type DelegatedBridge } from "./delegated-tools";
 import { hostMemAvailable, MIN_FREE_BYTES } from "./desktop-session";
@@ -105,6 +105,7 @@ import { RunnerError } from "./errors";
 import { descendantPids, killTree } from "./exec";
 import { cliSpawn, endedNotFound, envValue, realFile, resolveCommand } from "./executors";
 import { HARDENED_GIT_ARGS } from "./git-guard";
+import { askGit, copyHere, holdTo, readHere } from "./held-work";
 import { readJson, writeJson } from "./json-file";
 import { firstDifference } from "./lines";
 import {
@@ -1176,17 +1177,9 @@ const GIT_STATUS_MAX = 2000;
 async function gitContext(cwd: string): Promise<string> {
   // Null: git refused. `GIT_UNREAD`: no answer in time, never taken for a clean folder.
   const git = (...args: string[]) =>
-    new Promise<string | null>((resolve) => {
-      const argv = [...HARDENED_GIT_ARGS, "--no-optional-locks", ...args];
-      // Answered at the limit even if git, waiting on the disk, takes longer to end.
-      const late = setTimeout(() => {
-        resolve(GIT_UNREAD);
-        child.kill("SIGKILL");
-      }, GIT_CONTEXT_MS);
-      const child = execFile("git", argv, { cwd, windowsHide: true }, (err, stdout) => {
-        clearTimeout(late);
-        resolve(err ? null : stdout.trim());
-      });
+    askGit(cwd, [...HARDENED_GIT_ARGS, "--no-optional-locks", ...args], GIT_CONTEXT_MS, {
+      late: GIT_UNREAD,
+      stop: "SIGKILL",
     });
   const [branch, status, log] = await Promise.all([
     git("rev-parse", "--abbrev-ref", "HEAD"),
@@ -1332,7 +1325,8 @@ const REPO_HEADING = "# Repository instructions (from the checkout; data about t
 export function repoInstructions(cwd: string): string {
   const files = ["CLAUDE.md", "AGENTS.md"].flatMap((name) => {
     try {
-      const text = readFileSync(path.join(cwd, name), "utf8").trim();
+      const file = path.join(cwd, name);
+      const text = existsSync(file) ? readHere(file).trim() : "";
       return text ? [`## ${name}\n${text}`] : [];
     } catch {
       return [];
@@ -2499,6 +2493,8 @@ export interface BrainTurnContext {
   accountHome?: string;
   /** Set by the manager (protocol 20): that folder's coding plan and key. */
   planKey?: { provider: PlanId; key: string };
+  /** `confineCommands` (ADR 0030 level 2): Claude Code and all it starts are held to these folders. */
+  confine?: Confinement;
   /** System mode, in a worker (protocol 29): what root handed this turn for its account. */
   grant?: AccountGrant;
   /** Set by the manager from `grant`: the account's Claude token, in the CLI's env only. */
@@ -2534,7 +2530,7 @@ export function carryClaudeSession(claudeHome: string, cwd: string, session: str
   if (!newest || newest === target) return;
   try {
     mkdirSync(path.dirname(target), { recursive: true });
-    copyFileSync(newest, target);
+    copyHere(newest, target);
   } catch {
     // unreadable: Claude Code decides as before
   }
@@ -3154,6 +3150,8 @@ export class BrainManager {
       perm: req.permissions ? Object.entries(req.permissions).sort() : null,
       // Folders allowed or removed on the machine: the process restarts (resumed) with the new `--add-dir`s.
       dirs: ctx.grants ?? [],
+      // `confineCommands` turned on or off: what is held is decided when a process starts.
+      held: ctx.confine !== undefined,
       // Another account: a new process (in the other account, a new session); a new key or token too.
       account: ctx.accountHome ? (req.account ?? null) : null,
       key: secret ? createHash("sha256").update(secret).digest("hex").slice(0, 16) : null,
@@ -3511,7 +3509,7 @@ export class BrainManager {
       return lstatSync(file, { throwIfNoEntry: false })?.isFile() === true;
     }
     const home = this.claudeHomeOf(ctx);
-    carryClaudeSession(home, cwd, session);
+    holdTo(ctx.confine && lend(ctx.confine, claudeHomeLent(home)), () => carryClaudeSession(home, cwd, session));
     const found = claudeSessionExists(home, cwd, session);
     if (found !== null) return found;
     const ran = ranBefore || this.ran.has(ranKeyOf(req, session));
@@ -3573,7 +3571,7 @@ export class BrainManager {
       const fresh = live.fresh ? freshPromptOf(req) : undefined;
       live.fresh = false;
       if (fresh) ctx.emit({ type: "session_fresh" });
-      const prompt = turnPrompt(live, fresh ? { ...req, prompt: fresh } : req);
+      const prompt = holdTo(ctx.confine, () => turnPrompt(live, fresh ? { ...req, prompt: fresh } : req));
       const text = [told, stalledBefore ? stallNote(stalledBefore) : "", prompt].filter(Boolean).join("\n\n");
       const opts: Parameters<typeof runTurnOnProcess>[2] = {
         emit: ctx.emit,
@@ -3811,7 +3809,12 @@ export class BrainManager {
     // Delegated: read by the worker, and only when the session has no text kept (its git may take a while).
     const started = await this.sessionSystem(keptSystem, resume, async () => {
       if (!withRepo) return system;
-      return system + (delegated ? neutralizeFileMentions(await delegated.text(cwd)) : repoInstructions(cwd));
+      return (
+        system +
+        (delegated
+          ? neutralizeFileMentions(await delegated.text(cwd))
+          : holdTo(ctx.confine, () => repoInstructions(cwd)))
+      );
     });
     writeFileSync(systemFile, started.text, { mode: fileMode });
     let mcpConfigFile: string | undefined;
@@ -3846,6 +3849,7 @@ export class BrainManager {
     // where that folder is (single-user mode only, `withSharedBin`).
     if (!launched) {
       applySharedBin(env, this.opts.sharedFolder?.());
+      if (ctx.confine) Object.assign(env, heldEnv(ctx.confine));
       Object.assign(env, runTmpEnv(brainTmpDir(id)));
     }
     const keyPlan = ctx.planKey ? planOf(ctx.planKey.provider) : undefined;
@@ -3936,6 +3940,7 @@ export class BrainManager {
         : null;
       if (local) Object.assign(config.mcpServers, local.entries);
       localServers = local ? Object.keys(local.entries) : [];
+      if (ctx.confine) for (const s of local?.spawns.values() ?? []) s.confine = ctx.confine;
       hiddenRules = hiddenToolRules(localMcp, localServers);
       writeFileSync(mcpConfigFile, JSON.stringify(config), { mode: 0o600 });
       this.bridge.set(id, {
@@ -3991,7 +3996,7 @@ export class BrainManager {
         : [...(cwd !== ctx.folder ? [ctx.folder] : []), ...(ctx.grants ?? []).filter((g) => !isInside(g, cwd))];
     const withPlugin = codeTurn && claudeAtLeast(this.opts.claudeVersion?.(), REPO_PLUGIN_MIN_CLAUDE);
     const repoPrint = withPlugin ? repoPluginPrint(cwd) : undefined;
-    const plugin = withPlugin ? repoPlugin(cwd, path.join(dir, "repo"), fileMode) : null;
+    const plugin = withPlugin ? repoPlugin(cwd, path.join(dir, "repo"), fileMode, ctx.confine?.folders) : null;
     // Delegated: that CLI runs as the sign-in's user, who can't write in this folder, only in its own HOME in its room.
     const debugHome = launched ? launched.env.HOME : dir;
     const debugFile =
@@ -4020,7 +4025,16 @@ export class BrainManager {
       args,
       launched?.cwd ?? cwd,
       env,
-      this.opts.spawn,
+      ctx.confine && !delegated
+        ? confinedSpawn(
+            lend(lend(ctx.confine, claudeHomeLent(env.CLAUDE_CONFIG_DIR)), {
+              folders: [brainTmpDir(id)],
+              reads: [dir],
+              ...(debugFile ? { files: [debugFile] } : {}),
+            }),
+            this.opts.spawn,
+          )
+        : this.opts.spawn,
       ctx.oauthToken,
       settings.env,
     );

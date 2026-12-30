@@ -20,7 +20,8 @@ import path from "node:path";
  *   global and system config stay as they are (only the person writes them).
  *
  * A task's end-of-item commit (`tasks.ts`) is not this: it runs only with the
- * "commands" switch, and the repository's hooks run there on purpose.
+ * "commands" switch, and the repository's hooks run there on purpose. With
+ * `confineCommands` all of it is held to the agent's folders too (`held-work.ts`).
  */
 export const HARDENED_GIT_ARGS = [
   "-c",

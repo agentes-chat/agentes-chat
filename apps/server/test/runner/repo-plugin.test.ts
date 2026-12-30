@@ -1,5 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { claudeAtLeast, REPO_PLUGIN_MIN_CLAUDE, repoPlugin, safeFrontmatter } from "../../runner/repo-plugin";
@@ -62,6 +71,22 @@ test("only the three folders, regular files, never through a link; nothing to lo
   expect(existsSync(path.join(into, "commands/ship.md"))).toBe(true);
   expect(existsSync(path.join(into, "commands/leak.md"))).toBe(false);
   expect(existsSync(path.join(into, "settings.json"))).toBe(false);
+});
+
+test("held to its folders, a skills folder that is a link is read only inside them", () => {
+  const [worktree, outside] = [realpathSync(tmp()), realpathSync(tmp())];
+  const into = path.join(tmp(), "repo");
+  put(outside, "id_ed25519", "PRIVATE");
+  put(worktree, ".agents/skills/release/SKILL.md", "Steps.");
+  mkdirSync(path.join(worktree, ".claude"));
+  symlinkSync("../.agents/skills", path.join(worktree, ".claude/skills"));
+  symlinkSync(outside, path.join(worktree, ".claude/agents"));
+  expect(repoPlugin(worktree, into, 0o600, [worktree])).toBe(into);
+  expect(readFileSync(path.join(into, "skills/release/SKILL.md"), "utf8")).toBe("Steps.");
+  expect(existsSync(path.join(into, "agents"))).toBe(false);
+  // The switch off: as it always was.
+  expect(repoPlugin(worktree, into)).toBe(into);
+  expect(readFileSync(path.join(into, "agents/id_ed25519"), "utf8")).toBe("PRIVATE");
 });
 
 test("the plugin only on a Claude Code that takes it", () => {

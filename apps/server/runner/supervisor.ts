@@ -183,6 +183,8 @@ export interface WorkerState {
   egressProxy?: { port: number; direct: string[]; only?: boolean } | null;
   /** The server's host: an agent's commit email without one in its checkout is `<handle>@agents.<host>`. */
   commitHost?: string;
+  /** The config's `confineCommands`: its commands run held to its folders (`confine.ts`). */
+  confineCommands?: boolean;
   access: RunnerAccess;
   paused: RunnerPause;
   limits: {

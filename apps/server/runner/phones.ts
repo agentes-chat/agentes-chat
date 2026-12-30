@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import type { EventEmitter } from "node:events";
 import { closeSync, existsSync, mkdirSync, openSync } from "node:fs";
-import { lchown, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { lchown, lstat, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -57,6 +57,8 @@ import { jpegSize } from "./browser";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { isExecutable } from "./executors";
+import { heldFlow } from "./held-flow";
+import { carryHere } from "./held-work";
 import { parseIosFlow, runIosFlow } from "./ios-flow";
 import { readJson, writeJson } from "./json-file";
 import { lastLine } from "./lines";
@@ -313,7 +315,38 @@ export interface PhoneIo {
   folder: string | null;
   /** A path the agent may read, absolute; throws when it can't. */
   resolve(input: string): Promise<string>;
+  /**
+   * Where the computer keeps agents' commands to their folders (ADR 0030 level 2): a folder of the runner's, this
+   * request's alone. The phone's tools run outside the sandbox, so they read and write here and only a held copy goes
+   * between it and the agent's folder, where a name could be a link.
+   */
+  made?: string;
   signal: AbortSignal;
+}
+
+/** A file a phone op makes: where it is written, and its name in the agent's folder. */
+interface OutFile {
+  abs: string;
+  rel: string;
+}
+
+const logOf = ({ abs, rel }: OutFile): OutFile => ({
+  abs: abs.replace(/\.yaml$/, ".log"),
+  rel: rel.replace(/\.yaml$/, ".log"),
+});
+
+/** Refuses an app that is, or holds, a link to something outside it. */
+async function noLinkOut(app: string) {
+  const st = await lstat(app);
+  const inside = st.isDirectory() ? await readdir(app, { recursive: true, withFileTypes: true }) : [];
+  const links = inside.filter((e) => e.isSymbolicLink()).map((e) => path.join(e.parentPath, e.name));
+  if (st.isSymbolicLink()) links.push(app);
+  for (const link of links) {
+    const target = await realpath(link).catch(() => null);
+    if (target === null || !isInside(app, target)) {
+      throw new RunnerError("bad_request", `${path.basename(link)} is a link to something outside the app.`);
+    }
+  }
 }
 
 interface Hold {
@@ -1568,16 +1601,35 @@ export class PhoneManager {
     return adbRun(adb, serial, args, what, { timeoutMs, signal, env: this.env });
   }
 
-  /** The agent's folder for phone files (`.agentes/phone/`), and a new file's absolute and relative path. */
-  private async outFile(io: PhoneIo, what: string, ext: string) {
+  /**
+   * The agent's folder for phone files (`.agentes/phone/`), and a new file's absolute and relative path. Written, it is
+   * `kept`: in the agent's folder only then, where the request makes its files elsewhere (`made`).
+   */
+  private async outFile(io: PhoneIo, what: string, ext: string): Promise<OutFile> {
     if (!io.folder) throw new RunnerError("bad_request", "A phone's files go to an agent's folder");
+    const name = `${stamp(this.now())}-${what}.${ext}`;
+    const rel = `.agentes/phone/${name}`;
+    if (io.made) return { abs: path.join(io.made, name), rel };
     const dir = path.join(io.folder, ".agentes", "phone");
     await mkdir(dir, { recursive: true });
     if (!isInside(io.folder, await realpath(dir))) {
       throw new RunnerError("outside_workspace", ".agentes/phone points outside the agent's folder");
     }
-    const name = `${stamp(this.now())}-${what}.${ext}`;
-    return { abs: path.join(dir, name), rel: `.agentes/phone/${name}` };
+    return { abs: path.join(dir, name), rel };
+  }
+
+  private async keep(io: PhoneIo, file: OutFile) {
+    if (io.made && io.folder) await carryHere(file.abs, path.join(io.folder, file.rel), io.made);
+  }
+
+  /** The app a phone installs, as a file or folder its tools may read: the agent can't change it, or what it links to. */
+  private async appFile(io: PhoneIo, input: unknown) {
+    const file = await io.resolve(String(input ?? ""));
+    if (!io.made) return file;
+    const app = path.join(io.made, path.basename(file));
+    await carryHere(file, app, io.made);
+    await noLinkOut(app);
+    return app;
   }
 
   /** Wakes an Android screen and lifts a lock screen without a PIN; one with a PIN waits for the person. */
@@ -1598,7 +1650,7 @@ export class PhoneManager {
     const serial = this.at(phone);
     switch (req.op) {
       case "phone.install": {
-        const file = await io.resolve(String(req.path ?? ""));
+        const file = await this.appFile(io, req.path);
         const ext = path.extname(file).toLowerCase();
         if (ext === ".apk") {
           const out = (
@@ -1650,6 +1702,7 @@ export class PhoneManager {
         if (!size) throw new RunnerError("internal", "The phone didn't send a picture.");
         const out = await this.outFile(io, "screenshot", "png");
         await writeFile(out.abs, data);
+        await this.keep(io, out);
         return { path: out.rel, ...size } satisfies MachineReplies["phone.screenshot"];
       }
       case "phone.record": {
@@ -1665,6 +1718,7 @@ export class PhoneManager {
           bytes = await sizeOf(out.abs);
         }
         if (bytes === 0) throw new RunnerError("internal", "The recording came out empty.");
+        await this.keep(io, out);
         return {
           path: out.rel,
           seconds: Math.round((this.now() - started) / 1000),
@@ -1715,7 +1769,14 @@ export class PhoneManager {
     };
     switch (req.op) {
       case "phone.install": {
-        const file = await io.resolve(String(req.path ?? ""));
+        // Its apps are this Mac's own processes, the person's, and no sandbox of ours holds them.
+        if (sim && io.made) {
+          throw new RunnerError(
+            "not_allowed",
+            "This computer keeps agents' commands to their folders, and an app on a simulator reads the Mac's files. Install it on an iPhone.",
+          );
+        }
+        const file = await this.appFile(io, req.path);
         const ext = path.extname(file).toLowerCase();
         if (sim) {
           if (ext !== ".app") throw new RunnerError("bad_request", "A simulator installs a simulator build (.app).");
@@ -1761,6 +1822,7 @@ export class PhoneManager {
         if (sim) await ok(["simctl", "io", udid, "screenshot", "--type=png", out.abs], "The screenshot");
         else await writeFile(out.abs, await (await this.helper(phone, tools)).client.screenshot());
         const size = pngSize(await readFile(out.abs));
+        await this.keep(io, out);
         return { path: out.rel, ...(size ?? {}) } satisfies MachineReplies["phone.screenshot"];
       }
       case "phone.record": {
@@ -1773,6 +1835,7 @@ export class PhoneManager {
         ).done;
         const bytes = await sizeOf(out.abs);
         if (bytes === 0) throw new RunnerError("internal", "The recording came out empty.");
+        await this.keep(io, out);
         return {
           path: out.rel,
           seconds: Math.round((this.now() - started) / 1000),
@@ -1872,6 +1935,7 @@ export class PhoneManager {
     parseIosFlow(flow);
     const yaml = await this.outFile(io, "flow", "yaml");
     await writeFile(yaml.abs, flow);
+    await this.keep(io, yaml);
     const run = await this.helper(phone, tools);
     if (phone.kind === "device" && (await run.client.locked().catch(() => false))) {
       // Polls look again (devicectl's lock state) until it's unlocked.
@@ -1896,6 +1960,7 @@ export class PhoneManager {
       save: async (name, png) => {
         const shot = await this.outFile(io, name, "png");
         await writeFile(shot.abs, png);
+        await this.keep(io, shot);
         return shot.rel;
       },
     }).catch((err: unknown) =>
@@ -1912,16 +1977,18 @@ export class PhoneManager {
         this.needsNow(phone, need.reason);
       throw result;
     }
-    const log = yaml.rel.replace(/\.yaml$/, ".log");
+    const log = logOf(yaml);
     const output = [result.output, ...result.screenshots.map((p) => `Screenshot: ${p}`)].join("\n");
-    await writeFile(yaml.abs.replace(/\.yaml$/, ".log"), output);
+    await writeFile(log.abs, output);
+    await this.keep(io, log);
     const kept = video && (await sizeOf(video.abs)) > 0;
+    if (kept) await this.keep(io, video);
     return {
       passed: result.passed,
       output: tail(output, 8000),
       seconds,
       ...(kept && video ? { video: video.rel } : {}),
-      log,
+      log: log.rel,
     } satisfies MachineReplies["phone.flow"];
   }
 
@@ -1939,42 +2006,49 @@ export class PhoneManager {
   private async flow(req: Extract<PhoneRequest, { op: "phone.flow" }>, phone: Phone, tools: Tools, io: PhoneIo) {
     if (!tools.maestro) throw new RunnerError("tool_missing", TOOL_HELP.maestro);
     const { flow, vars, timeoutSeconds } = this.flowInput(req);
+    const checked = io.made ? heldFlow(flow, Object.fromEntries(vars)) : null;
     const yaml = await this.outFile(io, "flow", "yaml");
     await writeFile(yaml.abs, flow);
+    await this.keep(io, yaml);
+    if (checked !== null) await writeFile(yaml.abs, checked);
+    // What was checked has them in it.
+    const given = checked === null ? vars.flatMap(([k, v]) => ["-e", `${k}=${v}`]) : [];
     const video = req.record === true ? await this.outFile(io, "flow", "mp4") : null;
     const recorder = video ? this.record(tools, phone, video.abs, RECORD_MAX_SECONDS, io.signal) : null;
     if (recorder) await sleep(this.opts.settleMs ?? 1500);
     const started = this.now();
-    const r = await runTool(
-      tools.maestro,
-      ["--device", this.at(phone), "test", ...vars.flatMap(([k, v]) => ["-e", `${k}=${v}`]), yaml.abs],
-      {
-        timeoutMs: timeoutSeconds * 1000,
-        signal: io.signal,
-        cwd: path.dirname(yaml.abs),
-        env: {
-          ...this.env,
-          MAESTRO_CLI_NO_ANALYTICS: "1",
-          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
-          ...(phone.platform === "android" ? { ANDROID_SERIAL: this.at(phone) } : {}),
-        },
+    const r = await runTool(tools.maestro, ["--device", this.at(phone), "test", ...given, yaml.abs], {
+      timeoutMs: timeoutSeconds * 1000,
+      signal: io.signal,
+      cwd: path.dirname(yaml.abs),
+      env: {
+        ...this.env,
+        MAESTRO_CLI_NO_ANALYTICS: "1",
+        MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
+        ...(phone.platform === "android" ? { ANDROID_SERIAL: this.at(phone) } : {}),
       },
-    );
+    });
     const seconds = Math.round((this.now() - started) / 1000);
     await recorder?.stop();
     const output = `${r.stdout.toString("utf8")}${r.stderr ? `\n${r.stderr}` : ""}`.trim();
-    const log = yaml.rel.replace(/\.yaml$/, ".log");
-    await writeFile(yaml.abs.replace(/\.yaml$/, ".log"), output);
+    const log = logOf(yaml);
+    await writeFile(log.abs, output);
+    await this.keep(io, log);
     if (r.code !== 0 && /JAVA_HOME|no 'java' command|Unable to locate a Java Runtime/i.test(output)) {
       throw new RunnerError("tool_missing", TOOL_HELP.java);
     }
     const kept = video && (await sizeOf(video.abs)) > 0;
+    if (kept) await this.keep(io, video);
+    // Its screenshots, which Maestro leaves in the folder it runs in.
+    for (const name of io.made ? (await readdir(io.made)).filter((n) => n.endsWith(".png")) : []) {
+      await this.keep(io, { abs: path.join(io.made as string, name), rel: `.agentes/phone/${name}` });
+    }
     return {
       passed: r.code === 0 && !r.timedOut,
       output: tail(output, 8000) + (r.timedOut ? `\nStopped after ${timeoutSeconds} s.` : ""),
       seconds,
       ...(kept && video ? { video: video.rel } : {}),
-      log,
+      log: log.rel,
     } satisfies MachineReplies["phone.flow"];
   }
 

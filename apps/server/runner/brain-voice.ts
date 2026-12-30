@@ -45,6 +45,7 @@ import {
 } from "./brain";
 import type { SpokenAnswer } from "./brain-codex";
 import type { RouteHolder } from "./brain-route";
+import { claudeHomeLent, confinedSpawn, heldEnv, lend } from "./confine";
 import { RunnerError } from "./errors";
 import { voiceToolsBreach } from "./mcp";
 import { runTmpEnv } from "./paths";
@@ -660,7 +661,7 @@ export class VoiceBrains implements RouteHolder {
     const known = signIn.home ? withSignIn(null, signIn as AccountSignIn)?.redact : undefined;
     return {
       sig: createHash("sha256")
-        .update(JSON.stringify([system, model, effort, req.account, secret]))
+        .update(JSON.stringify([system, model, effort, req.account, secret, ctx.confine !== undefined]))
         .digest("hex"),
       system,
       signIn,
@@ -719,7 +720,11 @@ export class VoiceBrains implements RouteHolder {
       const env: NodeJS.ProcessEnv = {
         ...(launched
           ? launched.env
-          : { ...(signIn.home ? accountEnv("claude_code", signIn.home) : process.env), ...runTmpEnv(brainTmpDir(id)) }),
+          : {
+              ...(signIn.home ? accountEnv("claude_code", signIn.home) : process.env),
+              ...(ctx.confine ? heldEnv(ctx.confine) : {}),
+              ...runTmpEnv(brainTmpDir(id)),
+            }),
         ENABLE_CLAUDEAI_MCP_SERVERS: "false",
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
         // `@path` in what a person says or writes would have the CLI read that file into the call.
@@ -746,7 +751,15 @@ export class VoiceBrains implements RouteHolder {
         }),
         launched?.cwd ?? cwd,
         env,
-        this.o.spawn,
+        ctx.confine && !delegated
+          ? confinedSpawn(
+              lend(lend(ctx.confine, claudeHomeLent(env.CLAUDE_CONFIG_DIR)), {
+                folders: [brainTmpDir(id)],
+                reads: [dir],
+              }),
+              this.o.spawn,
+            )
+          : this.o.spawn,
         signIn.token,
         settings.env,
       );

@@ -53,7 +53,12 @@ type Rect = { x: number; y: number; width: number; height: number };
 class FlowStep extends Error {}
 
 /** The flow's header (`appId`, `env`) and its commands, read from Maestro's YAML (one document or two). */
-export function parseIosFlow(text: string): { appId: string | null; env: Record<string, string>; commands: unknown[] } {
+export function parseIosFlow(text: string): {
+  appId: string | null;
+  env: Record<string, string>;
+  header: Record<string, unknown> | null;
+  commands: unknown[];
+} {
   let docs: unknown;
   try {
     docs = Bun.YAML.parse(text);
@@ -78,7 +83,20 @@ export function parseIosFlow(text: string): { appId: string | null; env: Record<
   if (header && typeof header.env === "object" && header.env !== null) {
     for (const [k, v] of Object.entries(header.env)) env[k] = String(v);
   }
-  return { appId: typeof header?.appId === "string" ? header.appId : null, env, commands };
+  return { appId: typeof header?.appId === "string" ? header.appId : null, env, header, commands };
+}
+
+/** A `takeScreenshot`'s name (its value, or its `path`), as a plain file name without the ending. */
+export function screenshotName(v: unknown): string {
+  const raw =
+    typeof v === "string" ? v : typeof v === "object" && v !== null ? String((v as { path?: unknown }).path ?? "") : "";
+  return (
+    raw
+      .replace(/\.png$/i, "")
+      .replace(/[^\w.-]+/g, "-")
+      .replace(/^[-.]+/, "")
+      .slice(0, 80) || "screenshot"
+  );
 }
 
 /** `${NAME}` in every string of `value`, from `env`. */
@@ -357,18 +375,7 @@ export async function runIosFlow(text: string, screen: IosScreen, run: IosFlowRu
       }
     },
     takeScreenshot: async (v) => {
-      const raw =
-        typeof v === "string"
-          ? v
-          : typeof v === "object" && v !== null
-            ? String((v as { path?: unknown }).path ?? "")
-            : "";
-      const name =
-        raw
-          .replace(/\.png$/i, "")
-          .replace(/[^\w.-]+/g, "-")
-          .replace(/^[-.]+/, "")
-          .slice(0, 80) || "screenshot";
+      const name = screenshotName(v);
       screenshots.push(await run.save(name, await screen.screenshot()));
     },
   };

@@ -34,6 +34,7 @@ import { AGY_SIGN_IN_FILE } from "../../runner/agy-home";
 import { BrainManager, PERSONAL_MCP_REFUSED } from "../../runner/brain";
 import { BrowserManager } from "../../runner/browser";
 import { type StoredConfig, writeConfig } from "../../runner/config";
+import { agentConfinement, confineProblem } from "../../runner/confine";
 import type { Dial, Socket, SocketHandlers } from "../../runner/connection";
 import { type DaemonOptions, RunnerDaemon } from "../../runner/daemon";
 import { DesktopSessions } from "../../runner/desktop-session";
@@ -4910,6 +4911,29 @@ test.if(posix)(
     expect(await activate()).toEqual({ size: value.length });
   },
 );
+
+test.if(confineProblem() === null)("the config's switch for held commands reaches the agent's worker", async () => {
+  const t = realWorkers();
+  const outside = tempDir("outside-");
+  dirs.push(outside);
+  writeFileSync(path.join(outside, "plain.txt"), "OUTSIDE");
+  const { temp, tmp } = agentConfinement({ runnerHome: t.ownHome }, { id: ANA.id, folder: t.agentHome });
+  dirs.push(temp as string, ...(tmp ? [tmp] : []));
+  t.sup.boot();
+  t.sup.attach();
+  // An encoded path, which the check of the command's words can't read.
+  const encoded = Buffer.from(path.join(outside, "plain.txt")).toString("base64");
+  const read = async () =>
+    (await handleRequest(
+      t.ctx,
+      { ...exec(ANA, `echo in; cat $(echo ${encoded} | base64 -d)`), stream: false },
+      scope().scope,
+    )) as { stdout: string };
+  expect((await read()).stdout).toBe("in\nOUTSIDE");
+  t.setState({ ...STATE, confineCommands: true });
+  t.sup.stateChanged();
+  expect((await read()).stdout).toBe("in\n");
+});
 
 test.if(posix)("system mode: a Vault key is made in the agent's worker, and its keys open there", async () => {
   const t = realWorkers();

@@ -1,8 +1,8 @@
 import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import type { EventEmitter } from "node:events";
-import { closeSync, createReadStream, existsSync, openSync, rmSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { closeSync, constants, createReadStream, existsSync, openSync, rmSync, statSync } from "node:fs";
+import { lstat, mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -25,9 +25,11 @@ import {
   ruleMatches,
   type ToolNotice,
 } from "@agenteschat/adapters/machine-protocol";
+import { type Confinement, confined, heldEnv, lend } from "./confine";
 import { exitCodeOf, formatBytes, killTree, runCommand } from "./exec";
 import { isExecutable, resolveCommand } from "./executors";
 import { touchesGitInternals } from "./git-guard";
+import { holdTo } from "./held-work";
 import { fileLines } from "./lines";
 import {
   claudePermissionSettings,
@@ -306,6 +308,8 @@ export interface DelegatedScope {
   /** `PromptContext.asks`: an agent that always asks gets nothing but reads allowed here. */
   asks?: "always" | "never";
   runnerHome?: string;
+  /** `confineCommands`: its commands run held to these folders. */
+  confine?: Confinement;
   /** A `chat` turn: none of these tools, only the server's. */
   chat?: boolean;
   /** A background task's CLI: a mission's, or one outside a mission (`local`), as `claudeMcpConfig`'s `task`. */
@@ -408,6 +412,26 @@ const statOrNull = (file: string) =>
     if (errno(err) === "ENOENT" || errno(err) === "ENOTDIR") return null;
     throw err;
   });
+
+/**
+ * A file a command could write, opened only as itself: a held one may leave a link there to a file outside its
+ * folders, or a pipe that never answers.
+ */
+async function openPlain(file: string) {
+  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  if ((await handle.stat()).isFile()) return handle;
+  await handle.close();
+  throw new Error(`${file} is not a regular file.`);
+}
+
+async function readPlain(file: string) {
+  const handle = await openPlain(file);
+  try {
+    return await handle.readFile();
+  } finally {
+    await handle.close();
+  }
+}
 
 const plainQuotes = (text: string) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 
@@ -717,13 +741,16 @@ export class DelegatedTools {
       r.call.abort.signal.aborted ? { ok: false, error: "canceled" } : r.ask(name, args);
     const answer = await this.abortable(
       r.call,
-      permissionPrompt({ tool_name: tool, input, tool_use_id: `delegated-${String(r.id)}` }, ask, {
-        scope,
-        profile,
-        ...(s.scope.branches?.length ? { branches: s.scope.branches } : {}),
-        ...(s.scope.asks ? { asks: s.scope.asks } : {}),
-        ...taskContext(s.scope.task),
-      }),
+      // It runs git in the agent's folder, to say where a push goes.
+      holdTo(s.scope.confine, () =>
+        permissionPrompt({ tool_name: tool, input, tool_use_id: `delegated-${String(r.id)}` }, ask, {
+          scope,
+          profile,
+          ...(s.scope.branches?.length ? { branches: s.scope.branches } : {}),
+          ...(s.scope.asks ? { asks: s.scope.asks } : {}),
+          ...taskContext(s.scope.task),
+        }),
+      ),
     );
     return answer.behavior === "allow" ? null : refuse(answer.message);
   }
@@ -813,6 +840,11 @@ export class DelegatedTools {
     return this.opts.maxShellOutputBytes ?? SHELL_OUTPUT_MAX_BYTES;
   }
 
+  /** What the session's programs are held to, with its own files. */
+  private confinement({ scope, dir }: Session): Confinement | undefined {
+    return scope.confine && lend(scope.confine, { folders: [dir] });
+  }
+
   /** Starts a command in its own process group, its output in a file of its own. */
   private async start(r: Run, command: string, description?: string): Promise<Shell> {
     const { s } = r;
@@ -820,24 +852,24 @@ export class DelegatedTools {
     const id = `b${randomBytes(4).toString("hex")}`;
     const file = path.join(s.dir, `${id}.output`);
     if (!existsSync(s.cwd)) s.cwd = s.scope.cwd;
+    const bash = existsSync("/bin/bash") ? "/bin/bash" : "/bin/sh";
+    const script = ["-c", SHELL_SCRIPT, "bash", command, `${file}.cwd`];
+    const confine = this.confinement(s);
+    const run = confine ? confined(bash, script, confine, s.cwd) : { file: bash, args: script };
     const fd = openSync(file, "a", 0o600);
     let child: ChildProcess;
     try {
-      child = this.spawn(
-        existsSync("/bin/bash") ? "/bin/bash" : "/bin/sh",
-        ["-c", SHELL_SCRIPT, "bash", command, `${file}.cwd`],
-        {
-          cwd: s.cwd,
-          env: {
-            ...process.env,
-            ...r.secrets?.env,
-            ...turnZoneEnv(s.scope.timeZone),
-            ...runTmpEnv(path.join(s.dir, "tmp")),
-          },
-          stdio: ["ignore", fd, fd],
-          detached: true,
+      child = this.spawn(run.file, run.args, {
+        cwd: s.cwd,
+        env: {
+          ...process.env,
+          ...r.secrets?.env,
+          ...turnZoneEnv(s.scope.timeZone),
+          ...(confine ? heldEnv(confine) : runTmpEnv(path.join(s.dir, "tmp"))),
         },
-      );
+        stdio: ["ignore", fd, fd],
+        detached: true,
+      });
     } finally {
       closeSync(fd);
     }
@@ -919,7 +951,7 @@ export class DelegatedTools {
   /** Where a finished command left the shell: the session's cwd from then on, or back at the start if it left the turn's folders. */
   private async track(s: Session, shell: Shell) {
     const file = `${shell.file}.cwd`;
-    const next = (await readFile(file, "utf8").catch(() => "")).trim();
+    const next = (await readPlain(file).catch(() => "")).toString().trim();
     await rm(file, { force: true });
     if (!path.isAbsolute(next) || next === s.cwd) return "";
     if (insideFolders(this.commandScope(s), next)) {
@@ -932,7 +964,7 @@ export class DelegatedTools {
 
   /** The start of `file`, read through the end of any value that starts within it, so redacting can catch it whole. */
   private async head(file: string, bytes: number) {
-    const handle = await open(file, "r");
+    const handle = await openPlain(file);
     try {
       const buffer = Buffer.alloc(bytes);
       const { bytesRead } = await handle.read(buffer, 0, bytes, 0);
@@ -944,9 +976,9 @@ export class DelegatedTools {
 
   private async shellOutput(shell: Shell, secrets: Secrets) {
     const clean = (text: string) => (secrets ? secrets.redact(text) : text);
-    const size = (await statOrNull(shell.file))?.size ?? 0;
+    const size = (await lstat(shell.file).catch(() => null))?.size ?? 0;
     if (size <= INLINE_OUTPUT_BYTES) {
-      return { inline: true, text: clean(await readFile(shell.file, "utf8").catch(() => "")).trimEnd() };
+      return { inline: true, text: clean((await readPlain(shell.file).catch(() => "")).toString()).trimEnd() };
     }
     const preview = clean(await this.head(shell.file, PREVIEW_BYTES + (secrets?.hold ?? 0))).slice(0, PREVIEW_BYTES);
     return {
@@ -1111,7 +1143,9 @@ export class DelegatedTools {
       return fail(`Too many pages: at most ${PDF_MAX_PAGES} per request.`);
     }
     await mkdir(r.s.dir, { recursive: true, mode: 0o700 });
-    const dir = await mkdtemp(path.join(r.s.dir, "pdf-"));
+    // Beside the session's folder, which its other commands write.
+    const dir = await mkdtemp(path.join(this.root, "pdf-"));
+    const { confine } = r.s.scope;
     try {
       const out = await runCommand({
         command: [
@@ -1129,6 +1163,7 @@ export class DelegatedTools {
         cwd: dir,
         timeoutSeconds: PDF_TIMEOUT_SECONDS,
         signal: r.call.abort.signal,
+        confine: confine && lend(confine, { folders: [dir] }),
       });
       if (out.exitCode === 127) return fail("pdftoppm is not on this computer. Use Bash to read this PDF.");
       if (out.exitCode !== 0) return fail(`The PDF could not be read: ${out.stderr.trim() || `exit ${out.exitCode}`}`);
@@ -1136,7 +1171,7 @@ export class DelegatedTools {
       const images: McpContent[] = await Promise.all(
         files.map(async (f) => ({
           type: "image" as const,
-          data: (await readFile(path.join(dir, f))).toString("base64"),
+          data: (await readPlain(path.join(dir, f))).toString("base64"),
           mimeType: "image/png",
         })),
       );
@@ -1264,6 +1299,7 @@ export class DelegatedTools {
       cwd,
       timeoutSeconds: RG_TIMEOUT_SECONDS,
       signal: r.call.abort.signal,
+      confine: this.confinement(r.s),
     });
   }
 
@@ -1470,9 +1506,15 @@ export function parseBridge(f: Record<string, unknown>): DelegatedBridge | null 
 export function delegatedTask(
   bridge: DelegatedBridge & { token: string },
   tools: DelegatedTools,
-  where: { folder: string; grants: readonly string[]; runnerHome?: string; redact?: (text: string) => string },
+  where: {
+    folder: string;
+    grants: readonly string[];
+    runnerHome?: string;
+    confine?: Confinement;
+    redact?: (text: string) => string;
+  },
 ): McpTaskInfo {
-  const { folder, grants, runnerHome, redact } = where;
+  const { folder, grants, runnerHome, confine, redact } = where;
   return {
     token: bridge.token,
     missionId: "",
@@ -1495,6 +1537,7 @@ export function delegatedTask(
       ...(bridge.allow ? { allow: bridge.allow } : {}),
       ...(bridge.asks ? { asks: bridge.asks } : {}),
       ...(runnerHome ? { runnerHome } : {}),
+      ...(confine ? { confine } : {}),
       ...(bridge.chat ? { chat: true } : {}),
       ...(bridge.task ? { task: bridge.task } : {}),
       ...(bridge.oneShot ? { oneShot: true } : {}),

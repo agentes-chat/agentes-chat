@@ -20,6 +20,7 @@ import {
   textVerdict,
 } from "@agenteschat/adapters/command-policy";
 import { HARDENED_GIT_ARGS } from "./git-guard";
+import { askGit } from "./held-work";
 import { runnerStamp, thisRunner } from "./launch";
 
 /**
@@ -52,22 +53,10 @@ const APART_MS = 300_000;
 const APART_MAX_BYTES = 64 * 1024 * 1024;
 
 /** git's stdout trimmed, or null on any failure. Never asks for a credential; the repository's hooks never run. */
-function git(cwd: string, args: string[], timeout = GIT_MS): Promise<string | null> {
-  return new Promise((resolve) => {
-    execFile(
-      "git",
-      [...HARDENED_GIT_ARGS, ...args],
-      {
-        cwd,
-        timeout,
-        maxBuffer: 1024 * 1024,
-        windowsHide: true,
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_ASKPASS: "", SSH_ASKPASS: "" },
-      },
-      (err, stdout) => resolve(err ? null : String(stdout).trim()),
-    );
+const git = (cwd: string, args: string[], timeout = GIT_MS): Promise<string | null> =>
+  askGit(cwd, [...HARDENED_GIT_ARGS, ...args], timeout, {
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_ASKPASS: "", SSH_ASKPASS: "" },
   });
-}
 
 const once = <T>(read: () => Promise<T>) => {
   let value: Promise<T> | undefined;

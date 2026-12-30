@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import type { EventEmitter } from "node:events";
 import {
   appendFileSync,
@@ -59,11 +59,13 @@ import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS } from "./brain-route";
 import { coAuthorLines } from "./co-authors";
 import { commandApproval, ownBranches } from "./command-gate";
 import { gb } from "./computer-now";
+import { type Confinement, claudeHomeLent, confined, heldEnv, lend } from "./confine";
 import { consoleText } from "./console-text";
 import { MIN_FREE_BYTES } from "./desktop-session";
 import { RunnerError } from "./errors";
 import { behindPerson, shellCommand, windowsTaskkill } from "./exec";
 import { envValue, findOnWindowsPath, NO_CWD_LOOKUP, pickedCodex, winQuote } from "./executors";
+import { holdTo, isHeld, runHere } from "./held-work";
 import { readJson, writeJson } from "./json-file";
 import {
   CLAUDE_TOOL_TIMEOUT_ENV,
@@ -208,6 +210,8 @@ interface Entry {
   cwdRel: string;
   /** The agent's folder (absolute). */
   folder?: string;
+  /** Runs held to its folders (`confineCommands`). */
+  held?: true;
   /** Claude Code: started with `--resume` (else `--session-id`); flipped once when that was wrong. */
   resumed?: boolean;
   /** The start was retried once with the other session flag. */
@@ -320,6 +324,8 @@ export interface TaskManagerOptions {
   agentFolder: (agent: AgentScope) => Promise<string>;
   /** The agent's secrets: env for the command, redaction for what leaves the machine. */
   secrets?: (agent: AgentScope) => Promise<TaskSecrets | null>;
+  /** With `confineCommands`: what the commit at a task's end is held to, and its repository's hooks with it. */
+  confine?: (agentId: string, folder: string) => Promise<Confinement | undefined>;
   /** Protocol 31: the accounts' folders, as for turns; without it a task on an account is refused. */
   accounts?: AccountFolders;
   /**
@@ -911,7 +917,7 @@ export class TaskManager {
   /** A Codex task's ChatGPT sign-in root keeps: stop sending its refreshed copies back when the task ends. */
   private readonly releases = new Map<string, () => void>();
   /** How each task this runner started was launched, for its retry (`retryOtherFlag`); in memory only, until it ends. */
-  private readonly launches = new Map<string, { env: NodeJS.ProcessEnv; token?: string }>();
+  private readonly launches = new Map<string, { env: NodeJS.ProcessEnv; token?: string; confine?: Confinement }>();
   /** Tasks whose CLI root runs for this very process: one it doesn't know began before a restart and has ended. */
   private readonly hostedRuns = new Set<string>();
   /** When tasks were admitted, over the last `TASK_SETTLE_MS`. */
@@ -1172,12 +1178,13 @@ export class TaskManager {
    * Starts a task. `allowed.grants` (protocol 10): the folders allowed for the
    * agent besides its own (real paths): `cwd` may be absolute inside one,
    * and Claude Code / Codex get them all (`--add-dir`, writable roots).
+   * `allowed.confine`: the task runs held to them (`confineCommands`).
    * `grant` (system mode, protocol 29): what root handed over for `req.account`.
    */
   async start(
     agent: AgentScope,
     req: TaskStart,
-    allowed?: { grants?: string[] },
+    allowed?: { grants?: string[]; confine?: Confinement },
     grant?: AccountGrant,
   ): Promise<MachineReplies["task.start"]> {
     if (this.closed) throw new RunnerError("internal", "The runner is stopping");
@@ -1464,11 +1471,19 @@ export class TaskManager {
     );
     const secrets = (await this.opts.secrets?.(agent)) ?? null;
     let pid: number | undefined = process.pid;
+    const confine =
+      allowed?.confine && executor === "claude"
+        ? lend(lend(allowed.confine, claudeHomeLent(signIn?.home ?? process.env.CLAUDE_CONFIG_DIR)), {
+            folders: [],
+            reads: [dir],
+          })
+        : allowed?.confine;
     if (!hosted) {
       const shell = shellCommand(command);
+      const run = confine ? confined(shell.file, shell.args, confine, cwd) : shell;
       writeJson(path.join(dir, "spec.json"), {
-        file: shell.file,
-        args: shell.args,
+        file: run.file,
+        args: run.args,
         verbatim: shell.verbatim,
         cwd,
         maxSeconds,
@@ -1481,6 +1496,7 @@ export class TaskManager {
       const base: NodeJS.ProcessEnv = {
         ...own,
         ...(secrets?.env ?? {}),
+        ...(confine ? heldEnv(confine) : {}),
         ...(executor === "claude" ? { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", ...NO_MCP_RESULT_FILES_ENV } : {}),
       };
       // As a turn's (ADR 0041 §5): the account's folder is the CLI's home and nothing else signs it in; a plan's key
@@ -1492,7 +1508,7 @@ export class TaskManager {
       // first (two processes on one sign-in race on its refresh token), right before the task starts.
       if (executor !== "shell") await yieldRoute(executor === "codex" ? "codex" : "claude_code", signIn?.home);
       let child: ChildProcess;
-      let launch: { env: NodeJS.ProcessEnv; token?: string };
+      let launch: { env: NodeJS.ProcessEnv; token?: string; confine?: Confinement };
       try {
         // Codex hands our MCP process these by name (`env_vars`): the token never goes on a command line.
         const mcpEnv: Record<string, string> =
@@ -1507,7 +1523,11 @@ export class TaskManager {
                 CLAUDE_TOOL_TIMEOUT_ENV
               : {};
         // The agent's secrets (ADR 0027) through the environment only, never on disk here.
-        launch = { env: { ...env, ...mcpEnv }, ...(signIn?.token ? { token: signIn.token } : {}) };
+        launch = {
+          env: { ...env, ...mcpEnv },
+          ...(signIn?.token ? { token: signIn.token } : {}),
+          ...(confine ? { confine } : {}),
+        };
         child = this.spawnWrapper(dir, launch.env, executor, launch.token);
       } catch (err) {
         throw new RunnerError(
@@ -1544,6 +1564,7 @@ export class TaskManager {
       ...(signIn ? { account: signIn.account } : {}),
       ...(hosted ? { account: String(req.account), hosted: true as const } : {}),
       ...(plan && signIn?.planKey ? { planKey: true } : {}),
+      ...(confine ? { held: true as const } : {}),
       status: "running",
       pid,
       startedAt: new Date(this.now()).toISOString(),
@@ -1856,14 +1877,15 @@ export class TaskManager {
     if (command === t.command) return this.settle(t, w, exit);
     const dir = this.dirOf(t.taskId);
     // The same sign-in as its start. A runner restarted since has lost an account's sign-in (it is never stored): no
-    // retry, rather than one on the computer's own sign-in.
+    // retry, rather than one on the computer's own sign-in. Nor what a held task was held to.
     const launch = this.launches.get(t.taskId);
-    if (t.account && !launch) return this.settle(t, w, exit);
+    if ((t.account || t.held) && !launch) return this.settle(t, w, exit);
     try {
       const shell = shellCommand(command);
+      const run = launch?.confine ? confined(shell.file, shell.args, launch.confine, t.cwd) : shell;
       writeJson(path.join(dir, "spec.json"), {
-        file: shell.file,
-        args: shell.args,
+        file: run.file,
+        args: run.args,
         verbatim: shell.verbatim,
         cwd: t.cwd,
         maxSeconds: t.maxSeconds,
@@ -1908,12 +1930,14 @@ export class TaskManager {
       const secrets = await this.opts.secrets?.(scopeOf(t)).catch(() => null);
       let commit: { startSha: string; endSha: string; error?: string };
       try {
-        commit = await commitChanges(t.cwd, message, {
-          env: secrets?.env ?? {},
-          handle: t.agentHandle,
-          startSha: t.startSha as string,
-          host: this.opts.commitHost?.(),
-        });
+        commit = await holdTo(await this.opts.confine?.(t.agentId, t.folder ?? t.cwd), () =>
+          commitChanges(t.cwd, message, {
+            env: secrets?.env ?? {},
+            handle: t.agentHandle,
+            startSha: t.startSha as string,
+            host: this.opts.commitHost?.(),
+          }),
+        );
       } catch (err) {
         commit = { startSha: t.startSha as string, endSha: t.startSha as string, error: String(err) };
       }
@@ -2043,11 +2067,7 @@ const SHA = /^[0-9a-f]{7,64}$/;
 
 /** `git rev-parse HEAD` in `cwd`; undefined outside git or before the first commit. */
 export function headSha(cwd: string): string | undefined {
-  const r = spawnSync("git", ["rev-parse", "--verify", "-q", "HEAD^{commit}"], {
-    cwd,
-    encoding: "utf8",
-    windowsHide: true,
-  });
+  const r = runHere("git", ["rev-parse", "--verify", "-q", "HEAD^{commit}"], cwd);
   const sha = !r.error && r.status === 0 ? r.stdout.trim() : "";
   return SHA.test(sha) ? sha : undefined;
 }
@@ -2057,11 +2077,7 @@ export function commitsBehind(cwd: string, check: { branch?: unknown; sha?: unkn
   const branch = typeof check.branch === "string" ? check.branch.trim() : "";
   const sha = typeof check.sha === "string" ? check.sha.trim() : "";
   if (!branch || branch.startsWith("-") || branch.length > 200 || !SHA.test(sha)) return undefined;
-  const r = spawnSync("git", ["rev-list", "--count", `${sha}..${branch}`, "--"], {
-    cwd,
-    encoding: "utf8",
-    windowsHide: true,
-  });
+  const r = runHere("git", ["rev-list", "--count", `${sha}..${branch}`, "--"], cwd);
   const n = !r.error && r.status === 0 ? Number(r.stdout.trim()) : Number.NaN;
   return Number.isInteger(n) && n >= 0 ? n : undefined;
 }
@@ -2101,7 +2117,12 @@ export async function commitChanges(
     email.code === 0 && email.stdout.trim()
       ? []
       : ["-c", `user.name=${handle} (agentes)`, "-c", `user.email=${handle}@agents.${opts.host ?? "invalid"}`];
-  const commit = await git(cwd, [...author, "commit", "-q", "-m", message], { env, timeoutMs: COMMIT_TIMEOUT_MS });
+  // The person's signing key is closed to held work: a commit told to use it would fail.
+  const unsigned = isHeld() ? ["-c", "commit.gpgsign=false"] : [];
+  const commit = await git(cwd, [...author, ...unsigned, "commit", "-q", "-m", message], {
+    env,
+    timeoutMs: COMMIT_TIMEOUT_MS,
+  });
   return {
     startSha: opts.startSha,
     endSha: await end(),
@@ -2111,7 +2132,7 @@ export async function commitChanges(
 
 /** Whether `cwd` is inside a git work tree (false when git isn't installed). */
 export function isGitRepo(cwd: string): boolean {
-  const r = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], { cwd, encoding: "utf8", windowsHide: true });
+  const r = runHere("git", ["rev-parse", "--is-inside-work-tree"], cwd);
   return !r.error && r.status === 0 && r.stdout.trim() === "true";
 }
 
@@ -2138,7 +2159,7 @@ export function itemFolder(repo: string, branch: string, taskId: string): string
 function checkBranch(cwd: string, branch: string) {
   if (branch.length > 200 || branch.startsWith("-"))
     throw new RunnerError("bad_request", `Invalid branch name ${branch}`);
-  const r = spawnSync("git", ["check-ref-format", "--branch", branch], { cwd, encoding: "utf8", windowsHide: true });
+  const r = runHere("git", ["check-ref-format", "--branch", branch], cwd);
   if (r.status !== 0) throw new RunnerError("bad_request", `Invalid branch name ${branch}`);
 }
 
@@ -2148,7 +2169,7 @@ function checkBranch(cwd: string, branch: string) {
  * untracked. Returns the new worktree's path.
  */
 export function createWorktree(cwd: string, folder: string, taskId: string, branch: string): string {
-  const inside = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], { cwd, encoding: "utf8", windowsHide: true });
+  const inside = runHere("git", ["rev-parse", "--is-inside-work-tree"], cwd);
   if (inside.error) throw new RunnerError("bad_request", "git is not installed on this computer");
   if (inside.status !== 0 || inside.stdout.trim() !== "true") {
     throw new RunnerError(
@@ -2159,7 +2180,7 @@ export function createWorktree(cwd: string, folder: string, taskId: string, bran
   checkBranch(cwd, branch);
   const target = path.join(folder, ".worktrees", taskId);
   mkdirSync(path.dirname(target), { recursive: true });
-  const add = spawnSync("git", ["worktree", "add", "-b", branch, target], { cwd, encoding: "utf8", windowsHide: true });
+  const add = runHere("git", ["worktree", "add", "-b", branch, target], cwd);
   if (add.status !== 0) {
     throw new RunnerError("bad_request", `git worktree add failed: ${(add.stderr || add.stdout).trim().slice(0, 500)}`);
   }

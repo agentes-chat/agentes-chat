@@ -75,6 +75,7 @@ import {
 import { localSources, runDoctor } from "./doctor";
 import { RUNNER_VERSION } from "./errors";
 import { askFolderOnMac } from "./folder-ask";
+import { hold } from "./hold";
 import { defaultHostState, HostComputer, readTokenFile, runnerChild } from "./host";
 import { writeJson } from "./json-file";
 import { hasBunTerminal, runningCompiled, thisRunner } from "./launch";
@@ -1546,6 +1547,8 @@ async function checkTerminal(
 }
 
 async function main(argv: string[]): Promise<number> {
+  // Before anything reads the rest: it is another program's command line.
+  if (argv[0] === "hold") return hold(argv.slice(1));
   let p: Parsed;
   try {
     p = parseArgs(argv);

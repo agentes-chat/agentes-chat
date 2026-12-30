@@ -16,6 +16,7 @@ import {
 import { RunnerError } from "./errors";
 import { killTree, spawnBehind } from "./exec";
 import { CONFIG_LIST_ARGS, HARDENED_GIT_ARGS, unsafeConfigMessage, unsafeRepoConfig } from "./git-guard";
+import { holdTo, removeHere, startHere } from "./held-work";
 import { resolveInWorkspace } from "./paths";
 
 /**
@@ -187,23 +188,28 @@ function runGit(
     const ms = Math.max(1000, opts.deadline - Date.now());
     let child: ChildProcess;
     try {
-      child = spawnBehind(ctx.gitCommand ?? "git", [...HARDENED_GIT_ARGS, ...args], {
-        cwd: opts.cwd,
-        env: {
-          ...process.env,
-          GIT_TERMINAL_PROMPT: "0",
-          GCM_INTERACTIVE: "never",
-          GIT_ASKPASS: "",
-          SSH_ASKPASS: "",
-          LC_ALL: "C",
-          ...(ctx.runAs ? { HOME: ctx.runAs.home, XDG_CONFIG_HOME: "" } : {}),
-          ...ctx.env,
+      child = startHere(
+        ctx.gitCommand ?? "git",
+        [...HARDENED_GIT_ARGS, ...args],
+        {
+          cwd: opts.cwd,
+          env: {
+            ...process.env,
+            GIT_TERMINAL_PROMPT: "0",
+            GCM_INTERACTIVE: "never",
+            GIT_ASKPASS: "",
+            SSH_ASKPASS: "",
+            LC_ALL: "C",
+            ...(ctx.runAs ? { HOME: ctx.runAs.home, XDG_CONFIG_HOME: "" } : {}),
+            ...ctx.env,
+          },
+          ...(ctx.runAs ? { uid: ctx.runAs.uid, gid: ctx.runAs.gid } : {}),
+          stdio: ["ignore", "pipe", "pipe"],
+          detached: process.platform !== "win32",
+          windowsHide: true,
         },
-        ...(ctx.runAs ? { uid: ctx.runAs.uid, gid: ctx.runAs.gid } : {}),
-        stdio: ["ignore", "pipe", "pipe"],
-        detached: process.platform !== "win32",
-        windowsHide: true,
-      });
+        spawnBehind,
+      );
     } catch (err) {
       resolve({ code: null, stdout: "", stderr: err instanceof Error ? err.message : String(err), timedOut: false });
       return;
@@ -500,7 +506,9 @@ function fillCache(ctx: GitContext, cacheRoot: string, connection: string, repo:
   const dir = path.join(cacheRoot, connection, `${repo}.git`);
   return locked(dir, async () => {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    return (await fetchMirror(ctx, dir, remote.url, authArgs(remote), false)) ? dir : null;
+    // The runner's own folder, which no agent writes: a held process only reads it.
+    const fetched = await holdTo(undefined, () => fetchMirror(ctx, dir, remote.url, authArgs(remote), false));
+    return fetched ? dir : null;
   });
 }
 
@@ -618,7 +626,7 @@ async function runClone(ctx: GitContext, job: CloneJob, input: CloneInput): Prom
     if (cloned.code !== 0 && remote.pushUrl && !cloned.stalled) {
       // GitHub refused (the token ran out while the clone waited or filled the cache) or isn't reachable: once more
       // through the proxy, which the next sync moves back to GitHub with a fresh token.
-      rmSync(input.abs, { recursive: true, force: true });
+      removeHere(input.abs);
       remote = input.proxyRemote;
       cloned = await clone(remote, null);
     }

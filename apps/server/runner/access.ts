@@ -14,6 +14,7 @@ import {
 import type { ControlAccessRequest, ControlErrorCode } from "@agenteschat/adapters/runner-control";
 import { isAccentHex } from "@agenteschat/tokens/accent";
 import { expandHome } from "./config";
+import { agentConfinement, type ConfineHost } from "./confine";
 import { isInside } from "./paths";
 
 /**
@@ -272,6 +273,19 @@ export async function realFoldersFor(access: RunnerAccess, agentId: string | und
   }
   return out;
 }
+
+/**
+ * The same, only the ones that lead where they did when a person allowed them: what commands are held to
+ * (`confineCommands`), where a link put in a folder's place must open nothing.
+ */
+export async function unmovedFoldersFor(access: RunnerAccess, agentId: string | undefined): Promise<string[]> {
+  const named = foldersFor(access, agentId);
+  return (await realFoldersFor(access, agentId)).filter((f) => named.includes(f));
+}
+
+/** What the commands of the agent `id`, whose folder is `folder`, are held to with what is allowed for it now. */
+export const confinementNow = async (host: ConfineHost, access: RunnerAccess, id: string, folder: string) =>
+  agentConfinement(host, { id, folder, grants: await unmovedFoldersFor(access, id) });
 
 /** Whether `target` (absolute) is inside a folder allowed for `agentId` (symlinks resolved where it exists). */
 export function allowedFor(access: RunnerAccess, agentId: string, target: string): boolean {

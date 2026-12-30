@@ -60,6 +60,7 @@ test("Maestro's YAML: the header's appId and env, then the commands; one documen
   expect(parseIosFlow("appId: com.acme.app\nenv:\n  USER: sam\n---\n- launchApp\n- tapOn: Sign in\n")).toEqual({
     appId: "com.acme.app",
     env: { USER: "sam" },
+    header: { appId: "com.acme.app", env: { USER: "sam" } },
     commands: ["launchApp", { tapOn: "Sign in" }],
   });
   expect(parseIosFlow("- launchApp: com.acme.app\n").commands).toEqual([{ launchApp: "com.acme.app" }]);

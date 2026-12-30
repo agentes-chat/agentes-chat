@@ -23,7 +23,15 @@ import {
   vaultAad,
 } from "@agenteschat/adapters/secret-box";
 import { makeSshKeyPair } from "../../../../packages/engine/src/vault/ssh-key";
-import { describeRequest, handleRequest, NEW_WORK_OPS, OP_ROUTES, type RequestScope } from "../../runner/handlers";
+import { confineProblem } from "../../runner/confine";
+import {
+  describeRequest,
+  type HandlerContext,
+  handleRequest,
+  NEW_WORK_OPS,
+  OP_ROUTES,
+  type RequestScope,
+} from "../../runner/handlers";
 import { bootId } from "../../runner/lock";
 import { agentSecrets, handleSecret, secretValue } from "../../runner/secrets";
 import {
@@ -667,8 +675,14 @@ test.if(posix)("output is redacted before a long output is cut, so no half of a 
 });
 
 /** One certificate sealed for one command of `ana`'s, as the server sends it. */
-async function sealCertificate(type: string, file: string, password: string, kind: "cert" | "env" = "cert") {
-  const { ctx } = await sealKeys(ana, {});
+async function sealCertificate(
+  type: string,
+  file: string,
+  password: string,
+  kind: "cert" | "env" = "cert",
+  over: Partial<HandlerContext> = {},
+) {
+  const ctx: HandlerContext = { ...(await sealKeys(ana, {})).ctx, ...over };
   const { vaultKey } = (await handleRequest(ctx, { agent: ana, op: "vault.key" }, scope())) as {
     vaultKey: { keyId: string; publicKey: string };
   };
@@ -698,6 +712,15 @@ test.if(posix)("a certificate is a file while its one command runs, only its use
   const at = readFileSync(path.join(out, "at.txt"), "utf8").trim();
   expect(at).toEndWith("/acme_signing.pfx");
   expect(existsSync(path.dirname(at))).toBe(false);
+});
+
+test.if(confineProblem() === null)("a certificate is read by its command while the computer holds it", async () => {
+  const runnerHome = tempDir("vault-runner-");
+  dirs.push(runnerHome);
+  const confine = { runnerHome, home: runnerHome };
+  const { exec } = await sealCertificate("pfx", "fake certificate", "fake-cert-password", "cert", { confine });
+  const ran = await exec('cat "$ACME_SIGNING" && echo x > "$ACME_SIGNING" || echo " kept"');
+  expect(ran.stdout).toBe("fake certificate kept\n");
 });
 
 test.if(posix)("a certificate's file goes when its command fails, runs out of time or is stopped", async () => {

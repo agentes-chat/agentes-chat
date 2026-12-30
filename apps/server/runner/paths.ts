@@ -1,4 +1,4 @@
-import { constants, lstatSync, mkdirSync } from "node:fs";
+import { constants, lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { lstat, mkdir, open, readdir, readlink, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { isSecretRead } from "@agenteschat/adapters/command-policy";
@@ -72,6 +72,17 @@ export function isInside(root: string, target: string): boolean {
   if (t === r) return true;
   const withSep = r.endsWith(path.sep) ? r : r + path.sep;
   return t.startsWith(withSep);
+}
+
+/** The path the kernel compares: links followed as far as the path exists. */
+export function realFor(p: string): string {
+  const abs = path.resolve(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = path.dirname(abs);
+    return parent === abs ? abs : path.join(realFor(parent), path.basename(abs));
+  }
 }
 
 export interface Resolved {

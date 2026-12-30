@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { newerVersion } from "./executors";
+import { isInside, realFor } from "./paths";
 
 /*
  * A code session's turn (ADR 0215): the worktree's own Claude Code agents, skills and commands (`.claude/agents`,
@@ -48,9 +49,10 @@ export function safeFrontmatter(text: string): string {
 /**
  * The worktree's agents, skills and commands as a plugin folder at `into` (made anew), or null when it has none:
  * regular files only, never through a link, Markdown with a safe frontmatter and anything else (a skill's scripts) as
- * it is, at most `REPO_PLUGIN_MAX_FILES` files and `REPO_PLUGIN_MAX_BYTES` in all.
+ * it is, at most `REPO_PLUGIN_MAX_FILES` files and `REPO_PLUGIN_MAX_BYTES` in all. `within`: the folders its agent is
+ * held to (`confineCommands`), where one of the three that is a link must lead.
  */
-export function repoPlugin(worktree: string, into: string, fileMode = 0o600): string | null {
+export function repoPlugin(worktree: string, into: string, fileMode = 0o600, within?: string[]): string | null {
   rmSync(into, { recursive: true, force: true });
   let files = 0;
   let bytes = 0;
@@ -92,7 +94,11 @@ export function repoPlugin(worktree: string, into: string, fileMode = 0o600): st
       bytes += st.size;
     }
   };
-  for (const part of PARTS) copy(path.join(worktree, ".claude", part), path.join(into, part), 0);
+  for (const part of PARTS) {
+    const from = path.join(worktree, ".claude", part);
+    if (within && !within.some((f) => isInside(f, realFor(from)))) continue;
+    copy(from, path.join(into, part), 0);
+  }
   return files > 0 ? into : null;
 }
 

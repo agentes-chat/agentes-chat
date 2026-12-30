@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, mkdir, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-policy";
@@ -31,7 +31,7 @@ import {
   type WireBrainEvent,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
-import { allowedForOthers, realFoldersFor } from "./access";
+import { allowedForOthers, realFoldersFor, unmovedFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
 import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
 import type { AppControl } from "./apps";
@@ -58,6 +58,7 @@ import { type BrowserManager, browserSetupText } from "./browser";
 import type { BrowserViews } from "./browser-views";
 import { allowedMerge, commandApproval, mergeOf, ownBranches } from "./command-gate";
 import { expandHome } from "./config";
+import { agentConfinement, type ConfineHost, type Confinement, cantConfine, confineProblem, lend } from "./confine";
 import type { DesktopManager } from "./desktop";
 import { type DesktopSessions, freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
 import type { EgressShare } from "./egress-share";
@@ -65,6 +66,7 @@ import { errnoCode, RunnerError, toMachineError } from "./errors";
 import { MAX_OUTPUT_BYTES, runCommand, spawnBehind } from "./exec";
 import { type CacheFill, type CloneSlots, gitSync } from "./git";
 import { isGitInternalPath, touchesGitInternals } from "./git-guard";
+import { holdTo } from "./held-work";
 import { handleMaestri, type MaestriHome } from "./maestri";
 import { type McpTaskInfo, redactDeep } from "./mcp";
 import { missionWorktree } from "./mission-worktree";
@@ -458,6 +460,10 @@ export interface HandlerContext {
   setPause?: (paused: boolean, until: string | null, by: string) => RunnerPause;
   /** `TASK_LIMIT_PROTOCOL`: the background tasks it runs at once, stored in its config; answers the limit kept. */
   setTaskLimit?: (patch: { maxTasks?: number; pushHarder?: boolean }) => MachineReplies["limits.set"];
+  /** `confineCommands` (ADR 0030 level 2): the agents' commands and Claude Code run held to their folders. */
+  confine?: ConfineHost;
+  /** Set by `handleRequest` from it: what this request's agent may touch. */
+  confinement?: Confinement;
   /** System mode: this process is root and answers only the `machine` ops of `OP_ROUTES` itself. */
   systemMode?: () => boolean;
   /** System mode: runs an `agent` op in its agent's worker; without it those ops are refused. */
@@ -610,6 +616,48 @@ const resolveToRead = (ctx: HandlerContext, input: string) =>
 const orcaMessage =
   /^'orchestration' '(?:worker-start|reply|send)'(?: '[\w.:-]+')+ '--(?:spec|body)-file' '-' --environment local --json$/;
 
+/**
+ * The ops that start an agent's commands or its CLI, or the runner's own git in its folder, which can run a program
+ * the repository names (`held-work.ts`), or a phone's tools with files or a flow of the agent's (`handlePhone`). The
+ * files and browser ones start nothing of the agent's.
+ */
+const HELD_OPS: ReadonlySet<string> = new Set([
+  "exec",
+  "task.start",
+  "brain.turn",
+  "brain.warm",
+  "git.sync",
+  "mission.worktree",
+  "phone.install",
+  "phone.flow",
+  "phone.record",
+  "phone.screenshot",
+]);
+
+/**
+ * With `confineCommands` nothing of an agent's starts loose: refused where the computer can't hold it, and for the
+ * CLIs with a sandbox of their own (Codex and the others), which can't start one inside ours.
+ */
+async function confinementFor(ctx: HandlerContext, host: ConfineHost, req: MachineRequest): Promise<Confinement> {
+  const { command } = host.mcp ?? {};
+  const why = (host.problem ?? confineProblem)(process.platform, command && [...command, "hold"]);
+  if (why) throw cantConfine(why);
+  if (!req.agent) throw new RunnerError("bad_request", "A command belongs to an agent");
+  const cli = req.op === "brain.turn" ? req.kind : req.op === "task.start" ? req.executor : undefined;
+  if (cli && cli !== "claude_code" && cli !== "claude" && cli !== "shell") {
+    throw new RunnerError(
+      "not_allowed",
+      "This computer keeps agents' commands to their folders, and it can do that only for Claude Code so far.",
+    );
+  }
+  return agentConfinement(host, {
+    id: String(req.agent.id),
+    // Its own folder, not the workspace: the other agents' are beside it.
+    folder: await agentWorkspace(ctx.workspaceReal, req.agent),
+    ...(ctx.grants ? { grants: ctx.grants } : {}),
+  });
+}
+
 async function doExec(
   ctx: HandlerContext,
   req: Extract<MachineRequest, { op: "exec" }>,
@@ -666,10 +714,14 @@ async function doExec(
     if (screen?.shim) {
       env = { ...(env ?? {}), PATH: `${screen.shim}${path.delimiter}${env?.PATH ?? process.env.PATH ?? ""}` };
     }
+    // A certificate's file is made for this command alone, where no other one of the agent's looks.
+    const confine =
+      ctx.confinement && keys?.dir ? lend(ctx.confinement, { folders: [], reads: [keys.dir] }) : ctx.confinement;
     const result = await runCommand({
       command,
       stdin: req.orcaInput === undefined ? undefined : `${req.orcaInput}\n`,
       cwd,
+      ...(confine ? { confine } : {}),
       timeoutSeconds: clampInt(req.timeoutSeconds, 1, 24 * 3600, 60),
       maxOutputBytes: clampInt(req.maxOutputBytes, 1024, MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES),
       signal: scope.signal,
@@ -1080,7 +1132,18 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     return { box: await sealMadePassword(req, req.agent?.id) } satisfies MachineReplies["vault.password"];
   }
   // Protocol 10: the folders this agent may use besides its own.
-  if (ctx.access && req.agent) ctx = { ...ctx, grants: await realFoldersFor(ctx.access(), String(req.agent.id)) };
+  if (ctx.access && req.agent) {
+    const allowed = ctx.confine ? unmovedFoldersFor : realFoldersFor;
+    ctx = { ...ctx, grants: await allowed(ctx.access(), String(req.agent.id)) };
+  }
+  if (ctx.confine && HELD_OPS.has(req.op)) {
+    ctx = { ...ctx, confinement: await confinementFor(ctx, ctx.confine, req) };
+  }
+  return holdTo(ctx.confinement, () => routeHeld(ctx, req, scope));
+}
+
+/** The rest of `routeRequest`: the runner's own git here is held as the agent's commands are (`held-work.ts`). */
+async function routeHeld(ctx: HandlerContext, req: MachineRequest, scope: RequestScope): Promise<unknown> {
   if (req.op === "task.start" || req.op === "task.status" || req.op === "task.cancel" || req.op === "task.output") {
     return handleTask(ctx, req);
   }
@@ -1174,6 +1237,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
           folder: ctx.workspaceReal,
           emit: () => {},
           ...(ctx.grant ? { grant: ctx.grant } : {}),
+          ...(ctx.confinement ? { confine: ctx.confinement } : {}),
         });
       }
       if (req.kind !== "claude_code" || !ctx.brains || !req.agent) return { open: false, started: false };
@@ -1187,6 +1251,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
         emit: () => {},
         ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
         ...(ctx.grant ? { grant: ctx.grant } : {}),
+        ...(ctx.confinement ? { confine: ctx.confinement } : {}),
       });
     }
     case "brain.route":
@@ -1283,16 +1348,22 @@ async function handlePhone(ctx: HandlerContext, req: PhoneRequest, scope: Reques
   const phones = ctx.phones;
   if (!phones) throw new RunnerError("phone_missing", "This computer doesn't reach phones.");
   const folder = req.agent ? await agentWorkspace(ctx.workspaceReal, req.agent) : null;
-  return phones.handle(req, {
-    folder,
-    resolve: async (input) => {
-      if (!folder) throw new RunnerError("bad_request", "A phone's files come from an agent's folder");
-      const target = await resolveToRead({ ...ctx, workspaceReal: folder }, input);
-      if (!target.exists) throw new RunnerError("not_found", `${input} doesn't exist`);
-      return target.abs;
-    },
-    signal: scope.signal,
-  });
+  const made = ctx.confinement ? await realpath(await mkdtemp(path.join(os.tmpdir(), "agentes-phone-"))) : null;
+  try {
+    return await phones.handle(req, {
+      folder,
+      resolve: async (input) => {
+        if (!folder) throw new RunnerError("bad_request", "A phone's files come from an agent's folder");
+        const target = await resolveToRead({ ...ctx, workspaceReal: folder }, input);
+        if (!target.exists) throw new RunnerError("not_found", `${input} doesn't exist`);
+        return target.abs;
+      },
+      ...(made ? { made } : {}),
+      signal: scope.signal,
+    });
+  } finally {
+    if (made) await rm(made, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -1775,6 +1846,7 @@ async function doBrainTurn(
     emit: (event) => scope.emit?.({ type: "brain.event", runId, event }),
     ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
     ...(ctx.grant ? { grant: ctx.grant } : {}),
+    ...(ctx.confinement ? { confine: ctx.confinement } : {}),
   });
   signedOut(ctx, req, final);
   scope.emit?.({ type: "brain.done", runId });
@@ -1807,6 +1879,7 @@ async function doSpokenTurn(
     signal: scope.signal,
     emit: (event) => scope.emit?.({ type: "brain.event", runId, event }),
     ...(ctx.grant ? { grant: ctx.grant } : {}),
+    ...(ctx.confinement ? { confine: ctx.confinement } : {}),
   });
   signedOut(ctx, req, final);
   if (!scope.signal.aborted) scope.emit?.({ type: "brain.done", runId });
@@ -2133,7 +2206,14 @@ function handleTask(
       }
       requireTool(ctx, req.executor === "claude" ? "claude" : req.executor === "codex" ? "codex" : "commands");
       if (!req.agent) throw new RunnerError("bad_request", "A task belongs to an agent");
-      return tasks.start(req.agent, req, ctx.grants ? { grants: ctx.grants } : undefined, ctx.grant);
+      return tasks.start(
+        req.agent,
+        req,
+        ctx.grants || ctx.confinement
+          ? { ...(ctx.grants ? { grants: ctx.grants } : {}), ...(ctx.confinement ? { confine: ctx.confinement } : {}) }
+          : undefined,
+        ctx.grant,
+      );
     case "task.status":
       return tasks.status(req.agent, typeof req.taskId === "string" ? req.taskId : undefined);
     case "task.cancel":

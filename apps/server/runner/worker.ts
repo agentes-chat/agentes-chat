@@ -14,7 +14,7 @@ import {
   parsePause,
   type TurnContext,
 } from "@agenteschat/adapters/machine-protocol";
-import { realFoldersFor } from "./access";
+import { confinementNow, realFoldersFor, unmovedFoldersFor } from "./access";
 import { agentAccountHome, agentAccountsDir, grantOf, lentAccounts } from "./accounts";
 import { dropAgySignIns } from "./agy-home";
 import type { AgySandboxState } from "./agy-sandbox";
@@ -33,6 +33,7 @@ import { setEgressProxy } from "./egress-relay";
 import { RUNNER_VERSION, RunnerError, toMachineError } from "./errors";
 import type { CacheFill, CloneSlots } from "./git";
 import { type HandlerContext, handleRequest } from "./handlers";
+import { holdTo } from "./held-work";
 import { currentProcess, isCompiled, selfCommand } from "./launch";
 import { readLines } from "./lines";
 import { McpBridge, type McpTaskInfo, mcpSocketPath, type WrittenCall } from "./mcp";
@@ -132,6 +133,7 @@ function parseWorkerState(f: Record<string, unknown>): WorkerState | null {
         desktopViewers: viewers,
         ...(f.desktopInCall === true ? { desktopInCall: true } : {}),
         ...(f.browserKept === true ? { browserKept: true } : {}),
+        ...(f.confineCommands === true ? { confineCommands: true } : {}),
         privateNetwork: f.privateNetwork === true,
         egressProxy,
         ...account,
@@ -592,6 +594,13 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   const socketPath = mcpSocketPath(home);
   const mcpCommand = { socketPath, command: self.command };
   let state = NOTHING_ALLOWED;
+  // `confineCommands`, as root's state says now.
+  const confine = () => (state.confineCommands ? { runnerHome: home, mcp: mcpCommand } : undefined);
+  const allowedFolders = () => (confine() ? unmovedFoldersFor : realFoldersFor)(state.access, o.agentId);
+  const confinement = async (folder: string) => {
+    const host = confine();
+    return host && confinementNow(host, state.access, o.agentId, folder);
+  };
   const link = new WorkerLink(o.input, o.output);
   link.onSecretInstall = (installId, agent, secret) => {
     if (agent.id !== o.agentId) {
@@ -631,6 +640,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     log,
     agentFolder: (agent) => agentWorkspace(workspaceReal, agent),
     secrets: (agent) => agentSecrets(secretsDir, agent),
+    confine: (_agent, folder) => confinement(folder),
     accounts,
     ...(self.compiled ? { wrapperCommand: [...self.command, "task-wrapper"] } : {}),
     ...(cli ? { spawnCli: cli } : {}),
@@ -697,12 +707,19 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       return;
     }
     if (bridge.socketPath) await mcp.listenForRelays(bridge.socketPath);
-    const [folder, grants, secrets] = await Promise.all([
-      agentWorkspace(workspaceReal, bridge.agent),
-      realFoldersFor(state.access, o.agentId),
+    const folder = await agentWorkspace(workspaceReal, bridge.agent);
+    const [grants, held, secrets] = await Promise.all([
+      allowedFolders(),
+      confinement(folder),
       agentSecrets(secretsDir, bridge.agent),
     ]);
-    const where = { folder, grants, runnerHome: home, ...(secrets ? { redact: secrets.redact } : {}) };
+    const where = {
+      folder,
+      grants,
+      runnerHome: home,
+      ...(held ? { confine: held } : {}),
+      ...(secrets ? { redact: secrets.redact } : {}),
+    };
     delegatedRuns.set(bridge.process, delegatedTask({ ...bridge, token }, delegated, where));
     mcp.prefetch(bridge.process);
     link.bridgeReady(bridge.process);
@@ -720,11 +737,9 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   };
   link.onTurnPrepare = async ({ agent, cwd, text }) => {
     if (agent.id !== o.agentId) throw new RunnerError("not_allowed", "This worker serves another agent");
-    const [folder, grants] = await Promise.all([
-      agentWorkspace(workspaceReal, agent),
-      realFoldersFor(state.access, o.agentId),
-    ]);
-    return turnContext({ folder, grants, ...(cwd ? { cwd } : {}), text });
+    const folder = await agentWorkspace(workspaceReal, agent);
+    const [grants, held] = await Promise.all([allowedFolders(), confinement(folder)]);
+    return holdTo(held, () => turnContext({ folder, grants, ...(cwd ? { cwd } : {}), text }));
   };
   link.onTaskExit = (taskId, session, exit) => {
     tasks.hostedExit(taskId, exit);
@@ -871,6 +886,9 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     access: () => state.access,
     // The workspace a worker is given is its agent's home (`workerCommand`).
     ownHome: workspaceReal,
+    get confine() {
+      return confine();
+    },
     browser,
     desktopUse,
   };
