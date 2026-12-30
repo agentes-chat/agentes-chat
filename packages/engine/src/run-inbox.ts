@@ -656,7 +656,7 @@ export async function whileHeld(
   >,
 ): Promise<string | null> {
   // The pause: its last step of its own. Handing its inbox on (`handOn`) or another run taking a request back
-  // (`withdrawnBy`) writes a step after the run it is about, which would hide that run and its trigger.
+  // (`withdraw_request`) writes a step after the run it is about, which would hide that run and its trigger.
   const [paused] = await db
     .select({ at: sql<string | null>`max(${agentRunSteps.createdAt})` })
     .from(agentRunSteps)
