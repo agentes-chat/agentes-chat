@@ -1,6 +1,7 @@
 import { type Agent, useRightHandServers, useSetRightHandServer } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { AGENT_PAGE } from "@agenteschat/i18n/agent-page";
 import { Dialog, DialogBody, InfoHint, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ export function RightHandServersRow({ agent }: { agent: Agent }) {
   const [open, setOpen] = useState(false);
   const value = useRightHandServers(org.id).data;
   const set = useSetRightHandServer(org.id);
+  if (!AGENT_PAGE.rightHandServers.shows({ rightHandServers: Boolean(value) })) return null;
   if (!value) return null;
   const title = t("agentPage.toolServers.title", { machine: value.computer });
   return (

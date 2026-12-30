@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { generateSecretKeyPair } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
+import * as engine from "../src";
 import {
   type AgentRun,
+  canTalkTo,
   continueRun,
   createRole,
   createVaultItem,
@@ -14,7 +17,9 @@ import {
   listUsableVault,
   listVault,
   lodiReach,
+  type MachineCaller,
   openPersonAgentDm,
+  ownMcpFields,
   postPersonMessage,
   RIGHT_HAND,
   RIGHT_HAND_GRANTS,
@@ -29,9 +34,11 @@ import {
   type VaultRun,
   WORK_FOLLOW_UP_JOB,
 } from "../src";
+import { speakerFor } from "../src/audience";
 import { addRunStep } from "../src/runs";
 import { type MailWorld, mailWorld, RUI } from "./agent-mail-fixtures";
 import { addMember } from "./fixtures";
+import { pairMachine, RUNNER } from "./machine-fixtures";
 import { type VaultFixture, vaultSetup } from "./vault-fixtures";
 import { TRANSCRIPT, workHelpers } from "./work-fixtures";
 
@@ -503,37 +510,194 @@ test("it is told to sign up with its address only where it reads all that is sen
 });
 
 describe("what the app lets a person use, their right hand can", () => {
-  /** Seen, not used: managing a key outside its audience, or one narrowed to agents for who doesn't manage it. */
-  const onlySeen = (userId: string) => (userId === v.ana.id ? "SUPPORT_TOKEN" : "DEV_TOKEN");
-  /** What each kind of thing gives a person in the app, and what their right hand has of it in their conversation. */
-  const kinds: Record<string, (userId: string) => Promise<{ app: unknown; lodi: unknown }>> = {
-    vault: async (userId) => ({
-      app: (await listVault(v.deps, userId, v.f.org.id)).items
-        .map((i) => i.keyName)
-        .filter((name) => name !== onlySeen(userId))
-        .sort(),
-      lodi: await names(await asked(userId)),
-    }),
+  /** What the app gives a person of one kind of thing, and what their right hand has of it in their conversation. */
+  type Use = { person: string; app: (string | null)[]; lodi: (string | null)[] };
+  const each = async (people: { id: string }[], of: (id: string) => Promise<Omit<Use, "person">>) => {
+    const uses: Use[] = [];
+    for (const { id } of people) uses.push({ person: id, ...(await of(id)) });
+    return uses;
   };
-  /** Kinds whose tools still ask what was given to the agent. */
-  const later = ["setup", "context", "memory", "drive", "issues", "calendar", "skills", "wiki", "schedule"];
-
-  test("for an owner, a member and a member with a narrow role", async () => {
-    await setup();
-    await key(v.bruno.id, "BRUNO_TOKEN", "personal", { agentIds: [v.dev.id] });
-    await key(v.ana.id, "ANA_TOKEN", "personal", {});
-    await key(v.carla.id, "TEAM_TOKEN", "team", { everyone: true });
-    await key(v.carla.id, "SUPPORT_TOKEN", "team", { roleIds: [v.supportRoleId] });
-    await key(v.carla.id, "DEV_TOKEN", "team", { everyone: true, agentIds: [v.dev.id] });
-    for (const [kind, of] of Object.entries(kinds))
-      for (const person of [v.ana, v.dora, v.bruno]) {
-        const { app, lodi: its } = await of(person.id);
-        expect([kind, person.id, its]).toEqual([kind, person.id, app]);
+  /** For an owner, a member and a member with a narrow role. */
+  const kinds: Record<string, () => Promise<Use[]>> = {
+    vault: async () => {
+      await setup();
+      await key(v.bruno.id, "BRUNO_TOKEN", "personal", { agentIds: [v.dev.id] });
+      await key(v.ana.id, "ANA_TOKEN", "personal", {});
+      await key(v.carla.id, "TEAM_TOKEN", "team", { everyone: true });
+      await key(v.carla.id, "SUPPORT_TOKEN", "team", { roleIds: [v.supportRoleId] });
+      await key(v.carla.id, "DEV_TOKEN", "team", { everyone: true, agentIds: [v.dev.id] });
+      /** Seen, not used: managing a key outside its audience, or one narrowed to agents for who doesn't manage it. */
+      const onlySeen = (userId: string) => (userId === v.ana.id ? "SUPPORT_TOKEN" : "DEV_TOKEN");
+      return each([v.ana, v.dora, v.bruno], async (id) => ({
+        app: (await listVault(v.deps, id, v.f.org.id)).items
+          .map((i) => i.keyName)
+          .filter((name) => name !== onlySeen(id))
+          .sort(),
+        lodi: await names(await asked(id)),
+      }));
+    },
+    agentMail: async () => {
+      const { f, lodi, ana, runFor, from, call } = await world();
+      const caio = await addMember(f.db, f.org.id, "member", "caio");
+      const { id: narrow } = await createRole(f.db, f.owner.id, f.org.id, { name: "Narrow", permissions: ["read"] });
+      await setMemberRoles(f.db, f.owner.id, f.org.id, caio.id, [narrow]);
+      const emails = [
+        { word: "MARMALADE", in: [ana] },
+        { word: "QUINCE", in: [f.owner, ana] },
+        { word: "SAFFRON", in: [{ id: "", email: RUI }] },
+      ];
+      for (const { word, in: people } of emails) {
+        const [sender = f.owner, ...cc] = people;
+        await from(sender, word, { cc: cc.map((p) => p.email) });
       }
+      const agent = await getAgent(f.db, f.org.id, lodi.id);
+      if (!agent) throw new Error("no right hand");
+      return each([f.owner, ana, caio], async (id) => {
+        const all = readsEmail(agent, id, await getMembership(f.db, id, f.org.id));
+        const { text } = await call(await runFor(id), "mail_own_search", {});
+        return {
+          app: emails.filter((e) => all || e.in.some((p) => p.id === id)).map((e) => e.word),
+          lodi: emails.map((e) => e.word).filter((word) => text.includes(word)),
+        };
+      });
+    },
+    // The servers of the computer it thinks on: what the agents that answer the person use there, their keys theirs.
+    toolServers: async () => {
+      await setup();
+      const { db, org, pubsub } = v.f;
+      const { machineId } = await pairMachine({ db, pubsub }, v.ana.id, org.id, { name: "Studio", ...RUNNER });
+      const mcpServers = ["calendar", "maps", "notes"].map((name) => ({ name, type: "stdio" as const }));
+      await db
+        .update(schema.machines)
+        .set({ executors: { claude: { version: "2.1.0", mcpServers } } })
+        .where(eq(schema.machines.id, machineId));
+      await key(v.carla.id, "TEAM_TOKEN", "team", { everyone: true });
+      await key(v.carla.id, "SUPPORT_TOKEN", "team", { roleIds: [v.supportRoleId] });
+      const ownMcpServers = [
+        { name: "calendar", keys: ["SUPPORT_TOKEN"] },
+        { name: "maps", keys: ["TEAM_TOKEN"] },
+      ];
+      const uses = { brain: "claude_code", machineId, ownMcpMachineId: machineId } as const;
+      const lenders = [
+        { id: v.dev.id, set: { ...uses, ownMcpServers, audienceMode: "everyone" as const } },
+        {
+          id: v.infra.id,
+          set: { ...uses, ownMcpServers: [{ name: "notes" }], ownerUserId: v.ana.id, audienceMode: "owner" as const },
+        },
+      ];
+      for (const { id, set } of lenders) await db.update(schema.agents).set(set).where(eq(schema.agents.id, id));
+      const agents = await Promise.all(lenders.map(({ id }) => getAgent(db, org.id, id)));
+      const hub = {
+        status: async () => ({ id: machineId, name: "Studio", protocol: RUNNER.protocol }),
+        call: async () => {
+          const { publicKey } = await generateSecretKeyPair();
+          const expiresAt = new Date(Date.now() + 60_000).toISOString();
+          return { vaultKey: { keyId: crypto.randomUUID(), publicKey, expiresAt } };
+        },
+      } as unknown as MachineCaller;
+      return each([v.ana, v.dora, v.bruno], async (id) => {
+        const speaker = await speakerFor(db, org.id, id);
+        const has = await names(await asked(id));
+        const run = { ...(await asked(id)), session: { machineId } };
+        const loaded = await ownMcpFields({ db, vault: v.deps, hub }, run, { id: lodi, handle: "lodi" }, false);
+        return {
+          app: agents
+            .flatMap((a) => (a && canTalkTo(a, id, speaker) ? (a.ownMcpServers ?? []) : []))
+            .filter((s) => (s.keys ?? []).every((name) => has.includes(name)))
+            .map((s) => s.name)
+            .sort(),
+          lodi: (loaded?.localMcp?.servers ?? []).map((s) => s.name).sort(),
+        };
+      });
+    },
+  };
+
+  test.each(Object.entries(kinds))("%s", async (_, uses) => {
+    const all = await uses();
+    expect(all.map(({ person, lodi: its }) => [person, its])).toEqual(all.map(({ person, app }) => [person, app]));
+    // Not the same for everyone, or it compares nothing.
+    expect(new Set(all.map(({ app }) => app.join())).size).toBe(all.length);
   });
 
+  /** Scopes and tool sources with no line yet: they still ask what was given to the agent, or hold nothing of a person's. */
+  const later = [
+    "agentStyle",
+    "approvalRequest",
+    "artifact",
+    "askAgent",
+    "askLocation",
+    "askUser",
+    "block",
+    "browser",
+    "browserHandoff",
+    "calendar",
+    "callPerson",
+    "callVoice",
+    "chat",
+    "coAuthor",
+    "coding",
+    "comment",
+    "connector",
+    "context",
+    "dashboard",
+    "database",
+    "desktop",
+    "device",
+    "drive",
+    "driveLink",
+    "feedback",
+    "findAgent",
+    "followUp",
+    "git",
+    "handOff",
+    "issue",
+    "issues",
+    "liveFile",
+    "mail",
+    "media",
+    "meeting",
+    "memory",
+    "mission",
+    "missionBridge",
+    "missionRun",
+    "nativeConnector",
+    "notebook",
+    "pass",
+    "permission",
+    "personApps",
+    "personalBrowser",
+    "productHelp",
+    "react",
+    "releaseAsks",
+    "routineScript",
+    "sandbox",
+    "sayNow",
+    "schedule",
+    "sendFile",
+    "setStatus",
+    "setup",
+    "skill",
+    "skills",
+    "surfaceUndo",
+    "surfaceView",
+    "teamStatus",
+    "usage",
+    "web",
+    "webhookCall",
+    "wiki",
+    "withdrawRequest",
+    "work",
+    "workspace",
+  ];
+
   test("every source of its tools has its line here", () => {
-    const sources = new Set(RIGHT_HAND_GRANTS.map((scope) => scope.split(":")[0] ?? ""));
+    const scopes = RIGHT_HAND_GRANTS.map((scope) => scope.split(":")[0] ?? "");
+    const tools = Object.keys(engine).flatMap((name) => {
+      const [, first = "", rest = ""] = name.match(/^create([A-Z])(\w*)ToolSource$/) ?? [];
+      return first ? [first.toLowerCase() + rest] : [];
+    });
+    // A computer's own servers come through no tool source (`ownMcpFields`).
+    const sources = new Set([...scopes, ...tools, "toolServers"]);
     expect([...sources].sort()).toEqual([...Object.keys(kinds), ...later].sort());
   });
 });

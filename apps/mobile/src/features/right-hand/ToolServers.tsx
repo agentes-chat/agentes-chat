@@ -1,6 +1,7 @@
 import { useRightHandServers, useSetRightHandServer } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { AGENT_PAGE } from "@agenteschat/i18n/agent-page";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -13,7 +14,7 @@ import { errorHaptic } from "../shared/parts";
 export function RightHandServersRow({ agentId }: { agentId: string }) {
   const { t } = useTranslation();
   const value = useRightHandServers(useOrgId()).data;
-  if (!value) return null;
+  if (!AGENT_PAGE.rightHandServers.shows({ rightHandServers: Boolean(value) }) || !value) return null;
   return (
     <>
       <Gap />

@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError, type Memory, type Message } from "@agenteschat/client";
+import { serverText } from "@agenteschat/i18n";
+import { type AgentPageFacts, missingPart } from "@agenteschat/i18n/agent-page";
+import { SETTINGS_MAP, type SettingsMapEntry } from "@agenteschat/i18n/settings-map";
 import { fakeAgentBrain, fakeMachinesOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import {
   asked,
@@ -59,19 +62,20 @@ function held<Args extends unknown[], T>(call: (...args: Args) => Promise<T>) {
   return { sent, holding };
 }
 
-describe("the tool servers of the person's own right hand", () => {
-  const withServers = () =>
-    Object.assign(team([]), {
-      rightHandServers: {
-        computer: "Studio",
-        servers: [
-          { name: "team-calendar", on: true, waits: null, from: "Ada" },
-          { name: "maps", on: true, waits: "room", from: "Ada" },
-          { name: "music", on: false, waits: null, from: null },
-        ],
-      },
-    } satisfies Partial<FakeState>);
+/** A member whose own right hand has tool servers. */
+const withServers = () =>
+  Object.assign(team([]), {
+    rightHandServers: {
+      computer: "Studio",
+      servers: [
+        { name: "team-calendar", on: true, waits: null, from: "Ada" },
+        { name: "maps", on: true, waits: "room", from: "Ada" },
+        { name: "music", on: false, waits: null, from: null },
+      ],
+    },
+  } satisfies Partial<FakeState>);
 
+describe("the tool servers of the person's own right hand", () => {
   test("a member's page has the row, with how many are on, and none where it has no server", async () => {
     await show(<RightHandSettingsScreen />, { state: team([]) });
     expect(words()).not.toContain("Tool servers on");
@@ -112,6 +116,33 @@ describe("the right hand's settings", () => {
     expect(offered("Lodi creates and adjusts agents for you")).toBe(true);
     expect(words()).not.toContain("admins only");
     expect(managed.filter(offered)).toEqual([]);
+  });
+
+  test("a member and who manages it have the rows the help says they have on the phone", async () => {
+    // "Your AI"'s own fields aside: with no AI to choose, its row connects one instead.
+    const rows = SETTINGS_MAP.filter(
+      (e) =>
+        e.screen === "right_hand" && e.title && !e.title.startsWith("agentPage.work.brain.") && !e.note && !e.webOnly,
+    );
+    for (const manages of [true, false]) {
+      // The member's right hand has tool servers, the manager's none.
+      const state = () => withSwitches(manages ? team() : withServers(), ...switches);
+      await show(screen, { state: state() });
+      const settings = words();
+      await show(<AgentProfileScreen id={LODI_ID} />, { state: state() });
+      const drawn = settings + words();
+      const facts = {
+        managesAgents: manages,
+        configures: manages,
+        watches: true,
+        usesApi: true,
+        rightHandServers: !manages,
+      } as AgentPageFacts;
+      const named = ({ title = "" }: SettingsMapEntry) => serverText("en", title).replace("{{machine}}", "Studio");
+      expect(rows.filter((e) => drawn.includes(named(e))).map(named), drawn).toEqual(
+        rows.filter((e) => missingPart(e, facts) === null).map(named),
+      );
+    }
   });
 
   test("a switch shows only for what the server has, and the workspace's only to who configures it", async () => {

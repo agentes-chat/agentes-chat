@@ -11,6 +11,7 @@ import {
 } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { AGENT_PAGE, toolServersOn } from "@agenteschat/i18n/agent-page";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -75,7 +76,7 @@ function OwnServersScreen({ agentId, server }: { agentId: string; server?: strin
     errorHaptic();
     toast({ title: errorText(t, err), icon: "x" });
   };
-  if (!value.servers) {
+  if (!value.servers || AGENT_PAGE.everyToolServer.shows({ toolServers: toolServersOn(pc.data) })) {
     return (
       <SettingsPage title={title}>
         <Gap />

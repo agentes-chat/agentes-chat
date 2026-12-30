@@ -898,7 +898,7 @@ One row answers everyone, so the right hand's tools asked two things: may this p
 
 - **The rule.** It may do what the person speaking may do, now, and says in a place only what everyone who reads that place may see. Its tools ask it in one place, `rightHandReach` (`right-hand-reach.ts`), at each use and never from a copy: whoever loses a role loses it at the next step.
 - **Where it holds** (`RightHandReach.full`): in the person's own conversation with it, for what they asked in their own words (ADR 0250), and in a routine of theirs that only they read. Not for a message passed on, from another chat or from a conversation here, nor one a connection that only sends messages posted; not once such a message, or anyone else's, is read by the run or by one it goes on from (work that comes back brings the words of every run behind it); not where an email or an event from outside feeds a routine; not for what was said in a call that someone outside the conversation hears, or in an outside meeting. There it keeps what was given to it, as any agent, and a card asks for the rest.
-- **Source by source.** The Vault comes first (ADR 0144, addendum of the same day). The rest still ask what was given to the agent. `right-hand-reach.test.ts` compares what the app lets a person use with what their right hand uses, and lists the sources still to come, so a new one can't be left out unnoticed.
+- **Source by source.** The Vault (ADR 0144, addendum of the same day), its own email (above) and the tool servers (below) follow the person. The rest still ask what was given to the agent. `right-hand-reach.test.ts` compares what the app lets a person use with what their right hand uses, and lists the sources still to come, so a new one can't be left out unnoticed.
 - **Its text is the administrators'** (`writesAgent`, the apps' `canWrite`). Its instructions and the team's skills it has on are one text, read in everyone's own conversation with it. Only administrators write them now, no longer whoever edits any agent: on its page, on a skill's page, through the tools, on a card and by Undo. The review that applies agents' improvements (ADR 0219) changes them only when an administrator asked. No agent changes a team skill the right hand has on, unless an administrator asks for it in their own words. What it learns in channels stays memory instead of becoming a team skill, where the workspace has more than one person. A personal skill shared with the team is not on for it until an administrator turns it on. Who can't change them reads them, with one line that says why. The rest of its page (model, budget, look, who talks to it) stays with who manages agents.
 
 ## Addendum (2026-12-29): the tool servers of the agents that answer the person (amending §4)
@@ -911,3 +911,29 @@ The MCP servers a computer's owner added there (ADR 0032, addendum of 2026-12-02
 - **How many start.** Claude Code 2.1.358 starts servers three at a time and waits for them before the first model call. Measured with made-up servers that take 0.8 s to answer: 0.1 s with none, 0.9 s with one to three, 1.8 s with four to six, 2.6 s with seven to nine, 3.4 s with ten. A locked turn has no ToolSearch, so every tool goes whole with each call. So at most ten servers and 300 tools start by themselves, the ones with fewer tools first (`STARTS`). The model is told the names of the others and the agent that has each, and one a person turns on starts before them. A turn with keys isn't warmed ahead, as for any agent, so it doesn't hide that wait.
 - **The person's own choice** (`right_hand_seats.tool_servers`): each server off, or one of their own computer on, for their own right hand alone, under "Just for you" on its page, on the web and the phone. A switch is the choice alone, so a press moves no other: one that is on and doesn't start says why under its name (`waits`: the others leave no room, or a key this person may not use). `GET` and `PUT …/me/right-hand-tool-servers` answer for whoever asks, not for who manages the agent.
 - **Where it gives nothing**: a right hand that thinks with another AI or on another computer, or on one where each agent is its own OS user, as for any agent. It asks an agent that has the server.
+
+## Amendment (2026-12-29): the help gives a place only where the page has it (addendum of 2026-12-21)
+
+The settings map holds every row that can exist. A row of an agent's page can hide, by the agent (its computer, its
+email) and by who looks, and the map didn't know: asked where to turn something on, an agent gave the exact path to a
+row that wasn't there.
+
+- **One list of what hides a row** (`AGENT_PAGE` in `packages/i18n/src/agent-page.ts`), each with who or what it shows
+  for. The page, on the web and the phone, asks it before drawing the row, and `product_help` asks the same one.
+- **The map says what each place stands behind** (`when`), read from the page's source with the rest: the conditions
+  around a row, the early returns before it and the dialog it is in. A row hidden behind a condition that is not a named
+  part, nor listed as one that never keeps it away for good (`BEHIND` in `scripts/settings-map.ts`: loading, an open
+  dialog, a choice made beside it, a list with something in it), fails `apps/web/test/settings-map.test.ts`. A row that
+  waits for a choice, for something to list or for an app the agent uses says so (`note`), and one the phone has nothing
+  for by that name says that (`webOnly`), for the right hand read from its own screens there. What a person may do is
+  always a named part, a place behind a button included: "Add an app" is for who manages the agent, or who has a mailbox
+  of their own to give it.
+- **`product_help` answers for one page and one person** (`agentPageFacts`): the agent it names in `agent`, else its own
+  page, as the person behind the call sees it. A place that isn't there is named as missing, with whom it shows for and
+  never with its path. `agent: "any"` is for no agent in particular: the paths come with whom each shows for. A run with
+  no person behind it gets the same. An agent is refused, by name alone, only to those its page is hidden from
+  (`hidesAgentPage`): who edits it or manages it hears of its settings though it doesn't answer them.
+- **The right hand's own tool servers** (`rightHandServers`) have a row only for whom it has some (`rightHandToolServers`),
+  not for whoever manages it. Asked where to turn them on by anyone else, it says that it uses its person's by itself.
+- **The right hand's settings stand on its own page**, under its Settings tab: the workspace's Settings has no row for
+  it, so no path starts there and the help pages' list of Settings leaves it out.
