@@ -177,7 +177,7 @@ export {
 
 import { publishChannelEvent } from "../events";
 import { cutText } from "../format";
-import { outboundRefusal, recordRead } from "../outbound";
+import { outboundRefusal, readsIdOf, recordRead } from "../outbound";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { holderIdOf, releaseProfileTurns, replyThreadOf } from "../runs";
 import { neutralizeUntrusted } from "../untrusted";
@@ -1622,7 +1622,7 @@ export function createBrowserToolSource(
         // A script's addresses are checked as it opens them, against what it read on its way there too (ADR 0117).
         mayOpen: async (url) => (await openRefusal(ctx, url))?.content ?? null,
         onScriptRead: (text, url) => {
-          recordRead(holderIdOf(ctx), "browser_do", text, url ? { url } : undefined, scripts.splice(0));
+          recordRead(readsIdOf(ctx), "browser_do", text, url ? { url } : undefined, scripts.splice(0));
         },
         last: seen.within(key, FRESH_LOOK_MS),
         before: seen.within(key, KNOWN_LOOK_MS),

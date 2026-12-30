@@ -52,7 +52,7 @@ import {
   tableToCsv,
 } from "./artifacts";
 import { recordAudit } from "./audit";
-import { fedByRoutine, runAuthorityById } from "./authority";
+import { fedByRoutine } from "./authority";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "./avatars";
 import { browsersForRun } from "./browser/device-link";
 import { agentBrowserStatus, browserUnavailableText } from "./browser/status";
@@ -148,7 +148,7 @@ import { isRightHandId } from "./right-hand";
 import { machineScope, runSeatId, seatIdOf } from "./right-hand-seats";
 import { routineKeysAllowed, routineKeysLent } from "./routine-keys";
 import { runnerUpdateWay } from "./runner-update";
-import { addRunStep, askedByRunOf, replyThreadOf } from "./runs";
+import { addRunStep, authorityOfCall, replyThreadOf } from "./runs";
 import {
   agentComputerInfo,
   type ComputerHandle,
@@ -984,7 +984,7 @@ export function createSandboxToolSource(
     const vault = deps.vault;
     const hub = deps.machines?.hub;
     if (!vault || !hub) throw new Error("The Vault isn't available on this server.");
-    const authority = await runAuthorityById(ctx.db, ctx.orgId, askedByRunOf(ctx));
+    const authority = await authorityOfCall(ctx);
     if (fedByRoutine(authority)) {
       const brief = authority.kind === "person" ? null : authority.brief;
       if (!brief) throw new VaultRefusal("not_allowed", ROUTINE_KEYS_REFUSAL);

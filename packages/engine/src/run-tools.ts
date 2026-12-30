@@ -41,7 +41,7 @@ import type { ContactOffer } from "./feedback-tools";
 import { inertLinks, pgSafeStringify } from "./format";
 import type { Judge } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
-import { runBehindTask } from "./machine-tasks";
+import { firstTaskOf } from "./machine-tasks";
 import { insertMessage, type Message, messageView, type PostedMessage, workRequest } from "./messages";
 import { notifyMissionApproval } from "./mission-tools";
 import { notifyQuestion } from "./notification-producers";
@@ -853,6 +853,7 @@ async function locate(db: Database, id: BridgeIdentity, read?: RunRow): Promise<
       );
     if (!task) throw new NotFoundError("Task not found");
     const codeSession = await codeSessionOf(db, task.orgId, task.channelId, task.agentId, { taskId: task.id });
+    const first = await firstTaskOf(db, task);
     return {
       run: null,
       ctx: {
@@ -868,7 +869,7 @@ async function locate(db: Database, id: BridgeIdentity, read?: RunRow): Promise<
           machineId: id.machineId,
           taskId: task.id,
           // A mission's tools keep the mission's own gates.
-          ...(task.missionId ? {} : { startedByRunId: await runBehindTask(db, task) }),
+          ...(task.missionId ? {} : { startedByRunId: first.runId ?? "", firstTaskId: first.id }),
         },
       },
     };

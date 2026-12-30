@@ -59,11 +59,12 @@ const filesField = (description: string) => ({
 });
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+/** With the run it answers to: what it writes on a task may wake others, within the same bounds. */
 const actorOf = (ctx: ToolContext): IssueActor => ({
   type: "agent",
   agentId: ctx.agentId,
   channelId: ctx.channelId,
-  runId: ctx.runId,
+  runId: askedByRunOf(ctx),
 });
 const failed = (error: unknown): ToolOutput => ({
   content: `Failed: ${error instanceof Error ? error.message : String(error)}`,

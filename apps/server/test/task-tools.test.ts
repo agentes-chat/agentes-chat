@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createFakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { type BridgeIdentity, bridgeToolsFor, invokeToolForRun } from "@agenteschat/engine";
+import { type BridgeIdentity, bridgeToolsFor, insertMessage, invokeToolForRun } from "@agenteschat/engine";
 import { browser, createTestServer, seedOrg, signUp } from "./harness";
 
 test("a background task's tools work with no run and no message behind them", async () => {
@@ -16,6 +16,25 @@ test("a background task's tools work with no run and no message behind them", as
     .values({ orgId, name: "Laptop", pairedByUserId: ana.id })
     .returning();
   if (!machine) throw new Error("no machine");
+  const asked = await insertMessage(t.db, {
+    orgId,
+    channelId,
+    author: { type: "person", userId: ana.id },
+    body: "sort the notes",
+  });
+  const [run] = await t.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId,
+      agentId,
+      channelId,
+      threadRootId: asked.id,
+      triggerMessageId: asked.id,
+      trigger: "mention",
+      hop: 1,
+      status: "done",
+    })
+    .returning();
   const [task] = await t.db
     .insert(schema.machineTasks)
     .values({
@@ -23,6 +42,7 @@ test("a background task's tools work with no run and no message behind them", as
       agentId,
       channelId,
       machineId: machine.id,
+      runId: run?.id,
       title: "Sort",
       executor: "claude",
       status: "running",

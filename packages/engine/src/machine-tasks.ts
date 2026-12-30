@@ -43,8 +43,7 @@ import { getMessage, insertMessage, type Message, messageView } from "./messages
 import { blockedOfTask, missionAllowRules, recordTaskDenials } from "./mission-command-rules";
 import { MISSION_RULES } from "./mission-rules";
 import { recordTaskFinished } from "./operator-events";
-import { taskRunSql } from "./operator-review";
-import { forgetRunReads } from "./outbound";
+import { forgetRunReads, openTaskReads } from "./outbound";
 import { enqueue } from "./outbox";
 import { place } from "./places";
 import { lineLocale, personBehindCall } from "./requester";
@@ -180,7 +179,7 @@ export function machineTaskView(row: MachineTaskRow): MachineTaskView {
 
 /** `machine.task` to the task's conversation (ADR 0010). */
 export async function publishTaskEvent(pubsub: PubSub | undefined, row: MachineTaskRow) {
-  if (row.endedAt) forgetRunReads(row.id);
+  if (row.endedAt && row.status !== "interrupted") forgetRunReads(row.id);
   await publishChannelEvent(pubsub, {
     type: "machine.task",
     channelId: row.channelId,
@@ -537,6 +536,7 @@ export async function launchTask(
             taskId: row.id,
           })
         : null;
+    if (mcpToken && row.runId) openTaskReads(row.id, row.runId);
     const session = input.ownSession ? row.id : input.sessionId;
     const started = await deps.call<"task.start">(input.machineId, {
       agent: input.scopeId ? { ...input.agent, id: input.scopeId } : input.agent,
@@ -725,22 +725,23 @@ export async function getTask(db: Executor, taskId: string): Promise<MachineTask
   return row ?? null;
 }
 
-/** The run that started a task, or the first of those it resumes; "" when none is there any more. */
-export async function runBehindTask(
+/** The first of the tasks a task resumes (itself, when it resumes none): the one a run started, which `runId` names. */
+export async function firstTaskOf<T extends Pick<MachineTaskRow, "id" | "runId" | "resumedFromId">>(
   db: Executor,
-  task: Pick<MachineTaskRow, "id" | "runId" | "resumedFromId">,
-): Promise<string> {
-  if (task.runId || !task.resumedFromId) return task.runId ?? "";
-  const [run] = await db
-    .select({ id: agentRuns.id })
-    .from(agentRuns)
-    .where(sql`${agentRuns.id} = ${taskRunSql(sql`${task.id}::uuid`)}`);
-  return run?.id ?? "";
+  task: T,
+): Promise<T | MachineTaskRow> {
+  let first: T | MachineTaskRow = task;
+  while (!first.runId && first.resumedFromId) {
+    const before = await getTask(db, first.resumedFromId);
+    if (!before) break;
+    first = before;
+  }
+  return first;
 }
 
 /** Whether the work that started a task is heard apart from its conversation (`RunAuthority` `apart`). */
 async function startedApart(db: Executor, task: Pick<MachineTaskRow, "id" | "orgId" | "runId" | "resumedFromId">) {
-  const behind = await runAuthorityById(db, task.orgId, await runBehindTask(db, task));
+  const behind = await runAuthorityById(db, task.orgId, (await firstTaskOf(db, task)).runId ?? "");
   return behind.kind === "person" && behind.apart === true;
 }
 
@@ -1527,7 +1528,8 @@ export async function wakeConversationForTask(deps: TaskDeps, taskId: string, op
     return null;
   }
   const machine = await getMachineById(deps.db, row.machineId);
-  const [origin] = row.runId
+  const { runId } = await firstTaskOf(deps.db, row);
+  const [origin] = runId
     ? await deps.db
         .select({
           hop: agentRuns.hop,
@@ -1538,7 +1540,7 @@ export async function wakeConversationForTask(deps: TaskDeps, taskId: string, op
           replyInThread: agentRuns.replyInThread,
         })
         .from(agentRuns)
-        .where(eq(agentRuns.id, row.runId))
+        .where(eq(agentRuns.id, runId))
     : [];
   const hop = origin?.hop ?? 1;
   // The work it ends is the origin run's, in its stretch (ADR 0089).
@@ -1557,11 +1559,11 @@ export async function wakeConversationForTask(deps: TaskDeps, taskId: string, op
     [row.agentId],
     row.requestedByUserId ? { requesterUserId: row.requestedByUserId } : {},
   );
-  const locale = await lineLocale(deps.db, row.orgId, row.requestedByUserId, row.runId);
+  const locale = await lineLocale(deps.db, row.orgId, row.requestedByUserId, runId);
   const notice = taskEndNotice(row, machine?.name ?? null, locale);
   const machineTask = {
     ...notice.meta.machineTask,
-    ...(row.runId ? { runId: row.runId } : {}),
+    ...(runId ? { runId } : {}),
     ...(report && brief ? { routine: { name: brief.name, report: brief.report } } : {}),
   };
   const result = await deps.db.transaction(async (tx) => {

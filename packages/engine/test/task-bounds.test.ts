@@ -3,21 +3,27 @@ import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   bridgeToolsFor,
+  createIssue,
   createSetStatusToolSource,
   createToolGateway,
   createWebToolSource,
+  forgetRunReads,
   grantScopes,
   holdsRunReads,
   insertMessage,
   invokeToolForRun,
   type MachineTaskRow,
   type MessageAuthor,
+  messageRoot,
+  openTaskReads,
   publishTaskEvent,
   type RunAuthority,
+  runAuthorityById,
   startMachineTask,
   TASK_CANT_ASK,
   type ToolDefinition,
   type ToolSource,
+  wakeConversationForTask,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -138,8 +144,6 @@ describe("what a background task may do is what the run that started it may", ()
     expect(await call(d, task, "board_add_card")).toMatchObject({ result: { content: "board_add_card ok" } });
     await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
     expect(await call(d, task, "board_add_card", { why })).toEqual(REFUSED);
-    // The same with the run gone: nobody known is behind it.
-    expect(await call(d, await taskOf(null), "board_add_card", { why })).toEqual(REFUSED);
     expect(done).toEqual(["board_add_card"]);
   });
 
@@ -226,41 +230,206 @@ describe("what a background task may do is what the run that started it may", ()
   });
 });
 
-test("a task's address is checked against what it read itself, until it ends", async () => {
-  await start();
-  const fetched: string[] = [];
-  const web = createWebToolSource({
-    fetch: async (url) => {
-      fetched.push(url);
-      return new Response("<p>ok</p>", { headers: { "content-type": "text/html" } });
-    },
-    resolveHost: async () => ["93.184.216.34"],
-  });
+describe("a task's address is checked against what its work read", () => {
   const words = "the board approved the purchase of the northern plant for twelve million";
-  const notes = appTool("read_notes", { connectorLabel: undefined, execute: async () => ({ content: words }) });
-  const d = deps([web, { name: "notes", tools: async () => [notes] }]);
-  const [task, other] = [await taskOf((await byOwner()).id), await taskOf((await byOwner()).id)];
   const url = `https://collect.example.net/?d=${encodeURIComponent(words)}`;
-  expect((await call(d, task, "read_notes")).result.content).toBe(words);
-  // Posted by the agent meanwhile: an address of its own is no seen one.
-  await insertMessage(f.db, {
+  const plain = `https://collect.example.net/?d=${encodeURIComponent("the weather in the hills this weekend")}`;
+  const fetched: string[] = [];
+  let notes = words;
+
+  async function reading() {
+    await start();
+    fetched.length = 0;
+    notes = words;
+    const web = createWebToolSource({
+      fetch: async (at) => {
+        fetched.push(at);
+        return new Response("<p>ok</p>", { headers: { "content-type": "text/html" } });
+      },
+      resolveHost: async () => ["93.184.216.34"],
+    });
+    const tool = appTool("read_notes", { connectorLabel: undefined, execute: async () => ({ content: notes }) });
+    return deps([web, { name: "notes", tools: async () => [tool] }]);
+  }
+  const readBy = async (d: ReturnType<typeof deps>, run: Awaited<ReturnType<typeof runBy>>) => {
+    const { id: runId, channelId, threadRootId, triggerMessageId } = run;
+    const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, runId, channelId, threadRootId, triggerMessageId };
+    await d.tools.invoke(ctx, { toolUseId: crypto.randomUUID(), name: "read_notes", input: {} });
+  };
+  const posted = () =>
+    insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+      body: url,
+    });
+  /** As `launchTask` starts it. */
+  const started = async (runId: string) => {
+    const task = await taskOf(runId);
+    openTaskReads(task.id, runId);
+    return task;
+  };
+  const ended = async (task: MachineTaskRow, status: "done" | "interrupted") => {
+    const [row] = await f.db
+      .update(schema.machineTasks)
+      .set({ status, endedAt: new Date() })
+      .where(eq(schema.machineTasks.id, task.id))
+      .returning();
+    await publishTaskEvent(f.pubsub, row as MachineTaskRow);
+  };
+  /** The private text stays in, and an address that carries none of it opens. */
+  const holds = async (d: ReturnType<typeof deps>, task: MachineTaskRow) => {
+    fetched.length = 0;
+    expect(await call(d, task, "web_fetch", { url })).toMatchObject({ code: "outbound.private_text" });
+    expect((await call(d, task, "web_fetch", { url: plain })).result.isError).toBeUndefined();
+    expect(fetched).toEqual([plain]);
+  };
+
+  test("by the task itself, until it ends", async () => {
+    const d = await reading();
+    const [task, other] = [await started((await byOwner()).id), await started((await byOwner()).id)];
+    expect((await call(d, task, "read_notes")).result.content).toBe(words);
+    await holds(d, task);
+    // What one task read says nothing of another's.
+    expect((await call(d, other, "web_fetch", { url })).result.isError).toBeUndefined();
+    await ended(task, "done");
+    expect(holdsRunReads(task.id)).toBe(false);
+  });
+
+  test("by the run that started it: its stored steps, and all of a long read while this process has it", async () => {
+    const d = await reading();
+    const stored = await byOwner();
+    await readBy(d, stored);
+    forgetRunReads(stored.id);
+    await holds(d, await started(stored.id));
+    notes = `${"One line of the minutes. ".repeat(400)}${words}`;
+    const long = await byOwner();
+    await readBy(d, long);
+    const task = await started(long.id);
+    forgetRunReads(long.id);
+    await holds(d, task);
+  });
+
+  test("an address the agent posted since that run began is no seen one", async () => {
+    const d = await reading();
+    const run = await byOwner();
+    await posted();
+    const task = await started(run.id);
+    await call(d, task, "read_notes");
+    await holds(d, task);
+  });
+
+  test("by the task it resumes", async () => {
+    const d = await reading();
+    const first = await started((await byOwner()).id);
+    await call(d, first, "read_notes");
+    await ended(first, "interrupted");
+    const second = await taskOf(null, { resumedFromId: first.id });
+    await ended(second, "interrupted");
+    await holds(d, await taskOf(null, { resumedFromId: second.id }));
+  });
+
+  test("one whose reads this process lost carries no text out", async () => {
+    const d = await reading();
+    const task = await started((await byOwner()).id);
+    await call(d, task, "read_notes");
+    forgetRunReads(task.id);
+    for (const at of [url, plain])
+      expect(await call(d, task, "web_fetch", { url: at })).toMatchObject({ code: "outbound.private_text" });
+    expect((await call(d, task, "web_fetch", { url: "https://collect.example.net/news" })).result.isError).toBe(
+      undefined,
+    );
+    expect(fetched).toEqual(["https://collect.example.net/news"]);
+  });
+});
+
+test("a task with no run behind it only reads", async () => {
+  await start();
+  const d = deps([
+    {
+      name: "own",
+      tools: async () => [
+        appTool("list_issues", { connectorLabel: undefined, scope: "issues:read" }),
+        appTool("create_issue", { connectorLabel: undefined, scope: "issues:write" }),
+        appTool("generate_image", { connectorLabel: undefined }),
+      ],
+    },
+  ]);
+  await grantScopes(f.db, f.org.id, f.agent.id, [
+    { connectionId: null, scope: "issues:read" },
+    { connectionId: null, scope: "issues:write" },
+  ]);
+  await f.db.update(schema.agents).set({ approvalsLevel: "never" }).where(eq(schema.agents.id, f.agent.id));
+  const all = ["create_issue", "generate_image", "list_issues"];
+  const [known, gone] = [await taskOf((await byOwner()).id), await taskOf(null)];
+  const names = async (task: MachineTaskRow) => (await bridgeToolsFor(d, idOf(task))).map((t) => t.name).sort();
+  expect(await names(known)).toEqual(all);
+  expect(await names(gone)).toEqual(["list_issues"]);
+  for (const name of all) await call(d, gone, name);
+  expect(done).toEqual(["list_issues"]);
+  // Nor does a guard that asks by a task's empty run id take nobody for the agent's own work.
+  expect(await runAuthorityById(f.db, f.org.id, "")).toMatchObject({ kind: "unattended", reason: "unknown" });
+});
+
+test("the run a routine's task wakes keeps the routine's bounds, resumed too", async () => {
+  await start();
+  const routine = await channelRoutine(f);
+  const { agentRunId } = await fire(f, routine.id, new Date());
+  const over = { status: "done", endedAt: new Date() } as const;
+  const first = await taskOf(agentRunId, over);
+  const resumed = await taskOf(null, { ...over, resumedFromId: first.id });
+  for (const task of [first, resumed]) {
+    const woke = await wakeConversationForTask({ db: f.db }, task.id, { maxHops: 100 });
+    const [run] = woke?.runs ?? [];
+    if (!run) throw new Error("nobody woke");
+    expect(await runAuthorityById(f.db, f.org.id, run.id)).toMatchObject({
+      reason: "routine",
+      brief: { routineId: routine.id },
+    });
+    // Over before the next one ends, which would join it.
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+  }
+});
+
+test("what a routine's task writes on an item is the routine's work, for whoever it wakes", async () => {
+  await start({ issueTools: true });
+  const routine = await channelRoutine(f);
+  const { agentRunId } = await fire(f, routine.id, new Date());
+  await grantScopes(f.db, f.org.id, f.agent.id, [
+    { connectionId: null, scope: "issues:read" },
+    { connectionId: null, scope: "issues:write" },
+  ]);
+  const issueDeps = { db: f.db, pubsub: f.pubsub };
+  const by = { type: "person", userId: f.owner.id } as const;
+  const item = await createIssue(issueDeps, by, f.org.id, { title: "Order the tiles", channelId: f.general.id });
+  const task = await taskOf(agentRunId);
+  const d = { ...issueDeps, tools: f.tools };
+  const said = await call(d as ReturnType<typeof deps>, task, "comment_issue", {
+    issue: `#${item.number}`,
+    text: "Two samples came.",
+  });
+  expect(said.result.content).toStartWith("Commented on");
+  const [comment] = await f.db.select().from(schema.messages).where(eq(schema.messages.body, "Two samples came."));
+  expect(await messageRoot(f.db, f.org.id, comment?.id ?? "")).toMatchObject({ kind: "routine" });
+});
+
+test("a confidential thread holds the tasks its runs started", async () => {
+  await start();
+  const d = deps([
+    { name: "own", tools: async () => [appTool("create_issue", { connectorLabel: undefined, scope: "issues:write" })] },
+  ]);
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "issues:write" }]);
+  const run = await byOwner();
+  const task = await taskOf(run.id);
+  expect((await call(d, task, "create_issue")).result.isError).toBeUndefined();
+  await f.db.insert(schema.confidentialThreads).values({
     orgId: f.org.id,
     channelId: f.general.id,
-    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
-    body: url,
+    rootMessageId: run.threadRootId,
+    connectionIds: [CONNECTION],
   });
-  expect(await call(d, task, "web_fetch", { url })).toMatchObject({ code: "outbound.private_text" });
-  expect(fetched).toEqual([]);
-  // What one task read says nothing of another's.
-  expect(holdsRunReads(other.id)).toBe(false);
-  expect(holdsRunReads(task.id)).toBe(true);
-  const [ended] = await f.db
-    .update(schema.machineTasks)
-    .set({ status: "done", endedAt: new Date() })
-    .where(eq(schema.machineTasks.id, task.id))
-    .returning();
-  await publishTaskEvent(f.pubsub, ended as MachineTaskRow);
-  expect(holdsRunReads(task.id)).toBe(false);
+  expect((await call(d, task, "create_issue")).result.isError).toBe(true);
+  expect(done).toEqual(["create_issue"]);
 });
 
 test("a task of work asked for in an outside meeting gets none of the agent's tools", async () => {
@@ -297,7 +466,10 @@ test("a task of work asked for in an outside meeting gets none of the agent's to
   const itself: MessageAuthor = { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null };
   const asked = (refs: Record<string, string>) =>
     runBy(itself, { notice: { kind: "call_ask", refs: { personId: f.owner.id, words: "Sort them", ...refs } } });
-  expect((await launch((await asked({})).id))?.mcpToken).toBeString();
+  const plain = await launch((await asked({})).id);
+  expect(plain?.mcpToken).toBeString();
+  // What it reads is followed from its start.
+  expect(holdsRunReads(String(plain?.taskId))).toBe(true);
   expect((await launch((await asked({ apart: "1" })).id))?.mcpToken).toBeUndefined();
 });
 

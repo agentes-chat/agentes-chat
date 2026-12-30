@@ -808,14 +808,17 @@ export interface AgentImageInput {
   timeoutMs?: number;
 }
 
-/** The agent behind a context, as the Drive's rules see it, in its reply's conversation. */
+/**
+ * The agent behind a context, as the Drive's rules see it, in its reply's conversation. A background task's pictures are
+ * its starting run's: a canvas's are made by a job, which finds whose limit they count on by the run alone.
+ */
 function agentActorOf(ctx: AgentImageContext): Extract<ArtifactActor, { type: "agent" }> {
   return {
     type: "agent",
     agentId: ctx.agentId,
     channelId: ctx.channelId,
     threadId: threadOfContext(ctx),
-    runId: ctx.runId ?? null,
+    runId: askedByRunOf(ctx) || null,
   };
 }
 
@@ -981,7 +984,7 @@ export async function generateInChat(
   }
 
   const runId = runOf(actor);
-  const personId = accountablePerson(await runAuthorityById(db, ctx.orgId, askedByRunOf(ctx)));
+  const personId = runId ? accountablePerson(await runAuthorityById(db, ctx.orgId, runId)) : null;
   const limit = AbortSignal.timeout(IMAGE_CALL_TIMEOUT_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, limit]) : limit;
   const none = (failure: ImageFailure, said: ImageProviderSaid | null): ChatImagesView => ({

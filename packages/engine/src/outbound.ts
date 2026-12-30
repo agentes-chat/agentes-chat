@@ -3,12 +3,13 @@ import {
   type OutboundCode,
   outboundUrlProblem,
   TextPrints,
+  UNKNOWN_TEXT,
   urlCopiesPrivateText,
   urlsIn,
 } from "@agenteschat/adapters";
 import { and, desc, eq, gt, inArray, isNull, not, or, schema, sql } from "@agenteschat/db";
 import { stringsIn, stringsOf } from "./format";
-import { holderIdOf } from "./runs";
+import { askedByRunOf } from "./runs";
 import type { ToolContext, ToolOutput } from "./tools/types";
 import { IMAGE_SEARCH_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "./web-tools";
 
@@ -35,9 +36,13 @@ interface RunReads {
   /** What the agent wrote to its browser: where it can make a page or a tool's answer show any address. */
   written: TextPrints;
   names: Map<string, string>;
-  /** The run, or the background task without one (`holderIdOf`). Null: a call of neither, never cached. */
+  /** The run, or a background task's first (`readsIdOf`). Null: a call of neither, never cached. */
   runId: string | null;
+  /** A background task's, not all of which this process saw: any text may come from what it read. */
+  lost?: true;
 }
+
+const privateTextOf = (reads: RunReads) => (reads.lost ? UNKNOWN_TEXT : reads.privateText);
 
 const bytesOf = (reads: RunReads) => reads.privateText.bytes + reads.written.bytes;
 
@@ -67,9 +72,39 @@ export const holdsRunReads = (runId: string) => cache.has(runId);
 
 /**
  * Drops a run's reads: one that ended (done, failed, canceled) never checks an address again. A run that parked (an
- * approval, its computer, a plan's limit) keeps them for when it goes on. A background task's go when it ends.
+ * approval, its computer, a plan's limit) keeps them for when it goes on. So does a background task cut off, for the
+ * one that resumes it.
  */
 export const forgetRunReads = (runId: string) => evict(runId);
+
+/**
+ * A background task starts: it has read what its starting run has, whole where this process still holds that. Its own
+ * reads are kept nowhere else, so a task whose were never opened here, or went since, is one that can't say (`lost`).
+ */
+export function openTaskReads(taskId: string, runId: string) {
+  if (cache.has(taskId)) return;
+  const run = cache.get(runId);
+  const reads = run
+    ? {
+        ...run,
+        runId: taskId,
+        seen: new Set(run.seen),
+        privateText: run.privateText.copy(),
+        written: run.written.copy(),
+        names: new Map(run.names),
+      }
+    : emptyReads(taskId);
+  keep(taskId, reads);
+  grew(reads, bytesOf(reads));
+}
+
+/** What a call's reads are kept under: its run, or the first of the background tasks it resumes, whose session it has. */
+export function readsIdOf(ctx: Pick<ToolContext, "runId" | "bridge">): string {
+  const task = ctx.bridge?.firstTaskId ?? ctx.bridge?.taskId;
+  if (ctx.runId || !task) return ctx.runId;
+  if (!cache.has(task)) keep(task, { ...emptyReads(task), lost: true });
+  return task;
+}
 
 /** Tests: the runs the cache holds, least recently used first, their bytes, and one run's. */
 export const outboundCached = (runId?: string) => {
@@ -92,9 +127,10 @@ export async function checkOutboundUrl(
   const reads = await runReads(ctx);
   const seen = reads.seen;
   // The cheap checks first: a plain address needs no conversation.
-  if (!outboundUrlProblem(url, { privateText: reads.privateText })) return null;
+  const privateText = privateTextOf(reads);
+  if (!outboundUrlProblem(url, { privateText })) return null;
   for (const u of await conversationUrls(ctx)) seen.add(u);
-  return outboundUrlProblem(url, { seen: (u) => seen.has(u), privateText: reads.privateText });
+  return outboundUrlProblem(url, { seen: (u) => seen.has(u), privateText });
 }
 
 /** `checkOutboundUrl` as a tool's refusal (its code in `data.code`, final for the continuation), null to go on. */
@@ -124,9 +160,13 @@ function cachedReads(runId: string): RunReads {
     return reads;
   }
   reads = emptyReads(runId);
+  keep(runId, reads);
+  return reads;
+}
+
+function keep(runId: string, reads: RunReads) {
   if (cache.size >= CACHED_RUNS) evict(cache.keys().next().value as string);
   cache.set(runId, reads);
-  return reads;
 }
 
 /**
@@ -166,7 +206,8 @@ function addResult(reads: RunReads, tool: string, content: string, data?: unknow
   // A step keeps the start of a long email, and all its links.
   for (const u of [...urlsIn(content), ...(mail?.newLinks ?? [])]) {
     const own = site !== null && new URL(u).host === site && !urlCopiesPrivateText(u, reads.written);
-    if (web || own || reads.seen.has(u) || !urlCopiesPrivateText(u, reads.privateText, mail?.sentTo)) reads.seen.add(u);
+    if (web || own || reads.seen.has(u) || !urlCopiesPrivateText(u, privateTextOf(reads), mail?.sentTo))
+      reads.seen.add(u);
   }
   // The public web's results are no private text.
   if (web) return;
@@ -189,29 +230,27 @@ function addWritten(reads: RunReads, tool: string, input: unknown) {
 
 /**
  * A tool's whole output, as the model got it: run steps keep only its first 4000 characters, and the check must
- * see all of it. Called by the gateway for each result, with the call's input and who made it (`holderIdOf`).
+ * see all of it. Called by the gateway for each result, with the call's input (`readsId`: `readsIdOf`).
  */
-export function recordRead(holderId: string, tool: string, content: string, data?: unknown, input?: unknown) {
-  if (!UUID.test(holderId)) return;
-  const reads = cachedReads(holderId);
+export function recordRead(readsId: string, tool: string, content: string, data?: unknown, input?: unknown) {
+  if (!UUID.test(readsId)) return;
+  const reads = cachedReads(readsId);
   addWritten(reads, tool, input);
   addResult(reads, tool, content, data);
 }
 
 async function runReads(ctx: Pick<ToolContext, "db" | "orgId" | "runId" | "bridge">): Promise<RunReads> {
   // A call of no run and no task (a test's bare context) has no reads.
-  const holder = holderIdOf(ctx);
-  if (!UUID.test(holder)) return emptyReads();
-  const reads = cachedReads(holder);
-  // A background task keeps no steps: what this process saw it read is all there is.
-  if (!ctx.runId) return reads;
+  const id = readsIdOf(ctx);
+  if (!UUID.test(id)) return emptyReads();
+  const reads = cachedReads(id);
   const steps = await ctx.db
     .select({ seq: schema.agentRunSteps.seq, kind: schema.agentRunSteps.kind, data: schema.agentRunSteps.data })
     .from(schema.agentRunSteps)
     .where(
       and(
         eq(schema.agentRunSteps.orgId, ctx.orgId),
-        eq(schema.agentRunSteps.runId, ctx.runId),
+        eq(schema.agentRunSteps.runId, askedByRunOf(ctx)),
         inArray(schema.agentRunSteps.kind, ["tool_call", "tool_result"]),
         gt(schema.agentRunSteps.seq, reads.seq),
       ),
@@ -233,17 +272,16 @@ async function runReads(ctx: Pick<ToolContext, "db" | "orgId" | "runId" | "bridg
 
 /**
  * Addresses people and agents wrote where this run answers: its thread, and the channel's latest messages. What
- * this agent posted since the run (or the background task) started is left out: an address it posted itself is no seen
- * address.
+ * this agent posted since the run a call answers to (`askedByRunOf`) started is left out, or all of it when that run is
+ * gone: an address it posted itself is no seen address.
  */
 async function conversationUrls(ctx: Parameters<typeof checkOutboundUrl>[0]): Promise<string[]> {
   const m = schema.messages;
   const ids = [ctx.threadRootId, ctx.triggerMessageId].filter((id) => UUID.test(id));
   if (!UUID.test(ctx.channelId)) return [];
-  const holder = holderIdOf(ctx);
-  const by = ctx.runId ? schema.agentRuns : schema.machineTasks;
-  const own = UUID.test(holder)
-    ? sql`(${m.authorAgentId} is not distinct from ${ctx.agentId} and ${m.createdAt} >= (select ${by.createdAt} from ${by} where ${by.id} = ${holder}))`
+  const runs = schema.agentRuns;
+  const own = UUID.test(readsIdOf(ctx))
+    ? sql`(${m.authorAgentId} is not distinct from ${ctx.agentId} and ${m.createdAt} >= coalesce((select ${runs.createdAt} from ${runs} where ${eq(runs.id, askedByRunOf(ctx))}), '-infinity'))`
     : sql`false`;
   const scope = and(eq(m.orgId, ctx.orgId), eq(m.channelId, ctx.channelId), isNull(m.deletedAt), not(own));
   const [thread, recent] = await Promise.all([

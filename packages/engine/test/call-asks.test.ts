@@ -1462,6 +1462,25 @@ test("a background task gets its agent's tools on a server with calls: no messag
     platform: "meet",
     state: "in",
   });
+  const asked = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "sort the notes",
+  });
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: asked.id,
+      triggerMessageId: asked.id,
+      trigger: "mention",
+      hop: 1,
+      status: "done",
+    })
+    .returning();
   const [task] = await f.db
     .insert(schema.machineTasks)
     .values({
@@ -1469,6 +1488,7 @@ test("a background task gets its agent's tools on a server with calls: no messag
       agentId: f.agent.id,
       machineId: machine.id,
       channelId: f.general.id,
+      runId: run?.id,
       title: "Sort the notes",
       executor: "claude",
       status: "running",

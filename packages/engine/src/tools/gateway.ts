@@ -38,14 +38,12 @@ import {
 import { certificatesNamed, certificateTitle } from "../approvals";
 import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
-  authorityOfRun,
   fedByRoutine,
   fedByWebhook,
   fromApp,
   MAX_AUTHORITY_CHAIN,
   mailFed,
   type RunAuthority,
-  runAuthorityById,
   steeredByOf,
   strangerMail,
   transcriptKeys,
@@ -88,7 +86,7 @@ import { fileIdsOf } from "../mail/files";
 import { ownTyped } from "../message-origin";
 import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
-import { recordRead } from "../outbound";
+import { readsIdOf, recordRead } from "../outbound";
 import { askedFromOutside } from "../outsider";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
 import { localizePlaces, namesPlace, place } from "../places";
@@ -99,7 +97,7 @@ import { toolMachineId } from "../right-hand-seats";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineKeysAllowed, routineKeysKind, routineKeysLent } from "../routine-keys";
 import type { RunRow } from "../run-state";
-import { addRunStep, askedByRunOf, holderIdOf } from "../runs";
+import { addRunStep, askedByRunOf, authorityOfCall, holderIdOf } from "../runs";
 import { getSandboxSettings } from "../sandbox";
 import { describeWhen } from "../schedule";
 import { REQUEST_SECRET_TOOL } from "../secrets";
@@ -831,12 +829,8 @@ async function wholeInput(live: LiveInput): Promise<Record<string, unknown>> {
  * Who is behind the call's run (ADR 0053), or behind the run that started the background task it comes from. Null for a
  * mission task's call: no run, the mission's own gates.
  */
-const authorityOf = (ctx: ToolContext): Promise<RunAuthority | null> => {
-  if (ctx.readRun) return authorityOfRun(ctx.db, ctx.readRun);
-  return ctx.runId || ctx.bridge?.startedByRunId !== undefined
-    ? runAuthorityById(ctx.db, ctx.orgId, askedByRunOf(ctx))
-    : Promise.resolve(null);
-};
+const authorityOf = (ctx: ToolContext): Promise<RunAuthority | null> =>
+  ctx.runId || ctx.bridge?.startedByRunId !== undefined ? authorityOfCall(ctx) : Promise.resolve(null);
 
 const ALLOWED: PolicyDecision = { action: "allow" };
 const policyFor = (
@@ -996,7 +990,7 @@ const lockAllows = (tool: ToolDefinition, marking: readonly string[], asksOut: b
 
 /** Whether what this run asks a person would be posted outside its thread (`asksOutside`). */
 const asksOutsideThread = async (ctx: ToolContext, authority: RunAuthority | null) =>
-  asksOutside(ctx, authority, ctx.runId ? await consultationOrigin(ctx.db, ctx.orgId, ctx.runId) : null);
+  asksOutside(ctx, authority, await consultationOrigin(ctx.db, ctx.orgId, askedByRunOf(ctx)));
 
 /** A confidential answer for a caller that may not read it: the stub, with nothing of the mark left on it. */
 const stubbed = (output: ToolOutput): ToolOutput => ({
@@ -1932,7 +1926,7 @@ export function createToolGateway(deps: {
       if (!isAllowed(access.state))
         return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in ${place("agent_access")}; then asking again runs it`;
       // Approved before its thread turned confidential (ADR 0190): the lock decides now, as for a call made now.
-      const sealed = ctx.runId ? await runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null;
+      const sealed = await runConfidentiality(ctx.db, ctx.orgId, askedByRunOf(ctx));
       if (sealed?.connectionIds) {
         ctx.confidential = true;
         locked = true;
@@ -1977,7 +1971,7 @@ export function createToolGateway(deps: {
       }
       output = await run(tool, approval.params, asApproved(), 1);
       if (output.confidential) {
-        const sealed = ctx.runId ? await runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null;
+        const sealed = await runConfidentiality(ctx.db, ctx.orgId, askedByRunOf(ctx));
         if (readsConfidential(ctx, sealed)) marks = tool.connectionId ?? null;
         else output = stubbed(output);
       }
@@ -2002,7 +1996,7 @@ export function createToolGateway(deps: {
       .update(approvals)
       .set({ result: { content: shownOf(tool, output.content), isError: output.isError === true } })
       .where(sql`${approvals.id} = ${approval.id}`);
-    recordRead(holderIdOf(ctx), approval.tool, output.content, output.data, approval.params);
+    recordRead(readsIdOf(ctx), approval.tool, output.content, output.data, approval.params);
     const confidential = marks !== undefined;
     const step = {
       toolUseId,
@@ -2063,7 +2057,7 @@ export function createToolGateway(deps: {
         toolsFor(raw.name, ctx, behind),
         behind,
         levelAndWholeToolRules(ctx, ctx.runId !== ""),
-        ctx.runId ? runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null,
+        runConfidentiality(ctx.db, ctx.orgId, askedByRunOf(ctx)),
       ]);
       // The caller's own context hears it too: where the run posts next follows its thread (`replyThreadOf`).
       if (sealed?.connectionIds) ctx.confidential = true;
@@ -2274,7 +2268,7 @@ export function createToolGateway(deps: {
           output.data || outside || confidential
             ? { ...output.data, ...outside, ...(confidential ? { confidential } : {}) }
             : null;
-        recordRead(holderIdOf(ctx), call.name, output.content, output.data, call.input);
+        recordRead(readsIdOf(ctx), call.name, output.content, output.data, call.input);
         const result = {
           toolUseId: call.toolUseId,
           name: call.name,
