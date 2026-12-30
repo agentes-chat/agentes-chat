@@ -1,19 +1,11 @@
 import { type SignatureBackground, type SignatureOf, useSignaturePreview } from "@agenteschat/client";
 import type { SignatureDraft } from "@agenteschat/client/lib/agent-email";
-import type { AgentColorName } from "@agenteschat/ui/agent/engine";
-import {
-  AlphaType,
-  Canvas,
-  ColorType,
-  FilterMode,
-  MipmapMode,
-  Image as Pixels,
-  Skia,
-} from "@shopify/react-native-skia";
+import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { Image } from "expo-image";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { hasPixels, keepPixels, PixelPictureView } from "@/lib/app-perf";
 import { useOrg } from "@/providers/org";
 import { haptics, Icon, PictureTile, SCREEN_X, TOUCH } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
@@ -26,24 +18,19 @@ const TILES = SIGNATURE_SKIES.length + 1;
 const WIDEST = 72;
 /** Points to a sky's pixel, as in the picture itself. */
 const PIXEL = 3;
-const NEAREST = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 
+/** A sky as a still picture of its pixels. On Android a canvas is a surface of its own, and one here could stay empty. */
 function SkyTile({ sky, color, width, height }: { sky: SignatureSky; color: AgentColorName } & Size) {
-  const w = Math.ceil(width / PIXEL);
-  const h = Math.ceil(height / PIXEL);
-  const image = useMemo(
-    () =>
-      Skia.Image.MakeImage(
-        { width: w, height: h, alphaType: AlphaType.Opaque, colorType: ColorType.RGBA_8888 },
-        Skia.Data.fromBytes(signatureSky(sky, color, w, h)),
-        w * 4,
-      ),
-    [sky, color, w, h],
-  );
-  return image ? (
-    <Canvas style={{ width, height }}>
-      <Pixels image={image} x={0} y={0} width={w * PIXEL} height={h * PIXEL} fit="fill" sampling={NEAREST} />
-    </Canvas>
+  const columns = Math.ceil(width / PIXEL);
+  const rows = Math.ceil(height / PIXEL);
+  const picture = useMemo(() => {
+    // By its tones: `sky` is each workspace's own.
+    const key = `signature ${sky} ${gradientOf(color)} ${columns} ${rows}`;
+    if (PixelPictureView && !hasPixels(key)) keepPixels(key, columns, signatureSky(sky, color, columns, rows));
+    return key;
+  }, [sky, color, columns, rows]);
+  return PixelPictureView ? (
+    <PixelPictureView picture={picture} style={{ width: columns * PIXEL, height: rows * PIXEL }} />
   ) : null;
 }
 
