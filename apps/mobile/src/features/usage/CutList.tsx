@@ -191,13 +191,13 @@ function CutRow({
 
 /**
  * The bar of a department's month against its own budget: amber from the gateway's warning, red once it is used up. Seen
- * alone: `text` beside it says it all.
+ * alone: `text` over it says it all.
  */
 export function BudgetBar({ percent, text }: GroupBudget) {
   const { colors: c } = useTheme();
   const level = budgetLevel(percent);
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Meter
         value={Math.min(100, percent)}
         label={text}
@@ -358,6 +358,7 @@ const styles = StyleSheet.create({
   lead: { width: LEAD, height: LEAD, marginTop: 4, alignItems: "center", justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
   line: { flexDirection: "row", alignItems: "baseline", gap: 12 },
-  budget: { gap: SPACE[1], marginTop: SPACE[1] },
+  budget: { marginTop: SPACE[1] },
+  bar: { marginTop: SPACE[1] },
   share: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

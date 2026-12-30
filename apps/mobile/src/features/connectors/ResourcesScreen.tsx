@@ -233,9 +233,11 @@ function ResourceGroup({
             {t(kind === "pages" ? "connectorUse.resources.nonePages" : "connectorUse.resources.noneAdAccounts")}
           </GroupedFooter>
           {onReconnect ? (
-            <GroupedList>
-              <GroupedRow label={t("connectors.detail.reconnect")} icon="replay" onPress={onReconnect} />
-            </GroupedList>
+            <View style={styles.act}>
+              <GroupedList>
+                <GroupedRow label={t("connectors.detail.reconnect")} icon="replay" onPress={onReconnect} />
+              </GroupedList>
+            </View>
           ) : null}
         </>
       ) : (
@@ -281,4 +283,6 @@ function ResourceGroup({
 
 const styles = StyleSheet.create({
   search: { paddingTop: 12, paddingBottom: 12 },
+  // Under the words that send there.
+  act: { marginTop: 12 },
 });
