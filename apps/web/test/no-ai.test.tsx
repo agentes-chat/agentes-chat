@@ -1753,6 +1753,9 @@ describe("receipts and the live block", () => {
     });
     await settle(2);
     expect(check().getAttribute("aria-label")).toBe("Vista por Ada. Ada está respondendo");
+    expect(cardRow().textContent).toContain("Ada está respondendo…");
+    // Still going: a waiting pill, never the finished one's.
+    expect(cardRow().querySelectorAll(".rq-done")).toHaveLength(0);
     // Her answer and her run's end arrive together, before the page draws the answer.
     const answer: Message = {
       id: "m-answer",
@@ -1776,6 +1779,9 @@ describe("receipts and the live block", () => {
       .some((a) => a.textContent?.includes("Os três maiores são a Orbe, a Lumen e a Quadra."));
     expect(shown).toBe(true);
     expect(check().getAttribute("aria-label")).toBe("Vista por Ada. Ada respondeu");
+    expect(cardRow().textContent).not.toContain("está respondendo");
+    expect(cardRow().textContent).toContain("Ada já tem uma IA.");
+    expect(within(cardRow()).queryByRole("button", { name: "Responder agora" })).toBeNull();
   });
 });
 
