@@ -6206,6 +6206,9 @@
       "run_code": "运行一条命令",
       "certificate": "使用证书 {{name}}",
       "clone_coding_project": "克隆并添加项目",
+      "start_coding_task": "启动会话“{{name}}”",
+      "send_coding_message": "向“{{name}}”发送指令",
+      "stop_coding_task": "停止会话“{{name}}”",
       "upload_file": "将 {{path}} 发送到 Drive",
       "run_skill_script": "使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
@@ -15561,6 +15564,7 @@
       "signOutOthers": "退出其他设备",
       "signedOutOthers": "你的其他设备已退出登录。",
       "desktop": "桌面应用",
+      "phone": "手机应用",
       "unknown": "未知浏览器",
       "here": "此设备",
       "way": {

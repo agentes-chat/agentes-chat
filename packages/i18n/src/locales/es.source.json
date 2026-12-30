@@ -15806,6 +15806,15 @@
   "approval.titles.clone_coding_project": {
     "value": "Clone and add a project"
   },
+  "approval.titles.start_coding_task": {
+    "value": "Start the session “{{name}}”"
+  },
+  "approval.titles.send_coding_message": {
+    "value": "Send instructions to “{{name}}”"
+  },
+  "approval.titles.stop_coding_task": {
+    "value": "Stop the session “{{name}}”"
+  },
   "approval.titles.upload_file": {
     "value": "Send {{path}} to the Drive"
   },
@@ -39574,6 +39583,9 @@
   },
   "signIns.recent.desktop": {
     "value": "Desktop app"
+  },
+  "signIns.recent.phone": {
+    "value": "Phone app"
   },
   "signIns.recent.unknown": {
     "value": "Unknown browser"

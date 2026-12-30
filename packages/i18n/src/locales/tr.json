@@ -6423,6 +6423,9 @@
       "run_code": "Bir komut çalıştırmak",
       "certificate": "{{name}} sertifikasını kullanmak",
       "clone_coding_project": "Projeyi klonla ve ekle",
+      "start_coding_task": "“{{name}}” oturumunu başlat",
+      "send_coding_message": "“{{name}}” oturumuna talimat gönder",
+      "stop_coding_task": "“{{name}}” oturumunu durdur",
       "upload_file": "{{path}} dosyasını Drive'a gönder",
       "run_skill_script": "{{skill}} becerisini kullanmak",
       "post_message": "#{{channel}} kanalında paylaş",
@@ -16089,6 +16092,7 @@
       "signOutOthers": "Diğer cihazlardan çıkış yapın",
       "signedOutOthers": "Diğer cihazlarınızın oturumu kapatıldı.",
       "desktop": "Masaüstü uygulaması",
+      "phone": "Telefon uygulaması",
       "unknown": "Bilinmeyen tarayıcı",
       "here": "Bu cihaz",
       "way": {

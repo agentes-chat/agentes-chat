@@ -1,6 +1,6 @@
 {
-  "id": "88b681a7-e754-4207-9940-39e693d31941",
-  "prevId": "4965d4fe-8f22-48b4-9677-e1ada015985c",
+  "id": "cda3c497-8f3a-431b-b75f-e8a9174bb50e",
+  "prevId": "2725596d-3fb8-4170-af96-2b0f01071c5e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10443,6 +10443,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "asked_run_id": {
+          "name": "asked_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_root_id": {
+          "name": "asked_root_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -10933,6 +10945,27 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "audience_everyone": {
+          "name": "audience_everyone",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "audience_role_ids": {
+          "name": "audience_role_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "audience_user_ids": {
+          "name": "audience_user_ids",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
         },
         "created_at": {
           "name": "created_at",
@@ -18114,6 +18147,12 @@
           "notNull": true,
           "default": "now()"
         },
+        "agents_at": {
+          "name": "agents_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "confirmed_at": {
           "name": "confirmed_at",
           "type": "timestamp with time zone",
@@ -18128,12 +18167,6 @@
         },
         "alerted_at": {
           "name": "alerted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agents_at": {
-          "name": "agents_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -31101,6 +31134,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "approver_role_id": {
+          "name": "approver_role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "everyone_level": {
           "name": "everyone_level",
           "type": "text",
@@ -31435,6 +31474,19 @@
           "tableTo": "agents",
           "columnsFrom": [
             "approver_agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "skills_approver_role_id_org_roles_id_fk": {
+          "name": "skills_approver_role_id_org_roles_id_fk",
+          "tableFrom": "skills",
+          "tableTo": "org_roles",
+          "columnsFrom": [
+            "approver_role_id"
           ],
           "columnsTo": [
             "id"

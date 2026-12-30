@@ -6448,6 +6448,9 @@
       "run_code": "Een opdracht uitvoeren",
       "certificate": "Het certificaat {{name}} gebruiken",
       "clone_coding_project": "Een project klonen en toevoegen",
+      "start_coding_task": "Sessie “{{name}}” starten",
+      "send_coding_message": "Instructies naar “{{name}}” sturen",
+      "stop_coding_task": "Sessie “{{name}}” stoppen",
       "upload_file": "{{path}} naar Drive sturen",
       "run_skill_script": "De skill {{skill}} gebruiken",
       "post_message": "Posten in #{{channel}}",
@@ -16226,6 +16229,7 @@
       "signOutOthers": "Andere apparaten uitloggen",
       "signedOutOthers": "Je andere apparaten zijn uitgelogd.",
       "desktop": "Desktop-app",
+      "phone": "Telefoonapp",
       "unknown": "Onbekende browser",
       "here": "Dit apparaat",
       "way": {

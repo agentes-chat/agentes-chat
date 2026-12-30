@@ -6635,6 +6635,9 @@
       "run_code": "Ejecutar un comando",
       "certificate": "Usar el certificado {{name}}",
       "clone_coding_project": "Clonar y añadir un proyecto",
+      "start_coding_task": "Iniciar la sesión “{{name}}”",
+      "send_coding_message": "Enviar instrucciones a “{{name}}”",
+      "stop_coding_task": "Detener la sesión “{{name}}”",
       "upload_file": "Enviar {{path}} al Drive",
       "run_skill_script": "Usar el skill {{skill}}",
       "post_message": "Publicar en #{{channel}}",
@@ -16694,6 +16697,7 @@
       "signOutOthers": "Cerrar sesión en los otros dispositivos",
       "signedOutOthers": "Se cerró la sesión en tus otros dispositivos.",
       "desktop": "App de escritorio",
+      "phone": "App móvil",
       "unknown": "Navegador desconocido",
       "here": "Este dispositivo",
       "way": {

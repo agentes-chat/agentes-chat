@@ -7439,6 +7439,10 @@ export const en = {
       /** A command that takes a certificate from the Vault. {{name}}: its variable (`ACME_SIGNING`), or several. */
       certificate: "Use the certificate {{name}}",
       clone_coding_project: "Clone and add a project",
+      /** What an agent asks to do in a connected coding app (T3 Code, Orca). {{name}}: the coding session's title. */
+      start_coding_task: "Start the session “{{name}}”",
+      send_coding_message: "Send instructions to “{{name}}”",
+      stop_coding_task: "Stop the session “{{name}}”",
       upload_file: "Send {{path}} to the Drive",
       run_skill_script: "Use the {{skill}} skill",
       post_message: "Post in #{{channel}}",
@@ -17781,6 +17785,7 @@ export const en = {
       signOutOthers: "Sign out other devices",
       signedOutOthers: "Your other devices are signed out.",
       desktop: "Desktop app",
+      phone: "Phone app",
       /** A browser that said nothing of itself. */
       unknown: "Unknown browser",
       /** At the end of the row of the device it is read on. */

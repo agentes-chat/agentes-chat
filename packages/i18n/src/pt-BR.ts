@@ -7004,6 +7004,9 @@ export const ptBR = {
       run_code: "Executar um comando",
       certificate: "Usar o certificado {{name}}",
       clone_coding_project: "Clonar e adicionar projeto",
+      start_coding_task: "Iniciar a sessão “{{name}}”",
+      send_coding_message: "Enviar instruções para “{{name}}”",
+      stop_coding_task: "Parar a sessão “{{name}}”",
       upload_file: "Enviar {{path}} para o Drive",
       run_skill_script: "Usar a skill {{skill}}",
       post_message: "Postar em #{{channel}}",
@@ -17283,6 +17286,7 @@ export const ptBR = {
       signOutOthers: "Sair dos outros aparelhos",
       signedOutOthers: "Você saiu dos outros aparelhos.",
       desktop: "App de computador",
+      phone: "App de celular",
       unknown: "Navegador desconhecido",
       here: "Este aparelho",
       way: {

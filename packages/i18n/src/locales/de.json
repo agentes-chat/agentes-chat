@@ -6452,6 +6452,9 @@
       "run_code": "Einen Befehl ausführen",
       "certificate": "Das Zertifikat {{name}} verwenden",
       "clone_coding_project": "Projekt klonen und hinzufügen",
+      "start_coding_task": "Sitzung „{{name}}“ starten",
+      "send_coding_message": "Anweisungen an „{{name}}“ senden",
+      "stop_coding_task": "Sitzung „{{name}}“ stoppen",
       "upload_file": "{{path}} an Drive senden",
       "run_skill_script": "Den Skill {{skill}} nutzen",
       "post_message": "In #{{channel}} posten",
@@ -16160,6 +16163,7 @@
       "signOutOthers": "Andere Geräte abmelden",
       "signedOutOthers": "Deine anderen Geräte sind abgemeldet.",
       "desktop": "Desktop-App",
+      "phone": "Handy-App",
       "unknown": "Unbekannter Browser",
       "here": "Dieses Gerät",
       "way": {
