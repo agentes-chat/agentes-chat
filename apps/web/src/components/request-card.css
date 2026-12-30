@@ -733,7 +733,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
   .rq__foot > :is(.ap-more, .ac-more, .rq__end) {
     flex: none;
   }
-  .rq__foot:has(> :is(.ap-more, .ac-more, .rq__end)) > :not(.ap-more, .ac-more, .rq__end) {
+  .rq__foot:not(.rq__foot--told):has(> :is(.ap-more, .ac-more, .rq__end)) > :not(.ap-more, .ac-more, .rq__end) {
     flex-basis: 0;
   }
   /* In the inbox a time can follow the only action: on a line of its own, at its end. */
