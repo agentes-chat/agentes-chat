@@ -84,6 +84,19 @@ describe("the settings map agents answer from (product_help)", () => {
       },
     );
 
+    test("behind a person's right too, however it is asked", () => {
+      for (const hidden of [`{!agent.stars.forbidden && (${row})}`, `{agent.stars.forbidden ? null : (${row})}`])
+        expect(withRow(hidden).unread).toEqual([expect.stringContaining('behind "not agent.stars.forbidden"')]);
+    });
+
+    test("the right hand's page on the phone is its own: another agent's screen there says nothing of it", () => {
+      const onPhone = (title: string) =>
+        entries.filter((e) => e.screen === "right_hand" && e.title === title).map((e) => !e.webOnly);
+      expect(onPhone("audience.consultable")).toEqual([false]);
+      expect(onPhone("rightHand.settings.own.digest")).toEqual([true]);
+      expect(onPhone("agentPage.work.brain.account")).toEqual([true]);
+    });
+
     test("by an early return too, and by a named part it says which", () => {
       const early = settingsMap((file, src) =>
         file === "pages/agent/BrakesCard.tsx"

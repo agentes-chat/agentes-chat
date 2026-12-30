@@ -26,6 +26,8 @@ export interface AgentPageFacts {
   configures: boolean;
   administers: boolean;
   addsApps: boolean;
+  /** They connected a mailbox it doesn't use yet, theirs alone to give. */
+  givesMailbox: boolean;
   /** It has an email address, on or off. */
   email: boolean;
   /** An AI answers for it. */
@@ -64,6 +66,10 @@ export const AGENT_PAGE = {
   administers: part<"administers">("to administrators of the workspace", (f) => f.administers),
   addsApps: part<"addsApps">("to who may connect apps (manage_connectors)", (f) => f.addsApps),
   asksForApps: part<"addsApps">("to who may not connect apps themselves", (f) => !f.addsApps),
+  givesApps: part<"manages" | "givesMailbox">(
+    "to who may edit any agent (manage_agents), or who has a mailbox of their own to give it",
+    (f) => f.manages || f.givesMailbox,
+  ),
   /** The tabs the right hand has none of: it keeps its settings, instructions, apps, skills, memory and email. */
   ownTabs: part<"rightHand">("on other agents' pages, never the right hand's", (f) => !f.rightHand),
   rightHand: part<"rightHand">("on the right hand's page", (f) => f.rightHand),
@@ -84,6 +90,11 @@ export const AGENT_PAGE = {
   picksComputer: part<"picksComputers" | "decides">(
     "on a self-hosted server, to the agent's owner and who may edit any agent",
     (f) => f.picksComputers && f.decides,
+  ),
+  /** The right hand's own row: about another agent these facts say nothing of it. */
+  rightHandComputer: part<"rightHand" | "watches">(
+    "to who may watch the right hand's computer",
+    (f) => !f.rightHand || f.watches,
   ),
   watchesComputer: part<"watches" | "computer" | "decides">(
     "for an agent with a computer, to who may watch it",

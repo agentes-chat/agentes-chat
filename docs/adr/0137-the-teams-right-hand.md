@@ -897,10 +897,13 @@ row that wasn't there.
   part, nor listed as one that never keeps it away for good (`BEHIND` in `scripts/settings-map.ts`: loading, an open
   dialog, a choice made beside it, a list with something in it), fails `apps/web/test/settings-map.test.ts`. A row that
   waits for a choice, for something to list or for an app the agent uses says so (`note`), and one the phone has nothing
-  for by that name says that (`webOnly`).
+  for by that name says that (`webOnly`), for the right hand read from its own screens there. What a person may do is
+  always a named part, a place behind a button included: "Add an app" is for who manages the agent, or who has a mailbox
+  of their own to give it.
 - **`product_help` answers for one page and one person** (`agentPageFacts`): the agent it names in `agent`, else its own
   page, as the person behind the call sees it. A place that isn't there is named as missing, with whom it shows for and
   never with its path. `agent: "any"` is for no agent in particular: the paths come with whom each shows for. A run with
-  no person behind it gets the same. An agent the person can't find is refused by name alone.
+  no person behind it gets the same. An agent is refused, by name alone, only to those its page is hidden from
+  (`hidesAgentPage`): who edits it or manages it hears of its settings though it doesn't answer them.
 - **The right hand's settings stand on its own page**, under its Settings tab: the workspace's Settings has no row for
-  it, so the path starts there no more.
+  it, so no path starts there and the help pages' list of Settings leaves it out.

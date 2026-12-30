@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Glob } from "bun";
+import { featureKeysEn } from "../apps/mobile/src/features/i18n/keys.en";
 import { canEdit } from "../apps/web/src/lib/agent-edit";
 import { MOVED_SETTINGS_SECTIONS, SETTINGS_SECTIONS, settingsNavModel } from "../apps/web/src/pages/settings-sections";
 import { APP_PAGES } from "../packages/client/src/lib/app-pages";
@@ -148,7 +149,7 @@ const NOT_THERE = new Set(["right_hand agentPage.work.brain.speed"]);
 type Behind = readonly AgentPagePart[] | NonNullable<SettingsMapEntry["note"]> | "now";
 
 /** A condition that only says what is on its way or failed: the row is there once it is read. */
-const LOADING = /\.(data|isLoading|loading|isError|isPending|forbidden|ready|facts)$|^(not )?(loading|failed)$/;
+const LOADING = /\.(data|isLoading|loading|isError|isPending|ready|facts)$|^(not )?(loading|failed)$/;
 
 /**
  * The conditions an agent's page draws its rows behind, as its source writes them after its component's name (`not`: it
@@ -159,10 +160,9 @@ const LOADING = /\.(data|isLoading|loading|isError|isPending|forbidden|ready|fac
  */
 const BEHIND: Record<string, Behind> = {
   "ownsOrManages(viewer)": ["decides"],
-  admin: ["manages"],
-  manages: ["manages"],
+  'viewer === "admin"': ["manages"],
+  'can(org, "administrator")': ["administers"],
   "managesAgent(agent)": ["manages"],
-  "not member": ["edits"],
   "isRightHand(agent)": ["rightHand"],
   "agent.email": ["email"],
   "not solo": ["others"],
@@ -174,13 +174,19 @@ const BEHIND: Record<string, Behind> = {
   'can(org, "configure")': ["configures"],
   "addsConnectors(org)": ["addsApps"],
   'not canDo(org, "manage_connectors")': ["asksForApps"],
+  // Setting every app at once is only for who manages it, who adds them too.
+  "AppsCard changesAll || (adds && headAdds)": ["givesApps"],
+  // Who may connect apps but not add one to the agent has it only while the workspace has none: never promised.
+  "NoConnectors admin": ["givesApps"],
+  "AppsCard nothingConnected": "filled",
+  "RightHandComputerRow not view.forbidden": ["rightHandComputer"],
   "BrainRows not line.noAi && line.held": ["thinks"],
   "BrainRows not line.noAi": ["ai"],
   'WorkDialogs open === "brain"': ["decides", "ai"],
   'WorkDialogs not open === "brain"': "now",
   'WorkDialogs open === "computer"': ["picksComputer"],
   'WorkDialogs not open === "computer"': "now",
-  'WorkDialogs open === "browser"': ["edits"],
+  'WorkDialogs open === "browser"': ["decides"],
   "MergeReposBlock not list.length === 0 && !editable": ["manages"],
   'TeamWeekSchedule period === "week"': ["administers"],
   "AddApp not free.length === 0 && !store": "filled",
@@ -237,11 +243,8 @@ const BEHIND: Record<string, Behind> = {
   "AiChoiceFields showAccount": "now",
   "AiChoiceFields showModel": "now",
   "AiChoiceFields showModel || showEffort": "now",
-  "AppsCard adds": "now",
-  "AppsCard changesAll || (adds && headAdds)": "now",
   "AppsCard empty": "now",
   "AppsCard headAdds": "now",
-  "AppsCard nothingConnected": "now",
   "AppsCard not nothingConnected": "now",
   'AppsCard not overview && accessState === "unavailable"': "now",
   "BrainChoiceRows pick.models.length > 0": "now",
@@ -356,6 +359,8 @@ const ELSEWHERE: {
 ];
 
 const words = new Map(leaves(en).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as const] : [])));
+/** The phone's own, under `mobile.*`. */
+const phoneWords = new Map(leaves(featureKeysEn).map(([k, v]) => [`mobile.${k}`, v] as const));
 const KEYS = new Set(words.keys());
 const keyOf = (literal: string) => (KEYS.has(literal) ? literal : null);
 /** Keys a template like `settings.sounds.group.${group}` can be. */
@@ -368,6 +373,33 @@ const keysLike = (template: string) => {
   );
   return [...KEYS].filter((k) => re.test(k)).sort();
 };
+
+const phoneFiles = new Map(
+  [...new Glob("**/*.{ts,tsx}").scanSync(PHONE)].map((f) => [join(PHONE, f), readFileSync(join(PHONE, f), "utf8")]),
+);
+const ON_PHONE = [...phoneFiles.values()].join();
+
+/**
+ * The English words on the phone's screens of the right hand: its settings and its rows on its page, with the
+ * components they draw. What another agent's screen draws by the same name isn't there.
+ */
+const RIGHT_HAND_ON_PHONE = (() => {
+  const out = new Set<unknown>();
+  const files = new Set([join(PHONE, "right-hand/SettingsScreen.tsx"), join(PHONE, "agents/page/RightHandRows.tsx")]);
+  // A set grows while it is walked: each file adds the ones whose components it draws.
+  for (const file of files) {
+    const src = phoneFiles.get(file);
+    if (src === undefined) throw new Error(`settings map: ${relative(ROOT, file)} is gone`);
+    for (const [, names = "", spec = ""] of src.matchAll(/^import \{([^}]*)\} from "(\.[^"]+)"/gm)) {
+      const drawn = names.split(",").some((n) => /^\s*[A-Z]/.test(n) && new RegExp(`<${n.trim()}\\b`).test(src));
+      const target = join(dirname(file), `${spec}.tsx`);
+      if (drawn && phoneFiles.has(target)) files.add(target);
+    }
+    for (const [, key, template] of src.matchAll(/"([\w.-]+)"|`([\w.]+\.\$\{[^`]*)`/g))
+      for (const k of template ? keysLike(template) : [key ?? ""]) out.add(words.get(k) ?? phoneWords.get(k));
+  }
+  return out;
+})();
 
 /** A web source's file from an import's specifier: the app's own (`@/`, relative) or the client package's. */
 function importedFile(from: string, spec: string): string | null {
@@ -1093,10 +1125,12 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
       if (files.get(join(WEB, file))?.src.includes(`"${title}"`)) all.push({ ...e, title });
       else unread.add(`${file} ${title} (in ELSEWHERE, no longer found)`);
   // The phone draws the same rows by the same words, or has none.
-  const phone = [...new Glob("**/*.{ts,tsx}").scanSync(PHONE)].map((f) => readFileSync(join(PHONE, f), "utf8")).join();
-  for (const e of all)
-    if ((e.screen.startsWith("agent:") || e.screen === "right_hand") && (e.title ?? e.card))
-      if (!phone.includes(`"${e.title ?? e.card}"`)) e.webOnly = true;
+  for (const e of all) {
+    const name = e.title ?? e.card;
+    if (!name || !(e.screen === "right_hand" || e.screen.startsWith("agent:"))) continue;
+    if (e.screen === "right_hand" ? !RIGHT_HAND_ON_PHONE.has(words.get(name)) : !ON_PHONE.includes(`"${name}"`))
+      e.webOnly = true;
+  }
   // A listed row that's gone is listed for nothing.
   for (const id of DATA_ROWS) if (!listed.has(id)) unread.add(`${id} (in DATA_ROWS, no longer found)`);
   // A row on a screen the map never comes to: nobody would miss it from the map alone.

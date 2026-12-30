@@ -495,6 +495,60 @@ describe("a place on an agent's page is said only when it is there", () => {
     );
   });
 
+  test("whoever its page opens for hears of it, though it answers only its owner", async () => {
+    const { fx, ask } = await world();
+    const [admin, editor] = [
+      await addMember(fx.db, fx.org.id, "admin", "ana"),
+      await addMember(fx.db, fx.org.id, "member", "eva"),
+    ];
+    await fx.db.update(schema.users).set({ locale: "en" });
+    await fx.db
+      .update(schema.agents)
+      .set({ audienceMode: "owner", editorUserIds: [editor.id] })
+      .where(eq(schema.agents.id, fx.agent.id));
+    caches.agents.clear();
+    const dev = { agent: "@dev" };
+    expect((await ask("how do I change its model?", dev, undefined, admin.id)).paths.join("\n")).toContain(
+      "Agent page › Overview › How … works › Model",
+    );
+    const { text, paths } = await ask("model, instructions, avoid", dev, undefined, editor.id);
+    expect(paths.join("\n")).toContain("Agent page › Instructions");
+    expect(text).toContain("On @dev's page.");
+  });
+
+  test("adding an app: for who manages it, or who has a mailbox of their own it doesn't use yet", async () => {
+    const { fx, ask } = await world();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    await fx.db.update(schema.users).set({ locale: "en" });
+    await fx.db.update(schema.agents).set({ ownerUserId: bia.id }).where(eq(schema.agents.id, fx.agent.id));
+    caches.agents.clear();
+    const adds = async (person: string) => {
+      const { text, paths } = await ask("where do I add an app to the agent?", { agent: "@dev" }, undefined, person);
+      const path = paths.some((p) => p.startsWith("Agent page › Apps") && p.endsWith("Add an app"));
+      expect(text.includes("Not on @dev's page for this person: Add an app")).toBe(!path);
+      return path;
+    };
+    expect(await adds(fx.owner.id)).toBe(true);
+    expect(await adds(bia.id)).toBe(false);
+    await fx.db
+      .insert(schema.mailAccounts)
+      .values({ orgId: fx.org.id, provider: "imap", via: "imap", createdByUserId: bia.id });
+    expect(await adds(bia.id)).toBe(true);
+  });
+
+  test("a place that is there isn't also said missing under the same name", async () => {
+    const { ask } = await world();
+    for (const page of ["settings", undefined]) {
+      const { text, paths } = await ask("where do I pick the computer you work on?", { page });
+      expect(paths).toContain("Right hand › Settings › Computer");
+      expect(text).not.toMatch(/Not on @lodi's page.*Computer/);
+      expect(text).not.toContain("Settings › Right hand");
+    }
+    // The right hand's own row of that name is no answer about another agent.
+    const other = await ask("which computer does it work on?", { agent: "@dev" });
+    expect(other.text).toMatch(/On @dev's page|Not on @dev's page.*Computer/);
+  });
+
   test("about no agent in particular: the path, and whom it shows for", async () => {
     const { ask } = await world();
     const { text, paths } = await ask("tool servers", { agent: "any" });

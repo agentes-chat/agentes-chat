@@ -6,7 +6,8 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { SETTINGS_MAP, type SettingsMapEntry } from "@agenteschat/i18n/settings-map";
 import { type AgentPageDeps, agentPageFacts } from "./agent-page";
 import { agentsByHandle, getAgent } from "./agents";
-import { findsAgent, speakerFor } from "./audience";
+import { hidesAgentPage } from "./audience";
+import { getMembership } from "./organizations";
 import { placeName } from "./places";
 import { lineLocale, personBehindCall } from "./requester";
 import type { ToolDefinition, ToolSource } from "./tools/types";
@@ -137,9 +138,9 @@ const INSTEAD: Partial<Record<AgentPagePart, string>> = {
 };
 
 /** Places the question matched that aren't on that page, by name and never by path, so nobody is sent there. */
-const missingText = (at: AppLocale, names: readonly string[], part: AgentPagePart, { handle, facts }: HelpPage) =>
+const missingText = (names: readonly string[], part: AgentPagePart, { handle, facts }: HelpPage) =>
   [
-    `## Not on @${handle}'s page for this person: ${names.map((key) => words(at, key)).join(" · ")}`,
+    `## Not on @${handle}'s page for this person: ${names.join(" · ")}`,
     `Don't send them there. ${showsOnly([[part]])}`,
     ...(facts.rightHand && INSTEAD[part] ? [INSTEAD[part]] : []),
   ].join("\n");
@@ -316,11 +317,18 @@ export function productHelp(
   );
   // What the question matched better than the settings it gets, and isn't there by any path: by what keeps it away.
   const least = found[1]?.at(-1)?.score ?? 0;
-  const said = new Set(there.flatMap(({ entry }) => (entry ? [nameOf(entry)] : [])));
+  // By its words, not its key: a place of the same name that is on that page is the one to say.
+  const said = new Set(
+    there.flatMap(({ entry }) =>
+      entry && isAgentPage(entry) && (whose?.facts.rightHand || entry.screen !== "right_hand")
+        ? [words(locale, nameOf(entry))]
+        : [],
+    ),
+  );
   const missing = new Map<AgentPagePart, { score: number; names: string[] }>();
   for (const h of ranked) {
     const part = off(h);
-    const name = h.entry && nameOf(h.entry);
+    const name = h.entry && words(locale, nameOf(h.entry));
     if (!part || !name || h.score < least || said.has(name)) continue;
     said.add(name);
     const group = missing.get(part) ?? { score: h.score, names: [] };
@@ -330,7 +338,7 @@ export function productHelp(
     ...found.flat(),
     ...[...missing].map(([part, { score, names }]) => ({
       score,
-      render: () => missingText(locale, names, part, whose as HelpPage),
+      render: () => missingText(names, part, whose as HelpPage),
     })),
   ].sort((a, b) => b.score - a.score);
   if (!hits.length) {
@@ -413,7 +421,7 @@ export function createProductHelpToolSource(edition: Edition, pages: AgentPageDe
           const id = asked ? (await agentsByHandle(db, orgId, [asked])).rows[0]?.id : ctx.agentId;
           const agent = id ? await getAgent(db, orgId, id) : null;
           const own = id === ctx.agentId;
-          if (!agent || !(own || findsAgent(agent, person, await speakerFor(db, orgId, person))))
+          if (!agent || (!own && hidesAgentPage(agent, person, await getMembership(db, person, orgId))))
             return { content: `No agent ${asked} the person who asked may see.`, isError: true };
           about = { handle: agent.handle, own, facts: await agentPageFacts(pages, db, orgId, agent, person) };
         }
