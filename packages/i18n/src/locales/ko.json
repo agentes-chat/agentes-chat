@@ -1377,6 +1377,7 @@
       "access": {
         "keep": "각 에이전트를 쓸 수 있던 사람 유지",
         "onlyYou": "나만",
+        "wider": "에이전트를 선택하면 그 사람들도 파일에 담긴 내용을 받아요.",
         "everyone": "여기 있는 모두",
         "people_other": "나 외 {{count}}명",
         "notHere": "아직 여기에 없음: {{names}}",
@@ -2095,6 +2096,7 @@
     "cantDecide": "지금은 내가 결정할 수 없어요",
     "budget": "에이전트당 추가 예산",
     "budgetHelp": "그 이상이면 요청이 나에게 와요.",
+    "budgetMax": "최대 {{amount}}까지예요.",
     "perMonth": "/월",
     "guidanceLabel": "{{name}}이(가) 나 대신 결정하는 방법",
     "guidanceHelp": "{{name}}이(가) 결정하기 전에 이 내용을 읽어요. 선택 사항이에요.",
@@ -4303,6 +4305,7 @@
       "done": "완료"
     },
     "signature": {
+      "ai": "{{workspace}}의 AI 에이전트",
       "title": "서명",
       "of": "{{name}}의 서명",
       "everyones": "모든 에이전트의 서명",
@@ -6787,6 +6790,7 @@
     "budgetDefaultChoice": "워크스페이스 기본값({{amount}})",
     "budgetOther": "다른 금액",
     "budgetInvalid": "0보다 큰 값을 입력하세요.",
+    "amountEither": "{{a}} 또는 {{b}}인가요? 둘 중 하나를 입력하세요.",
     "notFound": "이 에이전트는 존재하지 않거나 보관되었어요.",
     "notFoundTeam": "팀 보기"
   },
@@ -17056,7 +17060,8 @@
       "noneAdAccounts": "공유된 광고 계정이 없습니다. 추가하려면 다시 연결하고 Meta 화면에서 선택하세요.",
       "nonePages": "공유된 페이지가 없습니다. 추가하려면 다시 연결하고 Meta 화면에서 선택하세요.",
       "failed": "Meta가 이 목록을 보내지 않았습니다.",
-      "saved": "이제 에이전트가 사용하는 항목: {{what}}"
+      "saved": "이제 에이전트가 사용하는 항목: {{what}}",
+      "readOnly": "앱을 관리하는 사람만 바꿀 수 있어요."
     },
     "adjust": "조정",
     "opening": "{{name}} 페이지를 여는 중…",
@@ -21578,6 +21583,7 @@
       "missing": "이 대화는 더 이상 여기에 없어요.",
       "missingWhy": "삭제되었거나, 요청된 곳을 더 이상 볼 수 없어요.",
       "helping": "{{name}} 돕는 중",
+      "asked": "{{name}} 요청",
       "see": "대화 보기",
       "whole": "전체 대화 보기",
       "relay": "{{name}}의 답변: {{excerpt}}. 대화 보기"
