@@ -211,8 +211,8 @@ enough.
   find **agentes**. Touch and hold a placement to pick its card, or your team. You can resize the widget and add more
   than one.
 - **iPhone** users add **agentes** from the widget gallery. On iOS 17 and later, touch and hold a placement and
-  choose **Edit Widget** to pick its card, or your team. On iOS 16, all placements show the most recently allowed
-  widget.
+  choose **Edit Widget** to pick its card, or your team. Left on **Automatic**, it shows the most recently allowed
+  widget or, with none, your team, as every placement does on iOS 16.
 
 On Android, the widgets follow the system theme even when the app is closed. These emulator screenshots use
 a sample dashboard.
