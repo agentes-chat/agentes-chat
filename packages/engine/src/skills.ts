@@ -4,6 +4,7 @@ import {
   asc,
   type Database,
   desc,
+  type Executor,
   eq,
   gt,
   inArray,
@@ -17,7 +18,7 @@ import {
 import { SKILL_ASSET_BYTES, SKILL_TEXT_BYTES, SKILL_ZIP_BYTES } from "@agenteschat/tokens/skills";
 import { getAgent } from "./agents";
 import { type ArtifactActor, fileBytesOf } from "./artifacts";
-import { editsAgent } from "./audience";
+import { editsAgent, writesAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { mapInBatches } from "./batches";
 import { activeConnections, type ConnectorDeps } from "./connectors/connections";
@@ -40,6 +41,7 @@ import { assertPublicHttpsUrl, type ResolveHost } from "./net-guard";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
+import { RIGHT_HAND, rightHandText } from "./right-hand";
 import { deliverNoticeToRun } from "./run-resume";
 import { agentSkillUses, describedHashOf, queueSkillDescribe, weekUsesBySkill } from "./skill-library";
 import { vaultPersonOfRun } from "./vault/access";
@@ -513,11 +515,40 @@ export function maySkill(s: Pick<SkillRow, "ownerUserId">, actorId: string, memb
 
 export type SkillAct = "read" | "change" | "remove";
 
+/**
+ * Whether a team skill is on for the right hand, deleted ones too (they come back on): text everyone's own conversation
+ * with it obeys, so only an administrator changes it (`writesAgent`), whoever made it.
+ */
+export const onRightHand = async (db: Executor, s: Pick<SkillRow, "id" | "orgId" | "ownerUserId">): Promise<boolean> =>
+  !s.ownerUserId && (await rightHandSkills(db, s.orgId)).has(s.id);
+
+/** The skills the workspace's right hand has on, by id, personal ones too. */
+async function rightHandSkills(db: Executor, orgId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: agentSkills.skillId })
+    .from(agentSkills)
+    .innerJoin(schema.agents, eq(schema.agents.id, agentSkills.agentId))
+    .where(and(eq(agentSkills.orgId, orgId), eq(agentSkills.enabled, true), eq(schema.agents.builtin, RIGHT_HAND)));
+  return new Set(rows.map((r) => r.id));
+}
+
+/** Refuses `membership` a change of a team skill the right hand has on, unless they are an administrator. */
+export async function requireRightHandWriter(
+  db: Executor,
+  membership: Membership | null,
+  s: Pick<SkillRow, "id" | "orgId" | "ownerUserId">,
+) {
+  if (!can(membership, "administrator") && (await onRightHand(db, s))) throw rightHandText();
+}
+
 /** The skill, refused as `maySkill` says: someone else's personal skill reads as missing, so its name isn't told. */
 export async function skillFor(db: Database, actorId: string, orgId: string, id: string, act: SkillAct) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const s = await loadSkill(db, orgId, id);
-  if (maySkill(s, actorId, membership, act)) return s;
+  if (maySkill(s, actorId, membership, act)) {
+    if (act !== "read") await requireRightHandWriter(db, membership, s);
+    return s;
+  }
   if (s.ownerUserId && s.ownerUserId !== actorId && act !== "remove") throw new NotFoundError("Skill not found");
   throw new ForbiddenError("Only people who manage agents can change the team's skills");
 }
@@ -661,7 +692,7 @@ export async function saveSkill(
 ): Promise<SkillDetail> {
   const owner = input.owner ?? null;
   if (owner && owner !== actorId) throw new ForbiddenError("Only its person changes a personal skill");
-  await requirePermission(deps.db, actorId, orgId, owner ? "read" : "manage_agents");
+  const membership = await requirePermission(deps.db, actorId, orgId, owner ? "read" : "manage_agents");
   validateSkill(input);
   const files = await planFiles(deps, orgId, input.files ?? []);
   const [existing] = await deps.db
@@ -671,6 +702,7 @@ export async function saveSkill(
   if (input.expected && (existing?.id !== input.expected.id || existing.scopeVersion !== input.expected.scopeVersion))
     throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile");
   let row: SkillRow;
+  if (existing) await requireRightHandWriter(deps.db, membership, existing);
   if (existing) {
     if (input.createOnly)
       throw new ConflictError("A skill already has this name", "agent_package.skill", { name: input.name });
@@ -2245,9 +2277,12 @@ export async function requireAgentSkillChange(db: Database, actorId: string, org
   if (s.ownerUserId) {
     await requirePermission(db, actorId, orgId, "read");
     if (s.ownerUserId !== actorId) throw new NotFoundError("Skill not found");
-  } else if (s.origin !== "agent") await requirePermission(db, actorId, orgId, "manage_agents");
+    return;
+  }
+  if (s.origin !== "agent") await requirePermission(db, actorId, orgId, "manage_agents");
   else if (!(await mayChangeAgentSkill(db, actorId, orgId, s.ownerAgentId)))
     throw new ForbiddenError("Only the agent's owner or an admin can change this");
+  await requireRightHandWriter(db, await getMembership(db, actorId, orgId), s);
 }
 
 /**
@@ -2345,13 +2380,18 @@ export async function agentMadeSkills(db: Database, actorId: string, orgId: stri
       })
       .map((c) => c.targetId),
   );
-  return rows.map((r) => ({
-    ...view(r),
-    body: r.body,
-    archived: r.deletedAt !== null,
-    canChange,
-    canRevert: canChange && revertible.has(r.id),
-  }));
+  const admin = can(await getMembership(db, actorId, orgId), "administrator");
+  const adminsOnly = admin ? new Set<string>() : await rightHandSkills(db, orgId);
+  return rows.map((r) => {
+    const mayChange = canChange && (r.ownerUserId !== null || !adminsOnly.has(r.id));
+    return {
+      ...view(r),
+      body: r.body,
+      archived: r.deletedAt !== null,
+      canChange: mayChange,
+      canRevert: mayChange && revertible.has(r.id),
+    };
+  });
 }
 
 /**
@@ -2416,6 +2456,11 @@ export async function setAgentSkills(
     const others = new Map(found.filter((f) => f.ownerUserId && f.ownerUserId !== actorId).map((f) => [f.id, f]));
     if (input.some((i) => i.enabled && others.has(i.skillId) && others.get(i.skillId)?.enabled !== true))
       throw new ForbiddenError("Only its person turns a personal skill on for an agent");
+    // A page saves its whole list, so only what changes counts. A personal skill serves its person alone.
+    const changes = (f: (typeof found)[number]) =>
+      input.some((i) => i.skillId === f.id && i.enabled !== (f.enabled === true));
+    if (!writesAgent(agent, actorId, membership) && found.some((f) => !f.ownerUserId && changes(f)))
+      throw rightHandText();
   }
   for (const i of input) {
     await db

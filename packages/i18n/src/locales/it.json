@@ -6037,11 +6037,12 @@
       "title": "Quali agenti possono usarlo",
       "textPersonal": "Lo usano solo quando glielo chiedi.",
       "textTeam": "Lo usano quando lo chiede qualcuno che può vederlo.",
+      "rightHand": "{{name}} usa ciò che puoi usare tu quando lo chiedi nella vostra conversazione, scelto qui o no.",
       "all": "Tutti gli agenti",
       "allDetail": "Anche quelli aggiunti dopo"
     },
     "summary": {
-      "noAgents": "Ancora nessun agente può usarlo.",
+      "noAgents": "Ancora nessun agente scelto.",
       "allAgents": "Ogni agente",
       "inRole": "qualcuno con {{role}}",
       "personal_one": "{{agents}} può usarlo, solo quando lo chiedi tu.",
@@ -7916,7 +7917,9 @@
       "adminsKeeper": "Lo cambia solo {{keeper}}",
       "adminsPersonal": "Lo cambia solo chi gestisce questo spazio",
       "adminsAndOwner": "Lo cambiano gli admin e {{name}}",
-      "adminsAndOwnerPersonal": "Lo cambiano {{name}} e chi gestisce questo spazio"
+      "adminsAndOwnerPersonal": "Lo cambiano {{name}} e chi gestisce questo spazio",
+      "rightHand": "Solo gli admin lo cambiano, perché {{name}} lo segue con tutti",
+      "rightHandPersonal": "Lo cambia solo chi gestisce questo spazio, perché {{name}} lo segue con tutti"
     },
     "readOnly": {
       "member": "Vedi come lavora {{name}}. Solo gli admin modificano.",
@@ -19877,6 +19880,7 @@
       "permanent": "Il braccio destro fa parte dello spazio di lavoro e resta fuori dai canali. Una @menzione lo raggiunge in qualsiasi canale.",
       "computer": "Ogni persona sceglie dove lavora il proprio braccio destro, in Computer nella sua pagina.",
       "name": "Il braccio destro mantiene il suo nome e la sua @, così tutti lo raggiungono allo stesso modo nell'app e nelle chat collegate.",
+      "text": "Solo gli admin cambiano le istruzioni del braccio destro e le skill del team che usa, perché le segue con tutti.",
       "updateApp": "Questa app è troppo vecchia per applicare questa scheda. Aggiornala o fai la modifica nelle Impostazioni.",
       "nobodyNew": "Tutte le persone di questa scheda sono già qui o già invitate. Scarta la scheda o invia di nuovo un invito nella pagina Inviti."
     },

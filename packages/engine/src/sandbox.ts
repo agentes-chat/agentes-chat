@@ -10,7 +10,7 @@ import {
   type PubSub,
   type SandboxProvider,
 } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, schema } from "@agenteschat/db";
 import { getAgent, getAgentCached } from "./agents";
 import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { managesAgent, ownsAgent } from "./audience";
@@ -51,6 +51,7 @@ import { runnerUpdateWay } from "./runner-update";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "./tools/scopes";
 import type { ToolContext } from "./tools/types";
+import { sharedKeyNames } from "./vault/agents";
 
 const { orgSandboxSettings } = schema;
 
@@ -536,24 +537,11 @@ async function ownMcpComputer(db: Database, orgId: string, agentId: string) {
   return { agent, machine };
 }
 
-/** Key names of the Vault shared with the agent that `viewerId` may hand it: the team's and their own. */
+/** Key names of the Vault shared with the agent that `viewerId` may hand it (`sharedKeyNames`); null with its Vault off. */
 async function vaultKeysFor(db: Database, orgId: string, agentId: string, viewerId: string): Promise<string[] | null> {
   const granted = await grantedScopeKeys(db, orgId, agentId);
   if (!isAllowed(toolAccess(granted, { name: VAULT_LIST_TOOL, scope: VAULT_READ_SCOPE }))) return null;
-  const { vaultItems } = schema;
-  const rows = await db
-    .selectDistinct({ name: vaultItems.keyName })
-    .from(vaultItems)
-    .where(
-      and(
-        eq(vaultItems.orgId, orgId),
-        eq(vaultItems.kind, "key"),
-        isNotNull(vaultItems.keyName),
-        or(isNull(vaultItems.ownerUserId), eq(vaultItems.ownerUserId, viewerId)),
-        or(eq(vaultItems.allAgents, true), sql`${agentId}::uuid = any(${vaultItems.agentIds})`),
-      ),
-    );
-  return rows.flatMap((r) => (r.name ? [r.name] : [])).sort();
+  return sharedKeyNames(db, orgId, agentId, viewerId);
 }
 
 /** The plan the agent thinks with, and whose it is. */

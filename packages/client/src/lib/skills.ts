@@ -15,6 +15,15 @@ import { joinNames, relativeTime } from "./format";
 import { headingOf } from "./markdown";
 import { ownerSplit, ownerTabsShown } from "./owner-split";
 
+/**
+ * Whether only an administrator changes this skill (the server's `requireRightHandWriter`): a team one the right hand
+ * has on, which it follows in everyone's own conversation with it.
+ */
+export const rightHandFollows = (
+  skill: Pick<Skill, "ownerUserId" | "agentIds"> | undefined,
+  rightHandId: string | undefined,
+) => !!skill && !skill.ownerUserId && !!rightHandId && (skill.agentIds ?? []).includes(rightHandId);
+
 /** A save refused because the skill moved past the version it was begun on (`saveSkillText`). */
 export const skillChangedMeanwhile = (error: unknown) =>
   error instanceof ApiError && error.code === "skill.changed_meanwhile";

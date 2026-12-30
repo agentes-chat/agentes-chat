@@ -4943,6 +4943,13 @@ html:not([data-pointer]) .settings__link:focus-visible {
 .cflow-agent:has(.ac-switch:disabled) .cflow-agent__name {
   cursor: default;
 }
+/* A sentence under the whole row, never beside the face. */
+.cflow-agent:has(.cflow-agent__why) {
+  row-gap: 4px;
+}
+.cflow-agent__why {
+  flex: 0 0 100%;
+}
 /* "Todos os agentes": the main choice, raised over the agents' own rows, which line up with its content. */
 .cflow-agent--all {
   padding: 10px 14px;

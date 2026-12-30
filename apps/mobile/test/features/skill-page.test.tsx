@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { type ApiClient, ApiError, type SkillDetail, useSkills } from "@agenteschat/client";
-import { withRightHand } from "../../../web/test/fake-api";
+import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { skillJustInstalled } from "../../pictures/skills";
 import {
   ADA_ID,
@@ -119,6 +119,16 @@ describe("a skill's page", () => {
     expect(asked(state, "skills.setForAgent").at(-1)?.slice(1)).toEqual([ADA_ID, [{ skillId: id, enabled: false }]]);
     await press("Close");
     expect(controls().find((name) => name.startsWith("Who knows it"))).not.toContain("Ada");
+  });
+
+  test("everyone leaves the right hand as it is for whoever isn't an administrator, who reads why", async () => {
+    const state = withRightHand(seedState(), { canManage: true, canEdit: true, canWrite: false });
+    await page("Relatório semanal", { state, teach: true });
+    expect(words()).toContain("Only admins change this, because Lodi follows it with everyone");
+    expect(() => toPress(/^Lodi/)).toThrow();
+    await press("All agents");
+    const given = asked(state, "skills.setForAgent").map(([, agentId]) => agentId);
+    expect(given.sort()).toEqual(state.agents.flatMap((a) => (a.id === LODI_ID ? [] : [a.id])).sort());
   });
 
   test("one agent the server refuses goes back alone, and the others stay", async () => {

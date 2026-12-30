@@ -6346,11 +6346,12 @@ export const ptBR = {
       title: "Quais agentes podem usar",
       textPersonal: "Eles só usam quando você pede.",
       textTeam: "Eles usam quando alguém que pode ver pede.",
+      rightHand: "{{name}} usa o que você pode usar quando você pede na conversa de vocês, com ou sem escolher aqui.",
       all: "Todos os agentes",
       allDetail: "Também os que forem criados depois",
     },
     summary: {
-      noAgents: "Nenhum agente pode usar ainda.",
+      noAgents: "Nenhum agente escolhido ainda.",
       allAgents: "Qualquer agente",
       inRole: "alguém de {{role}}",
       personal_one: "{{agents}} pode usar, só quando você pedir.",
@@ -8318,6 +8319,8 @@ export const ptBR = {
       adminsPersonal: "Só quem cuida daqui muda",
       adminsAndOwner: "Admins e {{name}} mudam",
       adminsAndOwnerPersonal: "{{name}} e quem cuida daqui mudam",
+      rightHand: "Só admins mudam, porque {{name}} segue isso com todo mundo",
+      rightHandPersonal: "Só quem cuida daqui muda, porque {{name}} segue isso com todo mundo",
     },
     readOnly: {
       member: "Você vê como o {{name}} trabalha. Só admins editam.",
@@ -20153,6 +20156,7 @@ export const ptBR = {
         "O braço direito faz parte do workspace e fica fora dos canais. Uma @menção o chama em qualquer um deles.",
       computer: "Cada pessoa escolhe onde o seu braço direito trabalha, em Computador na página dele.",
       name: "O braço direito mantém o nome e o @, para todo mundo o encontrar do mesmo jeito no app e nos chats conectados.",
+      text: "Só admins mudam as instruções do braço direito e as skills do time que ele usa, porque ele segue tudo isso com todo mundo.",
       updateApp: "Este app é antigo demais para aplicar este card. Atualize o app ou faça a mudança nas Configurações.",
       nobodyNew:
         "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite na página Convites.",

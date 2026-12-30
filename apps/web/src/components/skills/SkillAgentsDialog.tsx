@@ -1,10 +1,12 @@
 import type { Skill } from "@agenteschat/client";
 import { useSkillAction } from "@agenteschat/client";
+import { lockedForSkill } from "@agenteschat/client/lib/right-hand";
 import { Button, Dialog, DialogBody, DialogFooter, Locked } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentSwitches } from "@/components/AgentSwitches";
 import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
 import { skillTitle } from "./common";
 
 /** "Teach another agent", from a skill's page or its row in the list: which agents know it, saved together. */
@@ -13,13 +15,14 @@ export function SkillAgentsDialog({
   onClose,
   onSaved,
 }: {
-  skill: Pick<Skill, "id" | "name" | "title" | "agentIds">;
+  skill: Pick<Skill, "id" | "name" | "title" | "agentIds" | "ownerUserId">;
   onClose: () => void;
   onSaved?: () => void;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const action = useSkillAction(org.id);
+  const locked = lockedForSkill(t, org, useDirectory(org.id).agents, skill);
   const [who, setWho] = useState<string[]>(skill.agentIds ?? []);
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -52,7 +55,7 @@ export function SkillAgentsDialog({
     >
       <Locked when={saving}>
         <DialogBody>
-          <AgentSwitches value={who} onChange={setWho} />
+          <AgentSwitches value={who} onChange={setWho} locked={locked} />
         </DialogBody>
       </Locked>
       <DialogFooter>

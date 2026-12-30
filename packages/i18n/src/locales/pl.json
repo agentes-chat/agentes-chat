@@ -6226,11 +6226,12 @@
       "title": "Którzy agenci mogą go używać",
       "textPersonal": "Używają tego tylko wtedy, gdy o to poprosisz.",
       "textTeam": "Używają go, gdy poprosi ktoś, kto może go widzieć.",
+      "rightHand": "{{name}} używa tego, czego możesz używać ty, gdy prosisz o to w waszej własnej rozmowie, niezależnie od wyboru tutaj.",
       "all": "Wszyscy agenci",
       "allDetail": "Także ci dodani później"
     },
     "summary": {
-      "noAgents": "Jeszcze żaden agent nie może go używać.",
+      "noAgents": "Nie wybrano jeszcze żadnego agenta.",
       "allAgents": "Każdy agent",
       "inRole": "ktoś z rolą {{role}}",
       "personal_one": "{{agents}} może go używać, tylko gdy o to poprosisz.",
@@ -8206,7 +8207,9 @@
       "adminsKeeper": "Zmienia to tylko {{keeper}}",
       "adminsPersonal": "Zmieniają to tylko osoby, które zarządzają tą przestrzenią",
       "adminsAndOwner": "Zmieniają to administratorzy i {{name}}",
-      "adminsAndOwnerPersonal": "Zmieniają to {{name}} i osoby, które zarządzają tą przestrzenią"
+      "adminsAndOwnerPersonal": "Zmieniają to {{name}} i osoby, które zarządzają tą przestrzenią",
+      "rightHand": "Zmieniają to tylko administratorzy, bo {{name}} stosuje to przy każdym",
+      "rightHandPersonal": "Zmieniają to tylko osoby, które zarządzają tą przestrzenią, bo {{name}} stosuje to przy każdym"
     },
     "readOnly": {
       "member": "Widzisz, jak pracuje {{name}}. Edytują tylko administratorzy.",
@@ -20531,6 +20534,7 @@
       "permanent": "Prawa ręka jest częścią przestrzeni roboczej i nie dołącza do kanałów. @wzmianka przywoła ją w każdym z nich.",
       "computer": "Każda osoba wybiera, gdzie pracuje jej prawa ręka, w sekcji Komputer na jej stronie.",
       "name": "Prawa ręka zachowuje nazwę i @, żeby każdy docierał do niej tak samo w aplikacji i w połączonych czatach.",
+      "text": "Tylko administratorzy zmieniają instrukcje prawej ręki i umiejętności zespołu, których używa, bo stosuje je przy każdym.",
       "updateApp": "Ta aplikacja jest zbyt stara, żeby zastosować tę kartę. Zaktualizuj ją albo wprowadź zmianę w Ustawieniach.",
       "nobodyNew": "Wszyscy z tej karty już tu są albo mają już zaproszenie. Odrzuć kartę albo wyślij zaproszenie ponownie na stronie Zaproszenia."
     },

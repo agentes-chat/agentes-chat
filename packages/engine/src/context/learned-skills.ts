@@ -2,16 +2,17 @@ import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, inArray, isNull, lt, or, rowsOf, schema, sql } from "@agenteschat/db";
 import { recordAgentActions } from "../agent-actions";
 import { getAgent } from "../agents";
-import { editsAgent, isPrivateAgent, REACH_COLUMNS } from "../audience";
+import { isPrivateAgent, REACH_COLUMNS, writesAgent } from "../audience";
 import { runCalls } from "../continuation";
 import { dmPeople } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
 import type { Judge } from "../judge";
 import { notifySkillUpdate } from "../notification-producers";
-import { requirePermission } from "../organizations";
+import { can, getMembership, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
+import { isRightHandId } from "../right-hand";
 import { queueSkillDescribe } from "../skill-library";
 import { restoreSkillSnapshot, type SkillSnapshot } from "../skill-updates";
 import {
@@ -20,6 +21,7 @@ import {
   classifyFile,
   cleanSkillPath,
   editedByAgents,
+  onRightHand,
   personalSkillsOn,
   pinBlobs,
   requireAgentSkillChange,
@@ -196,6 +198,12 @@ export async function changeSkillAsAgent(
   const own = skill.origin === "agent" && skill.ownerAgentId === ctx.agentId;
   if (skill.origin === "agent" && !own && !managed) throw new ForbiddenError("That skill belongs to another agent.");
   if (own && skill.locked) throw new ForbiddenError("A person locked this skill, so it can't be changed.");
+  // What everyone's right hand obeys is an administrator's to write, whichever agent is asked to.
+  const admin = asked?.decides && asked.person ? await getMembership(ctx.db, asked.person, ctx.orgId) : null;
+  if (!can(admin, "administrator") && (await onRightHand(ctx.db, skill)))
+    throw new ForbiddenError(
+      "The team's right hand uses this skill, so only an administrator changes it: tell them what to change.",
+    );
   // Their own personal skill, asked in their own words: theirs to decide, as on its page.
   const decides = asked?.decides || (managed && !!skill.ownerUserId && skill.ownerUserId === asked?.words);
   const existing = new Map((await skillFilesOf(ctx.db, skill)).map((f) => [f.path, f]));
@@ -406,7 +414,7 @@ export async function createSkillAsAgent(
       );
   }
   const agent = shared ? await getAgent(ctx.db, ctx.orgId, ctx.agentId) : null;
-  const enabled = shared ? !!agent && editsAgent(agent, input.person, membership) : input.trusted;
+  const enabled = shared ? !!agent && writesAgent(agent, input.person, membership) : input.trusted;
   const review = !shared && !enabled;
   const created = await ctx.db.transaction(async (tx) => {
     const db = tx as unknown as Database;
@@ -638,6 +646,8 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
   const { db } = deps;
   const owner = await learnedFor(db, orgId, agentId, cluster);
   if (owner === undefined) return false;
+  // What members taught it in channels never becomes text every one of them has it obey (`writesAgent`): it stays memory.
+  if (owner === null && (await isRightHandId(db, orgId, agentId)) && (await personalSkillsOn(db, orgId))) return false;
   const notesText = cluster.map((n, i) => `n${i + 1} ${n.title ? `${n.title}: ` : ""}${n.content}`).join("\n\n");
   const result = await deps.gateway.complete({
     orgId,

@@ -1225,6 +1225,11 @@ export interface Agent {
   canManage?: boolean;
   /** Whether I edit how it works: its instructions, role, skills and routines (its owner, who manages it, `editors`). */
   canEdit?: boolean;
+  /**
+   * Whether I write what it obeys, its instructions and the team's skills it has: who edits it, and for the right hand
+   * only administrators. False takes those two from what `canEdit` gives (absent: an older server, which never does).
+   */
+  canWrite?: boolean;
   /** Whether I set up its routines: who edits it, and "Criar rotinas" where it reaches. */
   canManageRoutines?: boolean;
   /** "Quem pode editar": who edits it besides its owner and who manages it (empty for who doesn't see its details). */

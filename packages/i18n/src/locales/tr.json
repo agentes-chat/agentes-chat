@@ -5821,11 +5821,12 @@
       "title": "Hangi ajanlar kullanabilir",
       "textPersonal": "Yalnızca siz istediğinizde kullanırlar.",
       "textTeam": "Onu görebilen biri istediğinde kullanırlar.",
+      "rightHand": "{{name}}, kendi sohbetinizde istediğinizde sizin kullanabildiklerinizi kullanır, burada seçilmiş olsun ya da olmasın.",
       "all": "Tüm ajanlar",
       "allDetail": "Sonradan eklenenler de dahil"
     },
     "summary": {
-      "noAgents": "Henüz hiçbir ajan kullanamaz.",
+      "noAgents": "Henüz seçilen ajan yok.",
       "allAgents": "Her ajan",
       "inRole": "{{role}} rolündeki biri",
       "personal_one": "{{agents}} kullanabilir, yalnızca siz istediğinizde.",
@@ -7603,7 +7604,9 @@
       "adminsKeeper": "Bunu yalnızca {{keeper}} değiştirebilir",
       "adminsPersonal": "Bunu yalnızca burayı yöneten kişiler değiştirebilir",
       "adminsAndOwner": "Bunu yöneticiler ve {{name}} değiştirebilir",
-      "adminsAndOwnerPersonal": "Bunu {{name}} ve burayı yöneten kişiler değiştirebilir"
+      "adminsAndOwnerPersonal": "Bunu {{name}} ve burayı yöneten kişiler değiştirebilir",
+      "rightHand": "Bunu yalnızca yöneticiler değiştirebilir, çünkü {{name}} buna herkesle uyar",
+      "rightHandPersonal": "Bunu yalnızca burayı yöneten kişiler değiştirebilir, çünkü {{name}} buna herkesle uyar"
     },
     "readOnly": {
       "member": "{{name}} ajanının nasıl çalıştığını görüyorsunuz. Yalnızca yöneticiler düzenleyebilir.",
@@ -19144,6 +19147,7 @@
       "permanent": "Sağ kol çalışma alanının bir parçasıdır ve kanalların dışında kalır. Bir @bahsetme onu herhangi bir kanalda çağırır.",
       "computer": "Herkes kendi sağ kolunun nerede çalışacağını, sayfasındaki Bilgisayar bölümünden seçer.",
       "name": "Sağ kol adını ve @'ini korur, böylece herkes ona uygulamada ve bağlı sohbetlerde aynı şekilde ulaşır.",
+      "text": "Sağ kolun talimatlarını ve kullandığı ekip becerilerini yalnızca yöneticiler değiştirebilir, çünkü bunlara herkesle uyar.",
       "updateApp": "Bu uygulama bu kartı uygulamak için çok eski. Uygulamayı güncelleyin veya değişikliği Ayarlar'dan yapın.",
       "nobodyNew": "Bu karttaki herkes zaten burada ya da zaten davet edilmiş. Karttan vazgeçin veya Davetler sayfasından daveti yeniden gönderin."
     },

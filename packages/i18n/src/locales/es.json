@@ -6024,11 +6024,12 @@
       "title": "Qué agentes pueden usarlo",
       "textPersonal": "Lo usan solo cuando se lo pides.",
       "textTeam": "Lo usan cuando alguien que puede verlo se lo pide.",
+      "rightHand": "{{name}} usa lo que tú puedes usar cuando se lo pides en su propia conversación, elegido aquí o no.",
       "all": "Todos los agentes",
       "allDetail": "También los que se agreguen después"
     },
     "summary": {
-      "noAgents": "Ningún agente puede usarlo todavía.",
+      "noAgents": "Todavía no hay ningún agente elegido.",
       "allAgents": "Cualquier agente",
       "inRole": "alguien de {{role}}",
       "personal_one": "{{agents}} puede usarlo, solo cuando lo pides.",
@@ -7876,7 +7877,9 @@
       "adminsKeeper": "Solo {{keeper}} cambia esto",
       "adminsPersonal": "Solo quienes administran este espacio cambian esto",
       "adminsAndOwner": "Los admins y {{name}} cambian esto",
-      "adminsAndOwnerPersonal": "{{name}} y quienes administran este espacio cambian esto"
+      "adminsAndOwnerPersonal": "{{name}} y quienes administran este espacio cambian esto",
+      "rightHand": "Solo los admins cambian esto, porque {{name}} lo sigue con todos",
+      "rightHandPersonal": "Solo quienes administran este espacio cambian esto, porque {{name}} lo sigue con todos"
     },
     "readOnly": {
       "member": "Ves cómo trabaja {{name}}. Solo los admins editan.",
@@ -19780,6 +19783,7 @@
       "permanent": "La mano derecha forma parte del espacio de trabajo y queda fuera de los canales. Una @mención la llama en cualquiera de ellos.",
       "computer": "Cada persona elige dónde trabaja su propia mano derecha, en Computadora en su página.",
       "name": "La mano derecha mantiene su nombre y su @, para que todos la encuentren igual en la app y en los chats vinculados.",
+      "text": "Solo los admins cambian las instrucciones de la mano derecha y las skills del equipo que usa, porque las sigue con todos.",
       "updateApp": "Esta app es demasiado antigua para aplicar esta tarjeta. Actualízala o haz el cambio en Configuración.",
       "nobodyNew": "Todas las personas de esta tarjeta ya están aquí o ya tienen invitación. Descarta la tarjeta o reenvía una invitación en la página Invitaciones."
     },

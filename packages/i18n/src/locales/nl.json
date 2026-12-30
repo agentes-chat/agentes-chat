@@ -5845,11 +5845,12 @@
       "title": "Welke agenten het mogen gebruiken",
       "textPersonal": "Ze gebruiken het alleen als je erom vraagt.",
       "textTeam": "Ze gebruiken het als iemand die het mag zien erom vraagt.",
+      "rightHand": "{{name}} gebruikt wat jij mag gebruiken als je erom vraagt in jullie eigen gesprek, hier gekozen of niet.",
       "all": "Alle agenten",
       "allDetail": "Ook de agenten die later bijkomen"
     },
     "summary": {
-      "noAgents": "Nog geen agent mag het gebruiken.",
+      "noAgents": "Nog geen agent gekozen.",
       "allAgents": "Elke agent",
       "inRole": "iemand met {{role}}",
       "personal_one": "{{agents}} mag het gebruiken, alleen als jij erom vraagt.",
@@ -7657,7 +7658,9 @@
       "adminsKeeper": "Alleen {{keeper}} wijzigt dit",
       "adminsPersonal": "Alleen de mensen die deze ruimte beheren, wijzigen dit",
       "adminsAndOwner": "Beheerders en {{name}} wijzigen dit",
-      "adminsAndOwnerPersonal": "{{name}} en de mensen die deze ruimte beheren, wijzigen dit"
+      "adminsAndOwnerPersonal": "{{name}} en de mensen die deze ruimte beheren, wijzigen dit",
+      "rightHand": "Alleen beheerders wijzigen dit, omdat {{name}} dit bij iedereen volgt",
+      "rightHandPersonal": "Alleen de mensen die deze ruimte beheren, wijzigen dit, omdat {{name}} dit bij iedereen volgt"
     },
     "readOnly": {
       "member": "Je ziet hoe {{name}} werkt. Alleen beheerders bewerken.",
@@ -19281,6 +19284,7 @@
       "permanent": "De rechterhand hoort bij de werkruimte en blijft buiten de kanalen. Een @vermelding bereikt hem in elk kanaal.",
       "computer": "Iedereen kiest zelf waar de eigen rechterhand werkt, onder Computer op de pagina ervan.",
       "name": "De rechterhand houdt zijn naam en @, zodat iedereen hem in de app en in gekoppelde chats op dezelfde manier bereikt.",
+      "text": "Alleen beheerders wijzigen de instructies van de rechterhand en de teamskills die hij gebruikt, omdat hij ze bij iedereen volgt.",
       "updateApp": "Deze app is te oud om deze kaart toe te passen. Werk de app bij of maak de wijziging in Instellingen.",
       "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw op de pagina Uitnodigingen."
     },
