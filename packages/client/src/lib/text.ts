@@ -180,34 +180,13 @@ export function around(text: string, part: string): [before: string, after: stri
 }
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
-/** The scripts of Japanese, Korean and Chinese: a sentence puts its next word, or a particle, right on a name. */
-const GLUED = [/\p{Script=Han}/u, /\p{Script=Hiragana}/u, /\p{Script=Katakana}/u, /\p{Script=Hangul}/u];
-const gluedScript = (char: string) => GLUED.findIndex((script) => script.test(char));
-/** Whether `char`, right beside a word that has `edge` there, belongs to that word: a letter or a number of its script. */
-const goesOn = (edge: string, char = "") => WORD_CHAR.test(char) && gluedScript(edge) === gluedScript(char);
-
-/**
- * Where `word` first stands as a whole word in `text` ("Max" in "Max está", not in "Maximizando"), or -1. A change of
- * script ends a word ("Ada" in "Adaが完了"). A name in one of the `GLUED` scripts can also have its own script right
- * beside it ("민수" in "민수에게"): that place counts only when none stands clear, one that opens a word first.
- */
+/** Where `word` first stands as a whole word in `text` ("Max" in "Max está", not in "Maximizando"), or -1. */
 export function wordIndex(text: string, word: string): number {
   if (!word) return -1;
-  const first = word.charAt(0);
-  const last = word.slice(-1);
-  let glued = -1;
-  let opening = false;
   for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
-    const opens = !goesOn(first, text[at - 1]);
-    const ends = !goesOn(last, text[at + word.length]);
-    if (opens && ends) return at;
-    if ((!opens && gluedScript(first) < 0) || (!ends && gluedScript(last) < 0)) continue;
-    if (glued < 0 || (opens && !opening)) {
-      glued = at;
-      opening = opens;
-    }
+    if (!WORD_CHAR.test(text[at - 1] ?? "") && !WORD_CHAR.test(text[at + word.length] ?? "")) return at;
   }
-  return glued;
+  return -1;
 }
 
 /**
