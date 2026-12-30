@@ -156,9 +156,17 @@ export function waysTo({ screen, when = [[]] }: Place): AgentPagePart[][] {
   return ways.some((parts) => parts.length === 0) ? [] : ways;
 }
 
-/** The part that keeps a place of the settings map off this agent's page for this person; null when it is there. */
-export function missingPart(place: Place, facts: AgentPageFacts): AgentPagePart | null {
+/**
+ * The part that keeps a place of the settings map off this agent's page for this person; null when it is there. Of
+ * several, one of `first` when it is among them.
+ */
+export function missingPart(
+  place: Place,
+  facts: AgentPageFacts,
+  first: readonly AgentPagePart[] = [],
+): AgentPagePart | null {
   if (place.screen.startsWith("agent:") && !AGENT_PAGE.details.shows(facts)) return "details";
-  const missing = waysTo(place).map((parts) => parts.find((p) => !AGENT_PAGE[p].shows(facts)) ?? null);
-  return missing.includes(null) ? null : (missing[0] ?? null);
+  const missing = waysTo(place).map((parts) => parts.filter((p) => !AGENT_PAGE[p].shows(facts)));
+  if (missing.some((parts) => parts.length === 0)) return null;
+  return missing.flat().find((p) => first.includes(p)) ?? missing[0]?.[0] ?? null;
 }

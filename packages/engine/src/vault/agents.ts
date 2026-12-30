@@ -28,6 +28,7 @@ import { ConflictError, ValidationError } from "../errors";
 import { publishVaultChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { place as appPlace } from "../places";
+import { isRightHandId } from "../right-hand";
 import { inSharedSeat } from "../right-hand-seats";
 import { secretLabelOf } from "../secrets";
 import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "../tools/scopes";
@@ -533,12 +534,16 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
   });
 }
 
-/** Whether this run may use a key of each of these names now: what one a program already holds is checked against. */
-export async function runMayUseKeys(db: Executor, run: VaultRun, names: string[]): Promise<boolean> {
-  if (names.length === 0) return true;
+/** A key a program was given: another of the same name is no leave to go on with this one. */
+export type GivenKey = Pick<VaultReleasedKey, "name" | "itemId">;
+
+/** Whether this run may use each of these keys now: what a program already holds is checked against. */
+export async function runMayUseKeys(db: Executor, run: VaultRun, keys: readonly GivenKey[]): Promise<boolean> {
+  if (keys.length === 0) return true;
+  const names = keys.map((k) => k.name);
   const state = await keysNamed(db, run.orgId, names, ["key"]);
   const person = await vaultPersonOfRun(db, run);
-  return names.every((name) => readyFor(state, name, person, run.agentId, null).ready.length > 0);
+  return keys.every((k) => readyFor(state, k.name, person, run.agentId, null).ready.some((i) => i.id === k.itemId));
 }
 
 /**
@@ -563,7 +568,7 @@ export async function keysOutOfReach(
     routineId: null,
     mayAsk: false,
     // All they may use is the right hand's there (`RightHandReach.full`).
-    asThem: true,
+    asThem: await isRightHandId(db, orgId, agentId),
   };
   return new Set(names.filter((name) => readyFor(state, name, person, agentId, null).ready.length === 0));
 }

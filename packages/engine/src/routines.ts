@@ -506,6 +506,11 @@ export interface RoutineInput {
   model?: string | null;
   /** Its creator's wish to be told on their outside chat too (`takeToldThere`): their own words to the right hand. */
   toldThere?: ToldThere | null;
+  /**
+   * Its text is its creator's own words (`routines.own_words`): typed by them, or asked of the right hand themselves.
+   * Left out: nobody says so.
+   */
+  ownWords?: boolean;
 }
 
 export type RoutineTriggerInput =
@@ -1878,6 +1883,7 @@ export async function createRoutine(
       report: routineReportOf(input.report),
       ownActions,
       model,
+      ownWords: input.ownWords === true,
       createdByUserId: actorId,
     })
     .returning();
@@ -2232,6 +2238,8 @@ export interface RoutinePatch {
    * on the one they turned off, and never makes one.
    */
   toldThere?: ToldThere | boolean;
+  /** As in `RoutineInput`, of the text this changes. */
+  ownWords?: boolean;
 }
 
 /**
@@ -2274,7 +2282,9 @@ export async function updateRoutine(
   }
   const agent = await getAgent(db, orgId, agentId);
   // Pausing needs nothing of its agent: an archived agent's routine can still be switched off.
-  const pausing = patch.active === false && Object.entries(patch).every(([k, v]) => k === "active" || v === undefined);
+  const pausing =
+    patch.active === false &&
+    Object.entries(patch).every(([k, v]) => k === "active" || k === "ownWords" || v === undefined);
   if (!agent || (agent.archivedAt && !pausing)) throw new NotFoundError("Agent not found");
   if (set.agentId && !canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId)))
     throw await audienceError(db, agent, actorId);
@@ -2342,6 +2352,12 @@ export async function updateRoutine(
   const editsOthers = actorId !== current.createdByUserId;
   if (editsOthers && ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)) {
     throw takeOver();
+  }
+  // Someone else's name for it ends its creator's words; new instructions of its creator's are theirs again.
+  const reworded = set.prompt !== undefined && set.prompt !== current.prompt;
+  if (reworded || (set.name !== undefined && set.name !== current.name)) {
+    const theirs = patch.ownWords === true && !editsOthers && (reworded || current.ownWords);
+    if (theirs !== current.ownWords) set.ownWords = theirs;
   }
   if (patch.trigger !== undefined) {
     Object.assign(set, await resolveTrigger(deps, actorId, orgId, patch.trigger, current.timezone));
@@ -2582,6 +2598,7 @@ export async function duplicateRoutine(
       nextRunAt: null,
       pausedReason: null,
       failuresInRow: 0,
+      ownWords: current.ownWords && current.createdByUserId === actorId,
       createdByUserId: actorId,
     })
     .returning();
@@ -3389,6 +3406,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
+    ...(routine.ownWords ? { ownWords: true as const } : {}),
     dueAt: slotOf(run).toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
@@ -3539,7 +3557,7 @@ export async function takeOverRoutine(
         pausedReason: null,
         updatedAt: new Date(),
         ...(current.createdByUserId !== actorId
-          ? { scriptAskedAt: null, target: withToldThere(current.target, null) }
+          ? { scriptAskedAt: null, ownWords: false, target: withToldThere(current.target, null) }
           : {}),
       })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
@@ -3621,6 +3639,8 @@ export async function createReminder(
     report?: RoutineReport;
     /** As in `RoutineInput`; only for a reminder of the person's own. */
     toldThere?: ToldThere | null;
+    /** As in `RoutineInput`. */
+    ownWords?: boolean;
   },
 ): Promise<ReminderView> {
   const { db } = deps;
@@ -3663,6 +3683,7 @@ export async function createReminder(
       timezone: input.timezone,
       description: input.description,
       nextRunAt: input.at,
+      ownWords: input.ownWords === true,
       createdByUserId: requesterId,
     })
     .returning();

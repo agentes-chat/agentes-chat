@@ -1,0 +1,1 @@
+ALTER TABLE "routines" ADD COLUMN "own_words" boolean DEFAULT false NOT NULL;

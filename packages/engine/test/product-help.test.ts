@@ -457,13 +457,18 @@ describe("a place on an agent's page is said only when it is there", () => {
   };
 
   test("the right hand never gets the path to a switch its page hasn't", async () => {
-    const { ask } = await world();
-    for (const query of ["where do I turn on your tool servers?", "use your MCP servers", "add a tool server"]) {
-      const { text, paths } = await ask(query);
-      for (const row of [TOOLS, SWITCH, ADD]) expect(paths.join("\n")).not.toContain(row);
-      expect(text).toContain("Not on @lodi's page for this person");
-      expect(text).toContain("uses its person's tool servers by itself");
-    }
+    const { fx, lodi, ask } = await world();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    await fx.db.update(schema.users).set({ locale: "en" });
+    for (const person of [fx.owner.id, bia.id])
+      for (const query of ["where do I turn on your tool servers?", "use your MCP servers", "add a tool server"]) {
+        const { text, paths } = await ask(query, {}, lodi, person);
+        for (const row of [TOOLS, SWITCH, ADD]) expect(paths.join("\n")).not.toContain(row);
+        expect(text).toContain("Not on @lodi's page for this person");
+        // The row is nobody's there: never kept from them by a right someone else has.
+        expect(text).not.toContain("It shows only to the agent's owner");
+        expect(text).toContain("Where it thinks for this person now it has none");
+      }
   });
 
   test("the right hand's own row is for who has servers there, and says nothing of another agent's", async () => {

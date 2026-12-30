@@ -132,18 +132,20 @@ const NOTES: Record<NonNullable<SettingsMapEntry["note"]>, string> = {
   app: "It is inside the row of an app, a mailbox or a database the agent uses, so only while it uses one.",
 };
 
-const OWN_SERVERS =
-  "The right hand uses its person's tool servers by itself, with nothing to turn on: the ones that agents which answer them use on the computer it thinks on. What needs any other goes to an agent that uses it.";
+/** Parts nobody has on the right hand's page, or that its person hasn't now: `ownServers` says how it works instead. */
+const SERVER_PARTS: readonly AgentPagePart[] = ["toolServers", "rightHandServers"];
 
-/** On the right hand's page: how what a missing part would set works for it. */
-const INSTEAD: Partial<Record<AgentPagePart, string>> = { toolServers: OWN_SERVERS, rightHandServers: OWN_SERVERS };
+const ownServers = ({ rightHandServers }: AgentPageFacts) =>
+  rightHandServers
+    ? "The right hand uses its person's tool servers by itself, with nothing to turn on: the ones that agents which answer them use on the computer it thinks on. What needs any other goes to an agent that uses it."
+    : "The right hand uses its person's tool servers by itself only while it thinks with Claude Code on a computer where agents that answer them use some. Where it thinks for this person now it has none: what needs one goes to an agent that uses it.";
 
 /** Places the question matched that aren't on that page, by name and never by path, so nobody is sent there. */
 const missingText = (names: readonly string[], part: AgentPagePart, { handle, facts }: HelpPage) =>
   [
     `## Not on @${handle}'s page for this person: ${names.join(" · ")}`,
     `Don't send them there. ${showsOnly([[part]])}`,
-    ...(facts.rightHand && INSTEAD[part] ? [INSTEAD[part]] : []),
+    ...(facts.rightHand && SERVER_PARTS.includes(part) ? [ownServers(facts)] : []),
   ].join("\n");
 
 /** A settings map entry as product_help answers it: its path, choices, help line, who may and how to open it. */
@@ -311,7 +313,9 @@ export function productHelp(
     if (score > 0 && score > (best.get(c.key)?.score ?? 0)) best.set(c.key, { ...c, score });
   }
   const ranked = [...best.values()].sort((a, b) => b.score - a.score);
-  const off = ({ entry }: Candidate) => (entry && whose ? missingPart(entry, whose.facts) : null);
+  // On the right hand's page those come before a right this person lacks: with it they'd find no such row either.
+  const first = whose?.facts.rightHand ? SERVER_PARTS : [];
+  const off = ({ entry }: Candidate) => (entry && whose ? missingPart(entry, whose.facts, first) : null);
   const there = ranked.filter((h) => !off(h));
   const found = (["help", "setting"] as const).map((kind) =>
     there.filter((h) => h.kind === kind).slice(0, MAX_SECTIONS),

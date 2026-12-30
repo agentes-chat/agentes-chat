@@ -217,6 +217,7 @@ describe("what it loads", () => {
               access: "act",
               report: "when_new",
               trigger: "schedule",
+              ownWords: true,
               dueAt: new Date().toISOString(),
               ...over,
             } satisfies RoutineBrief,
@@ -227,7 +228,8 @@ describe("what it loads", () => {
     // A routine only she reads speaks for her; the server with a key waits until the routine lends it.
     expect(await names(await routine({}))).toEqual(["notes"]);
     expect(await fields(await routine({}, v.f.general.id))).toEqual({});
-    expect(await fields(await routine({ webhook: true }))).toEqual({});
+    for (const over of [{ webhook: true }, { ownWords: undefined }] as const)
+      expect(await fields(await routine(over))).toEqual({});
   });
 
   for (const passes of [false, true])
@@ -303,7 +305,19 @@ describe("what it loads", () => {
     const got = await fields(run);
     expect(got?.localMcp?.servers.map((s) => s.name)).toEqual(["notes"]);
     expect(got?.withheld).toMatchObject([{ name: "calendar", keys: ["CALENDAR_TOKEN"] }]);
+    // The agent may not use it for her either: asking it would bring nothing.
+    expect(got?.withheld?.[0]?.why).not.toContain("ask_agent");
     expect(await calls(run, "mcp__calendar__list_events")).toMatchObject({ behavior: "deny", code: "lost" });
+  });
+
+  test("a server whose key is only its agent's to use for the person sends them to that agent, never to a card", async () => {
+    await setup();
+    await v.f.db.update(schema.vaultItems).set({ audienceEveryone: true, allAgents: false, agentIds: [desk] });
+    const got = await fields(await asked(v.bruno.id));
+    expect(got?.localMcp?.servers.map((s) => s.name)).toEqual(["notes"]);
+    expect(got?.withheld?.map((w) => w.name)).toEqual(["calendar"]);
+    expect(got?.withheld?.[0]?.why).toContain("ask Desk (ask_agent)");
+    expect(got?.withheld?.[0]?.why).not.toContain("request_secret");
   });
 });
 
@@ -362,7 +376,7 @@ describe("a server already running", () => {
     expect(await calls(run, "mcp__notes__search")).toMatchObject(lost);
   });
 
-  test("an approval that comes after the right is gone runs nothing", async () => {
+  test("an approval that comes after the right is gone, or the tool hidden, runs nothing", async () => {
     await setup();
     const run = await asked(v.bruno.id);
     await fields(run);
@@ -371,10 +385,30 @@ describe("a server already running", () => {
       .update(schema.approvals)
       .set({ status: "approved" })
       .where(eq(schema.approvals.id, String(request_id)));
+    const answer = async () =>
+      JSON.parse((await localToolPrompt({ db: v.f.db, pubsub: v.f.pubsub }, run, { request_id })) ?? "null");
+    await setAgent(desk, { ownMcpServers: [{ name: "notes", hidden: ["search"] }] });
+    expect(await answer()).toMatchObject({ behavior: "deny", code: "hidden" });
     await setAgent(desk, { audienceUserIds: [] });
-    expect(
-      JSON.parse((await localToolPrompt({ db: v.f.db, pubsub: v.f.pubsub }, run, { request_id })) ?? "null"),
-    ).toMatchObject({ behavior: "deny", code: "lost" });
+    expect(await answer()).toMatchObject({ behavior: "deny", code: "lost" });
+  });
+
+  test("a key of one's own under the same name doesn't give back the team's one it runs with", async () => {
+    await setup();
+    for (const id of [desk, lodi]) await setAgent(id, { approvalsLevel: "never" });
+    const run = await asked(v.bruno.id);
+    await fields(run);
+    await v.f.db.delete(schema.organizationMemberRoles).where(eq(schema.organizationMemberRoles.userId, v.bruno.id));
+    await createVaultItem(v.deps, v.bruno.id, v.f.org.id, {
+      kind: "key",
+      scope: "personal",
+      title: "Calendar",
+      keyName: "CALENDAR_TOKEN",
+      secret: "fake-value-of-his-own",
+    });
+    expect(await calls(run, "mcp__calendar__list_events")).toMatchObject({ behavior: "deny", code: "lost" });
+    expect(await names(run)).toEqual(["calendar", "notes"]);
+    expect(await calls(run, "mcp__calendar__list_events")).toEqual({ behavior: "allow" });
   });
 });
 

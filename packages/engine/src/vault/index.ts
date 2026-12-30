@@ -7,6 +7,7 @@ export {
   certificatesAsked,
   checkVaultLogin,
   deleteVaultItemByAgent,
+  type GivenKey,
   keysOutOfReach,
   listUnreachedConnections,
   listUnsharedTeamVault,

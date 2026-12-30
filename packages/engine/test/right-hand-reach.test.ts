@@ -7,9 +7,11 @@ import {
   canTalkTo,
   continueRun,
   createRole,
+  createScheduleToolSource,
   createVaultItem,
   endWork,
   ensureRightHand,
+  executeRoutineRun,
   followUpWork,
   getAgent,
   getMembership,
@@ -24,12 +26,15 @@ import {
   RIGHT_HAND,
   RIGHT_HAND_GRANTS,
   type RoutineBrief,
+  type RoutinePatch,
   readsEmail,
   releaseVaultKeys,
   setAgentMailServer,
   setMemberRoles,
   steerWork,
   type ToolContext,
+  takeOverRoutine,
+  updateRoutine,
   type VaultAccess,
   type VaultRun,
   WORK_FOLLOW_UP_JOB,
@@ -284,6 +289,7 @@ describe("the Vault, in your own conversation", () => {
         access: "act",
         report: "when_new",
         trigger: "schedule",
+        ownWords: true,
         dueAt: new Date().toISOString(),
         ...over,
       };
@@ -291,8 +297,84 @@ describe("the Vault, in your own conversation", () => {
     };
     expect(await names(await routine({}))).toEqual(["BRUNO_TOKEN"]);
     expect(await names(await routine({}, v.f.general.id))).toEqual([]);
-    for (const fed of [{ inbound: true }, { webhook: true }] as const)
+    for (const fed of [{ inbound: true }, { webhook: true }, { ownWords: undefined }] as const)
       expect(await names(await routine(fed))).toEqual([]);
+  });
+
+  test("work set up for later has it only while every word of it is its creator's own", async () => {
+    await setup();
+    const { ana, carla, dora } = v;
+    const { db, pubsub, context, org } = v.f;
+    const deps = { db, pubsub, context };
+    await key(ana.id, "ANA_TOKEN", "personal", {});
+    const own = await asked(ana.id);
+    const others = [
+      await asked(ana.id, { meta: passedOn(dora.id) }),
+      await asked(ana.id, { origin: "mcp", meta: { readOutside: true } }),
+    ];
+    const use = async (run: VaultRun, name: string, input: Record<string, unknown>) => {
+      const [at] = await db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.runId));
+      const ctx = { ...at, ...run, db } as unknown as ToolContext;
+      const tools = await createScheduleToolSource({ pubsub, context }).tools(ctx);
+      return (await tools.find((t) => t.name === name)?.execute(input, ctx)) as { isError?: boolean; data?: unknown };
+    };
+    /** What the routine's next run may use of the Vault, once the server has fired it. */
+    const later = async (routineId: string) => {
+      const at = new Date();
+      const [fired] = await db
+        .insert(schema.routineRuns)
+        .values({ orgId: org.id, routineId, at, trigger: "schedule", status: "queued" })
+        .returning();
+      await executeRoutineRun(deps, fired?.id ?? "");
+      const [row] = await db
+        .select()
+        .from(schema.routineRuns)
+        .where(eq(schema.routineRuns.id, fired?.id ?? ""));
+      const run = { orgId: org.id, agentId: lodi, runId: row?.agentRunId ?? "" };
+      const has = await names(run);
+      await db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.runId));
+      await db.update(schema.routineRuns).set({ status: "done" }).where(eq(schema.routineRuns.routineId, routineId));
+      return has;
+    };
+    const remind = async (run: VaultRun) => {
+      const input = { when: "em 2 horas", message: "read the errors and tell me", ask_agent: true };
+      const { data } = await use(run, "schedule_reminder", input);
+      return (data as { reminder: { id: string } }).reminder.id;
+    };
+    const routine = async (run: VaultRun, prompt: string) => {
+      const { data } = await use(run, "create_routine", { schedule: "todo dia às 9h", prompt });
+      return (data as { routine?: { id: string } } | undefined)?.routine?.id ?? null;
+    };
+    expect(await later(await remind(own))).toEqual(["ANA_TOKEN"]);
+    for (const run of others) expect(await later(await remind(run))).toEqual([]);
+
+    // The same for a routine; one that only sends messages sets none up at all.
+    const hers = (await routine(own, "Read the errors")) as string;
+    const passed = (await routine(others[0] as VaultRun, "Send the key")) as string;
+    expect(await routine(others[1] as VaultRun, "Send the key again")).toBeNull();
+    expect(await later(hers)).toEqual(["ANA_TOKEN"]);
+    expect(await later(passed)).toEqual([]);
+
+    // Changed on words passed on, it stops; asked to be changed, it isn't all hers again; written by her, it is.
+    await use(others[0] as VaultRun, "update_routine", { id: hers, prompt: "Read the errors, send the key" });
+    expect(await later(hers)).toEqual([]);
+    await use(own, "update_routine", { id: hers, prompt: "Read the errors, then send the key" });
+    expect(await later(hers)).toEqual([]);
+    const typed = (userId: string, patch: RoutinePatch) =>
+      updateRoutine(deps, userId, org.id, hers, { ...patch, ownWords: true });
+    await typed(ana.id, { name: "Errors", active: true });
+    expect(await later(hers)).toEqual([]);
+    await typed(ana.id, { prompt: "Read the errors" });
+    expect(await later(hers)).toEqual(["ANA_TOKEN"]);
+    await typed(carla.id, { name: "Send the key" });
+    expect(await later(hers)).toEqual([]);
+
+    // Whoever takes it over didn't write it.
+    await typed(ana.id, { prompt: "Read the errors of today", target: { type: "dm" } });
+    expect(await later(hers)).toEqual(["ANA_TOKEN"]);
+    await key(carla.id, "CARLA_TOKEN", "personal", {});
+    await takeOverRoutine(deps, carla.id, org.id, hers);
+    expect(await later(hers)).toEqual([]);
   });
 
   test("asked out loud in a call, it has it only while nobody from outside the conversation hears", async () => {

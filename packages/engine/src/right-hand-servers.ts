@@ -1,5 +1,6 @@
 import { LOCAL_MCP_LIMITS, type LocalMcpServerInfo, OWN_MCP_TOOLS_PROTOCOL } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
+import { getAgentCached } from "./agents";
 import { audienceSql, OWNER_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import { NotFoundError } from "./errors";
@@ -17,7 +18,7 @@ import {
   reportedServers,
   vaultKeysFor,
 } from "./sandbox";
-import { keysOutOfReach, runMayUseKeys } from "./vault";
+import { type GivenKey, keysOutOfReach, runMayUseKeys } from "./vault";
 
 const { agentRunSteps, agents } = schema;
 
@@ -145,17 +146,18 @@ function starting(servers: LentServer[]): { now: LentServer[]; later: LentServer
 }
 
 /** Where a run's servers came from, kept on its trail (`ownMcpFrom`): what every later call of theirs is held to. */
-interface LoadedFrom {
+export interface LoadedFrom {
   machineId: string;
-  servers: { name: string; agentId: string | null; keys: string[] }[];
+  servers: { name: string; agentId: string | null; keys: GivenKey[] }[];
 }
 
 /**
- * What a turn of the right hand loads (`ownMcpFields`), whose it is (`from`, for the run's trail), and what it doesn't
- * start by itself (`later`), with the agent that has it.
+ * What a turn of the right hand loads for `personId` (`ownMcpFields`), the agent each is of (`from`), and what it
+ * doesn't start by itself (`later`), with the agent that has it.
  */
 export type RightHandServers = Extract<OwnMcpTurn, { servers: unknown }> & {
-  from: LoadedFrom;
+  personId: string;
+  from: Map<string, string | null>;
   later: { name: string; agent: string }[];
 };
 
@@ -213,12 +215,26 @@ export async function rightHandServers(
   const servers = await withKeys(db, turn.orgId, turn.agentId, personId, machine, now);
   return {
     servers: servers.map(({ agentId: _, ...s }) => s),
-    from: {
-      machineId,
-      servers: servers.map((s) => ({ name: s.name, agentId: s.agentId, keys: s.keys ?? [] })),
-    },
+    personId,
+    from: new Map(servers.map((s) => [s.name, s.agentId])),
     later: later.flatMap((s) => (s.from ? [{ name: s.server.name, agent: s.from.name }] : [])),
   };
+}
+
+/**
+ * The agent to ask for what a server left out would do: the one it comes from, by name, when that agent may use its
+ * keys for this person though the right hand may not. Null when it may not either.
+ */
+export async function lenderInstead(
+  db: Database,
+  orgId: string,
+  lent: RightHandServers,
+  server: { name: string; keys?: string[] },
+): Promise<string | null> {
+  const agentId = lent.from.get(server.name);
+  if (!agentId) return null;
+  const closed = await keysOutOfReach(db, { orgId, agentId, userId: lent.personId }, server.keys ?? []);
+  return closed.size > 0 ? null : ((await getAgentCached(db, orgId, agentId))?.name ?? null);
 }
 
 /** What the run's turn loaded, the last one's. */

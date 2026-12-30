@@ -17,7 +17,13 @@ import { cutMarked } from "./format";
 import type { MachineCaller } from "./machine-hub";
 import { requestVaultKey } from "./machine-provider";
 import { isRightHandId } from "./right-hand";
-import { rightHandServerInUse, rightHandServers, toolServerName } from "./right-hand-servers";
+import {
+  type LoadedFrom,
+  lenderInstead,
+  rightHandServerInUse,
+  rightHandServers,
+  toolServerName,
+} from "./right-hand-servers";
 import { routineKeysAllowed, routineKeysLent } from "./routine-keys";
 import { postPauseCards, publishPauseCards } from "./run-tools";
 import { addRunStep } from "./runs";
@@ -26,7 +32,7 @@ import { APPROVAL_DETAIL_CHARS, actionHash } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
 import { type ApprovalsLevel, approvalsLevelOf, outsideFed, REFUSALS } from "./tools/run-policy";
 import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "./tools/scopes";
-import { recordVaultUse, releaseVaultKeys, type VaultDeps } from "./vault";
+import { type GivenKey, recordVaultUse, releaseVaultKeys, type VaultDeps } from "./vault";
 
 const { agentRuns, agentRunSteps, agents, approvals } = schema;
 
@@ -146,19 +152,31 @@ export async function ownMcpFields(
     .filter((s) => !s.keys?.length && !sealed?.servers.some((x) => x.name === s.name))
     .map((s) => ({ name: s.name }));
   const servers = [...plain, ...linkedOnly, ...(sealed?.servers ?? [])].map((s) => ({ ...s, ...hiding(s.name) }));
-  const withheld = keyed
-    .filter((s) => s.keys?.length && !servers.some((x) => x.name === s.name))
-    .map((s) => ({
-      name: s.name,
-      ...(refused.get(s.name) ?? {
-        why: `its Vault keys (${s.keys?.join(", ")}) couldn't be released for this run`,
-        reason: "vault" as const,
+  const withheld = await Promise.all(
+    keyed
+      .filter((s) => s.keys?.length && !servers.some((x) => x.name === s.name))
+      .map(async (s) => {
+        const refusal = refused.get(s.name) ?? {
+          why: `its Vault keys (${s.keys?.join(", ")}) couldn't be released for this run`,
+          reason: "vault" as const,
+        };
+        const ask = lent && refusal.reason === "vault" ? await lenderInstead(deps.db, turn.orgId, lent, s) : null;
+        const why = ask
+          ? `its key (${s.keys?.join(", ")}) isn't yours to use for this person, but ${ask} uses it and answers them: ask ${ask} (ask_agent), and don't ask the person for the key`
+          : refusal.why;
+        return { name: s.name, ...refusal, why, keys: s.keys ?? [] };
       }),
-      keys: s.keys ?? [],
-    }));
+  );
   if (lent && !warm && servers.length > 0) {
     // Kept before the turn starts, or it loads none: every call of theirs is held to it (`rightHandServerInUse`).
-    const from = { ...lent.from, servers: lent.from.servers.filter((f) => servers.some((s) => s.name === f.name)) };
+    const from: LoadedFrom = {
+      machineId: turn.session?.machineId ?? "",
+      servers: servers.map(({ name }) => ({
+        name,
+        agentId: lent.from.get(name) ?? null,
+        keys: sealed?.given.get(name) ?? [],
+      })),
+    };
     if (!(await addRunStep(deps.db, { id: turn.runId, orgId: turn.orgId }, "context", { ownMcpFrom: from }))) return {};
   }
   await withhold(withheld);
@@ -197,7 +215,12 @@ async function sealKeys(
   keyed: { name: string; keys?: string[]; auto?: string[] }[],
   signal?: AbortSignal,
 ): Promise<{
-  sealed: { keyId: string; servers: NonNullable<LocalMcpTurn["servers"]> } | null;
+  /** `given`: which keys each server got, for the run's trail. */
+  sealed: {
+    keyId: string;
+    servers: NonNullable<LocalMcpTurn["servers"]>;
+    given: Map<string, GivenKey[]>;
+  } | null;
   refused: Map<string, Refusal>;
 }> {
   const refused = new Map<string, Refusal>();
@@ -271,7 +294,8 @@ async function sealKeys(
   );
   const items = new Set(released.flatMap((r) => r.keys.map((k) => k.itemId)));
   await Promise.all([...items].map((itemId) => recordVaultUse(vault, run, itemId, { action: "key" }).catch(() => {})));
-  return { sealed: { keyId: key.keyId, servers }, refused };
+  const given = new Map(released.map((r) => [r.server, r.keys.map(({ name, itemId }) => ({ name, itemId }))]));
+  return { sealed: { keyId: key.keyId, servers, given }, refused };
 }
 
 /**
@@ -333,6 +357,25 @@ const allow = () => JSON.stringify({ behavior: "allow" });
 const deny = (message: string, code: string) => JSON.stringify({ behavior: "deny", message, code });
 const pending = (id: string) => JSON.stringify({ status: "pending", request_id: id });
 
+/** Whether this tool is the agent's to call now (`barred`: the refusal), and for the right hand the server it has. */
+async function toolNow(
+  db: Database,
+  ctx: { orgId: string; agentId: string; runId: string },
+  local: { server: string; tool: string },
+) {
+  const rightHand = await isRightHandId(db, ctx.orgId, ctx.agentId);
+  const lent = rightHand ? await rightHandServerInUse(db, ctx, local.server) : null;
+  if (rightHand && !lent) return { lent, barred: deny(`${local.server} ${LOST}`, "lost") };
+  const hidden = lent ? lent.pick.hidden?.includes(local.tool) : await hiddenTool(db, ctx, local);
+  const barred = hidden
+    ? deny(
+        `${local.tool} of ${local.server} is hidden from you: whoever manages you turned it off in your tools. Don't call it; go on with the tools you have, or say what you need.`,
+        "hidden",
+      )
+    : null;
+  return { lent, barred };
+}
+
 /**
  * The permission prompt for a tool of the owner's own MCP servers in a run outside a mission (ADR 0032, addendum
  * 2026-12-02). It follows the agent's approvals level (ADR 0173): "Nunca perguntar" runs it; "Só o que é arriscado"
@@ -357,15 +400,8 @@ export async function localToolPrompt(
   const name = typeof args.tool_name === "string" ? args.tool_name.slice(0, 64) : "";
   const local = localMcpTool(name);
   if (!local || !ctx.runId) return null;
-  const rightHand = await isRightHandId(db, ctx.orgId, ctx.agentId);
-  const lent = rightHand ? await rightHandServerInUse(db, ctx, local.server) : null;
-  if (rightHand && !lent) return deny(`${local.server} ${LOST}`, "lost");
-  if (lent ? lent.pick.hidden?.includes(local.tool) : await hiddenTool(db, ctx, local)) {
-    return deny(
-      `${local.tool} of ${local.server} is hidden from you: whoever manages you turned it off in your tools. Don't call it; go on with the tools you have, or say what you need.`,
-      "hidden",
-    );
-  }
+  const { lent, barred } = await toolNow(db, ctx, local);
+  if (barred) return barred;
   const from = lent?.from;
   const [ownLevel, authority, theirs, decides] = await Promise.all([
     approvalsLevelOf(db, ctx.orgId, ctx.agentId),
@@ -479,9 +515,9 @@ async function answerOf(
   const local = row ? localMcpTool(row.tool) : null;
   if (!row || !local) return null;
   if (row.status === "approved") {
-    // The wait can outlast the right: an approval never gives back what the person lost meanwhile.
-    if ((await isRightHandId(db, ctx.orgId, ctx.agentId)) && !(await rightHandServerInUse(db, ctx, local.server)))
-      return deny(`${local.server} ${LOST}`, "lost");
+    // The wait can outlast the right: an approval never gives back what was lost or hidden meanwhile.
+    const { barred } = await toolNow(db, ctx, local);
+    if (barred) return barred;
     if (!row.executedAt) {
       await db
         .update(approvals)

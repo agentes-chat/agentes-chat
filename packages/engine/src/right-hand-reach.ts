@@ -51,11 +51,14 @@ export async function rightHandReach(
   const personId = authority.personId ?? (actsForNobody(authority) ? null : routineCreatorOf(authority));
   if (!personId) return null;
   if (await rightHandAwayRun(db, run)) return { personId, alone: false, full: false };
-  // A routine's own run: only its creator sets what it does (`updateRoutine`), unless text from outside is its work.
+  // A routine's own run is on what its creator asked only if they wrote it (`RoutineBrief.ownWords`): a run on words
+  // passed on may set one up or change it too. Nor when text from outside is its work.
   const full =
     authority.kind === "person"
       ? await askedByThem(db, run, personId)
-      : !outsideText(authority) && (await routineCreatorReader(db, run.orgId, run.agentId, run.runId)) === personId;
+      : authority.brief?.ownWords === true &&
+        !outsideText(authority) &&
+        (await routineCreatorReader(db, run.orgId, run.agentId, run.runId)) === personId;
   return { personId, alone: true, full };
 }
 
