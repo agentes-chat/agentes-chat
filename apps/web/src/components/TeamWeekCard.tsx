@@ -247,7 +247,7 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
           </div>
         </section>
       )}
-      <RequestFoot>
+      <RequestFoot told={Boolean(card.dismissedAt)}>
         {marked.length > 0 && (
           <Button
             size="sm"

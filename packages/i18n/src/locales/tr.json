@@ -3841,7 +3841,7 @@
     "applyAll_one": "Öneriyi uygula",
     "applyAll_other": "{{count}} öneriyi uygula",
     "notNow": "Şimdi değil",
-    "dismissed": "Şimdilik bir şey değişmiyor. Hafta hakkında her şeyi burada sorabilirsin.",
+    "dismissed": "Şimdilik bir şey değişmiyor.",
     "change": "Değiştir",
     "every": {
       "sun": "Her pazar {{time}}",

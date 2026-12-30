@@ -195,7 +195,7 @@ test("a card about requests says one was decided only when it was, never because
   await saved(client);
 
   await show(<Cards id="ended" />, { kept: true, server: silent });
-  expect(words()).toContain("Decided");
+  expect(document.querySelector('[aria-label="Decided"]')).toBeTruthy();
   expect(words()).toContain("Send the order");
   expect(words()).toContain("Applied");
   await show(<Cards id="long" />, { kept: true, server: silent });

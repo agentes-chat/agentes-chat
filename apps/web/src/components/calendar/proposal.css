@@ -10,4 +10,5 @@
   align-items: center;
   min-height: var(--control-h-sm);
   padding-inline: calc(var(--rq-x) - var(--space-2));
+  font-size: var(--text-sm);
 }

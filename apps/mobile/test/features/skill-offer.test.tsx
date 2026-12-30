@@ -46,6 +46,7 @@ test.each([
 ])("already in the workspace by %s: a member reads that, with nothing to install", async (_, params, skill) => {
   await show(<OfferCard message={offer(params)} />, member(skill));
   // The offer as it was, its reason with it: only the button gave way.
-  for (const kept of ["Install a skill", "It writes release notes", "Installed"]) expect(words()).toContain(kept);
+  for (const kept of ["Install a skill", "It writes release notes"]) expect(words()).toContain(kept);
+  expect(document.querySelector('[aria-label="Installed"]')).toBeTruthy();
   expect(pressable("Install")).toBeNull();
 });

@@ -4148,7 +4148,7 @@ export const ptBR = {
     applyAll_one: "Aplicar a sugestão",
     applyAll_other: "Aplicar {{count}} sugestões",
     notNow: "Agora não",
-    dismissed: "Nada muda por agora. Pergunte qualquer coisa sobre a semana aqui.",
+    dismissed: "Nada muda por agora.",
     change: "Mudar",
     every: {
       sun: "Todo domingo às {{time}}",

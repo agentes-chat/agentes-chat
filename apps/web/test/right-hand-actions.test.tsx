@@ -716,7 +716,7 @@ describe("turning on voice messages", () => {
     expect(state.calls.some((c) => c.method === "system.installSpeechLocal")).toBe(true);
     // Its reason stays, and only the button gave way.
     expect(card.textContent).toContain("Para ouvir seus áudios.");
-    expect(card.querySelector(".ac-eventpill__told")?.textContent).toBe("Ligado");
+    expect(within(card).getByRole("img", { name: "Ligado" })).toBeTruthy();
   });
 
   test("anyone else asks the owner from it", async () => {

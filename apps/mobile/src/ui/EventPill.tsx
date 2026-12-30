@@ -325,38 +325,33 @@ export function EventPillAction({
 }
 
 /**
- * How a waiting line ended, where its `primary` action stood and as tall as it, as the web's: "Connected", and when
- * under it. `over`: that action's words, whose width it keeps, so what the line says and what stands under it never move.
- * `quiet`: still on its way.
+ * How a waiting line ended, where its `primary` action stood and as tall as it, as the web's: a small check after the
+ * line's words, `words` ("Connected") its name to a screen reader. `over`: that action's own words, whose width it keeps,
+ * so what the line says and what stands under it never move. On a line of its own (the action stood under a long
+ * sentence, or it took no action's place) the check says its words, muted. `quiet`: words alone, for what isn't done.
  */
-export function EventPillResult({
-  words,
-  time,
-  over,
-  quiet = false,
-}: {
-  words: string;
-  time?: string | undefined;
-  over?: string | undefined;
-  quiet?: boolean;
-}) {
+export function EventPillResult({ words, over, quiet = false }: { words: string; over?: string; quiet?: boolean }) {
   const under = useContext(UnderContext);
+  const { colors: c } = useTheme();
+  const alone = over !== undefined && !under;
   return (
-    <View style={[under ? styles.primaryUnder : styles.primary, styles.resultSlot]}>
+    <View
+      style={[under ? styles.primaryUnder : styles.primary, styles.resultSlot]}
+      accessible
+      accessibilityLabel={words}
+    >
       {over ? (
         <View aria-hidden style={styles.resultRoom}>
           <RNText style={buttonLabel(BUTTON_SIZES.sm)}>{over}</RNText>
         </View>
       ) : null}
       <View style={styles.result}>
-        <Text variant="footnote" tone={quiet ? "muted" : "ok"}>
-          {words}
-        </Text>
-        {time ? (
-          <Text variant="caption" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.time}>
-            {time}
+        {quiet ? null : <LineIcon name="check" size={MARK} color={c.ok} variant="footnote" />}
+        {alone ? null : (
+          <Text variant="footnote" tone="muted" style={styles.resultWords}>
+            {words}
           </Text>
-        ) : null}
+        )}
       </View>
     </View>
   );
@@ -440,7 +435,8 @@ const styles = StyleSheet.create({
   primary: { justifyContent: "center", paddingLeft: 4 },
   primaryUnder: { justifyContent: "center", paddingTop: 4, paddingBottom: 8 },
   // As tall as the small button it takes the place of.
-  result: { minHeight: BUTTON_SIZES.sm.height, justifyContent: "center" },
+  result: { minHeight: BUTTON_SIZES.sm.height, flexDirection: "row", alignItems: "center", gap: 4 },
+  resultWords: { flexShrink: 1 },
   resultSlot: { flexShrink: 1 },
   resultRoom: { height: 0, overflow: "hidden", paddingHorizontal: BUTTON_SIZES.sm.padding },
   // Smaller letters on the sentence's middle end half a point over its baseline.

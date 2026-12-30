@@ -4,7 +4,6 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { type Actor, type Agent, ApiError, type Message } from "@agenteschat/client";
-import { formatShortDate } from "@agenteschat/client/lib/format";
 import { ptBR } from "@agenteschat/i18n";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
@@ -40,10 +39,14 @@ const click = async (el: HTMLElement, rounds = 6) => {
   await act(async () => fireEvent.click(el));
   await settle(rounds);
 };
-/** An offer taken: nothing waits, how it ended stands where its button did, and what it said is all still there. */
+/** An offer taken: nothing waits, a check that says how it ended follows its words on the same line, and what it said is
+ * all still there. */
 const taken = (row: HTMLElement, result: string, ...kept: string[]) => {
   expect(row.querySelector(".rq-wait")).toBeNull();
-  expect(row.querySelector(".ac-eventpill__actions .ac-eventpill__told")?.textContent).toBe(result);
+  const line = row.querySelector(".ac-eventpill__text") as HTMLElement;
+  expect(within(line).getByRole("img", { name: result })).toBeTruthy();
+  // What asked for it keeps its room, out of sight and reach, so nothing under the card moves.
+  for (const button of row.querySelectorAll(".rq-open button")) expect(button.closest("[inert]")).toBeTruthy();
   for (const words of kept) expect(row.textContent).toContain(words);
 };
 /** The message with this card: a waiting pill while it can be acted on, a decided one once done. */
@@ -169,7 +172,7 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
     taken(done, "Conectado", "Você pediu o MCP da Acme.", "Entra com uma conta · Pede: read, write");
   });
 
-  test("settled on the server: it says when; who may not connect it reads that where it said who may", async () => {
+  test("settled on the server: the same check for who connected it and for who may not, with the service's own logo", async () => {
     const settled = (member: boolean) => {
       const state = seedState();
       if (member) meWithRole(state, []);
@@ -178,17 +181,15 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
       state.messages.push(made);
       return state;
     };
-    const when = formatShortDate("pt-BR", NOW.toISOString());
-    await open(settled(false));
-    taken(cardRow("Conectar GitHub"), `Conectado ${when}`, "Para abrir os PRs.");
-    cleanup();
-
-    await open(settled(true));
-    const row = cardRow("Conectar GitHub");
-    expect(row.querySelector(".ac-eventpill__actions")).toBeNull();
-    expect(row.textContent).toContain("Para abrir os PRs.");
-    expect(row.querySelector(".rq-open__below .ac-eventpill__told")?.textContent).toBe(`Conectado ${when}`);
-    expect(within(row).queryByRole("button", { name: "Pedir a um admin" })).toBeNull();
+    for (const member of [false, true]) {
+      await open(settled(member));
+      const row = cardRow("Conectar GitHub");
+      taken(row, "Conectado", "Para abrir os PRs.");
+      expect(row.querySelector(".ac-eventpill__text")?.textContent).toBe("Conectar GitHub");
+      expect(row.querySelector(".ac-eventpill__mark .connector-icon__mark")).not.toBeNull();
+      expect(within(row).queryByRole("button", { name: "Pedir a um admin" })).toBeNull();
+      cleanup();
+    }
   });
 
   test("a catalog service connects straight away, asking only what its server wants; with no address, connecting by address asks for it", async () => {
@@ -1105,7 +1106,7 @@ describe("an agent's card to install or update a skill", () => {
     expect(state.calls.some((c) => c.method === "skills.approveUpdate")).toBe(true);
   });
 
-  test("once updated, who couldn't press reads that where the card said who updates them", async () => {
+  test("once updated, who couldn't press sees the same check, and the words that said who updates them keep their room", async () => {
     const state = seedState();
     meWithRole(state, []);
     const api = createFakeApi(state);
@@ -1122,9 +1123,7 @@ describe("an agent's card to install or update a skill", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(5);
     const row = cardRow("Atualizar uma skill");
-    expect(row.querySelector(".ac-eventpill__told")?.textContent).toBe("Em dia");
-    expect(row.textContent).toContain("Script novo.");
-    // Who updates them keeps its room, out of sight and reach, so nothing under the card moves.
+    taken(row, "Em dia", "Script novo.");
     expect(within(row).getByText(who).closest("[inert]")).toBeTruthy();
   });
 });
@@ -1189,7 +1188,9 @@ describe("an agent's event proposal", () => {
     // The same card, when and who still on it, how it ended on the row its buttons stood on.
     const after = cardRow("Revisão do PR").querySelector('.rq[data-ask-kind="event"]') as HTMLElement;
     expect(after.querySelector(".rq__where")?.textContent).toContain("João");
-    expect(after.querySelector(".rq__foot .rq__result-line")?.textContent).toBe("Evento criado e convites enviados.");
+    expect(after.querySelector(".rq__foot .ac-eventpill__result")?.textContent).toBe(
+      "Evento criado e convites enviados.",
+    );
     expect(within(cardRow("Revisão do PR")).queryByRole("button", { name: "Confirmar e convidar" })).toBeNull();
   });
 

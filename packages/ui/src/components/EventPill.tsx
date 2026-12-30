@@ -11,6 +11,9 @@ export interface EventPillProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
   mark?: ReactNode;
   /** One sentence: what happened ("You stopped Ada", "Routine «Sentry» delivered a report"). */
   children: ReactNode;
+  /** What it asked is done: a small check right after its last word, this said on hover and to a screen reader
+   * ("Connected"). The check takes no room of its own, so the words never wrap anew under it. */
+  done?: string | undefined;
   time?: string;
   /** Its `EventPillAction`s and `EventPillMore`: words after the sentence, set apart by space. */
   actions?: ReactNode;
@@ -29,6 +32,7 @@ export interface EventPillProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
 export function EventPill({
   mark,
   children,
+  done,
   time,
   actions,
   below,
@@ -45,7 +49,14 @@ export function EventPill({
       <span className="ac-eventpill__frame">
         <span className="ac-eventpill__main">
           {mark && <span className="ac-eventpill__mark">{mark}</span>}
-          <span className="ac-eventpill__text">{children}</span>
+          <span className="ac-eventpill__text">
+            {children}
+            {done && (
+              <span className="ac-eventpill__done" title={done}>
+                <Icon name="check" size={14} tone="ok" inline label={done} />
+              </span>
+            )}
+          </span>
           {time && <span className="ac-eventpill__time">{time}</span>}
         </span>
         {actions && <span className="ac-eventpill__actions ac-acts">{actions}</span>}
@@ -102,38 +113,13 @@ export function EventPillMore({
   );
 }
 
-/**
- * How a waiting line ended, where its action stood and as tall as it: "Connected", and when under it. Or under its frame
- * (`below`), where the words that said who may stood. `over`: what it takes the place of, unseen, so the line keeps the
- * room that took and nothing it says or holds under it moves. `quiet`: still on its way ("Downloading the voice model").
- */
-export function EventPillResult({
-  children,
-  time,
-  over,
-  quiet = false,
-}: {
-  children: ReactNode;
-  time?: string | undefined;
-  over?: ReactNode;
-  quiet?: boolean;
-}) {
+/** How it ended, on a line of its own (a card's foot): a small check and quiet words. `quiet`: the words alone, for what
+ * isn't done (a model still downloading, a proposal put away). */
+export function EventPillResult({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
   return (
-    <span className="ac-eventpill__result" data-quiet={quiet || undefined}>
-      {over && (
-        <span className="ac-eventpill__held" aria-hidden="true" inert>
-          {over}
-        </span>
-      )}
-      <span className="ac-eventpill__told">
-        <span>{children}</span>
-        {time && (
-          <>
-            {" "}
-            <span className="ac-eventpill__result-time">{time}</span>
-          </>
-        )}
-      </span>
+    <span className={cx("ac-eventpill__result", !quiet && "ac-iconline")}>
+      {!quiet && <Icon name="check" size={14} tone="ok" />}
+      <span>{children}</span>
     </span>
   );
 }

@@ -1,18 +1,23 @@
-import { whenAt } from "@agenteschat/client/lib/format";
-import { EventPillResult, type IconName } from "@agenteschat/ui";
+import type { IconName } from "@agenteschat/ui";
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import { RequestOpen } from "@/components/RequestCard";
 
+/** What asked for it, once taken: unseen and out of reach, in the room it took. */
+const Held = ({ children }: { children: ReactNode }) => (
+  <span className="offer__held" aria-hidden="true" inert>
+    {children}
+  </span>
+);
+
 /**
- * An agent's offer (ADR 0061), before and after it is taken: one pill that keeps its words, its reason and its details,
- * so nothing under it moves. How it ended (`done`) takes only the place of what asked for it: the button, or, for
- * who may not press it, the line that said who may.
+ * An agent's offer (ADR 0061), before and after it is taken: one pill that keeps its words, its reason and its details.
+ * Taken (`done`), a check follows its words and what asked for it goes (the button, or, for who may not press it, the
+ * line that said who may) while its room stays, so nothing under it moves. It waits for nobody then: in Bolhas it loses
+ * its box and stands as a plain line, as every decided request does.
  */
 export function OfferPill({
   mine,
   done,
-  at,
   who,
   action,
   below,
@@ -21,12 +26,12 @@ export function OfferPill({
   /** The viewer may take it. */
   mine: boolean;
   icon: IconName;
+  /** The logo of what it connects, in place of `icon`. */
+  logo?: ReactNode;
   label: string;
   morphKey?: string;
-  /** How it ended in a word or two ("Connected"), from live data. */
+  /** How it ended in a word or two ("Connected"), from live data: said on the check. */
   done?: string | false | undefined;
-  /** When, where the card kept it. */
-  at?: string | undefined;
   /** For who may not take it: who may. */
   who?: ReactNode;
   action?: ReactNode;
@@ -34,21 +39,18 @@ export function OfferPill({
   below?: ReactNode;
   children: ReactNode;
 }) {
-  const { t, i18n } = useTranslation();
-  const result = done && (
-    <EventPillResult time={at && whenAt(t, i18n.language, at)} over={who || action}>
-      {done}
-    </EventPillResult>
-  );
   return (
     <RequestOpen
       {...pill}
+      className="offer"
+      data-taken={done ? "" : undefined}
       mine={mine && !done}
-      action={result ? !who && result : action}
+      done={done || undefined}
+      action={done && action ? <Held>{action}</Held> : action}
       below={
         <>
           {below}
-          {who && (result || who)}
+          {done && who ? <Held>{who}</Held> : who}
         </>
       }
     />

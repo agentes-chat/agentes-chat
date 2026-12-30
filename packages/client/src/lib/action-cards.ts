@@ -77,9 +77,8 @@ export interface ConnectAppCard {
   /** Up to three people who may connect it for the team, for a reader who may not (`AdminAsk` asks them all). */
   deciderIds?: string[];
   why: string;
-  /** Set once a connection settled the card (and woke its agent): that connection, and when. */
+  /** Set once a connection settled the card (and woke its agent): that connection. */
   connectionId?: string;
-  connectedAt?: string;
 }
 
 /**
@@ -648,7 +647,7 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
   const forUserId = typeof card.forUserId === "string" ? card.forUserId : null;
   const why = typeof p.why === "string" ? p.why : "";
   if (card.kind === "connect_app") {
-    const { connectionId: settled, connectedAt } = raw as { connectionId?: unknown; connectedAt?: unknown };
+    const settled = (raw as { connectionId?: unknown }).connectionId;
     return {
       kind: "connect_app",
       forUserId,
@@ -659,7 +658,6 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
       ...(strings(p.deciderIds).length ? { deciderIds: strings(p.deciderIds).slice(0, 3) } : {}),
       why,
       ...(typeof settled === "string" ? { connectionId: settled } : {}),
-      ...(typeof connectedAt === "string" ? { connectedAt } : {}),
     };
   }
   if (card.kind === "proxy_setup") {

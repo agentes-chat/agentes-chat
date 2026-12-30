@@ -28,6 +28,7 @@ import {
   type ComponentRef,
   createContext,
   memo,
+  type ReactElement,
   type ReactNode,
   useCallback,
   useContext,
@@ -1507,8 +1508,9 @@ export function AskWaiting({
   below,
 }: {
   forMe: boolean;
-  /** The quiet icon while it waits for someone else ("pause", "shield"); `"square"`: the waiting square, still. */
-  mark: IconName | "square";
+  /** The quiet icon while it waits for someone else ("pause", "shield"), or a service's own mark at 14 pt; `"square"`:
+   * the waiting square, still. */
+  mark: IconName | "square" | ReactElement;
   words: string;
   actions?: ReactNode;
   /** What can be done that isn't a decision the viewer must make: behind a ⋯ at the line's end, in the app's sheet. */

@@ -3850,7 +3850,7 @@
     "applyAll_one": "Vorschlag anwenden",
     "applyAll_other": "{{count}} Vorschläge anwenden",
     "notNow": "Jetzt nicht",
-    "dismissed": "Vorerst ändert sich nichts. Frag hier alles zur Woche.",
+    "dismissed": "Vorerst ändert sich nichts.",
     "change": "Ändern",
     "every": {
       "sun": "Jeden Sonntag um {{time}}",

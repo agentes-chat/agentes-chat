@@ -47,7 +47,9 @@ import { router } from "@/ui/navigation";
 import { useCallPlaces } from "../calendar/hooks";
 import { whereText } from "../calendar/logic";
 import { AskNote, AskWaiting } from "../chat/asks";
+import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { useConnectNow } from "../connectors/connect";
+import { hasOwnMark } from "../connectors/logic";
 import { openWebPath } from "../links/open-web";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { openedFromCard } from "../skills/install";
@@ -120,11 +122,15 @@ function ConnectApp({ card, messageId }: { card: Extract<Card, { kind: "connect_
   return (
     <OfferShell
       icon="globe"
+      logo={
+        hasOwnMark(def ?? null, item?.image) && (
+          <ConnectorIcon def={def ?? null} label={name} image={item?.image} size={14} bare />
+        )
+      }
       title={title}
       why={card.why}
       detail={[card.url, signIn].filter(Boolean).join("\n") || undefined}
       done={item && t("actionCard.connected")}
-      at={card.connectedAt}
       action={may ? t(renew ? "connectors.detail.reconnect" : "actionCard.connect") : null}
       onAction={() =>
         renew
@@ -171,7 +177,6 @@ function ProxyOffer({ card, messageId }: { card: Extract<Card, { kind: "proxy_se
         .filter(Boolean)
         .join(" · ")}
       done={card.savedAt && t("common.saved")}
-      at={card.savedAt}
       action={may ? t("actionCard.proxy.save") : null}
       loading={act.fromCard.isPending}
       onAction={() => act.fromCard.mutate(messageId, { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) })}

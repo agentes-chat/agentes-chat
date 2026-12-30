@@ -4006,7 +4006,7 @@
     "applyAll_many": "Appliquer {{count}} suggestions",
     "applyAll_other": "Appliquer {{count}} suggestions",
     "notNow": "Pas maintenant",
-    "dismissed": "Rien ne change pour l’instant. Posez toutes vos questions sur la semaine ici.",
+    "dismissed": "Rien ne change pour l’instant.",
     "change": "Modifier",
     "every": {
       "sun": "Tous les dimanches à {{time}}",

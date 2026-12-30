@@ -4465,7 +4465,7 @@ export const en = {
     applyAll_one: "Apply it",
     applyAll_other: "Apply {{count}} suggestions",
     notNow: "Not now",
-    dismissed: "Nothing changes for now. Ask anything about the week here.",
+    dismissed: "Nothing changes for now.",
     change: "Change",
     /** When the card comes, in the workspace's time zone. */
     every: {

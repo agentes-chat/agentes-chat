@@ -3687,7 +3687,7 @@
     "gone": "已不适用",
     "applyAll_other": "应用 {{count}} 条建议",
     "notNow": "以后再说",
-    "dismissed": "目前没有变化。关于这一周的问题都可以在这里问。",
+    "dismissed": "目前没有变化。",
     "change": "更改",
     "every": {
       "sun": "每周日 {{time}}",

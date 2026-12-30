@@ -3688,7 +3688,7 @@
     "gone": "Tidak berlaku lagi",
     "applyAll_other": "Terapkan {{count}} saran",
     "notNow": "Nanti saja",
-    "dismissed": "Belum ada yang berubah. Tanyakan apa saja tentang minggu ini di sini.",
+    "dismissed": "Belum ada yang berubah.",
     "change": "Ubah",
     "every": {
       "sun": "Setiap Minggu pukul {{time}}",

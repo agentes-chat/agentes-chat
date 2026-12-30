@@ -1,5 +1,4 @@
-import { whenAt } from "@agenteschat/client/lib/format";
-import { useTranslation } from "react-i18next";
+import type { ReactElement } from "react";
 import { EventPillAction, EventPillResult, EventPillText, type IconName, Text } from "@/ui";
 import { AskWaiting } from "../chat/asks";
 
@@ -11,11 +10,11 @@ import { AskWaiting } from "../chat/asks";
  */
 export function OfferShell({
   icon,
+  logo,
   title,
   why,
   detail,
   done,
-  at,
   action,
   aside = false,
   onAction,
@@ -24,13 +23,13 @@ export function OfferShell({
   ask,
 }: {
   icon: IconName;
+  /** The logo of what it connects, 14 pt, in place of `icon`. */
+  logo?: ReactElement | false;
   title: string;
   why: string;
   detail?: string;
   /** How it ended in a word or two ("Connected"), from live data. */
   done: string | false | null | undefined;
-  /** When, where the card kept it. */
-  at?: string | undefined;
   action: string | null;
   /** The action asks someone else for it: words alone, the line as tall as without them. */
   aside?: boolean;
@@ -40,19 +39,17 @@ export function OfferShell({
   blocked: string;
   ask?: { label: string; onPress: () => void; disabled: boolean; loading: boolean };
 }) {
-  const { t, i18n } = useTranslation();
-  const time = done && at ? whenAt(t, i18n.language, at) : undefined;
   const asks = action !== null || ask !== undefined;
   // Who may not take it, with nobody to ask, reads how it ended where it said who may.
-  const note = action ? null : done && !asks ? [done, time].filter(Boolean).join(" · ") : blocked;
+  const note = action ? null : done && !asks ? done : blocked;
   return (
     <AskWaiting
       forMe={action !== null && !done}
-      mark={icon}
+      mark={logo || icon}
       words={title}
       actions={
         done && asks ? (
-          <EventPillResult key="done" words={done} time={time} over={action ?? ask?.label} />
+          <EventPillResult key="done" words={done} over={action ?? ask?.label} />
         ) : action ? (
           <EventPillAction key="act" primary={!aside} label={action} onPress={onAction} loading={loading} />
         ) : ask ? (

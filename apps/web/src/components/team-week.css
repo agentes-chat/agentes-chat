@@ -265,23 +265,20 @@ label.tw__mark {
     text-align: end;
   }
 }
-/* "Not now" was pressed: its words on the buttons' row, from the card's edge. */
-.rq__foot > .tw__dismissed {
-  display: flex;
-  flex: 1 1 16ch;
-  align-items: center;
-  min-width: 0;
-  min-height: var(--control-h-sm);
+/* "Not now" was pressed: its words lead the buttons' row and the day and hour end it, both on the card's edges. */
+.rq__foot--told > .tw__dismissed {
   margin: 0;
-  padding-inline-start: calc(var(--rq-x) - var(--space-2));
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 16px;
+}
+.rq__foot--told > .tw__dismissed + .tw__when {
+  padding-inline-end: calc(var(--rq-x) - var(--space-2));
 }
 @media (max-width: 640px) {
-  /* The buttons had a row of their own there, over the day and hour. */
-  .rq__foot > .tw__dismissed {
+  /* The buttons had a row of their own there, over the day and hour. Doubled: over the row's own first child. */
+  .rq__foot--told > .tw__dismissed.tw__dismissed {
     flex-basis: 100%;
+    line-height: var(--control-h-sm);
   }
 }
 /* Doubled: over a request card's end (`.rq__end`, request-card.css), a sheet in another chunk. */

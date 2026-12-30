@@ -4,11 +4,11 @@ import type { CalendarProposalCard } from "@agenteschat/client/lib/action-cards"
 import { proposalConfirmedText, proposalConfirmText, proposalDetail } from "@agenteschat/client/lib/calendar";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import { Button } from "@agenteschat/ui";
+import { Button, EventPillResult } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
 import { useOrg } from "@/components/org-context";
-import { RequestCard, RequestResultLine } from "@/components/RequestCard";
+import { RequestCard } from "@/components/RequestCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useProposalPlace } from "./Mark";
@@ -38,6 +38,7 @@ export function CalendarProposalCardView({ message, card }: { message: Message; 
       : p.status === "confirmed"
         ? proposalConfirmedText(t, p, p.requesterUserId)
         : t("calendar.proposalDismissed");
+  const result = ended && <EventPillResult quiet={p.status !== "confirmed"}>{ended}</EventPillResult>;
   // Ended, the buttons keep their room and are gone from sight and reach: how it ended stands over it.
   const held = ended ? ({ style: { visibility: "hidden" }, disabled: true } as const) : {};
   const mine = p.requesterUserId === me.user.id || can(org, "configure");
@@ -57,7 +58,7 @@ export function CalendarProposalCardView({ message, card }: { message: Message; 
       label={label}
       mine={mine}
       // Whoever only reads it finds how it ended where whom it waited for was.
-      waitingFor={ended ?? (requester ? t("ask.waitingFor", { name: requester }) : undefined)}
+      waitingFor={result ?? (requester ? t("ask.waitingFor", { name: requester }) : undefined)}
       what={p.title}
       heading={{
         title: p.title,
@@ -69,11 +70,7 @@ export function CalendarProposalCardView({ message, card }: { message: Message; 
       actions={
         mine && (
           <>
-            {ended && (
-              <div className="cal-proposal__ended">
-                <RequestResultLine done={p.status === "confirmed"}>{ended}</RequestResultLine>
-              </div>
-            )}
+            {result && <div className="cal-proposal__ended">{result}</div>}
             <Button variant="primary" size="sm" loading={confirming} onClick={() => run("confirm")} {...held}>
               {proposalConfirmText(t, p, me.user.id)}
             </Button>

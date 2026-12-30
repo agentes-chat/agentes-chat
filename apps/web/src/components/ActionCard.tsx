@@ -60,13 +60,23 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames, whenAt } from "@agenteschat/client/lib/format";
 import { hostOf } from "@agenteschat/client/lib/import/shared";
 import { choiceOf } from "@agenteschat/client/lib/mail";
+import { PLAN_BRAIN } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { sentToText, settingLineText } from "@agenteschat/client/lib/proposals";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { holdersOf } from "@agenteschat/client/lib/roles";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { SKILL_UPDATE_TOAST } from "@agenteschat/client/lib/skills";
-import { BrainLogo, Button, codeAndBold, EventPillAction, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
+import {
+  BrainLogo,
+  Button,
+  codeAndBold,
+  EventPillAction,
+  Icon,
+  MenuItem,
+  MoreMenu,
+  ProviderLogo,
+} from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -160,6 +170,7 @@ export function ActionCard({ message }: { message: Message }) {
   if (card.kind === "team_week") return <TeamWeekCardView message={message} card={card} />;
   if (card.kind === "calendar_proposal") return <CalendarProposalCardView message={message} card={card} />;
   const done = connectAiDone(card, status.data, dir.agentById);
+  const maker = card.what === "claude" || card.what === "chatgpt" ? PLAN_BRAIN[card.what] : card.provider;
   const agents = joinNames(
     card.agentIds.map((id) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent")),
     t,
@@ -176,6 +187,7 @@ export function ActionCard({ message }: { message: Message }) {
       mine={connect !== null}
       done={done && t("actionCard.connected")}
       icon="plug"
+      logo={maker && <ProviderLogo id={maker} size="xs" />}
       label={title}
       action={
         connect ? (
@@ -241,7 +253,7 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
         morphKey={morphKey}
         mine={may}
         done={item && t("actionCard.connected")}
-        at={card.connectedAt}
+        logo={hasOwnMark(def, item?.image) && <ConnectorIcon def={def} label={name} image={item?.image} size="line" />}
         icon="plug"
         label={title}
         who={
@@ -315,7 +327,6 @@ function ProxyCardView({ card, messageId }: { card: ProxyCard; messageId: string
       morphKey={morphKey}
       mine={may}
       done={card.savedAt && t("common.saved")}
-      at={card.savedAt}
       icon="globe"
       label={title}
       who={!may && <p>{t("actionCard.proxy.adminOnly")}</p>}

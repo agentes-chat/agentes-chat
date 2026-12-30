@@ -54,7 +54,8 @@ export const Taken: Story = {
     waiting: true,
     mark: <Icon name="plug" size={14} />,
     children: "Ada asks to connect Acme's calendar",
-    actions: <EventPillResult time="today 14:02">Connected</EventPillResult>,
+    done: "Connected",
+    actions: undefined,
     time: undefined,
   },
 };

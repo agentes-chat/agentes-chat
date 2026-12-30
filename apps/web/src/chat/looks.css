@@ -210,6 +210,13 @@
   > .ac-eventpill__main {
   padding-block: 0;
 }
+/* An offer taken (`OfferPill`) is a plain line: its box goes and its room stays, the line nearer the reason under it. */
+.ac-msg[data-look="bubbles"] .offer[data-taken] > .ac-eventpill__frame {
+  background: none;
+}
+.ac-msg[data-look="bubbles"] .offer[data-taken] > .ac-eventpill__frame:has(.ac-btn) {
+  translate: 0 var(--action-clear);
+}
 /* The tab has a ground of its own: a ghost's plate keeps the tab's room instead of reaching out over it. */
 .ac-msg[data-look="bubbles"]
   :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)

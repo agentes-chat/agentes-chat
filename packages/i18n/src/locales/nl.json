@@ -3846,7 +3846,7 @@
     "applyAll_one": "Suggestie toepassen",
     "applyAll_other": "{{count}} suggesties toepassen",
     "notNow": "Nu niet",
-    "dismissed": "Voorlopig verandert er niets. Vraag hier alles over de week.",
+    "dismissed": "Voorlopig verandert er niets.",
     "change": "Wijzigen",
     "every": {
       "sun": "Elke zondag om {{time}}",

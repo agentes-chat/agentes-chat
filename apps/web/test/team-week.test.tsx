@@ -186,6 +186,8 @@ test("applied rows read how they ended, and a card can be put away", async () =>
   expect(rows.some((r) => r?.endsWith("Rotina criada"))).toBe(true);
   expect(rows.some((r) => r?.includes("estão parados há 4 h") && r.endsWith("Dispensada"))).toBe(true);
   expect(within(away).queryByRole("button", { name: "Agora não" })).toBeNull();
+  // How it ended leads the row the buttons had, in one short sentence; the day and hour end it.
+  expect(away.querySelector(".rq__foot--told")?.firstElementChild?.textContent).toBe("Nada muda por agora.");
 });
 
 test("the day's card: what is stuck opens where it is from a row with a chevron; what was answered says so", async () => {

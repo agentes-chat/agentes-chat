@@ -3688,7 +3688,7 @@
     "gone": "더 이상 해당하지 않아요",
     "applyAll_other": "제안 {{count}}개 적용",
     "notNow": "나중에",
-    "dismissed": "지금은 바뀌는 게 없어요. 이번 주에 대해 궁금한 건 여기서 물어보세요.",
+    "dismissed": "지금은 바뀌는 게 없어요.",
     "change": "변경",
     "every": {
       "sun": "매주 일요일 {{time}}",

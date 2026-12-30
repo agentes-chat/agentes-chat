@@ -2767,54 +2767,23 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-eventpill__action.ac-link--action::after {
   inset-block: calc((100% - var(--touch-target)) / 2);
 }
-/* How a waiting line ended: under its frame, on the line whose room it takes. */
+/* Done: a check past the last word, drawn over the room after it (its box has air of its own around its ink). */
+.ac-eventpill__done {
+  display: inline-block;
+  width: 0;
+  white-space: nowrap;
+}
+.ac-eventpill__done > .ac-icon {
+  margin-inline-start: var(--space-1);
+}
 .ac-eventpill__result {
-  display: inline-grid;
-  align-items: baseline;
-}
-.ac-eventpill__result > * {
-  grid-area: 1 / 1;
-}
-.ac-eventpill__held {
-  visibility: hidden;
-}
-.ac-eventpill__told {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  color: var(--ok);
-}
-/* In its small button's place and height: the words, and when under them. */
-.ac-eventpill__actions > .ac-eventpill__result {
-  align-items: center;
-}
-.ac-eventpill__actions > .ac-eventpill__result > .ac-eventpill__told {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0;
-  min-height: var(--control-h-sm);
-  line-height: calc(var(--control-h-sm) / 2);
-}
-/* In a tab its words end where the button did, as far from the tab's edge. */
-.ac-msg[data-look="bubbles"] .ac-eventpill__actions > .ac-eventpill__result > .ac-eventpill__told {
-  align-items: flex-end;
-}
-/* Compacta keeps one line a row. */
-[data-look="compact"] .ac-eventpill__actions > .ac-eventpill__result > .ac-eventpill__told {
-  flex-direction: row;
-  align-items: stretch;
-  gap: var(--space-2);
-  min-height: 0;
-  line-height: inherit;
-}
-.ac-eventpill__result[data-quiet] > .ac-eventpill__told {
+  gap: var(--space-1);
   color: var(--muted);
 }
-.ac-eventpill__result-time {
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
+/* The check's ink on the edge its words' line starts from: it stands 3 in from its box. */
+.ac-eventpill__result > .ac-icon {
+  position: relative;
+  inset-inline-start: -3px;
 }
 /* A request waiting for someone: its words in ink, what it asks for the kit's small button. Its words start on one
    edge whichever mark it has (the waiting square is 12, an icon 14). */
