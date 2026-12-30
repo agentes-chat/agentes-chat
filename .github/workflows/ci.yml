@@ -591,10 +591,19 @@ jobs:
       # (scripts/geometry/shifts.ts).
       - name: Layout shifts (conversations opening, cards loading)
         if: matrix.check == 'shifts'
+        # A whole run takes three minutes, one that stalls six at most.
         timeout-minutes: 12
         run: |
           if [ "$SIZE" = no-anchoring ]; then flags=(--no-anchoring); else flags=(--size "$SIZE"); fi
-          bun run check:shifts "${flags[@]}" --report shifts-report.md --shots shifts-shots
+          for try in 1 2; do
+            if bun run check:shifts "${flags[@]}" --report shifts-report.md --shots "shifts-shots/try-$try" 2>&1 |
+              tee "try-$try.log"; then exit 0; fi
+            # Chrome now and then stops drawing the tab, and the step waiting for a frame never ends. Only that gets the
+            # second try: a wrong result is red at once.
+            stall=$(grep -m1 'still at it after' "try-$try.log") || exit 1
+            echo "::warning title=Layout shifts check stalled (try $try)::$stall"
+          done
+          exit 1
       # The actual chat API, WebSocket and workers: background work in a DM, a channel, threads and interactive replies,
       # and its move into a thread and back (`--transfer`). The four-minute wall-clock check is opt-in locally. CI also
       # covers its shorter clock cases in the engine tests. `reconnect` is the same server going away and coming back
