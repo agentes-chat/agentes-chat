@@ -6,6 +6,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { budgetLevel } from "@agenteschat/client/lib/plan-usage";
 import { sectorLineChanges, sectorReach, sectorSupervisor } from "@agenteschat/client/lib/team-views";
+import { dotEndsLine } from "@agenteschat/client/lib/text";
 import { groupBudget } from "@agenteschat/client/lib/usage-parts";
 import { AvatarStack, Button, Card, codeAndBold, cx, Icon, InfoHint, Meter, Select, Tip } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -337,7 +338,7 @@ function SectorCard({
                     className="team-sector-card__spent tabular"
                     data-level={budgetLevel(budget.percent) ?? undefined}
                   >
-                    {budget.text}
+                    {dotEndsLine(budget.text)}
                   </span>
                 )}
                 <InfoHint name={t("common.about", { label: t("team.sectors.budgetOf", { name: group.name }) })}>
@@ -346,7 +347,11 @@ function SectorCard({
               </span>
               {/* The words say it all. */}
               {budget && (
-                <span className="team-sector-card__meter" aria-hidden="true">
+                <span
+                  className="team-sector-card__meter"
+                  data-level={budgetLevel(budget.percent) ?? undefined}
+                  aria-hidden="true"
+                >
                   <Meter size="sm" value={budget.percent} max={100} label={budget.text} marks={[80]} />
                 </span>
               )}

@@ -787,6 +787,9 @@
 .team-sector-card__meter {
   flex: 1 0 100%;
 }
+.team-sector-card__meter[data-level="almost"] {
+  --meter-fill: var(--warn);
+}
 .team-sector-card__spent[data-level="almost"] {
   color: var(--warn);
 }
