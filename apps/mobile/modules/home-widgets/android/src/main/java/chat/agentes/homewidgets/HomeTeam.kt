@@ -95,7 +95,11 @@ internal object HomeTeam {
     }
   }
 
-  /** Asks the server for every size they are shown at. False when one had no answer. */
+  /**
+   * Asks the server for every size they are shown at. False when one had no answer. One at a time: of two that start
+   * together, the second asks only for what the first didn't bring.
+   */
+  @Synchronized
   fun read(context: Context): Boolean {
     val answered = HomeCards.teamSizes(context).map { size -> runCatching { ask(context, size) }.getOrDefault(false) }
     HomeCards.updateAll(context)
