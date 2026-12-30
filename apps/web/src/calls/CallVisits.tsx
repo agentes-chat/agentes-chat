@@ -29,10 +29,14 @@ export function useCallVisits(channelId: string | null): Visit[] {
 }
 
 /**
- * The same words for a screen reader, one that changed alone. There all through the call: a status that comes with its
- * first words is often not read.
+ * The same words for a screen reader, one that changed alone. There all through a call an agent may come into: a status
+ * that comes with its first words is often not read.
  */
-export function VisitsSaid({ visits }: { visits: Visit[] }) {
+export function VisitsSaid({ channelId, visits }: { channelId: string | null; visits: Visit[] }) {
+  const { org } = useOrg();
+  const direct = useChannelCall(org.id, channelId)?.kind === "dm";
+  const takes = useCallsTakeVisits(org.id);
+  if (!direct || !takes) return null;
   return (
     <span className="ac-visually-hidden" role="status" aria-atomic={false}>
       {visits.map((v) => (
@@ -78,7 +82,7 @@ export function CallVisits({ channelId }: { channelId: string }) {
           </ScrollArea>
         </div>
       )}
-      <VisitsSaid visits={visits} />
+      <VisitsSaid channelId={channelId} visits={visits} />
     </>
   );
 }

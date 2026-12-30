@@ -124,7 +124,8 @@ const useVisitsHeight = () => useCallVisits(useCallState((s) => s.channelId)).le
 
 /** Who came into this direct call, a line each: a press opens the call, where the rest of the words and Remove are. */
 function MiniVisits({ open }: { open: () => void }) {
-  const visits = useCallVisits(useCallState((s) => s.channelId));
+  const channelId = useCallState((s) => s.channelId);
+  const visits = useCallVisits(channelId);
   return (
     <>
       {visits.map((v) => (
@@ -134,7 +135,7 @@ function MiniVisits({ open }: { open: () => void }) {
           </Button>
         </span>
       ))}
-      <VisitsSaid visits={visits} />
+      <VisitsSaid channelId={channelId} visits={visits} />
     </>
   );
 }
