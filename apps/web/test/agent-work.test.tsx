@@ -113,6 +113,29 @@ describe("the sidebar's agents", () => {
     expect(ada.querySelector(".ac-presence")?.getAttribute("data-presence")).toBe("waiting");
   });
 
+  test("its card says that it works and who asked, never who asked alone", async () => {
+    const state = seedState();
+    state.agentStatuses = [status(ATLAS_ID, { presence: "busy", working: true, work: work({ forAgentId: ADA_ID }) })];
+    state.messages.push({
+      id: "m-atlas",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ATLAS_ID },
+      body: "Bom dia!",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(30),
+    });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const name = document.querySelector('[data-message-id="m-atlas"] .profile-trigger--name') as HTMLElement;
+    await act(async () => name.click());
+    await settle(4);
+    expect(
+      screen().getByRole("dialog", { name: "Perfil" }).querySelector(".profile-card__facts")?.textContent,
+    ).toContain("PresençaTrabalhando · a pedido da Ada");
+  });
+
   test("an agent idle a while reads Inativo, never a person's Ausente; its role comes back", async () => {
     const state = personal();
     state.agentStatuses = [status(ATLAS_ID, { presence: "away", activeAt: ago(120) })];

@@ -167,7 +167,7 @@ export function workLine(
 export const workLineText = (line: WorkLine) => (line.time ? `${line.text} · ${line.time}` : line.text);
 
 /**
- * The second part of an agent's "Presença" on its profile card: whom it helps or where it works ("a pedido da Ada"),
+ * The second part of an agent's "Presença" on its profile card: who asked for its work or where it works ("a pedido da Ada"),
  * what it waits on you for ("sua aprovação"), when it comes back ("retorno às 00:32"), or null.
  */
 export function workDetail(
