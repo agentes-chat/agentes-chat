@@ -23,7 +23,10 @@ function blocks(css: string): { selector: string; vars: Vars }[] {
 }
 
 const SHADOWS = ["e1", "e2", "e3", "top"];
-/** Composite state values with no equivalent outside CSS (the chosen state, the sidebar's plates, a key's lift). */
+/**
+ * Values with no equivalent outside CSS: composite states (the chosen one, the sidebar's plates, a key's lift) and what
+ * a tone of the web's dark theme adds to a tint.
+ */
 const CSS_ONLY = [
   "chosen-bg",
   "chosen-press",
@@ -32,6 +35,7 @@ const CSS_ONLY = [
   "side-hover",
   "side-chosen",
   "msg-key-lift",
+  "tint-lift",
 ];
 /** CSS names whose TypeScript name differs: the drawer's curve is the phone's sheet curve. */
 const RENAMED: Record<string, string> = { drawer: "ios" };
