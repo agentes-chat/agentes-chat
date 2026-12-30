@@ -17,9 +17,10 @@ export const BUDGET = {
    * row gone, Notifications no longer shares a chunk with the web push code the shell loads, so the bundler splits that
    * code, the outside chat app's row and its QR code into chunks of their own, some preloaded; 796: the card an agent's
    * question for the person's location or a choice shows in the chat; 797: the calls for a change to a skill, a wiki
-   * folder's repository and who may use an app, and what each is refused for, on code that already filled 796).
+   * folder's repository and who may use an app, and what each is refused for, on code that already filled 796; 798:
+   * what Home shows and in what order, ADR 0135, a few lines on code that already filled 797).
    */
-  startJs: 797,
+  startJs: 798,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
    * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121:
@@ -34,7 +35,8 @@ export const BUDGET = {
    * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
    * lines on code that already filled 238; 240: older messages read again after a lost connection, ADR 0268, and
    * "Continue all" saying how many went on, a few lines on code that already filled 239; 241: the way to Meta Ads' ad
-   * accounts and Pages, ADR 0170, a few lines on code that already filled 240; their page loads on its own).
+   * accounts and Pages, ADR 0170, a few lines on code that already filled 240; their page loads on its own;
+   * and a face before every name a line says does something).
    */
   chunk: 241,
   /**

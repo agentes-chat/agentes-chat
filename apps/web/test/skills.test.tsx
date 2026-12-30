@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createI18n } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
 import { connectorDialog, finishWho, toastAction, toasts } from "./catalog";
-import { ADA_ID, ATLAS_ID, createFakeApi, fakeSkillChangesOf, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, fakeSkillChangesOf, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { notification } from "./fakes/notifications";
 import { type FakeSkillChanges, teamAccess } from "./fakes/skill-changes";
 import { SEVERAL_SKILLS } from "./fakes/skills";
@@ -199,7 +199,18 @@ describe("Skills, a page of its own", () => {
   });
 
   test("Ensinar algo novo: in words, the right hand writes it, Ajustar changes it, then it is saved for who will know it", async () => {
-    const { state, router } = await page();
+    const seed = withRightHand(seedState());
+    const api = createFakeApi(seed);
+    const drafts = api.skills.draft as NonNullable<typeof api.skills.draft>;
+    let writes = () => {};
+    const written = new Promise<void>((done) => {
+      writes = done;
+    });
+    api.skills.draft = async (...args) => {
+      await written;
+      return drafts(...args);
+    };
+    const { state, router } = await page("", seed, api);
     await click(within(skillsPage()).getByRole("button", { name: "Ensinar algo novo" }));
     const dialog = () => screen().getByRole("dialog", { name: "Ensinar algo novo" });
     const words = "Toda segunda, responder os pedidos de reembolso.";
@@ -211,6 +222,13 @@ describe("Skills, a page of its own", () => {
     expect(dialog().querySelector(".sk-who")?.textContent).toContain("Ada");
 
     await click(within(dialog()).getByRole("button", { name: "Escrever a skill" }));
+    await settle(2);
+    // Whoever writes it, at work: their face right before their name.
+    const writing = [...dialog().querySelectorAll('[role="status"]')].find((s) =>
+      s.textContent?.includes("escrevendo"),
+    );
+    expect(writing?.querySelector(".ac-who > .ac-avatar")).toBeTruthy();
+    writes();
     await settle(6);
     expect(calls(state, "skills.draft")).toEqual([[{ words, agentIds: [ADA_ID] }]]);
     // What it wrote, to read before saving, and the app it uses that Ada doesn't yet.
