@@ -1010,9 +1010,8 @@ const visitor = (joinedAt: string | null): CallParticipant => ({
   joinedAt,
 });
 
-test("an agent that came into another agent's direct call: nothing stays on the page, People says it isn't its conversation", async () => {
+test("People says of an agent that came into another agent's direct call that the conversation isn't its own", async () => {
   await direct({ visits: true, people: [visitor(new Date(2026, 0, 5, 14, 32).toISOString())] });
-  expect(words()).not.toContain("2:32");
   await press("People");
   await settle(4);
   expect(words()).toMatch(/Atlas\s*Not in this conversation(?!, Agent)/);

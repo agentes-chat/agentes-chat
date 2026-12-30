@@ -31,8 +31,14 @@ const atlas = (joinedAt: string | null): CallView["participants"][number] => ({
 });
 
 /** In my direct call with Ada, on its page, Atlas brought into it (`joinedAt` null: still on the way). */
-async function inCall({ visits = true, joinedAt = null as string | null, came = true, guest = false } = {}) {
+async function inCall({
+  joinedAt = null as string | null,
+  came = true,
+  guest = false,
+  change = (_: ReturnType<typeof seedState>) => {},
+} = {}) {
   const state = seedState();
+  change(state);
   const channelId = seedDm(state, { type: "agent", id: ADA_ID });
   const call: CallView = {
     id: "call-ada",
@@ -48,7 +54,7 @@ async function inCall({ visits = true, joinedAt = null as string | null, came = 
       ...(came ? [atlas(joinedAt)] : []),
     ],
   };
-  state.voiceCalls = fakeVoiceCalls({ visits, live: [call] });
+  state.voiceCalls = fakeVoiceCalls({ visits: true, live: [call] });
   const r = await renderApp(`/org/${ORG_ID}/call/${channelId}`, { api: createFakeApi(state) });
   await settle(6);
   const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
@@ -76,6 +82,22 @@ describe("an agent that comes into another agent's direct call", () => {
     expect(taken(state)).toEqual([ATLAS_ID]);
   });
 
+  test("it goes out too when I may no longer talk to it", async () => {
+    const { state } = await inCall({
+      joinedAt: NOW.toISOString(),
+      change: (s) => {
+        const atlas = s.agents.find((a) => a.id === ATLAS_ID);
+        if (atlas) atlas.audience = { mode: "people", userIds: [], roleIds: [] };
+        const org = s.me?.organizations[0];
+        if (org) org.role = "member";
+      },
+    });
+    const menu = await openMenu("Ações para Atlas");
+    expect(within(menu).queryByRole("menuitem", { name: "Parar de falar" })).toBeNull();
+    await click(within(menu).getByRole("menuitem", { name: "Tirar da chamada" }));
+    expect(taken(state)).toEqual([ATLAS_ID]);
+  });
+
   test("a guest of the call takes it out nowhere", async () => {
     await inCall({ guest: true, joinedAt: NOW.toISOString() });
     const menu = await openMenu("Ações para Atlas");
@@ -85,6 +107,6 @@ describe("an agent that comes into another agent's direct call", () => {
   test("the invite list offers it as any other agent, by what it does", async () => {
     await inCall({ came: false });
     await click(screen().getByRole("button", { name: "Convidar" }));
-    expect(within(screen().getByRole("dialog")).getByRole("button", { name: /^Atlas/ })).toBeTruthy();
+    expect(within(screen().getByRole("dialog")).getByRole("button", { name: /^Atlas/ }).textContent).toBe("AtlasOps");
   });
 });
