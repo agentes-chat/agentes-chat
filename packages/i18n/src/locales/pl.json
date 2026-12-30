@@ -29563,12 +29563,6 @@
     "inviteGuest": "Spoza tej rozmowy, dołącza tylko do połączenia",
     "guestName": "Połączenie bezpośrednie",
     "guestMark": "Spoza tej rozmowy",
-    "visit": {
-      "coming": "{{name}} dołącza.",
-      "here": "{{name}} jest tu od {{time}}.",
-      "hears": "Widzi i słyszy tylko to, co dzieje się od chwili dołączenia.",
-      "invite": "Widzi i słyszy tylko to, co dzieje się od chwili dołączenia"
-    },
     "guestChat": "Ten czat, transkrypcja i nagranie zostają w rozmowie bezpośredniej.",
     "inviteIn": "Już w rozmowie",
     "ringing": "Dzwoni",

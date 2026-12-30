@@ -958,9 +958,10 @@ the file on the call's stage stay open to it.
 
 It comes in from the call's invite list, or asked aloud once the conversation's person said its whole name or handle in the
 call, or a yes and nothing else right after an agent asked about it by that name (`calledIn`). An event held there brings
-none in. Everyone of the conversation is told all the while it is there, and may take it out at any moment, which stops
-what it was asked there; it comes back once its name is said again or it is picked in the list. In two people's direct call
-nothing changes: only the right hand joins it.
+none in. Its tile and the sound of someone joining tell that it came, as for a person, and nothing stays on the screen.
+Everyone of the conversation may take it out at any moment, still on its way too, from its tile's menu, which stops what it
+was asked there; it comes back once its name is said again or it is picked in the list. In two people's direct call nothing
+changes: only the right hand joins it.
 
 **Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
 by asking it. Asked by someone who may not, it holds for that call alone.

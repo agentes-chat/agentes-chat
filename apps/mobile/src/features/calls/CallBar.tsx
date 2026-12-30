@@ -20,7 +20,7 @@ import { useWide } from "@/ui/TwoPane";
 import { leaveHeldScreens } from "../shared/hold-screen";
 import { useMeId } from "../shared/hooks";
 import { CALL_BAR, holdCallBar, useCallBarOff } from "./bar";
-import { openCallNext, useCallVisits, useSessionCall } from "./entry";
+import { openCallNext, useSessionCall } from "./entry";
 import { callDropWords, clockStart, roomIdentities } from "./logic";
 import { useCallPageCovers } from "./page";
 import { Clock } from "./parts";
@@ -75,7 +75,7 @@ export function CallTop({
   const taken = useMemo(() => (up ? { ...edges, topAlreadyApplied: true } : edges), [up, edges]);
   return (
     <View style={styles.fill}>
-      {up ? inside ? <HereBar /> : <CallBar /> : null}
+      {up ? <CallBar inside={inside} /> : null}
       <View style={styles.fill}>
         <Above.Provider value={above || up}>
           <EdgeInsetApplicationContext.Provider value={taken}>
@@ -87,28 +87,11 @@ export function CallTop({
   );
 }
 
-/** The bar in the call's own workspace, which knows who came into it: the last called first. */
-function HereBar() {
-  const visits = useCallVisits(useSessionCall(useCallOn())).reverse();
-  return (
-    <CallBar inside visits={visits.map((v) => v.who).join(" ")} visitsSaid={visits.map((v) => v.words).join(" ")} />
-  );
-}
-
 /** The place's line and the one under it, at the default text size: larger, they stop growing at the bar's height. */
 const TWO_LINES = 36;
 
 /** Where the call is, its clock, the microphone and Leave. A tap on the words opens the call. */
-function CallBar({
-  inside = false,
-  visits = "",
-  visitsSaid = "",
-}: {
-  inside?: boolean;
-  visits?: string;
-  /** The same for a screen reader, whole: the line has no room for what they see and hear. */
-  visitsSaid?: string;
-}) {
+function CallBar({ inside }: { inside: boolean }) {
   const { t } = useTranslation();
   const session = useCallOn();
   const insets = useSafeAreaInsets();
@@ -124,8 +107,6 @@ function CallBar({
   // where the words have the bar's whole width in every language.
   const dropWords = callDropWords(session.status, session.onHold);
   const drop = dropWords && t(dropWords);
-  const says = drop || visits;
-  const most = says ? Math.min(CHROME_MAX_SCALE, CALL_BAR / TWO_LINES) : CHROME_MAX_SCALE;
   return (
     <View
       style={[
@@ -136,13 +117,13 @@ function CallBar({
       ]}
     >
       <StatusBar style={under && scheme === "light" ? "dark" : "light"} animated />
-      <TextCap max={most}>
+      <TextCap max={drop ? Math.min(CHROME_MAX_SCALE, CALL_BAR / TWO_LINES) : CHROME_MAX_SCALE}>
         <Pressable
           onPress={open}
           disabled={!open}
           accessibilityRole={open ? "button" : undefined}
           accessibilityLabel={open ? t("mobile.phoneCall.returnToCallIn", { place }) : undefined}
-          accessibilityValue={says ? { text: drop || visitsSaid } : undefined}
+          accessibilityValue={drop ? { text: drop } : undefined}
           android_ripple={rippleOf(withAlpha(WORDS, 0.2))}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}
         >
@@ -150,9 +131,9 @@ function CallBar({
             <Text variant="subhead" numberOfLines={1} style={styles.place}>
               {place}
             </Text>
-            {says ? (
+            {drop ? (
               <Text variant="caption" numberOfLines={1} style={styles.clock}>
-                {says}
+                {drop}
               </Text>
             ) : null}
           </View>

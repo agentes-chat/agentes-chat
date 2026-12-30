@@ -641,26 +641,13 @@ describe("call invite", () => {
         visits: true,
         seats: new Map(),
         ...input,
-      }).agents.map((a) => [a.id, a.visits]);
-    expect(offered({})).toEqual([
-      ["zed", false],
-      ["max", true],
-      ["ora", true],
-      ["lodi", true],
-    ]);
-    expect(offered({ visits: false })).toEqual([
-      ["zed", false],
-      ["lodi", false],
-    ]);
-    expect(offered({ members: members.filter((m) => m.type === "person") })).toEqual([["lodi", false]]);
+      }).agents.map((a) => a.id);
+    expect(offered({})).toEqual(["zed", "max", "ora", "lodi"]);
+    expect(offered({ visits: false })).toEqual(["zed", "lodi"]);
+    expect(offered({ members: members.filter((m) => m.type === "person") })).toEqual(["lodi"]);
     // Not known yet whose conversation it is.
-    expect(offered({ members: null })).toEqual([["lodi", false]]);
-    expect(offered({ dm: false, visits: false }).map(([id, visits]) => [id, visits])).toEqual([
-      ["zed", false],
-      ["max", false],
-      ["ora", false],
-      ["lodi", false],
-    ]);
+    expect(offered({ members: null })).toEqual(["lodi"]);
+    expect(offered({ dm: false, visits: false })).toEqual(["zed", "max", "ora", "lodi"]);
   });
 
   test("who is in the call or on their way comes back as here, with why; I never do", () => {

@@ -28,7 +28,6 @@ import { useToast } from "@/lib/toast";
 import { useCallShown, useCallState, useCalls } from "./CallProvider";
 import { CallControls, CallDrop, CallTime, useStageMembers } from "./CallStage";
 import { CallSeat, CallTile, tileFitStyle, useCallName } from "./CallTile";
-import { useCallVisits, VisitsSaid } from "./CallVisits";
 import { useConversationName, useIsDm, useIsGuest, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
 import { RecordingBadge } from "./recording";
@@ -116,30 +115,6 @@ function MiniTrouble() {
   );
 }
 
-/** A line of `MiniVisits` and the window's gap over it (calls.css). */
-const MINI_VISIT = 24;
-
-/** The room `MiniVisits` takes from the faces, or adds to a window that fits its height to them. */
-const useVisitsHeight = () => useCallVisits(useCallState((s) => s.channelId)).length * MINI_VISIT;
-
-/** Who came into this direct call, a line each: a press opens the call, where the rest of the words and Remove are. */
-function MiniVisits({ open }: { open: () => void }) {
-  const channelId = useCallState((s) => s.channelId);
-  const visits = useCallVisits(channelId);
-  return (
-    <>
-      {visits.map((v) => (
-        <span key={v.id} className="call-mini__visit">
-          <Button variant="bare" className="call-mini__visit-words" title={v.words} onClick={open}>
-            {v.who}
-          </Button>
-        </span>
-      ))}
-      <VisitsSaid channelId={channelId} visits={visits} />
-    </>
-  );
-}
-
 /** The window's own ways out, quiet in its top corner over the faces: pop it out, back to the call. */
 function MiniCorner({ onPopOut, back }: { onPopOut?: () => void; back: { label: string; run: () => void } }) {
   const { t } = useTranslation();
@@ -208,11 +183,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // Its height follows its faces, whatever the grip asked for: the box as it shows, kept whole on the page.
-  const visits = useVisitsHeight();
-  const fitOf = (b: MiniBox) => {
-    const fit = miniFit(b.w, b.h - visits, people, miniMax(view()).h - visits);
-    return { ...fit, h: fit.h + visits };
-  };
+  const fitOf = (b: MiniBox) => miniFit(b.w, b.h, people, miniMax(view()).h);
   const placed = (b: MiniBox) => clampMini({ ...b, h: fitOf(b).h }, view());
   const shown = placed(box);
   const fitted = fitOf(box);
@@ -285,10 +256,9 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
       onPointerUp={end}
       onPointerCancel={end}
     >
-      <MiniTiles size={{ w: shown.w, h: shown.h - visits }} count={fitted.shown} plain />
+      <MiniTiles size={shown} count={fitted.shown} plain />
       <MiniCorner onPopOut={onPopOut} back={back} />
       <MiniTrouble />
-      <MiniVisits open={back.run} />
       <MiniBar />
       <span
         className="call-mini__grip"
@@ -321,13 +291,11 @@ function useWindowSize(on: boolean, win: Window = window) {
 function PoppedOut({ win }: { win: Window }) {
   const back = useBackToCall();
   const size = useWindowSize(true, win);
-  const visits = useVisitsHeight();
   return createPortal(
     <div className="call-mini call-mini--window">
-      <MiniTiles size={{ w: size.w, h: size.h - visits }} plain />
+      <MiniTiles size={size} plain />
       <MiniCorner back={back} />
       <MiniTrouble />
-      <MiniVisits open={back.run} />
       <MiniBar />
     </div>,
     win.document.body,
@@ -348,16 +316,14 @@ function MiniCall() {
   const pop = usePopOut(inCall);
   const shownHere = useCallShown(channelId);
   const size = useWindowSize(pop.floating);
-  const visits = useVisitsHeight();
   if (!calls || !inCall) return null;
   if (pop.win) return <PoppedOut win={pop.win} />;
   if (pop.floating) {
     return (
       <div className="call-mini call-mini--window call-mini--float">
-        <MiniTiles size={{ w: size.w, h: size.h - visits }} plain />
+        <MiniTiles size={size} plain />
         <MiniCorner back={{ label: t("call.backToApp"), run: pop.close }} />
         <MiniTrouble />
-        <MiniVisits open={pop.close} />
         <MiniBar />
       </div>
     );

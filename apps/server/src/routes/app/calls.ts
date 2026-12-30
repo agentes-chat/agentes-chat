@@ -209,8 +209,7 @@ export function callRoutes(deps: AppDeps) {
           available,
           recording: available && (await recordingAvailable(calls)),
           guests: available && (await guestsAvailable(calls)),
-          // Whatever became of new calls: one that goes on still says who hears it.
-          visits: await visitsAvailable(calls),
+          visits: available && (await visitsAvailable(calls)),
           ownAi: available && (await callsOnOwnAi(calls, orgId)),
           agentCalls: await agentCallsOn(calls, orgId),
         },

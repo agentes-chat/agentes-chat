@@ -4,8 +4,8 @@ import { callIdentity, parseCallIdentity } from "./call-card";
 /**
  * Where someone's seat in a call stands on this device, for the web and the phone. Nobody looks in before they hear:
  * `calling`: not there yet, never was, so they ring as anyone called does; `connecting`: the same, but this agent
- * placed the call, or comes into another agent's (`callVisits`); `back`: they were in and their connection is on its way
- * back, which never rings; `in`.
+ * placed the call, or comes into another agent's; `back`: they were in and their connection is on its way back, which never rings;
+ * `in`.
  */
 export type CallSeatState = "calling" | "connecting" | "back" | "in";
 
@@ -36,8 +36,6 @@ interface Seen {
   /** Who was in it and went: back without being rung, they are on their way in, never called anew. */
   out: Set<string>;
   since: string | null;
-  /** The agents `callVisits` tells of, in the order they were called. */
-  visits: Set<string>;
 }
 const CALLS_KEPT = 20;
 const calls = new Map<string, Seen>();
@@ -45,7 +43,7 @@ const calls = new Map<string, Seen>();
 function seenOf(callId: string): Seen {
   const known = calls.get(callId);
   if (known) return known;
-  const seen: Seen = { in: new Set(), out: new Set(), since: null, visits: new Set() };
+  const seen: Seen = { in: new Set(), out: new Set(), since: null };
   calls.set(callId, seen);
   for (const id of calls.keys()) if (calls.size > CALLS_KEPT) calls.delete(id);
   return seen;
@@ -136,29 +134,6 @@ export const seatedIn = (call: Call, meId: string) =>
     const who = seat === "in" || seat === "back" ? parseCallIdentity(identity) : null;
     return who ? [{ key: identity, ...who }] : [];
   });
-
-/**
- * The agents someone brought into this agent's direct call, there or on their way (`joinedAt` null): what one of them
- * sees and hears begins when it joined, and everyone of the conversation is told so all the while it is there
- * (`call.visit`). None for a guest, who may not take it out, nor where the voice service can't promise it (`visits`:
- * `CallsAvailability.visits`). In the order this device saw them called, never the call's, which changes as one arrives:
- * each has a button beside it that takes it out.
- */
-export const callVisits = (
-  call: Call | null | undefined,
-  visits: boolean,
-): { id: string; joinedAt: string | null }[] => {
-  if (!visits || !call || call.guest) return [];
-  const there = new Map(
-    call.participants.flatMap((p) =>
-      p.kind === "agent" && p.guest && !GONE.has(p.state) ? [[p.id, p.joinedAt ?? null] as const] : [],
-    ),
-  );
-  const order = seenOf(call.id).visits;
-  for (const id of order) if (!there.has(id)) order.delete(id);
-  for (const id of there.keys()) order.add(id);
-  return [...order].map((id) => ({ id, joinedAt: there.get(id) ?? null }));
-};
 
 /**
  * Who a direct call rang and never got, once it is over: of one I placed that nobody came to, or the guest whose silence

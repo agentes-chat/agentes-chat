@@ -67745,18 +67745,6 @@
   "call.guestMark": {
     "value": "Not in this conversation"
   },
-  "call.visit.coming": {
-    "value": "{{name}} is coming in."
-  },
-  "call.visit.here": {
-    "value": "{{name}} joined at {{time}}."
-  },
-  "call.visit.hears": {
-    "value": "Sees and hears only what happens from then on."
-  },
-  "call.visit.invite": {
-    "value": "Sees and hears only from when they join"
-  },
   "call.guestChat": {
     "value": "This chat, the transcript and any recording stay in the direct conversation."
   },

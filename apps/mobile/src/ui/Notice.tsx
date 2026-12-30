@@ -32,15 +32,7 @@ export function Notice({
 }: {
   tone?: "neutral" | "danger";
   icon: IconName;
-  action?: {
-    label: string;
-    /** Said after the label by a screen reader, where several notices have the same one. */
-    hint?: string;
-    onPress: () => void;
-    loading?: boolean;
-    disabled?: boolean;
-    aside?: boolean;
-  };
+  action?: { label: string; onPress: () => void; loading?: boolean; disabled?: boolean; aside?: boolean };
   /** By the message field, over what scrolls under it. */
   floats?: boolean;
   /** Where it stands: above the box by default. */
@@ -77,7 +69,6 @@ export function Notice({
       // Under the words it may name an account of any length; beside them, words this long never fit.
       wrap={!beside}
       label={action.label}
-      hint={action.hint}
       loading={action.loading}
       disabled={action.disabled}
       onPress={action.onPress}

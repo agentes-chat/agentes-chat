@@ -16,7 +16,7 @@ export const INVITE_BUSY_KEY = {
  * may add people to it (`joins`: inviting adds them), and the agents, all but me and who is in the call or ringing. A
  * direct conversation adds nobody: anyone else of the workspace comes to its call alone (`guest`), after its people. Nor
  * does any agent but the right hand come into its call, except where it is with an agent (`visits`: that one sees and
- * hears only from when it joins, which the list says under it).
+ * hears only from when it joins).
  * Those are `here`, for the list to say why they can't be picked rather than leave someone out in silence. The server
  * checks it all again.
  */
@@ -38,7 +38,7 @@ export function callInvitees<P extends { userId: string }, A extends Pick<Agent,
   seats: ReadonlyMap<string, CallSeatState>;
 }): {
   people: (P & { joins: boolean; guest: boolean })[];
-  agents: (A & { visits: boolean })[];
+  agents: A[];
   here: { people: (P & { busy: CallSeatState })[]; agents: (A & { busy: CallSeatState })[] };
 } {
   const personBusy = (id: string) => input.seats.get(callIdentity("person", id));
@@ -52,10 +52,8 @@ export function callInvitees<P extends { userId: string }, A extends Pick<Agent,
     ...(guests || input.mayAdd ? outside.map((p) => ({ ...p, joins: !guests, guest: guests })) : []),
   ];
   const own = new Set((input.members ?? []).filter((m) => m.type === "agent").map((m) => m.id));
-  const agents = input.agents
-    .filter((a) => !agentBusy(a.id))
-    .map((a) => ({ ...a, visits: input.visits && input.dm && own.size > 0 && !own.has(a.id) }))
-    .filter((a) => !input.dm || own.has(a.id) || isRightHand(a) || a.visits);
+  const anyAgent = !input.dm || (input.visits && own.size > 0);
+  const agents = input.agents.filter((a) => !agentBusy(a.id) && (anyAgent || own.has(a.id) || isRightHand(a)));
   const here = <T>(list: readonly T[], of: (one: T) => CallSeatState | undefined) =>
     list.flatMap((one) => {
       const state = of(one);

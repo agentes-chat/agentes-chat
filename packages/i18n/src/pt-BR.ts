@@ -29433,12 +29433,6 @@ export const ptBR = {
     inviteGuest: "Não está nesta conversa, entra só na chamada",
     guestName: "Chamada direta",
     guestMark: "Não está nesta conversa",
-    visit: {
-      coming: "{{name}} está entrando.",
-      here: "{{name}} entrou às {{time}}.",
-      hears: "Só vê e ouve o que acontecer a partir daí.",
-      invite: "Só vê e ouve a partir de quando entrar",
-    },
     guestChat: "Este chat, a transcrição e a gravação ficam na conversa direta.",
     inviteIn: "Já está na chamada",
     ringing: "Chamando",

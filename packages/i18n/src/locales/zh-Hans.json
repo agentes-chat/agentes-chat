@@ -27238,12 +27238,6 @@
     "inviteGuest": "不在此对话中，仅加入通话",
     "guestName": "私聊通话",
     "guestMark": "不在此对话中",
-    "visit": {
-      "coming": "{{name}} 正在加入。",
-      "here": "{{name}} 于 {{time}} 加入。",
-      "hears": "只能看到和听到加入之后发生的内容。",
-      "invite": "只能看到和听到加入之后的内容"
-    },
     "guestChat": "此聊天、文字记录和录制内容都保留在私聊中。",
     "inviteIn": "已在通话中",
     "ringing": "正在呼叫",

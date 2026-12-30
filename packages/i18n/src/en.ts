@@ -30517,17 +30517,6 @@ export const en = {
     guestName: "Direct call",
     /** Under a guest's name, for everyone in the call. */
     guestMark: "Not in this conversation",
-    /** An agent someone brought into another agent's direct call: it gets nothing of what was said, typed or shown before. */
-    visit: {
-      /** In the call, from the moment it is called until it is there. */
-      coming: "{{name}} is coming in.",
-      /** In the call, all the while it is there. {{time}}: when it came in, "2:32 PM". */
-      here: "{{name}} joined at {{time}}.",
-      /** Right after either, of the same agent: "then" is when it joined. Alone, the first two stand where only one line fits. */
-      hears: "Sees and hears only what happens from then on.",
-      /** Under an agent in the call's invite list. */
-      invite: "Sees and hears only from when they join",
-    },
     /** All a guest's chat panel holds: where the chat and what is said here stay. */
     guestChat: "This chat, the transcript and any recording stay in the direct conversation.",
     /** Under someone in the invite list who can't be picked: they are in this call now. */

@@ -28070,12 +28070,6 @@
     "inviteGuest": "Niet in dit gesprek, doet alleen mee aan de call",
     "guestName": "Directe call",
     "guestMark": "Niet in dit gesprek",
-    "visit": {
-      "coming": "{{name}} komt erbij.",
-      "here": "{{name}} doet mee sinds {{time}}.",
-      "hears": "Ziet en hoort alleen wat er vanaf dat moment gebeurt.",
-      "invite": "Ziet en hoort alleen wat er vanaf de deelname gebeurt"
-    },
     "guestChat": "Deze chat, het transcript en de opname blijven in het directe gesprek.",
     "inviteIn": "Al in het gesprek",
     "ringing": "Gaat over",

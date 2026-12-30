@@ -75,7 +75,7 @@ export interface CallParticipant extends CallMediaState {
   ai?: CallAgentAi | null;
   /**
    * Brought into this direct call without being in its conversation, for everyone in the call to see: a person, or an
-   * agent in another agent's call (`callVisits`).
+   * agent in another agent's call.
    */
   guest?: true;
 }

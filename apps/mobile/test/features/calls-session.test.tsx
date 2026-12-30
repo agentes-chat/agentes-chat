@@ -962,7 +962,6 @@ async function direct(o: {
   guests?: boolean;
   visits?: boolean;
   role?: "member";
-  server?: Partial<CallsApi>;
 }) {
   connects = async () => ({ disconnect: async () => undefined });
   const s = server("in");
@@ -973,7 +972,6 @@ async function direct(o: {
       ...(o.guests ? { guests: true } : {}),
       ...(o.visits ? { visits: true } : {}),
     }),
-    ...o.server,
     get: async () =>
       ({
         id: "call",
@@ -1000,12 +998,7 @@ async function direct(o: {
   const org = state.me?.organizations[0];
   if (org && o.role) org.role = o.role;
   if (o.visits) state.channelMembers.channel = [{ type: "agent", id: ADA_ID }];
-  await show(
-    <CallTop inside>
-      <CallScreen callId="call" />
-    </CallTop>,
-    { state },
-  );
+  await show(<CallScreen callId="call" />, { state });
   await settle(4);
 }
 const visitor = (joinedAt: string | null): CallParticipant => ({
@@ -1016,60 +1009,21 @@ const visitor = (joinedAt: string | null): CallParticipant => ({
   guest: true,
   joinedAt,
 });
-const FROM_THEN = "Sees and hears only what happens from then on.";
 
-test("an agent on its way into another agent's direct call is said, by name first, on the page and the bar, and can be sent away", async () => {
-  const asked: unknown[][] = [];
-  let answer: (() => void) | undefined;
-  await direct({
-    visits: true,
-    people: [visitor(null)],
-    server: {
-      removeAgent: async (...of: unknown[]) => {
-        asked.push(of);
-        await new Promise<void>((r) => {
-          answer = r;
-        });
-      },
-    } as never,
-  });
-  const says = `Atlas is coming in. ${FROM_THEN}`;
-  expect(words().split(says)).toHaveLength(2);
-  // The bar has room for who alone, whole.
-  expect(words().split("Atlas is coming in.")).toHaveLength(3);
-  expect(phone.said.at(-1)).toBe(`${says} 2 in the call`);
-  expect(document.querySelector("[aria-label^='Back to the call']")?.getAttribute("aria-valuetext")).toBe(says);
-  await press("Remove from the call");
-  expect(asked).toEqual([[ORG_ID, "call", ATLAS_ID]]);
-  // One press is enough while the server is asked.
-  expect(on().getByRole("button", { name: "Remove from the call" }).getAttribute("aria-disabled")).toBe("true");
-  await act(async () => answer?.());
-  await settle();
-});
-
-test("once there, it says since when, and the people list that the conversation isn't theirs", async () => {
+test("an agent that came into another agent's direct call: nothing stays on the page, People says it isn't its conversation", async () => {
   await direct({ visits: true, people: [visitor(new Date(2026, 0, 5, 14, 32).toISOString())] });
-  expect(words()).toMatch(/Atlas joined at 2:32\sPM\. Sees and hears only/);
+  expect(words()).not.toContain("2:32");
   await press("People");
   await settle(4);
   expect(words()).toMatch(/Atlas\s*Not in this conversation(?!, Agent)/);
 });
 
-test("nothing is said of it to a guest, nor where the service can't promise it", async () => {
-  await direct({ visits: true, guest: true, people: [visitor(null)] });
-  expect(words()).not.toContain(FROM_THEN);
-  await direct({ people: [visitor(null)] });
-  expect(words()).not.toContain(FROM_THEN);
-});
-
-test("Invite in an agent's direct call says under every other agent from when it sees and hears", async () => {
+test("Invite in an agent's direct call offers every other agent, by what it does", async () => {
   await direct({ visits: true });
   await press("More");
   await press("Invite");
   await settle(4);
   const atlas = controls().find((row) => row.startsWith("Atlas"));
-  expect(atlas).toContain("Sees and hears only from when they join");
-  // What it does is what one picks by.
   expect(atlas).toContain("Ops");
 });
 

@@ -1,7 +1,6 @@
 import {
   type CallWork,
   useAgents,
-  useCallsAvailable,
   useCallsTakeGuests,
   useCallsTakeVisits,
   useChannelCall,
@@ -62,7 +61,6 @@ import { useToast } from "@/lib/toast";
 import { useCallAiBefore } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallName, CallSeat, CallTile, StagePin, tileFitStyle, useCallName } from "./CallTile";
-import { CallVisits } from "./CallVisits";
 import { CameraPanel } from "./CameraPanel";
 import { useIsGuest, useOpenConversation } from "./conversation";
 import { cameraSupported, screenShareSupported } from "./media";
@@ -389,7 +387,6 @@ function InviteDialog({
   const channel = useChannels(org.id).data?.find((c) => c.id === channelId);
   const call = useChannelCall(org.id, channelId);
   const guests = useCallsTakeGuests(org.id);
-  const available = useCallsAvailable(org.id);
   const visits = useCallsTakeVisits(org.id);
   const { seats } = useCallSeats(channelId);
   const inviteAgent = useInviteAgentToCall(org.id, callId);
@@ -405,8 +402,7 @@ function InviteDialog({
     mayAdd: channel?.can?.manage === true,
     dm: call?.kind === "dm",
     guests,
-    // Calls switched off while this one goes on: nobody new comes in.
-    visits: available && visits,
+    visits,
     seats,
   });
   const people = choices.people.filter((p) => matchesWords(p.name, query));
@@ -465,15 +461,12 @@ function InviteDialog({
               {shownAgents.map((a) => (
                 <MediaRowButton
                   key={a.id}
-                  className={a.visits ? "ac-mediarow--beside" : undefined}
                   face={<AgentAvatar agentId={a.id} name={a.name} size="sm" />}
                   name={a.name}
                   meta={cantAnswer(a.id) ?? (a.role || undefined)}
                   busy={inviteAgent.isPending && inviteAgent.variables === a.id}
                   onClick={() => inviteAgent.mutate(a.id, done)}
-                >
-                  {a.visits && <span className="ac-mediarow__meta">{t("call.visit.invite")}</span>}
-                </MediaRowButton>
+                />
               ))}
               {headed && here.length > 0 && <h3 className="ac-eyebrow call-invite__group">{t("call.page.inCall")}</h3>}
               {here.map((m) => (
@@ -823,7 +816,6 @@ export function CallStage({
     >
       <CallDrop />
       {controls && <MicTroubleNotice />}
-      {controls && <CallVisits channelId={channelId} />}
       <div className="call-stage__room" data-main={main ? "" : undefined}>
         {shownWork && <StageWork channelId={channelId} work={shownWork} />}
         <CallTiles

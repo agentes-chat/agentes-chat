@@ -28630,12 +28630,6 @@
     "inviteGuest": "No está en esta conversación, entra solo a la llamada",
     "guestName": "Llamada directa",
     "guestMark": "No está en esta conversación",
-    "visit": {
-      "coming": "{{name}} está entrando.",
-      "here": "{{name}} entró a las {{time}}.",
-      "hears": "Solo ve y oye lo que pase a partir de ahí.",
-      "invite": "Solo ve y oye desde que entra"
-    },
     "guestChat": "Este chat, la transcripción y la grabación se quedan en la conversación directa.",
     "inviteIn": "Ya está en la llamada",
     "ringing": "Sonando",

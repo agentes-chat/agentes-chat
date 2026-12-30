@@ -41,7 +41,6 @@ const meta = {
         "calls/CameraCard.tsx",
         "calls/VoiceRoster.tsx",
         "calls/CallTile.tsx",
-        "calls/CallVisits.tsx",
         "calls/CameraPanel.tsx",
         "calls/CallButton.tsx",
         "calls/presence.tsx",
@@ -240,13 +239,10 @@ export const DmCallBesideChat: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_
   },
 });
 
-/** My direct call with Ada, Atlas under a long name (`long`) and others brought into it from outside the conversation. */
-const visited =
-  (visits: { id: string; joinedAt: string | null }[], long = false) =>
-  (s: FakeState) => {
+/** Atlas is on its way into my direct call with Ada: its tile says so, and nothing else moves. */
+export const AgentComingIn: StoryObj = screen(`/org/${ORG_ID}/call/dm-${ADA_ID}`, {
+  state: (s) => {
     moreAgents(s);
-    const atlas = s.agents.find((a) => a.id === ATLAS_ID);
-    if (atlas && long) atlas.name = "Maximiliano Bartholomew Fitzgerald-Kowalczyk";
     const dm = seedDm(s, { type: "agent", id: ADA_ID }, { ago: 3, body: "The deploy failed at the migration step." });
     s.voiceCalls = fakeVoiceCalls({
       visits: true,
@@ -255,67 +251,16 @@ const visited =
           ...call(dm, []),
           participants: [
             { kind: "agent", id: ADA_ID, state: "in", voice: "on", joinedAt: at(-3) },
-            ...visits.map(({ id, joinedAt }) => ({
-              kind: "agent" as const,
-              id,
-              guest: true as const,
-              state: joinedAt ? ("in" as const) : ("joining" as const),
-              voice: "on" as const,
-              joinedAt,
-            })),
+            { kind: "agent", id: ATLAS_ID, guest: true, state: "joining", voice: "on", joinedAt: null },
           ],
         },
       ],
     });
     return s;
-  };
-const VISITED = `/org/${ORG_ID}/call/dm-${ADA_ID}`;
-
-/** Atlas is on its way into my call with Ada: the notice says what it will see and hear, and Remove works already. */
-export const VisitComing: StoryObj = screen(VISITED, {
-  state: visited([{ id: ATLAS_ID, joinedAt: null }]),
+  },
   play: async () => {
     await press("Join");
-    await onPage(".call-stage .call-notice");
-  },
-});
-
-/** It is in the call, under the longest of names: the same notice, with the time it joined. */
-export const VisitHere: StoryObj = screen(VISITED, {
-  state: visited([{ id: ATLAS_ID, joinedAt: at(-1) }], true),
-  play: async () => {
-    await press("Join");
-    await onPage(".call-stage .call-notice");
-  },
-});
-
-/** The same notice over the conversation, under the call's bar. */
-export const VisitOverConversation: StoryObj = screen(VISITED, {
-  state: visited([{ id: ATLAS_ID, joinedAt: at(-1) }]),
-  play: async (context) => {
-    await press("Join");
-    await goTo(context as never, `/org/${ORG_ID}/dm/agent/${ADA_ID}`);
-    await onPage(".call-strip + .call-notice");
-  },
-});
-
-/** In the small window: a line over its bar, cut where it ends, the name first. */
-export const VisitMiniWindow: StoryObj = screen(VISITED, {
-  state: visited([{ id: ATLAS_ID, joinedAt: at(-1) }]),
-  play: async (context) => {
-    await press("Join");
-    await goTo(context as never, `/org/${ORG_ID}/c/${GENERAL_ID}`);
-    await onPage(".call-mini__visit");
-  },
-});
-
-/** Inviting into my call with Ada: under each agent, from when it would see and hear. */
-export const VisitInvite: StoryObj = screen(VISITED, {
-  state: visited([]),
-  play: async () => {
-    await press("Join");
-    await barPress("Invite");
-    await dialogOpen("Invite to the call");
+    await onPage(`[data-call-identity="a:${ATLAS_ID}"]`);
   },
 });
 
