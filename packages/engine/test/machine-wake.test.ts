@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION, orgTopic } from "@agenteschat/adapters";
 import { asc, eq, schema } from "@agenteschat/db";
 import {
@@ -74,6 +74,7 @@ import { until } from "./stream-fixtures";
 let f: Fixture;
 let hub: MachineHub | null = null;
 afterEach(async () => {
+  setSystemTime();
   enableOperatorEvents(false);
   resetIntentWakes();
   resetWakeIntents();
@@ -805,6 +806,189 @@ describe("what the operator decides with", () => {
       busy: false,
       lastUsedAt: null,
     });
+  });
+
+  test("an awake managed computer called by an API agent stays busy throughout and notes use at start and end", async () => {
+    f = await setup();
+    const { machineId, token } = await managedComputer();
+    const paired = await pairMachine(deps(), f.owner.id, f.org.id, { name: "Laptop" });
+    const m = { id: machineId, orgId: f.org.id };
+    hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a", callUseBeatMs: 25 });
+    const connect = async (targetHub: MachineHub, runnerToken: string) => {
+      const sent: { id: string; op: string }[] = [];
+      const conn = targetHub.open({
+        send: (raw) => {
+          const frame = JSON.parse(raw) as { type: string; id?: string; op?: string };
+          if (frame.type === "request" && frame.id && frame.op) sent.push({ id: frame.id, op: frame.op });
+        },
+        close: () => {},
+      });
+      await targetHub.message(
+        conn,
+        JSON.stringify({
+          type: "hello",
+          token: runnerToken,
+          hostname: "vm-7f3a",
+          os: "linux",
+          arch: "x64",
+          version: "1.0.0",
+          protocol: MACHINE_PROTOCOL_VERSION,
+          workspace: "/var/lib/agentes-runner/work",
+          exec: true,
+        }),
+      );
+      const reply = (id: string, data: unknown) =>
+        targetHub.message(conn, JSON.stringify({ type: "result", id, ok: true, data }));
+      return { sent, reply };
+    };
+    const managedRunner = await connect(hub, token);
+    const pairedRunner = await connect(hub, paired.token);
+    const replyNext = async (
+      runner: { sent: { id: string; op: string }[]; reply: (id: string, data: unknown) => Promise<void> },
+      data: unknown,
+    ) => {
+      await until(() => runner.sent.length > 0, "request sent");
+      const req = runner.sent.shift();
+      if (!req) throw new Error("no request");
+      await runner.reply(req.id, data);
+    };
+
+    const t0 = Date.now();
+    setSystemTime(new Date(t0));
+
+    // Status polls and stopping an abandoned command do not mark the computer busy or used.
+    const statusPoll = hub.call(machineId, { op: "task.status", taskId: "t1" });
+    await replyNext(managedRunner, { status: "done" });
+    await statusPoll;
+    const desktopStatus = hub.call(machineId, { op: "desktop.session.status" });
+    await replyNext(managedRunner, { running: false });
+    await desktopStatus;
+    const stopExec = hub.call(machineId, {
+      op: "exec",
+      command: "true",
+      timeoutSeconds: 30,
+      stream: false,
+      hold: "h1",
+      reattach: "stop",
+    });
+    await replyNext(managedRunner, { exitCode: 0, stdout: "", stderr: "", timedOut: false });
+    await stopExec;
+    expect(await machineActivity(f.db, m)).toMatchObject({ busy: false, lastUsedAt: null, workedAt: null });
+
+    // A paired computer is never stamped with `wanted_at`.
+    const pairedRead = hub.call(paired.machineId, { op: "read", path: "README.md", maxBytes: 1024 });
+    await replyNext(pairedRunner, { content: "hi", truncated: false, size: 2 });
+    await pairedRead;
+    expect((await machineRow(paired.machineId)).wantedAt).toBeNull();
+
+    // A read on the awake managed computer marks it busy and notes use at start and again at end.
+    const readCall = hub.call(machineId, { op: "read", path: "README.md", maxBytes: 1024 });
+    await until(() => managedRunner.sent.length === 1, "read sent");
+    expect(await machineActivity(f.db, m)).toMatchObject({
+      busy: true,
+      lastUsedAt: new Date(t0),
+      workedAt: new Date(t0),
+    });
+    const tReadEnd = t0 + 5_000;
+    setSystemTime(new Date(tReadEnd));
+    await replyNext(managedRunner, { content: "hello", truncated: false, size: 5 });
+    await readCall;
+    expect(await machineActivity(f.db, m)).toMatchObject({
+      busy: true,
+      lastUsedAt: new Date(tReadEnd),
+      workedAt: new Date(tReadEnd),
+    });
+
+    // A command taken over after a drop (`exec` with `reattach: true`) counts as active work too.
+    const tReattachStart = tReadEnd + 10_000;
+    setSystemTime(new Date(tReattachStart));
+    const reattachCall = hub.call(machineId, {
+      op: "exec",
+      command: "make build",
+      timeoutSeconds: 300,
+      stream: false,
+      hold: "h2",
+      reattach: true,
+    });
+    await until(() => managedRunner.sent.length === 1, "reattach sent");
+    expect(await machineActivity(f.db, m)).toMatchObject({
+      busy: true,
+      lastUsedAt: new Date(tReattachStart),
+      workedAt: new Date(tReattachStart),
+    });
+    const tReattachEnd = tReattachStart + 5_000;
+    setSystemTime(new Date(tReattachEnd));
+    await replyNext(managedRunner, { exitCode: 0, stdout: "ok", stderr: "", timedOut: false });
+    await reattachCall;
+    expect(await machineActivity(f.db, m)).toMatchObject({
+      busy: true,
+      lastUsedAt: new Date(tReattachEnd),
+      workedAt: new Date(tReattachEnd),
+    });
+
+    // A command longer than `WANTED_BUSY_MS` stays busy while running and notes its end time when finished.
+    const tLongStart = tReattachEnd + 10_000;
+    setSystemTime(new Date(tLongStart));
+    const longCall = hub.call(machineId, { op: "exec", command: "sleep 180", timeoutSeconds: 300, stream: false });
+    await until(() => managedRunner.sent.length === 1, "long exec sent");
+    const tPastWindow = tLongStart + WANTED_BUSY_MS + 10_000;
+    setSystemTime(new Date(tPastWindow));
+    await until(async () => ((await machineRow(machineId)).wantedAt?.getTime() ?? 0) >= tPastWindow, "keepalive beat");
+    expect(await machineActivity(f.db, m)).toMatchObject({
+      busy: true,
+      lastUsedAt: new Date(tPastWindow),
+      workedAt: new Date(tPastWindow),
+    });
+    const tLongEnd = tPastWindow + 10_000;
+    setSystemTime(new Date(tLongEnd));
+    await replyNext(managedRunner, { exitCode: 0, stdout: "done", stderr: "", timedOut: false });
+    await longCall;
+    expect(await machineActivity(f.db, m)).toMatchObject({
+      busy: true,
+      lastUsedAt: new Date(tLongEnd),
+      workedAt: new Date(tLongEnd),
+    });
+    expect(await machineActivity(f.db, m, new Date(tLongEnd + WANTED_BUSY_MS + 1))).toMatchObject({
+      busy: false,
+      lastUsedAt: new Date(tLongEnd),
+      workedAt: new Date(tLongEnd),
+    });
+
+    // Cross-replica `callRemote` notes use at start and end as well.
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-b", callUseBeatMs: 25 });
+    try {
+      const tRemoteStart = tLongEnd + WANTED_BUSY_MS + 10_000;
+      setSystemTime(new Date(tRemoteStart));
+      // Keep the runner's heartbeat current after jumping the clock past `WANTED_BUSY_MS`.
+      await f.db
+        .update(schema.machines)
+        .set({ lastSeenAt: new Date(tRemoteStart) })
+        .where(eq(schema.machines.id, machineId));
+      expect((await machineActivity(f.db, m)).busy).toBe(false);
+      const remoteCall = hubB.call(machineId, {
+        op: "exec",
+        command: "echo remote",
+        timeoutSeconds: 60,
+        stream: false,
+      });
+      await until(() => managedRunner.sent.length === 1, "remote exec sent");
+      expect(await machineActivity(f.db, m)).toMatchObject({
+        busy: true,
+        lastUsedAt: new Date(tRemoteStart),
+        workedAt: new Date(tRemoteStart),
+      });
+      const tRemoteEnd = tRemoteStart + 8_000;
+      setSystemTime(new Date(tRemoteEnd));
+      await replyNext(managedRunner, { exitCode: 0, stdout: "remote", stderr: "", timedOut: false });
+      await remoteCall;
+      expect(await machineActivity(f.db, m)).toMatchObject({
+        busy: true,
+        lastUsedAt: new Date(tRemoteEnd),
+        workedAt: new Date(tRemoteEnd),
+      });
+    } finally {
+      await hubB.stop();
+    }
   });
 });
 

@@ -111,7 +111,7 @@ import {
   TASK_OFFLINE_GRACE_MS,
   type TaskCall,
 } from "./machine-tasks";
-import { type WakeWhy, wantMachine } from "./machine-wake";
+import { noteMachineUse, WANTED_BUSY_MS, type WakeWhy, wantMachine } from "./machine-wake";
 import {
   assertNotPaused,
   authenticateMachine,
@@ -703,6 +703,8 @@ export interface MachineHubDeps {
   brainIdleMs?: number;
   /** A cross-replica caller checks this often that the replica it asked still holds the socket (default 5 s). */
   rpcLivenessMs?: number;
+  /** How often an in-flight work call on a managed computer refreshes `wanted_at` (default half of `WANTED_BUSY_MS`). */
+  callUseBeatMs?: number;
   /** The server sends email: the workspace's own computer, ready after a long wait, is emailed to its owners. */
   readyEmail?: Omit<ReadyEmailDeps, "machines"> | null;
   /** This server's public address: `welcome.publicHost`. */
@@ -850,6 +852,14 @@ export function isNewWork(request: MachineRequest) {
       return true;
   }
 }
+
+/**
+ * Requests that count as active work on a computer: `isNewWork`, plus a command taken over after a drop or restart
+ * (`exec` with `reattach: true`). Status polls, view-only streams, cleanup and stopping an abandoned command
+ * (`reattach: "stop"`) do not.
+ */
+const isComputerWork = (request: MachineRequest) =>
+  isNewWork(request) || (request.op === "exec" && request.reattach === true);
 
 /** What the operator says is done to a computer that its next hello ends: a move or a conversion ends by its word. */
 const ENDS_AT_HELLO: ReadonlySet<string> = new Set(["restarting", "updating", "host_maintenance"]);
@@ -1146,6 +1156,44 @@ export function createMachineHub(deps: MachineHubDeps) {
   };
   /** Hellos turned away busy since the last `takeBusyHellos`: admission throttling, told apart from computers down. */
   let busyHellos = 0;
+  const callUseBeatMs = deps.callUseBeatMs ?? Math.floor(WANTED_BUSY_MS / 2);
+  /**
+   * In-flight work calls per managed computer: one start write, one shared keepalive beat (so commands longer than
+   * `WANTED_BUSY_MS` stay `busy`), and one end write when the last concurrent call finishes.
+   */
+  const activeUse = new Map<string, { count: number; timer: ReturnType<typeof setInterval>; ready: Promise<void> }>();
+  async function withCallUse<T>(
+    machineId: string,
+    kind: string | null | undefined,
+    request: MachineRequest,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    if (stopping || kind !== "managed" || !isComputerWork(request)) return run();
+    let entry = activeUse.get(machineId);
+    if (entry) {
+      entry.count++;
+    } else {
+      const timer = setInterval(() => {
+        if (stopping) return;
+        void noteMachineUse(db, machineId).catch(() => {});
+      }, callUseBeatMs);
+      timer.unref?.();
+      const ready = noteMachineUse(db, machineId).catch(() => {});
+      entry = { count: 1, timer, ready };
+      activeUse.set(machineId, entry);
+    }
+    await entry.ready;
+    try {
+      return await run();
+    } finally {
+      entry.count--;
+      if (entry.count === 0) {
+        clearInterval(entry.timer);
+        if (activeUse.get(machineId) === entry) activeUse.delete(machineId);
+        if (!stopping) await noteMachineUse(db, machineId).catch(() => {});
+      }
+    }
+  }
   const rpcPollMs = deps.rpcPollMs ?? 500;
   // While the pub/sub delivers, the reply's signal wakes a cross-replica caller: its own read of the row only backs a
   // lost NOTIFY up, so it can wait. Once the pub/sub says events were missed, every caller reads at once, then often.
@@ -3576,7 +3624,8 @@ export function createMachineHub(deps: MachineHubDeps) {
             if (row) await assertNotPaused(db, row);
           }
         }
-        return callLocal(conn, await outgoing(conn.orgId, request, conn.protocol, conn.machineId), options);
+        const named = await outgoing(conn.orgId, request, conn.protocol, conn.machineId);
+        return withCallUse(machineId, conn.kind, request, () => callLocal(conn, named, options));
       }
       const row = await getMachineById(db, machineId);
       if (!row || row.deletedAt) throw new MachineOfflineError(row?.name ?? "computer", row?.kind);
@@ -3591,8 +3640,9 @@ export function createMachineHub(deps: MachineHubDeps) {
         await assertMayStart(db, row.orgId, request, options);
         await assertNotPaused(db, row);
       }
+      const connectedReplica = row.connectedReplica;
       const named = await outgoing(row.orgId, request, row.protocol, row.id);
-      return callRemote({ ...row, connectedReplica: row.connectedReplica }, named, options);
+      return withCallUse(row.id, row.kind, request, () => callRemote({ ...row, connectedReplica }, named, options));
     },
 
     /**
@@ -3757,6 +3807,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     async stop() {
       stopping = true;
       clearLine();
+      for (const entry of activeUse.values()) clearInterval(entry.timer);
+      activeUse.clear();
       for (const off of subscriptions) off();
       subscriptions.length = 0;
       for (const conn of [...local.values()]) {

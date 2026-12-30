@@ -58,6 +58,22 @@ const managedRow = (machineId: string) =>
   and(eq(machines.id, machineId), eq(machines.kind, "managed"), isNull(machines.deletedAt));
 
 /**
+ * Records use of the workspace's own computer (`wanted_at`) without asking to wake it: `hub.call` notes it when a
+ * work request starts, periodically while it stays in flight past `WANTED_BUSY_MS`, and when it ends.
+ */
+export async function noteMachineUse(db: Database, machineId: string, now = Date.now()) {
+  if (wantedWrites.size >= 10_000) wantedWrites.clear();
+  wantedWrites.set(machineId, now);
+  const at = new Date(now).toISOString();
+  await db
+    .update(machines)
+    .set({
+      wantedAt: sql`greatest(coalesce(${machines.wantedAt}, '-infinity'::timestamptz), ${at}::timestamptz)`,
+    })
+    .where(managedRow(machineId));
+}
+
+/**
  * Something wants this computer now: the workspace's own computer keeps when (`wanted_at`), and one in standby asks the
  * operator to wake it (`machine.wake_wanted`). Any other computer: nothing.
  */
@@ -215,8 +231,9 @@ export async function setMachineStandby(
  * running on it, something an agent keeps running on it (a live hold, ADR 0176), someone in control of one of its
  * agents' screens, or someone wanting it in the last `WANTED_BUSY_MS`.
  * Last used: the latest of runs that used this computer and its tasks (of the last 7 days), `wanted_at`, and its
- * people's last visit; last worked (`workedAt`): the same without the visit. Pure API runs that never call this
- * computer neither keep it awake nor count as work on it (ones that call its tools set `wanted_at` and create tasks).
+ * people's last visit; last worked (`workedAt`): the same without the visit. Pure API runs that never touch this
+ * computer neither keep it awake nor count as work on it; ones that send work calls to it through `hub.call` refresh
+ * `wanted_at` (`noteMachineUse`) at start, while in flight past `WANTED_BUSY_MS`, and at end.
  * Next routine (`routineDueAt`): when the soonest routine that starts a computer-brain run on this computer fires,
  * skipping scheduled routines handled by an active script not yet due for recheck, so the operator has it awake only
  * when needed. One query.
