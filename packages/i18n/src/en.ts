@@ -10929,6 +10929,10 @@ export const en = {
       label: "Read ads",
       description: "List ad accounts, campaigns, ad sets and ads, and read their results.",
     },
+    meta_ads_pages_read: {
+      label: "Read Pages",
+      description: "List the Facebook Pages shared in the sign-in, and read what they published.",
+    },
     meta_ads_ads_write: {
       label: "Manage ads",
       description:
@@ -17683,7 +17687,7 @@ export const en = {
         "2": "Spot rage clicks, dead clicks and errors",
       },
       meta_ads: {
-        "1": "See campaigns and results",
+        "1": "See campaigns, results and your Pages",
         "2": "Create and adjust campaigns",
         ask: "Turning ads on and changing budgets always ask for your approval",
       },
@@ -18947,6 +18951,8 @@ export const en = {
       list_campaigns: "List campaigns",
       list_ad_sets: "List ad sets",
       list_ads: "List ads",
+      list_pages: "List Pages",
+      list_page_posts: "See a Page's posts",
       create_campaign: "Create campaign",
       create_ad_set: "Create ad set",
       create_ad: "Create ad",
@@ -19083,6 +19089,27 @@ export const en = {
       allLevel: "Access for everyone picked",
       /** Its words while the agents picked have different levels. */
       mixed: "Mixed",
+    },
+    /** Meta Ads: which of the ad accounts and Pages shared when signing in agents use. "Page" is Facebook's own word. */
+    resources: {
+      title: "Ad accounts and Pages",
+      help: "Agents only use what is checked.",
+      /** The check over a list of ad accounts, or of Pages: every one shown, on or off at once. */
+      all: "Select all",
+      search: "Search by name or ID",
+      adAccounts: "Ad accounts",
+      pages: "Pages",
+      adAccountsOf_one: "{{chosen}} of {{count}} ad account",
+      adAccountsOf_other: "{{chosen}} of {{count}} ad accounts",
+      pagesOf_one: "{{chosen}} of {{count}} Page",
+      pagesOf_other: "{{chosen}} of {{count}} Pages",
+      /** After an ad account's id: the business it belongs to on Meta. */
+      business: "Business: {{name}}",
+      noneAdAccounts: "No ad account was shared. To add one, reconnect and pick it on Meta's page.",
+      nonePages: "No Page was shared. To add one, reconnect and pick it on Meta's page.",
+      failed: "Meta didn't send this list.",
+      /** `what`: "1 of 3 Pages". */
+      saved: "Agents now use {{what}}.",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",
@@ -20037,6 +20064,8 @@ export const en = {
         "{{personName}} isn't in this channel, and only its creator or an admin can add people. Ask one of them to add {{personName}} first.",
       personSelf: "You're in this call already.",
       personMayNot: "{{name}} can't join calls in this workspace.",
+      /** A task of a call's recap, given to someone who isn't in its private conversation of over 200 people. */
+      taskPeople: "This conversation has too many people to give its task to someone outside it.",
       guestInvite: "Only people in the direct conversation can bring others or change its agents.",
       notIn: "Join the call first to record it.",
       /** Refusals of Record. */
@@ -20104,6 +20133,8 @@ export const en = {
     /** Refusals in plain words: each server code that needs no line of its own shares one of these. */
     said: {
       gone: "This isn't here anymore. Go back and try again.",
+      /** What was pressed came in a newer version than the server answering runs. */
+      oldServer: "This needs a newer version of agentes.chat than the one here. Try again after it's updated.",
       alreadyDone: "This was already answered or finished. Open it again to see how it stands.",
       changed: "This changed in the meantime. Open it again and try once more.",
       tooLateUndo: "This can't be undone anymore. Change it by hand.",
@@ -30956,8 +30987,23 @@ export const en = {
     actionItems: "Action items",
     decisions: "Decisions",
     summary: "Summary",
-    makeTasks: "Make tasks",
-    tasksMade: "Tasks made",
+    makeTasks: "Create tasks",
+    /** The same button once some of the steps have their task. */
+    makeMore: "Create more tasks",
+    /** The button of the choice of which steps become tasks. */
+    createCount_one: "Create {{count}} task",
+    createCount_other: "Create {{count}} tasks",
+    /** Steps picked here that had their task by then, by whoever's press: the one task by its number, or how many. */
+    takenOne: "Task #{{number}} was already created.",
+    taken_one: "{{count}} task was already created.",
+    taken_other: "{{count}} tasks were already created.",
+    /** Under a step that another press is making a task of right now. */
+    beingMade: "This task is already being created.",
+    /** In a task made of a step: who said they would do it, by the name an outside meeting showed. */
+    tookOn: "Took it on in the meeting: {{name}}",
+    /** Followed by the reason. */
+    notMade_one: "{{count}} task wasn't created.",
+    notMade_other: "{{count}} tasks weren't created.",
     open: "Open the recap",
     recap: "Recap",
     transcript: "Transcript",
