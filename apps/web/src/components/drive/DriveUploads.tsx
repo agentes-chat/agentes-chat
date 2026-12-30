@@ -1,14 +1,16 @@
 import { fileIcon } from "@agenteschat/client/lib/files";
 import { numberFormat } from "@agenteschat/client/lib/format";
 import { Button, CloseButton, Icon, Spinner } from "@agenteschat/ui";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { UploadItem } from "@/components/artifacts/Upload";
+import { workArea } from "@/lib/work-area";
 import "./uploads.css";
 
 /** The whole page while files are dragged over it. */
 export function DropOverlay() {
   const { t } = useTranslation();
-  return (
+  return createPortal(
     <div className="drive-dropzone" aria-hidden="true">
       <div className="drive-dropzone__in">
         <span className="drive-dropzone__icon">
@@ -17,7 +19,8 @@ export function DropOverlay() {
         <b>{t("files.dropHint")}</b>
         <span>{t("drive.dropText")}</span>
       </div>
-    </div>
+    </div>,
+    workArea() ?? document.body,
   );
 }
 

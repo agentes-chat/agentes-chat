@@ -5559,13 +5559,12 @@ html:not([data-pointer]) .tr-subj__h:focus-visible {
 /*
  * Route changes and data landing after a skeleton show the page at once, with no fade: a fade on every navigation
  * reads as the app being slow. No View Transitions either: the browser freezes the whole page while the next one renders.
- * The page stays the containing block and stacking context its old entrance (a filled transform animation) made it,
- * which overlays and bars inside pages were laid out against.
+ * A page holds what is `absolute` in it, never what is `fixed`: a list placed at the cursor, a card in the window's
+ * corner and a cover over the window are measured from the window. So no `contain`, `transform`, `filter` or
+ * `will-change` of one on a page.
  */
-@media (prefers-reduced-motion: no-preference) {
-  .shell__main:not(.thread-panel__chat, [data-continues]) {
-    contain: layout;
-  }
+.shell__main:not(.thread-panel__chat, [data-continues]) {
+  position: relative;
 }
 /* "Carregando mensagens anteriores…": floats over the top, takes no space (no jump). */
 .channel__older {

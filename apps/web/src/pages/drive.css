@@ -302,12 +302,12 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
   z-index: var(--z-lifted);
 }
 
-/* Drop anywhere on the page. */
+/* Drop anywhere on the page: over the work area, whatever the page is scrolled to. */
 .drive-drop {
   position: relative;
 }
 .drive-dropzone {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: var(--z-dialog);
   display: flex;
