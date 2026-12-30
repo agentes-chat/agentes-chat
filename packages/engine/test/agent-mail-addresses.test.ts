@@ -687,6 +687,23 @@ describe("a switched-off address refuses its email", () => {
     expect(await receives(ada.id)).toBe("disabled");
   });
 
+  test("an inbox gone at the provider fails no job, and is made again once the address is on", async () => {
+    await world();
+    const ada = await make("Ada");
+    await drain();
+    ms.inboxes.clear();
+    const errors: unknown[] = [];
+    const run = () => drainOutbox(f.db, f.handlers, { onError: (_, error) => errors.push(error) });
+    await off(ada);
+    await run();
+    expect(ms.inboxes.size).toBe(0);
+    await on(ada);
+    await run();
+    expect(errors).toEqual([]);
+    expect(await receives(ada.id)).toBe("enabled");
+    expect(await currentAddress(f.db, ada.id)).toMatchObject({ state: "ready", inboxId: [...ms.inboxes.keys()][0] });
+  });
+
   test("an older provider takes the call and goes on taking the email, and no job fails", async () => {
     await world();
     ms.state.hasReceiving = false;

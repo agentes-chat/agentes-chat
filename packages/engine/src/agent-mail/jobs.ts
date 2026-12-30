@@ -13,6 +13,7 @@ import {
   AGENT_MAIL_RENAME_JOB,
   agentMailFor,
   agentMailServer,
+  provisionAgain,
   receivingJob,
   releaseLate,
   releasing,
@@ -157,7 +158,15 @@ async function updateInbox(db: Database, addressId: string, find: boolean) {
   const mail = row && agentMailFor(row.orgId);
   const ref = row?.inboxId ?? (find && !row?.enabled ? row?.address : null);
   if (!row || !ref || !mail) return;
-  await mail.updateInbox(ref, { fromNames: fromNames(row.agent, row.workspace), receiving: row.enabled });
+  try {
+    await mail.updateInbox(ref, { fromNames: fromNames(row.agent, row.workspace), receiving: row.enabled });
+  } catch (error) {
+    if (!(error instanceof AgentMailError) || error.code !== "not_found") throw error;
+    // Its agent was deleted this moment, or it is gone there: one that is on is made again, as when a send finds it so.
+    const { id, enabled, inboxId } = row;
+    if (enabled && inboxId) await db.transaction((tx) => provisionAgain(tx, id, "creating", undefined, inboxId));
+    return;
+  }
   await updateIfChanged(db, row, await addressWithNames(db, addressId));
 }
 
