@@ -476,14 +476,14 @@ function RowBody({
   // said only where the workspace has more than one computer.
   const names = useRowNamesComputers();
   const look = useRowLook();
-  const { body: rowBody } = rowWordsOf(m, t, language, names);
+  const rowBody = wordless ? "" : rowWordsOf(m, t, language, names).body;
   // A reminder says whom it is for on its name's line, in every look (ADR 0273, addendum of 2026-12-14, the second
   // round): its words lose the mentions they open with.
   const reminding = reminder ? reminderOf(meta) : null;
   const reminderRoutine = reminding?.routineId ?? null;
   const acknowledged = codingAcknowledged(m);
   const coding = inThread && acknowledged ? null : codingLaunchOf(m);
-  const body = wordless ? "" : reminding && rowBody ? reminderWords(rowBody) : rowBody;
+  const body = reminding && rowBody ? reminderWords(rowBody) : rowBody;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
   // The person's picks on a choice card (ADR 0124): compact lines, not a bubble.
   // Another's message it passes on (ADR 0337): its words a part of this one's, on a plate; a photo or a GIF alone is
