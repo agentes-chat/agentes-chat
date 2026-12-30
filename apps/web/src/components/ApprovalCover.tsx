@@ -7,7 +7,7 @@ import {
   useSetApprovalCover,
   useSetRightHandApprovals,
 } from "@agenteschat/client";
-import { amountProblem, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
+import { amountQuestion, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
 import { coveringLine } from "@agenteschat/client/lib/approval-words";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { endOfDay, formatBudgetUsd, toYmd } from "@agenteschat/client/lib/format";
@@ -265,7 +265,7 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
     if (!(usd <= BUDGET_CAP_MAX)) {
       setBudgetRefused(true);
       const most = t("rightHandApprovals.budgetMax", { amount: formatBudgetUsd(i18n.language, BUDGET_CAP_MAX) });
-      return toast.show(usd > BUDGET_CAP_MAX ? most : (amountProblem(t, i18n.language, budget) ?? most), "error");
+      return toast.show(amountQuestion(t, i18n.language, budget) ?? most, "error");
     }
     setBudget(null);
     const nano = Math.round(usd * USD);

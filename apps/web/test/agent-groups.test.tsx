@@ -222,6 +222,39 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     ]);
   });
 
+  test("a budget typed anew while its save is on the way keeps what was typed", async () => {
+    const api = createFakeApi(withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID] }]));
+    const { update } = api.agentGroups;
+    const sent: unknown[] = [];
+    const answers: (() => void)[] = [];
+    api.agentGroups.update = async (org, id, input) => {
+      sent.push(input);
+      await new Promise<void>((done) => answers.push(done));
+      return update(org, id, input);
+    };
+    localStorage.setItem("agentes.team.view", "sectors");
+    await renderApp(`/org/${ORG_ID}/team`, { api });
+    await settle(8);
+    await click(
+      within(await openMenu("Opções de Integrations")).getByRole("menuitem", { name: "Definir orçamento mensal" }),
+    );
+    const field = screen().getByRole("textbox", { name: "Orçamento mensal de Integrations" }) as HTMLInputElement;
+    await act(async () => field.focus());
+    await type(field, "1500");
+    await act(async () => field.blur());
+    await act(async () => field.focus());
+    await type(field, "1500,");
+    await act(async () => answers.shift()?.());
+    await settle(3);
+    expect(field.value).toBe("1500,");
+    await type(field, `${field.value}50`);
+    await act(async () => field.blur());
+    await act(async () => answers.shift()?.());
+    await settle(3);
+    expect(sent).toEqual([{ monthlyBudgetUsd: 1500 }, { monthlyBudgetUsd: 1500.5 }]);
+    expect(field.value).toBe("1.500,50");
+  });
+
   test("a budget field entered with Tab keeps its whole amount selected, so typing replaces it", async () => {
     const saved = { monthlyBudgetUsd: 1500, spentUsd: 0, budgetUsedPercent: 0 };
     await team(withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID], ...saved }]));

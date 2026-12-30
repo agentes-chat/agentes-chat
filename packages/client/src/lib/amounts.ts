@@ -7,8 +7,8 @@ function signsOf(locale: string) {
   return { group: group.trim(), decimal };
 }
 
-/** "1234", or thousands in threes under one sign: "1.234.567", "1 234". */
-const WHOLE = /^(\d+|\d{1,3}([., ])\d{3}(\2\d{3})*)$/;
+/** "1234", or thousands in threes under one sign, which never start with a zero: "1.234.567", "1 234". */
+const WHOLE = /^(\d+|[1-9]\d{0,2}([., ])\d{3}(\2\d{3})*)$/;
 
 /**
  * A number as a person types it in their language, with or without thousands signs. Null when it isn't one; both ways

@@ -1,4 +1,4 @@
-import { amountProblem, amountText } from "@agenteschat/client/lib/amounts";
+import { amountProblem, amountText, tidyAmount } from "@agenteschat/client/lib/amounts";
 import { readBudget } from "@agenteschat/client/lib/new-agent";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,7 +48,8 @@ export function BudgetInput({
       return toast.show(amountProblem(t, locale, text) ?? t("agent.budgetInvalid"), "error");
     }
     save(amount).then(
-      () => setDraft((now) => (now !== null && readBudget(now, locale).amount === amount ? null : now)),
+      // As it was left: the same amount in another text ("1500,") is one being typed anew.
+      () => setDraft((now) => (now === text || now === tidyAmount(text, locale) ? null : now)),
       () => {},
     );
   };

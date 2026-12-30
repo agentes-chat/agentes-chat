@@ -49,6 +49,9 @@ describe("an amount typed the person's own way", () => {
   test("no amount: words, a minus, signs that group nothing", () => {
     for (const text of ["dez", "-3", "1.50.0", "1,5,0", "1 50", "1.500.00", ".", ""])
       expect([text, parseAmount(text, "pt-BR")]).toEqual([text, Number.NaN]);
+    // Thousands never start with a zero: a sign typed after a small price is no seventy-five.
+    expect(parseAmount("0.075,", "en")).toBeNaN();
+    expect(parseAmount("0,075.", "pt-BR")).toBeNaN();
   });
 
   test("the field shows what will be saved, and reads it back the same in every language", () => {

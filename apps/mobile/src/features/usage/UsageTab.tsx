@@ -261,7 +261,7 @@ function DefaultBudgetCard() {
           value={value}
           onChangeText={setTyped}
           returnKeyType="done"
-          editable={editable && saved !== undefined}
+          editable={editable && saved !== undefined && !update.isPending}
           accessibilityLabel={t("settings.defaultBudget")}
           style={[styles.input, { color: c.ink, backgroundColor: c.bg, boxShadow: `${shadows.e1}, ${shadows.top}` }]}
         />

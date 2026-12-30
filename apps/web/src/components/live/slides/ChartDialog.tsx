@@ -136,6 +136,9 @@ export function ChartDialog({
   const removeSeries = (col: number) => setDraft((d) => ({ ...d, series: d.series.filter((_, i) => i !== col) }));
   const columns = pie ? draft.series.slice(0, 1) : draft.series;
   const bad = (text: string) => typedNumber(text, locale) === null;
+  const asked = (text: string) => amountQuestion(t, locale, text, { money: false });
+  const question =
+    draft.type === "number" ? undefined : columns.flatMap((s) => s.values.map(asked)).find((q) => q !== undefined);
 
   return (
     <Dialog
@@ -172,7 +175,7 @@ export function ChartDialog({
               label={t("live.slides.chart.value")}
               error={
                 bad(draft.value)
-                  ? (amountQuestion(t, locale, draft.value, { money: false }) ?? t("live.slides.chart.notNumber"))
+                  ? (asked(draft.value) ?? t("live.slides.chart.notNumber"))
                   : undefined
               }
             >
@@ -287,8 +290,12 @@ export function ChartDialog({
             </div>
           </div>
         )}
-        <div className="sl-chartdlg__preview" aria-hidden="true">
-          {result ? <ChartView spec={result} /> : <p className="sl-chartdlg__invalid">{t("live.slides.chart.fix")}</p>}
+        <div className="sl-chartdlg__preview" aria-hidden={result !== null}>
+          {result ? (
+            <ChartView spec={result} />
+          ) : (
+            <p className="sl-chartdlg__invalid">{question ?? t("live.slides.chart.fix")}</p>
+          )}
         </div>
       </DialogBody>
       <DialogFooter>

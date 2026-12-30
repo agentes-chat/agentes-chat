@@ -16,7 +16,7 @@ import {
 } from "@agenteschat/client";
 import { selfHosted } from "@agenteschat/client/lib/about";
 import { accountTitle, ownSignInTitle } from "@agenteschat/client/lib/ai-accounts";
-import { amountProblem, amountText } from "@agenteschat/client/lib/amounts";
+import { amountProblem, amountText, tidyAmount } from "@agenteschat/client/lib/amounts";
 import { agentsReach, audienceOf, audiencePatch, managesAgent } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -417,7 +417,8 @@ function Form({ agent }: { agent: Agent }) {
     }
     // A field saved as it is left: the toast says it took.
     budgetSave.mutateAsync({ monthlyBudgetUsd: amount }).then(() => {
-      setBudgetDraft((now) => (now !== null && readBudget(now, i18n.language).amount === amount ? null : now));
+      // As it was left: the same amount in another text ("1500,") is one being typed anew.
+      setBudgetDraft((now) => (now === budget || now === tidyAmount(budget, i18n.language) ? null : now));
       toast({ title: t("common.saved"), icon: "check" });
     }, failed);
   };

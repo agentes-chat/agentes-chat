@@ -934,15 +934,13 @@ function LimitPick({
         className="pu-pick__select"
         aria-label={label}
         value={choice}
-        onValueChange={(c) =>
-          onChange(
-            c === "default"
-              ? { has: false, value: null }
-              : c === "none"
-                ? { has: true, value: null }
-                : { has: true, value: parseAmount(text, i18n.language) || 20 },
-          )
-        }
+        onValueChange={(c) => {
+          if (c !== "amount") return onChange({ has: c === "none", value: null });
+          const usd = parseAmount(text, i18n.language) || 20;
+          // Text that is no amount gives way too: the field shows what will be saved.
+          setText(amountText(i18n.language, usd));
+          onChange({ has: true, value: usd });
+        }}
         options={[
           ...(allowDefault ? [{ value: "default" as const, label: t("peopleUsage.limits.useDefault") }] : []),
           { value: "none", label: t("peopleUsage.limits.none") },
@@ -1069,7 +1067,7 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
                       placeholder={t("peopleUsage.limits.addPerson")}
                       value={undefined}
                       align="end"
-                      onValueChange={(id) => setIn("people", id, { has: true, value: draft.defaultUsd ?? 20 })}
+                      onValueChange={(id) => setIn("people", id, { has: true, value: draft.defaultUsd || 20 })}
                       options={others.map((m) => ({
                         value: m.userId,
                         label: m.name,
