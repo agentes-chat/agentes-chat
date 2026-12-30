@@ -6,7 +6,6 @@
   <string name="home_team_name">Your team</string>
   <string name="home_team_title">Your team shows up here</string>
   <string name="home_team_line">Open the app to see your agents</string>
-  <string name="home_widget_brand" translatable="false">agentes.chat</string>
   <color name="home_widget_surface">#FFFFFF</color>
   <color name="home_widget_ink">#101010</color>
   <color name="home_widget_muted">#48484D</color>

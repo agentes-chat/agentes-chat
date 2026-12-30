@@ -3,8 +3,6 @@ const path = require("node:path");
 const { withXcodeProject } = require("expo/config-plugins");
 
 const TARGET = "ExpoWidgetsTarget";
-/** What the widget draws before it has an answer: the pictures the Android one uses. */
-const STILL = "modules/home-widgets/android/src/main/res/drawable-nodpi";
 
 /**
  * expo-widgets creates and signs the WidgetKit target, adds the widget to its bundle beside the Live Activity and
@@ -21,7 +19,8 @@ module.exports = function withHomeWidgets(config) {
     if (!fs.existsSync(path.join(dir, source))) throw new Error(`expo-widgets did not register ${source}`);
     fs.copyFileSync(path.join(root, "widgets", source), path.join(dir, source));
     fs.copyFileSync(path.join(root, "widgets", "HomeTeam.swift"), path.join(dir, "HomeTeam.swift"));
-    const picture = (size) => fs.readFileSync(path.join(root, STILL, `home_team_${size}.png`), "base64");
+    // What it draws before it has an answer (packages/engine/scripts/home-team-still.ts).
+    const picture = (size) => fs.readFileSync(path.join(root, "widgets", `home_team_${size}.png`), "base64");
     const still = ["small", "medium"].map(
       (size) => `  static let ${size} = Data(base64Encoded: "${picture(size)}") ?? Data()`,
     );

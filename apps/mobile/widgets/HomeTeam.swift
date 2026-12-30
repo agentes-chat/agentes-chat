@@ -149,6 +149,8 @@ struct Team: Codable {
       return nil
     }
     guard status == 200, var team = try? JSONDecoder().decode(Team.self, from: data) else { return last }
+    // Signed out, or someone else signed in, while it was on its way.
+    guard Way.read()?.key == way.key else { return nil }
     team.key = way.key
     for name in team.moments.map(\.scene) where team.scenes[name] == nil { team.scenes[name] = last?.scenes[name] }
     for name in team.scenes.values.flatMap(\.faces).map(\.face) where team.faces[name] == nil {
