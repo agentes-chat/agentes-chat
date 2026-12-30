@@ -37,7 +37,7 @@ import { quietNoticeSql } from "./notices";
 import { can, getMembership, listMembers } from "./organizations";
 import { chosenAudience, personBehindCall, visibleToField } from "./requester";
 import { isRightHand, rightHandAway, rightHandReader } from "./right-hand";
-import { askedByRunOf, replyThreadOf } from "./runs";
+import { askedByRunOf, fileActorOf, replyThreadOf } from "./runs";
 import { type Audience, audienceOfConversation } from "./task-access";
 import { ensureTaskConversation } from "./task-conversation";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
@@ -443,10 +443,10 @@ async function handTask(deps: IssueDeps, ctx: ToolContext, person: string, i: Is
   const [run] = await deps.db
     .select({ hop: schema.agentRuns.hop })
     .from(schema.agentRuns)
-    .where(eq(schema.agentRuns.id, ctx.runId));
+    .where(eq(schema.agentRuns.id, askedByRunOf(ctx)));
   await askAgentToImplement(deps, person, ctx.orgId, i.id, agent.id, {
     agentId: ctx.agentId,
-    runId: ctx.runId,
+    runId: askedByRunOf(ctx),
     hop: run?.hop ?? 0,
   });
   const conversation = await openTaskConversation(deps.db, { type: "person", userId: person }, ctx.orgId, i.id);
@@ -500,7 +500,7 @@ async function bringFiles(
 ): Promise<Brought> {
   const out: Brought = { brought: [], refused: [] };
   if (ids.length === 0) return out;
-  const actor = { type: "agent" as const, agentId: ctx.agentId, ...at, runId: ctx.runId };
+  const actor = { ...fileActorOf(ctx), ...at };
   const requesterUserId = await personBehindCall(ctx);
   for (const id of ids) {
     try {

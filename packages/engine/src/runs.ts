@@ -16,6 +16,7 @@ import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
 import { wakeLineOfRun } from "./approval-order";
+import type { ArtifactActor } from "./artifacts";
 import { authorityOfRun, type RunAuthority, runAuthorityById } from "./authority";
 import { contextFull, emptyAnswer, modelStopped } from "./brains/failure-causes";
 import { BRAIN_NAMES, type ComputerBrainKind, planName, SYSTEM_REFUSED } from "./brains/types";
@@ -230,6 +231,16 @@ export const authorityOfCall = (
   ctx: Pick<ToolContext, "orgId" | "runId" | "bridge" | "readRun"> & { db: Executor },
 ): Promise<RunAuthority> =>
   ctx.readRun ? authorityOfRun(ctx.db, ctx.readRun) : runAuthorityById(ctx.db, ctx.orgId, askedByRunOf(ctx));
+
+/** The agent of a call, as the reader and maker of files, with the run the call answers to (`askedByRunOf`). */
+export const fileActorOf = (ctx: ToolContext): Extract<ArtifactActor, { type: "agent" }> => ({
+  type: "agent",
+  agentId: ctx.agentId,
+  channelId: ctx.channelId,
+  threadId: replyThreadOf(ctx),
+  runId: askedByRunOf(ctx) || null,
+  ...(ctx.runId ? {} : { offRun: true }),
+});
 
 /**
  * Allowed transitions of `agent_runs.status` (docs/adr/0008-agent-runs.md):

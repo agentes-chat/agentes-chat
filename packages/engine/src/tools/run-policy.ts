@@ -1,6 +1,14 @@
 import { and, type Executor, eq, schema } from "@agenteschat/db";
 import { codingToolBaseName } from "@agenteschat/providers/coding";
-import { fedByInbound, fedByRoutine, fedByWebhook, fromApp, mailFed, type RunAuthority } from "../authority";
+import {
+  fedByInbound,
+  fedByRoutine,
+  fedByWebhook,
+  fromApp,
+  mailFed,
+  type RunAuthority,
+  unknownOrigin,
+} from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
@@ -683,7 +691,7 @@ export function toolPolicy(
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
   if (authority.kind === "person" && authority.answerOnly)
     return answerOnlyPolicy(what, tool, authority.answerOnly.watch);
-  if (authority.kind === "unattended" && authority.reason === "unknown")
+  if (unknownOrigin(authority))
     return ["directory", "computer", "read", "pass"].includes(what.kind) ? ALLOW : refuse(REFUSALS.unknownOrigin);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (mailFed(authority) && what.kind === "self" && !tool.connectionId && !MAIL_SELF.has(tool.name)) {

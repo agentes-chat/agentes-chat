@@ -64,6 +64,9 @@ test("a background task's tools work with no run and no message behind them", as
   // They post from the run, or point at the message it answers.
   for (const name of ["react", "start_poll", "ask_agent", "tell_agent", "create_widget", "propose_agent"])
     expect(names).not.toContain(name);
+  // They change how the team works on what a person typed: from a task they never could.
+  for (const name of ["create_skill", "update_skill", "create_channel", "workspace_action", "request_approval"])
+    expect(names).not.toContain(name);
 
   // It would pause a run for an answer that never reaches a task.
   expect((await invokeToolForRun(deps, id, { id: "call-0", name: "browser_solve", input: {} })).code).toBe(
@@ -77,7 +80,7 @@ test("a background task's tools work with no run and no message behind them", as
   });
   expect(made.result.content).toStartWith('Saved "Notes"');
   expect(await t.db.select({ runId: schema.artifactVersions.runId }).from(schema.artifactVersions)).toEqual([
-    { runId: null },
+    { runId: run?.id ?? "" },
   ]);
 
   // What it spends is recorded for the agent, with no run.

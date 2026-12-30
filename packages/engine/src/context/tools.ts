@@ -231,7 +231,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
    */
   const recallScope = async (ctx: ToolContext) => {
     if (ctx.everyMember) {
-      const searched = await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId);
+      const searched = await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, askedByRunOf(ctx));
       return { channels: [...(await publicChannelIds(ctx.db, ctx.orgId, searched))], own: null, asker: null };
     }
     const reader = await rightHandReader(ctx);
@@ -241,7 +241,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       return { channels: apart ? reach.filter((id) => id !== ctx.channelId) : reach, own: null, asker: null };
     }
     const [searched, sessions, asker] = await Promise.all([
-      agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId),
+      agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, askedByRunOf(ctx)),
       ctx.background ? [] : sessionChannelsReadByAll(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
       askerDm(ctx),
     ]);
@@ -354,7 +354,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           reader || !found.some((h) => h.kind === "file")
             ? null
             : new Set([
-                ...(await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId)),
+                ...(await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, askedByRunOf(ctx))),
                 ...(theirDm ? [theirDm] : []),
               ]);
         const hits = found.filter(

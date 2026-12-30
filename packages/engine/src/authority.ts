@@ -780,6 +780,10 @@ export async function runAuthorityById(db: Executor, orgId: string, runId: strin
     : { kind: "unattended", personId: null, reason: "agent" };
 }
 
+/** Work whose run can't be found (`runAuthorityById`): not the agent's own, whose accountable person is its owner. */
+export const unknownOrigin = (authority: RunAuthority) =>
+  authority.kind === "unattended" && authority.reason === "unknown";
+
 /**
  * Who answers for a run's requests (approvals, questions, failures): the person behind it, else the
  * routine's creator. Null for an unattended run: the caller falls back to the agent's owner (`agentOwnerIds`).

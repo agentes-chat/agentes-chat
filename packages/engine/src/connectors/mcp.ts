@@ -8,7 +8,6 @@ import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/typ
 import type { jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
 import {
   ARTIFACT_LIMITS,
-  type ArtifactActor,
   type ArtifactDeps,
   cleanFileName,
   createFileArtifact,
@@ -44,7 +43,7 @@ import { creditedMessage, runCoAuthors, signatureLine, signedBody } from "../git
 import type { Judge } from "../judge";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
-import { askedByRunOf, replyThreadOf } from "../runs";
+import { askedByRunOf, fileActorOf } from "../runs";
 import { onlyServesText } from "../team";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
@@ -1667,20 +1666,11 @@ export function createConnectorToolSource(
 /** With the format a file written here goes as, `<id>.docx`: `fileBytesOf` says which it takes. */
 const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.\w+)?/i;
 
-const actorOf = (ctx: ToolContext): ArtifactActor => ({
-  type: "agent",
-  agentId: ctx.agentId,
-  channelId: ctx.channelId,
-  threadId: replyThreadOf(ctx),
-  // A call with no run has an empty one.
-  runId: ctx.runId || null,
-});
-
 /** The title of the Drive file a call uploads (`uploadComposioFiles`), for its card; empty when the agent can't read it. */
 async function uploadTitle(ctx: ToolContext, given: unknown): Promise<string> {
   // Without the format it may end with (`<id>.docx`).
   const id = DRIVE_ID.exec(String(given))?.[0].slice(0, 36);
-  const [title = ""] = id ? await readableTitles(ctx.db, actorOf(ctx), ctx.orgId, [id]) : [];
+  const [title = ""] = id ? await readableTitles(ctx.db, fileActorOf(ctx), ctx.orgId, [id]) : [];
   return oneLine(title);
 }
 
@@ -1713,7 +1703,8 @@ export async function linkPostMedia(
       if (!deps.artifacts || !deps.media) return "Files can't be posted from this server.";
       let version: number;
       try {
-        version = (await storedFileOfArtifact({ ...deps.artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, id)).version;
+        version = (await storedFileOfArtifact({ ...deps.artifacts, db: ctx.db }, fileActorOf(ctx), ctx.orgId, id))
+          .version;
       } catch (error) {
         return `File ${id} can't be posted: ${error instanceof Error ? error.message : "it isn't a file you can read"}. Nothing was sent.`;
       }
@@ -1762,7 +1753,7 @@ export async function uploadComposioFiles(
     try {
       file = await fileBytesOf(
         { ...deps.artifacts, db: ctx.db },
-        actorOf(ctx),
+        fileActorOf(ctx),
         ctx.orgId,
         id,
         ARTIFACT_LIMITS.fileBytes,
@@ -1809,7 +1800,7 @@ async function keepFile(
 ): Promise<{ savedAs: string } | { error: string }> {
   if (!artifacts) return { error: "Files can't be kept on this server." };
   try {
-    const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, {
+    const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, fileActorOf(ctx), ctx.orgId, {
       ...file,
       title: file.name,
       note: `From ${from}`,

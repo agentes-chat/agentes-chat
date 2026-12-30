@@ -29,7 +29,7 @@ import { readPictureFile } from "./live/assets";
 import { insertMessage, messageView } from "./messages";
 import { enqueue, type JobHandlers } from "./outbox";
 import { askedFromOutside } from "./outsider";
-import { authorityOfCall, type ProviderFailure, providerFailureOf, replyThreadOf } from "./runs";
+import { askedByRunOf, authorityOfCall, type ProviderFailure, providerFailureOf, replyThreadOf } from "./runs";
 import { untrustedBlock } from "./untrusted";
 
 const { agentRuns, videoRequests } = schema;
@@ -322,7 +322,7 @@ export async function requestVideo(
     triggerMessageId: ctx.triggerMessageId,
     replyInThread: ctx.replyInThread === true,
   });
-  const actor = actorOf({ agentId: ctx.agentId, channelId: ctx.channelId, threadId, runId: ctx.runId });
+  const actor = actorOf({ agentId: ctx.agentId, channelId: ctx.channelId, threadId, runId: askedByRunOf(ctx) });
 
   const adjusted: string[] = [];
   const askedAspect = isVideoAspect(input.aspect) ? input.aspect : "16:9";

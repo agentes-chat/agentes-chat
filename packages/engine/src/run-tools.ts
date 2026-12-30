@@ -913,8 +913,9 @@ const loadedGroupsOf = (state: unknown): string[] | null => {
 
 /**
  * What a background task outside a mission (`agentTools`) leaves out of the agent's tools, neither listed nor called:
- * tools that ask a person, or that work from the run, its reply, or the message or thread a call comes from (a task has
- * none of them: such a call would fail, or promise what never comes).
+ * tools that ask a person, that change how the team works on what a person typed, or that work from the run, its reply,
+ * or the message or thread a call comes from (a task has none of them: such a call would fail, or promise what never
+ * comes).
  */
 const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "ask_user",
@@ -966,6 +967,34 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "browser_solve",
   "desktop_ask_person",
   "wait_for_device",
+  "add_agent_to_channel",
+  "set_channel_lead",
+  "update_thread",
+  "create_channel",
+  "create_skill",
+  "update_skill",
+  "update_skill_from_source",
+  "change_skill_scope",
+  "set_reply_style",
+  "commit_co_author",
+  "workspace_action",
+  "ignore_usage_limit",
+  "propose_instruction_change",
+  "propose_settings_change",
+  "request_settings_change",
+  "propose_member_changes",
+  "propose_remove_agents",
+  "request_approval",
+  "request_public_link",
+  "propose_event",
+  "offer_approvals",
+  "offer_open_page",
+  "offer_voice_setup",
+  "set_team_week",
+  "send_feedback",
+  "offer_feedback",
+  "offer_contact_us",
+  "stop_outside_chat",
 ]);
 
 /**
