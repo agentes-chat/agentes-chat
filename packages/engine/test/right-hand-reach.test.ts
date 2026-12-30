@@ -195,15 +195,23 @@ describe("the Vault, in your own conversation", () => {
       await addRunStep(v.f.db, { ...going, id: going.runId }, "context", { steeredMessageIds: [triggerMessageId] });
       expect(await names(going)).toEqual([]);
     }
-    expect(await names(await asked(bruno.id, noticed("page_watch", { personId: bruno.id })))).toEqual([]);
+    const personId = bruno.id;
+    expect(await names(await asked(personId, noticed("first_delivery", { personId })))).toEqual(["BRUNO_TOKEN"]);
+    // What a watched page said, a copy of an answer held elsewhere, words that weren't typed here, an outside meeting's.
+    for (const said of [
+      noticed("page_watch", { personId }),
+      noticed("agent_note", { personId, heldFrom: crypto.randomUUID(), heldIn: v.f.general.id }),
+      noticed("first_delivery", { personId, relayed: "1" }),
+      noticed("call_ask", { personId, callId: crypto.randomUUID(), apart: "1" }),
+    ])
+      expect(await names(await asked(personId, said))).toEqual([]);
   });
 
-  // Asked through an AI app of theirs, a work never reads what they type meanwhile: its end brings it.
-  const viaApp: Said = { origin: "mcp", meta: { ownWords: true, via: { kind: "app", name: "Assistant" } } };
-  for (const [name, start, forwards, work, end] of [
-    ["their own words, passed on after Continuar, stay theirs", {}, false, true, true],
-    ["someone else's, passed on after Continuar, are not", {}, true, false, false],
-    ["someone else's, kept for its end, are not from then on", viaApp, true, true, false],
+  // Passed on from another conversation, a message never reaches the work: its end brings it.
+  for (const [name, forwards, elsewhere, work, end] of [
+    ["their own words, passed on after Continuar, stay theirs", false, false, true, true],
+    ["someone else's, passed on after Continuar, are not", true, false, false, false],
+    ["someone else's, kept for its end, are not from then on", true, true, true, false],
   ] as const)
     test(`what a background work was asked: ${name}`, async () => {
       await setup();
@@ -212,14 +220,17 @@ describe("the Vault, in your own conversation", () => {
       const { deps, runById, runs, finishRun, moved } = workHelpers(() => v.f);
       const run = async (id: string) => (await runById(id)) as AgentRun;
       await key(bruno.id, "BRUNO_TOKEN", "personal", { agentIds: [dev.id] });
-      const began = await asked(bruno.id, start);
+      const began = await asked(bruno.id);
       const { work: job } = await moved(await run(began.runId));
       const error = "provider_error: down@Claude: overloaded";
       const failed = await finishRun(began.runId, { status: "failed", error, transcript: TRANSCRIPT });
       await endWork(deps(), failed, "failed");
       const { runId } = await continueRun(deps(), bruno.id, orgId, began.runId);
 
-      const passing = await asked(bruno.id, forwards ? { meta: passedOn(dora.id) } : {});
+      const passing = await asked(bruno.id, {
+        ...(forwards ? { meta: passedOn(dora.id) } : {}),
+        ...(elsewhere ? { channelId: v.f.general.id } : {}),
+      });
       expect(await steerWork(deps(), await run(passing.runId), job.id)).toMatchObject({ ok: true });
       await finishRun(passing.runId);
       const has = async (id: string) => (await names({ ...began, runId: id })).includes("BRUNO_TOKEN");

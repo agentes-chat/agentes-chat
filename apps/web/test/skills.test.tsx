@@ -471,7 +471,10 @@ describe("a skill's page", () => {
     };
     const why = "Só admins mudam, porque Lodi segue isso com todo mundo";
     const state = await lent("");
-    await fromMenu(row("Relatório semanal"), "Ensinar a outro agente");
+    const menu = await openMenu(
+      within(row("Relatório semanal")).getByRole("button", { name: "Mais ações de Relatório semanal" }),
+    );
+    await click(within(menu).getByRole("menuitem", { name: "Ensinar a outro agente" }));
     const pick = screen().getByRole("dialog", { name: "Agentes com Relatório semanal" });
     expect(within(pick).getByText(why)).toBeTruthy();
     expect(within(pick).getByRole("switch", { name: "Lodi" })).toHaveProperty("disabled", true);
