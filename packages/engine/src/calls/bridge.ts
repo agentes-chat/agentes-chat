@@ -577,8 +577,8 @@ export async function callVocabulary(db: Database, orgId: string): Promise<strin
 
 /**
  * What an agent needs to speak in the call: who it is, the workspace, who is there and what was just written. While a
- * guest hears the call, nothing of its conversation: no chat, no title, no work that waits. Neither chat nor work for an
- * agent that came into another agent's direct call (`visitedPerson`).
+ * guest hears the call, nothing of its conversation: no chat, no title, no work that waits. The same for an agent that
+ * came into another agent's direct call (`visitedPerson`).
  */
 export async function voiceContext(deps: BridgeDeps, callId: string, agentId: string) {
   const { db } = deps;
@@ -618,7 +618,7 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
       orgId: call.orgId,
       channelId: call.channelId,
       kind: channel?.kind === "dm" ? ("dm" as const) : ("channel" as const),
-      title: channel && !guested ? (await callRoomTitle(db, channel)).slice(0, 200) : "",
+      title: channel && !closed ? (await callRoomTitle(db, channel)).slice(0, 200) : "",
       /** Filmed now: the talker says so when asked (everyone in the call was told). */
       recording: (await liveRecordingOf(db, call.id))?.state === "recording",
     },

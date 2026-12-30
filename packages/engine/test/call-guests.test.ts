@@ -1516,8 +1516,10 @@ test("an agent that comes into another agent's direct call is given only what ha
   const own = await openDm(f.db, f.owner.id, f.org.id, { agentId: visitor }, { pubsub: f.pubsub });
 
   // As it joins, and with each spoken answer: nothing of a chat it isn't in.
-  expect((await voiceContext(calls, callId, visitor)).recentChat).toEqual([]);
-  expect(JSON.stringify(await voiceContext(calls, callId, visitor))).not.toContain("EARLIER");
+  const context = await voiceContext(calls, callId, visitor);
+  expect(context.recentChat).toEqual([]);
+  expect(context.call.title).toBe("");
+  expect(JSON.stringify(context)).not.toContain("EARLIER");
   expect(await answerTo(callId, f.owner.id, visitor)).not.toMatch(/EARLIER|LATER-CHAT/);
 
   const [file] = await f.db
