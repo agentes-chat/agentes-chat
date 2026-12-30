@@ -693,13 +693,13 @@ function conditionsAt(body: string, pos: number): { cond: string; not: boolean }
       if (block === null) out.push({ cond, not: text.includes(";", m.index) });
       else if (/\breturn\b/.test(block)) out.push({ cond, not: true });
     }
-    // The expression the tag is in, up to the first element that opens around it; the ones closed before it are gone.
+    // The expression the tag is in, up to the first element that opens around it; one closed before it is a dot.
     let own = (text.split(/;|\breturn\b|=>/).at(-1) as string)
       .replace(/^\s*(?:export )?const \w+(?:: [\w<>[\] |]+)? = /, "")
       .replace(/=‹\d+:\d+›/g, "");
     for (let before = ""; before !== own; ) {
       before = own;
-      own = own.replace(/<([\w.]+)[^<>]*\/>/g, "").replace(/<([\w.]+)[^<>]*>[^<>]*<\/\1>/g, "");
+      own = own.replace(/<([\w.]+)[^<>]*\/>/g, "·").replace(/<([\w.]+)[^<>]*>[^<>]*<\/\1>/g, "·");
     }
     const parts = (own.split(/<[A-Za-z>]/)[0] as string).split(/\s([?:])\s/);
     // `a ? x : b ? y : z`: a condition is behind when its own `:` came.
