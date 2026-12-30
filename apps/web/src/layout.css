@@ -4919,7 +4919,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 .cflow-agents {
   list-style: none;
@@ -5087,6 +5087,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
 }
 .mail-list__clear {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -7023,6 +7024,10 @@ p.run-canceled {
 .ac-typing__browser.ac-btn {
   color: var(--ink2);
 }
+/* The count's end 8 from the ⋯'s plate, the line's own gap being 6. */
+.return-line__more {
+  margin-inline-end: calc(var(--space-1) / 2);
+}
 .ac-typing__menu.ac-btn {
   margin-left: auto;
   color: var(--muted);
@@ -8036,7 +8041,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
 .machine-command {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-1);
+  gap: var(--space-2);
   border-radius: var(--control-r-md);
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -9399,7 +9404,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -11780,8 +11785,9 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
 .sidebar__section-add[data-state="open"] {
   opacity: 1;
 }
-/* Two of them side by side (Agentes' ⋯ and +) stand 8 apart, as every pair of icon buttons: the head's gap is 2. */
-.sidebar__section-add.ac-btn + .sidebar__section-add.ac-btn {
+/* Two of them side by side (Agentes' ⋯ and +) stand 8 apart, as every pair of icon buttons, and one after a closed
+   section's count 8 from it: the head's gap is 2. */
+:is(.sidebar__section-add, .sidebar__unread) + .sidebar__section-add {
   margin-inline-start: calc(var(--space-2) - 2px);
 }
 /*
