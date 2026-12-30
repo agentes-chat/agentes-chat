@@ -4927,7 +4927,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 8px 0;
+  padding: var(--row-py) 0;
 }
 .cflow-agent__name {
   flex: 1 1 140px;
@@ -4935,21 +4935,15 @@ html:not([data-pointer]) .settings__link:focus-visible {
   display: flex;
   flex-direction: column;
   font-weight: 600;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .cflow-agent:has(.ac-switch:disabled) .cflow-agent__name {
   cursor: default;
 }
-/* "Todos os agentes": the main choice, raised over the agents' own rows, which line up with its content. */
-.cflow-agent--all {
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
-}
-.cflow-agent--all + .cflow-agents > :is(.cflow-agent, .cflow-agent-line) {
-  padding-right: 14px;
-  padding-left: 14px;
+/* The choice of all of them is a row like theirs, one line between it and them. */
+.cflow-agent--all + .cflow-agents:not(:empty) {
+  box-shadow: inset 0 1px 0 var(--line);
 }
 /* An agent with its address beside its name, or under it where the rows are narrow. */
 .cflow-agents:has(> .cflow-agent-line) {
@@ -4957,7 +4951,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
 }
 .cflow-agent-line {
   --mediarow-face: 24px;
-  padding-block: var(--space-2);
+  padding-block: var(--row-py);
 }
 .cflow-agent__all-icon {
   flex: none;

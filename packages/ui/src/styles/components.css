@@ -4406,7 +4406,7 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   min-height: 0;
   display: grid;
   grid-template-columns: var(--dialog-nav-width) minmax(0, 1fr);
-  column-gap: var(--space-4);
+  column-gap: var(--dialog-pad);
   padding-inline-start: var(--dialog-pad);
 }
 .ac-dialog__nav {

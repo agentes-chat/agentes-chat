@@ -8,7 +8,7 @@
 .nac__grid {
   display: grid;
   grid-template-columns: 440px minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--dialog-pad);
   height: min(560px, calc(100dvh - 256px));
   min-height: 400px;
 }
@@ -520,7 +520,9 @@
   gap: 22px;
   min-height: 0;
   overflow: auto;
-  padding: 4px 4px 12px 2px;
+  /* Room at its sides for focus rings, its margin giving it back: its words stay on the dialog's edge. */
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-1) var(--space-1) var(--space-3);
 }
 /* Its column gives way before the window does (the list's width at most). */
 .nac__grid:has(> .nac-review) {
@@ -529,7 +531,7 @@
 /* Narrow, under the card in its one column, scrolling with it. */
 .nac__keys[data-steps] .nac-review {
   overflow: visible;
-  padding: 8px 2px 4px;
+  padding: var(--space-2) var(--space-1) var(--space-1);
 }
 .nac-review__sec {
   display: flex;
