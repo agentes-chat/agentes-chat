@@ -4136,6 +4136,7 @@
     "copied": "Alamat disalin",
     "settings": "Pengaturan email",
     "search": "Cari email",
+    "refresh": "Muat ulang",
     "show": "Tampilkan",
     "folder": {
       "inbox": "Masuk",
@@ -4241,6 +4242,7 @@
       "person": "Seseorang di sini memindahkan email dari pengirim ini ke spam, jadi {{name}} tidak membacanya.",
       "show": "Tampilkan teks",
       "not": "Bukan spam, izinkan {{name}} membacanya",
+      "notSpam": "Bukan spam",
       "textLabel": "Isi email",
       "noText": "Tidak ada teksnya.",
       "moved": "Dipindahkan ke email masuk, {{name}} bisa membacanya di sana",
@@ -6311,6 +6313,21 @@
       "hidden": "“{{name}}” sudah tidak ada di Beranda",
       "organize": "Atur widget"
     }
+  },
+  "homeTeam": {
+    "nameWorking": "{{name}} bekerja",
+    "working_other": "{{count}} bekerja",
+    "nameWaits": "{{name}} butuh kamu",
+    "waits_other": "{{count}} butuh kamu",
+    "namePaused": "{{name}} dijeda",
+    "paused_other": "{{count}} dijeda",
+    "resumes": "Lanjut pukul {{time}}",
+    "quiet": "Semua tenang",
+    "team": "Timmu",
+    "finished": "{{name}} selesai pukul {{time}}",
+    "finishedYesterday": "{{name}} selesai kemarin pukul {{time}}",
+    "see": "Ketuk untuk melihat kabar mereka",
+    "create": "Buat agen pertamamu"
   },
   "notifications": {
     "title": "Kotak masuk",
@@ -21586,14 +21603,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} menunggu persetujuanmu",
       "yourAnswer": "{{name}} menunggu jawabanmu",
-      "helping": "{{to}} membantu {{from}}",
+      "helping": "{{to}} bekerja, diminta oleh {{from}}",
       "done": "{{to}} sudah selesai. {{from}} sedang menulis",
       "notDone": "{{to}} tidak selesai. {{from}} sedang menulis",
       "handedOff": "{{to}} mengerjakan yang diserahkan {{from}}"
     },
     "consultLine": {
       "answering": "Menjawab {{name}}",
-      "helping": "Membantu {{name}}",
+      "helping": "Bekerja, diminta oleh {{name}}",
       "yourApproval": "Menunggu persetujuanmu",
       "yourAnswer": "Menunggu jawabanmu",
       "waitingApproval": "Menunggu persetujuan",
@@ -21713,7 +21730,6 @@
       "talk": "Bicara dengan {{name}}",
       "missing": "Percakapan ini sudah tidak ada di sini.",
       "missingWhy": "Percakapan ini dihapus, atau kamu tidak bisa lagi melihat tempat percakapan ini diminta.",
-      "helping": "membantu {{name}}",
       "asked": "diminta oleh {{name}}",
       "see": "Lihat percakapan",
       "whole": "Lihat seluruh percakapan",
@@ -22137,6 +22153,8 @@
     "sayHiPerson": "Sapa {{name}}",
     "sayHiChannel": "Sapa di #{{channel}}",
     "sayHiText": "Sebut agen dengan @ dan ia ikut bergabung.",
+    "noAgentChannel": "Belum ada agen di #{{channel}}",
+    "noAgentText": "Tambahkan agen untuk mendapat jawaban di sini.",
     "readOnlyEmpty": "Pesan muncul di sini",
     "suggestions": "Saran untuk memulai",
     "suggest": {
@@ -27411,6 +27429,14 @@
       "inTurn": "Aku selesaikan hal lain dulu. Setelah itu langsung kukerjakan ini.",
       "inChat": "Jawabannya ada di chat.",
       "askInChat": "Aku meninggalkan pertanyaan di chat.",
+      "own": {
+        "question": "{{question}} Kamu bisa menjawab di percakapan kita.",
+        "approval": "Aku perlu persetujuanmu di percakapan kita sebelum lanjut.",
+        "input": "Aku perlu sesuatu darimu di percakapan kita sebelum lanjut.",
+        "noAi": "Saat ini aku tidak punya AI untuk bekerja, jadi ini belum bisa kulakukan. Percakapan kita menunjukkan apa yang kurang.",
+        "inChat": "Jawabannya ada di percakapan kita.",
+        "askInChat": "Aku meninggalkan pertanyaan di percakapan kita."
+      },
       "wait": {
         "plan": "Paketku mencapai batasnya. Aku akan melakukannya begitu batasnya direset.",
         "planAt": "Paketku mencapai batasnya. Aku akan melakukannya {{when}}, saat batasnya direset.",

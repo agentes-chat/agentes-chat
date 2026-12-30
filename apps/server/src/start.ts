@@ -91,6 +91,7 @@ import {
   hasFontFiles,
   isAgentesCloud,
   isBlockedAddress,
+  isDeadlock,
   isLockTimeout,
   keepAccessRecords,
   laneLimits,
@@ -1159,8 +1160,10 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
   if (migrate) {
     log.info("applying database migrations");
     try {
-      await database.migrate((blockedBy) =>
-        log.warn("a migration waited too long for a lock: rolled back, tried again shortly", { blockedBy }),
+      await database.migrate((blockedBy, deadlock) =>
+        deadlock
+          ? log.warn("a migration lost a deadlock with another query: rolled back, tried again shortly")
+          : log.warn("a migration waited too long for a lock: rolled back, tried again shortly", { blockedBy }),
       );
     } catch (error) {
       if (error instanceof MigrationMismatchError) {
@@ -1172,7 +1175,7 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
         await log.flush(EXIT_FLUSH_MS);
         process.exit(MIGRATION_MISMATCH_EXIT);
       }
-      if (isLockTimeout(error))
+      if (isLockTimeout(error) || isDeadlock(error))
         log.error(
           "gave up waiting for a lock on the database: nothing was lost, run it again once what holds it has ended",
         );

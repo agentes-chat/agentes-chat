@@ -18,6 +18,7 @@ import {
   isAnyOf,
   isNull,
   not,
+  notInArray,
   or,
   readTogether,
   rowsOf,
@@ -38,8 +39,9 @@ import * as Y from "yjs";
 import { type AgentsDmReads, agentsDmReads, readerOfRun } from "./agents-dm-reads";
 import { ownsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
-import { runAuthorityById, runPerson, UUID } from "./authority";
+import { mailFed, runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
+import { closedToRun, onVisitStage } from "./calls/asked";
 import { confidentialThreadSql, threadIsConfidential } from "./confidential";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
@@ -335,10 +337,21 @@ export interface ArtifactVersionView {
   createdAt: string;
 }
 
-/** Who acts: a person, or an agent during a run in a channel. */
+/**
+ * Who acts: a person, or an agent during a run in a channel. A person's `runId`: the agent's run that lists for them,
+ * which may read less (`closedToRun`).
+ */
 export type ArtifactActor =
-  | { type: "person"; userId: string }
-  | { type: "agent"; agentId: string; channelId: string; threadId?: string | null; runId?: string | null };
+  | { type: "person"; userId: string; runId?: string | null }
+  | {
+      type: "agent";
+      agentId: string;
+      channelId: string;
+      threadId?: string | null;
+      runId?: string | null;
+      /** A background task's call: `runId` started it, and that run's steps don't say what the task read. */
+      offRun?: true;
+    };
 
 export interface ArtifactDeps {
   db: Database;
@@ -1445,6 +1458,7 @@ async function agentLevel(
   orgId: string,
   a: Pick<ArtifactRow, "id" | EditsBy> & Readable,
 ): Promise<AccessLevel> {
+  if (await keptFromRun(db, actor, orgId, a)) return "none";
   const reaches = await agentReaches(db, actor, orgId, a);
   if (!reaches && !(await readsForItsPerson(db, actor, orgId, a))) return "none";
   // `shareArtifact` brings such a file here first, on the word of the person behind the run. A room's own files stay its
@@ -1466,8 +1480,25 @@ function listedLevel(a: Readable, agentId: string, reaches: boolean): AccessLeve
 }
 
 /**
+ * Whether a file is closed to the run (`closedToRun`): kept in such a conversation, and there alone. One shared past it,
+ * or that names the agent, is read that other way; one on the stage of the call it came into is before it already.
+ */
+async function keptFromRun(
+  db: Database,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  a: Pick<ArtifactRow, "id"> & Readable,
+) {
+  if (!a.channelId || !actor.runId || !(await closedToRun(db, orgId, actor.runId)).includes(a.channelId)) return false;
+  if ([...a.agentViewIds, ...a.agentEditIds].includes(actor.agentId)) return false;
+  if (await runReachesShared(db, actor.channelId, await runPerson(db, orgId, actor.runId), a.id)) return false;
+  return !(await onVisitStage(db, orgId, actor.runId, a.id));
+}
+
+/**
  * Whether the right hand only views a file it could change: one agent answers everyone, each as themselves (ADR 0137),
- * so a file it made for one person isn't changed for a colleague who only views it, nor by a routine of theirs.
+ * so a file it made for one person isn't changed for a colleague who only views it, nor by a routine or an email of
+ * theirs.
  */
 async function viewsForItsPerson(
   db: Database,
@@ -1477,7 +1508,8 @@ async function viewsForItsPerson(
 ) {
   if (!a.editorsLimited || !actor.runId || !(await isRightHandId(db, orgId, actor.agentId))) return false;
   const authority = await runAuthorityById(db, orgId, actor.runId);
-  const person = authority.personId ?? routineCreatorOf(authority);
+  const person =
+    authority.personId ?? (mailFed(authority) ? (authority.memberId ?? null) : routineCreatorOf(authority));
   return person !== null && !(await personEdits(db, person, orgId, a));
 }
 
@@ -1635,6 +1667,12 @@ async function agentRefusal(
         .from(artifacts)
         .where(and(eq(artifacts.id, id), eq(artifacts.orgId, orgId), sql`${artifacts.deletedAt} is not null`))
     : [];
+  const kept = gone ?? (await loadArtifact(db, orgId, id));
+  if (kept && (await keptFromRun(db, actor, orgId, kept))) {
+    return new NotFoundError(
+      `File not found from here: ${id}. This work was asked in a call you came into, and you know nothing kept in that call's own conversation. Say in one short sentence that you can't open it, without guessing what it is. The person can send it to you in your conversation with them.`,
+    );
+  }
   if (gone && (await canRead(db, actor, orgId, gone))) {
     return new NotFoundError(
       "File not found: it was deleted and is in the Drive's trash. Say so: restore_files brings it back, or a person restores it from the trash.",
@@ -2482,7 +2520,7 @@ async function sharedDriveRefusal(
       ? null
       : "a person changed this file where it is, so only a person can ask to move it";
   }
-  return (await runItselfReadOutside(db, orgId, runId))
+  return actor.offRun || (await runItselfReadOutside(db, orgId, runId))
     ? "this run read content from outside and didn't make this file. It moves when the person asks for it in a new message"
     : null;
 }
@@ -3284,9 +3322,12 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
   const madeBy = (a: ArtifactAuthor) => and(eq(artifacts.createdByType, a.type), eq(artifacts.createdById, a.id));
   // A private channel's name is not every member's: a word that finds its files would tell it.
   const named = filters.everyMember ? sql` and ${channels.visibility} = 'public'` : sql``;
+  const closed = await closedToRun(db, orgId, actor.runId);
   const where = and(
     eq(artifacts.orgId, orgId),
     filters.inTrash ? inTrash() : isNull(artifacts.deletedAt),
+    // Kept there alone (`keptFromRun`).
+    closed.length ? or(isNull(artifacts.channelId), notInArray(artifacts.channelId, closed), widened) : undefined,
     eq(artifacts.inDrive, true),
     or(
       and(isNull(artifacts.channelId), drive),
@@ -3542,9 +3583,10 @@ export async function nothingListed(
       ? none
       : `${none} Nobody is behind this run, so you list only the files of the conversation you report to, of public channels you are in, the Drive files you made and what the whole workspace sees.`;
   }
-  const theirs = await listArtifacts(db, { type: "person", userId: person }, orgId, { ...filters, limit: 5 }).catch(
-    () => [],
-  );
+  const theirs = await listArtifacts(db, { type: "person", userId: person, runId: actor.runId }, orgId, {
+    ...filters,
+    limit: 5,
+  }).catch(() => []);
   if (theirs.length === 0) return none;
   const { mark, note, unnamed } = await privateMarks(
     db,
@@ -3687,6 +3729,7 @@ export async function shareArtifact(
     });
     return { artifact: file, copied: true, from: { channelId: voice.channelId, kind: "voice" } };
   }
+  if (await keptFromRun(db, actor, orgId, a)) throw await agentRefusal(db, actor, orgId, artifactId, true);
   const [origin] = a.channelId
     ? await db
         .select({ kind: channels.kind, visibility: channels.visibility })

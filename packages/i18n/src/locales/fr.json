@@ -4454,6 +4454,7 @@
     "copied": "Adresse copiée",
     "settings": "Paramètres de l'e-mail",
     "search": "Rechercher un e-mail",
+    "refresh": "Actualiser",
     "show": "Afficher",
     "folder": {
       "inbox": "Réception",
@@ -4565,6 +4566,7 @@
       "person": "Quelqu'un d'ici a mis les e-mails de cet expéditeur dans le spam, donc {{name}} ne les lit pas.",
       "show": "Afficher le texte",
       "not": "Pas un spam, laisser {{name}} le lire",
+      "notSpam": "Pas un spam",
       "textLabel": "Ce que dit l'e-mail",
       "noText": "Il n'a pas de texte.",
       "moved": "Placé dans la réception, où {{name}} peut le lire",
@@ -6738,6 +6740,27 @@
       "hidden": "« {{name}} » n'est plus sur l'accueil",
       "organize": "Organiser les widgets"
     }
+  },
+  "homeTeam": {
+    "nameWorking": "{{name}} au travail",
+    "working_one": "{{count}} au travail",
+    "working_many": "{{count}} au travail",
+    "working_other": "{{count}} au travail",
+    "nameWaits": "{{name}} a besoin de vous",
+    "waits_one": "{{count}} a besoin de vous",
+    "waits_many": "{{count}} ont besoin de vous",
+    "waits_other": "{{count}} ont besoin de vous",
+    "namePaused": "{{name}} en pause",
+    "paused_one": "{{count}} en pause",
+    "paused_many": "{{count}} en pause",
+    "paused_other": "{{count}} en pause",
+    "resumes": "Reprend à {{time}}",
+    "quiet": "Tout est calme",
+    "team": "Votre équipe",
+    "finished": "{{name}} a terminé à {{time}}",
+    "finishedYesterday": "{{name}} a terminé hier à {{time}}",
+    "see": "Touchez pour voir où ils en sont",
+    "create": "Créez votre premier agent"
   },
   "notifications": {
     "title": "Boîte de réception",
@@ -22971,15 +22994,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} attend votre approbation",
       "yourAnswer": "{{name}} attend votre réponse",
-      "helping": "{{to}} aide {{from}}",
-      "helping_female": "{{to}} aide {{from}}",
+      "helping": "{{to}} travaille à la demande de {{from}}",
       "done": "{{to}} a terminé. {{from}} écrit",
       "notDone": "{{to}} n'a pas terminé. {{from}} écrit",
       "handedOff": "{{to}} travaille sur ce que {{from}} lui a confié"
     },
     "consultLine": {
       "answering": "Répond à {{name}}",
-      "helping": "Aide {{name}}",
+      "helping": "Travaille à la demande de {{name}}",
       "yourApproval": "Attend votre approbation",
       "yourAnswer": "Attend votre réponse",
       "waitingApproval": "Attend une approbation",
@@ -23111,8 +23133,6 @@
       "talk_female": "Parler à {{name}}",
       "missing": "Cette conversation n'est plus là.",
       "missingWhy": "Elle a été supprimée, ou vous ne voyez plus l’endroit où elle a été demandée.",
-      "helping": "aide {{name}}",
-      "helping_female": "aide {{name}}",
       "asked": "à la demande de {{name}}",
       "see": "Voir la conversation",
       "whole": "Voir toute la conversation",
@@ -23549,6 +23569,8 @@
     "sayHiPerson": "Dites bonjour à {{name}}",
     "sayHiChannel": "Dites bonjour dans #{{channel}}",
     "sayHiText": "Mentionnez un agent avec @ et il rejoint la conversation.",
+    "noAgentChannel": "Pas encore d'agent dans #{{channel}}",
+    "noAgentText": "Ajoutez un agent pour obtenir des réponses ici.",
     "readOnlyEmpty": "Les messages apparaissent ici",
     "suggestions": "Suggestions pour commencer",
     "suggest": {
@@ -29027,6 +29049,14 @@
       "inTurn": "Je termine d'abord autre chose. Je fais ça juste après.",
       "inChat": "La réponse est dans le chat.",
       "askInChat": "J'ai laissé une question dans le chat.",
+      "own": {
+        "question": "{{question}} Tu peux répondre dans notre conversation.",
+        "approval": "J'ai besoin de ton accord dans notre conversation avant de continuer.",
+        "input": "J'ai besoin de quelque chose de ta part dans notre conversation avant de continuer.",
+        "noAi": "Je n'ai pas d'IA pour travailler en ce moment, je ne peux donc pas encore le faire. Notre conversation indique ce qui manque.",
+        "inChat": "La réponse est dans notre conversation.",
+        "askInChat": "J'ai laissé une question dans notre conversation."
+      },
       "wait": {
         "plan": "Mon abonnement a atteint sa limite. Je le ferai dès qu'elle se réinitialisera.",
         "planAt": "Mon abonnement a atteint sa limite. Je le ferai {{when}}, quand elle se réinitialisera.",

@@ -2384,7 +2384,7 @@ export interface RunConsultation {
   runId: string;
   agentId: string;
   consultedAgentId: string;
-  /** The consulted agent's run: the cards it posts here carry it (`agentRunId`), "ajudando o Theo". */
+  /** The consulted agent's run: the cards it posts here carry it (`agentRunId`), "a pedido do Theo". */
   consultedRunId: string | null;
   status: "open" | ConsultationStatus;
   /** Open, and the consulted agent waits: on a person, or for its computer to come back. */
@@ -3011,6 +3011,11 @@ export interface Approval {
   email?: ApprovalEmail | null;
   /** Why it asks (ADR 0053 §8): what the agent found and why this action. Shown above the action. */
   why?: string | null;
+  /**
+   * What `why` opens with when an email led to it: who wrote it and its subject. Outside words, drawn as written
+   * (`writtenWhy`). Absent from any other request and from an older server.
+   */
+  emailLine?: string;
   /**
    * Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there, or an email
    * is behind it, which its card shows.
@@ -4784,7 +4789,7 @@ export interface DirectMessage {
     authorType: string;
     /** I wrote it: the lists say "You:" before it. Absent from an older server and from a line heard live. */
     mine?: boolean;
-    /** Who wrote it, on a line heard live (`channel.activity`), where `mine` is unknown. */
+    /** Who wrote it: the lists name a colleague in an agent's DM. Absent from an older server. */
     authorId?: string | null;
   } | null;
   unread: number;
@@ -9577,6 +9582,11 @@ export interface NotificationLatest {
   suggestions?: string[];
   /** An agent's question: the message its run posted just before asking (markdown), what the question refers to. */
   context?: string;
+  /**
+   * An agent's question asked for an email, which `text` leads with in one line: the question alone, and what its card's
+   * meta says of the email (`questionEmailOf`). Absent from an older server.
+   */
+  email?: { question: string; emailLine?: string; emailFrom?: string; emailSubject?: string; why?: string };
   /** Approvals. */
   expiresAt?: string;
   /**

@@ -4121,6 +4121,7 @@
     "copied": "已复制地址",
     "settings": "邮件设置",
     "search": "搜索邮件",
+    "refresh": "刷新",
     "show": "显示",
     "folder": {
       "inbox": "收件箱",
@@ -4226,6 +4227,7 @@
       "person": "这里有人把这个发件人的邮件移到了垃圾邮件，所以 {{name}} 不会读。",
       "show": "显示正文",
       "not": "不是垃圾邮件，让 {{name}} 读",
+      "notSpam": "不是垃圾邮件",
       "textLabel": "邮件内容",
       "noText": "没有正文。",
       "moved": "已移到收件箱，{{name}} 可以读到了",
@@ -6293,6 +6295,21 @@
       "hidden": "已在首页隐藏“{{name}}”",
       "organize": "整理小组件"
     }
+  },
+  "homeTeam": {
+    "nameWorking": "{{name}} 工作中",
+    "working_other": "{{count}} 个工作中",
+    "nameWaits": "{{name}} 需要你",
+    "waits_other": "{{count}} 个需要你",
+    "namePaused": "{{name}} 已暂停",
+    "paused_other": "{{count}} 个已暂停",
+    "resumes": "{{time}} 恢复",
+    "quiet": "一切安静",
+    "team": "你的团队",
+    "finished": "{{name}} 在 {{time}} 完成了工作",
+    "finishedYesterday": "{{name}} 昨天 {{time}} 完成了工作",
+    "see": "轻点查看最新动态",
+    "create": "创建你的第一个智能体"
   },
   "notifications": {
     "title": "收件箱",
@@ -21593,15 +21610,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} 正在等你批准",
       "yourAnswer": "{{name}} 正在等你回答",
-      "helping": "{{to}} 正在协助 {{from}}",
-      "helping_female": "{{to}} 正在协助 {{from}}",
+      "helping": "{{to}} 正在应 {{from}} 的要求工作",
       "done": "{{to}} 已完成。{{from}} 正在撰写",
       "notDone": "{{to}} 没有完成。{{from}} 正在撰写",
       "handedOff": "{{to}} 正在处理 {{from}} 交给它的工作"
     },
     "consultLine": {
       "answering": "正在回答 {{name}}",
-      "helping": "正在协助 {{name}}",
+      "helping": "正在应 {{name}} 的要求工作",
       "yourApproval": "正在等你批准",
       "yourAnswer": "正在等你回答",
       "waitingApproval": "正在等待批准",
@@ -21733,8 +21749,6 @@
       "talk_female": "和 {{name}} 对话",
       "missing": "这段对话已不在这里。",
       "missingWhy": "它已被删除，或者你已无法查看它被提出的地方。",
-      "helping": "正在协助 {{name}}",
-      "helping_female": "正在协助 {{name}}",
       "asked": "应 {{name}} 的要求",
       "see": "查看对话",
       "whole": "查看完整对话",
@@ -22159,6 +22173,8 @@
     "sayHiPerson": "跟 {{name}} 打个招呼",
     "sayHiChannel": "在 #{{channel}} 打个招呼",
     "sayHiText": "用 @ 提及智能体，它就会加入对话。",
+    "noAgentChannel": "#{{channel}} 里还没有智能体",
+    "noAgentText": "添加智能体，就能在这里得到回答。",
     "readOnlyEmpty": "消息会显示在这里",
     "suggestions": "开始的建议",
     "suggest": {
@@ -27488,6 +27504,14 @@
       "inTurn": "我先完成手头的另一件事，接着马上做这个。",
       "inChat": "答案在聊天里。",
       "askInChat": "我在聊天里留了一个问题。",
+      "own": {
+        "question": "{{question}} 你可以在我们的对话里回答。",
+        "approval": "继续之前，我需要你在我们的对话里批准。",
+        "input": "继续之前，我需要你在我们的对话里提供一些东西。",
+        "noAi": "我现在没有可用的 AI，所以还做不了这件事。我们的对话里会显示缺少什么。",
+        "inChat": "答案在我们的对话里。",
+        "askInChat": "我在我们的对话里留了一个问题。"
+      },
       "wait": {
         "plan": "我的套餐已达限额。重置后我会马上做。",
         "planAt": "我的套餐已达限额。{{when}}重置后我会做。",

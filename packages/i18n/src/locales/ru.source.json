@@ -10502,6 +10502,9 @@
   "agentEmail.search": {
     "value": "Search email"
   },
+  "agentEmail.refresh": {
+    "value": "Refresh"
+  },
   "agentEmail.show": {
     "value": "Show"
   },
@@ -10750,6 +10753,9 @@
   },
   "agentEmail.spam.not": {
     "value": "Not spam, let {{name}} read it"
+  },
+  "agentEmail.spam.notSpam": {
+    "value": "Not spam"
   },
   "agentEmail.spam.textLabel": {
     "value": "What the email says"
@@ -15994,6 +16000,54 @@
   },
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
+  },
+  "homeTeam.nameWorking": {
+    "value": "{{name}} is working"
+  },
+  "homeTeam.working": {
+    "value": {
+      "one": "{{count}} working",
+      "other": "{{count}} working"
+    }
+  },
+  "homeTeam.nameWaits": {
+    "value": "{{name}} needs you"
+  },
+  "homeTeam.waits": {
+    "value": {
+      "one": "{{count}} needs you",
+      "other": "{{count}} need you"
+    }
+  },
+  "homeTeam.namePaused": {
+    "value": "{{name}} is paused"
+  },
+  "homeTeam.paused": {
+    "value": {
+      "one": "{{count}} paused",
+      "other": "{{count}} paused"
+    }
+  },
+  "homeTeam.resumes": {
+    "value": "Resumes at {{time}}"
+  },
+  "homeTeam.quiet": {
+    "value": "All quiet"
+  },
+  "homeTeam.team": {
+    "value": "Your team"
+  },
+  "homeTeam.finished": {
+    "value": "{{name}} finished at {{time}}"
+  },
+  "homeTeam.finishedYesterday": {
+    "value": "{{name}} finished yesterday at {{time}}"
+  },
+  "homeTeam.see": {
+    "value": "Tap to see how they're doing"
+  },
+  "homeTeam.create": {
+    "value": "Create your first agent"
   },
   "home.customize.open": {
     "value": "Customize"
@@ -54315,7 +54369,7 @@
     "value": "{{name}} is waiting for your answer"
   },
   "chat.consult.helping": {
-    "value": "{{to}} helping {{from}}"
+    "value": "{{to}} is working, asked by {{from}}"
   },
   "chat.consult.done": {
     "value": "{{to}} is done. {{from}} is writing"
@@ -54330,7 +54384,7 @@
     "value": "Answering {{name}}"
   },
   "chat.consultLine.helping": {
-    "value": "Helping {{name}}"
+    "value": "Working, asked by {{name}}"
   },
   "chat.consultLine.yourApproval": {
     "value": "Waiting for your approval"
@@ -54640,9 +54694,6 @@
   },
   "chat.consultPanel.missingWhy": {
     "value": "It was deleted, or you no longer see where it was asked."
-  },
-  "chat.consultPanel.helping": {
-    "value": "helping {{name}}"
   },
   "chat.consultPanel.asked": {
     "value": "asked by {{name}}"
@@ -55837,6 +55888,12 @@
   },
   "chat.sayHiText": {
     "value": "Mention an agent with @ and they join in."
+  },
+  "chat.noAgentChannel": {
+    "value": "No agent in #{{channel}} yet"
+  },
+  "chat.noAgentText": {
+    "value": "Add an agent to get answers here."
   },
   "chat.readOnlyEmpty": {
     "value": "Messages show up here"
@@ -68350,6 +68407,24 @@
   },
   "call.spoken.askInChat": {
     "value": "I left a question in the chat."
+  },
+  "call.spoken.own.question": {
+    "value": "{{question}} You can answer in our conversation."
+  },
+  "call.spoken.own.approval": {
+    "value": "I need your OK in our conversation before I go on."
+  },
+  "call.spoken.own.input": {
+    "value": "I need something from you in our conversation before I go on."
+  },
+  "call.spoken.own.noAi": {
+    "value": "I have no AI to work with right now, so I can't do this yet. Our conversation shows what's missing."
+  },
+  "call.spoken.own.inChat": {
+    "value": "The answer is in our conversation."
+  },
+  "call.spoken.own.askInChat": {
+    "value": "I left a question in our conversation."
   },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."
