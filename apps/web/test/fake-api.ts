@@ -2732,6 +2732,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       liveActivityOff: async (installId) => {
         log("push.liveActivityOff", installId);
       },
+      homeWidgetKey: async () => "ahw_session.proof",
       stale: async (ids) => {
         log("push.stale", ids);
         return ids.filter((id) => state.stalePushIds?.includes(id));

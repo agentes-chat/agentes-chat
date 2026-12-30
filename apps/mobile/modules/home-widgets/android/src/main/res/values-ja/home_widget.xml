@@ -5,5 +5,5 @@
   <string name="home_widget_description">エージェントの作業の様子やダッシュボードの最新データを表示します。</string>
   <string name="home_team_name">あなたのチーム</string>
   <string name="home_team_title">チームはここに表示されます</string>
-  <string name="home_team_line">アプリを開いて始めましょう</string>
+  <string name="home_team_line">アプリを開くとエージェントが見られます</string>
 </resources>

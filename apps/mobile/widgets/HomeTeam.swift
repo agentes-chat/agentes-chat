@@ -86,7 +86,7 @@ struct Team: Codable {
     let small = family == .systemSmall
     return Shown(
       title: String(localized: "Your team shows up here"),
-      line: String(localized: "Open the app to get started"),
+      line: String(localized: "Open the app to see your agents"),
       scene: Scene(
         cells: small ? HomeTeamStill.small : HomeTeamStill.medium, width: small ? 170 : 364, height: 170,
         ink: "#ffffff", room: small ? 138 : 178, faces: []))

@@ -37,6 +37,7 @@ function phone() {
   let count = 0;
   let fail = false;
   const pins: string[] = [];
+  let team: string | null = null;
   const start = () =>
     createHomeStore({
       read: () => picks,
@@ -55,6 +56,10 @@ function phone() {
           pins.push(key);
           return true;
         },
+        team: (next) => {
+          team = next;
+          return true;
+        },
       },
     });
   const store = start();
@@ -64,6 +69,8 @@ function phone() {
     start,
     pins,
     cards: () => JSON.parse(json ?? "[]") as HomeCard[],
+    /** Whose agents the widget reads while it has no card. */
+    team: () => team && JSON.parse(team),
     writes: () => count,
     reject() {
       fail = true;
@@ -108,6 +115,22 @@ describe("a widget on the phone's Home Screen stays there", () => {
     store.activate(here);
     expect(cards().map((c) => c.key)).toEqual([keyOf(server, two.id)]);
     expect(store.choices()).toHaveLength(1);
+  });
+
+  test("its agents too: gone with their person's sign-out, never with another account's", () => {
+    const { store, start, team } = phone();
+    store.showTeam(`${here.place}#second`, { key: "ahw_two", language: "pt-BR" });
+    const shown = { url: here.place, key: "ahw_two", language: "pt-BR" };
+    expect(team()).toEqual(shown);
+    store.signOut(here.place);
+    store.signOut(server.place);
+    expect(team()).toEqual(shown);
+    store.signOut(`${here.place}#second`);
+    expect(team()).toBeNull();
+    // A session that ended while the app was closed: nothing was told of it since it opened.
+    store.showTeam(here.place, { key: "ahw_one", language: "en" });
+    start().signOut(here.place);
+    expect(team()).toBeNull();
   });
 
   test("and the same one chosen again shows where it was, for its own person only", () => {

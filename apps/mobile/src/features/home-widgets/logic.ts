@@ -74,6 +74,8 @@ export interface WidgetDisplay {
   replace(json: string): boolean;
   /** Android only. True means that the launcher took the request. The person can still decline. */
   requestPin?(key: string): boolean;
+  /** Where the widget reads the person's agents by itself; null takes them away. */
+  team?(json: string | null): boolean;
 }
 
 interface Storage {
@@ -119,7 +121,18 @@ export function createHomeStore({ read, save, display }: Storage) {
   let active: WidgetScope | null = null;
   /** The display was written since the app opened. */
   let drawn = false;
+  /** The place whose agents the widget was told of since the app opened. */
+  let told: string | null = null;
   const listeners = new Set<() => void>();
+
+  function showTeam(place: string, way: { key: string; language: string } | null) {
+    try {
+      display.team?.(way && JSON.stringify({ url: serverOf(place), ...way }));
+      told = way && place;
+    } catch {
+      // As with the cards: it must never prevent signing out.
+    }
+  }
 
   function commit(next: Choice[], changes: Change[] = [], interactive = false): boolean {
     const updates = new Map(changes.map((change) => [change.key, change]));
@@ -192,7 +205,13 @@ export function createHomeStore({ read, save, display }: Storage) {
     signOut(place: string) {
       if (active?.place === place) active = null;
       commit(choices.filter((c) => c.place !== place));
+      if (told === null || told === place) showTeam(place, null);
     },
+    /**
+     * With no dashboard widget on it, the one on the Home Screen shows the person's agents, which the system reads with
+     * the app closed: the key that opens them and nothing else, and the app's language. Null: this server has none.
+     */
+    showTeam,
     /** The server answers at another port of its name now: its choices follow, as its sessions do. */
     moved(old: string, server: string) {
       commit(
