@@ -7519,6 +7519,24 @@ export const en = {
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "First steps · {{done}} of {{total}}",
   },
+  /** The widget on the phone's Home Screen while it shows no dashboard widget: two short lines over a drawing. */
+  homeTeam: {
+    nameWorking: "{{name}} is working",
+    working_one: "{{count}} working",
+    working_other: "{{count}} working",
+    nameWaits: "{{name}} needs you",
+    waits_one: "{{count}} needs you",
+    waits_other: "{{count}} need you",
+    /** Nobody at work. */
+    quiet: "All quiet",
+    team: "Your team",
+    finished: "{{name}} finished at {{time}}",
+    finishedYesterday: "{{name}} finished yesterday at {{time}}",
+    see: "Tap to see how they're doing",
+    /** Before the first agent. */
+    empty: "Your team shows up here",
+    create: "Create your first agent",
+  },
   notifications: {
     title: "Inbox",
     /** {{name}}: a department. Its agents together, against the department's monthly budget. */

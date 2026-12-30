@@ -7080,6 +7080,24 @@ export const ptBR = {
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "Primeiros passos · {{done}} de {{total}}",
   },
+  /** O widget da tela de início do celular enquanto não mostra um widget do painel: duas linhas curtas sobre um desenho. */
+  homeTeam: {
+    nameWorking: "{{name}} trabalhando",
+    working_one: "{{count}} trabalhando",
+    working_other: "{{count}} trabalhando",
+    nameWaits: "{{name}} espera você",
+    waits_one: "{{count}} espera você",
+    waits_other: "{{count}} esperam você",
+    /** Ninguém trabalhando. */
+    quiet: "Tudo quieto",
+    team: "Seu time",
+    finished: "{{name}} terminou às {{time}}",
+    finishedYesterday: "{{name}} terminou ontem às {{time}}",
+    see: "Toque para ver como estão",
+    /** Antes do primeiro agente. */
+    empty: "Seu time aparece aqui",
+    create: "Crie seu primeiro agente",
+  },
   notifications: {
     title: "Caixa de entrada",
     departmentBudget: "{{name}} usou {{percent}}% do orçamento deste mês.",
