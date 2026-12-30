@@ -429,6 +429,9 @@ test.skipIf(!posix)(
     await runDevinTurn({ ...t.input, prompt: "and now?", promptFresh: whole }, t.opts);
     expect(sent().at(-1)?.text).toBe("and now?");
     expect(t.events.some((e) => e.type === "session_fresh")).toBe(false);
+    // `/bypass` would change its permission mode, `/logout` its sign-in: the words go after a line of ours.
+    await runDevinTurn({ ...t.input, prompt: "/bypass the  cache" }, t.opts);
+    expect(sent().at(-1)?.text).toBe("The message:\n\n/bypass the  cache");
   },
   20_000,
 );

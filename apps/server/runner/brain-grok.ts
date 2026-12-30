@@ -32,6 +32,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, GROK_BIN } from "./executors";
+import { asMessage } from "./lines";
 import { CLI_TOOL_TIMEOUT_MS, CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep, toolLabel } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
@@ -552,7 +553,7 @@ export async function runGrokTurn(input: GrokTurnInput, opts: GrokTurnOptions): 
     const chat = opts.chats.get(chatKey);
     const fresh = chat ? undefined : input.promptFresh;
     if (fresh) opts.emit({ type: "session_fresh" });
-    const prompt = [chat ? "" : input.system.trim(), fresh ?? input.prompt].filter(Boolean).join("\n\n");
+    const prompt = asMessage([chat ? "" : input.system.trim(), fresh ?? input.prompt].filter(Boolean).join("\n\n"));
     let promptDir: string | undefined;
     try {
       if (windows || Buffer.byteLength(prompt) > ARGUMENT_MAX_BYTES) {

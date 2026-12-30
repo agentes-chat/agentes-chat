@@ -177,6 +177,9 @@ test.skipIf(!posix)(
     expect(start?.args).toContain("--safe-mode");
     expect(route).toMatchObject({ system: "You route messages in a team chat.", prompt: request().prompt });
     expect(readdirSync(tmp)).toEqual([]);
+    // Text the CLI would take as a command of its own.
+    await routeWithPlan(request({ prompt: "/cost of the servers?" }), deps);
+    expect(claude().at(-1)).toMatchObject({ prompt: "The message:\n\n/cost of the servers?" });
   },
 );
 

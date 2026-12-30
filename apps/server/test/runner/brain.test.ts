@@ -939,6 +939,10 @@ test("command line: stream-json both ways, opus falls back to sonnet, strict MCP
     parent_tool_use_id: null,
     session_id: "",
   });
+  // `/cost` would be answered by the CLI, the model never asked: the words go after a line of ours.
+  expect(JSON.parse(userMessageLine("/cost of the  servers"))).toMatchObject({
+    message: { content: "The message:\n\n/cost of the  servers" },
+  });
 });
 
 test("profiles (ADR 0053 §3): plan has our tools only, no settings files, no edits or web, our prompt", () => {

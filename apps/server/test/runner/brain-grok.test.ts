@@ -517,6 +517,13 @@ test.skipIf(!posix)(
     const second = logOf(log)[1];
     expect(second?.args.join(" ")).toContain(`--resume ${FIRST}`);
     expect(second?.args[1]).toBe("and now?");
+    // `/compact` would run as Grok's own command: the words go after a line of ours.
+    await handleRequest(
+      ctx as never,
+      turn({ runId: RUN.replace(/1$/, "4"), prompt: "/compact the  logs" }),
+      scopeOf() as never,
+    );
+    expect(logOf(log)[2]?.args[1]).toBe("The message:\n\n/compact the  logs");
 
     // A session Grok no longer has (another runner home, whose chats file names one): a new one, with the context.
     const other = turnContext(path.join(root, "other"));

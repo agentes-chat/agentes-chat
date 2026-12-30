@@ -65,6 +65,7 @@ import { RunnerError } from "./errors";
 import { behindPerson, shellCommand, windowsTaskkill } from "./exec";
 import { envValue, findOnWindowsPath, NO_CWD_LOOKUP, pickedCodex, winQuote } from "./executors";
 import { readJson, writeJson } from "./json-file";
+import { asMessage } from "./lines";
 import {
   CLAUDE_TOOL_TIMEOUT_ENV,
   CODEX_MCP_ENV,
@@ -1302,7 +1303,7 @@ export class TaskManager {
     const agentTools = !missionId && !hosted && Boolean(serverToken && this.opts.mcp);
     let extra: string[] = [];
     let mcpToken: string | undefined;
-    const input = [where, agentTools ? AGENT_TOOLS_LINE : "", prompt].filter(Boolean).join("\n\n");
+    const input = asMessage([where, agentTools ? AGENT_TOOLS_LINE : "", prompt].filter(Boolean).join("\n\n"));
     // On an account, Claude Code's endpoint and proxies are pinned in its own `--settings`, as a turn's: a project's
     // settings never send its sign-in elsewhere.
     const accountSettings =

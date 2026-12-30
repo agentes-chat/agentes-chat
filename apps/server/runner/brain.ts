@@ -106,7 +106,7 @@ import { descendantPids, killTree } from "./exec";
 import { cliSpawn, endedNotFound, envValue, realFile, resolveCommand } from "./executors";
 import { HARDENED_GIT_ARGS } from "./git-guard";
 import { readJson, writeJson } from "./json-file";
-import { firstDifference } from "./lines";
+import { asMessage, firstDifference } from "./lines";
 import {
   hiddenToolRules,
   type LocalKeys,
@@ -1489,7 +1489,8 @@ export function claudeBrainArgs(l: ClaudeLaunch): string[] {
 /**
  * One user message on Claude Code's stream-json stdin. Steered ones carry
  * their `uuid` (the result lists it once read), a `priority` and the human
- * origin (a person wrote it).
+ * origin (a person wrote it). Never one of the CLI's own commands (`asMessage`):
+ * it answers those itself, `--disable-slash-commands` or not.
  */
 export const userMessageLine = (
   prompt: string | Record<string, unknown>[],
@@ -1497,7 +1498,7 @@ export const userMessageLine = (
 ) =>
   `${JSON.stringify({
     type: "user",
-    message: { role: "user", content: prompt },
+    message: { role: "user", content: typeof prompt === "string" ? asMessage(prompt) : prompt },
     parent_tool_use_id: null,
     session_id: "",
     ...(steer ? { uuid: steer.uuid, priority: steer.priority, ...(steer.origin ? { origin: steer.origin } : {}) } : {}),

@@ -29,6 +29,7 @@ import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, envValue } from "./executors";
+import { asMessage } from "./lines";
 
 /**
  * `brain.route` (protocol 24, ADR 0074): a person's own Claude or ChatGPT plan picks who answers their
@@ -388,7 +389,7 @@ async function claudeRoute(req: BrainRouteRequest, o: RouteDeps & { dir: string;
   const run = await runCli(command, claudeRouteArgs({ systemFile, schema: req.schema }), {
     cwd: launched?.cwd ?? o.dir,
     env,
-    input: req.prompt,
+    input: asMessage(req.prompt),
     timeoutMs: o.timeoutMs ?? ROUTE_TIMEOUT_MS,
     signal: o.signal,
     ...(token ? { token } : {}),

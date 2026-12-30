@@ -443,9 +443,11 @@ test.skipIf(!posix)(
     const file = claudeSessionFile(path.join(home, "claude"), folder, session);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, "{}\n");
-    const second = await tasks.start(AGENT, { taskId: id(9), executor: "claude", prompt: "go on", session });
+    const second = await tasks.start(AGENT, { taskId: id(9), executor: "claude", prompt: "/cost of it", session });
     expect(second.command).toContain(`--resume ${session}`);
     await waitFor(() => Boolean(done(id(9))), 8000);
+    // Claude Code would answer `/cost` itself, the model never asked: the words go after a line of ours.
+    expect(readFileSync(path.join(folder, "prompt-seen.txt"), "utf8")).toBe("The message:\n\n/cost of it");
   },
   20_000,
 );
