@@ -239,6 +239,11 @@ export async function guestsAvailable(deps: Pick<CallsDeps, "voice" | "now">) {
   return (await voiceConfig(deps)).guests === true;
 }
 
+/** Whether another agent can come into an agent's direct call: the voice service keeps what was said before from it. */
+export async function visitsAvailable(deps: Pick<CallsDeps, "voice" | "now">) {
+  return (await voiceConfig(deps)).visits === true;
+}
+
 /**
  * Whether this workspace's agents think on their own AI in calls; unlisted, as with a voice service older than the list,
  * the server's answers there for them.
@@ -474,7 +479,7 @@ export async function publishCall(
   // As `shownSql`.
   if (call.startedByAgentId && !view.participants.some((p) => p.kind === "person")) return;
   await publishChannelEvent(deps.pubsub, { type, channelId: call.channelId, call: view });
-  for (const { id: userId } of view.participants.filter((p) => p.guest)) {
+  for (const { id: userId } of view.participants.filter((p) => p.guest && p.kind === "person")) {
     const theirs = await forGuest(deps.db, call, view, { userId, guest: true });
     await publishUserEvent(deps.pubsub, call.orgId, userId, { type, channelId: call.channelId, call: theirs });
   }
@@ -1760,6 +1765,7 @@ export async function seatAgent(
   firstOnly = false,
 ): Promise<boolean> {
   const now = nowOf(deps);
+  const guest = (await visitedPerson(deps.db, call.id, agentId)) !== null;
   const brought = await deps.db.transaction(async (tx) => {
     // The call's row first, as its end takes it: the seat is there for the end to take, or isn't taken at all.
     const [live] = await tx
@@ -1778,13 +1784,22 @@ export async function seatAgent(
         state: "joining",
         voice: "on",
         invitedByUserId: userId,
+        guest,
         updatedAt: now,
       })
       .onConflictDoUpdate({
         target: [callParticipants.callId, callParticipants.agentId],
         targetWhere: sql`${callParticipants.kind} = 'agent'`,
         // Called again after it left: it has yet to pick up.
-        set: { state: "joining", invitedByUserId: userId, updatedAt: now, joinedAt: null, leftAt: null, ai: null },
+        set: {
+          state: "joining",
+          invitedByUserId: userId,
+          guest,
+          updatedAt: now,
+          joinedAt: null,
+          leftAt: null,
+          ai: null,
+        },
         setWhere: firstOnly ? sql`false` : sql`not ${present(now, JOIN_GRACE_MS)}`,
       })
       .returning({ id: callParticipants.id });
@@ -1809,7 +1824,7 @@ export async function voiceAgent(
     .select({ voiceId: agents.voiceId })
     .from(agents)
     .where(and(eq(agents.orgId, call.orgId), sql`${agents.voiceId} is not null`, sql`${agents.id} <> ${agentId}`));
-  const locale = await personLocale(db, userId);
+  const [locale, visited] = await Promise.all([personLocale(db, userId), visitedPerson(db, call.id, agentId)]);
   const answer = await deps.voice
     .addAgent(call.orgId, call.id, {
       agentId,
@@ -1823,6 +1838,7 @@ export async function voiceAgent(
       pace: agent.callPace,
       locale,
       ...(outside ? outsideJoin() : {}),
+      ...(visited ? { visit: true as const } : {}),
     })
     .catch(async (error) => {
       // Never a tile left ringing for an agent the service never took.
@@ -1944,6 +1960,13 @@ export async function removeAgent(deps: CallsDeps, userId: string, orgId: string
     .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
   if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
   if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(deps.db, agent, userId);
+  // Sent away from another agent's call, an answer minutes later would be a surprise. Before its seat goes: work another
+  // agent's reply woke is the call's only while the agent is in it. Whatever fails there, it leaves.
+  if (call.state === "live" && (await visitedPerson(deps.db, call.id, agentId))) {
+    // Here and not at the top: it loads this file.
+    const { stopCallWork } = await import("./bridge");
+    await stopCallWork(deps, call, agentId, userId).catch(() => {});
+  }
   // Its seat first: the voice service then reports it gone, which reads as nobody picking up while it was called.
   await agentLeft(deps, call.id, agentId, nowOf(deps));
   if (call.state === "live") await deps.voice.removeAgent(orgId, call.id, agentId);
@@ -2117,6 +2140,10 @@ export async function mutePerson(deps: CallsDeps, userId: string, orgId: string,
 export async function agentGone(deps: CallsDeps, call: CallRow, agentId: string, now: Date) {
   const state = await agentLeft(deps, call.id, agentId, now, true);
   if (!state || call.state !== "live") return;
+  // It let the agent go by itself: until it is told to, it would bring it back with a room it makes again. Not waited
+  // for, as it may be the one waiting on this. An outside meeting has its own ends.
+  if (!(await outsideMeetingOf(deps.db, call)))
+    void deps.voice.removeAgent(call.orgId, call.id, agentId).catch(() => {});
   if (call.startedByAgentId === agentId) {
     // Gone from its own call before its first words: whoever is there, or answers, would find nobody.
     const [fresh] = await deps.db.select({ ring: calls.agentRing }).from(calls).where(eq(calls.id, call.id));
@@ -2348,7 +2375,6 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
   for (const { call, agentId } of unanswered) {
     if (!agentId) continue;
     await agentGone(deps, call, agentId, at);
-    await deps.voice.removeAgent(call.orgId, call.id, agentId).catch(() => {});
   }
   const rows = await deps.db
     .select({

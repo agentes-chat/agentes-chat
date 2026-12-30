@@ -1624,3 +1624,71 @@ test("an agent brought into two people's direct call or a channel's has the conv
     await endCall(calls, call.id, "empty");
   }
 });
+
+/** The seat's `guest`, and whether the voice service was told it only visits. */
+async function visits(callId: string, agentId: string) {
+  const seats = await f.db.select().from(schema.callParticipants).where(eq(schema.callParticipants.callId, callId));
+  const seat = seats.find((s) => s.agentId === agentId);
+  return [seat?.guest, voice.joins.findLast((j) => j.callId === callId && j.agentId === agentId)?.visit];
+}
+
+test("an agent in another agent's direct call is its guest, brought back too; anywhere else it isn't", async () => {
+  const { dm, callId, visitor } = await visitedCall("ivo");
+  expect(await visits(callId, visitor)).toEqual([true, true]);
+  expect(await visits(callId, f.agent.id)).toEqual([false, undefined]);
+  // Everyone in the call sees it, and only people have a topic of their own to hear it on.
+  expect((await callFor(calls, f.owner.id, f.org.id, dm.id))?.participants.find((p) => p.id === visitor)?.guest).toBe(
+    true,
+  );
+  const heard: string[] = [];
+  const stop = f.pubsub.subscribe(userTopic(f.org.id, visitor), (e) => void heard.push(e.type));
+  await removeAgent(calls, f.owner.id, f.org.id, callId, visitor);
+  await inviteAgent(calls, f.owner.id, f.org.id, callId, visitor);
+  stop();
+  expect(heard).toEqual([]);
+  expect(await visits(callId, visitor)).toEqual([true, true]);
+  await endCall(calls, callId, "empty");
+
+  const kim = await addMember(f.db, f.org.id, "member", "kim-three");
+  const rooms = [
+    await openDm(f.db, f.owner.id, f.org.id, { userId: kim.id }, { pubsub: f.pubsub }),
+    await createChannel(f.db, f.owner.id, f.org.id, { name: "visits-two", visibility: "public" }, { pubsub: f.pubsub }),
+  ];
+  for (const room of rooms) {
+    const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+    await arrive(call.id, f.owner.id);
+    await inviteAgent(calls, f.owner.id, f.org.id, call.id, visitor);
+    expect(await visits(call.id, visitor)).toEqual([false, undefined]);
+    await endCall(calls, call.id, "empty");
+  }
+});
+
+test("taken out of another agent's direct call, an agent stops what it was asked there, and says and posts nothing", async () => {
+  const { dm, callId, visitor } = await visitedCall("noe");
+  const own = await openDm(f.db, f.owner.id, f.org.id, { agentId: visitor }, { pubsub: f.pubsub });
+  const visiting = await handoff(callId, f.owner.id, "Look for the folder", visitor);
+  const ours = await handoff(callId, f.owner.id, "Look for the folder");
+  const posted = async () => [...(await messagesIn(dm.id)), ...(await messagesIn(own.id))].filter((m) => !m.meta.notice);
+  const before = (await posted()).length;
+  await removeAgent(calls, f.owner.id, f.org.id, callId, visitor);
+  const statusOf = async (id: string) =>
+    (await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, id)))[0]?.status;
+  expect([await statusOf(visiting.run.id), await statusOf(ours.run.id)]).toEqual(["canceled", "queued"]);
+  await sayRunAnswer(calls, { callId, agentId: visitor, runId: visiting.run.id, status: "canceled" });
+  expect(voice.said.filter((s) => s.agentId === visitor)).toEqual([]);
+  expect((await posted()).length).toBe(before);
+});
+
+test("an agent that leaves by itself is taken off the voice service, once", async () => {
+  const { callId, visitor } = await visitedCall("rui");
+  const off: string[] = [];
+  const real = voice.removeAgent;
+  voice.removeAgent = async (...at) => {
+    off.push(at[2]);
+    return real(...at);
+  };
+  const left = { type: "agent_state" as const, callId, agentId: visitor, state: "left" as const, voice: "on" as const };
+  await applyVoiceEvents(calls, [{ id: crypto.randomUUID(), ...left }]);
+  await applyVoiceEvents(calls, [{ id: crypto.randomUUID(), ...left }]);
+  expect(off).toEqual([visitor]);
+});

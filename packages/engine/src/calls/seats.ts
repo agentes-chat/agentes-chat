@@ -67,9 +67,14 @@ export async function visitedPerson(db: Executor, callId: string, agentId: strin
     .from(calls)
     .innerJoin(channels, and(eq(channels.id, calls.channelId), eq(channels.kind, "dm")))
     .where(and(eq(calls.id, callId), heldHere));
-  const others = (dm?.key ?? "").split("|").filter((p) => p.startsWith("a:"));
+  return visitedIn(dm?.key ?? null, agentId);
+}
+
+/** `visitedPerson` by the conversation's `dmKey` alone. */
+export function visitedIn(dmKey: string | null, agentId: string): string | null {
+  const others = (dmKey ?? "").split("|").filter((p) => p.startsWith("a:"));
   if (!others.length || others.includes(`a:${agentId}`)) return null;
-  return dmPeople(dm?.key ?? null)[0] ?? null;
+  return dmPeople(dmKey)[0] ?? null;
 }
 
 /**
