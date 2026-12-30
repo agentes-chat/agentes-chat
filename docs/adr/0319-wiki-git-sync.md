@@ -119,8 +119,10 @@ own header showed as text at the top of its page, and `[[links]]` opened nothing
   kept as written. A file with no header stays without one while its name says the title and the page has no tags.
 - **A file with no title goes by its first heading** when that is its name written out: `plantao.md` that opens with
   "# Plantão" is the page Plantão. Any other heading is only text, and the name is the title.
-- **Links read on both sides.** `[[Page]]` becomes `[Page](../Folder/page.md)` in the file and comes back as `[[Page]]`,
-  labels and sections included. A link the file already had stays as it was written, a name in `[[ ]]` finds its file as
+- **Links read on both sides.** `[[Page]]` becomes `[[wiki/Folder/page|Page]]` in the file and comes back as `[[Page]]`,
+  labels and sections included. The path starts at the repository's root, not at the folder that syncs: Obsidian and
+  GBrain open the whole repository, and GBrain joins two pages only by the full path. A link the file already had stays
+  as it was written, the way GitHub shows (`[Page](../Folder/page.md)`) included, a name in `[[ ]]` finds its file as
   Obsidian finds it, and links in code are only text. What isn't known to be a page or a file is left alone.
 - **The two forms are one text.** Pages and files are compared and merged in a form in between, so a header or a link
   written the other way is never a difference to review.
@@ -148,7 +150,8 @@ One destination for a whole wiki put marketing's pages in the engineers' reposit
 - **A folder both sides have is one.** `atas` in the repository and `Atas` in the wiki are the same folder, whatever
   their capitals and accents: each side keeps the name it has, and neither gets a second one.
 - **A page that changes hands goes on both ends.** Once the new repository has it, its file leaves the old one, in a
-  commit there. Until then it stays, so a page is never in neither.
+  commit there. Until then it stays, so a page is never in neither. The old one runs as soon as the page arrives, not at
+  its own next hour: whoever reads it may have no business with the page any more. A paused one waits to run again.
 - **Two folders never share a place.** The same branch of the same repository with one folder inside the other is
   refused with `wiki.git_directory_taken`, since each would bring the other's files in as its own.
 - **A limited folder goes only when someone agrees.** The pages of a folder only part of the workspace sees stay in the

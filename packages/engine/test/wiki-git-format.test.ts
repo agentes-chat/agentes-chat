@@ -81,10 +81,10 @@ const toPage = (text: string, had?: string) =>
 
 test("a page's links open its files from Obsidian and GBrain, and the other way round", () => {
   const cases: [string, string][] = [
-    ["See [[Release notes]].", "See [[Team/release-notes|Release notes]]."],
-    ["[[Release notes#Next|what's next]]", "[[Team/release-notes#Next|what's next]]"],
-    ["[[release notes]]", "[[Team/release-notes|release notes]]"],
-    ["[[deploy-2|Deploy]] [[Deploy]]", "[[People/deploy|Deploy]] [[Team/deploy|Deploy]]"],
+    ["See [[Release notes]].", "See [[docs/wiki/Team/release-notes|Release notes]]."],
+    ["[[Release notes#Next|what's next]]", "[[docs/wiki/Team/release-notes#Next|what's next]]"],
+    ["[[release notes]]", "[[docs/wiki/Team/release-notes|release notes]]"],
+    ["[[deploy-2|Deploy]] [[Deploy]]", "[[docs/wiki/People/deploy|Deploy]] [[docs/wiki/Team/deploy|Deploy]]"],
     ["[[Secret plan]] [[Nowhere]] ![[photo.png]]", "[[Secret plan]] [[Nowhere]] ![[photo.png]]"],
     ["`[[Deploy]]`\n```\n[[Deploy]]\n```\n", "`[[Deploy]]`\n```\n[[Deploy]]\n```\n"],
   ];
@@ -95,6 +95,7 @@ test("a file's links become the page's title however they are written", () => {
   const cases: [string, string][] = [
     ["[[release-notes]]", "[[Release notes]]"],
     ["[[docs/wiki/Team/release-notes]]", "[[Release notes]]"],
+    ["[[Team/release-notes]]", "[[Release notes]]"],
     ["[[Novidades]]", "[[Release notes]]"],
     ["[Ana](../People/ana%20lima.md#Sobre)", "[[Ana Lima#Sobre|Ana]]"],
     ["[notes](release-notes.md)", "[[Release notes|notes]]"],
@@ -106,10 +107,26 @@ test("a file's links become the page's title however they are written", () => {
   for (const [file, page] of cases) expect(toPage(file)).toBe(page);
 });
 
+test("a page in a folder with the synced folder's own name isn't taken for the one outside it", () => {
+  const twins = wikiGitLinks(
+    [
+      { path: "deploy.md", title: "Deploy", slug: "deploy", aliases: [] },
+      { path: "wiki/deploy.md", title: "Deploy", slug: "deploy-2", aliases: [] },
+    ],
+    [],
+    "wiki",
+  );
+  const page = "[[Deploy]] [[deploy-2|Deploy]]";
+  const file = twins.write(twins.read(page, "x.md", "wiki"), "x.md", "file");
+  expect(file).toBe("[[wiki/deploy|Deploy]] [[wiki/wiki/deploy|Deploy]]");
+  expect(twins.write(twins.read(file, "x.md", "file"), "x.md", "wiki")).toBe(page);
+  expect(twins.write(twins.read("[a](wiki/deploy.md)", "x.md", "file"), "x.md", "wiki")).toBe("[[deploy-2|a]]");
+});
+
 test("each side keeps the links it had, and a new one is written its way", () => {
   const file = "[Ana](../People/ana%20lima.md) and [[release-notes]]";
   const page = toPage(file);
-  expect(toFile(`${page}, [[Deploy]]`, file)).toBe(`${file}, [[Team/deploy|Deploy]]`);
+  expect(toFile(`${page}, [[Deploy]]`, file)).toBe(`${file}, [[docs/wiki/Team/deploy|Deploy]]`);
 });
 
 test("long runs of marks take no time", () => {

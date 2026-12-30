@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { holdEvents } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, lte, ne, not, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, lte, ne, not, or, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { isForSql } from "./connectors/audience";
 import type { ConnectorDeps } from "./connectors/connections";
@@ -628,15 +628,34 @@ const leaseLost = () => new ConflictError("Git sync settings have changed", "wik
 const byAuthor = (author: { name: string; userId?: string } | undefined): Pick<WikiGitRunFile, "by"> =>
   !author ? {} : { by: author.userId ? { type: "person", id: author.userId } : { type: "git", name: author.name } };
 
-/** `scheduled`: by the clock, for the person who configured it. */
-async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, id: string, scheduled = false) {
+interface WikiGitSyncResult {
+  pulled: number;
+  pushed: number;
+  moved: number;
+  conflicts: number;
+  lastCommit: string | null;
+}
+
+/** By a person who asked, by the clock, or because a page of it has just reached another repository. */
+type RunBy = "person" | "clock" | "arrival";
+
+/** Not for a person, a run is in the name of whoever configured it. */
+async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, id: string, by: RunBy = "person") {
+  const scheduled = by !== "person";
   const { db } = deps;
   const now = clock(deps);
   const until = new Date(now.getTime() + 20 * 60_000);
   const [sync] = await db
     .update(wikiGitSyncs)
     .set({ syncingUntil: until })
-    .where(and(connection(orgId, id), scheduled ? and(eq(wikiGitSyncs.createdById, userId), due(now)) : idle(now)))
+    .where(
+      and(
+        connection(orgId, id),
+        scheduled ? eq(wikiGitSyncs.createdById, userId) : undefined,
+        by === "clock" ? due(now) : idle(now),
+        by === "arrival" ? eq(wikiGitSyncs.enabled, true) : undefined,
+      ),
+    )
     .returning();
   if (!sync) {
     if (scheduled) return null;
@@ -658,11 +677,12 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, id: str
     await teamConnection(db, sync, userId);
   };
   const line = { orgId, syncId: sync.id, userId: scheduled ? null : userId };
+  let done: { sent: string[]; result: WikiGitSyncResult };
   try {
     await requireManager(db, userId, orgId);
     await requireWikiFolder(db, userId, orgId, sync.folder, true);
     const open = deps.withRepository ?? withWikiGitRepository;
-    return await open(await destination(deps, sync, userId), async (repo) => {
+    done = await open(await destination(deps, sync, userId), async (repo) => {
       const events = holdEvents(deps.wiki.pubsub);
       const { outgoing, leaving, pulled, conflicts, found } = await db.transaction(async (tx) => {
         await check(tx, true);
@@ -715,7 +735,10 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, id: str
           .set({ lastSyncedAt: at, lastCommit, lastError: null, updatedAt: at, syncingUntil: null })
           .where(lease);
       });
-      return { pulled: pulled.size, pushed: outgoing.length, moved: leaving.length, conflicts, lastCommit };
+      return {
+        sent: outgoing.map(({ page }) => page.id),
+        result: { pulled: pulled.size, pushed: outgoing.length, moved: leaving.length, conflicts, lastCommit },
+      };
     });
   } catch (error) {
     const code =
@@ -735,6 +758,24 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, id: str
       if (mine) await recordFailure(tx, { ...line, at, error: code });
     });
     throw error;
+  }
+  if (by !== "arrival") await leaveOldPlaces(deps, sync, done.sent);
+  return done.result;
+}
+
+/**
+ * The pages this sync has just sent leave the repositories they came from now, not at those syncs' next hour: whoever
+ * reads the old one may have no business with the page any more. One that is paused, busy or failing keeps its own time.
+ */
+async function leaveOldPlaces(deps: WikiGitSyncDeps, sync: Sync, pageIds: string[]) {
+  if (!pageIds.length) return;
+  const old = await deps.db
+    .selectDistinct({ id: wikiGitSyncs.id, createdById: wikiGitSyncs.createdById })
+    .from(files)
+    .innerJoin(wikiGitSyncs, and(eq(wikiGitSyncs.id, files.syncId), eq(wikiGitSyncs.enabled, true)))
+    .where(and(eq(files.orgId, sync.orgId), ne(files.syncId, sync.id), inArray(files.pageId, pageIds)));
+  for (const { id, createdById } of old) {
+    await run(deps, createdById, sync.orgId, id, "arrival").catch(() => null); // Its own history says why it failed.
   }
 }
 
@@ -759,7 +800,7 @@ export async function runDueWikiGitSyncs(deps: WikiGitSyncDeps, limit = 20) {
   let synced = 0;
   for (const config of rows) {
     try {
-      if (await run(deps, config.createdById, config.orgId, config.id, true)) synced++;
+      if (await run(deps, config.createdById, config.orgId, config.id, "clock")) synced++;
     } catch {
       // The run stores a stable error code. Count failed attempts toward the batch limit too.
     }

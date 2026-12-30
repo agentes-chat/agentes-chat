@@ -570,7 +570,7 @@ test("a page and its file carry the same title, tags and links, each written its
   await w.create("Release notes", "ready", "Team");
   await w.sync();
   expect(w.file("guia-de-precos.md")).toBe(
-    "---\ntitle: Guia de Preços\n---\n\nVeja o [[Team/release-notes|Release notes]] e a `[[Release notes]]`.",
+    "---\ntitle: Guia de Preços\n---\n\nVeja o [[docs/wiki/Team/release-notes|Release notes]] e a `[[Release notes]]`.",
   );
   expect(await w.page("plano-2027")).toMatchObject({
     title: "Plano: 2027",
@@ -595,7 +595,7 @@ test("a page and its file carry the same title, tags and links, each written its
   expect(await w.sync()).toMatchObject({ pulled: 1, pushed: 1, conflicts: 0 });
   expect(await w.page(guide.id)).toMatchObject({ title: "Tabela", slug: "tabela", tags: ["x"] });
   expect(w.file("Team/plano.md")).toBe(
-    '---\ntitle: "Plano: 2027"\ntags:\n  - vendas\n  - "2027"\ncssclass: wide\n---\n\nFale com [[ana-lima]].\nE com o [[guia-de-precos|guia]].\n',
+    '---\ntitle: "Plano: 2027"\ntags:\n  - vendas\n  - "2027"\ncssclass: wide\n---\n\nFale com [[ana-lima]].\nE com o [[docs/wiki/guia-de-precos|guia]].\n',
   );
   expect(await w.sync()).toMatchObject({ pulled: 0, pushed: 0 });
 }, 20_000);

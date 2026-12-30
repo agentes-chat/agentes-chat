@@ -3,7 +3,8 @@ import { wikiSlug } from "./wiki-links";
 /**
  * Links in a page and in its file (ADR 0319, addendum of 2026-12-28). A page names another by its title,
  * `[[Release notes]]`, which only means something inside the wiki. A file names it by where it is,
- * `[[Team/release-notes|Release notes]]`, which Obsidian and GBrain open. Files also link the way GitHub shows,
+ * `[[wiki/Team/release-notes|Release notes]]`, from the repository's root down: Obsidian and GBrain open the whole
+ * repository, and GBrain finds no page by less than its full path. Files also link the way GitHub shows,
  * `[notes](../Team/release-notes.md)`. The three say the same thing, so they are compared in one form in between,
  * and each side keeps the links it already had written its own way.
  */
@@ -108,21 +109,24 @@ export function wikiGitLinks(targets: WikiGitLinkTarget[], others: Iterable<stri
       if (slug && !byAlias.has(slug)) byAlias.set(slug, target);
     }
   }
-  const prefix = directory === "." ? "" : `${pathKey(directory)}/`;
+  const root = directory === "." ? "" : `${directory}/`;
+  const prefix = root && `${pathKey(directory)}/`;
 
   const named = (title: string) => {
     const slug = wikiSlug(title);
     const page = bySlug.get(slug);
     return page === undefined ? byAlias.get(slug) : (page ?? undefined);
   };
-  const placed = (path: string) => {
+  /** A path may start at the repository's root or at the folder that syncs: which one is tried first. */
+  const placed = (path: string, first: "root" | "folder") => {
     const key = pathKey(path.replace(/^\.?\//, ""));
-    return byPath.get(key) ?? (prefix && key.startsWith(prefix) ? byPath.get(key.slice(prefix.length)) : undefined);
+    const fromRoot = prefix && key.startsWith(prefix) ? byPath.get(key.slice(prefix.length)) : undefined;
+    return first === "root" ? (fromRoot ?? byPath.get(key)) : (byPath.get(key) ?? fromRoot);
   };
   const find = (side: Side, name: string) =>
     side === "wiki"
       ? named(name)
-      : (placed(name) ?? (name.includes("/") ? undefined : byLeaf.get(pathKey(name))) ?? named(name));
+      : (placed(name, "root") ?? (name.includes("/") ? undefined : byLeaf.get(pathKey(name))) ?? named(name));
 
   function wikiLink(side: Side, inner: string): Link | null {
     const bar = inner.indexOf("|");
@@ -148,7 +152,7 @@ export function wikiGitLinks(targets: WikiGitLinkTarget[], others: Iterable<stri
     const file = decoded(hash >= 0 ? href.slice(0, hash) : href);
     if (!/\.(md|markdown)$/i.test(file)) return null;
     const at = resolvePath(path, file);
-    const target = at === null ? undefined : placed(at);
+    const target = at === null ? undefined : placed(at, file.startsWith("/") ? "root" : "folder");
     if (!target) return null;
     const shown = label.trim();
     return {
@@ -182,7 +186,7 @@ export function wikiGitLinks(targets: WikiGitLinkTarget[], others: Iterable<stri
 
   function written(side: Side, target: WikiGitLinkTarget, section: string, label: string) {
     const at = section ? `#${section}` : "";
-    const path = withoutExtension(target.path);
+    const path = `${root}${withoutExtension(target.path)}`;
     // A path with one of these can't be told apart inside a link: the title still finds the page.
     if (side === "file" && !/[[\]|#]/.test(path)) return `[[${path}${at}|${label || target.title}]]`;
     // Two pages may have one title: only the first is found by it.

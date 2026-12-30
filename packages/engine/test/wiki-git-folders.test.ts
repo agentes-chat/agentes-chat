@@ -27,6 +27,7 @@ import {
   previewWikiGitSync,
   removeWikiGitSync,
   runDueWikiGitSyncs,
+  setWikiGitSyncEnabled,
   syncWikiGitRepository,
   type WikiGitSyncDeps,
 } from "../src/wiki-git-sync";
@@ -183,9 +184,9 @@ test("a folder given its own repository, or a page moved to it, leaves the old o
   const sales = await w.connect("sales", "Sales");
   await w.commit("handbook", { "Sales/prices.md": "Changed there meanwhile" });
   expect(await w.sync(all.id)).toMatchObject({ pushed: 0, moved: 0 });
+  // Sales' repository has them now, so the old one lets go at once, not when its own hour comes.
   await w.sync(sales.id);
   expect(w.files("sales")).toEqual(["wiki/pitch.md", "wiki/prices.md"]);
-  expect(await w.sync(all.id)).toMatchObject({ pushed: 0, moved: 1, pulled: 0 });
   // What someone wrote there in the meantime is nobody's to delete, nor does it come in again.
   expect(w.files("handbook")).toEqual(["wiki/Sales/prices.md", "wiki/intro.md"]);
   expect((await w.page(edited.id)).body).toBe("10");
@@ -196,7 +197,6 @@ test("a folder given its own repository, or a page moved to it, leaves the old o
   await w.sync(all.id);
   expect(w.files("handbook")).toContain("wiki/intro.md");
   await w.sync(sales.id);
-  await w.sync(all.id);
   expect(w.files("handbook")).toEqual(["wiki/Sales/prices.md"]);
   expect(w.files("sales")).toEqual(["wiki/intro.md", "wiki/pitch.md", "wiki/prices.md"]);
   expect((await w.page(pitch.id)).folder).toBe("Sales");
@@ -205,6 +205,22 @@ test("a folder given its own repository, or a page moved to it, leaves the old o
   await removeWikiGitSync(w.deps, w.userId, w.orgId, sales.id);
   await w.sync(all.id);
   expect(w.files("handbook")).toEqual(["wiki/Sales/intro.md", "wiki/Sales/pitch.md", "wiki/Sales/prices.md"]);
+}, 30_000);
+
+test("a page that went to another repository leaves a paused one only when that one runs again", async () => {
+  const w = await company("marketing", "finance");
+  const budget = await w.create("Budget", "Marketing");
+  const marketing = await w.connect("marketing", "Marketing");
+  const finance = await w.connect("finance", "Finance");
+  await w.sync(marketing.id);
+  await setWikiGitSyncEnabled(w.deps, w.userId, w.orgId, false, marketing.id);
+  await moveWikiPage(w.wiki, w.person, w.orgId, budget.id, "Finance");
+  await w.sync(finance.id);
+  expect(w.files("finance")).toEqual(["wiki/budget.md"]);
+  expect(w.files("marketing")).toEqual(["wiki/budget.md"]);
+  await setWikiGitSyncEnabled(w.deps, w.userId, w.orgId, true, marketing.id);
+  await w.sync(marketing.id);
+  expect(w.files("marketing")).toEqual([]);
 }, 30_000);
 
 test("a limited folder goes only when someone agreed, and a page narrower than it never does", async () => {
