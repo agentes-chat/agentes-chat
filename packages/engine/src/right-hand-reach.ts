@@ -4,8 +4,8 @@ import { callAskBehind } from "./calls/asked";
 import { guestHere } from "./calls/seats";
 import { personBehindCall } from "./requester";
 import { isRightHandId, rightHandReader } from "./right-hand";
-import type { ToolContext } from "./tools/types";
 import { outsideText } from "./tools/run-policy";
+import type { ToolContext } from "./tools/types";
 
 /**
  * Who the right hand works for in this run, and whether they alone get its answer: only they read it

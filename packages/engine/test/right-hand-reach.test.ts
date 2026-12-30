@@ -37,7 +37,10 @@ async function world() {
     .from(agents)
     .where(and(eq(agents.orgId, f.org.id), eq(agents.builtin, RIGHT_HAND)));
   if (!lodi) throw new Error("no right hand");
-  const [ana, bia] = [await addMember(f.db, f.org.id, "member", "ana"), await addMember(f.db, f.org.id, "member", "bia")];
+  const [ana, bia] = [
+    await addMember(f.db, f.org.id, "member", "ana"),
+    await addMember(f.db, f.org.id, "member", "bia"),
+  ];
   await f.db.update(users).set({ emailVerified: true });
   const address = await w.addressOf(lodi);
   /** Its run on what `userId` wrote: in their own conversation with it, or in `channelId`. */
@@ -72,7 +75,10 @@ async function world() {
 test("its own email: what its Email page shows the person, else the emails they are in; nothing where others read", async () => {
   const { f, lodi, ana, bia, runFor, from, call } = await world();
   const caio = await addMember(f.db, f.org.id, "member", "caio");
-  const { id: narrow } = await createRole(f.db, f.owner.id, f.org.id, { name: "Narrow", permissions: ["read", "post"] });
+  const { id: narrow } = await createRole(f.db, f.owner.id, f.org.id, {
+    name: "Narrow",
+    permissions: ["read", "post"],
+  });
   await setMemberRoles(f.db, f.owner.id, f.org.id, caio.id, [narrow]);
   await f.db
     .update(schema.agents)
@@ -123,10 +129,7 @@ test("a guest who hears the answer of a call leaves nothing that is the person's
   const { f, runFor } = await world();
   const ctx = await runFor(f.owner.id);
   const { calls, callParticipants, messages } = schema;
-  const [call] = await f.db
-    .insert(calls)
-    .values({ orgId: f.org.id, channelId: ctx.channelId })
-    .returning();
+  const [call] = await f.db.insert(calls).values({ orgId: f.org.id, channelId: ctx.channelId }).returning();
   const callId = call?.id ?? "";
   await f.db
     .update(messages)
