@@ -1,4 +1,4 @@
-import { type Executor, schema } from "@agenteschat/db";
+import { and, type Executor, eq, schema } from "@agenteschat/db";
 import { aheadOf } from "./approvals";
 import {
   actsForNobody,
@@ -20,10 +20,11 @@ import { isRightHandId, rightHandAwayRun, rightHandReader, routineCreatorReader 
 import { routineBriefOf } from "./routine-brief";
 import type { RoutineTrigger } from "./routines";
 import { askedMessages, askedOfRuns } from "./run-inbox";
+import { askedByRunOf, authorityOfCall } from "./runs";
 import { outsideText } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
 
-const { approvals } = schema;
+const { agentRuns, approvals } = schema;
 
 /**
  * What the right hand may do in a run (ADR 0137, addendum of 2026-12-29): what the person it works for may do, now. It
@@ -207,17 +208,26 @@ function theirOwn(m: Asked | null, personId: string): boolean {
  * `alone`.
  */
 export async function lodiReach(
-  ctx: Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "triggerMessageId"> & { db: Executor },
+  ctx: Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "bridge" | "triggerMessageId"> & {
+    db: Executor;
+  },
 ): Promise<{ personId: string; alone: boolean } | null> {
   if (!(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))) return null;
-  const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
+  // A background task answers to the run that started it, a call's too.
+  const authority = await authorityOfCall(ctx);
   if (outsideText(authority) || watchFed(authority)) return null;
   const reader = await rightHandReader(ctx);
   if (!reader) {
     const personId = await personBehindCall(ctx);
     return personId ? { personId, alone: false } : null;
   }
-  const ask = await callAskBehind(ctx.db, ctx);
+  const [started] = ctx.runId
+    ? []
+    : await ctx.db
+        .select({ triggerMessageId: agentRuns.triggerMessageId })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, askedByRunOf(ctx))));
+  const ask = await callAskBehind(ctx.db, { ...ctx, ...started });
   const heard =
     (authority.kind === "person" && authority.apart === true) ||
     (ask !== null && (await guestHere(ctx.db, ask.callId, new Date())));
