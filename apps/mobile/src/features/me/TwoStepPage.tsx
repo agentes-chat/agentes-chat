@@ -68,9 +68,10 @@ export function TwoStepPage() {
 }
 
 /** Its label over it: "Code from the app, or a recovery code" is several lines beside it. */
-function CodeField(field: { label: string } & Omit<TextInputProps, "ref">) {
+function CodeField({ label, ...field }: { label: string } & Omit<TextInputProps, "ref">) {
   return (
     <GroupedTextField
+      label={label}
       stacked
       autoCapitalize="none"
       autoCorrect={false}
