@@ -111,7 +111,7 @@ export type AgentPagePart = keyof typeof AGENT_PAGE;
 
 /** `AgentPageFacts.toolServers`, from the agent's computer as its owner reads it (`GET …/agents/{id}/computer`). */
 export const toolServersOn = (
-  pc: { target: { kind: string }; ownMcp: { servers?: unknown } | null } | null | undefined,
+  pc: { target: { kind: string }; ownMcp?: { servers?: unknown } | null | undefined } | null | undefined,
 ): AgentPageFacts["toolServers"] =>
   !pc?.ownMcp || pc.target.kind !== "machine" ? "none" : pc.ownMcp.servers ? "each" : "all";
 
