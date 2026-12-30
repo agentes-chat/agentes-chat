@@ -10,6 +10,7 @@ import {
   ownMcpToolsLine,
 } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { AGENT_PAGE, toolServersOn } from "@agenteschat/i18n/agent-page";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -63,7 +64,7 @@ export function AgentToolServersScreen({ agentId, server }: { agentId: string; s
     errorHaptic();
     toast({ title: errorText(t, err), icon: "x" });
   };
-  if (!value.servers) {
+  if (!value.servers || AGENT_PAGE.everyToolServer.shows({ toolServers: toolServersOn(pc.data) })) {
     return (
       <SettingsPage title={title}>
         <Gap />
