@@ -730,7 +730,7 @@ function emailLead(line = "", from = firstQuoted(line)): string {
 
 /** `text` cleaned of its Markdown behind the lead, which is not: an address has to come out as it is. */
 const afterLead = (lead: string, text: string, max: number) =>
-  lead ? `${lead} ${notificationSnippet(text, max - lead.length - 1)}` : notificationSnippet(text, max);
+  lead ? `${lead} ${notificationSnippet(text, max - lead.length - 1)}`.trimEnd() : notificationSnippet(text, max);
 
 /** Why an approval is asked for, for its notification. */
 function reasonSnippet(why: string, max: number): string {

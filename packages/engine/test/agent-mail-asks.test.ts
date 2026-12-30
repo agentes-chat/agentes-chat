@@ -69,10 +69,10 @@ const ask = (question = QUESTION, more: object = {}) => ({
   name: "ask_user",
   input: { question, why: WHY, ...more } as Record<string, unknown>,
 });
-const answer = (email_id: string, body: string) => ({
+const answer = (email_id: string, body: string, why = WHY) => ({
   id: `tu_${crypto.randomUUID()}`,
   name: "mail_own_reply",
-  input: { email_id, body, why: WHY },
+  input: { email_id, body, why },
 });
 /** Asks first, then answers the email with what came back, or says it can't tell. */
 function asksThenAnswers(request: ModelRequest) {
@@ -237,36 +237,61 @@ describe("the question", () => {
       ["an address with Markdown in it", "Rui", "_rui_@example.net", "Opening hours"],
       ["an address longer than a push shows", "Rui", far, "Opening hours"],
     ];
+    /** One email, asked about and then answered: each text a person reads its sender in. */
+    const readOf = async (from: string, subject: string, why = WHY) => {
+      const choices = ["Nine", "Ten"];
+      await world("risky", { reply: () => ({ chunks: [], toolUses: [ask(QUESTION, { choices })] }) });
+      const { question } = await asked({ from, subject });
+      const card = await messageOf(question.messageId);
+      if (!card) throw new Error("no card");
+      const [row] = await waiting();
+      const shown = await surfaceQuestionOf(deps(), w.f.org.id, card, w.f.owner.id, "en");
+      await w.f.close();
+      await world("always", {
+        reply: (request) =>
+          said(request).includes('"name":"mail_own_reply"')
+            ? { chunks: ["ok"] }
+            : { chunks: [], toolUses: [answer(emailId(request), HOURS, why)] },
+      });
+      await w.arrives({ from, subject });
+      await w.drain();
+      const [asks] = await w.f.db.select().from(notifications).where(eq(notifications.kind, "approval"));
+      return {
+        from: String(card.meta.emailFrom),
+        line: String(card.meta.emailLine),
+        why: String(card.meta.why),
+        outside: shown?.title ?? "",
+        approval: (await cards())[0]?.why ?? "",
+        rings: [row?.latest.text ?? "", asks?.latest.text ?? ""],
+      };
+    };
     for (const [what, name, address, subject] of cases)
       test(what, async () => {
-        const from = `"${name}" <${address}>`;
-        const choices = ["Nine", "Ten"];
-        await world("risky", { reply: () => ({ chunks: [], toolUses: [ask(QUESTION, { choices })] }) });
-        const { question } = await asked({ from, subject });
-        const card = await messageOf(question.messageId);
-        if (!card) throw new Error("no card");
-        expect(card.meta.emailFrom).toEndWith(` <${address}>`);
-        expect(card.meta.emailLine).toContain(` <${address}>": "`);
-        const [row] = await waiting();
+        const read = await readOf(`"${name}" <${address}>`, subject);
+        expect(read.from).toEndWith(` <${address}>`);
+        for (const text of [read.line, read.why, read.outside, read.approval])
+          expect(text).toContain(` <${address}>": "`);
         // A push shows 180 characters: an address too long for its line keeps the end, which says whose it is.
-        const rung = address === far ? `${far.slice(-60)}> ` : `<${address}>`;
-        expect(row?.latest.text).toContain(rung);
-        expect(row?.latest.text).toEndWith(QUESTION);
-        const shown = await surfaceQuestionOf(deps(), w.f.org.id, card, w.f.owner.id, "en");
-        expect(shown?.title).toContain(` <${address}>": "`);
-        await w.f.close();
-        await world("always", {
-          reply: (request) =>
-            said(request).includes('"name":"mail_own_reply"')
-              ? { chunks: ["ok"] }
-              : { chunks: [], toolUses: [answer(emailId(request), HOURS)] },
-        });
-        await w.arrives({ from, subject });
-        await w.drain();
-        expect((await cards())[0]?.why).toContain(` <${address}>": "`);
-        const [asks] = await w.f.db.select().from(notifications).where(eq(notifications.kind, "approval"));
-        expect(asks?.latest.text).toContain(rung);
+        for (const ring of read.rings) expect(ring).toContain(address === far ? `${far.slice(-60)}> ` : `<${address}>`);
+        expect(read.rings[0]).toEndWith(QUESTION);
       });
+
+    const links = ["https://example.com/a@example.net", '"https://example.com/a"@example.net'];
+    for (const address of [...links, "[ok](https://example.com/a)@example.net"])
+      test(`and no link comes out of ${address}`, async () => {
+        const read = await readOf(`Rui <${address}>`, "Opening hours");
+        for (const text of [read.from, read.line, read.why, read.outside, read.approval]) {
+          expect(text).not.toContain("](");
+          expect(text).not.toMatch(/:\/\/\S/);
+        }
+        // Pulled apart, and all of it there.
+        expect(read.from.replaceAll(" ", "")).toContain(address);
+      });
+
+    test("on an approval whose reason was nothing but a link", async () => {
+      const read = await readOf("_rui_@example.net", "Opening hours", "https://".repeat(5));
+      expect(read.rings[1]).toBe('"_rui_@example.net": "Opening hours"');
+    });
   });
 
   test("neither blanks nor a pile of accents in a name push its address, or the question, out of sight", async () => {

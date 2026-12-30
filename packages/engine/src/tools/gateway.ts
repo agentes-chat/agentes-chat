@@ -79,7 +79,7 @@ import { plainLines, stripInvisible } from "../email/inert";
 import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
 import { fitModelPictures } from "../file-reader";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
-import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
+import { apartLinks, cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
 import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { appAuthorOf } from "../integrations/author";
@@ -742,7 +742,8 @@ export async function emailOnCard(
   // `plainLines` after it: no gap of blank characters before the address, no pile of accents over the question.
   const plain = (text: string) => plainLines(stripInvisible(text)).trim();
   const { name, address } = senderParts(appAuthorOf(row?.meta)?.sender ?? "");
-  const [called, writes] = [inertLinks(plain(name)), plain(address)];
+  // The address stays whole: a link in it is pulled apart, never cut out.
+  const [called, writes] = [inertLinks(plain(name)), apartLinks(plain(address))];
   const from = called ? `${called} <${writes}>` : writes;
   const about = cutMarked(typeof subject === "string" ? inertLinks(plain(subject)) : "", 200);
   return {
@@ -2897,7 +2898,8 @@ export function createToolGateway(deps: {
         }
         // The email itself stays in a room nobody opens: its card says whose it is.
         const email = await emailOnCard(ctx.db, ctx.orgId, authority);
-        const said = [email?.line, onCard(why)].filter(Boolean).join("\n\n");
+        // The line keeps its blank line when the reason is nothing but a link: its notification finds it by that.
+        const said = email?.line ? `${email.line}\n\n${onCard(why)}` : onCard(why);
         const ask = (db: Executor) =>
           db
             .insert(approvals)
