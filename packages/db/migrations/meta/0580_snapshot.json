@@ -1,6 +1,6 @@
 {
-  "id": "cda3c497-8f3a-431b-b75f-e8a9174bb50e",
-  "prevId": "2725596d-3fb8-4170-af96-2b0f01071c5e",
+  "id": "2725596d-3fb8-4170-af96-2b0f01071c5e",
+  "prevId": "88b681a7-e754-4207-9940-39e693d31941",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18147,12 +18147,6 @@
           "notNull": true,
           "default": "now()"
         },
-        "agents_at": {
-          "name": "agents_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "confirmed_at": {
           "name": "confirmed_at",
           "type": "timestamp with time zone",
@@ -18167,6 +18161,12 @@
         },
         "alerted_at": {
           "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agents_at": {
+          "name": "agents_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -31134,12 +31134,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "approver_role_id": {
-          "name": "approver_role_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "everyone_level": {
           "name": "everyone_level",
           "type": "text",
@@ -31474,19 +31468,6 @@
           "tableTo": "agents",
           "columnsFrom": [
             "approver_agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "skills_approver_role_id_org_roles_id_fk": {
-          "name": "skills_approver_role_id_org_roles_id_fk",
-          "tableFrom": "skills",
-          "tableTo": "org_roles",
-          "columnsFrom": [
-            "approver_role_id"
           ],
           "columnsTo": [
             "id"
