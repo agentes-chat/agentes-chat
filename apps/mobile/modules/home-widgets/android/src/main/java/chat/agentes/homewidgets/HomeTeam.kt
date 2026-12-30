@@ -46,8 +46,11 @@ internal object HomeTeam {
   private const val TIMEOUT_MS = 10_000
   private const val EVERY_MS = 30 * 60_000L
 
-  /** An answer newer than this is good for whatever happens meanwhile: a burst of pushes asks once. */
+  /** An answer newer than this is good for whatever happens to the widgets meanwhile. */
   const val FRESH_MS = 5 * 60_000L
+
+  /** Of a burst of pushes the first is read at once, and the others together this long after it. */
+  const val BURST_MS = 60_000L
 
   /** Far from the numbers WorkManager counts up from zero: one scheduled under another's takes its place. */
   internal const val NOW = 0x41474E01
@@ -78,9 +81,9 @@ internal object HomeTeam {
 
   /**
    * Reads them again as soon as there is network, and each half hour from then on while they are on the Home Screen.
-   * `olderThanMs`: not when the last answer is newer than that.
+   * `olderThanMs`: not when the last answer is newer than that. `apartMs`: no sooner than that after it.
    */
-  fun look(context: Context, olderThanMs: Long = 0) {
+  fun look(context: Context, olderThanMs: Long = 0, apartMs: Long = 0) {
     val jobs = context.getSystemService(JobScheduler::class.java) ?: return
     val sizes = HomeCards.teamSizes(context)
     if (sizes.isEmpty() || way(context) == null) {
@@ -93,8 +96,8 @@ internal object HomeTeam {
     // The system refuses an app with too many of them: the next look asks again.
     runCatching {
       if (jobs.getPendingJob(LATER) == null) jobs.schedule(job(LATER).setPeriodic(EVERY_MS).build())
-      val read = sizes.minOf { WidgetFiles.savedAt(context, name(it)) }
-      if (System.currentTimeMillis() - read >= olderThanMs) jobs.schedule(job(NOW).build())
+      val age = System.currentTimeMillis() - sizes.minOf { WidgetFiles.savedAt(context, name(it)) }
+      if (age >= olderThanMs) jobs.schedule(job(NOW).setMinimumLatency((apartMs - age).coerceIn(0, apartMs)).build())
     }
   }
 
@@ -235,7 +238,8 @@ internal object HomeTeam {
     val picture = draw(context, sheet, cells, box(0.0, 0.0, scene)) { canvas, sharp ->
       for (i in 0 until faces.length()) {
         val face = faces.getJSONObject(i)
-        val png = image(team.getJSONObject("faces").getString(face.getString("face"))) ?: continue
+        // One the server couldn't draw isn't there.
+        val png = image(team.getJSONObject("faces").optString(face.getString("face"))) ?: continue
         canvas.drawBitmap(png, null, box(face.getDouble("x"), face.getDouble("y"), face), sharp)
       }
     }

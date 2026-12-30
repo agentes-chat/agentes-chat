@@ -108,9 +108,13 @@ private fun fitScores(context: Context, scores: JSONArray, sidePx: Int, slotPx: 
   return if (fontPx < minimum) null else ScoreFit(fontPx, gutter)
 }
 
-/** How large a placement is as the phone is held, in dp. */
+/**
+ * How large a placement is, in dp: the launcher says a size for each way it may be turned. A phone's Home Screen stays
+ * upright under a video that is not, a large screen's turns with it.
+ */
 internal fun widgetSize(context: Context, options: Bundle): Size {
-  val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+  val config = context.resources.configuration
+  val landscape = config.smallestScreenWidthDp >= 600 && config.orientation == Configuration.ORIENTATION_LANDSCAPE
   val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
     else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 330).coerceAtLeast(96)
   val height = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT

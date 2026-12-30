@@ -131,6 +131,8 @@ internal object HomeCards {
       .map { widgetSize(context, manager.getAppWidgetOptions(it)) }.distinct()
   }
 
+  /** One at a time: what a reading drew just before a sign-out never lands after what the sign-out left. */
+  @Synchronized
   fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
     if (ids.isEmpty()) return
     val cardOn = cardOf(context)
@@ -190,7 +192,7 @@ class HomeWidgetProvider : AppWidgetProvider() {
         HomeCards.choose(context, id, key)
       }
       TURN -> HomeCards.updateAll(context)
-      SPOKE -> HomeTeam.look(context, olderThanMs = HomeTeam.FRESH_MS)
+      SPOKE -> HomeTeam.look(context, apartMs = HomeTeam.BURST_MS)
       else -> super.onReceive(context, intent)
     }
   }
