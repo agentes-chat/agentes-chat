@@ -1,13 +1,19 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
-import { and, desc, eq, schema } from "@agenteschat/db";
+import { and, countQueries, desc, eq, schema } from "@agenteschat/db";
 import {
   applyVoiceEvents,
   type CallsEngine,
+  createArtifact,
+  createArtifactToolSource,
   createAskAgentToolSource,
   createCallVoiceToolSource,
   createContextToolSource,
+  createIssue,
+  createIssueToolSource,
+  createTeamStatusToolSource,
   drainOutbox,
+  enableCaches,
   forgetVoiceConfig,
   insertMessage,
   inviteAgent,
@@ -16,11 +22,13 @@ import {
   removeAgent,
   rightHandId,
   sayRunAnswer,
+  setFileSharing,
   startOrJoinCall,
   type ToolContext,
   voiceControl,
   voiceHandoff,
 } from "../src";
+import { closedToRun } from "../src/calls/asked";
 import { calledIn } from "../src/calls/bridge";
 import { saysYes } from "../src/format";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
@@ -127,6 +135,28 @@ async function handoff(callId: string, text: string, agentId: string) {
   await f.db.update(schema.messages).set({ createdAt: clock }).where(eq(schema.messages.id, messageId));
   const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId));
   if (!run) throw new Error("no run of its own");
+  return run;
+}
+
+/** Work the person types to an agent in their own conversation: its run. */
+async function typed(agentId: string) {
+  const own = await openDm(f.db, f.owner.id, f.org.id, { agentId }, { pubsub: f.pubsub });
+  const author = { type: "person" as const, userId: f.owner.id };
+  const m = await insertMessage(f.db, { orgId: f.org.id, channelId: own.id, author, body: "What did we say?" });
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId,
+      channelId: own.id,
+      threadRootId: m.id,
+      triggerMessageId: m.id,
+      trigger: "dm",
+      hop: 0,
+      status: "running",
+    })
+    .returning();
+  if (!run) throw new Error("no run");
   return run;
 }
 
@@ -320,12 +350,74 @@ test("a name calls the agent it points to alone, never by a word of it nor by a 
   expect(hears("Chama a vera2", ["Vera Costa", "vera2"], ["Véra Costa"])).toBe(true);
 });
 
-test("a yes is heard in every language the app speaks, and a no never is", () => {
-  const yes = "Yes|sim, pode|Sí, claro|oui|Ja|sì|ja graag|tak|да, давай|evet|ya|はい、お願いします|네|好的|OK";
-  for (const text of yes.split("|")) expect([text, saysYes(text)]).toEqual([text, true]);
-  const no =
-    "já chega|ya basta|please stop|pode parar|ok, wait|ok, but later|ja, später|oui, attends|好的，等一下|No|não|claro que não|ok, don't|nein|non|nie|нет|hayır|tidak|いいえ|아니요|不用|好像不用|はい、呼ばないで|tak usah|yesterday|";
-  for (const text of no.split("|")) expect([text, saysYes(text)]).toEqual([text, false]);
+test("a yes is heard in every language the app speaks, and only when it is the whole answer", () => {
+  const said: Record<string, { yes: string[]; no: string[] }> = {
+    en: {
+      yes: ["Yes", "OK", "Yes, please call him in now", "Sure, that would be great", "Yeah, go ahead and bring her in"],
+      no: ["Yes?", "Ok so what about the invoice", "please stop", "ok, but later", "ok, don't", "yesterday", "No"],
+    },
+    pt: {
+      yes: ["sim, pode", "Sim, pode chamar ela agora", "Claro, por favor"],
+      no: ["Pode me mandar o relatório", "claro que não", "já chega", "pode parar", "Sim?", "não"],
+    },
+    es: {
+      yes: ["Sí, claro", "Sí, llámalo por favor"],
+      no: ["Sí, pero primero el informe", "ya basta", "¿Vale?"],
+    },
+    fr: {
+      yes: ["oui", "Oui, fais-le venir s'il te plaît"],
+      no: ["Oui, mais d'abord la facture", "oui, attends", "non"],
+    },
+    de: {
+      yes: ["Ja", "Ja, hol ihn bitte dazu"],
+      no: ["Ja, aber zuerst die Rechnung", "ja, später", "Genau das meinte ich nicht", "nein"],
+    },
+    it: {
+      yes: ["sì", "Sì, falla entrare, grazie"],
+      no: ["Certo che la fattura manca", "Sì, dopo"],
+    },
+    nl: {
+      yes: ["ja graag", "Ja, haal hem er maar bij"],
+      no: ["Ja, maar eerst de factuur", "Goed, wacht"],
+    },
+    pl: {
+      yes: ["tak", "Tak, zaproś ją, dziękuję"],
+      no: ["Tak, ale najpierw faktura", "nie"],
+    },
+    ru: {
+      yes: ["да, давай", "Да, позовите его, пожалуйста"],
+      no: ["Да, но сначала счёт", "нет"],
+    },
+    tr: {
+      yes: ["evet", "Tabii ki, onu davet et"],
+      no: ["Evet ama önce fatura", "hayır"],
+    },
+    id: {
+      yes: ["ya", "Ya, tolong panggil dia"],
+      no: ["Ya sudah, lanjut ke faktur", "tak usah", "tidak"],
+    },
+    ja: {
+      yes: ["はい", "はい、お願いします", "ええ、呼んでください"],
+      no: ["うんざりだ", "ええと、請求書は", "はい、それで請求書ですが", "はい、呼ばないで", "はい？", "いいえ"],
+    },
+    ko: {
+      yes: ["네", "네, 불러 주세요", "그래요, 부탁드립니다"],
+      no: ["그래도 괜찮아, 아직", "예를 들어 송장", "네가 해", "네?", "아니요"],
+    },
+    zh: {
+      yes: ["好的", "好的，请叫他进来", "可以啊"],
+      no: ["对了，还有一件事", "行李到了", "对不起", "好像不用", "好的，等一下", "不用"],
+    },
+  };
+  for (const [lang, { yes, no }] of Object.entries(said)) {
+    for (const text of yes) expect([lang, text, saysYes(text)]).toEqual([lang, text, true]);
+    for (const text of no) expect([lang, text, saysYes(text)]).toEqual([lang, text, false]);
+  }
+  expect(saysYes("")).toBe(false);
+  // The agent's name is heard on its own, whatever stands beside it.
+  const asked = { userId: null, agentId: "ada", text: "Should I call Leo in?" };
+  const answer = { userId: "me", agentId: null, text: "Yes, get Leo" };
+  expect(calledIn([asked, answer], ["Leo"], [], "me")).toBe(true);
 });
 
 test("work asked of an agent that came into another's call never reads that conversation", async () => {
@@ -356,26 +448,6 @@ test("work asked of an agent that came into another's call never reads that conv
       await use("read_conversation", { message: earlier.id }),
       await use("search_context", { query: "green ladder" }),
     ].map((found) => found.includes("EARLIER"));
-  };
-  const typed = async (agentId: string) => {
-    const own = await openDm(f.db, f.owner.id, f.org.id, { agentId }, { pubsub: f.pubsub });
-    const author = { type: "person" as const, userId: f.owner.id };
-    const m = await insertMessage(f.db, { orgId: f.org.id, channelId: own.id, author, body: "What did we say?" });
-    const [run] = await f.db
-      .insert(schema.agentRuns)
-      .values({
-        orgId: f.org.id,
-        agentId,
-        channelId: own.id,
-        threadRootId: m.id,
-        triggerMessageId: m.id,
-        trigger: "dm",
-        hop: 0,
-        status: "running",
-      })
-      .returning();
-    if (!run) throw new Error("no run");
-    return run;
   };
   const lodis = await handoff(callId, "What did we say?", lodi);
   const leos = await handoff(callId, "What did we say?", leo.id);
@@ -409,6 +481,117 @@ test("work asked of an agent that came into another's call never reads that conv
   // The call's own agent asks one that is in it.
   expect((await ask(await handoff(callId, "And the ladder?", f.agent.id), "leo")).refused).toBeUndefined();
 }, 30_000);
+
+test("nor anything kept in it: its files, its tasks, the work going on there", async () => {
+  const { dm, callId } = await directCall();
+  const lodi = (await rightHandId(f.db, f.org.id)) ?? "";
+  const ours = { type: "agent" as const, agentId: f.agent.id, channelId: dm.id };
+  const table = (title: string) => ({
+    title,
+    content: { kind: "table" as const, columns: ["Step"], rows: [["one"]] },
+  });
+  const file = await createArtifact(f.artifactDeps, ours, f.org.id, table("KEPT ladder"));
+  const shown = await createArtifact(f.artifactDeps, ours, f.org.id, table("STAGE ladder"));
+  const open = await createArtifact(f.artifactDeps, ours, f.org.id, table("OPEN ladder"));
+  await setFileSharing(f.artifactDeps, f.owner.id, f.org.id, open.id, { mode: "everyone" });
+  const person = { type: "person" as const, userId: f.owner.id };
+  const issues = { db: f.db, pubsub: f.pubsub };
+  const task = await createIssue(issues, person, f.org.id, { title: "KEPT rung", channelId: dm.id });
+  const given = await createIssue(issues, person, f.org.id, {
+    title: "GIVEN rung",
+    channelId: dm.id,
+    assignees: [{ type: "agent", id: leo.id }],
+  });
+  const m = await insertMessage(f.db, { orgId: f.org.id, channelId: dm.id, author: person, body: "Paint it" });
+  await f.db.insert(schema.agentWorks).values({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    channelId: dm.id,
+    title: "KEPT paint",
+    anchorMessageId: m.id,
+    homeThreadId: m.id,
+    ownThread: false,
+    status: "live",
+    how: "agent",
+    lastUpdateAt: new Date(),
+  });
+  // Leo has a report too, so it may ask how the team is doing.
+  await f.db.update(schema.agents).set({ reportsToAgentId: leo.id }).where(eq(schema.agents.id, f.agent.id));
+  await f.db.update(schema.agentRuns).set({ status: "done" });
+  await bring(callId, lodi);
+  await bring(callId);
+  later(1_000);
+
+  const sources = [
+    createArtifactToolSource(f.artifactDeps),
+    createIssueToolSource(f.artifactDeps),
+    createTeamStatusToolSource(),
+  ];
+  const user = (run: Parameters<typeof ctxOf>[0]) => async (name: string, input: Record<string, unknown>) => {
+    const ctx = ctxOf(run);
+    const tools = (await Promise.all(sources.map((s) => s.tools(ctx)))).flat();
+    return JSON.stringify((await tools.find((t) => t.name === name)?.execute(input, ctx)) ?? "no such tool");
+  };
+  /** What a run gets to know of what is kept there, by where it came from. */
+  const knows = async (run: Parameters<typeof ctxOf>[0]) => {
+    const use = user(run);
+    const reads: Record<string, string> = {
+      files: await use("list_artifacts", {}),
+      search: await use("list_artifacts", { query: "KEPT" }),
+      open: await use("read_artifact", { artifact_id: file.id }),
+      share: await use("share_artifact", { artifact_id: file.id }),
+      tasks: await use("list_issues", {}),
+      task: await use("list_issues", { issue: `#${task.number}` }),
+      comment: await use("comment_issue", { issue: `#${task.number}`, text: "Done" }),
+      team: await use("team_status", {}),
+    };
+    return Object.keys(reads).filter((k) => /KEPT (ladder|rung|paint)|Commented on/.test(reads[k] ?? ""));
+  };
+  const lodis = await handoff(callId, "Where is the ladder?", lodi);
+  const leos = await handoff(callId, "Where is the ladder?", leo.id);
+  const { run: ninas } = await ask(leos, "nina");
+  if (!ninas) throw new Error("a third agent may be asked");
+  for (const run of [lodis, leos, ninas]) expect(await knows(run)).toEqual([]);
+
+  // What is shared past it, or given to the agent, it reads that way.
+  for (const run of [lodis, leos]) {
+    expect(await user(run)("list_artifacts", {})).toContain("OPEN ladder");
+    expect(await user(run)("read_artifact", { artifact_id: open.id })).toContain("OPEN ladder");
+  }
+  expect(await user(leos)("list_issues", { issue: `#${given.number}` })).toContain("GIVEN rung");
+  // What the call shows is before it, for as long as it is there.
+  const reads = async () => (await user(leos)("read_artifact", { artifact_id: shown.id })).includes("STAGE ladder");
+  expect(await reads()).toBe(false);
+  await f.db
+    .update(schema.calls)
+    .set({ stageAgentId: f.agent.id, stageFileId: shown.id })
+    .where(eq(schema.calls.id, callId));
+  expect(await reads()).toBe(true);
+  await removeAgent(calls, f.owner.id, f.org.id, callId, leo.id);
+  expect(await reads()).toBe(false);
+
+  // Asked in their own conversation, both read for the person as ever.
+  await f.db.update(schema.agentRuns).set({ status: "done" });
+  expect(await knows(await typed(lodi))).toEqual(["search", "open", "share", "tasks", "task", "comment", "team"]);
+  expect(await knows(await typed(leo.id))).toEqual(expect.arrayContaining(["search", "open", "tasks", "task", "team"]));
+  await f.db.update(schema.agents).set({ reportsToAgentId: null }).where(eq(schema.agents.id, f.agent.id));
+}, 60_000);
+
+test("what a run may read costs an ordinary run no query more, and the call's own agent one", async () => {
+  const { callId } = await directCall();
+  const plain = await typed(leo.id);
+  const own = await handoff(callId, "And the ladder?", f.agent.id);
+  enableCaches();
+  try {
+    const cost = async (runId: string) => {
+      await closedToRun(f.db, f.org.id, runId);
+      return (await countQueries(() => closedToRun(f.db, f.org.id, runId))).queries;
+    };
+    expect([await cost(plain.id), await cost(own.id)]).toEqual([0, 1]);
+  } finally {
+    enableCaches(false);
+  }
+});
 
 test("at work in its own conversation with the person already, an agent that comes in still answers in the call", async () => {
   const { callId } = await directCall();

@@ -950,13 +950,15 @@ joins, and gets nothing of that conversation. That is one fact on its seat (`cal
 which everything that reads the call for it asks: its context and notes have no chat, title or parked work, and it neither
 decides who answers nor writes the recap. The join says `visit`, and the voice service gives it only what begins once it is
 there. What is asked of it runs in the person's own DM with it, and reads nothing of the call's conversation
-(`visitedBehindRun`), nor does what it asks of others for that, which shares no run with other work (`otherVisit`).
+(`visitedBehindRun`), nor does what it asks of others for that, which shares no run with other work (`otherVisit`). That
+goes for what is kept there too: its files, its tasks and the work going on in it (`closedToRun`). A file shared past the
+conversation or that names the agent, a task given to the agent, and the file on the call's stage stay open to it.
 
 It comes in from the call's invite list, or asked aloud once the conversation's person said its whole name or handle in the
-call, or yes right after an agent asked about it by that name (`calledIn`). An event held there brings none in. Everyone of
-the conversation is told all the while it is there, and may take it out at any moment, which stops what it was asked there;
-it comes back once its name is said again or it is picked in the list. In two people's direct call nothing changes: only the
-right hand joins it.
+call, or a yes and nothing else right after an agent asked about it by that name (`calledIn`). An event held there brings
+none in. Everyone of the conversation is told all the while it is there, and may take it out at any moment, which stops
+what it was asked there; it comes back once its name is said again or it is picked in the list. In two people's direct call
+nothing changes: only the right hand joins it.
 
 **Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
 by asking it. Asked by someone who may not, it holds for that call alone.

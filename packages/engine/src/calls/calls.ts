@@ -410,7 +410,7 @@ export async function callStageChanged(
 ) {
   const { db } = deps;
   const { orgId, agentId, fileId } = input;
-  const callId = (await callBehindRun(db, orgId, input.runId))?.callId;
+  const callId = await callBehindRun(db, orgId, input.runId);
   if (!callId) return 0;
   const changed = input.here
     ? await db

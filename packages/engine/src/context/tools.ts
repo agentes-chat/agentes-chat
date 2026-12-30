@@ -25,7 +25,7 @@ import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from 
 import { fileHitsForAgent, filesForEveryone } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
-import { visitedBehindRun } from "../calls/asked";
+import { closedToRun } from "../calls/asked";
 import { callRecapOf, recapText } from "../calls/recap-text";
 import { callTranscriptTool } from "../calls/tools";
 import { isChannelMember, onlyReaderOf, peopleAllIn, personReach, publicChannelIds } from "../channels";
@@ -228,7 +228,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
    * sessions everyone here also reads (ADR 0215 §19; never in a background run, whose work goes on to conversations
    * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM. Work heard apart
    * from its conversation (`RunAuthority`) reads nothing of it, nor does work asked of it in another agent's direct call
-   * of theirs (`visitedBehindRun`). For what every member reads, its public channels alone.
+   * of theirs (`closedToRun`). For what every member reads, its public channels alone.
    */
   const recallScope = async (ctx: ToolContext) => {
     if (ctx.everyMember) {
@@ -240,9 +240,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       const [reach, authority, visited] = await Promise.all([
         personReach(ctx.db, ctx.orgId, reader),
         callAuthority(ctx),
-        visitedBehindRun(ctx.db, ctx.orgId, ctx.runId),
+        closedToRun(ctx.db, ctx.orgId, ctx.runId),
       ]);
-      const closed = [authority?.apart && ctx.channelId, visited?.channelId];
+      const closed = [authority?.apart && ctx.channelId, ...visited];
       return { channels: reach.filter((id) => !closed.includes(id)), own: null, asker: null };
     }
     const [searched, sessions, asker] = await Promise.all([

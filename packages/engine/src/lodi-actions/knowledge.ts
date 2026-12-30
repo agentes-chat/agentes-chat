@@ -384,7 +384,7 @@ const deleteIssueAction: WorkspaceAction = {
   needs: null,
   async resolve(ctx, person, input) {
     // Only a task they see: a limited one's title never reaches the card.
-    const row = await findVisible(ctx.db, { type: "person", userId: person }, ctx.orgId, {
+    const row = await findVisible(ctx.db, { type: "person", userId: person, runId: ctx.runId }, ctx.orgId, {
       number: Number(input.number),
     }).catch((error) => {
       if (error instanceof NotFoundError) return null;

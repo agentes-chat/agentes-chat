@@ -1,10 +1,10 @@
-import { and, type Executor, eq, inArray, ne, schema, sql } from "@agenteschat/db";
-import { rootMessageId, UUID } from "../authority";
+import { and, type Executor, eq, inArray, ne, rowsOf, schema, sql } from "@agenteschat/db";
+import { type RootAt, rootAt, rootMessageId, runTrigger, UUID } from "../authority";
 import { caches } from "../cache";
 import { callAskOf } from "../notices";
-import { guestHere, visitedPerson, workChannels } from "./seats";
+import { guestHere, heldHere, visitedIn, workChannels } from "./seats";
 
-const { agentRuns, callParticipants, calls, channels, messages } = schema;
+const { agentRuns, artifacts, callParticipants, calls, channels, issues, messages } = schema;
 
 type RunRef = { orgId: string; agentId: string; triggerMessageId: string };
 
@@ -39,59 +39,77 @@ export async function askedBeforeGuest(db: Executor, callId: string, run: RunRef
 }
 
 /**
- * The call a run's work was asked for in, and the agent it was asked of: the run a `call_ask` woke, and any its work led
- * to, another agent's too (a consult, an answer that came back, a follow-up). Null for other work, a run that only read
- * the ask while at work on something else included.
+ * The call a run's work was asked for in: the run a `call_ask` woke, and any its work led to, another agent's too (a
+ * consult, an answer that came back, a follow-up). Null for other work, a run that only read the ask while at work on
+ * something else included.
  */
-export async function callBehindRun(db: Executor, orgId: string, runId: string) {
-  if (!UUID.test(runId)) return null;
-  const [run] = await db
-    .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  return run && !run.background ? callBehindMessage(db, orgId, run.triggerMessageId) : null;
-}
+export const callBehindRun = async (db: Executor, orgId: string, runId: string) =>
+  (await rootOfRun(db, orgId, runId))?.callId ?? null;
 
-/** The same of a message: a call's ask, or one another agent's work for it wrote. */
-async function callBehindMessage(db: Executor, orgId: string, messageId: string) {
-  const rootId = await rootMessageId(db, orgId, messageId);
-  if (!rootId) return null;
-  const [root] = await db
-    .select({ agentId: messages.authorAgentId, meta: messages.meta })
-    .from(messages)
-    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
-  const callId = callAskOf(root?.meta)?.callId;
-  return callId && root?.agentId ? { callId, agentId: root.agentId } : null;
+async function rootOfRun(db: Executor, orgId: string, runId: string) {
+  const run = UUID.test(runId) ? await runTrigger(db, orgId, runId) : undefined;
+  return run && !run.background ? rootAt(db, orgId, run.triggerMessageId) : null;
 }
 
 /**
- * The direct conversation whose call this work was asked in, when the agent it was asked of only came into that call
- * (`visitedPerson`), and that conversation's own agents: this work gets nothing of it. Null for other work.
+ * A visit: work asked in a direct call of the agent that only came into it (`visitedPerson`). `agentIds`: that
+ * conversation's own agents. Null for any other work, which costs no query once its root is known.
  */
-export async function visitedBehindRun(db: Executor, orgId: string, runId: string) {
-  const ask = await visitBehind(db, await callBehindRun(db, orgId, runId));
-  if (!ask) return null;
-  const [dm] = await db
-    .select({ channelId: channels.id, key: channels.dmKey })
+async function visitAt(db: Executor, orgId: string, root: RootAt | null) {
+  if (!root?.callId) return null;
+  const [asked] = await db
+    .select({ channelId: channels.id, key: channels.dmKey, agentId: messages.authorAgentId })
     .from(calls)
-    .innerJoin(channels, eq(channels.id, calls.channelId))
-    .where(eq(calls.id, ask.callId));
-  if (!dm) return null;
-  const agentIds = (dm.key ?? "").split("|").flatMap((p) => (p.startsWith("a:") ? [p.slice(2)] : []));
-  return { channelId: dm.channelId, agentIds };
+    .innerJoin(channels, and(eq(channels.id, calls.channelId), eq(channels.kind, "dm")))
+    .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, root.messageId)))
+    .where(and(eq(calls.id, root.callId), heldHere));
+  if (!asked?.agentId || !visitedIn(asked.key, asked.agentId)) return null;
+  const agentIds = (asked.key ?? "").split("|").flatMap((p) => (p.startsWith("a:") ? [p.slice(2)] : []));
+  return { callId: root.callId, agentId: asked.agentId, channelId: asked.channelId, agentIds };
 }
 
-const visitBehind = async (db: Executor, ask: Awaited<ReturnType<typeof callBehindRun>>) =>
-  ask && (await visitedPerson(db, ask.callId, ask.agentId)) ? ask : null;
+/** The visit a run works for, its own agent's or any its work led to: this work gets nothing of that conversation. */
+export const visitedBehindRun = async (db: Executor, orgId: string, runId: string) =>
+  visitAt(db, orgId, await rootOfRun(db, orgId, runId));
+
+/**
+ * The conversations a run reads nothing kept in, whoever it reads for: the one its work visits (`visitedBehindRun`), with
+ * those of the tasks and the live files kept there. None for any other run.
+ */
+export async function closedToRun(db: Executor, orgId: string, runId: string | null | undefined): Promise<string[]> {
+  const visit = runId ? await visitedBehindRun(db, orgId, runId) : null;
+  if (!visit) return [];
+  const rows = rowsOf<{ id: string }>(
+    await db.execute(sql`with recursive kept(id) as (
+        select ${visit.channelId}::uuid
+        union
+        select o.id from kept cross join lateral (
+          select conversation_channel_id as id from ${issues} where org_id = ${orgId}::uuid and channel_id = kept.id
+          union all
+          select conversation_channel_id from ${artifacts}
+            where org_id = ${orgId}::uuid and channel_id = kept.id and share = 'conversation') o
+          where o.id is not null)
+      select id from kept`),
+  );
+  return rows.map((r) => r.id);
+}
+
+/** Whether the agent a run's visit is of has this file before it now, on the call's stage. */
+export async function onVisitStage(db: Executor, orgId: string, runId: string, fileId: string) {
+  const visit = await visitedBehindRun(db, orgId, runId);
+  if (!visit) return false;
+  const [call] = await db.select({ fileId: calls.stageFileId }).from(calls).where(eq(calls.id, visit.callId));
+  return call?.fileId === fileId && callHears(db, visit.callId, visit.agentId);
+}
 
 /**
  * Whether a message asks for work of a visit (`visitedBehindRun`) that this run isn't on: what a run may read goes by
  * what it began with, so work of a visit shares only a run of that visit.
  */
 export async function otherVisit(db: Executor, orgId: string, messageId: string, runId: string) {
-  const visit = await visitBehind(db, await callBehindMessage(db, orgId, messageId));
+  const visit = await visitAt(db, orgId, await rootAt(db, orgId, messageId));
   if (!visit) return false;
-  const run = await callBehindRun(db, orgId, runId);
+  const run = await visitedBehindRun(db, orgId, runId);
   return run?.callId !== visit.callId || run.agentId !== visit.agentId;
 }
 
