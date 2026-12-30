@@ -4314,6 +4314,7 @@
     "copied": "Adresse kopiert",
     "settings": "E-Mail-Einstellungen",
     "search": "E-Mails suchen",
+    "refresh": "Aktualisieren",
     "show": "Anzeigen",
     "folder": {
       "inbox": "Posteingang",
@@ -4357,6 +4358,10 @@
       "title": "Adresse von {{name}} wird eingerichtet",
       "text": "Das kann dauern, wenn viele Agenten gleichzeitig eine bekommen."
     },
+    "held": {
+      "title": "{{name}} bekommt eine Adresse, sobald der Tarif beginnt",
+      "text": "Bekommt eine Adresse, sobald der Tarif beginnt"
+    },
     "failed": {
       "title": "Die Adresse von {{name}} ist noch nicht bereit",
       "text": "Wir versuchen es weiter. Du kannst es auch jetzt versuchen."
@@ -4383,6 +4388,7 @@
     "state": {
       "off": "Aus",
       "creating": "Wird eingerichtet",
+      "held": "Sobald der Tarif beginnt",
       "failed": "Noch nicht bereit"
     },
     "reason": {
@@ -4417,6 +4423,7 @@
       "person": "Jemand hier hat E-Mails dieses Absenders in den Spam verschoben, deshalb liest {{name}} sie nicht.",
       "show": "Text anzeigen",
       "not": "Kein Spam, {{name}} darf sie lesen",
+      "notSpam": "Kein Spam",
       "textLabel": "Was in der E-Mail steht",
       "noText": "Sie enthält keinen Text.",
       "moved": "In den Posteingang verschoben, wo {{name}} sie lesen kann",
@@ -18541,6 +18548,8 @@
     "upload": "Datei hochladen",
     "uploading": "„{{name}}“ wird hochgeladen…",
     "uploaded": "„{{name}}“ ist im Drive.",
+    "uploadedMany_one": "{{count}} Datei ist im Drive.",
+    "uploadedMany_other": "{{count}} Dateien sind im Drive.",
     "uploadVersion": "Neue Version hochladen",
     "uploadingVersion": "Wird hochgeladen…",
     "tooLarge": "„{{name}}“ ist größer als {{max}}, das Limit pro Datei.",
@@ -22217,14 +22226,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} wartet auf deine Freigabe",
       "yourAnswer": "{{name}} wartet auf deine Antwort",
-      "helping": "{{to}} hilft {{from}}",
+      "helping": "{{to}} arbeitet auf Wunsch von {{from}}",
       "done": "{{to}} ist fertig. {{from}} schreibt",
       "notDone": "{{to}} ist nicht fertig geworden. {{from}} schreibt",
       "handedOff": "{{to}} arbeitet an dem, was {{from}} übergeben hat"
     },
     "consultLine": {
       "answering": "Antwortet {{name}}",
-      "helping": "Hilft {{name}}",
+      "helping": "Arbeitet auf Wunsch von {{name}}",
       "yourApproval": "Wartet auf deine Freigabe",
       "yourAnswer": "Wartet auf deine Antwort",
       "waitingApproval": "Wartet auf eine Freigabe",
@@ -22344,7 +22353,6 @@
       "talk": "Mit {{name}} sprechen",
       "missing": "Diese Unterhaltung ist nicht mehr da.",
       "missingWhy": "Sie wurde gelöscht, oder du siehst nicht mehr, wo sie angefragt wurde.",
-      "helping": "hilft {{name}}",
       "asked": "auf Wunsch von {{name}}",
       "see": "Unterhaltung ansehen",
       "whole": "Ganze Unterhaltung ansehen",
@@ -22774,6 +22782,8 @@
     "sayHiPerson": "Sag {{name}} Hallo",
     "sayHiChannel": "Sag Hallo in #{{channel}}",
     "sayHiText": "Erwähne einen Agenten mit @, und er steigt ein.",
+    "noAgentChannel": "Noch kein Agent in #{{channel}}",
+    "noAgentText": "Füge einen Agenten hinzu, um hier Antworten zu bekommen.",
     "readOnlyEmpty": "Nachrichten erscheinen hier",
     "suggestions": "Vorschläge für den Start",
     "suggest": {
@@ -23629,13 +23639,15 @@
       "helpingYou": "Du hilfst",
       "watch": "Zusehen",
       "continue": "Weiter",
-      "doneBy": "Erledigt von {{name}} um {{time}}. {{agent}} hat die Seite neu gelesen und weitergemacht.",
-      "doneByYou": "Von dir erledigt um {{time}}. {{agent}} hat die Seite neu gelesen und weitergemacht.",
-      "doneAt": "Erledigt um {{time}}. {{agent}} hat die Seite neu gelesen und weitergemacht.",
-      "failed": "Hat nicht geklappt.",
-      "expired": "Niemand hat es rechtzeitig geöffnet. {{name}} hat aufgehört und Bescheid gesagt.",
-      "cancelled": "Anfrage abgebrochen.",
-      "withdrawn": "{{name}} braucht das nicht mehr.",
+      "doneBy": "Erledigt von {{name}}",
+      "doneByYou": "Von dir erledigt",
+      "done": "Erledigt",
+      "failed": "Hat nicht geklappt",
+      "expired": "Niemand hat es rechtzeitig geöffnet",
+      "leftBy": "{{name}} hat es geöffnet und nicht zurückgegeben",
+      "leftByYou": "Du hast es geöffnet und nicht zurückgegeben",
+      "cancelled": "Anfrage abgebrochen",
+      "withdrawn": "{{name}} braucht das nicht mehr",
       "busy": "Jemand anderes hilft schon.",
       "openFailed": "Konnte gerade nicht geöffnet werden. Versuch es noch einmal."
     },
@@ -24294,10 +24306,7 @@
     "seeWhole": "Ganzen Bildschirm ansehen",
     "card": {
       "group": "Bitte von {{name}} um Hilfe am Computer",
-      "where": "Auf dem Bildschirm von {{name}}",
-      "doneBy": "Erledigt von {{name}} um {{time}}. {{agent}} hat sich den Bildschirm noch einmal angesehen und weitergemacht.",
-      "doneByYou": "Von dir erledigt um {{time}}. {{agent}} hat sich den Bildschirm noch einmal angesehen und weitergemacht.",
-      "doneAt": "Erledigt um {{time}}. {{agent}} hat sich den Bildschirm noch einmal angesehen und weitergemacht."
+      "where": "Auf dem Bildschirm von {{name}}"
     },
     "after": {
       "titleNoSite": "Hat den Bildschirm genutzt",
@@ -28091,6 +28100,14 @@
       "inTurn": "Ich mache erst noch etwas anderes fertig. Das hier kommt direkt danach.",
       "inChat": "Die Antwort steht im Chat.",
       "askInChat": "Ich habe eine Frage im Chat hinterlassen.",
+      "own": {
+        "question": "{{question}} Du kannst in unserer Unterhaltung antworten.",
+        "approval": "Ich brauche dein OK in unserer Unterhaltung, bevor ich weitermache.",
+        "input": "Ich brauche etwas von dir in unserer Unterhaltung, bevor ich weitermache.",
+        "noAi": "Ich habe gerade keine KI, mit der ich arbeiten kann, deshalb geht das noch nicht. Unsere Unterhaltung zeigt, was fehlt.",
+        "inChat": "Die Antwort steht in unserer Unterhaltung.",
+        "askInChat": "Ich habe eine Frage in unserer Unterhaltung hinterlassen."
+      },
       "wait": {
         "plan": "Mein Abo hat sein Limit erreicht. Ich mache das, sobald es sich zurücksetzt.",
         "planAt": "Mein Abo hat sein Limit erreicht. Ich mache das {{when}}, wenn es sich zurücksetzt.",

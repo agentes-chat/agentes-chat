@@ -4459,6 +4459,7 @@
     "copied": "Dirección copiada",
     "settings": "Configuración del correo",
     "search": "Buscar correos",
+    "refresh": "Actualizar",
     "show": "Mostrar",
     "folder": {
       "inbox": "Recibidos",
@@ -4504,6 +4505,10 @@
       "title": "Preparando la dirección de {{name}}",
       "text": "Puede tardar cuando muchos agentes reciben una a la vez."
     },
+    "held": {
+      "title": "{{name}} recibe una dirección cuando empiece el plan",
+      "text": "Recibe una dirección cuando empiece el plan"
+    },
     "failed": {
       "title": "La dirección de {{name}} aún no está lista",
       "text": "Seguimos intentándolo. También puedes intentarlo ahora."
@@ -4531,6 +4536,7 @@
     "state": {
       "off": "Desactivado",
       "creating": "En preparación",
+      "held": "Cuando empiece el plan",
       "failed": "Aún no está listo"
     },
     "reason": {
@@ -4565,6 +4571,7 @@
       "person": "Alguien de aquí movió a spam los correos de este remitente, así que {{name}} no los lee.",
       "show": "Mostrar texto",
       "not": "No es spam, dejar que {{name}} lo lea",
+      "notSpam": "No es spam",
       "textLabel": "Lo que dice el correo",
       "noText": "No tiene texto.",
       "moved": "Pasó a recibidos, donde {{name}} puede leerlo",
@@ -19095,6 +19102,9 @@
     "upload": "Subir archivo",
     "uploading": "Subiendo “{{name}}”…",
     "uploaded": "“{{name}}” está en el Drive.",
+    "uploadedMany_one": "{{count}} archivo está en el Drive.",
+    "uploadedMany_many": "{{count}} archivos están en el Drive.",
+    "uploadedMany_other": "{{count}} archivos están en el Drive.",
     "uploadVersion": "Subir nueva versión",
     "uploadingVersion": "Subiendo…",
     "tooLarge": "“{{name}}” supera los {{max}}, el límite por archivo.",
@@ -22830,14 +22840,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} espera tu aprobación",
       "yourAnswer": "{{name}} espera tu respuesta",
-      "helping": "{{to}} ayudando a {{from}}",
+      "helping": "{{to}} trabaja a pedido de {{from}}",
       "done": "{{to}} terminó. {{from}} está escribiendo",
       "notDone": "{{to}} no terminó. {{from}} está escribiendo",
       "handedOff": "{{to}} trabaja en lo que {{from}} le pasó"
     },
     "consultLine": {
       "answering": "Respondiendo a {{name}}",
-      "helping": "Ayudando a {{name}}",
+      "helping": "Trabajando a pedido de {{name}}",
       "yourApproval": "Espera tu aprobación",
       "yourAnswer": "Espera tu respuesta",
       "waitingApproval": "Espera una aprobación",
@@ -22957,7 +22967,6 @@
       "talk": "Hablar con {{name}}",
       "missing": "Esta conversación ya no está aquí.",
       "missingWhy": "Se eliminó, o ya no ves dónde se pidió.",
-      "helping": "ayudando a {{name}}",
       "asked": "a pedido de {{name}}",
       "see": "Ver conversación",
       "whole": "Ver la conversación completa",
@@ -23393,6 +23402,8 @@
     "sayHiPerson": "Saluda a {{name}}",
     "sayHiChannel": "Saluda en #{{channel}}",
     "sayHiText": "Menciona a un agente con @ y se suma a la conversación.",
+    "noAgentChannel": "Todavía no hay agentes en #{{channel}}",
+    "noAgentText": "Agrega un agente para tener respuestas aquí.",
     "readOnlyEmpty": "Los mensajes aparecen aquí",
     "suggestions": "Sugerencias para empezar",
     "suggest": {
@@ -24254,13 +24265,15 @@
       "helpingYou": "Estás ayudando",
       "watch": "Mirar",
       "continue": "Continuar",
-      "doneBy": "Hecho por {{name}} a las {{time}}. {{agent}} volvió a leer la página y siguió.",
-      "doneByYou": "Hecho por ti a las {{time}}. {{agent}} volvió a leer la página y siguió.",
-      "doneAt": "Hecho a las {{time}}. {{agent}} volvió a leer la página y siguió.",
-      "failed": "No funcionó.",
-      "expired": "Nadie lo abrió a tiempo. {{name}} se detuvo y lo avisó.",
-      "cancelled": "Pedido cancelado.",
-      "withdrawn": "{{name}} ya no necesita esto.",
+      "doneBy": "Hecho por {{name}}",
+      "doneByYou": "Hecho por ti",
+      "done": "Hecho",
+      "failed": "No funcionó",
+      "expired": "Nadie lo abrió a tiempo",
+      "leftBy": "{{name}} lo abrió y salió sin devolverlo",
+      "leftByYou": "Lo abriste y saliste sin devolverlo",
+      "cancelled": "Pedido cancelado",
+      "withdrawn": "{{name}} ya no necesita esto",
       "busy": "Otra persona ya está ayudando.",
       "openFailed": "No se pudo abrir ahora. Inténtalo de nuevo."
     },
@@ -24968,12 +24981,7 @@
       "group": "Pedido de ayuda de {{name}} en la computadora",
       "group_female": "Pedido de ayuda de {{name}} en la computadora",
       "where": "En la pantalla de {{name}}",
-      "where_female": "En la pantalla de {{name}}",
-      "doneBy": "Lo hizo {{name}} a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneBy_female": "Lo hizo {{name}} a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneByYou": "Lo hiciste tú a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneByYou_female": "Lo hiciste tú a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneAt": "Hecho a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió."
+      "where_female": "En la pantalla de {{name}}"
     },
     "after": {
       "titleNoSite": "Usó la pantalla",
@@ -28825,6 +28833,14 @@
       "inTurn": "Primero termino otra cosa. Hago esto justo después.",
       "inChat": "La respuesta está en el chat.",
       "askInChat": "Dejé una pregunta en el chat.",
+      "own": {
+        "question": "{{question}} Puedes responder en nuestra conversación.",
+        "approval": "Necesito tu OK en nuestra conversación antes de seguir.",
+        "input": "Necesito algo de ti en nuestra conversación antes de seguir.",
+        "noAi": "Ahora mismo no tengo una IA con la que trabajar, así que todavía no puedo hacerlo. Nuestra conversación muestra qué falta.",
+        "inChat": "La respuesta está en nuestra conversación.",
+        "askInChat": "Dejé una pregunta en nuestra conversación."
+      },
       "wait": {
         "plan": "Mi plan llegó a su límite. Lo haré en cuanto se renueve.",
         "planAt": "Mi plan llegó a su límite. Lo haré {{when}}, cuando se renueve.",

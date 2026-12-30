@@ -4629,6 +4629,7 @@
     "copied": "Skopiowano adres",
     "settings": "Ustawienia e-maila",
     "search": "Szukaj e-maili",
+    "refresh": "Odśwież",
     "show": "Pokaż",
     "folder": {
       "inbox": "Odebrane",
@@ -4676,6 +4677,10 @@
       "title": "Przygotowujemy adres agenta {{name}}",
       "text": "To może potrwać, gdy wielu agentów dostaje adres jednocześnie."
     },
+    "held": {
+      "title": "{{name}} dostanie adres, gdy zacznie się plan",
+      "text": "Dostanie adres, gdy zacznie się plan"
+    },
     "failed": {
       "title": "Adres agenta {{name}} nie jest jeszcze gotowy",
       "text": "Wciąż próbujemy. Możesz też spróbować teraz."
@@ -4704,6 +4709,7 @@
     "state": {
       "off": "Wyłączony",
       "creating": "Przygotowywany",
+      "held": "Gdy zacznie się plan",
       "failed": "Jeszcze niegotowy"
     },
     "reason": {
@@ -4738,6 +4744,7 @@
       "person": "Ktoś stąd przeniósł e-maile tego nadawcy do spamu, więc {{name}} ich nie czyta.",
       "show": "Pokaż tekst",
       "not": "To nie spam, {{name}} może przeczytać",
+      "notSpam": "To nie spam",
       "textLabel": "Treść e-maila",
       "noText": "Nie zawiera tekstu.",
       "moved": "Przeniesiono do odebranych, gdzie {{name}} może go przeczytać",
@@ -19839,6 +19846,10 @@
     "upload": "Prześlij plik",
     "uploading": "Przesyłanie „{{name}}”…",
     "uploaded": "„{{name}}” jest w Drive.",
+    "uploadedMany_one": "{{count}} plik jest w Drive.",
+    "uploadedMany_few": "{{count}} pliki są w Drive.",
+    "uploadedMany_many": "{{count}} plików jest w Drive.",
+    "uploadedMany_other": "{{count}} pliku jest w Drive.",
     "uploadVersion": "Prześlij nową wersję",
     "uploadingVersion": "Przesyłanie…",
     "tooLarge": "„{{name}}” przekracza {{max}}, czyli limit na plik.",
@@ -23633,15 +23644,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} czeka na twoje zatwierdzenie",
       "yourAnswer": "{{name}} czeka na twoją odpowiedź",
-      "helping": "{{to}} pomaga agentowi {{from}}",
-      "helping_female": "{{to}} pomaga agentce {{from}}",
+      "helping": "{{to}} pracuje na prośbę: {{from}}",
       "done": "{{to}} skończył. {{from}} pisze",
       "notDone": "{{to}} nie skończył. {{from}} pisze",
       "handedOff": "{{to}} pracuje nad tym, co przekazał {{from}}"
     },
     "consultLine": {
       "answering": "Odpowiada agentowi {{name}}",
-      "helping": "Pomaga agentowi {{name}}",
+      "helping": "Pracuje na prośbę: {{name}}",
       "yourApproval": "Czeka na twoje zatwierdzenie",
       "yourAnswer": "Czeka na twoją odpowiedź",
       "waitingApproval": "Czeka na zatwierdzenie",
@@ -23774,8 +23784,6 @@
       "talk_female": "Porozmawiaj z {{name}}",
       "missing": "Tej rozmowy już tu nie ma.",
       "missingWhy": "Została usunięta albo nie widzisz już miejsca, w którym o nią poproszono.",
-      "helping": "pomaga agentowi {{name}}",
-      "helping_female": "pomaga agentce {{name}}",
       "asked": "na prośbę: {{name}}",
       "see": "Zobacz rozmowę",
       "whole": "Zobacz całą rozmowę",
@@ -24218,6 +24226,8 @@
     "sayHiPerson": "Przywitaj się z {{name}}",
     "sayHiChannel": "Przywitaj się na #{{channel}}",
     "sayHiText": "Wspomnij agenta przez @, a dołączy do rozmowy.",
+    "noAgentChannel": "Na #{{channel}} nie ma jeszcze agenta",
+    "noAgentText": "Dodaj agenta, aby dostawać tu odpowiedzi.",
     "readOnlyEmpty": "Tutaj pojawiają się wiadomości",
     "suggestions": "Na początek",
     "suggest": {
@@ -25095,18 +25105,15 @@
       "helpingYou": "Pomagasz",
       "watch": "Obserwuj",
       "continue": "Kontynuuj",
-      "doneBy": "Zrobione przez: {{name}} o {{time}}. {{agent}} ponownie przeczytał stronę i kontynuował.",
-      "doneBy_female": "Zrobione przez: {{name}} o {{time}}. {{agent}} ponownie przeczytała stronę i kontynuowała.",
-      "doneByYou": "Zrobione przez ciebie o {{time}}. {{agent}} ponownie przeczytał stronę i kontynuował.",
-      "doneByYou_female": "Zrobione przez ciebie o {{time}}. {{agent}} ponownie przeczytała stronę i kontynuowała.",
-      "doneAt": "Zrobione o {{time}}. {{agent}} ponownie przeczytał stronę i kontynuował.",
-      "doneAt_female": "Zrobione o {{time}}. {{agent}} ponownie przeczytała stronę i kontynuowała.",
-      "failed": "Nie udało się.",
-      "expired": "Nikt nie otworzył tego na czas. {{name}} przerwał i dał o tym znać.",
-      "expired_female": "Nikt nie otworzył tego na czas. {{name}} przerwała i dała o tym znać.",
-      "cancelled": "Prośba anulowana.",
-      "withdrawn": "{{name}} już tego nie potrzebuje.",
-      "withdrawn_female": "{{name}} już tego nie potrzebuje.",
+      "doneBy": "Zrobione przez: {{name}}",
+      "doneByYou": "Zrobione przez ciebie",
+      "done": "Zrobione",
+      "failed": "Nie udało się",
+      "expired": "Nikt nie otworzył tego na czas",
+      "leftBy": "Otwarte, ale nieoddane przez: {{name}}",
+      "leftByYou": "Otwarte, ale nieoddane przez ciebie",
+      "cancelled": "Prośba anulowana",
+      "withdrawn": "{{name}} już tego nie potrzebuje",
       "busy": "Ktoś inny już pomaga.",
       "openFailed": "Nie udało się teraz otworzyć. Spróbuj ponownie."
     },
@@ -25812,13 +25819,7 @@
     "seeWhole": "Zobacz cały ekran",
     "card": {
       "group": "Prośba o pomoc przy komputerze: {{name}}",
-      "where": "Na ekranie agenta {{name}}",
-      "doneBy": "Zrobione przez: {{name}}, {{time}}. {{agent}} ponownie spojrzał na ekran i kontynuował.",
-      "doneBy_female": "Zrobione przez: {{name}}, {{time}}. {{agent}} ponownie spojrzała na ekran i kontynuowała.",
-      "doneByYou": "Zrobione przez ciebie, {{time}}. {{agent}} ponownie spojrzał na ekran i kontynuował.",
-      "doneByYou_female": "Zrobione przez ciebie, {{time}}. {{agent}} ponownie spojrzała na ekran i kontynuowała.",
-      "doneAt": "Zrobione o {{time}}. {{agent}} ponownie spojrzał na ekran i kontynuował.",
-      "doneAt_female": "Zrobione o {{time}}. {{agent}} ponownie spojrzała na ekran i kontynuowała."
+      "where": "Na ekranie agenta {{name}}"
     },
     "after": {
       "titleNoSite": "Użył ekranu",
@@ -29765,6 +29766,14 @@
       "inTurn": "Najpierw kończę coś innego. To zrobię zaraz potem.",
       "inChat": "Odpowiedź jest na czacie.",
       "askInChat": "Na czacie czeka moje pytanie.",
+      "own": {
+        "question": "{{question}} Możesz odpowiedzieć w naszej rozmowie.",
+        "approval": "Potrzebuję twojej zgody w naszej rozmowie, zanim pójdę dalej.",
+        "input": "Potrzebuję czegoś od ciebie w naszej rozmowie, zanim pójdę dalej.",
+        "noAi": "Nie mam teraz AI, z którą mogę pracować, więc jeszcze tego nie zrobię. Nasza rozmowa pokazuje, czego brakuje.",
+        "inChat": "Odpowiedź jest w naszej rozmowie.",
+        "askInChat": "W naszej rozmowie czeka moje pytanie."
+      },
       "wait": {
         "plan": "Mój plan osiągnął limit. Zrobię to, gdy tylko się odnowi.",
         "planAt": "Mój plan osiągnął limit. Odnowienie: {{when}}, wtedy to zrobię.",

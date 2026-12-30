@@ -31,7 +31,7 @@ import { OverList } from "./tap";
 export interface SwipeAction {
   /** Said whole, to a screen reader. */
   label: string;
-  /** What the iPhone's key shows under its plate where the label is too long for it (past `WORD_MAX` letters). */
+  /** What the iPhone's key says under its icon where the label is too long for it (past `WORD_MAX` letters). */
   word?: string;
   icon: IconName;
   /** The filled symbol: what is on, and a press turns off. */

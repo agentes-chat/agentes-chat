@@ -9,6 +9,7 @@ import type {
   AgentEmailPage,
   AgentEmailQuestion,
   AgentEmailSettings,
+  AgentEmailState,
   AgentEmailThread,
   AgentEmailWriters,
   AgentSignature,
@@ -23,6 +24,13 @@ import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
 import { sentLine as oneLine, visibleText } from "./text";
+
+/**
+ * An address's state as the apps say it. Without a plan in force (`usePlanHold`) none is made yet, so one still
+ * `creating` waits for the plan (`held`): "Setting up" would never end.
+ */
+export const shownEmailState = <S extends AgentEmailState>(state: S, held: boolean): S | "held" =>
+  held && state === "creating" ? "held" : state;
 
 const HELD = {
   phishing: "phishing",
@@ -44,6 +52,10 @@ const heldKey = (reason: string | null) =>
 /** Why an email is in Spam, in one sentence. One this build doesn't know: it wasn't found safe. */
 export const heldLine = (t: TFunction, reason: string | null, agent: string) =>
   t(`agentEmail.spam.${heldKey(reason)}`, agentGrammar(agent));
+
+/** Whether a held email's text can be asked for: a virus's never is, and a server older than that doesn't say. */
+export const hasHeldText = (item: Pick<AgentEmailItem, "reason" | "releasable">): boolean =>
+  item.releasable !== undefined && item.reason !== "virus";
 
 /** The names of the workspace, its people and its agents, each with the addresses it may write from. */
 export type EmailNames = ReadonlyMap<string, ReadonlySet<string>>;

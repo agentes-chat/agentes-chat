@@ -1699,6 +1699,8 @@ export interface TeamProposalCard {
   /** The last try failed at `step`, creating nothing: `reason` in English, `status`/`code`/`params` to translate. */
   error?: { step: string; reason: string; status?: number; code?: string; params?: Record<string, unknown> } | null;
   undoneAt?: string;
+  /** Whoever created it put its first tasks off ("Depois"). */
+  tasksLaterAt?: string;
 }
 
 /** A team template by business type ("Ver modelos de time"), in the person's language. */
@@ -2376,7 +2378,7 @@ export interface RunConsultation {
   runId: string;
   agentId: string;
   consultedAgentId: string;
-  /** The consulted agent's run: the cards it posts here carry it (`agentRunId`), "ajudando o Theo". */
+  /** The consulted agent's run: the cards it posts here carry it (`agentRunId`), "a pedido do Theo". */
   consultedRunId: string | null;
   status: "open" | ConsultationStatus;
   /** Open, and the consulted agent waits: on a person, or for its computer to come back. */
@@ -4749,7 +4751,7 @@ export interface DirectMessage {
     authorType: string;
     /** I wrote it: the lists say "You:" before it. Absent from an older server and from a line heard live. */
     mine?: boolean;
-    /** Who wrote it, on a line heard live (`channel.activity`), where `mine` is unknown. */
+    /** Who wrote it: the lists name a colleague in an agent's DM. Absent from an older server. */
     authorId?: string | null;
   } | null;
   unread: number;
