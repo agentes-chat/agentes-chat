@@ -180,6 +180,8 @@ interface Candidate {
   body: string[];
   /** The settings map's entry, for a setting. */
   entry?: SettingsMapEntry;
+  /** What a setting can be set to, each choice's words. */
+  choices?: string[][];
   /** Whose it is, when not the workspace's: the asking person's own, or one agent's. */
   of?: "me" | "agent";
   render: () => string;
@@ -259,6 +261,7 @@ export function productHelp(
           [...startOf(e), ...e.path, ...(e.card ? [e.card] : []), nameOf(e)].map((k) => words(at, k)).join(" "),
         ),
         body: wordsOf([...(e.hint ? [e.hint] : []), ...(e.choices ?? [])].map((k) => words(at, k)).join(" ")),
+        choices: e.choices?.map((k) => wordsOf(words(at, k)).filter((w) => !ASKING.has(w))),
         ...(MY_PATHS.has(e.path[0] ?? "")
           ? { of: "me" as const }
           : e.screen.startsWith("agent:")
@@ -280,11 +283,19 @@ export function productHelp(
   );
   const best = new Map<string, Candidate & { score: number }>();
   for (const c of candidates) {
+    // Asked for one of its choices and nothing else, a setting is almost named by it: "Is there a dark mode?" is the
+    // theme's Dark, before a setting with "dark" among other words of its name and after one named that alone.
+    const chosen = c.choices?.find(
+      (of) =>
+        of.length > 0 &&
+        of.every((word) => wanted.some((w) => agree(w, word) >= 0.8)) &&
+        wanted.every((w) => agreement(w, [...c.heading, ...of]) >= 0.8),
+    );
     let score = 0;
     let named = 0;
     let placed = 0;
     for (const w of wanted) {
-      const inName = agreement(w, c.heading);
+      const inName = Math.max(agreement(w, c.heading), 0.9 * agreement(w, chosen ?? []));
       const above = agreement(w, c.under);
       named += inName;
       placed += above;
