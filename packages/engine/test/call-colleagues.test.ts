@@ -567,7 +567,9 @@ test("the agent's own line is said once in its voice as it works, and posted now
   await spoken();
   expect(voice.said).toMatchObject([{ agentId: f.agent.id, voiceId: "v1", askedBy: `u:${f.owner.id}`, more: true }]);
   await finish();
-  expect(requests[0]?.read).toContain("say one true line right after that look with say_now");
+  expect(requests[0]?.read).toContain(
+    "say one true line with say_now, which is spoken here at once: once, alone, right after that look",
+  );
   expect(heard()).toEqual([
     ["I'm going through 30 orders now.", true],
     ["Sure.", false],
