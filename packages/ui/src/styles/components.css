@@ -2773,6 +2773,11 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   width: 0;
   white-space: nowrap;
 }
+/* Done, a tab in Bolhas is a plain line: its box goes and its room stays, the line nearer what stands under it. */
+.ac-eventpill--done {
+  --pill-ground: transparent;
+  --pill-drop: var(--action-clear);
+}
 .ac-eventpill__done > .ac-icon {
   margin-inline-start: var(--space-1);
 }

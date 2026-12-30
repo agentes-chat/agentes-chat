@@ -11,7 +11,7 @@ import type { VoiceSetupCard } from "@agenteschat/client/lib/action-cards";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { voiceSetupAsk } from "@agenteschat/client/lib/voice";
-import { Button, Dialog, DialogBody, DialogFooter, EventPillAction, EventPillResult } from "@agenteschat/ui";
+import { Button, Dialog, DialogBody, DialogFooter, EventPillAction } from "@agenteschat/ui";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OfferPill } from "@/components/OfferPill";
@@ -182,42 +182,42 @@ export function VoiceSetupCardView({ card }: { card: VoiceSetupCard }) {
   const fits = local.data?.fit === "fits" && local.data.status.state === "off";
   const installing = settings?.speechState === "installing";
   // The owner's button waits for what fits here, so "Choose how" never flashes before "Download".
-  const action = installing ? (
-    <EventPillResult quiet>{t("voice.local.downloading")}</EventPillResult>
-  ) : isOwner && local.isPending ? undefined : isOwner ? (
-    fits ? (
+  const action =
+    isOwner && local.isPending ? undefined : isOwner ? (
+      fits ? (
+        <EventPillAction
+          primary
+          disabled={install.isPending}
+          onClick={() => install.mutate(undefined, { onError: (e) => toast.show(errorText(t, e), "error") })}
+        >
+          {t("voice.offer.download", { size: formatBytes(i18n.language, local.data?.sizeBytes ?? 0) })}
+        </EventPillAction>
+      ) : (
+        <EventPillAction primary onClick={() => setDialog(true)}>
+          {t("voice.offer.choose")}
+        </EventPillAction>
+      )
+    ) : owner ? (
       <EventPillAction
-        primary
-        disabled={install.isPending}
-        onClick={() => install.mutate(undefined, { onError: (e) => toast.show(errorText(t, e), "error") })}
+        disabled={ask.isPending}
+        onClick={() =>
+          ask.mutate(
+            { what: "voice" },
+            {
+              onSuccess: () => toast.show(t("voice.setup.asked", { name: owner.name })),
+              onError: (e) => toast.show(errorText(t, e), "error"),
+            },
+          )
+        }
       >
-        {t("voice.offer.download", { size: formatBytes(i18n.language, local.data?.sizeBytes ?? 0) })}
+        {t("voice.setup.ask", { name: owner.name })}
       </EventPillAction>
-    ) : (
-      <EventPillAction primary onClick={() => setDialog(true)}>
-        {t("voice.offer.choose")}
-      </EventPillAction>
-    )
-  ) : owner ? (
-    <EventPillAction
-      disabled={ask.isPending}
-      onClick={() =>
-        ask.mutate(
-          { what: "voice" },
-          {
-            onSuccess: () => toast.show(t("voice.setup.asked", { name: owner.name })),
-            onError: (e) => toast.show(errorText(t, e), "error"),
-          },
-        )
-      }
-    >
-      {t("voice.setup.ask", { name: owner.name })}
-    </EventPillAction>
-  ) : undefined;
+    ) : undefined;
   return (
     <>
       <OfferPill
         mine={false}
+        pending={installing && t("voice.local.downloading")}
         done={settings?.speechState === "ready" && t("voiceSetup.here.on")}
         icon="mic"
         label={t("voice.offer.title")}

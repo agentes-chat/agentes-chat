@@ -45,7 +45,11 @@ export function EventPill({
   // A size or state change glides and fades in place (a request decided, a stop continued).
   useMorph(ref, { key: morphKey, live: waiting });
   return (
-    <div ref={ref} className={cx("ac-eventpill", waiting && "ac-eventpill--waiting", className)} {...rest}>
+    <div
+      ref={ref}
+      className={cx("ac-eventpill", waiting && "ac-eventpill--waiting", done && "ac-eventpill--done", className)}
+      {...rest}
+    >
       <span className="ac-eventpill__frame">
         <span className="ac-eventpill__main">
           {mark && <span className="ac-eventpill__mark">{mark}</span>}
