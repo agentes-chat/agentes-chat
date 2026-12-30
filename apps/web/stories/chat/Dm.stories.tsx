@@ -1,8 +1,8 @@
 import type { ManagedTask } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { COMPACT_QUERY } from "@/components/NavDrawer";
+import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { type FakeState, fakeAgentBrain, LODI_ID, meWithRole, seedDm, withRightHand } from "../../test/fake-api";
 import { fakeVoiceCalls } from "../../test/fakes/calls";
 import { account, withAccounts } from "../ai-accounts/shared";
