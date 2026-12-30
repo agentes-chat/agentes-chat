@@ -44,6 +44,8 @@ function useColumn() {
 }
 type Column = ReturnType<typeof useColumn>;
 
+const rowKey = (s: RecentSignIn) => `${s.at} ${s.client} ${s.program} ${s.address}`;
+
 /** The device's icon, and its country's flag. */
 const MARK = 18;
 const GAP = SPACE[2];
@@ -179,7 +181,7 @@ function SignInTable({ signIns }: { signIns: RecentSignIn[] }) {
     >
       <GroupedList>
         {signIns.map((s) => (
-          <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} columns={columns} />
+          <SignInRow key={rowKey(s)} signIn={s} columns={columns} />
         ))}
       </GroupedList>
     </View>
@@ -237,6 +239,7 @@ export function RecentSignInsPage() {
   const list = useSignIns();
   const others = useSignOutOthers();
   const hasPassword = useMe().data?.user.hasPassword !== false;
+  const recent = list.data?.recent ?? [];
   const refused = list.data?.refused ?? 0;
   const fontScale = useFontScale();
   return (
@@ -265,8 +268,8 @@ export function RecentSignInsPage() {
           ) : !list.data ? (
             <SkeletonList rows={3} />
           ) : (
-            // Another text size or language: its columns are measured anew.
-            <SignInTable key={`${fontScale} ${i18n.language}`} signIns={list.data.recent ?? []} />
+            // Another list, text size or language: its columns are measured anew, since one only grows.
+            <SignInTable key={[fontScale, i18n.language, ...recent.map(rowKey)].join()} signIns={recent} />
           )}
           {refused > 0 ? <GroupedFooter>{t("signIns.recent.refused", { count: refused })}</GroupedFooter> : null}
           <GroupedFooter>{t("signIns.recent.notYou")}</GroupedFooter>

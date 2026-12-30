@@ -13,6 +13,7 @@ import {
   Stacked,
   seedState,
   session,
+  settle,
   show,
   type,
   words,
@@ -195,6 +196,22 @@ test("Recent sign-ins: every row has the same columns, and one with no room goes
   expect(words()).toContain("Firefox");
   expect(words()).not.toContain("Windows");
   expect(wide(401)).toBe(0);
+});
+
+test("Recent sign-ins: a refreshed list without its longest name gives that column's room back", async () => {
+  const state = seedState();
+  state.recentSignIns = SIGN_INS;
+  const { client } = await show(<RecentSignInsPage />, { state });
+  await laidOut(THE_TABLE, 1378);
+  await laidOut(/^Firefox$/, 1300);
+  expect(words()).not.toContain("203.0.113.7");
+  state.recentSignIns = SIGN_INS.filter((s) => s.program !== "firefox");
+  await act(async () => void (await client.invalidateQueries()));
+  await settle();
+  expect(words()).not.toContain("Firefox");
+  await laidOut(/Chrome.*Desktop/s, 1378);
+  await laidOut(/^Chrome$/, 401);
+  expect(words()).toContain("203.0.113.7");
 });
 
 describe("a workspace that asks everybody for it", () => {
