@@ -46,7 +46,7 @@
 }
 .signins__words > span {
   display: inline-block;
-  white-space: pre;
+  white-space: pre-wrap;
 }
 .signins__from {
   display: flex;
@@ -72,8 +72,8 @@
     display: none;
   }
 }
-/* The narrowest: the flag alone says from where. */
-@container (max-width: 280px) {
+/* The narrowest phones: the flag alone says from where. */
+@container (max-width: 340px) {
   .signins__address {
     display: none;
   }
