@@ -30,6 +30,7 @@ import {
   orgToolCatalog,
   postPersonMessage,
   removeMember,
+  renameConnection,
   resolveApps,
   setAgentAccess,
   setAgentScopes,
@@ -113,9 +114,11 @@ async function runOf(author: string | null, agentId = f.agent.id): Promise<ToolC
 
 const call = (name: string) => ({ toolUseId: `tu_${crypto.randomUUID()}`, name, input: {} });
 
-for (const [what, reply, once] of [
-  ["said to be only for some people ends the turn", "I couldn't look: Sentry is only for some people here.", true],
-  ["not named leaves the give-up sent back to try another way", "I couldn't find it.", false],
+for (const [what, name, reply, once] of [
+  ["said to be only for some ends the turn", "Sentry", "I couldn't look: Sentry is only for some people here.", true],
+  ["named against words with no spaces ends it too", "Sentry", "Sentryは一部の人だけが使えます。", true],
+  ["not named leaves the give-up sent back to try another way", "Sentry", "I couldn't find it.", false],
+  ["whose name is only a letter of another word isn't named", "X", "I couldn't find it in the text.", false],
 ] as const)
   test(`an app closed to who asked, ${what}`, async () => {
     f = await setup({
@@ -127,6 +130,7 @@ for (const [what, reply, once] of [
       connector: "sentry",
       apiKey: "sntrys_FAKE_team_1234",
     });
+    await renameConnection(db, owner.id, org.id, sentry.id, name);
     await setConnectionAudience(db, owner.id, org.id, sentry.id, { everyone: false, roleIds: [], userIds: [] });
     await postPersonMessage({ db, pubsub }, owner.id, org.id, f.general.id, { body: "@dev how much do we make?" });
     await drainOutbox(db, f.handlers);
