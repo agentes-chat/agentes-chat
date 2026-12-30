@@ -360,7 +360,7 @@ const ELSEWHERE: {
 
 const words = new Map(leaves(en).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as const] : [])));
 /** The phone's own, under `mobile.*`. */
-const phoneWords = new Map(leaves(featureKeysEn).map(([k, v]) => [`mobile.${k}`, v] as const));
+const phoneWords = new Map<string, unknown>(leaves(featureKeysEn).map(([k, v]) => [`mobile.${k}`, v]));
 const KEYS = new Set(words.keys());
 const keyOf = (literal: string) => (KEYS.has(literal) ? literal : null);
 /** Keys a template like `settings.sounds.group.${group}` can be. */
