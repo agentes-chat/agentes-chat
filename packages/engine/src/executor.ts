@@ -65,6 +65,7 @@ import { isCut, mailSetAside } from "./agent-mail/cut";
 import { lockWorkspaceMail } from "./agent-mail/limits";
 import { FOR_YOU_ALONE } from "./agent-mail/prompt";
 import { hiddenInRoom, ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
+import { readsAllOwnMail } from "./agent-mail/tools";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -3847,7 +3848,8 @@ async function executeRunInner(
   // What the bridge kept stays on the row until taken (`takeBridgeResult`); this copy never carries it.
   if (transcript) delete (transcript as unknown as Record<string, unknown>).bridgeEffects;
   // Granted: on demand it is one `use_tool` away. A mission's thread has the address and none of its tools.
-  const readsOwnMail = granted.some((t) => t.name === "mail_own_search");
+  const readsOwnMail =
+    granted.some((t) => t.name === "mail_own_search") && (await readsAllOwnMail(ctx, await authority()));
   // Resumed (its computer back, a decision, an answer): its teammates as they are after the wait.
   if (transcript) {
     const ai = { db, gateway: deps.gateway, machines: deps.machines };
