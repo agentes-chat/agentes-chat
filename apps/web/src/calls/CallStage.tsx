@@ -1,6 +1,7 @@
 import {
   type CallWork,
   useAgents,
+  useCallsAvailable,
   useCallsTakeGuests,
   useCallsTakeVisits,
   useChannelCall,
@@ -388,6 +389,7 @@ function InviteDialog({
   const channel = useChannels(org.id).data?.find((c) => c.id === channelId);
   const call = useChannelCall(org.id, channelId);
   const guests = useCallsTakeGuests(org.id);
+  const available = useCallsAvailable(org.id);
   const visits = useCallsTakeVisits(org.id);
   const { seats } = useCallSeats(channelId);
   const inviteAgent = useInviteAgentToCall(org.id, callId);
@@ -403,7 +405,8 @@ function InviteDialog({
     mayAdd: channel?.can?.manage === true,
     dm: call?.kind === "dm",
     guests,
-    visits,
+    // Calls switched off while this one goes on: nobody new comes in.
+    visits: available && visits,
     seats,
   });
   const people = choices.people.filter((p) => matchesWords(p.name, query));

@@ -234,6 +234,20 @@ describe("an agent brought into another agent's direct call", () => {
     expect(callVisits(call("dm", [me, agent("in", T6), visitor("in", T9)]), false)).toEqual([]);
   });
 
+  test("keeps its place among the others as each arrives, so no button moves under a press", () => {
+    const leo = visitor("joining");
+    const ivo = { ...visitor("joining"), id: "ivo" };
+    // The server lists seats by their last change.
+    const ids = (...seats: CallParticipant[]) =>
+      callVisits(call("dm", [me, agent("in", T6), ...seats]), true).map((v) => v.id);
+    expect(ids(leo, ivo)).toEqual(["leo", "ivo"]);
+    expect(ids(leo, { ...ivo, state: "in", joinedAt: T6 })).toEqual(["leo", "ivo"]);
+    expect(ids({ ...ivo, state: "in", joinedAt: T6 }, { ...leo, state: "in", joinedAt: T9 })).toEqual(["leo", "ivo"]);
+    // Taken out and called again, it comes last.
+    expect(ids({ ...ivo, state: "in", joinedAt: T6 })).toEqual(["ivo"]);
+    expect(ids(leo, { ...ivo, state: "in", joinedAt: T6 })).toEqual(["ivo", "leo"]);
+  });
+
   test("is never the one who didn't pick up", () => {
     expect(
       whoDidNotPickUp(call("dm", [me, agent("left", T6), visitor("missed")], { endReason: "empty" }), ME),

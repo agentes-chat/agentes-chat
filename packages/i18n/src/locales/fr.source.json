@@ -67752,10 +67752,13 @@
     "value": "Not in this conversation"
   },
   "call.visit.coming": {
-    "value": "{{name}} is coming in. They see and hear only what happens from then on."
+    "value": "{{name}} is coming in."
   },
   "call.visit.here": {
-    "value": "{{name}} joined at {{time}}. They see and hear only what happens from then on."
+    "value": "{{name}} joined at {{time}}."
+  },
+  "call.visit.hears": {
+    "value": "Sees and hears only what happens from then on."
   },
   "call.visit.invite": {
     "value": "Sees and hears only from when they join"

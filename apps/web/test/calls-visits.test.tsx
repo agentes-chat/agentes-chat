@@ -21,7 +21,8 @@ const click = async (el: HTMLElement) => {
   await settle(8);
 };
 
-const COMING = "Atlas está entrando. Só vê e ouve o que acontecer a partir daí.";
+const HEARS = "Só vê e ouve o que acontecer a partir daí.";
+const COMING = `Atlas está entrando. ${HEARS}`;
 const atlas = (joinedAt: string | null): CallView["participants"][number] => ({
   kind: "agent",
   id: ATLAS_ID,
@@ -72,14 +73,17 @@ async function inCall({ visits = true, joinedAt = null as string | null, came = 
 
 const taken = (state: ReturnType<typeof seedState>) =>
   state.calls.filter((c) => c.method === "calls.removeAgent").map((c) => c.args[1]);
-const said = (box: string) => [...document.querySelectorAll(`${box} [role="status"]`)].map((e) => e.textContent);
+const shown = (box: string) => [...document.querySelectorAll(`${box} .call-notice p`)].map((e) => e.textContent);
+/** What a screen reader is told of them: its place is there before the first words. */
+const said = () => document.querySelector('[role="status"][aria-atomic="false"]')?.textContent;
 
 describe("an agent that comes into another agent's direct call", () => {
   test("on the call's page: on its way, there since when, and gone, and one press takes it out", async () => {
     const { state, call, says } = await inCall();
-    expect(said(".call-stage .call-notice")).toEqual([COMING]);
+    expect(shown(".call-stage")).toEqual([COMING]);
+    expect(said()).toBe(COMING);
     await says([...call.participants.slice(0, 1), atlas(NOW.toISOString())]);
-    expect(said(".call-stage .call-notice")).toEqual([
+    expect(shown(".call-stage")).toEqual([
       expect.stringMatching(/^Atlas entrou às \d\d:\d\d\. Só vê e ouve o que acontecer a partir daí\.$/),
     ]);
     const button = screen().getByRole("button", { name: "Tirar da chamada" });
@@ -87,13 +91,14 @@ describe("an agent that comes into another agent's direct call", () => {
     await click(button);
     expect(taken(state)).toEqual([ATLAS_ID]);
     expect(document.querySelector(".call-stage .call-notice")).toBeNull();
+    expect(said()).toBe("");
   });
 
   test("over the conversation: the same line, and it is taken out while still on its way", async () => {
     const { state, go } = await inCall();
     await go(`/org/${ORG_ID}/dm/agent/${ADA_ID}`);
     expect(document.querySelector(".call-stage")).toBeNull();
-    expect(said(".call-notice")).toEqual([COMING]);
+    expect(shown("")).toEqual([COMING]);
     await click(screen().getByRole("button", { name: "Tirar da chamada" }));
     expect(taken(state)).toEqual([ATLAS_ID]);
     expect(document.querySelector(".call-notice")).toBeNull();
@@ -103,15 +108,16 @@ describe("an agent that comes into another agent's direct call", () => {
     const { call, says, go } = await inCall();
     await go(`/org/${ORG_ID}/c/${ENG_ID}`);
     const mini = document.querySelector<HTMLElement>(".call-mini") as HTMLElement;
-    const line = within(mini).getByRole("button", { name: COMING });
+    const line = within(mini).getByRole("button", { name: "Atlas está entrando." });
+    expect(said()).toBe(COMING);
     const height = Number.parseFloat(mini.style.height);
     await says(call.participants.slice(0, 1));
-    expect(within(mini).queryByRole("button", { name: COMING })).toBeNull();
+    expect(within(mini).queryByRole("button", { name: "Atlas está entrando." })).toBeNull();
     // The faces kept their room: the window was only as much taller as the line.
     expect(height - Number.parseFloat(mini.style.height)).toBe(24);
     await says(call.participants);
     await click(within(mini).getByRole("button", { name: line.textContent ?? "" }));
-    expect(said(".call-stage .call-notice")).toEqual([COMING]);
+    expect(shown(".call-stage")).toEqual([COMING]);
   });
 
   test("its tile's menu says it isn't of this conversation and takes it out while it comes", async () => {
@@ -125,11 +131,11 @@ describe("an agent that comes into another agent's direct call", () => {
   test("a guest of the call, and a server that can't promise it, get no line", async () => {
     await inCall({ guest: true });
     expect(document.querySelector(".call-stage")).toBeTruthy();
-    expect(said(".call-stage .call-notice")).toEqual([]);
+    expect(shown(".call-stage")).toEqual([]);
     cleanup();
     await inCall({ visits: false });
     expect(document.querySelector(".call-stage")).toBeTruthy();
-    expect(said(".call-stage .call-notice")).toEqual([]);
+    expect(shown(".call-stage")).toEqual([]);
   });
 
   test("the invite list says under each agent from when it sees and hears", async () => {

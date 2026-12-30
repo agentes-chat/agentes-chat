@@ -28803,8 +28803,9 @@
     "guestName": "Chiamata diretta",
     "guestMark": "Non è in questa conversazione",
     "visit": {
-      "coming": "{{name}} sta entrando. Vede e sente solo quello che succede da lì in poi.",
-      "here": "{{name}} è nella chiamata dalle {{time}}. Vede e sente solo quello che succede da lì in poi.",
+      "coming": "{{name}} sta entrando.",
+      "here": "{{name}} è nella chiamata dalle {{time}}.",
+      "hears": "Vede e sente solo quello che succede da lì in poi.",
       "invite": "Vede e sente solo da quando entra"
     },
     "guestChat": "Questa chat, la trascrizione e la registrazione restano nella conversazione diretta.",

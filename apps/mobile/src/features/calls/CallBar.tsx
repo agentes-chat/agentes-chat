@@ -87,17 +87,11 @@ export function CallTop({
   );
 }
 
-/** The bar in the call's own workspace, which knows who came into it and from when they hear it: the newest first. */
+/** The bar in the call's own workspace, which knows who came into it: the last called first. */
 function HereBar() {
-  const visits = useCallVisits(useSessionCall(useCallOn()));
+  const visits = useCallVisits(useSessionCall(useCallOn())).reverse();
   return (
-    <CallBar
-      inside
-      visits={visits
-        .map((v) => v.words)
-        .reverse()
-        .join(" ")}
-    />
+    <CallBar inside visits={visits.map((v) => v.who).join(" ")} visitsSaid={visits.map((v) => v.words).join(" ")} />
   );
 }
 
@@ -105,7 +99,16 @@ function HereBar() {
 const TWO_LINES = 36;
 
 /** Where the call is, its clock, the microphone and Leave. A tap on the words opens the call. */
-function CallBar({ inside = false, visits = "" }: { inside?: boolean; visits?: string }) {
+function CallBar({
+  inside = false,
+  visits = "",
+  visitsSaid = "",
+}: {
+  inside?: boolean;
+  visits?: string;
+  /** The same for a screen reader, whole: the line has no room for what they see and hear. */
+  visitsSaid?: string;
+}) {
   const { t } = useTranslation();
   const session = useCallOn();
   const insets = useSafeAreaInsets();
@@ -139,7 +142,7 @@ function CallBar({ inside = false, visits = "" }: { inside?: boolean; visits?: s
           disabled={!open}
           accessibilityRole={open ? "button" : undefined}
           accessibilityLabel={open ? t("mobile.phoneCall.returnToCallIn", { place }) : undefined}
-          accessibilityValue={says ? { text: says } : undefined}
+          accessibilityValue={says ? { text: drop || visitsSaid } : undefined}
           android_ripple={rippleOf(withAlpha(WORDS, 0.2))}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}
         >

@@ -1016,7 +1016,7 @@ const visitor = (joinedAt: string | null): CallParticipant => ({
   guest: true,
   joinedAt,
 });
-const FROM_THEN = "They see and hear only what happens from then on.";
+const FROM_THEN = "Sees and hears only what happens from then on.";
 
 test("an agent on its way into another agent's direct call is said, by name first, on the page and the bar, and can be sent away", async () => {
   const asked: unknown[][] = [];
@@ -1034,7 +1034,9 @@ test("an agent on its way into another agent's direct call is said, by name firs
     } as never,
   });
   const says = `Atlas is coming in. ${FROM_THEN}`;
-  expect(words().split(says)).toHaveLength(3);
+  expect(words().split(says)).toHaveLength(2);
+  // The bar has room for who alone, whole.
+  expect(words().split("Atlas is coming in.")).toHaveLength(3);
   expect(phone.said.at(-1)).toBe(`${says} 2 in the call`);
   expect(document.querySelector("[aria-label^='Back to the call']")?.getAttribute("aria-valuetext")).toBe(says);
   await press("Remove from the call");
@@ -1047,10 +1049,10 @@ test("an agent on its way into another agent's direct call is said, by name firs
 
 test("once there, it says since when, and the people list that the conversation isn't theirs", async () => {
   await direct({ visits: true, people: [visitor(new Date(2026, 0, 5, 14, 32).toISOString())] });
-  expect(words()).toMatch(/Atlas joined at 2:32\sPM\. They see and hear only/);
+  expect(words()).toMatch(/Atlas joined at 2:32\sPM\. Sees and hears only/);
   await press("People");
   await settle(4);
-  expect(words()).toMatch(/Atlas\s*Not in this conversation, Agent/);
+  expect(words()).toMatch(/Atlas\s*Not in this conversation(?!, Agent)/);
 });
 
 test("nothing is said of it to a guest, nor where the service can't promise it", async () => {
@@ -1065,7 +1067,10 @@ test("Invite in an agent's direct call says under every other agent from when it
   await press("More");
   await press("Invite");
   await settle(4);
-  expect(controls().find((row) => row.startsWith("Atlas"))).toContain("Sees and hears only from when they join");
+  const atlas = controls().find((row) => row.startsWith("Atlas"));
+  expect(atlas).toContain("Sees and hears only from when they join");
+  // What it does is what one picks by.
+  expect(atlas).toContain("Ops");
 });
 
 test("a guest's call says Direct call, has nothing to invite, record or take out, and one line for its chat", async () => {

@@ -1,7 +1,7 @@
 import { useCallsTakeVisits, useChannelCall, useRemoveAgentFromCall } from "@agenteschat/client";
 import { callVisits } from "@agenteschat/client/lib/call-seat";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { formatTime, joinSentences } from "@agenteschat/client/lib/format";
 import { Button, ScrollArea } from "@agenteschat/ui";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,17 +10,36 @@ import { useToast } from "@/lib/toast";
 import { useCallState } from "./CallProvider";
 import { useCallName } from "./CallTile";
 
-/** Who came into this agent's direct call, or is on the way, and from when they see and hear it (`callVisits`). */
-export function useCallVisits(channelId: string | null): { id: string; words: string }[] {
+type Visit = { id: string; who: string; words: string };
+
+/**
+ * Who came into this agent's direct call, or is on the way (`callVisits`): `who` and since when, `words` with what they
+ * see and hear too.
+ */
+export function useCallVisits(channelId: string | null): Visit[] {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const name = useCallName();
-  return callVisits(useChannelCall(org.id, channelId), useCallsTakeVisits(org.id)).map(({ id, joinedAt }) => ({
-    id,
-    words: joinedAt
+  return callVisits(useChannelCall(org.id, channelId), useCallsTakeVisits(org.id)).map(({ id, joinedAt }) => {
+    const who = joinedAt
       ? t("call.visit.here", { name: name("agent", id), time: formatTime(i18n.language, joinedAt) })
-      : t("call.visit.coming", { name: name("agent", id) }),
-  }));
+      : t("call.visit.coming", { name: name("agent", id) });
+    return { id, who, words: joinSentences(t, who, t("call.visit.hears")) };
+  });
+}
+
+/**
+ * The same words for a screen reader, one that changed alone. There all through the call: a status that comes with its
+ * first words is often not read.
+ */
+export function VisitsSaid({ visits }: { visits: Visit[] }) {
+  return (
+    <span className="ac-visually-hidden" role="status" aria-atomic={false}>
+      {visits.map((v) => (
+        <span key={v.id}>{v.words}</span>
+      ))}
+    </span>
+  );
 }
 
 function CallVisit({ agentId, words }: { agentId: string; words: string }) {
@@ -32,9 +51,7 @@ function CallVisit({ agentId, words }: { agentId: string; words: string }) {
   const remove = useRemoveAgentFromCall(org.id, callId);
   return (
     <div className="ac-actline ac-actline--middle">
-      <p id={said} role="status">
-        {words}
-      </p>
+      <p id={said}>{words}</p>
       <Button
         size="sm"
         aria-describedby={said}
@@ -50,14 +67,18 @@ function CallVisit({ agentId, words }: { agentId: string; words: string }) {
 /** One notice all the while an agent from outside this direct conversation is in its call: a line and Remove for each. */
 export function CallVisits({ channelId }: { channelId: string }) {
   const visits = useCallVisits(channelId);
-  if (visits.length === 0) return null;
   return (
-    <div className="call-notice">
-      <ScrollArea className="call-visits">
-        {visits.map((v) => (
-          <CallVisit key={v.id} agentId={v.id} words={v.words} />
-        ))}
-      </ScrollArea>
-    </div>
+    <>
+      {visits.length > 0 && (
+        <div className="call-notice">
+          <ScrollArea className="call-visits">
+            {visits.map((v) => (
+              <CallVisit key={v.id} agentId={v.id} words={v.words} />
+            ))}
+          </ScrollArea>
+        </div>
+      )}
+      <VisitsSaid visits={visits} />
+    </>
   );
 }

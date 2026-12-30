@@ -28783,8 +28783,9 @@
     "guestName": "Appel direct",
     "guestMark": "Hors de cette conversation",
     "visit": {
-      "coming": "{{name}} arrive et ne voit et n'entend que la suite.",
-      "here": "{{name}} est là depuis {{time}} et ne voit et n'entend que la suite.",
+      "coming": "{{name}} arrive.",
+      "here": "{{name}} est là depuis {{time}}.",
+      "hears": "Ne voit et n'entend que ce qui se passe après son arrivée.",
       "invite": "Voit et entend seulement à partir de son arrivée"
     },
     "guestChat": "Ce chat, la transcription et l'enregistrement restent dans la conversation directe.",

@@ -27163,8 +27163,9 @@
     "guestName": "Panggilan langsung",
     "guestMark": "Tidak ada di percakapan ini",
     "visit": {
-      "coming": "{{name}} sedang bergabung. Hanya melihat dan mendengar yang terjadi sejak saat itu.",
-      "here": "{{name}} bergabung pukul {{time}}. Hanya melihat dan mendengar yang terjadi sejak saat itu.",
+      "coming": "{{name}} sedang bergabung.",
+      "here": "{{name}} bergabung pukul {{time}}.",
+      "hears": "Hanya melihat dan mendengar yang terjadi sejak saat itu.",
       "invite": "Hanya melihat dan mendengar sejak bergabung"
     },
     "guestChat": "Chat ini, transkrip, dan rekaman tetap di percakapan langsung.",

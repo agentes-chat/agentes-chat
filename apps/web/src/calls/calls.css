@@ -704,6 +704,7 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
 .call-visits p {
   flex: 1 1 auto;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 /* Room for a device's name, with the close still beside it on a phone. */
 .call-notice__pick {

@@ -28634,8 +28634,9 @@
     "guestName": "Llamada directa",
     "guestMark": "No está en esta conversación",
     "visit": {
-      "coming": "{{name}} está entrando. Solo ve y oye lo que pase a partir de ahí.",
-      "here": "{{name}} entró a las {{time}}. Solo ve y oye lo que pase a partir de ahí.",
+      "coming": "{{name}} está entrando.",
+      "here": "{{name}} entró a las {{time}}.",
+      "hears": "Solo ve y oye lo que pase a partir de ahí.",
       "invite": "Solo ve y oye desde que entra"
     },
     "guestChat": "Este chat, la transcripción y la grabación se quedan en la conversación directa.",

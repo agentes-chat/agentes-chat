@@ -28,7 +28,7 @@ import { useToast } from "@/lib/toast";
 import { useCallShown, useCallState, useCalls } from "./CallProvider";
 import { CallControls, CallDrop, CallTime, useStageMembers } from "./CallStage";
 import { CallSeat, CallTile, tileFitStyle, useCallName } from "./CallTile";
-import { useCallVisits } from "./CallVisits";
+import { useCallVisits, VisitsSaid } from "./CallVisits";
 import { useConversationName, useIsDm, useIsGuest, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
 import { RecordingBadge } from "./recording";
@@ -122,16 +122,21 @@ const MINI_VISIT = 24;
 /** The room `MiniVisits` takes from the faces, or adds to a window that fits its height to them. */
 const useVisitsHeight = () => useCallVisits(useCallState((s) => s.channelId)).length * MINI_VISIT;
 
-/** Who came into this direct call and from when they hear it, a line each: a press opens the call, where Remove is. */
+/** Who came into this direct call, a line each: a press opens the call, where the rest of the words and Remove are. */
 function MiniVisits({ open }: { open: () => void }) {
   const visits = useCallVisits(useCallState((s) => s.channelId));
-  return visits.map((v) => (
-    <span key={v.id} className="call-mini__visit" role="status">
-      <Button variant="bare" className="call-mini__visit-words" title={v.words} onClick={open}>
-        {v.words}
-      </Button>
-    </span>
-  ));
+  return (
+    <>
+      {visits.map((v) => (
+        <span key={v.id} className="call-mini__visit">
+          <Button variant="bare" className="call-mini__visit-words" title={v.words} onClick={open}>
+            {v.who}
+          </Button>
+        </span>
+      ))}
+      <VisitsSaid visits={visits} />
+    </>
+  );
 }
 
 /** The window's own ways out, quiet in its top corner over the faces: pop it out, back to the call. */

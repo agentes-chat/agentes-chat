@@ -27818,8 +27818,9 @@
     "guestName": "Doğrudan arama",
     "guestMark": "Bu sohbette değil",
     "visit": {
-      "coming": "{{name}} katılıyor. Yalnızca katıldıktan sonra olanları görür ve duyar.",
-      "here": "{{name}} aramaya {{time}} itibarıyla katıldı. Yalnızca o andan sonra olanları görür ve duyar.",
+      "coming": "{{name}} katılıyor.",
+      "here": "{{name}} aramaya {{time}} itibarıyla katıldı.",
+      "hears": "Yalnızca katıldıktan sonra olanları görür ve duyar.",
       "invite": "Yalnızca katıldıktan sonra olanları görür ve duyar"
     },
     "guestChat": "Bu sohbet, döküm ve kayıt doğrudan sohbette kalır.",

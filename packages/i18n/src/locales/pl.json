@@ -29574,8 +29574,9 @@
     "guestName": "Połączenie bezpośrednie",
     "guestMark": "Spoza tej rozmowy",
     "visit": {
-      "coming": "{{name}} dołącza. Widzi i słyszy tylko to, co dzieje się od chwili dołączenia.",
-      "here": "{{name}} jest tu od {{time}}. Widzi i słyszy tylko to, co dzieje się od tamtej chwili.",
+      "coming": "{{name}} dołącza.",
+      "here": "{{name}} jest tu od {{time}}.",
+      "hears": "Widzi i słyszy tylko to, co dzieje się od chwili dołączenia.",
       "invite": "Widzi i słyszy tylko to, co dzieje się od chwili dołączenia"
     },
     "guestChat": "Ten czat, transkrypcja i nagranie zostają w rozmowie bezpośredniej.",

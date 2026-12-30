@@ -86,7 +86,7 @@ import {
 } from "./logic";
 import { callPageCloses } from "./page";
 import { CallControls, CallMark, CallPerson, CallTile, CallVideo, Clock, MicControl, RoundControl } from "./parts";
-import { findWorkspace, useCall, useCalls, useCallsTakeGuests, useCallsTakeVisits } from "./queries";
+import { findWorkspace, useCall, useCalls, useCallsAvailable, useCallsTakeGuests, useCallsTakeVisits } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { CallPages, type FaceAt, RingPage, useBigFace, useCallSky } from "./RingPage";
 import { isCapturing, liveRecordingOf } from "./recording";
@@ -138,6 +138,17 @@ const closePage = () => {
 /** Said aloud each time it changes, for who doesn't see the screen: a clock's own ticks never are. */
 function useSaid(words: string) {
   useEffect(() => AccessibilityInfo.announceForAccessibility(words), [words]);
+}
+
+/** The call's line said aloud as it changes: a drop alone, else who came into it, each once, and how many are there. */
+function useCallSaid(drop: string | null, visits: string[], count: string) {
+  const told = useRef<string[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a list of its own at every render, the same by its words.
+  useEffect(() => {
+    const news = visits.filter((words) => !told.current.includes(words));
+    if (drop === null) told.current = visits;
+    AccessibilityInfo.announceForAccessibility(drop ?? [...news, count].join(" "));
+  }, [drop, visits.join("\n"), count]);
 }
 
 /**
@@ -625,6 +636,7 @@ function Stage({
   const members = useChannelMembers(orgId, session.channelId, !session.guest);
   const channel = useChannels(orgId).data?.find((c) => c.id === session.channelId);
   const guests = useCallsTakeGuests();
+  const available = useCallsAvailable();
   const takesVisits = useCallsTakeVisits();
   const visits = useCallVisits(call);
   const record = useRecordingControl(session, call);
@@ -737,7 +749,8 @@ function Stage({
       mayAdd: channel?.can?.manage === true,
       dm: call?.kind === "dm",
       guests,
-      visits: takesVisits,
+      // Calls switched off while this one goes on: nobody new comes in.
+      visits: available && takesVisits,
       seats: line.seats,
     });
     const off = (busy: CallSeatState) => ({
@@ -758,7 +771,10 @@ function Stage({
         key: `agent:${a.id}`,
         label: a.name,
         ...(a.visits
-          ? { sub: [cantAnswer(a.id), t("call.visit.invite")].filter(Boolean).join("\n"), subLines: 0 }
+          ? {
+              sub: [cantAnswer(a.id) ?? a.role.trim(), t("call.visit.invite")].filter(Boolean).join("\n"),
+              subLines: 0,
+            }
           : cantAnswer(a.id) || a.role.trim()
             ? { sub: cantAnswer(a.id) ?? a.role.trim() }
             : {}),
@@ -874,7 +890,9 @@ function Stage({
             ? null
             : tile.ai
               ? callAiShort(t, tile.ai, i18n.language)
-              : t("call.page.agent"),
+              : tile.guest
+                ? null
+                : t("call.page.agent"),
         tile.muted ? t("call.micOff") : null,
         tile.chip === "reconnecting" ? t("call.reconnecting") : null,
       ]
@@ -996,7 +1014,11 @@ function Stage({
   const dropWords = callDropWords(session.status, session.onHold);
   const drop = dropWords ? t(dropWords) : line.ringing ? t("call.ringing") : null;
   const count = t("call.people", { count: seated.length });
-  useSaid(drop ?? [...visits.map((v) => v.words), count].join(" "));
+  useCallSaid(
+    drop,
+    visits.map((v) => v.words),
+    count,
+  );
   const clock = <Clock from={clockStart(line, session.startedAt)} />;
   const captionsBox = captionsShown ? <Captions lines={captions} /> : null;
   // Under the words where the page is tall enough, so the face never moves as somebody is first quoted.
@@ -1020,14 +1042,6 @@ function Stage({
       };
   }, [alone, kind, id, meId, middle, faceSize, page.height]);
   const troubles = [
-    // First: one that trouble comes with or takes away never moves it.
-    ...visits.map((v) => (
-      <Visit
-        key={`visit:${v.id}`}
-        words={v.words}
-        onRemove={dir.anyAgent(v.id)?.canTalk === false ? undefined : () => takeOut(v.id)}
-      />
-    )),
     session.status === "reconnecting" ? (
       <Trouble key="drop" icon="wifi">
         <Text variant="small" tone="ink2">
@@ -1135,6 +1149,20 @@ function Stage({
           </View>
           <IconButton icon="members" label={t("call.page.people")} onPress={() => void people()} />
         </View>
+        {visits.length > 0 ? (
+          // Many, or large text, scroll here and leave the call its room.
+          <ScrollView
+            style={[styles.troubles, styles.visits]}
+            contentContainerStyle={styles.troublesInner}
+            alwaysBounceVertical={false}
+          >
+            <TextCap max={CONTENT_MAX_SCALE}>
+              {visits.map((v) => (
+                <Visit key={v.id} words={v.words} onRemove={() => takeOut(v.id)} />
+              ))}
+            </TextCap>
+          </ScrollView>
+        ) : null}
         {troubles.length > 0 ? (
           // However large the text, it never pushes Leave off the page.
           <ScrollView style={styles.troubles} contentContainerStyle={styles.troublesInner} alwaysBounceVertical={false}>
@@ -1336,20 +1364,24 @@ function Trouble({ tone, ...props }: ComponentProps<typeof Notice>) {
 }
 
 /** Someone who came into this direct call, from when they see and hear it, and the way out for them. */
-function Visit({ words, onRemove }: { words: string; onRemove: (() => Promise<unknown>) | undefined }) {
+function Visit({ words, onRemove }: { words: string; onRemove: () => Promise<unknown> }) {
   const { t } = useTranslation();
   const [leaving, setLeaving] = useState(false);
   const remove = async () => {
     setLeaving(true);
-    await onRemove?.();
+    await onRemove();
     setLeaving(false);
   };
   return (
     <Trouble
       icon="info"
-      {...(onRemove && {
-        action: { label: t("call.tile.remove"), onPress: () => void remove(), loading: leaving, aside: true },
-      })}
+      action={{
+        label: t("call.tile.remove"),
+        hint: words,
+        onPress: () => void remove(),
+        loading: leaving,
+        aside: true,
+      }}
     >
       {words}
     </Trouble>
@@ -1393,6 +1425,7 @@ const styles = StyleSheet.create({
   stripInner: { flexDirection: "row", gap: SPACE[2] },
   trouble: { marginBottom: 0 },
   troubles: { flexGrow: 0, flexShrink: 1 },
+  visits: { maxHeight: "30%" },
   troublesInner: { gap: SPACE[3] },
   dropTitle: { fontWeight: weights.semibold },
   captionsUnder: { position: "absolute", left: 0, right: 0, bottom: 0 },

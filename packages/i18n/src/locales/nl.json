@@ -28077,8 +28077,9 @@
     "guestName": "Directe call",
     "guestMark": "Niet in dit gesprek",
     "visit": {
-      "coming": "{{name}} komt erbij en ziet en hoort alleen wat er vanaf dan gebeurt.",
-      "here": "{{name}} doet mee sinds {{time}} en ziet en hoort alleen wat er vanaf dan gebeurt.",
+      "coming": "{{name}} komt erbij.",
+      "here": "{{name}} doet mee sinds {{time}}.",
+      "hears": "Ziet en hoort alleen wat er vanaf dat moment gebeurt.",
       "invite": "Ziet en hoort alleen wat er vanaf de deelname gebeurt"
     },
     "guestChat": "Deze chat, het transcript en de opname blijven in het directe gesprek.",
