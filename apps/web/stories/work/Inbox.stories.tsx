@@ -133,7 +133,9 @@ export const EmailQuestion: StoryObj = screen(path, {
     ],
   },
   play: async () => {
-    await userEvent.click(await page().findByRole("button", { name: /Do we ship to Portugal/ }, { timeout: 5000 }));
+    await page().findAllByText(/Do we ship to Portugal/, {}, { timeout: 5000 });
+    // The summary over the list names it too.
+    await userEvent.click(document.querySelector('.ib-list [data-n="n-mail"]') as HTMLElement);
     await userEvent.click(await page().findByRole("button", { name: "Request details" }));
     await expect(await page().findByText(/^Subject:/)).toBeVisible();
   },
