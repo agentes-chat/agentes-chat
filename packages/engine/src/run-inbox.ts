@@ -748,10 +748,10 @@ const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${age
     where s.run_id = ${run.id}::uuid and s.kind = 'context')`;
 
 /**
- * An agent's own runs among `runIds`, and what they were asked with beside their triggers (`besideTrigger`): a message
- * once handed on isn't in `writtenInto`.
+ * What these runs were asked: their triggers and what came beside them (`besideTrigger`), as a message once handed on
+ * isn't in `writtenInto`. `own`: the ones of them that are `agentId`'s.
  */
-export async function askedBeside(db: Executor, orgId: string, agentId: string, runIds: string[]) {
+export async function askedOfRuns(db: Executor, orgId: string, agentId: string, runIds: string[]) {
   const runs = await db
     .select({
       id: agentRuns.id,
@@ -762,13 +762,16 @@ export async function askedBeside(db: Executor, orgId: string, agentId: string, 
       triggerMessageId: agentRuns.triggerMessageId,
     })
     .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), inArray(agentRuns.id, runIds)));
-  if (runs.length === 0) return { own: [], beside: [] };
-  const beside = sql.join(
-    runs.map((run) => sql`select b.id from ${besideTrigger(run)} b`),
+    .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, runIds)));
+  if (runs.length === 0) return { own: [], asked: [] };
+  const ids = sql.join(
+    runs.map((run) => sql`select ${run.triggerMessageId}::uuid as id union select b.id from ${besideTrigger(run)} b`),
     sql` union `,
   );
-  return { own: runs.map((r) => r.id), beside: await messagesAsked(db, orgId, beside) };
+  return {
+    own: runs.filter((run) => run.agentId === agentId).map((run) => run.id),
+    asked: await messagesAsked(db, orgId, ids),
+  };
 }
 
 /**

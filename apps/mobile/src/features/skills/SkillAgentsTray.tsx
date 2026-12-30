@@ -1,12 +1,14 @@
 import type { Skill } from "@agenteschat/client";
 import { useSkillAction, useSkills } from "@agenteschat/client";
 import { answerWithin, noAnswer } from "@agenteschat/client/lib/errors";
+import { lockedForSkill } from "@agenteschat/client/lib/right-hand";
 import { skillTitle } from "@agenteschat/client/lib/skills";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useOrg } from "@/providers/org";
 import { useFailed } from "../routines/hooks";
 import { AgentsTray } from "../shared/AgentsTray";
-import { useDirectory, useOrgId } from "../shared/hooks";
+import { useDirectory } from "../shared/hooks";
 import { useKnowers } from "./useKnowers";
 
 /**
@@ -18,9 +20,13 @@ const saves = new Map<string, Promise<void>>();
 const ANSWER_MS = 30_000;
 
 /** Which agents know a skill, each touch saved: on, they use it whenever the work asks for it. */
-export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | "title" | "agentIds"> }) {
+export function SkillAgentsTray({
+  skill,
+}: {
+  skill: Pick<Skill, "id" | "name" | "title" | "agentIds" | "ownerUserId">;
+}) {
   const { t } = useTranslation();
-  const orgId = useOrgId();
+  const { orgId, org } = useOrg();
   const dir = useDirectory();
   const action = useSkillAction(orgId);
   const failed = useFailed();
@@ -60,6 +66,7 @@ export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | 
       picked={dir.agents.filter((a) => touched.get(a.id) ?? known.includes(a.id)).map((a) => a.id)}
       onPick={(agentId, on) => save([agentId], on)}
       onAll={save}
+      locked={lockedForSkill(t, org, dir.agents, now)}
     />
   );
 }
