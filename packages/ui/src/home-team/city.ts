@@ -259,7 +259,6 @@ function planOf(width: number, height: number, up: readonly CityAgent[], lines: 
     base,
     wide,
     shift,
-    tall,
     beside,
     foot,
     words: (wide ? (shift + (beside ? 97 : 104)) * cell : width - 14) - MARGIN,
@@ -282,7 +281,7 @@ export function cityPicture(o: {
   lines: 1 | 2;
 }): CityPicture {
   const plan = planOf(o.width, o.height, o.up, o.lines);
-  const { cell, cols, rows, base, wide, shift, tall, beside, foot, words, lots, low, far } = plan;
+  const { cell, cols, rows, base, wide, shift, beside, foot, words, lots, low, far } = plan;
   const t = TONES[o.light];
   const day = o.light === "day";
   const p = new Plate(cols, rows);
@@ -316,9 +315,24 @@ export function cityPicture(o: {
     const agent = o.up[i];
     return agent ? [{ lot, agent, x: lot[0] + Math.floor((lot[1] - FACE) / 2), y: base - lot[2] - FACE }] : [];
   });
-  const sun = (cx: number, cy: number, size: number, core: string, rim: string) => {
+  /** How high the roofs reach at each column, and no end to it where somebody stands. */
+  const tops = Array.from({ length: cols }, (_, x) => {
+    if (standing.some((s) => x >= s.x && x < s.x + FACE)) return Number.POSITIVE_INFINITY;
+    return Math.max(...[...far, ...low].map(([left, w, high]) => (x >= left && x < left + w ? high : 0)));
+  });
+  const sun = (size: number, core: string, rim: string) => {
+    // Over the lowest roofs, with nobody before it: a sliver of it beside a head reads as a fault.
+    let [cx, high, lowest] = [0, 0, Number.POSITIVE_INFINITY];
+    for (let x = size + 3; x < cols - size - 3; x++) {
+      const under = tops.slice(x - size - 2, x + size + 3);
+      const most = Math.max(...under);
+      const score = most + under.reduce((sum, h) => sum + h, 0) / under.length / 100;
+      if (score < lowest) [cx, high, lowest] = [x, most, score];
+    }
+    if (!cx) return;
     // Its glow ends under the words: a widget with no such room has only its light.
-    const r = Math.min(size, cy - foot - 5);
+    const cy = base - high + 2;
+    const r = Math.min(size, cy - foot - 4);
     if (r < 6) return;
     for (let y = -r - 5; y <= r + 5; y++)
       for (let x = -r - 5; x <= r + 5; x++) {
@@ -338,18 +352,8 @@ export function cityPicture(o: {
       for (let i = 0; i < row.length; i++)
         if (row[i] === "#") p.put(moon.x + i, moon.y + j, i + j < 7 ? "#fff9e6" : "#e6dfc9");
     });
-  // The sun shows where nobody stands before it: a sliver of it beside a head reads as a fault.
-  const alone = wide ? standing.length < 4 : !standing.length;
-  if (o.light === "dusk" && alone)
-    sun(wide ? right(78) : Math.round(cols * 0.26), base - 3, wide ? 15 : 12, "#ffd592", "#ffc07e");
-  if (o.light === "dawn" && alone)
-    sun(
-      wide ? right(34) : Math.round(cols * 0.75),
-      base - (wide ? Math.round(21 * tall) : 8),
-      10,
-      "#fff3d6",
-      "#ffe4bd",
-    );
+  if (o.light === "dusk") sun(wide ? 15 : 12, "#ffd592", "#ffc07e");
+  if (o.light === "dawn") sun(10, "#fff3d6", "#ffe4bd");
   if (day && wide) {
     cloud(0, right(112), 7);
     cloud(2, right(166), 15);
