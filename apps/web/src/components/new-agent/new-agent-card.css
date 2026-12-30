@@ -1043,6 +1043,9 @@
     /* The tail points up at the agent above it. */
     border-radius: var(--radius-cut) 18px 18px 18px;
   }
+}
+/* A phone's width: "Who can talk" and its choice still share a line. */
+@container nac-card (max-width: 380px) {
   .nac__body {
     padding-inline: 14px;
   }
