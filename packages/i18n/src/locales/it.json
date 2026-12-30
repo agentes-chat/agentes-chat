@@ -4677,7 +4677,7 @@
       "follow": "Usa quella dello spazio di lavoro",
       "follows": "{{name}} firma come lo spazio di lavoro",
       "everyone": "Tutti gli agenti firmano con",
-      "madeForIt": "Un'immagine fatta per l'agente",
+      "madeForIt": "Un'immagine fatta per ogni agente",
       "ownAllowed": "Un agente può avere la sua"
     },
     "addressStays": "L'indirizzo email di {{name}} resta {{address}}.",
@@ -10026,6 +10026,10 @@
     "meta_ads_ads_read": {
       "label": "Leggere gli annunci",
       "description": "Elencare account pubblicitari, campagne, gruppi di inserzioni e inserzioni, e leggerne i risultati."
+    },
+    "meta_ads_pages_read": {
+      "label": "Leggere le Pagine",
+      "description": "Elencare le Pagine Facebook condivise durante l'accesso e leggere ciò che hanno pubblicato."
     },
     "meta_ads_ads_write": {
       "label": "Gestire gli annunci",
@@ -16859,7 +16863,7 @@
         "2": "Trovare clic di rabbia, clic a vuoto ed errori"
       },
       "meta_ads": {
-        "1": "Vedere campagne e risultati",
+        "1": "Vedere campagne, risultati e le tue Pagine",
         "2": "Creare e regolare campagne",
         "ask": "Attivare inserzioni e cambiare budget chiede sempre la tua approvazione"
       },
@@ -18218,6 +18222,8 @@
       "list_campaigns": "Elencare le campagne",
       "list_ad_sets": "Elencare i gruppi di inserzioni",
       "list_ads": "Elencare le inserzioni",
+      "list_pages": "Elenca le Pagine",
+      "list_page_posts": "Vedi i post di una Pagina",
       "create_campaign": "Creare una campagna",
       "create_ad_set": "Creare un gruppo di inserzioni",
       "create_ad": "Creare un'inserzione",
@@ -18372,6 +18378,25 @@
       "every": "Tutti",
       "allLevel": "Accesso di tutti gli scelti",
       "mixed": "Misto"
+    },
+    "resources": {
+      "title": "Account pubblicitari e Pagine",
+      "help": "Gli agenti usano solo ciò che è selezionato.",
+      "all": "Seleziona tutto",
+      "search": "Cerca per nome o ID",
+      "adAccounts": "Account pubblicitari",
+      "pages": "Pagine",
+      "adAccountsOf_one": "{{chosen}} di {{count}} account pubblicitario",
+      "adAccountsOf_many": "{{chosen}} di {{count}} account pubblicitari",
+      "adAccountsOf_other": "{{chosen}} di {{count}} account pubblicitari",
+      "pagesOf_one": "{{chosen}} di {{count}} Pagina",
+      "pagesOf_many": "{{chosen}} di {{count}} Pagine",
+      "pagesOf_other": "{{chosen}} di {{count}} Pagine",
+      "business": "Azienda: {{name}}",
+      "noneAdAccounts": "Nessun account pubblicitario è stato condiviso. Per aggiungerne uno, ricollega e sceglilo sulla pagina di Meta.",
+      "nonePages": "Nessuna Pagina è stata condivisa. Per aggiungerne una, ricollega e sceglila sul sito di Meta.",
+      "failed": "Meta non ha inviato questo elenco.",
+      "saved": "Ora gli agenti usano {{what}}."
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -19315,6 +19340,7 @@
       "personNotMember": "{{personName}} non è in questo canale, e solo chi l'ha creato o un admin può aggiungere persone. Chiedi a uno di loro di aggiungere {{personName}} prima.",
       "personSelf": "Sei già in questa chiamata.",
       "personMayNot": "{{name}} non può entrare nelle chiamate di questo spazio.",
+      "taskPeople": "Questa conversazione ha troppe persone per dare la sua attività a qualcuno di esterno.",
       "guestInvite": "Solo le persone della conversazione diretta possono far entrare altri o cambiare i suoi agenti.",
       "notIn": "Entra prima nella chiamata per registrarla.",
       "recording": {
@@ -19369,6 +19395,7 @@
     },
     "said": {
       "gone": "Questo non c'è più. Torna indietro e riprova.",
+      "oldServer": "Per questo serve una versione di agentes.chat più recente di quella in uso qui. Riprova dopo l'aggiornamento.",
       "alreadyDone": "Questo ha già avuto risposta o è finito. Riaprilo per vedere com'è andata.",
       "changed": "Questo è cambiato nel frattempo. Riaprilo e riprova.",
       "tooLateUndo": "Questo non si può più annullare. Cambialo a mano.",
@@ -29146,7 +29173,19 @@
     "decisions": "Decisioni",
     "summary": "Riepilogo",
     "makeTasks": "Crea attività",
-    "tasksMade": "Attività create",
+    "makeMore": "Crea altre attività",
+    "createCount_one": "Crea {{count}} attività",
+    "createCount_many": "Crea {{count}} attività",
+    "createCount_other": "Crea {{count}} attività",
+    "takenOne": "L'attività #{{number}} era già stata creata.",
+    "taken_one": "{{count}} attività era già stata creata.",
+    "taken_many": "{{count}} di attività erano già state create.",
+    "taken_other": "{{count}} attività erano già state create.",
+    "beingMade": "Questa attività è già in fase di creazione.",
+    "tookOn": "Incarico preso in riunione: {{name}}",
+    "notMade_one": "{{count}} attività non è stata creata.",
+    "notMade_many": "{{count}} attività non sono state create.",
+    "notMade_other": "{{count}} attività non sono state create.",
     "open": "Apri il riepilogo",
     "recap": "Riepilogo",
     "transcript": "Trascrizione",
