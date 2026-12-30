@@ -8,7 +8,7 @@ export function AmountTextInput({
   value,
   onChangeText,
   onEndEditing,
-  ...rest
+  ...props
 }: Omit<ComponentProps<typeof TextInput>, "value" | "onChangeText" | "onEndEditing" | "onFocus" | "keyboardType"> & {
   value: string;
   onChangeText: (text: string) => void;
@@ -17,7 +17,7 @@ export function AmountTextInput({
   const amount = useAmountField(useTranslation().i18n.language, value, onChangeText);
   return (
     <TextInput
-      {...rest}
+      {...props}
       value={amount.text}
       onChangeText={amount.type}
       onFocus={amount.enter}
