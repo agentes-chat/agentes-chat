@@ -1467,7 +1467,7 @@ function listedLevel(a: Readable, agentId: string, reaches: boolean): AccessLeve
 
 /**
  * Whether the right hand only views a file it could change: one agent answers everyone, each as themselves (ADR 0137),
- * so a file it made for one person isn't changed for a colleague who only views it.
+ * so a file it made for one person isn't changed for a colleague who only views it, nor by a routine of theirs.
  */
 async function viewsForItsPerson(
   db: Database,
@@ -1475,8 +1475,9 @@ async function viewsForItsPerson(
   orgId: string,
   a: Readable & Pick<ArtifactRow, EditsBy>,
 ) {
-  if (!a.editorsLimited || !(await isRightHandId(db, orgId, actor.agentId))) return false;
-  const person = await runPerson(db, orgId, actor.runId ?? undefined);
+  if (!a.editorsLimited || !actor.runId || !(await isRightHandId(db, orgId, actor.agentId))) return false;
+  const authority = await runAuthorityById(db, orgId, actor.runId);
+  const person = authority.personId ?? routineCreatorOf(authority);
   return person !== null && !(await personEdits(db, person, orgId, a));
 }
 

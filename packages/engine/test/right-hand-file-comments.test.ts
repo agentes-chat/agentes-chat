@@ -207,6 +207,52 @@ describe("a comment on a file the right hand made, that names nobody", () => {
     }
   });
 
+  test("a routine changes it only when its creator edits it", async () => {
+    const { lodi, modeOf } = await anasFile("view");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    /** A run of the right hand's routine that `creatorId` made, reporting in their own conversation with it. */
+    const routineOf = async (creatorId: string): Promise<ArtifactActor> => {
+      const { id: channelId } = await openPersonAgentDm(f.db, f.org.id, creatorId, lodi.id);
+      const fired = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId,
+        author: { type: "person", userId: creatorId },
+        body: "Weekly numbers",
+        meta: {
+          background: true,
+          routineBrief: {
+            routineId: crypto.randomUUID(),
+            routineRunId: crypto.randomUUID(),
+            name: "Weekly numbers",
+            creatorUserId: creatorId,
+            deliverTo: { channelId, threadId: null },
+            access: "act",
+            report: "when_new",
+            trigger: "schedule",
+            dueAt: new Date().toISOString(),
+          },
+        },
+      });
+      const [run] = await f.db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: f.org.id,
+          agentId: lodi.id,
+          channelId,
+          threadRootId: fired.id,
+          triggerMessageId: fired.id,
+          trigger: "mention",
+          hop: 1,
+          status: "running",
+          background: true,
+        })
+        .returning();
+      return { type: "agent", agentId: lodi.id, channelId, threadId: null, runId: run?.id ?? "" };
+    };
+    expect(await modeOf(await routineOf(bia.id))).toBe("view");
+    expect(await modeOf(await routineOf(f.owner.id))).toBe("edit");
+  });
+
   test("somebody who can't open the file, a link's visitor included: no comment, so no answer", async () => {
     const { file, at, comment } = await anasFile("none");
     const member = await addMember(f.db, f.org.id, "member", "Caio");
