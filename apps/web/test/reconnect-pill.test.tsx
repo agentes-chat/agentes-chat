@@ -1,10 +1,12 @@
-import { afterEach, expect, jest, test } from "bun:test";
+import { afterEach, expect, jest, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
 import { type ConnectionStatus, RECONNECT_QUIET_MS, reconnectCause, useReconnectCause } from "@agenteschat/client";
+import { applyStyles, px, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { appCss } from "./app-css";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen } from "./render";
 
@@ -42,6 +44,25 @@ test("a dropped connection shows nothing for two minutes, then the pill with its
   // Back: gone by itself.
   await act(async () => sockets.last().open());
   expect(pill()).toBeNull();
+});
+
+test("on a narrow window it hangs under the header, clear of the way back and the name", async () => {
+  const unstyle = applyStyles(await appCss(), { width: 390 });
+  const box = spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return new DOMRect(0, 0, 390, this.matches(".channel__header") ? 56 : 0);
+  });
+  try {
+    const { sockets } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await act(async () => sockets.last().open());
+    jest.useFakeTimers();
+    await act(async () => sockets.last().drop());
+    await wait(120_000);
+    await act(async () => {});
+    expect(px(styleOf(pill() as Element, "top"))).toBeGreaterThan(56);
+  } finally {
+    box.mockRestore();
+    unstyle();
+  }
 });
 
 test("signed out while it was down: the pill says so and offers Entrar", async () => {

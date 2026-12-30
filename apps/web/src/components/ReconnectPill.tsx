@@ -1,9 +1,11 @@
 import { type ReconnectCause, reconnectCause, useReconnectCause } from "@agenteschat/client";
 import { Button, Icon } from "@agenteschat/ui";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { browserOffline } from "@/chat/offline";
+import { useHeadBottom } from "@/hooks/useHeadBottom";
 import { useConnectionStatus, useRealtimeConnection } from "@/realtime/context";
 
 const ICON = { device: "globe", server: "cloud", signedOut: "lock" } as const satisfies Record<ReconnectCause, string>;
@@ -22,7 +24,7 @@ export function ReconnectPill() {
   const { cause, recheck } = useReconnectCause(status, () => reconnectCause(browserOffline(), () => api.account.me()));
   if (!cause) return null;
   return (
-    <div className="reconnect-pill" role="status">
+    <Floating>
       <span className="reconnect-pill__text ac-iconline">
         <Icon name={ICON[cause]} size={16} />
         <span>{t(`reconnect.${cause}`)}</span>
@@ -43,6 +45,20 @@ export function ReconnectPill() {
           {t("reconnect.retry")}
         </Button>
       )}
+    </Floating>
+  );
+}
+
+/** Mounted with the pill, so the header is measured only while it shows. */
+function Floating({ children }: { children: ReactNode }) {
+  const head = useHeadBottom(".channel__header, .shell__bar");
+  return (
+    <div
+      className="reconnect-pill"
+      role="status"
+      style={head ? ({ "--pill-head": `${head}px` } as CSSProperties) : undefined}
+    >
+      {children}
     </div>
   );
 }

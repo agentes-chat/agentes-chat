@@ -14121,6 +14121,13 @@ html:not([data-pointer]) .store-back:focus-visible {
   font-size: var(--text-sm);
   color: var(--ink);
 }
+/* A narrow window has no free middle in its header: under it, clear of the way back and the name. The desktop app's
+   bar has one at every width. */
+@media (max-width: 760px) {
+  html:not([data-desktop]) .reconnect-pill {
+    top: calc(var(--pill-head, var(--space-1)) + var(--space-2));
+  }
+}
 .reconnect-pill__text {
   display: flex;
   /* Too narrow for the words beside the button (a small phone): the button goes under them, at the end. */

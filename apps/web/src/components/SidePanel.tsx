@@ -103,6 +103,7 @@ export function SidePanel({
         type="button"
         className="thread-panel__scrim"
         tabIndex={-1}
+        data-no-tip=""
         aria-label={t("common.close")}
         onClick={onClose}
       />
