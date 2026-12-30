@@ -90,6 +90,7 @@ import { maySql } from "./permissions";
 import { requireContact } from "./person-blocks";
 import { firstIn, productEvent } from "./product-events";
 import { isRightHand, thinkingAgent } from "./right-hand";
+import { startedByTime } from "./right-hand-reach";
 import {
   type RoutineAccess,
   type RoutineBrief,
@@ -2246,10 +2247,8 @@ export interface RoutinePatch {
 /**
  * Whether a changed routine's text is still its creator's own (`routines.own_words`), for the statement that writes the
  * change: it reads the row as it is then, not as it was before a change made meanwhile. Not in the creator's own words,
- * a change ends it when it brings anyone else's text to a run: the name and the instructions, where it reports (the run
- * reads what was said there) and what starts it, unless that is only a time before and after. An event brings its
- * author's text, so handing a routine with one to another agent counts too. Pausing it, when it speaks, its own
- * actions, model, habit and outside chat bring none.
+ * a change ends it when it is to the name, the instructions or where it reports: the run reads what was said there. What
+ * starts it is each run's to judge (`startedByTime`).
  */
 function ownWordsAfter(actorId: string, patch: RoutinePatch, set: Partial<typeof routines.$inferInsert>): SQL {
   const theirs = patch.ownWords ? sql`${routines.createdByUserId} is not distinct from ${actorId}` : sql`false`;
@@ -2258,11 +2257,6 @@ function ownWordsAfter(actorId: string, patch: RoutinePatch, set: Partial<typeof
     reworded,
     set.name === undefined ? undefined : ne(routines.name, set.name),
     patch.target === undefined ? undefined : ne(routines.target, set.target ?? {}),
-    set.triggerType === "event"
-      ? sql`true`
-      : set.triggerType || set.agentId
-        ? eq(routines.triggerType, "event")
-        : undefined,
   );
   const again = patch.ownWords === true ? sql`(${theirs} and ${reworded})` : sql`false`;
   return sql`(${routines.ownWords} and (${theirs} or not (${others}))) or ${again}`;
@@ -2509,7 +2503,8 @@ export async function updateRoutine(
       row,
       patch.trigger?.type === "webhook"
         ? { methods: patch.trigger.methods, groupBy: patch.trigger.groupBy, trusted: patch.trigger.trusted }
-        : { methods: DEFAULT_HOOK_METHODS },
+        : // Its mark was for the workspace's own calls, not for what an app now sends to the same address.
+          { methods: DEFAULT_HOOK_METHODS, ...(connectorTrigger && !hadConnector ? { trusted: false } : {}) },
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.
@@ -3432,7 +3427,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
-    ...(routine.ownWords ? { ownWords: true as const } : {}),
+    ...(routine.ownWords && startedByTime(routine.triggerType, run.event) ? { ownWords: true as const } : {}),
     dueAt: slotOf(run).toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),

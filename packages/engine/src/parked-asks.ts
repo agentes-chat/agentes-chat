@@ -40,7 +40,15 @@ import { appendToWorkInbox, markPassedOn, releaseInbox } from "./run-inbox";
 import { resumeRunWithResult } from "./run-resume";
 import { joinsRun, mainArrival, placeAfter } from "./run-scope";
 import { runState } from "./run-state";
-import { type AgentRun, addRunStep, computerWaitOf, replyThreadOf, transitionRun, usageWaitOf } from "./runs";
+import {
+  type AgentRun,
+  addRunStep,
+  CARRIES_ON,
+  computerWaitOf,
+  replyThreadOf,
+  transitionRun,
+  usageWaitOf,
+} from "./runs";
 import { withdrawSecretRequest } from "./secrets";
 import type { ToolDefinition, ToolSource } from "./tools/types";
 import { lineHeadLooks, usageNoteHandOn, usageWaitClosed, wakeNextInLine } from "./usage-pause";
@@ -411,6 +419,7 @@ async function closeAside(deps: ParkedDeps, run: AgentRun, r: Release): Promise<
         .onConflictDoNothing()
         .returning({ id: agentRuns.id });
       if (!inserted) throw new AsksMoved();
+      await addRunStep(tx, { id, orgId: run.orgId }, "context", { [CARRIES_ON]: run.id });
       return transitionRun(tx, id, "running", "done", { error: null });
     })
     .catch((error: unknown) => {

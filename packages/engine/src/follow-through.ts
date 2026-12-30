@@ -649,11 +649,13 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
             const before = noteOf(twin);
             if (here && !before.includes(note)) {
               const text = cutText(`${before}\n\n${note}`, MERGED_NOTE_MAX);
+              const alsoRunIds = [refsOf(twin).alsoRunIds, run.id].filter(Boolean).join(",");
               await tx
                 .update(messages)
                 .set({
                   body: text,
-                  meta: sql`jsonb_set(${messages.meta}, '{notice,text}', ${JSON.stringify(text)}::jsonb)`,
+                  meta: sql`jsonb_set(jsonb_set(${messages.meta}, '{notice,text}', ${JSON.stringify(text)}::jsonb),
+                    '{notice,refs,alsoRunIds}', ${JSON.stringify(alsoRunIds)}::jsonb)`,
                 })
                 .where(and(eq(messages.orgId, run.orgId), eq(messages.id, twin.id)));
             }
@@ -861,6 +863,8 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
           at: refs.at ?? "",
           about: refs.about ?? "",
           wake: "1",
+          // The runs whose notes it took too: what it brings back is theirs as well.
+          ...(refs.alsoRunIds ? { alsoRunIds: refs.alsoRunIds } : {}),
           ...(asker ? { askerRunId: asker.runId } : {}),
         },
       },
