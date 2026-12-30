@@ -2577,7 +2577,7 @@ export interface RunConsultation {
   runId: string;
   agentId: string;
   consultedAgentId: string;
-  /** The consulted agent's run: its cards where the person asked say whom it helps ("ajudando o Theo"). */
+  /** The consulted agent's run: its cards where the person asked say whom it helps ("a pedido do Theo"). */
   consultedRunId: string | null;
   status: "open" | "answered" | "expired" | "failed";
   /** Open and the consulted agent's run is held: on a person, on its computer, or on agents it handed part to. */

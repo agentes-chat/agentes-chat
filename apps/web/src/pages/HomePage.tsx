@@ -618,7 +618,7 @@ function WorkRow({ w, dir, now }: { w: WorkItem; dir: Dir; now: number }) {
   const forName = w.forAgentId ? dir.anyAgent(w.forAgentId)?.name : undefined;
   const helping =
     forName && w.forAgentId
-      ? withAgentFace(t("chat.consultPanel.helping", agentGrammar(forName)), forName, w.forAgentId)
+      ? withAgentFace(t("chat.consultPanel.asked", agentGrammar(forName)), forName, w.forAgentId)
       : null;
   const line = agentLine(t, shown?.line ?? null, i18n.language);
   const name = agent?.name ?? t("channel.unknownAgent");

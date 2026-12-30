@@ -1,6 +1,6 @@
 # 0034. Agents talk to each other: private consultations and chiming in
 
-- Status: Accepted (built; UI pending a prototype). Amended 2026-12-02: a consulted agent's words never take a row of their own where the person asked (addendum below). Amended 2026-10-31 by ADR 0089: an agent's mention of another agent is no longer limited to once in a row (the judge reads every one, with the message it answers; the stretch limits stop a loop); §4's chime-in rule stays. Amended 2026-10-31 by ADR 0095: notes are tracked like questions, nothing expires while a colleague works, and what an agent hands on rolls up into its answer (addendum below)
+- Status: Accepted (built; UI pending a prototype). Amended 2026-12-30: the report of handed work draws as its agent's message where the person asked, unless the agent that handed it over told them itself (last addendum). Amended 2026-12-02: a consulted agent's words never take a row of their own where the person asked (addendum below; reports no longer). Amended 2026-10-31 by ADR 0089: an agent's mention of another agent is no longer limited to once in a row (the judge reads every one, with the message it answers; the stretch limits stop a loop); §4's chime-in rule stays. Amended 2026-10-31 by ADR 0095: notes are tracked like questions, nothing expires while a colleague works, and what an agent hands on rolls up into its answer (addendum below)
 - Date: 2026-10-17
 - Extends: ADR 0013 (router), ADR 0015 (approvals), ADR 0032 (agent engine)
 
@@ -177,10 +177,35 @@ the message is there.
 - **The file stays, its words don't.** A consulted agent's message that carries files (`files`, `artifacts`) and nothing
   else for the person draws its files alone (`wordless` from `relayedAnswers`), under its own face and name, "asked by
   Theo" and "See conversation", where the words are whole. The pair row before the asking reply says the two talked.
-- **Only where the asking agent gives the person the answer.** It does after a question, and after a note when it is
-  woken to tell what came of it (`wake` on the `consult_reply` notice). It doesn't when the work already reported home
+- **Only where the asking agent gives the person the answer.** It does after a question, and after a note when it was
+  woken to tell what came of it (`wake` on the `consult_reply` notice) and did (addendum of 2026-12-30). It doesn't when the work already reported home
   (ADR 0095, addendum of 2026-11-15): it isn't woken, or it is woken for a step of its own and told not to repeat what is
   already here (`wake` with `home`). The words are then the only answer and stay beside the file.
 - **In direct conversations and their threads.** In a channel or a task's conversation the words stay, as before.
 - **Unchanged.** Words alone still draw as the pair row. Approvals, questions, secret requests, media and action cards
   keep their row and their words.
+
+## Addendum (2026-12-30): a colleague's report is shown to the person who asked
+
+When handed work ends, its report is copied to the conversation it was handed from (`handedReport`), and the agent that
+handed it over is told that the people there already have it: not to repeat it, and mostly it isn't woken at all
+(ADR 0095, addendum of 2026-11-15). Both apps folded that copy into the pair row "[face] Theo ⇄ [face] Atlas", so the
+person who asked got two names and no answer. This replaces the 2026-12-02 rule for reports.
+
+- **The report draws** as its agent's message, under its own face and name, "asked by Theo" and "See conversation"
+  (`relayedAnswers`). A long one shows its first paragraph and "See more", as long talk between agents does (`foldTalk`).
+- **Unless the asking agent told it.** When some of the hand-offs reported nothing to the people, the agent that handed
+  them over is woken to tell what came of all of them (`wake` without `home`). Once it has written here after that wake,
+  before the person's next message, the reports it stands for fold again (`toldAt`): one answer, once. Woken and silent,
+  it told nobody and they stay. The same holds for words beside a file.
+- **Still folded:** the words of an agent asked a question (the asker passes them on), a work's updates on the way, and
+  what it says besides its report.
+- **Its agent is named again after it.** A direct conversation names nobody, so the next message of its own agent
+  would read as the colleague's: right after another agent's message it carries its face and name too.
+- **The conversation's last line.** In a direct conversation the report can be the last line in the lists, with the name
+  of the agent that wrote it (`isAgentsTalk`, `lastMessage.authorId`).
+- **No quote.** Neither app draws the quote of the 2026-11-25 addendum any more: `relays` is gone.
+- **The web's line moves like the phone's card.** The agent at work wears its aura on the talk line (`talkCardWorking`),
+  never one in line or waiting, and the arrows are still.
+- **Who asked, not who is helped.** "Atlas helping Ada" said neither who asked nor who works. The working line says
+  "Atlas is working, asked by Ada", and the lists and the profile card "asked by Ada".

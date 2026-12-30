@@ -105,7 +105,7 @@ describe("the sidebar's agents", () => {
     // Whom it helps and where: the row's tip, which its line says whole (no title saying the line again).
     expect(atlas.querySelector(".sidebar__item")?.hasAttribute("title")).toBe(false);
     expect(atlas.querySelector(".work-line")?.getAttribute("data-tip-whole")).toBe(
-      "Trabalhando · ajudando a Ada · #general · 22 min",
+      "Trabalhando · a pedido da Ada · #general · 22 min",
     );
     const ada = agentRow(ADA_ID);
     expect(ada.querySelector(".work-line")?.textContent).toBe("esperando você 3 min");
@@ -219,7 +219,7 @@ describe("on the icon rail, which hides the lines", () => {
     try {
       expect(nav().getAttribute("data-rail")).toBe("true");
       const title = (id: string) => agentRow(id).querySelector(".sidebar__item")?.getAttribute("title");
-      expect(title(ATLAS_ID)).toBe("Trabalhando · ajudando a Ada · #general · 22 min");
+      expect(title(ATLAS_ID)).toBe("Trabalhando · a pedido da Ada · #general · 22 min");
       expect(title(ADA_ID)).toStartWith("Sem limite no plano");
       // Why she is out, once.
       expect(title(ADA_ID)?.split("Sem limite no plano")).toHaveLength(2);
