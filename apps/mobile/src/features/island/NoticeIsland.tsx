@@ -53,11 +53,13 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
+import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { noticeIcon } from "../activity/logic";
 import { useNoticeTitle } from "../activity/noticeTitle";
 import { useCallBarRoom } from "../calls/bar";
 import { useRowDirectory } from "../chat/row-data";
+import { useValueOf } from "../chat/screen/hooks";
 import { isDashboardNotice } from "../dashboards/logic";
 import { notificationHref, notificationWebPath } from "../links/logic";
 import { openWebPath } from "../links/open-web";
@@ -65,9 +67,11 @@ import { Face } from "../shared/Face";
 import { useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { TextArea } from "../shared/TextArea";
-import { island } from "./island";
-import { besideCamera, CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
+import { island, noticeOpen, pillFoot } from "./island";
+import { CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
 
+/** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
+const CAMERA_INSET = 59;
 /** The face on the small island, beside the camera. */
 const SMALL_FACE = 27;
 const NOTICE_FACE = 40;
@@ -129,7 +133,11 @@ export function NoticeIsland() {
   }, [counting, inFront]);
   useEffect(() => {
     island.pause("open", open);
-    return () => island.pause("open", false);
+    noticeOpen.set(open);
+    return () => {
+      island.pause("open", false);
+      noticeOpen.set(false);
+    };
   }, [open]);
 
   const { lead, small, others } = islandLead(snap.items, usePathname().startsWith("/call/"));
@@ -148,13 +156,18 @@ export function NoticeIsland() {
 
   // Never on the call's own buttons, nor on its green beside the camera: with a call on, all of it is under its bar.
   const call = useCallBarRoom();
-  const camera = besideCamera(os, insets.top, call);
+  const camera = os === "ios" && insets.top >= CAMERA_INSET && call === 0;
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  const top = islandTop(shape, insets.top + call, camera, os);
+  // Off the camera's line the reminder goes under the reconnecting pill, which stands in one place, sheet or no sheet.
+  const pill = useValueOf(pillFoot);
+  const top =
+    shape === "small" && !camera && pill > 0
+      ? insets.top + call + pill + SPACE[2]
+      : islandTop(shape, insets.top + call, camera, os);
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
   const openMax = screenHeight - top - (keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 16);

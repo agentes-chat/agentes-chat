@@ -5,11 +5,6 @@ import type { OS } from "../../ui/type-scale";
 /** On iPhones with a camera island, only the small reminder shares its line. */
 export const CAMERA = { width: 126, height: 37, top: 11 };
 export const PILL_HEIGHT = 48;
-/** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
-const CAMERA_INSET = 59;
-/** The small reminder shares the camera's line; not with a call on, whose green the system puts there. */
-export const besideCamera = (os: OS, inset: number, call: number) =>
-  os === "ios" && inset >= CAMERA_INSET && call === 0;
 
 export type IslandShape = "pill" | "small" | "open";
 
