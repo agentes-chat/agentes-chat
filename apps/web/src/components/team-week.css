@@ -259,6 +259,12 @@ label.tw__mark {
 .tw__held {
   visibility: hidden;
 }
+/* Beside the row's words it ends on the card's edge, as the actions do; on a line of its own it starts on theirs. */
+@container (min-width: 380px) {
+  .tw__item > .tw__put > .tw__line {
+    text-align: end;
+  }
+}
 /* "Not now" was pressed: its words on the buttons' row, from the card's edge. */
 .rq__foot > .tw__dismissed {
   display: flex;
