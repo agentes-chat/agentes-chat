@@ -242,9 +242,9 @@ it, since a name saved before keeps the agents it already had.
 
 A given login or key is then tested (`secret_requests.trial`, `secret-trials.ts`). The card says "Testing…" until the
 agent reports `worked` or `refused` on `request_secret`, which counts only for what the run is on record as having
-used, or until its run ends, when the card goes back to who gave it. A refused one is asked for again as before, under the same
+used, or until its run ends, however it does, when the card goes back to who gave it. A refused one is asked for again as before, under the same
 name: the new request takes the old one's card (`takeCard`), with the reason, the field open and the others as they
-were given. Refused twice, the card says it didn't work and nothing more is asked. A code and a file are not tested.
+were given. Several refused on one card open again together on it, asked one by one or with `items` (`reopenItems`). Refused twice, the card says it didn't work and nothing more is asked. A code and a file are not tested.
 A run that would answer without having used what it was given is sent back once to use it (ADR 0097).
 
 *Amended 2026-12-08:* a value now gets in a third way, besides Settings, Vault and the request card: a page opened

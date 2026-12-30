@@ -90,8 +90,8 @@ export interface SecretRequestView {
   items?: SecretItemView[];
 }
 
-/** One of a request's items as the card shows it: which Vault item answered it stays on the server. */
-export type SecretItemView = Omit<schema.SecretRequestItem, "itemId">;
+/** One of a request's items as the card shows it: which Vault item answered it, and when, stays on the server. */
+export type SecretItemView = Omit<schema.SecretRequestItem, "itemId" | "answeredAt">;
 
 /** What the agent does with what it was just given, before it answers. */
 const tryIt = (names: string[]) =>
@@ -159,7 +159,7 @@ export function secretRequestView(row: SecretRequestRow): SecretRequestView {
     ...(row.endReason === "withdrawn" ? { withdrawn: true as const } : {}),
     endReason: row.endReason ?? null,
     supersededBy: row.supersededBy ?? null,
-    ...(row.items ? { items: row.items.map(({ itemId: _, ...item }) => item) } : {}),
+    ...(row.items ? { items: row.items.map(({ itemId: _, answeredAt: _at, ...item }) => item) } : {}),
   };
 }
 
@@ -976,16 +976,29 @@ export async function cancelSecretRequestsFor(tx: Executor, orgId: string, userI
   return rows;
 }
 
-/** A run canceled while waiting: its requests close too. */
+/**
+ * A run ended before it was done: its open requests close, and what it was given is no longer being tested. In the
+ * transaction that ends it, their cards too; the caller publishes the rows (`publishSecret`).
+ */
 export async function cancelSecretRequests(tx: Executor, runId: string) {
-  const rows = await tx
+  const closed = await tx
     .update(secretRequests)
     .set({ status: "canceled", endReason: "run_stopped" })
     .where(and(eq(secretRequests.runId, runId), eq(secretRequests.status, "pending")))
     .returning();
-  for (const row of rows) await enqueueSecretDiscard(tx, row);
+  for (const row of closed) await enqueueSecretDiscard(tx, row);
+  const rows = [...closed, ...(await clearSecretTrials(tx, runId))];
+  for (const row of rows) await syncSecretMessage(tx, row);
   return rows;
 }
+
+/** Nobody will say how what this run was given went: its cards stop saying it is being tested. */
+export const clearSecretTrials = (db: Executor, runId: string) =>
+  db
+    .update(secretRequests)
+    .set({ trial: null })
+    .where(and(eq(secretRequests.runId, runId), eq(secretRequests.trial, "testing")))
+    .returning();
 
 export interface AgentSecretView {
   /** What removing it goes by; people read `label`. */

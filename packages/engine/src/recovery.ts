@@ -46,7 +46,7 @@ import {
   transitionRun,
 } from "./runs";
 import { linesSaid, withoutSaidNow } from "./say-now";
-import { cancelSecretRequests, publishSecret, syncSecretMessage } from "./secrets";
+import { cancelSecretRequests, publishSecret } from "./secrets";
 import { agentsOn } from "./standing";
 import { USAGE_WAIT_CODES } from "./usage-pause";
 import { endWork } from "./works";
@@ -479,7 +479,6 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
       .where(and(eq(approvals.runId, run.id), eq(approvals.status, "pending")))
       .returning();
     const closedSecrets = await cancelSecretRequests(tx, run.id);
-    for (const row of closedSecrets) await syncSecretMessage(tx, row);
     // Work another agent handed it: its asker hears it failed and decides what comes next, so nobody continues it here.
     const [channel] = await tx
       .select({ kind: channels.kind, dmKey: channels.dmKey })

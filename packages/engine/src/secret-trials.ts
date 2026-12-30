@@ -1,6 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gt, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import {
+  clearSecretTrials,
   isCredential,
   publishSecret,
   REQUEST_SECRET_TOOL,
@@ -30,6 +31,8 @@ export interface GivenSecret {
   itemId: string | null;
   /** It was already asked for again after a refusal: another refusal is the last word. */
   again: boolean;
+  /** When the person gave it. */
+  at: Date;
 }
 
 /** What people gave this run on its cards, the last card first. */
@@ -43,15 +46,25 @@ export async function secretsGiven(db: Executor, { orgId, runId }: RunRef): Prom
     .orderBy(sql`${secretRequests.createdAt} desc`);
   // A site's password its computer no longer keeps wasn't refused: it is gone, and asked for as the first time.
   const kept = rows.filter((row) => isCredential(row) && (row.vaultItemId !== null || !siteSecretGone(row)));
-  return kept.flatMap((row): GivenSecret[] =>
-    row.items
-      ? row.items.flatMap((item, index) =>
-          item.state === "saved"
-            ? [{ row, index, name: item.name, itemId: item.itemId, again: item.trial === "refused" }]
-            : [],
-        )
-      : [{ row, index: null, name: row.name, itemId: row.vaultItemId, again: row.replaces }],
-  );
+  return kept.flatMap((row): GivenSecret[] => {
+    const at = row.deliveredAt ?? row.createdAt;
+    if (!row.items) return [{ row, index: null, name: row.name, itemId: row.vaultItemId, again: row.replaces, at }];
+    return row.items.flatMap((item, index) =>
+      item.state === "saved"
+        ? [
+            {
+              row,
+              index,
+              name: item.name,
+              itemId: item.itemId,
+              again: item.trial === "refused",
+              // Its own, not its card's: the others of a card asked again are copied to the next one as they were.
+              at: item.answeredAt ? new Date(item.answeredAt) : at,
+            },
+          ]
+        : [],
+    );
+  });
 }
 
 /** Whether the run called a tool other than `request_secret` after `since` (so a key given then could have been refused). */
@@ -72,7 +85,7 @@ export async function triedSince(db: Executor, runId: string, since: Date) {
 }
 
 /** What of `given` the run hasn't used since it asked: a Vault item with no use recorded, else no tool called at all. */
-async function unused(db: Executor, run: RunRef, given: GivenSecret[]): Promise<GivenSecret[]> {
+export async function unusedSecrets(db: Executor, run: RunRef, given: GivenSecret[]): Promise<GivenSecret[]> {
   const ids = given.flatMap((g) => g.itemId ?? []);
   const uses =
     ids.length > 0
@@ -92,17 +105,17 @@ async function unused(db: Executor, run: RunRef, given: GivenSecret[]): Promise<
   for (const g of given) {
     const used = g.itemId
       ? // Given again under the same item: only a use of the new value counts.
-        uses.some((u) => u.itemId === g.itemId && (!g.again || u.at > g.row.createdAt))
-      : await triedSince(db, run.runId, g.row.deliveredAt ?? g.row.createdAt);
+        uses.some((u) => u.itemId === g.itemId && (!g.again || u.at >= g.at))
+      : await triedSince(db, run.runId, g.at);
     if (!used) out.push(g);
   }
   return out;
 }
 
-/** The names of what the run was given and never tried: its reply would tell the person it arrived, not that it works. */
+/** The names of what the run was given and never tried: its reply couldn't say whether it works. */
 export async function untriedSecrets(db: Executor, run: RunRef): Promise<string[]> {
   const given = (await secretsGiven(db, run)).filter((g) => g.row.trial === "testing");
-  return (await unused(db, run, given)).map((g) => g.name);
+  return (await unusedSecrets(db, run, given)).map((g) => g.name);
 }
 
 /** The agent says how these went (`request_secret` with `worked` or `refused`), for their card. Only what it used counts. */
@@ -127,7 +140,7 @@ export async function secretsTried(
     if (!found) return { content: `Nobody gave you ${name} on a card in this task.`, isError: true };
     told.push(found);
   }
-  const [idle] = await unused(db, run, told);
+  const [idle] = await unusedSecrets(db, run, told);
   if (idle) return { content: `You haven't used ${idle.name} since it was given: use it first.`, isError: true };
   for (const requestId of new Set(told.map((g) => g.row.id))) {
     const tried = new Set(told.flatMap((g) => (g.row.id === requestId ? (g.index ?? []) : [])));
@@ -156,35 +169,79 @@ async function cardChanged(deps: { db: Database; pubsub?: PubSub }, row: SecretR
   await publishSecret(deps, row, "secret.updated");
 }
 
-/** What was given didn't work: `next`, the request asked in its place, takes its card (`takeCard`); none, it is over. */
-export async function secretRefused(
+/** What `row` was answered with didn't work: `next`, the request asked in its place, takes its card (`takeCard`). */
+export const secretRefused = (db: Executor, row: SecretRequestRow, next: string) =>
+  db.update(secretRequests).set({ trial: "refused", supersededBy: next }).where(eq(secretRequests.id, row.id));
+
+/**
+ * Some of a card for several were refused: they are open again on `values`, the request asked in the card's place, the
+ * others as they were answered. While that one is still open, another refused one joins it: one card, never two that
+ * each show the other's as given. The request that waits on them.
+ */
+export async function reopenItems(
   deps: { db: Database; pubsub?: PubSub },
-  { row, index }: GivenSecret,
-  next: string | null,
-) {
-  const [updated] = await deps.db
-    .update(secretRequests)
-    .set({
-      trial: "refused",
-      ...(next ? { supersededBy: next } : {}),
-      ...(row.items
-        ? { items: row.items.map((it, i) => (i === index ? { ...it, trial: "refused" as const } : it)) }
-        : {}),
-    })
-    .where(eq(secretRequests.id, row.id))
-    .returning();
-  // With another asked in its place, its card changes once, when that one is up.
-  if (updated && !next) await cardChanged(deps, updated);
+  before: SecretRequestRow,
+  /** By its place on the card: why it is asked again. */
+  refused: ReadonlyMap<number, string>,
+  values: Pick<SecretRequestRow, "id" | "toolUseId" | "expiresAt">,
+): Promise<string> {
+  const reopened = (items: SecretRequestRow["items"]) =>
+    (items ?? []).map((item, i) => {
+      const purpose = refused.get(i);
+      return purpose === undefined ? item : { ...item, purpose, state: null, itemId: null, trial: "refused" as const };
+    });
+  const { row, joined } = await deps.db.transaction(async (tx) => {
+    // Its lock: two asked again in one turn come one after the other.
+    const [now] = await tx.select().from(secretRequests).where(eq(secretRequests.id, before.id)).for("update");
+    const [open] = now?.supersededBy
+      ? await tx
+          .select()
+          .from(secretRequests)
+          .where(
+            and(
+              eq(secretRequests.id, now.supersededBy),
+              eq(secretRequests.status, "pending"),
+              gt(secretRequests.expiresAt, sql`now()`),
+            ),
+          )
+          .for("update")
+      : [];
+    const [row] = open
+      ? await tx
+          .update(secretRequests)
+          .set({ items: reopened(open.items) })
+          .where(eq(secretRequests.id, open.id))
+          .returning()
+      : await tx
+          .insert(secretRequests)
+          .values({
+            ...values,
+            orgId: before.orgId,
+            runId: before.runId,
+            agentId: before.agentId,
+            channelId: before.channelId,
+            requestedForUserId: before.requestedForUserId,
+            name: before.name,
+            label: before.label,
+            purpose: before.purpose,
+            targetKind: before.targetKind,
+            publicKey: "",
+            items: reopened(before.items),
+            replaces: true,
+            trial: "refused",
+          })
+          .returning();
+    if (!row) throw new Error("the request was not saved");
+    if (!open) await secretRefused(tx, before, row.id);
+    return { row, joined: open !== undefined };
+  });
+  if (joined) await cardChanged(deps, row);
+  return row.id;
 }
 
 /** Its run is over: nobody will say how these went, so their cards stop saying they are being tested. */
 export async function endSecretTrials(deps: { db: Database; pubsub?: PubSub }, runId: string) {
-  const rows = await deps.db
-    .update(secretRequests)
-    .set({ trial: null })
-    .where(and(eq(secretRequests.runId, runId), eq(secretRequests.trial, "testing")))
-    .returning();
-  for (const row of rows) await cardChanged(deps, row);
+  for (const row of await clearSecretTrials(deps.db, runId)) await cardChanged(deps, row);
 }
 
 /**

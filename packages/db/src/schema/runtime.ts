@@ -1250,6 +1250,8 @@ export interface SecretRequestItem {
   state: "saved" | "skipped" | "shared" | null;
   /** The Vault item that answered it. */
   itemId: string | null;
+  /** When the person answered it (ISO): only a later use of the item is a use of what they gave. */
+  answeredAt?: string;
   /** How the agent's first use of it went; `refused` stays once it is asked for again: a second refusal is the last. */
   trial?: "worked" | "refused";
 }

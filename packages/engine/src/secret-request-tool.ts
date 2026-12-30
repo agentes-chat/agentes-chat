@@ -3,12 +3,13 @@ import { and, eq, gt, isNull, or, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { isAbsoluteMachinePath, pathInOwnFolder } from "./machine-access";
 import { type ComputerHandle, requireComputerManager } from "./sandbox";
-import { type GivenSecret, secretRefused, secretsGiven, secretsTried, triedSince } from "./secret-trials";
+import { reopenItems, secretRefused, secretsGiven, secretsTried, triedSince, unusedSecrets } from "./secret-trials";
 import {
   MAX_PENDING_SECRETS,
   REQUEST_SECRET_TOOL,
   requesterOfRun,
   SECRET_TTL_MS,
+  type SecretRequestRow,
   secretLabelOf,
   secretOnComputer,
   secretStillHeld,
@@ -244,7 +245,7 @@ export function requestSecretTool(opts: {
             isError: true,
           };
         }
-        if (input.items !== undefined) return await askSeveral(ctx, requester, input);
+        if (input.items !== undefined) return await askSeveral(ctx, deps, requester, input);
         const name = str(input.name);
         if (!SECRET_NAME.test(name)) return { content: "Give `name` (UPPER_SNAKE_CASE), or `items`.", isError: true };
         if (isReservedSecretName(name)) {
@@ -354,11 +355,9 @@ export function requestSecretTool(opts: {
           : (await secretsGiven(ctx.db, ctx)).find(
               (g) => g.name === name && (g.index !== null || g.row.site === origin),
             );
-        if (before?.again) {
-          await secretRefused(deps, before, null);
-          return { content: refusedAgain(name), isError: true };
-        }
-        if (before && before.index !== null) return await askItemAgain(ctx, deps, before, str(input.purpose).trim());
+        if (before?.again) return await refusedTwice(ctx, deps, [name]);
+        if (before && before.index !== null)
+          return await askItemsAgain(ctx, deps, before.row, new Map([[before.index, str(input.purpose)]]));
         const row = await opts.onComputer(ctx, async (computer) => {
           // A file in a code session's worktree only where git ignores it, never committed (ADR 0215 §3): asked of git
           // there before any key is made.
@@ -461,7 +460,7 @@ export function requestSecretTool(opts: {
           return inserted;
         });
         if ("refused" in row) return { content: row.refused, isError: true };
-        if (before) await secretRefused(deps, before, row.id);
+        if (before) await secretRefused(ctx.db, before.row, row.id);
         await supersedeOlderSecretRequests(deps, row);
         return { content: "", waitForSecret: { requestId: row.id } };
       } catch (error) {
@@ -476,52 +475,42 @@ const refuse = (content: string): ToolOutput => ({ content, isError: true });
 const refusedAgain = (name: string) =>
   `The ${name} you were just given was refused too. Don't ask for it again: say in one line what failed and stop.`;
 
-/** One of a card's several was refused: the same card asks for that one again, the others as they were answered. */
-async function askItemAgain(
+type SecretDeps = Parameters<typeof secretsTried>[0];
+
+/** The replacements were refused too: their card says it didn't work, and nothing more is asked. */
+async function refusedTwice(ctx: ToolContext, deps: SecretDeps, names: string[]): Promise<ToolOutput> {
+  const said = await secretsTried(deps, ctx, names, "refused");
+  return said.isError ? said : refuse(refusedAgain(names.join(", ")));
+}
+
+/** Some of a card's several were refused: the same card asks for those again (`reopenItems`), by place, with why. */
+async function askItemsAgain(
   ctx: ToolContext,
-  deps: Parameters<typeof secretRefused>[0],
-  refused: GivenSecret,
-  purpose: string,
+  deps: SecretDeps,
+  before: SecretRequestRow,
+  refused: ReadonlyMap<number, string>,
 ): Promise<ToolOutput> {
-  const { row: before, index } = refused;
   const id = Bun.randomUUIDv7();
-  await ctx.db.insert(schema.secretRequests).values({
-    id,
-    orgId: ctx.orgId,
-    runId: ctx.runId,
-    agentId: ctx.agentId,
-    channelId: before.channelId,
-    toolUseId: ctx.toolUseId ?? id,
-    requestedForUserId: before.requestedForUserId,
-    name: before.name,
-    label: before.label,
-    purpose: before.purpose,
-    targetKind: before.targetKind,
-    publicKey: "",
-    items: before.items?.map((item, i) =>
-      i === index
-        ? { ...item, purpose: purpose.slice(0, 300), state: null, itemId: null, trial: "refused" as const }
-        : item,
-    ),
-    replaces: true,
-    trial: "refused",
-    expiresAt: new Date(Date.now() + SECRET_TTL_MS),
-  });
+  const requestId = await reopenItems(
+    deps,
+    before,
+    new Map([...refused].map(([index, why]) => [index, why.trim().slice(0, 300)])),
+    { id, toolUseId: ctx.toolUseId ?? id, expiresAt: new Date(Date.now() + SECRET_TTL_MS) },
+  );
   await recordAudit(ctx.db, {
     orgId: ctx.orgId,
     actor: { type: "agent", id: ctx.agentId },
     action: "secret.requested",
     target: { type: "agent", id: ctx.agentId },
     details: {
-      requestId: id,
-      name: secretLabelOf(before.items?.[index ?? 0] ?? before),
+      requestId,
+      name: [...refused.keys()].map((index) => secretLabelOf(before.items?.[index] ?? before)).join(", "),
       target: { kind: "vault" },
       requestedFor: before.requestedForUserId,
       replaces: true,
     },
   });
-  await secretRefused(deps, refused, id);
-  return { content: "", waitForSecret: { requestId: id } };
+  return { content: "", waitForSecret: { requestId } };
 }
 
 /** A `help` link as the card opens it (beside its host), or null when it isn't an https address. */
@@ -539,7 +528,12 @@ function helpLink(raw: string): string | null {
  * Vault for this agent as they answer it (`answerSecretItem`), never on the computer. What the Vault already shares
  * with the agent, unused in this run, isn't asked again.
  */
-async function askSeveral(ctx: ToolContext, requester: string, input: Record<string, unknown>): Promise<ToolOutput> {
+async function askSeveral(
+  ctx: ToolContext,
+  deps: SecretDeps,
+  requester: string,
+  input: Record<string, unknown>,
+): Promise<ToolOutput> {
   const raw = Array.isArray(input.items) ? (input.items as Record<string, unknown>[]) : [];
   if (raw.length < 2 || raw.length > MAX_SECRET_ITEMS) {
     return refuse(`\`items\` takes 2 to ${MAX_SECRET_ITEMS} logins or keys. For one, give \`name\` instead.`);
@@ -590,6 +584,31 @@ async function askSeveral(ctx: ToolContext, requester: string, input: Record<str
       content: "This is the same request that is still open: waiting for the person's answer to it.",
       waitForSecret: { requestId: open.id },
     };
+  }
+  // What this run was given under these names and couldn't use is asked for again on its own card, once.
+  const cards = await secretsGiven(ctx.db, ctx);
+  const given = items.flatMap((item) => {
+    const g = cards.find((c) => c.name === item.name && (c.index !== null || c.row.site === item.site));
+    return g ? [{ ...g, why: item.purpose }] : [];
+  });
+  const idle = await unusedSecrets(ctx.db, ctx, given);
+  const refused = given.filter(
+    (g) => !idle.includes(g) && (g.index === null ? g.row : g.row.items?.[g.index])?.trial !== "worked",
+  );
+  const twice = refused.filter((g) => g.again);
+  if (twice.length > 0)
+    return await refusedTwice(
+      ctx,
+      deps,
+      twice.map((g) => g.name),
+    );
+  const [first] = refused;
+  if (first) {
+    if (given.length === items.length && refused.every((g) => g.index !== null && g.row.id === first.row.id))
+      return await askItemsAgain(ctx, deps, first.row, new Map(refused.map((g) => [g.index ?? 0, g.why])));
+    return refuse(
+      `${refused.map((g) => g.name).join(", ")}: refused once, so it opens again on its own card. Ask for each of those in a call of its own, with \`name\` and what failed as \`purpose\`, then for the rest.`,
+    );
   }
   for (const item of items) {
     const shared = await unusedSharedItem(ctx.db, {

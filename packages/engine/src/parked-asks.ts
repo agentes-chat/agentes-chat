@@ -41,7 +41,7 @@ import { resumeRunWithResult } from "./run-resume";
 import { joinsRun, mainArrival, placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { type AgentRun, addRunStep, computerWaitOf, replyThreadOf, transitionRun, usageWaitOf } from "./runs";
-import { withdrawSecretRequest } from "./secrets";
+import { cancelSecretRequests, publishSecret, type SecretRequestRow, withdrawSecretRequest } from "./secrets";
 import type { ToolDefinition, ToolSource } from "./tools/types";
 import { lineHeadLooks, usageNoteHandOn, usageWaitClosed, wakeNextInLine } from "./usage-pause";
 
@@ -269,6 +269,7 @@ async function releaseAsks(deps: ParkedDeps, run: AgentRun, r: Release): Promise
 
 async function closeParked(deps: ParkedDeps, run: AgentRun, r: Release): Promise<boolean> {
   const { db } = deps;
+  let secrets: SecretRequestRow[] = [];
   const ended = await db.transaction(async (tx) => {
     const [held] = await tx
       .select({
@@ -285,12 +286,14 @@ async function closeParked(deps: ParkedDeps, run: AgentRun, r: Release): Promise
     if (!held || !parkedWaitOf(held) || held.pending.join() !== run.pendingMessageIds.join()) return null;
     // A waiting run ends only from `running` (ADR 0008): both moves in one transaction, so nobody sees it working.
     if (!(await transitionRun(tx, run.id, "waiting_input", "running"))) return null;
+    secrets = await cancelSecretRequests(tx, run.id);
     return transitionRun(tx, run.id, "running", "done", {
       error: null,
       transcript: sql`jsonb_set(coalesce(${agentRuns.transcript}, '{}'::jsonb), '{catchUpTriage}', ${JSON.stringify(r.record)}::jsonb)`,
     });
   });
   if (!ended) return false;
+  for (const row of secrets) await publishSecret(deps, row, "secret.updated").catch(() => {});
   await addRunStep(db, run, "context", {
     continuation: { outcome: "done", rule: "catch_up_closed" },
     catchUpTriage: stepOf(r.record),

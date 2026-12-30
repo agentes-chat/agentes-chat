@@ -2260,7 +2260,9 @@ async function executeRunInner(
     if (isComputerBrain(brainKind) && !mayBeHeld) await revokeRunToolTokens(db, { runId: run.id }).catch(() => {});
     if (status === "done" || status === "failed" || status === "canceled") {
       await deps.releaseRunPhones?.(run).catch(() => {});
-      if (transcript?.secretGiven) await endSecretTrials({ db, pubsub: deps.pubsub }, run.id).catch(() => {});
+      // Given on a card and never read here too: the run ended before it went on from it.
+      if (transcript?.secretGiven || transcript?.pending?.calls.some((c) => c.secretRequestId))
+        await endSecretTrials({ db, pubsub: deps.pubsub }, run.id).catch(() => {});
     }
     if (status === "done" && standInUsed && !run.background) {
       const line = standInUsed;

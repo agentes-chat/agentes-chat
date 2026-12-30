@@ -196,7 +196,7 @@ Tests: `kept-replies.test.ts` (asked once and answered; asked with both nudges s
 
 ## Addendum (2026-12-29): a key it was given is used before it answers
 
-A run given a login or a key on a card could end with "it arrived": nobody knew whether it worked. Now, when a run would
+A run given a login or a key on a card could end without ever using it: nobody knew whether it worked. Now, when a run would
 end with one it is on record as never having used (`untriedSecrets`: no use of the Vault's item, or no tool called since
 one for the computer came), it is sent back once (`untested`, no judgment): use it, changing nothing, then write the
 answer. Its reply is not posted. It shares the budget of point 3, and a person's answer to a card starts it over.

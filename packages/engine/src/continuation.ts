@@ -391,13 +391,13 @@ export const SECRET_NUDGE =
   "Not posted: never ask for a secret (a key, a token, a password) in the chat, where it stays in plain text. If the work they asked you to do needs it now and you have request_secret, call it: the person types it into a secure card. If it is only for a step you offer (they asked for information or advice, not for that step), ask for no key at all: give your answer, offer the step, and ask for the key securely once they want it. Otherwise say which key is needed and where it is set up, without asking for it here.";
 
 /**
- * What a run reads, once, when it would answer with a login or key a person just gave it never used (`untriedSecrets`):
- * "it arrived" is not what they asked. "" with none.
+ * What a run reads, once, when it would answer with a login or key a person just gave it never used (`untriedSecrets`).
+ * "" with none.
  */
 export const untestedNudge = (names: string[]) =>
   names.length === 0
     ? ""
-    : `Not posted: a person gave you ${names.join(", ")} on a card and you never used ${names.length > 1 ? "them" : "it"}. Never answer that it arrived. Use ${names.length > 1 ? "each" : "it"} once now, changing nothing, then write your whole reply: the answer to what they asked, or in one line what failed. If you can't use it yet, say that plainly.`;
+    : `Not posted: a person gave you ${names.join(", ")} on a card and you never used ${names.length > 1 ? "them" : "it"}. Use ${names.length > 1 ? "each" : "it"} once now, changing nothing, then write your whole reply: the answer to what they asked, or in one line what failed. If you can't use it yet, say that plainly.`;
 
 /** The end of a host's name (`Outlook.com`, `Amazon.com.br`, `name.github.io`): a word with one is an address. */
 const TLD = "com|net|org|io|br|dev|app|co|ai|gov|edu";

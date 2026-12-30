@@ -452,7 +452,11 @@ async function keepInVault(
  * open and the item unanswered; the last answer closes the request. Null: it closed or was answered meanwhile.
  */
 async function markItem(tx: Executor, row: SecretRequestRow, index: number, itemId: string | null) {
-  const patch = JSON.stringify({ state: itemId ? "saved" : "skipped", itemId });
+  const patch = JSON.stringify({
+    state: itemId ? "saved" : "skipped",
+    itemId,
+    answeredAt: new Date().toISOString(),
+  });
   const [marked] = await tx
     .update(secretRequests)
     .set({

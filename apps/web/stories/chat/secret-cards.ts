@@ -11,7 +11,7 @@ const key = (name: string, label: string, over: Partial<SecretRequestItem> = {})
   label,
   site: null,
   username: null,
-  purpose: "To read this week's errors",
+  purpose: "To chart last week's temperature",
   help: null,
   state: null,
   ...over,
@@ -24,9 +24,9 @@ const request = (n: number, over: Partial<SecretRequest>): SecretRequest => ({
   threadId: null,
   messageId: `k-${n}`,
   requestedForUserId: "u-walter",
-  name: "TRACKER_TOKEN",
-  label: "Error tracker: access key",
-  purpose: "To read the errors myself. Only reading, nothing is changed there.",
+  name: "STATION_KEY",
+  label: "Keys of the greenhouse sensors",
+  purpose: "To chart how warm each greenhouse was last week.",
   target: { kind: "env" },
   machineId: null,
   publicKey: "pk",
@@ -39,14 +39,16 @@ const request = (n: number, over: Partial<SecretRequest>): SecretRequest => ({
 const given = { status: "delivered", publicKey: null, deliveredAt: at(2) } as const;
 
 const ITEMS = [
-  key("TRACKER_TOKEN", "Access key"),
-  key("TRACKER_URL", "Address of the server"),
-  key("TRACKER_PROJECT", "Project of the online store and of its checkout in every country"),
+  key("STATION_KEY", "Weather station"),
+  key("NORTH_SENSOR_KEY", "Sensor of the north greenhouse"),
+  key("PUMP_KEY", "Irrigation pump of the south greenhouse and of the seedling tables beside it"),
+  key("FORECAST_KEY", "Rain forecast"),
 ];
 const SAVED: Omit<SecretRequestSaved, "index">[] = [
-  { id: "v-1", title: "ACME_TRACKER_TOKEN", username: null, team: false },
-  { id: "v-2", title: "ACME_TRACKER_SERVER_ADDRESS", username: null, team: false },
-  { id: "v-3", title: "ACME_TRACKER_PROJECT", username: null, team: false },
+  { id: "v-1", title: "STATION_KEY", username: null, team: false },
+  { id: "v-2", title: "NORTH_GREENHOUSE_SENSOR_KEY", username: null, team: false },
+  { id: "v-3", title: "PUMP_KEY", username: null, team: false },
+  { id: "v-4", title: "FORECAST_KEY", username: null, team: false },
 ];
 
 /** Every state of a secret's card since one press shares several: offered, tested, how it went, and asked for again. */
@@ -54,12 +56,12 @@ export const SECRETS: SecretRequest[] = [
   request(1, { ...given, trial: "testing" }),
   request(2, { ...given, trial: "worked" }),
   request(3, { ...given, trial: "refused" }),
-  request(4, { trial: "refused", purpose: "The tracker answered that the key is invalid." }),
+  request(4, { trial: "refused", purpose: "The station answered 401 to this key." }),
   request(5, {
     trial: "refused",
     items: ITEMS.map((item, i) =>
       i === 1
-        ? { ...item, trial: "refused", purpose: "The server's address didn't answer." }
+        ? { ...item, trial: "refused", purpose: "The sensor doesn't know this key." }
         : { ...item, state: "saved", trial: "worked" },
     ),
   }),
