@@ -735,8 +735,11 @@ export function AskCard({
   menu?: CardMenu | null;
   /** Link to the message when answering a request from another conversation. */
   origin?: ReactNode;
-  /** Puts the card away here (a choice card's): an × at the first line's end, as the web's. */
-  close?: { label: string; onPress: () => void } | null;
+  /**
+   * Puts the card away here (a choice card's): an × at the first line's end, as the web's. "room" once it can't be put
+   * away: the × goes and its room stays, so the title keeps its lines and the card its height.
+   */
+  close?: { label: string; onPress: () => void } | "room" | null;
   foot?: ReactNode;
   /** Decided: said in place of `foot`; `body` is then what stays to read. */
   answer?: AskAnswer | null | undefined;
@@ -937,7 +940,12 @@ export function AskCard({
       </Text>
     ) : null;
   const dots = menu ? <CardDots menu={menu} /> : null;
-  const shut = close ? <IconButton icon="x" small label={close.label} onPress={close.onPress} /> : null;
+  const shut =
+    close === "room" ? (
+      <View style={styles.shutRoom} />
+    ) : close ? (
+      <IconButton icon="x" small label={close.label} onPress={close.onPress} />
+    ) : null;
   const step = stacked && store ? <AskDockStep store={store} onWidth={setStepRoom} /> : null;
   // What ends the title's line (the dock's step, the ⋯, the ×), its last button as far from the card's edge as the
   // decision's keys, and how much of the first line's width it takes. The lines under the first have the whole card.
@@ -1738,6 +1746,7 @@ const styles = StyleSheet.create({
   titleFace: { justifyContent: "center" },
   // What ends the title line: centred on its first line, never making it taller. An icon button's own room is the gap.
   ends: { position: "absolute", flexDirection: "row", alignItems: "center" },
+  shutRoom: { width: SMALL_ICON_BUTTON },
   // Away from a conversation, the × at the first line's end.
   awayEnd: { marginLeft: "auto", flexDirection: "row" },
   // Who else asks, a card's step: quiet beside what it asks.

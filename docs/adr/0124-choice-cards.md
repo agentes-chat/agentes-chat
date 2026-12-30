@@ -112,6 +112,8 @@ line on hover. An answered card is now the same card, at the same height, on the
 - **Who answered and when take the last line's place**, "Another answer"'s; under an answer in one's own words, the place
   of its field's buttons. Back and Next still go through several questions, each with its own pick. The card opens on the step it was
   answered on, and on the first one after a reload.
+- **The × puts away only a card that waits.** One put away comes back once someone answers it, since the pick's message
+  draws nothing under it. The × then goes and its room stays, so the question keeps its lines.
 - **It never folds**, however long: six options with three lines each are about 620 points, and a card that changed size
   later would move whatever is read then.
 - **The pick's message draws nothing right under its card** (`pickedOnCardAbove`, `onCard` on the row): the card says it.

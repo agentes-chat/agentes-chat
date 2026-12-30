@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { ApiClient } from "@agenteschat/client";
-import { ADA_ID, field, on, phone, press, pressable, show, words } from "../render";
+import { type ApiClient, keys } from "@agenteschat/client";
+import { ADA_ID, field, on, phone, press, pressable, show, tell, words } from "../render";
 
 const { TextInput } = await import("react-native");
 const { ChoicesCard } = await import("../../src/features/blocks/ChoicesCard");
@@ -112,4 +112,29 @@ test("answered, the card keeps its options with the pick marked, who picked wher
     ["2. Rui", "false"],
     ["Whoever is free", "true"],
   ]);
+});
+
+test("a card put away comes back once someone else answers it, with no × left on it", async () => {
+  const { client, org } = await show(<ChoicesCard id="card-4" />, {
+    server: (api) => {
+      Object.assign(api.artifacts, {
+        get: async () => ({
+          id: "card-4",
+          title: "Release",
+          createdBy: { type: "agent", id: ADA_ID },
+          content: {
+            kind: "choices",
+            questions: [{ question: "When?", options: [{ label: "Today" }, { label: "Friday" }] }],
+          },
+        }),
+      } as unknown as ApiClient["artifacts"]);
+    },
+  });
+  await press("Close");
+  expect([words().includes("Friday"), pressable("Show again") !== null]).toEqual([false, true]);
+  const answer = { userId: "u-joao", picks: [1], messageId: "m", at: "2026-10-14T16:18:00Z" };
+  await tell(() => client.setQueryData(keys.choices(org, "card-4"), { id: "card-4", answer }));
+  expect([/^Show again$/, /^Close$/].map((name) => pressable(name) === null)).toEqual([true, true]);
+  expect(document.querySelector('[aria-selected="true"]')?.getAttribute("aria-label")).toBe("2. Friday");
+  expect(words()).toContain("João");
 });

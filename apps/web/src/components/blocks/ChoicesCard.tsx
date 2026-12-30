@@ -29,8 +29,9 @@ import "./blocks.css";
  * dots and Next at the footer's end. A click (or its number, or arrows and Enter) answers at once: it goes to the agent
  * as the person's message, and the card stays as it was, on the step it was answered on, for everyone: what was picked
  * marked, who picked it and when in the last line's place. Back and Next still go through the questions.
- * The × folds the card for this reader only. The app's own card, like a vote: a pick is an act of the person's, and the
- * card waits on no one in particular, so it never joins the bar of requests waiting for you.
+ * The × folds the card for this reader only, until it is answered: the pick's message under it draws nothing, so the
+ * card comes back to say it. The app's own card, like a vote: a pick is an act of the person's, and the card waits on no
+ * one in particular, so it never joins the bar of requests waiting for you.
  */
 export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const { t, i18n } = useTranslation();
@@ -62,7 +63,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const agent = dir.anyAgent(a.createdBy.id);
   const several = questions.length > 1;
 
-  if (closed) {
+  if (closed && !answered) {
     return (
       <p className="choices__closed">
         <span>{t("choices.closed", { title: a.title })}</span>
@@ -161,7 +162,14 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
       label={a.title}
       mine={false}
       source={several ? t("choices.step", { step: d.step + 1, total: questions.length }) : undefined}
-      close={<CloseButton label={t("choices.close")} onClick={() => setClosed(true)} />}
+      close={
+        // Answered, it goes and its room stays: the question keeps its lines, so the card keeps its height.
+        <CloseButton
+          label={t("choices.close")}
+          style={answered ? { visibility: "hidden" } : undefined}
+          onClick={() => setClosed(true)}
+        />
+      }
       answer={told ? undefined : how}
       ended={how ? "dated" : false}
       lead={q.question}

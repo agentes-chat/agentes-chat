@@ -30,8 +30,8 @@ import { BlockWaiting } from "./BlockWaiting";
  * the question as its title (with several, which one after it: "2 of 3"), then its options numbered as full-width rows
  * (`AskChoices`, what one adds a muted line under its words), and "Another answer" their last line, which opens a
  * sheet to write the answer instead. One question at a time, Back and Next under them; the × at the first line's end
- * puts the card away here (Show again brings it back). A tap answers at once, as the person's own message to the
- * agent, once every question has its pick.
+ * puts the card away here (Show again brings it back, and so does its answer, which only the card says). A tap answers
+ * at once, as the person's own message to the agent, once every question has its pick.
  *
  * Answered, the card stays as it was, on the step it was answered on, for everyone: what was picked marked, who picked it
  * and when in the last line's place, Back and Next still going through the questions.
@@ -56,7 +56,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const { questions } = a.content;
   const answered = query.data.answer;
 
-  if (closed) {
+  if (closed && !answered) {
     return (
       <View style={styles.closed}>
         <Text variant="footnote" tone="faint" style={styles.flex}>
@@ -136,8 +136,8 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
       ended={told !== null}
       kindNote={several ? t("mobile.choices.step", { step: d.step + 1, total: questions.length }) : undefined}
       lead={q.question}
-      // Close puts the card away here, an × at its first line's end, as the web's.
-      close={{ label: t("mobile.choices.close"), onPress: () => setClosed(true) }}
+      // Close puts the card away here, an × at its first line's end, as the web's. Answered, its room stays.
+      close={answered ? "room" : { label: t("mobile.choices.close"), onPress: () => setClosed(true) }}
       body={
         // Not `Locked`: it closes the keyboard, and in a conversation that's the composer's.
         <View style={answer.isPending && styles.sending}>
