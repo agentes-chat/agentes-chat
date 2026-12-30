@@ -1342,14 +1342,37 @@ test("in an outside meeting with an AI that can't decide, only a line that calls
   // Its computer has none that decides.
   w.status.protocol = VOICE_YIELDS_PROTOCOL - 1;
   await w.look();
-  for (const turn of ["the invoice went out on Monday", "is the site up", "I sent it to Dev"])
-    expect(await w.who(turn, { speaker: "Bo Dias", recent })).toEqual(nobody);
+  // A stretch of the meeting that is not for it, begun right after it spoke.
+  const said = [...recent];
+  for (const turn of [
+    "the invoice went out on Monday",
+    "is the site up",
+    "ok so we wait for the bank",
+    "can you send me that later",
+    "I sent it to Dev",
+    "what do you think",
+    "yes let's do Thursday",
+  ]) {
+    expect([turn, await w.who(turn, { speaker: "Bo Dias", recent: [...said] })]).toEqual([turn, nobody]);
+    said.push({ from: "Bo Dias", text: turn });
+  }
   expect(await w.who("Dev, is the site up?", { speaker: "Bo Dias" })).toEqual({ answer: [w.agentId], reason: "rule" });
   // It has one, which refuses.
   w.status.protocol = VOICE_YIELDS_PROTOCOL;
   await w.look();
   w.run(async () => failed("no_slot"));
   expect(await w.who("is the site up", { speaker: "Bo Dias", recent })).toEqual({ ...nobody, failed: "busy" });
+});
+
+test("in an outside meeting an AI that can decide does so as before, for lines that name nobody too", async () => {
+  const w = await world({ lodi: true });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS }, w.agentId);
+  await sentOut(w, w.fx.owner.id);
+  await w.look();
+  w.run(listing('["a1"]'));
+  expect(await w.who("and when is it due", { speaker: "Bo Dias" })).toEqual({ answer: [w.agentId], reason: "plan 1" });
+  w.run(listing("[]"));
+  expect(await w.who("and when is it due", { speaker: "Bo Dias" })).toEqual({ answer: [], reason: "plan 0" });
 });
 
 test("an AI whose decisions can't be read twice in a row gives way to another agent's", async () => {
