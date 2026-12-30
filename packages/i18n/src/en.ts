@@ -7527,6 +7527,11 @@ export const en = {
     nameWaits: "{{name}} needs you",
     waits_one: "{{count}} needs you",
     waits_other: "{{count}} need you",
+    /** Work stopped at a plan's or a budget's limit. */
+    namePaused: "{{name}} is paused",
+    paused_one: "{{count}} paused",
+    paused_other: "{{count}} paused",
+    resumes: "Resumes at {{time}}",
     /** Nobody at work. */
     quiet: "All quiet",
     team: "Your team",

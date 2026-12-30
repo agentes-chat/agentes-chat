@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { type HomeTeam, homeTeam, postPersonMessage } from "../src";
+import { addChannelMember, type HomeTeam, homeTeam, notify, postPersonMessage } from "../src";
 import { enableSvgRasterizer } from "../src/live/svg-raster";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -45,6 +45,45 @@ test("an agent at work is on its roof, and one the person can't talk to is never
   await f.db.update(agents).set({ audienceMode: "owner", ownerUserId: f.owner.id }).where(eq(agents.id, f.agent.id));
   expect((await read(colleague.id)).moments[0]?.title).toBe("Seu time");
   expect((await read(f.owner.id)).moments[0]?.title).toBe("Dev trabalhando");
+});
+
+test("work is told as finished once it ended, and only to who reads where it was done", async () => {
+  f = await setup();
+  const [colleague, outsider] = [
+    await addMember(f.db, f.org.id, "member", "bia"),
+    await addMember(f.db, f.org.id, "member", "caio"),
+  ];
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: colleague.id });
+  const line = async (userId: string) => (await read(userId)).moments[0]?.line;
+  await ownerAsksDev();
+  await f.db.update(agentRuns).set({ status: "waiting_approval" });
+  expect(await line(colleague.id)).toBe("Toque para ver como estão");
+  await f.db.update(agentRuns).set({ status: "done", finishedAt: new Date() });
+  expect(await line(colleague.id)).toMatch(/^Dev terminou às \d\d:\d\d$/);
+  expect(await line(outsider.id)).toBe("Toque para ver como estão");
+});
+
+test("an agent the person can't talk to may still ask them something", async () => {
+  f = await setup();
+  const colleague = await addMember(f.db, f.org.id, "member", "bia");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: colleague.id });
+  await f.db.update(agents).set({ audienceMode: "owner", ownerUserId: f.owner.id }).where(eq(agents.id, f.agent.id));
+  await notify(
+    { db: f.db, pubsub: f.pubsub },
+    {
+      orgId: f.org.id,
+      userIds: [colleague.id],
+      kind: "agent_question",
+      groupKey: "agent_question:q1",
+      waiting: true,
+      actor: { type: "agent", id: f.agent.id },
+      source: { channelId: f.general.id, label: "general", questionId: "q1" },
+      latest: { text: "Qual ambiente?" },
+    },
+  );
+  const asked = await read(colleague.id);
+  expect(asked.moments[0]).toMatchObject({ title: "Dev espera você", line: "Qual ambiente?" });
+  expect(asked.scenes[asked.moments[0]?.scene ?? ""]?.faces).toHaveLength(1);
 });
 
 test("a phone that keeps the pictures gets only the ones it lacks", async () => {

@@ -16016,6 +16016,18 @@
       "other": "{{count}} need you"
     }
   },
+  "homeTeam.namePaused": {
+    "value": "{{name}} is paused"
+  },
+  "homeTeam.paused": {
+    "value": {
+      "one": "{{count}} paused",
+      "other": "{{count}} paused"
+    }
+  },
+  "homeTeam.resumes": {
+    "value": "Resumes at {{time}}"
+  },
   "homeTeam.quiet": {
     "value": "All quiet"
   },

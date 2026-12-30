@@ -259,8 +259,8 @@ function lastOfDm(dm: DmSummary): WatchLast | null {
 }
 
 /**
- * The agents `userId` can talk to in each of these workspaces, at work first, then the latest active, and every
- * agent's look there.
+ * The agents `userId` can talk to in each of these workspaces, at work first, then the latest active, and any agent's
+ * look there.
  */
 export async function watchTeams(
   db: Database,
@@ -268,7 +268,7 @@ export async function watchTeams(
   memberships: Awaited<ReturnType<typeof listMemberships>>,
   locale: PushLocale,
   now: Date,
-): Promise<{ looks: Map<string, WatchLook>; teams: WatchAgent[][] }> {
+): Promise<{ look: (agentId: string) => WatchLook; teams: WatchAgent[][] }> {
   const orgIds = memberships.map((m) => m.orgId);
   const [rows, statuses] = await Promise.all([
     db
@@ -285,6 +285,7 @@ export async function watchTeams(
     Promise.all(memberships.map((m) => agentStatuses(db, userId, m.orgId, now).catch(() => []))),
   ]);
   const looks = new Map(rows.map((a) => [a.id, lookOf(a.appearance as AgentAppearance | null)]));
+  const look = (agentId: string) => looks.get(agentId) ?? DEFAULT_LOOK;
   const statusOf = new Map(statuses.flat().map((s) => [s.agentId, s]));
   const teams = memberships.map((m) => {
     const speaker = speakerOf(m);
@@ -297,7 +298,7 @@ export async function watchTeams(
           orgId: a.orgId,
           name: clip(a.name, 40),
           role: clip(a.role ?? "", 60),
-          look: looks.get(a.id) ?? DEFAULT_LOOK,
+          look: look(a.id),
           presence: s?.presence ?? "offline",
           working: s?.working ?? false,
           line: watchStatusLine(locale, s?.status ?? null),
@@ -311,7 +312,7 @@ export async function watchTeams(
           a.name.localeCompare(b.name),
       );
   });
-  return { looks, teams };
+  return { look, teams };
 }
 
 /**
@@ -330,7 +331,7 @@ export async function watchSnapshotOf(
   const memberships = (await listMemberships(db, userId)).filter((m) => m.permissions.has("read"));
   if (memberships.length === 0) return empty;
 
-  const [state, { looks, teams }, places] = await Promise.all([
+  const [state, { look, teams }, places] = await Promise.all([
     liveActivityStateOf(db, userId, now),
     watchTeams(db, userId, memberships, locale, now),
     // Each workspace's people, conversations and who is connected; one that fails to read leaves only its own empty.
@@ -360,7 +361,7 @@ export async function watchSnapshotOf(
     since: item.since,
     resumesAt: item.kind === "paused" ? (item.resumesAt ?? null) : null,
     line: clip(liveActivityStepWords(locale, item), 140),
-    look: looks.get(item.agentId) ?? DEFAULT_LOOK,
+    look: look(item.agentId),
     approval: decisions.get(item) ?? null,
   }));
 
@@ -439,7 +440,7 @@ export async function watchSnapshotOf(
         with: {
           type: dm.with.type,
           id: dm.with.id,
-          look: dm.with.type === "agent" ? (looks.get(dm.with.id) ?? DEFAULT_LOOK) : null,
+          look: dm.with.type === "agent" ? look(dm.with.id) : null,
           photo: dm.with.type === "person" ? (photoOf.get(dm.with.id) ?? null) : null,
         },
         unread: dm.unread,

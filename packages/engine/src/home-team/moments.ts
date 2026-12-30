@@ -27,7 +27,9 @@ export interface TeamNow {
   waiting: { agent: TeamAgent; line: string; url: string | null }[];
   /** Agents at work, the person's own work first. */
   working: { agent: TeamAgent; line: string | null; url: string | null }[];
-  /** The last one that finished something. */
+  /** Agents whose work for the person stopped at a plan's or a budget's limit, `until` when, if that is known. */
+  paused: { agent: TeamAgent; line: string; url: string | null; until: Date | null }[];
+  /** The last one that finished something the person sees. */
   last: { name: string; at: Date } | null;
   /** Whether the person has an agent at all. */
   any: boolean;
@@ -121,9 +123,12 @@ export function teamMoments(
     return key ? say(key, { name, time: clock.format(now.last.at) }) : say("see");
   };
 
+  // From the first limit's reset on, one of them may be back at work.
+  const back = Math.min(...now.paused.map((p) => p.until?.getTime() ?? read + KNOWN));
+
   const saying = (at: number): Omit<TeamMoment, "from" | "light" | "lines"> => {
     const age = at - read;
-    const { waiting, working } = now;
+    const { waiting, working, paused } = now;
     const [asker] = waiting;
     if (asker && age < KNOWN) {
       const up = [...waiting, ...working].map((w) => w.agent);
@@ -162,8 +167,26 @@ export function teamMoments(
         ? { title, line: seen(first.line), up, url }
         : { title: say("working", { count: "1" }), line: seen(name), up, url };
     }
+    const [stopped] = paused;
+    if (stopped && !asker && !first && at < back) {
+      const { name } = stopped.agent;
+      const title = say("namePaused", { name });
+      if (paused.length > 1 || widthOf(title, TITLE * SHRUNK) > room) {
+        const who = paused.map((p) => p.agent.name);
+        return {
+          title: say("paused", { count: `${who.length}` }),
+          line: names(who, locale, room),
+          up: [],
+          url: AGENTS,
+        };
+      }
+      // Further than a day away, a clock's time says nothing.
+      const soon = stopped.until && stopped.until.getTime() - at < AHEAD;
+      const line = soon ? say("resumes", { time: clock.format(stopped.until as Date) }) : stopped.line;
+      return { title, line, up: [], url: stopped.url ?? AGENTS };
+    }
     if (!now.any) return { title: say("team"), line: say("create"), up: [], url: AGENTS };
-    const quiet = !asker && !first;
+    const quiet = !asker && !first && !stopped;
     return {
       title: say(quiet && age < FRESH ? "quiet" : "team"),
       line: quiet ? rest(at) : say("see"),
@@ -174,6 +197,7 @@ export function teamMoments(
 
   const light = (at: number) => lightAt(Number(hourFormat.format(at)));
   const turns = new Set([read, read + FRESH, read + KNOWN]);
+  if (back < read + AHEAD) turns.add(back);
   for (let at = Math.ceil((read + 1) / QUARTER) * QUARTER; at < read + AHEAD; at += QUARTER) {
     if (light(at) !== light(at - QUARTER) || dayFormat.format(at) !== dayFormat.format(at - QUARTER)) turns.add(at);
   }

@@ -12,7 +12,7 @@ const working = (name: string, line: string | null = null) => ({ agent: agent(na
 
 /** A quarter past nine at night in São Paulo. */
 const at = new Date("2026-12-30T00:15:00Z");
-const quiet: TeamNow = { at, waiting: [], working: [], last: null, any: true };
+const quiet: TeamNow = { at, waiting: [], working: [], paused: [], last: null, any: true };
 /** A widget four columns wide, and one of two. */
 const ptBR = { locale: "pt-BR", timeZone: "America/Sao_Paulo", room: 178, linesWith: (): 1 | 2 => 2 } as const;
 const small = { ...ptBR, room: 140 } as const;
@@ -64,6 +64,28 @@ test("a request waiting on the person comes before the work, and a tap opens it"
   const two = { ...now, waiting: [asks("Ada"), asks("Nina")] };
   expect(shown(two, "21:15")).toBe("2 esperam você / Ada e Nina");
   expect(teamMoments(two, ptBR)[0]?.url).toBe("agenteschat://activity");
+});
+
+test("work stopped at a limit says when it goes on, and says it no longer once that time has come", () => {
+  const stopped = (name: string, until: Date | null) => ({
+    agent: agent(name),
+    line: "Esperando o plano",
+    url: null,
+    until,
+  });
+  const eleven = new Date("2026-12-30T02:00:00Z");
+  const now = { ...quiet, paused: [stopped("Ada", eleven)] };
+  expect(shown(now, "21:15")).toBe("Ada em pausa / Volta às 23:00");
+  expect(shown(now, "22:59")).toBe("Ada em pausa / Volta às 23:00");
+  expect(shown(now, "23:00")).toBe("Seu time / Toque para ver como estão");
+  // Its time unknown, or days away: what it waits for.
+  expect(shown({ ...quiet, paused: [stopped("Ada", null)] }, "21:15")).toBe("Ada em pausa / Esperando o plano");
+  const friday = new Date("2027-01-01T12:00:00Z");
+  expect(shown({ ...quiet, paused: [stopped("Ada", friday)] }, "21:15")).toBe("Ada em pausa / Esperando o plano");
+  const two = { ...quiet, paused: [stopped("Ada", eleven), stopped("Lodi", null)] };
+  expect(shown(two, "21:15")).toBe("2 em pausa / Ada e Lodi");
+  // Whoever is at work is the news.
+  expect(shown({ ...two, working: [working("Bento")] }, "21:15")).toMatch(/^Bento trabalhando /);
 });
 
 test("with nobody at work it says who finished last, and past midnight that it was yesterday", () => {

@@ -7088,6 +7088,11 @@ export const ptBR = {
     nameWaits: "{{name}} espera você",
     waits_one: "{{count}} espera você",
     waits_other: "{{count}} esperam você",
+    /** O trabalho parou no limite do plano ou do orçamento. */
+    namePaused: "{{name}} em pausa",
+    paused_one: "{{count}} em pausa",
+    paused_other: "{{count}} em pausa",
+    resumes: "Volta às {{time}}",
     /** Ninguém trabalhando. */
     quiet: "Tudo quieto",
     team: "Seu time",
