@@ -381,6 +381,8 @@ describe("a change in the workspace that names all it does", () => {
     await goWith(withLodiCard(seedState(), department), department);
     expect(cardGroup().querySelector(".rq__wt small")?.textContent).toBe("Responsável: João · Cor: Rosa");
     expect(cardGroup().querySelector(".rq__logo .ac-rolemark")).not.toBeNull();
+    // With no reason of the agent's, the change is said once.
+    expect(cardGroup().textContent?.match(/Suporte/g)).toHaveLength(1);
   });
 
   test("an invite reads every address and role before the tap; applied, who was left out and why", async () => {

@@ -717,7 +717,7 @@ export function WorkspaceActionCardView({
       waitingFor={may ? undefined : t("rightHand.action.only")}
       source={asker ? t("audit.behind.person", { name: asker }) : undefined}
       answer={answer}
-      lead={card.params.why || sentence}
+      lead={card.params.why}
       object={{
         logo: card.params.words.icon ? (
           <RoleMark color={card.params.words.color ?? "graphite"} icon={card.params.words.icon} size={20} />
