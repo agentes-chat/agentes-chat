@@ -137,7 +137,7 @@ private func glance(_ card: Card?, _ context: TimelineProviderContext) -> Entry 
 
 @available(iOS 17.0, *)
 private struct ChosenCard: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> Entry { Entry(content: .team(.still(context.family))) }
+  func placeholder(in context: Context) -> Entry { Entry(content: .team(Team.still(context.family))) }
 
   func snapshot(for configuration: ChooseDashboardWidget, in context: Context) async -> Entry {
     glance(card(configuration), context)
@@ -160,7 +160,7 @@ private struct ChosenCard: AppIntentTimelineProvider {
 
 // Before iOS 17 a single choice, the one most recently made on the phone.
 private struct LatestCard: TimelineProvider {
-  func placeholder(in context: Context) -> Entry { Entry(content: .team(.still(context.family))) }
+  func placeholder(in context: Context) -> Entry { Entry(content: .team(Team.still(context.family))) }
 
   func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
     completion(glance(Card.read().first, context))

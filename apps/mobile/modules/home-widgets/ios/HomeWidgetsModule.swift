@@ -26,6 +26,16 @@ public class HomeWidgetsModule: Module {
 
   private func redraw() { WidgetCenter.shared.reloadTimelines(ofKind: "DashboardWidget") }
 
+  /// Whoever just asked something of an agent goes back to a Home Screen that shows it at work.
+  private func redrawOnLeaving() {
+    leaving = NotificationCenter.default.addObserver(
+      forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      guard let self, let url = self.team, FileManager.default.fileExists(atPath: url.path) else { return }
+      self.redraw()
+    }
+  }
+
   public func definition() -> ModuleDefinition {
     Name("HomeWidgets")
 
@@ -71,15 +81,7 @@ public class HomeWidgetsModule: Module {
       }
     }
 
-    // Whoever just asked something of an agent goes back to a Home Screen that shows it at work.
-    OnCreate {
-      self.leaving = NotificationCenter.default.addObserver(
-        forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
-      ) { [weak self] _ in
-        guard let self, let url = self.team, FileManager.default.fileExists(atPath: url.path) else { return }
-        self.redraw()
-      }
-    }
+    OnCreate { self.redrawOnLeaving() }
 
     OnDestroy {
       if let leaving = self.leaving { NotificationCenter.default.removeObserver(leaving) }
