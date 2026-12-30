@@ -27,6 +27,7 @@ import { agentStyleLine, isAgentStyle } from "./agent-style";
 import { type Agent, getAgentCached } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
 import type { AiStatusDeps } from "./ai-status";
+import { aheadOf } from "./approvals";
 import { findsAgent, NO_PERSON, speakerFor, viaAgent } from "./audience";
 import { messageRoot, runAuthority, runPerson, UUID } from "./authority";
 import { type BlockSpecReader, blockStateNotes } from "./block-state";
@@ -2562,28 +2563,23 @@ async function routineContext(
       return { zone, ...widget, block, timeLine: routineTimeLine(brief, zone, lastAt, now) };
     }
   }
-  const dueAt = new Date(brief.dueAt);
   const [creator, place, said, prepared, script] = await Promise.all([
     brief.creatorUserId ? userNameOf(db, brief.creatorUserId) : Promise.resolve(null),
     placeOf(db, run.orgId, brief.deliverTo),
     saidThere(db, run.orgId, agent.id, brief.deliverTo, trigger.id, now),
     // What `schedule_action` prepared for this run's slot, still to do.
-    Number.isNaN(dueAt.getTime()) || !UUID.test(routineId)
-      ? Promise.resolve([])
-      : db
-          .select({ id: approvals.id, title: approvals.title, status: approvals.status })
-          .from(approvals)
-          .where(
-            and(
-              eq(approvals.orgId, run.orgId),
-              eq(approvals.agentId, run.agentId),
-              eq(approvals.routineId, routineId),
-              eq(approvals.runAt, dueAt),
-              isNull(approvals.executedAt),
-              inArray(approvals.status, ["pending", "approved", "expired"]),
-            ),
-          )
-          .orderBy(approvals.createdAt),
+    db
+      .select({ id: approvals.id, title: approvals.title, status: approvals.status })
+      .from(approvals)
+      .where(
+        and(
+          aheadOf(run.orgId, brief),
+          eq(approvals.agentId, run.agentId),
+          isNull(approvals.executedAt),
+          inArray(approvals.status, ["pending", "approved", "expired"]),
+        ),
+      )
+      .orderBy(approvals.createdAt),
     // What its script handed over or failed (ADR 0317); the question whether to write one comes after the work.
     scriptContext(db, { orgId: run.orgId, runId: run.id, brief }).catch(() => ""),
   ]);

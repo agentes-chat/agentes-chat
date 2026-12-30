@@ -77,6 +77,7 @@ import { can, type Membership, requireActiveMembership, requireKey, requirePermi
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
+import type { RoutineBrief } from "./routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { needsYesForAddress } from "./send-file-tools";
@@ -2136,6 +2137,13 @@ export async function expireApprovals(deps: { db: Database; pubsub: PubSub }, no
   // The same minute's safety net for runs waiting their turn behind a request whose run ended (`approval-order.ts`).
   await resumeHeldRuns(deps.db, now).catch(() => 0);
   return expired.length;
+}
+
+/** What `schedule_action` prepared for a routine's run at its slot, which it does beside its instructions. */
+export function aheadOf(orgId: string, brief: Pick<RoutineBrief, "routineId" | "dueAt">) {
+  const slot = new Date(brief.dueAt);
+  if (!UUID.test(brief.routineId) || Number.isNaN(slot.getTime())) return sql`false`;
+  return and(eq(approvals.orgId, orgId), eq(approvals.routineId, brief.routineId), eq(approvals.runAt, slot));
 }
 
 /**

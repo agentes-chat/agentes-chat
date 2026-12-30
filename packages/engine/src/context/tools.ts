@@ -995,7 +995,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             });
           const trust = requester ? ("high" as const) : learned.trust;
           // Like `remember` (ADR 0167): after outside content, the new text is one the person wrote or agreed to.
-          const author = learned.outside ? asked : null;
+          // On news that brought somebody else's words there is no such message, and still nothing of it is theirs.
+          const none = requester && learned.others ? { id: requester, body: "" } : null;
+          const author = learned.outside ? (asked && asked.id === requester ? asked : none) : null;
           const vouched =
             author && author.id === requester
               ? await vouchedText(ctx, requester, author.body, str(input.content))
@@ -1695,7 +1697,7 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
 const quoteOf = (body: string) => cutText(body.trim(), 2000);
 
 const NOT_VOUCHED =
-  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in a message of theirs they quoted, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
+  "Not saved: this conversation read outside content, or this request carries someone else's words, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in a message of theirs they quoted, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
 
 /** The message this run answers is another agent's (`tell_agent`, `ask_agent`, a mention). */
 async function triggerFromAgent(ctx: ToolContext) {

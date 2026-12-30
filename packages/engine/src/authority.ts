@@ -1,4 +1,4 @@
-import { and, type Executor, eq, gte, inArray, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { briefOfMessage } from "./background";
 import { caches, cachesEnabled } from "./cache";
 import { threadIsConfidential } from "./confidential";
@@ -529,16 +529,11 @@ const ASKED_COLUMNS = {
 };
 
 /** These messages, as what a run was asked is read (`writtenInto`). */
-export const messagesAsked = (db: Executor, orgId: string, ids: string[] | SQL) =>
+export const messagesAsked = (db: Executor, orgId: string, ids: string[]) =>
   db
     .select(ASKED_COLUMNS)
     .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, orgId),
-        Array.isArray(ids) ? inArray(messages.id, ids) : sql`${messages.id} = any(array(${ids}))`,
-      ),
-    );
+    .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids)));
 
 /** The messages written into these runs while they worked (`meta.steeredRunIds`). */
 export async function writtenInto(db: Executor, orgId: string, runIds: string[]) {
