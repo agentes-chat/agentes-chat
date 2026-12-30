@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ApiClient } from "@agenteschat/client";
-import { ADA_ID, field, on, phone, press, pressable, show } from "../render";
+import { ADA_ID, field, on, phone, press, pressable, show, words } from "../render";
 
 const { TextInput } = await import("react-native");
 const { ChoicesCard } = await import("../../src/features/blocks/ChoicesCard");
@@ -64,4 +64,52 @@ test("a link in an option's line opens it and picks nothing", async () => {
   expect([phone.links, sent]).toEqual([["https://example.com/light"], []]);
   await press("1. Light. See the preview first");
   expect(sent).toEqual([[0]]);
+});
+
+test("answered, the card keeps its options with the pick marked, who picked where its last line was, and its steps", async () => {
+  await show(<ChoicesCard id="card-3" />, {
+    server: (api) => {
+      Object.assign(api.artifacts, {
+        get: async () => ({
+          id: "card-3",
+          title: "Release",
+          createdBy: { type: "agent", id: ADA_ID },
+          content: {
+            kind: "choices",
+            questions: [
+              { question: "When?", options: [{ label: "Today" }, { label: "Friday" }] },
+              { question: "Who reviews?", options: [{ label: "Ana" }, { label: "Rui" }] },
+            ],
+          },
+        }),
+        choices: async () => ({
+          id: "card-3",
+          answer: {
+            userId: "u-walter",
+            picks: [1, 2],
+            others: [null, "Whoever is free"],
+            messageId: "m",
+            at: "2026-10-14T16:18:00Z",
+          },
+        }),
+      } as unknown as ApiClient["artifacts"]);
+    },
+  });
+  const options = () =>
+    [...document.querySelectorAll("[aria-selected]")].map((o) => [
+      o.getAttribute("aria-label"),
+      o.getAttribute("aria-selected"),
+    ]);
+  expect(options()).toEqual([
+    ["1. Today", "false"],
+    ["2. Friday", "true"],
+  ]);
+  for (const gone of [/Today$/, /Friday$/, "Another answer"]) expect(pressable(gone)).toBeNull();
+  expect(words()).toContain("You answered");
+  await press("Next");
+  expect(options()).toEqual([
+    ["1. Ana", "false"],
+    ["2. Rui", "false"],
+    ["Whoever is free", "true"],
+  ]);
 });
