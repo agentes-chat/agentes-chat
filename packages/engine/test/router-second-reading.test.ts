@@ -23,20 +23,24 @@ const WHY = "Invoices are handled by Ada.";
 
 /**
  * Dev and Ada in #general. The router gives every message to Dev at first, and once agents passed on it to
- * `again.to` with `again.need`. Each turn's answer is the next of `turns` (null: it passes, saying `WHY`), `meanwhile` while the first one thinks.
+ * `again.to` with `again.need`. Each turn's answer is the next of `turns` (null: it passes, saying `WHY`; a call: it makes
+ * it and thinks again), `meanwhile` while the first one thinks.
  */
 async function team(
-  turns: (string | null)[],
+  turns: (string | null | { name: string; input: Record<string, unknown> })[],
   again: { to: "ada" | null; need: number },
   meanwhile?: () => Promise<unknown>,
 ) {
   f = await setup({
     toolSources: [createPassToolSource()],
+    askAgent: true,
+    followUps: true,
     reply: () => {
       // Queued on the database before anything the turn's end writes.
       void meanwhile?.();
       meanwhile = undefined;
-      const words = turns.shift();
+      const words = turns.length > 0 ? turns.shift() : "Noted.";
+      if (words && typeof words !== "string") return { chunks: [], toolUses: [words] };
       return words ? { chunks: [words] } : { chunks: [], toolUses: [{ name: "pass", input: { reason: WHY } }] };
     },
   });
@@ -140,4 +144,27 @@ test("no second reading once the person called an agent meanwhile: one answer, n
   await ask("send the March invoice to the Northwind account");
   expect(read).toHaveLength(1);
   expect(await agentWords()).toEqual(["Sent."]);
+});
+
+test("no second reading once the agent that passed handed it on or left something under way: done once", async () => {
+  const words = "send the March invoice to the Northwind account";
+  for (const [call, readings] of [
+    [{ name: "tell_agent", input: { agent: "@ada", message: words } }, 1],
+    [{ name: "ask_agent", input: { agent: "@ada", question: "Did the March invoice go out to Northwind?" } }, 1],
+    [{ name: "follow_up", input: { minutes: 60, note: "Send the March invoice.", about: "March invoice" } }, 1],
+    // News only: nobody took the request.
+    [{ name: "tell_agent", input: { agent: "@ada", message: "The March invoice is due.", heads_up: true } }, 2],
+  ] as const) {
+    const { ada, read, ask } = await team([call, null, "Sent."], { to: "ada", need: 0.9 });
+    await ask(words);
+    const calls = (await f.db.select().from(schema.agentRunSteps)).filter((s) => s.kind === "tool_result");
+    expect(calls.find((s) => s.data.name === call.name)?.data).toMatchObject({ isError: false });
+    expect([call.name, read.length]).toEqual([call.name, readings]);
+    const routed = (await f.db.select().from(schema.agentRuns)).filter(
+      (r) => r.agentId === ada.id && r.trigger === "router",
+    );
+    expect(routed).toHaveLength(readings - 1);
+    await f.close();
+  }
+  f = await setup();
 });

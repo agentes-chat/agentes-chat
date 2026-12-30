@@ -48,7 +48,7 @@ import { maySql } from "./permissions";
 import { LEAD, REQUEST_NEED, ROUTED_AGAIN } from "./reply-policy";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReaches } from "./right-hand";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
-import { type AgentRun, KEPT_ON_HOLD, NO_AI, passedSql } from "./runs";
+import { type AgentRun, actedSql, KEPT_ON_HOLD, NO_AI, passedSql } from "./runs";
 import { billingHold, OrgDeletingError, pauseRefusal, standingRefusal } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -1630,15 +1630,16 @@ export async function routeMessage(
             (otherPerson(recent.find((m) => m.authorUserId)?.authorUserId) ? null : spokeHere) ??
             (otherPerson(root?.authorUserId) ? null : threadAgent))
         : null;
-    const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null = repliedAgentId
-      ? { rule: "reply", agentId: repliedAgentId }
-      : onlyAgentId
-        ? { rule: "only_agent", agentId: onlyAgentId }
-        : fromOwn && leansOnTalk && !namesPerson && !stepOnly
-          ? { rule: "follow_up", agentId: fromOwn }
-          : goesOn
-            ? { rule: "follow_up", agentId: goesOn }
-            : null;
+    const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null =
+      repliedAgentId && !passed
+        ? { rule: "reply", agentId: repliedAgentId }
+        : onlyAgentId
+          ? { rule: "only_agent", agentId: onlyAgentId }
+          : fromOwn && leansOnTalk && !namesPerson && !stepOnly
+            ? { rule: "follow_up", agentId: fromOwn }
+            : goesOn
+              ? { rule: "follow_up", agentId: goesOn }
+              : null;
     // With no step at all (a workspace signed in to AI plans only), what a person says to the room still gets one
     // agent: the channel's responsible agent, else its oldest agent, so the room is never silent and always hears the
     // same one. Past the month's platform AI, and for an integration app's posts, only a responsible agent set for it.
@@ -2068,7 +2069,8 @@ export interface PassedOn {
 /**
  * Who passed on a person's message that nobody answered, when the router should read it once more (`ROUTE_AGAIN_JOB`):
  * every run it started ended with nothing said. Null when it needs no second reading: a run of it is still at work or
- * did something, the talk went on without it (`wentOn`), or it is older than what the router reads as one conversation.
+ * did something, a hand-off to another agent too (`actedSql`), the talk went on without it (`wentOn`), or it is older
+ * than what the router reads as one conversation.
  */
 export async function passesOn(db: Database, message: Message): Promise<PassedOn[] | null> {
   if (Date.now() - message.createdAt.getTime() > ROUTER_SLICE.maxAgeMs || (await wentOn(db, message))) return null;
@@ -2078,13 +2080,14 @@ export async function passesOn(db: Database, message: Message): Promise<PassedOn
       handle: agents.handle,
       status: agentRuns.status,
       passed: passedSql,
+      acted: actedSql,
       reason: sql<string | null>`(select s.data->'passed'->>'reason' from agent_run_steps s
         where s.run_id = agent_runs.id and s.kind = 'context' and s.data ? 'passed' limit 1)`,
     })
     .from(agentRuns)
     .innerJoin(agents, eq(agents.id, agentRuns.agentId))
     .where(and(eq(agentRuns.orgId, message.orgId), eq(agentRuns.triggerMessageId, message.id)));
-  if (asked.length === 0 || asked.some((r) => r.status !== "done" || !r.passed)) return null;
+  if (asked.length === 0 || asked.some((r) => r.status !== "done" || !r.passed || r.acted)) return null;
   return asked.map((r) => ({ agentId: r.agentId, handle: r.handle, reason: cutText(r.reason ?? "", PASS_CHARS) }));
 }
 
