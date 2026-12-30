@@ -1877,7 +1877,7 @@ async function insertArtifact(
       note: input.note?.trim().slice(0, 500) || null,
       authorType: author.type,
       authorId: author.id,
-      runId: actor.type === "agent" ? (actor.runId ?? null) : null,
+      runId: actor.type === "agent" ? actor.runId || null : null,
     });
     await input.inTx?.(tx, a);
     if (input.inDrive !== false) await enqueueIndex(tx, { orgId, kind: "file", sourceId: id });
@@ -1952,7 +1952,7 @@ export async function insertVersion(
       note,
       authorType: author.type,
       authorId: author.id,
-      runId: actor.type === "agent" ? (actor.runId ?? null) : null,
+      runId: actor.type === "agent" ? actor.runId || null : null,
     });
     await input.inTx?.(tx);
     await enqueueIndex(tx, { orgId, kind: "file", sourceId: artifactId });

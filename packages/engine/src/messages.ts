@@ -2842,7 +2842,9 @@ function reactionsOf(rows: Awaited<ReturnType<typeof reactionsRead>>): Map<strin
   return out;
 }
 
+/** `messageId` empty: a background task's tools have no message behind them. */
 export async function getMessage(db: Executor, orgId: string, messageId: string): Promise<Message | null> {
+  if (!messageId) return null;
   const [row] = await db
     .select()
     .from(messages)

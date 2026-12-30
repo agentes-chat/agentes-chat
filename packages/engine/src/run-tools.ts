@@ -936,6 +936,16 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "remember",
   "save_how_to",
   "upload_file",
+  "ask_agent",
+  "tell_agent",
+  "release_waiting_agent",
+  "react",
+  "start_poll",
+  "propose_agent",
+  "offer_connect_ai",
+  "offer_connect_app",
+  "create_dashboard",
+  "create_widget",
 ]);
 
 /**

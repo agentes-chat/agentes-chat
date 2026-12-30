@@ -1,0 +1,63 @@
+import { expect, test } from "bun:test";
+import { createFakeVoiceService } from "@agenteschat/adapters";
+import { eq, schema } from "@agenteschat/db";
+import { type BrainTool, bridgeToolsFor, invokeToolForRun } from "@agenteschat/engine";
+import { browser, createTestServer, seedOrg, signUp } from "./harness";
+
+test("a background task's tools work with no run and no message behind them", async () => {
+  const t = await createTestServer({ voice: createFakeVoiceService() });
+  const b = browser(t);
+  await signUp(b, "ana@example.com");
+  const { orgId, channelId, agentId } = await seedOrg(b);
+  const [ana] = await t.db.select().from(schema.users);
+  const [machine] = await t.db
+    .insert(schema.machines)
+    .values({ orgId, name: "Laptop", pairedByUserId: ana?.id ?? "" })
+    .returning();
+  const [task] = await t.db
+    .insert(schema.machineTasks)
+    .values({
+      orgId,
+      agentId,
+      channelId,
+      machineId: machine?.id ?? "",
+      title: "Sort",
+      executor: "claude",
+      status: "running",
+    })
+    .returning();
+  const deps = { db: t.db, pubsub: t.adapters.pubsub, tools: t.engine.tools };
+  const id = { orgId, agentId, runId: "", machineId: machine?.id, taskId: task?.id, agentTools: true };
+
+  const names = (await bridgeToolsFor(deps, id)).map((tool: BrainTool) => tool.name);
+  expect(names).toContain("create_artifact");
+  // They post from the run, or point at the message it answers.
+  for (const name of ["react", "start_poll", "ask_agent", "tell_agent", "create_widget", "propose_agent"])
+    expect(names).not.toContain(name);
+
+  const made = await invokeToolForRun(deps, id, {
+    id: "call-1",
+    name: "create_artifact",
+    input: { title: "Notes", kind: "document", markdown: "# Notes" },
+  });
+  expect(made.result.content).toStartWith('Saved "Notes"');
+  expect(await t.db.select({ runId: schema.artifactVersions.runId }).from(schema.artifactVersions)).toEqual([
+    { runId: null },
+  ]);
+
+  // What it spends is recorded for the agent, with no run.
+  await t.engine.gateway.recordExternalUsage({
+    orgId,
+    agentId,
+    runId: "",
+    kind: "agent",
+    provider: "web",
+    model: "search",
+    inputTokens: 0,
+    outputTokens: 0,
+    costNanoUsd: 0,
+  });
+  const usage = await t.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.provider, "web"));
+  expect(usage).toMatchObject([{ agentId, runId: null }]);
+  await t.close();
+});

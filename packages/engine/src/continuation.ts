@@ -1053,7 +1053,8 @@ export function shownTried(tried: string[]): string[] {
 }
 
 /** A run's tool calls through the gateway, oldest first, each with its result once it came. */
-export async function runCalls(db: Database, run: { id: string; orgId: string }) {
+export async function runCalls(db: Database, run: { id: string; orgId: string }): Promise<RunCall[]> {
+  if (!run.id) return [];
   const steps = await db
     .select({ kind: schema.agentRunSteps.kind, data: schema.agentRunSteps.data })
     .from(schema.agentRunSteps)

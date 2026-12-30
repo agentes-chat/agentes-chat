@@ -782,7 +782,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         orgId: input.orgId,
         agentId: input.agentId,
         kind: input.kind,
-        runId: input.runId,
+        runId: input.runId || null,
         personId: input.personId ?? null,
         credentialId: input.credentialId,
         provider: input.provider,
@@ -1014,7 +1014,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_nano_usd, cost_estimated, partial,
             person_id, created_at)
           values (${id}::uuid, ${agent.orgId}::uuid, ${agent.id}::uuid, ${kind}::usage_kind,
-            ${input.runId ?? null}::uuid, ${input.credentialId}::uuid, ${input.provider}, ${input.model},
+            ${input.runId || null}::uuid, ${input.credentialId}::uuid, ${input.provider}, ${input.model},
             ${input.requestedModel ?? agent.model}, ${usage.inputTokens}, ${usage.outputTokens},
             ${usage.cacheReadTokens}, ${usage.cacheWriteTokens}, ${cost}, ${estimated}, false, ${input.personId ?? null},
             ${at}::timestamptz)
@@ -1726,7 +1726,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           ...(input.id ? { id: input.id } : {}),
           orgId: input.orgId,
           agentId: input.forServer ? null : (input.agentId ?? null),
-          runId: input.forServer ? null : input.runId,
+          runId: input.forServer ? null : input.runId || null,
           kind: input.kind,
           credentialId: null,
           provider: input.provider,
