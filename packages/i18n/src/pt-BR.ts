@@ -10495,6 +10495,10 @@ export const ptBR = {
       label: "Ler anúncios",
       description: "Listar contas de anúncio, campanhas, conjuntos de anúncios e anúncios, e ler os resultados.",
     },
+    meta_ads_pages_read: {
+      label: "Ler Páginas",
+      description: "Listar as Páginas do Facebook compartilhadas no login e ler o que elas publicaram.",
+    },
     meta_ads_ads_write: {
       label: "Gerenciar anúncios",
       description:
@@ -17208,7 +17212,7 @@ export const ptBR = {
         "2": "Achar cliques de raiva, cliques mortos e erros",
       },
       meta_ads: {
-        "1": "Ver campanhas e resultados",
+        "1": "Ver campanhas, resultados e suas Páginas",
         "2": "Criar e ajustar campanhas",
         ask: "Ativar anúncios e mudar orçamentos sempre pedem sua aprovação",
       },
@@ -18441,6 +18445,8 @@ export const ptBR = {
       list_campaigns: "Listar campanhas",
       list_ad_sets: "Listar conjuntos de anúncios",
       list_ads: "Listar anúncios",
+      list_pages: "Listar Páginas",
+      list_page_posts: "Ver posts de uma Página",
       create_campaign: "Criar campanha",
       create_ad_set: "Criar conjunto de anúncios",
       create_ad: "Criar anúncio",
@@ -18576,6 +18582,25 @@ export const ptBR = {
       allLevel: "Acesso de todos os escolhidos",
       /** Its words while the agents picked have different levels. */
       mixed: "Vários",
+    },
+    /** Meta Ads: quais das contas de anúncio e Páginas compartilhadas no login os agentes usam. */
+    resources: {
+      title: "Contas de anúncio e Páginas",
+      help: "Os agentes só usam o que está marcado.",
+      all: "Selecionar tudo",
+      search: "Buscar por nome ou ID",
+      adAccounts: "Contas de anúncio",
+      pages: "Páginas",
+      adAccountsOf_one: "{{chosen}} de {{count}} conta de anúncio",
+      adAccountsOf_other: "{{chosen}} de {{count}} contas de anúncio",
+      pagesOf_one: "{{chosen}} de {{count}} Página",
+      pagesOf_other: "{{chosen}} de {{count}} Páginas",
+      business: "Empresa: {{name}}",
+      noneAdAccounts:
+        "Nenhuma conta de anúncio foi compartilhada. Para adicionar, reconecte e escolha na página da Meta.",
+      nonePages: "Nenhuma Página foi compartilhada. Para adicionar, reconecte e escolha na página da Meta.",
+      failed: "A Meta não enviou esta lista.",
+      saved: "Agora os agentes usam {{what}}.",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -19486,6 +19511,7 @@ export const ptBR = {
         "{{personName}} não está neste canal, e só quem o criou ou um admin pode adicionar pessoas. Peça para um deles adicionar {{personName}} antes.",
       personSelf: "Você já está nesta chamada.",
       personMayNot: "{{name}} não pode entrar em chamadas neste espaço.",
+      taskPeople: "Esta conversa tem gente demais para dar a tarefa dela a alguém de fora.",
       guestInvite: "Só quem está na conversa direta pode chamar outras pessoas ou mudar os agentes.",
       notIn: "Entre na chamada antes para gravá-la.",
       recording: {
@@ -19537,6 +19563,8 @@ export const ptBR = {
     /** Refusals in plain words: each server code that needs no line of its own shares one of these. */
     said: {
       gone: "Isso não está mais aqui. Volte e tente de novo.",
+      oldServer:
+        "Isso precisa de uma versão do agentes.chat mais nova que a daqui. Tente de novo depois da atualização.",
       alreadyDone: "Isso já foi respondido ou encerrado. Abra de novo para ver como ficou.",
       changed: "Isso mudou nesse meio-tempo. Abra de novo e tente outra vez.",
       tooLateUndo: "Não dá mais para desfazer. Mude à mão.",
@@ -29743,7 +29771,16 @@ export const ptBR = {
     decisions: "Decisões",
     summary: "Resumo",
     makeTasks: "Criar tarefas",
-    tasksMade: "Tarefas criadas",
+    makeMore: "Criar mais tarefas",
+    createCount_one: "Criar {{count}} tarefa",
+    createCount_other: "Criar {{count}} tarefas",
+    takenOne: "A tarefa #{{number}} já tinha sido criada.",
+    taken_one: "{{count}} tarefa já tinha sido criada.",
+    taken_other: "{{count}} tarefas já tinham sido criadas.",
+    beingMade: "Esta tarefa já está sendo criada.",
+    tookOn: "Ficou com isso na reunião: {{name}}",
+    notMade_one: "{{count}} tarefa não foi criada.",
+    notMade_other: "{{count}} tarefas não foram criadas.",
     open: "Abrir o resumo",
     recap: "Resumo",
     transcript: "Transcrição",

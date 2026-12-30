@@ -9335,6 +9335,10 @@
       "label": "Baca iklan",
       "description": "Daftar akun iklan, kampanye, set iklan, dan iklan, serta baca hasilnya."
     },
+    "meta_ads_pages_read": {
+      "label": "Baca Halaman",
+      "description": "Menampilkan daftar Halaman Facebook yang dibagikan saat masuk dan membaca apa yang diterbitkannya."
+    },
     "meta_ads_ads_write": {
       "label": "Kelola iklan",
       "description": "Buat kampanye, set iklan, dan iklan (selalu dijeda), ubah dan jeda. Mengaktifkan, mengubah anggaran, mengarsipkan, dan menghapus meminta persetujuan, kecuali agen tidak pernah bertanya."
@@ -15613,7 +15617,7 @@
         "2": "Temukan klik marah, klik mati, dan error"
       },
       "meta_ads": {
-        "1": "Melihat kampanye dan hasilnya",
+        "1": "Melihat kampanye, hasil, dan Halaman kamu",
         "2": "Membuat dan menyesuaikan kampanye",
         "ask": "Mengaktifkan iklan dan mengubah anggaran selalu meminta persetujuan Anda"
       },
@@ -16964,6 +16968,8 @@
       "list_campaigns": "Daftar kampanye",
       "list_ad_sets": "Daftar set iklan",
       "list_ads": "Daftar iklan",
+      "list_pages": "Daftar Halaman",
+      "list_page_posts": "Lihat postingan Halaman",
       "create_campaign": "Buat kampanye",
       "create_ad_set": "Buat set iklan",
       "create_ad": "Buat iklan",
@@ -17088,6 +17094,21 @@
       "every": "Semua",
       "allLevel": "Akses semua yang dipilih",
       "mixed": "Campuran"
+    },
+    "resources": {
+      "title": "Akun iklan dan Halaman",
+      "help": "Agen hanya memakai yang dicentang.",
+      "all": "Pilih semua",
+      "search": "Cari berdasarkan nama atau ID",
+      "adAccounts": "Akun iklan",
+      "pages": "Halaman",
+      "adAccountsOf_other": "{{chosen}} dari {{count}} akun iklan",
+      "pagesOf_other": "{{chosen}} dari {{count}} Halaman",
+      "business": "Bisnis: {{name}}",
+      "noneAdAccounts": "Tidak ada akun iklan yang dibagikan. Untuk menambahkan, hubungkan ulang dan pilih di halaman Meta.",
+      "nonePages": "Tidak ada Halaman yang dibagikan. Untuk menambahkan, hubungkan ulang dan pilih di situs Meta.",
+      "failed": "Meta tidak mengirim daftar ini.",
+      "saved": "Agen sekarang memakai {{what}}."
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",
@@ -17983,6 +18004,7 @@
       "personNotMember": "{{personName}} tidak ada di kanal ini, dan hanya pembuatnya atau admin yang bisa menambahkan orang. Minta salah satu dari mereka menambahkan {{personName}} dulu.",
       "personSelf": "Kamu sudah ada di panggilan ini.",
       "personMayNot": "{{name}} tidak bisa bergabung ke panggilan di ruang kerja ini.",
+      "taskPeople": "Percakapan ini punya terlalu banyak orang untuk memberikan tugasnya kepada orang di luarnya.",
       "guestInvite": "Hanya orang di percakapan langsung yang bisa mengajak orang lain atau mengubah agennya.",
       "notIn": "Gabung ke panggilan dulu untuk merekamnya.",
       "recording": {
@@ -18037,6 +18059,7 @@
     },
     "said": {
       "gone": "Ini sudah tidak ada di sini. Kembali dan coba lagi.",
+      "oldServer": "Ini butuh versi agentes.chat yang lebih baru daripada yang ada di sini. Coba lagi setelah diperbarui.",
       "alreadyDone": "Ini sudah dijawab atau selesai. Buka lagi untuk melihat statusnya.",
       "changed": "Ini berubah sementara itu. Buka lagi dan coba sekali lagi.",
       "tooLateUndo": "Ini tidak bisa dibatalkan lagi. Ubah secara manual.",
@@ -27466,7 +27489,13 @@
     "decisions": "Keputusan",
     "summary": "Ringkasan",
     "makeTasks": "Buat tugas",
-    "tasksMade": "Tugas dibuat",
+    "makeMore": "Buat tugas lagi",
+    "createCount_other": "Buat {{count}} tugas",
+    "takenOne": "Tugas #{{number}} sudah dibuat.",
+    "taken_other": "{{count}} tugas sudah dibuat.",
+    "beingMade": "Tugas ini sedang dibuat.",
+    "tookOn": "Yang mengambilnya di rapat: {{name}}",
+    "notMade_other": "{{count}} tugas tidak dibuat.",
     "open": "Buka ringkasan",
     "recap": "Ringkasan",
     "transcript": "Transkrip",
