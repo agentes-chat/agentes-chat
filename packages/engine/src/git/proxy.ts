@@ -352,7 +352,10 @@ async function proxyGit(
   const repoName = repoRefName({ host: host.id, path: parsed.path });
   if (!canRead) return text(403, `agentes: ${agent.handle} has no git access to ${host.label} (scope ${scopes.read})`);
   if (await closedToWorkingRuns(deps.db, claims.agentId, connection))
-    return text(403, `agentes: ${host.label} is only for some people here, and ${agent.handle} isn't working for them`);
+    return text(
+      403,
+      `agentes: ${host.label} is only for some people here, and ${agent.handle} has work now that isn't for them`,
+    );
   // The agent's repositories (`agent_repositories`): none = all; reads count too.
   if (!refInList(await agentRepositoryList(deps.db, claims.orgId, claims.agentId), repoName)) {
     return text(

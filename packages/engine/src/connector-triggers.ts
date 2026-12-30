@@ -1,6 +1,6 @@
 import { parseAddressList } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
-import { type AudienceOf, isFor, isLimited } from "./connectors/audience";
+import { type AudienceOf, openTo } from "./connectors/audience";
 import { connectorScope } from "./connectors/catalog";
 import {
   type ConnectorConnection,
@@ -15,7 +15,6 @@ import { presetForServer } from "./connectors/presets";
 import { activeService } from "./connectors/transport";
 import { ValidationError } from "./errors";
 import { isEmailAddress, matchesAddressRules, normalizeAddressRule } from "./mail/text";
-import { getMembership } from "./organizations";
 import { creatorMayUse } from "./personal-use";
 import { ALL_TOOLS, freshGrantedKeys, grantKey, hasScope, isAllowed, toolAccess } from "./tools/scopes";
 
@@ -221,9 +220,7 @@ export async function checkConnectorTrigger(
  * team for some people only (ADR 0350) that `creatorId` isn't one of. Null: it may.
  */
 export async function connectorNotYours(db: Database, orgId: string, connection: AudienceOf, creatorId: string | null) {
-  if (isLimited(connection)) {
-    const membership = creatorId ? await getMembership(db, creatorId, orgId) : null;
-    if (creatorId && membership && isFor(connection, { userId: creatorId, roleIds: membership.roleIds })) return null;
+  if (!(await openTo(db, { ...connection, orgId }, creatorId))) {
     return new ValidationError(
       "This app is only for some people: only a routine of theirs can wait on its events",
       "routine.connector_not_for_you",

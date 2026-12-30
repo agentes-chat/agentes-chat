@@ -1,4 +1,4 @@
-import { and, type Database, eq, inArray, isNotNull, isNull, like, ne, not, schema } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, like, ne, not, or, schema } from "@agenteschat/db";
 import { getAgent } from "./agents";
 import { namesLabel, namesOf } from "./approvals";
 import { canTalkTo, speakerFor } from "./audience";
@@ -11,7 +11,7 @@ import {
   steeredByOthers,
   whoSteered,
 } from "./authority";
-import { isFor, isLimited } from "./connectors/audience";
+import { isFor, isLimited, openTo } from "./connectors/audience";
 import { exposedToolName } from "./connectors/catalog";
 import {
   activeConnections,
@@ -20,6 +20,8 @@ import {
   toolPrefixOfConnection,
 } from "./connectors/connections";
 import { auditLabel } from "./connectors/personal";
+import { parseRepoRef } from "./git/hosts/refs";
+import { firstTaskOf } from "./machine-tasks";
 import { getMembership } from "./organizations";
 import { routineCreatorOf } from "./requester";
 import { isRightHandId, rightHandReader } from "./right-hand";
@@ -157,25 +159,68 @@ async function everyoneBehind(run: { db: Database; orgId: string; agentId: strin
 }
 
 /**
- * Whether a team connection is closed to what an agent does now, where nothing says which run does it (a git command
- * on its computer): closed unless every run of it that works now may use it.
+ * Whether a team connection is closed to what an agent does now, where nothing says which of its work does it (a git
+ * command on its computer): closed unless all of its work of now may use it. That is its runs, its background tasks,
+ * each for whoever the run that started it was for (it goes on after that run ends), and the code sessions being made
+ * ready, for whoever opened them (their repository is cloned before any run).
  */
 export async function closedToWorkingRuns(db: Database, agentId: string, connection: ConnectorConnection) {
   if (!isLimited(connection)) return false;
   const { orgId } = connection;
-  const live = await db
-    .select({ id: schema.agentRuns.id })
-    .from(schema.agentRuns)
-    .where(
-      and(
-        eq(schema.agentRuns.orgId, orgId),
-        eq(schema.agentRuns.agentId, agentId),
-        inArray(schema.agentRuns.status, ["running", "waiting_approval"]),
+  const { agentRuns, codeSessions, machineTasks } = schema;
+  const [runs, tasks, sessions] = await Promise.all([
+    db
+      .select({ runId: agentRuns.id })
+      .from(agentRuns)
+      .where(
+        and(
+          eq(agentRuns.orgId, orgId),
+          eq(agentRuns.agentId, agentId),
+          inArray(agentRuns.status, ["running", "waiting_approval"]),
+        ),
       ),
-    );
-  if (live.length === 0) return true;
-  const closed = await Promise.all(live.map((r) => closedToRun({ db, orgId, agentId, runId: r.id })));
-  return closed.some((c) => c.has(connection.id));
+    db
+      .select()
+      .from(machineTasks)
+      .where(
+        and(
+          eq(machineTasks.orgId, orgId),
+          eq(machineTasks.agentId, agentId),
+          isNull(machineTasks.endedAt),
+          // One in our queue does nothing yet: it is on its computer once it was sent there to start.
+          or(
+            eq(machineTasks.status, "running"),
+            and(eq(machineTasks.status, "queued"), isNull(machineTasks.startRequest)),
+          ),
+        ),
+      ),
+    db
+      .select({ createdBy: codeSessions.createdBy, repo: codeSessions.repo })
+      .from(codeSessions)
+      .where(
+        and(
+          eq(codeSessions.orgId, orgId),
+          eq(codeSessions.agentId, agentId),
+          eq(codeSessions.worktreeState, "preparing"),
+          isNull(codeSessions.archivedAt),
+        ),
+      ),
+  ]);
+  const runMay = async (runId: string) => !(await closedToRun({ db, orgId, agentId, runId })).has(connection.id);
+  // A session of someone it isn't for never gets as far as the computer (`cloneOnMachine`): it closes nothing here.
+  const cloning = sessions.filter((s) => parseRepoRef(s.repo)?.host === connection.connector);
+  if (runs.length + tasks.length === 0) {
+    const theirs = await Promise.all(cloning.map((s) => openTo(db, connection, s.createdBy)));
+    return !theirs.includes(true);
+  }
+  const may = await Promise.all([
+    ...runs.map((r) => runMay(r.runId)),
+    ...tasks.map(async (task) => {
+      const first = await firstTaskOf(db, task);
+      return first.runId ? runMay(first.runId) : openTo(db, connection, first.requestedByUserId);
+    }),
+  ]);
+  return may.includes(false);
 }
 
 /** What the model tells people when a call names a tool of an app that isn't for who is behind the run; else null. */

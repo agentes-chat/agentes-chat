@@ -2,7 +2,7 @@ import { and, type Database, eq, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
 import { ConflictError } from "../errors";
-import { can, type Membership } from "../organizations";
+import { can, getMembership, type Membership } from "../organizations";
 import { maySql } from "../permissions";
 import { cleanAccess } from "../vault/access";
 
@@ -42,6 +42,16 @@ export const isFor = (c: AudienceOf, person: { userId: string; roleIds: readonly
   !isLimited(c) ||
   (person !== null &&
     (c.audienceUserIds.includes(person.userId) || person.roleIds.some((id) => c.audienceRoleIds.includes(id))));
+
+/**
+ * `isFor` where a person acts outside a run (a button, a link they paste, a routine they made): whether the connection
+ * is for them, as the member they are now. `userId` null: nobody is behind it.
+ */
+export async function openTo(db: Database, connection: AudienceOf & { orgId: string }, userId: string | null) {
+  if (!isLimited(connection)) return true;
+  const membership = userId === null ? null : await getMembership(db, userId, connection.orgId);
+  return userId !== null && membership !== null && isFor(connection, { userId, roleIds: membership.roleIds });
+}
 
 /** `isFor` as a condition over `connector_connections`. */
 export const isForSql = (userId: string | null): SQL =>
