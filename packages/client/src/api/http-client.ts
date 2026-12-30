@@ -278,6 +278,7 @@ import type {
   ResourceChoice,
   RightHandApprovals,
   RightHandPlace,
+  RightHandToolServers,
   RoleMailLoss,
   RosterMember,
   Routine,
@@ -1781,6 +1782,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<AgentOwnMcp>(`${org(orgId)}/agents/${enc(agentId)}/computer/own-mcp`, {
           method: "PUT",
           json: typeof change === "boolean" ? { on: change } : change,
+        }),
+      rightHandServers: (orgId) => request<RightHandToolServers | null>(`${org(orgId)}/me/right-hand-tool-servers`),
+      setRightHandServer: (orgId, server, on) =>
+        request<RightHandToolServers>(`${org(orgId)}/me/right-hand-tool-servers`, {
+          method: "PUT",
+          json: { server, on },
         }),
     },
     devices: {

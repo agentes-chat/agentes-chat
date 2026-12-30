@@ -30,6 +30,7 @@ import { can, getMembership } from "../organizations";
 import { place as appPlace } from "../places";
 import { inSharedSeat } from "../right-hand-seats";
 import { secretLabelOf } from "../secrets";
+import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "../tools/scopes";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   type ConnectionRow,
@@ -530,6 +531,41 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
     const { ready, fits } = readyFor(state, name, person, run.agentId, place);
     return ready.find(fits)?.kind === "certificate";
   });
+}
+
+/** Whether this run may use a key of each of these names now: what one a program already holds is checked against. */
+export async function runMayUseKeys(db: Executor, run: VaultRun, names: string[]): Promise<boolean> {
+  if (names.length === 0) return true;
+  const state = await keysNamed(db, run.orgId, names, ["key"]);
+  const person = await vaultPersonOfRun(db, run);
+  return names.every((name) => readyFor(state, name, person, run.agentId, null).ready.length > 0);
+}
+
+/**
+ * Of these key names, the ones `userId` can't use through `agentId` in a conversation of theirs alone with it: what
+ * `runMayUseKeys` answers a run there, for a screen, where there is none.
+ */
+export async function keysOutOfReach(
+  db: Executor,
+  { orgId, agentId, userId }: { orgId: string; agentId: string; userId: string },
+  names: string[],
+): Promise<Set<string>> {
+  if (names.length === 0) return new Set();
+  const membership = await getMembership(db, userId, orgId);
+  const granted = await grantedScopeKeys(db, orgId, agentId);
+  if (!membership || !isAllowed(toolAccess(granted, { name: VAULT_LIST_TOOL, scope: VAULT_READ_SCOPE })))
+    return new Set(names);
+  const state = await keysNamed(db, orgId, names, ["key"]);
+  const person = {
+    personId: userId,
+    roleIds: membership.roleIds,
+    manages: can(membership, "manage_credentials"),
+    routineId: null,
+    mayAsk: false,
+    // All they may use is the right hand's there (`RightHandReach.full`).
+    asThem: true,
+  };
+  return new Set(names.filter((name) => readyFor(state, name, person, agentId, null).ready.length === 0));
 }
 
 /**

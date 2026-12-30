@@ -8357,6 +8357,21 @@
   "rightHand.settings.groupAdmins": {
     "value": "admins only"
   },
+  "rightHand.servers.hint": {
+    "value": "Your conversation with {{name}} uses the tool servers of the agents that answer you, with the same keys and limits. Turn one off for yourself, or turn on one of your own computer's."
+  },
+  "rightHand.servers.from": {
+    "value": "From {{agent}}"
+  },
+  "rightHand.servers.own": {
+    "value": "On your computer"
+  },
+  "rightHand.servers.waits.room": {
+    "value": "Doesn't start now: the others already fill the conversation. Turn some off to make room."
+  },
+  "rightHand.servers.waits.key": {
+    "value": "Doesn't start: the key it needs isn't open to you. Ask whoever manages the Vault."
+  },
   "rightHand.computerYours": {
     "value": "Your own place on the workspace's computer. Only you can watch or control it."
   },

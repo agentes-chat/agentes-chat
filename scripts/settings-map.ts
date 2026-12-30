@@ -30,6 +30,7 @@ export const MAP_FILE = join(ROOT, "packages/i18n/src/settings-map.json");
  * that isn't here and whose title isn't `t("…")` fails the test: give it a key, or list it.
  */
 const DATA_ROWS = new Set([
+  "components/RightHandServers.tsx {<code>{s.name}</code>}",
   "components/RightHandSettings.tsx {label}",
   "pages/agent/Work.tsx BrowserForm <OptionList>",
   "components/AccountSettings.tsx {me.user.name}",
