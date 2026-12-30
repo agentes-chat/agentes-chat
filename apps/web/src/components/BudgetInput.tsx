@@ -32,6 +32,8 @@ export function BudgetInput({
   const toast = useToast();
   // Only what is typed here and not saved yet: an untouched field follows the saved budget.
   const [draft, setDraft] = useState<string | null>(null);
+  // Left with a text that was not saved: the field says so for as long as it stands there.
+  const [refused, setRefused] = useState(false);
   const text = draft ?? (saved === null ? "" : amountText(locale, saved));
   const leave = () => {
     const { amount, invalid } = readBudget(text, locale);
@@ -41,7 +43,10 @@ export function BudgetInput({
       if (pending === undefined) setDraft(null);
       return;
     }
-    if (invalid) return toast.show(amountProblem(t, locale, text) ?? t("agent.budgetInvalid"), "error");
+    if (invalid) {
+      setRefused(true);
+      return toast.show(amountProblem(t, locale, text) ?? t("agent.budgetInvalid"), "error");
+    }
     save(amount).then(
       () => setDraft((now) => (now !== null && readBudget(now, locale).amount === amount ? null : now)),
       () => {},
@@ -54,7 +59,11 @@ export function BudgetInput({
       className={className}
       value={text}
       placeholder={placeholder}
-      onValueChange={setDraft}
+      invalid={refused}
+      onValueChange={(typed) => {
+        setRefused(false);
+        setDraft(typed);
+      }}
       onBlur={leave}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
     />

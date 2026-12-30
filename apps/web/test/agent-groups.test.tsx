@@ -189,6 +189,7 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     expect(field.value).toBe("1.500");
     await leave("2,500");
     expect(document.body.textContent).toContain("2.500 ou 2,50? Escreva um dos dois.");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(calls(state, "agentGroups.update")).toEqual([
       [INTEGRATIONS, { monthlyBudgetUsd: 1500.5 }],
       [INTEGRATIONS, { monthlyBudgetUsd: 1500 }],
