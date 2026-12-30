@@ -1544,8 +1544,10 @@ export async function routeMessage(
 
   const isLive = (m: (typeof history)[number]) =>
     message.createdAt.getTime() - m.createdAt.getTime() <= ROUTER_SLICE.maxAgeMs;
-  // One word after a pause ("ok", "oi") asks for nothing the lines before it could place.
-  const afterPause = !byAgent && before.length > 0 && !before.some(isLive) && wordCount(saidText) > 1;
+  // One word after a pause ("ok", "oi") asks for nothing the lines before it could place. One that names an agent says
+  // whose it is: the old lines would only make it sound like work for whoever is left when that agent can't be picked.
+  const afterPause =
+    !byAgent && before.length > 0 && !before.some(isLive) && wordCount(saidText) > 1 && !address.some((n) => n.agent);
 
   let result: RoutingResult | null = null;
   let failures: string[] = [];
@@ -1858,7 +1860,9 @@ export async function routeMessage(
     !toPerson &&
     !heldBack &&
     // "valeu" after an answer wakes nobody: it costs a run for nothing.
-    !ack
+    !ack &&
+    // Nor does a greeting to the room after a pause: some of the need it reads is the old talk's, not its own.
+    !(afterPause && decided.social?.react)
   ) {
     if (addressee && (!forPeople || namedAgent(addressee))) chosen = [addressee];
     else if (

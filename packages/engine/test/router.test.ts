@@ -1376,6 +1376,42 @@ describe("what the router reads, and a person's messages in a row", () => {
     ]);
   });
 
+  test("after a pause, the old talk wakes nobody for a greeting, nor for an agent named that can't be picked now", async () => {
+    const { ada } = await team();
+    await say("ada, traduz o contrato pro espanhol?", 3 * 3600);
+    await byAda(ada.id, "Traduzido: o contrato em espanhol está no Drive.", 3 * 3600 - 60);
+    await f.db.update(schema.channelMembers).set({ autoReply: false }).where(eq(schema.channelMembers.agentId, ada.id));
+    const another = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Theo", handle: "theo", role: "Agenda", credentialId: f.credential.id, audienceMode: "everyone" },
+      { model: "claude-sonnet-5-5" },
+    );
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: another.id });
+    const greeting = await say("bom dia, pessoal", 90 * 60);
+    const asked = await say("ada, traduz a proposta também", 0);
+    const inputs: RoutingInput[] = [];
+    // As Jev does: an agent's work among the old lines makes the message sound like it needs one, whoever is left.
+    const strategy: RouterStrategy = {
+      name: "judge",
+      async decide(input) {
+        inputs.push(input);
+        return {
+          agents: input.candidates.map((c) => ({ agentId: c.agentId, score: 0.05 })),
+          needsAgent: input.earlier ? 0.6 : 0.15,
+          social: input.message.id === greeting.id ? { react: true, emoji: "👋" } : { react: false, emoji: "" },
+        };
+      },
+    };
+    expect((await route(strategy, greeting.id)).selected).toEqual([]);
+    expect(inputs[0]?.earlier).toHaveLength(2);
+    expect((await route(strategy, asked.id)).selected).toEqual([]);
+    expect(inputs[1]?.candidates.map((c) => c.handle)).not.toContain("ada");
+    expect(inputs[1]?.message.names).toEqual(["@ada"]);
+    expect(inputs[1]?.earlier).toBeUndefined();
+  });
+
   test("the slice's size: each message cut, about 4,000 characters in all", async () => {
     await team();
     for (let i = 10; i >= 1; i--) await say(`${i} ${"x".repeat(1000)} end ${i}`, i * 60);
