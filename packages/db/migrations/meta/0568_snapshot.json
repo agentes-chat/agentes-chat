@@ -1,6 +1,6 @@
 {
-  "id": "6f9a7192-fd22-4d40-9366-4b73a09cba66",
-  "prevId": "5aebef1d-55a9-4152-a42e-051bdd3bebd6",
+  "id": "0d28bba3-c640-4fe2-87e9-df6c9de5be11",
+  "prevId": "5b2b3c9c-6c7f-41af-b2c1-48206d22dcb5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11004,6 +11004,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'auto'"
+        },
+        "resources": {
+          "name": "resources",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",

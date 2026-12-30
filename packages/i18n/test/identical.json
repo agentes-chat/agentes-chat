@@ -731,6 +731,7 @@
       "agentEmail.folder.spam"
     ],
     "fr": [
+      "connectorUse.resources.pages",
       "channel.original",
       "call.voice.noise.standard",
       "connectors.store.suggestions",

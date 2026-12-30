@@ -23464,6 +23464,12 @@
   "scopes.meta_ads_ads_read.description": {
     "value": "List ad accounts, campaigns, ad sets and ads, and read their results."
   },
+  "scopes.meta_ads_pages_read.label": {
+    "value": "Read Pages"
+  },
+  "scopes.meta_ads_pages_read.description": {
+    "value": "List the Facebook Pages shared in the sign-in, and read what they published."
+  },
   "scopes.meta_ads_ads_write.label": {
     "value": "Manage ads"
   },
@@ -39375,7 +39381,7 @@
     "value": "Spot rage clicks, dead clicks and errors"
   },
   "connectors.can.meta_ads.1": {
-    "value": "See campaigns and results"
+    "value": "See campaigns, results and your Pages"
   },
   "connectors.can.meta_ads.2": {
     "value": "Create and adjust campaigns"
@@ -42962,6 +42968,12 @@
   "toolNames.label.list_ads": {
     "value": "List ads"
   },
+  "toolNames.label.list_pages": {
+    "value": "List Pages"
+  },
+  "toolNames.label.list_page_posts": {
+    "value": "See a Page's posts"
+  },
   "toolNames.label.create_campaign": {
     "value": "Create campaign"
   },
@@ -43300,6 +43312,51 @@
   },
   "connectorUse.who.mixed": {
     "value": "Mixed"
+  },
+  "connectorUse.resources.title": {
+    "value": "Ad accounts and Pages"
+  },
+  "connectorUse.resources.help": {
+    "value": "Agents only use what is checked."
+  },
+  "connectorUse.resources.all": {
+    "value": "Select all"
+  },
+  "connectorUse.resources.search": {
+    "value": "Search by name or ID"
+  },
+  "connectorUse.resources.adAccounts": {
+    "value": "Ad accounts"
+  },
+  "connectorUse.resources.pages": {
+    "value": "Pages"
+  },
+  "connectorUse.resources.adAccountsOf": {
+    "value": {
+      "one": "{{chosen}} of {{count}} ad account",
+      "other": "{{chosen}} of {{count}} ad accounts"
+    }
+  },
+  "connectorUse.resources.pagesOf": {
+    "value": {
+      "one": "{{chosen}} of {{count}} Page",
+      "other": "{{chosen}} of {{count}} Pages"
+    }
+  },
+  "connectorUse.resources.business": {
+    "value": "Business: {{name}}"
+  },
+  "connectorUse.resources.noneAdAccounts": {
+    "value": "No ad account was shared. To add one, reconnect and pick it on Meta's page."
+  },
+  "connectorUse.resources.nonePages": {
+    "value": "No Page was shared. To add one, reconnect and pick it on Meta's page."
+  },
+  "connectorUse.resources.failed": {
+    "value": "Meta didn't send this list."
+  },
+  "connectorUse.resources.saved": {
+    "value": "Agents now use {{what}}."
   },
   "connectorUse.adjust": {
     "value": "Adjust"
@@ -45401,6 +45458,9 @@
   "errors.call.personMayNot": {
     "value": "{{name}} can't join calls in this workspace."
   },
+  "errors.call.taskPeople": {
+    "value": "This conversation has too many people to give its task to someone outside it."
+  },
   "errors.call.guestInvite": {
     "value": "Only people in the direct conversation can bring others or change its agents."
   },
@@ -45526,6 +45586,9 @@
   },
   "errors.said.gone": {
     "value": "This isn't here anymore. Go back and try again."
+  },
+  "errors.said.oldServer": {
+    "value": "This needs a newer version of agentes.chat than the one here. Try again after it's updated."
   },
   "errors.said.alreadyDone": {
     "value": "This was already answered or finished. Open it again to see how it stands."
@@ -68598,10 +68661,37 @@
     "value": "Summary"
   },
   "callRecap.makeTasks": {
-    "value": "Make tasks"
+    "value": "Create tasks"
   },
-  "callRecap.tasksMade": {
-    "value": "Tasks made"
+  "callRecap.makeMore": {
+    "value": "Create more tasks"
+  },
+  "callRecap.createCount": {
+    "value": {
+      "one": "Create {{count}} task",
+      "other": "Create {{count}} tasks"
+    }
+  },
+  "callRecap.takenOne": {
+    "value": "Task #{{number}} was already created."
+  },
+  "callRecap.taken": {
+    "value": {
+      "one": "{{count}} task was already created.",
+      "other": "{{count}} tasks were already created."
+    }
+  },
+  "callRecap.beingMade": {
+    "value": "This task is already being created."
+  },
+  "callRecap.tookOn": {
+    "value": "Took it on in the meeting: {{name}}"
+  },
+  "callRecap.notMade": {
+    "value": {
+      "one": "{{count}} task wasn't created.",
+      "other": "{{count}} tasks weren't created."
+    }
   },
   "callRecap.open": {
     "value": "Open the recap"
