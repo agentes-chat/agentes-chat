@@ -45,7 +45,7 @@ export function RightHandServersRow({ agent }: { agent: Agent }) {
         closeLabel={t("common.close")}
       >
         <DialogBody>
-          <SettingRows>
+          <SettingRows dialog>
             {value.servers.map((s) => (
               <SettingRow
                 key={s.name}
