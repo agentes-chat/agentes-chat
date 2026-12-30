@@ -458,6 +458,13 @@ describe("phone tools", () => {
     const told = (await notificationsOf(w.sam.id)).filter((n) => n.kind === "device.in_use");
     expect(told).toHaveLength(1);
     expect(told[0]?.source).toMatchObject({ phoneId: w.phone.id, label: "Pixel 8", runId: ctx.runId });
+    // A background task has no run: it holds the phone itself.
+    const taskId = crypto.randomUUID();
+    const bridge = { machineId: crypto.randomUUID(), taskId };
+    const task = { ...ctx, runId: "", threadRootId: "", triggerMessageId: "", bridge };
+    const shot = await call(task, "phone_screenshot", { phone: "pixel 8" });
+    expect(shot.content).toStartWith("Took a screenshot of Pixel 8 (1080×2400). It is shown in this conversation");
+    expect(w.asked.at(-1)).toMatchObject({ op: "phone.screenshot", holder: { runId: taskId } });
   });
 
   test("from a confidential thread a phone read is said in the tool's own words: the run's label reaches neither the host nor the owner", async () => {

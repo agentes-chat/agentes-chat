@@ -179,7 +179,7 @@ import { publishChannelEvent } from "../events";
 import { cutText } from "../format";
 import { outboundRefusal, recordRead } from "../outbound";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
-import { releaseProfileTurns, replyThreadOf } from "../runs";
+import { holderIdOf, releaseProfileTurns, replyThreadOf } from "../runs";
 import { neutralizeUntrusted } from "../untrusted";
 
 const { agents, agentRuns, machines, secretRequests, users } = schema;
@@ -1045,7 +1045,12 @@ export function createBrowserToolSource(
     const deadline = now() + waitMs;
     let waiting = false;
     for (;;) {
-      const t = await takeProfileTurn(ctx.db, { orgId: ctx.orgId, profileId, agentId: ctx.agentId, runId: ctx.runId });
+      const t = await takeProfileTurn(ctx.db, {
+        orgId: ctx.orgId,
+        profileId,
+        agentId: ctx.agentId,
+        runId: holderIdOf(ctx),
+      });
       if (t.ok || t.reason !== "busy" || now() >= deadline || ctx.signal?.aborted) {
         if (waiting) await announceWait(ctx, null);
         if (t.ok) return t;
@@ -1119,6 +1124,13 @@ export function createBrowserToolSource(
     const machineId = picked.item.id === home ? null : picked.item.id;
     const from = await runBrowserMachine(ctx.db, ctx.runId);
     if (machineId === from) return null;
+    // The move is kept on the run, for its next calls: a background task has none.
+    if (!ctx.runId) {
+      return {
+        content: "In a background task the browser runs on your own computer: leave `computer` out.",
+        isError: true,
+      };
+    }
     // Moved only to a browser that can be used now: one turned off or offline there would leave the run without any.
     if (machineId) {
       const there = await machineOf(ctx, undefined, machineId);
@@ -1236,7 +1248,12 @@ export function createBrowserToolSource(
      */
     const renew = async (): Promise<BrowserReply | null> => {
       if (!profileId) return null;
-      const t = await takeProfileTurn(ctx.db, { orgId: ctx.orgId, profileId, agentId: ctx.agentId, runId: ctx.runId });
+      const t = await takeProfileTurn(ctx.db, {
+        orgId: ctx.orgId,
+        profileId,
+        agentId: ctx.agentId,
+        runId: holderIdOf(ctx),
+      });
       if (t.ok) return null;
       if (t.reason === "busy") return { ok: false, text: await busyText(ctx.db, ctx.orgId, t) };
       await switchRunBrowser(ctx.db, ctx.runId, null);

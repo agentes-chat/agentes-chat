@@ -212,6 +212,9 @@ export function replyThreadOf(
   return run.threadRootId === run.triggerMessageId && !run.replyInThread && !run.confidential ? null : run.threadRootId;
 }
 
+/** Who holds what one agent uses at a time (a browser profile, a phone): the run, or the background task without one. */
+export const holderIdOf = (ctx: Pick<ToolContext, "runId" | "bridge">) => ctx.runId || (ctx.bridge?.taskId ?? "");
+
 /**
  * Allowed transitions of `agent_runs.status` (docs/adr/0008-agent-runs.md):
  * `queued → running → ((waiting_approval | waiting_input) → running)* → done | failed`,

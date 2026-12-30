@@ -1126,7 +1126,7 @@ export async function insertMessageWithRuns(
   const id = Bun.randomUUIDv7();
   const userId = input.author.type === "person" ? input.author.userId : null;
   const agentId = input.author.type === "agent" ? input.author.agentId : null;
-  const runId = input.author.type === "agent" ? input.author.runId : null;
+  const runId = (input.author.type === "agent" && input.author.runId) || null;
   const hop = input.author.type === "agent" ? input.author.hop : 0;
   const stretchId =
     (input.author.type === "agent" && input.author.runId === null ? input.author.stretchId : null) ?? null;
@@ -2842,9 +2842,7 @@ function reactionsOf(rows: Awaited<ReturnType<typeof reactionsRead>>): Map<strin
   return out;
 }
 
-/** `messageId` empty: a background task's tools have no message behind them. */
 export async function getMessage(db: Executor, orgId: string, messageId: string): Promise<Message | null> {
-  if (!messageId) return null;
   const [row] = await db
     .select()
     .from(messages)

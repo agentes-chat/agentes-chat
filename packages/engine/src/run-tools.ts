@@ -906,8 +906,8 @@ const loadedGroupsOf = (state: unknown): string[] | null => {
 
 /**
  * What a background task outside a mission (`agentTools`) leaves out of the agent's tools, neither listed nor called:
- * tools that ask a person, or that work from the run, the message or the thread a call comes from (a task has none of
- * them, and such a call would fail on an empty id).
+ * tools that ask a person, or that work from the run, its reply, or the message or thread a call comes from (a task has
+ * none of them: such a call would fail, or promise what never comes).
  */
 const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "ask_user",
@@ -944,8 +944,20 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "propose_agent",
   "offer_connect_ai",
   "offer_connect_app",
+  "offer_answers",
+  "offer_install_skill",
+  "offer_invites",
+  "offer_proxy",
+  "propose_team",
   "create_dashboard",
   "create_widget",
+  "share_artifact",
+  "show_block",
+  "show_image",
+  "browser_ask_person",
+  "browser_profile",
+  "desktop_ask_person",
+  "wait_for_device",
 ]);
 
 /**
