@@ -4,6 +4,5 @@
   <string name="home_widget_choose">Выберите виджет</string>
   <string name="home_widget_description">Ваши агенты за работой или последние данные с панели.</string>
   <string name="home_team_name">Ваша команда</string>
-  <string name="home_team_title">Здесь появится ваша команда</string>
   <string name="home_team_line">Откройте приложение, чтобы увидеть своих агентов</string>
 </resources>

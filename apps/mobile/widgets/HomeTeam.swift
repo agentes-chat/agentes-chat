@@ -85,7 +85,7 @@ struct Team: Codable {
   static func still(_ family: WidgetFamily) -> Shown {
     let small = family == .systemSmall
     return Shown(
-      title: String(localized: "Your team shows up here"),
+      title: String(localized: "Your team"),
       line: String(localized: "Open the app to see your agents"),
       scene: Scene(
         cells: small ? HomeTeamStill.small : HomeTeamStill.medium, width: small ? 170 : 364, height: 170,
@@ -166,16 +166,15 @@ struct Team: Codable {
   }
 }
 
-/// The two lines, in the picture's sky.
+/// The title and the line under it, in the picture's sky.
 struct TeamWords: View {
   let shown: Team.Shown
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(verbatim: shown.title).font(.headline).lineLimit(1)
-      Text(verbatim: shown.line).font(.footnote).lineLimit(shown.lines).opacity(0.82)
+      Measured(words: shown.title, style: .headline, size: 17, least: 0.8)
+      Measured(words: shown.line, style: .footnote, size: 13, lines: shown.lines).opacity(0.82)
     }
-    .minimumScaleFactor(0.8)
     // The picture leaves this much room, whatever the size the person reads at.
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .foregroundStyle(hexColor(shown.scene.ink))
@@ -185,6 +184,25 @@ struct TeamWords: View {
     .accessibilityElement(children: .combine)
     .privacySensitive()
     .widgetURL(shown.url)
+  }
+}
+
+/// Words the server measured at `size` points. Larger ones, where the person reads larger, go back to that before they
+/// are cut, or to `least` of it.
+private struct Measured: View {
+  let words: String
+  let style: Font.TextStyle
+  let size, least: CGFloat
+  let lines: Int
+  @ScaledMetric private var read: CGFloat
+
+  init(words: String, style: Font.TextStyle, size: CGFloat, least: CGFloat = 1, lines: Int = 1) {
+    (self.words, self.style, self.size, self.least, self.lines) = (words, style, size, least, lines)
+    _read = ScaledMetric(wrappedValue: size, relativeTo: style)
+  }
+
+  var body: some View {
+    Text(verbatim: words).font(.system(style)).lineLimit(lines).minimumScaleFactor(min(1, least * size / read))
   }
 }
 

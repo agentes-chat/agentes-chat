@@ -4,6 +4,5 @@
   <string name="home_widget_choose">Kies een widget</string>
   <string name="home_widget_description">Je agents aan het werk of de nieuwste gegevens van een dashboard.</string>
   <string name="home_team_name">Je team</string>
-  <string name="home_team_title">Je team verschijnt hier</string>
   <string name="home_team_line">Open de app om je agents te zien</string>
 </resources>

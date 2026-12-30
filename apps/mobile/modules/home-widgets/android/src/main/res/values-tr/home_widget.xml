@@ -4,6 +4,5 @@
   <string name="home_widget_choose">Bir araç takımı seç</string>
   <string name="home_widget_description">Çalışan ajanlarınız ya da bir panodaki en güncel veriler.</string>
   <string name="home_team_name">Ekibiniz</string>
-  <string name="home_team_title">Ekibiniz burada görünür</string>
   <string name="home_team_line">Ajanlarınızı görmek için uygulamayı açın</string>
 </resources>

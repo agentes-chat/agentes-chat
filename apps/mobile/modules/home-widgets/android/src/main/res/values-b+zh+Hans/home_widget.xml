@@ -4,6 +4,5 @@
   <string name="home_widget_choose">选择小组件</string>
   <string name="home_widget_description">查看智能体的工作动态，或仪表板的最新数据。</string>
   <string name="home_team_name">你的团队</string>
-  <string name="home_team_title">你的团队会显示在这里</string>
   <string name="home_team_line">打开应用即可查看你的智能体</string>
 </resources>

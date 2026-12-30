@@ -159,22 +159,26 @@ internal object HomeTeam {
     val shown = runCatching { shown(context, size) }.getOrNull() ?: still(context, size)
     val views = RemoteViews(context.packageName, R.layout.home_team)
     fun px(dp: Float) = (dp * context.resources.displayMetrics.density).roundToInt()
-    // The picture leaves this much room, whatever the size the person reads at.
+    // The picture leaves this much room, whatever the size the person reads at: words the server measured at `dp` go
+    // back to it before they are cut, or to `least` of it.
     val scale = context.resources.configuration.fontScale.coerceIn(1f, 1.15f)
-    fun write(view: Int, words: String, dp: Float, family: String, lines: Int, alpha: Int) {
+    fun write(view: Int, words: String, dp: Float, family: String, alpha: Int, lines: Int = 1, least: Float = 1f) {
       val whole = Paint().apply {
         typeface = Typeface.create(family, Typeface.NORMAL)
         textSize = dp * scale
       }.measureText(words)
-      val fit = if (lines > 1) 1f else (shown.room / max(1f, whole)).coerceIn(0.8f, 1f)
+      // Two lines hold less than twice one: a word that doesn't fit goes whole to the next.
+      val room = if (lines > 1) shown.room * 1.7f else shown.room
       views.setTextViewText(view, words)
-      views.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_DIP, dp * scale * fit)
+      views.setTextViewTextSize(
+        view, TypedValue.COMPLEX_UNIT_DIP, dp * scale * (room / max(1f, whole)).coerceIn(least / scale, 1f),
+      )
       views.setInt(view, "setMaxLines", lines)
+      views.setInt(view, "setMaxWidth", px(shown.room))
       views.setTextColor(view, Color.argb(alpha, Color.red(shown.ink), Color.green(shown.ink), Color.blue(shown.ink)))
     }
-    write(R.id.home_team_title, shown.title, 17f, "sans-serif-medium", 1, 255)
-    write(R.id.home_team_line, shown.line, 13f, "sans-serif", shown.lines, 209)
-    views.setViewPadding(R.id.home_team_words, px(16f), px(16f), px(max(0f, size.width - 16 - shown.room)), 0)
+    write(R.id.home_team_title, shown.title, 17f, "sans-serif-medium", 255, least = 0.8f)
+    write(R.id.home_team_line, shown.line, 13f, "sans-serif", 209, shown.lines)
     views.setImageViewBitmap(R.id.home_team_scene, shown.picture)
     // Its links are the app's own.
     val url = Uri.parse(shown.url).takeIf { it.scheme == "agenteschat" } ?: Uri.parse(HOME)
@@ -231,7 +235,7 @@ internal object HomeTeam {
     val picture = draw(context, size) { put -> put(whole, RectF(left, size.height - height, left + width, size.height.toFloat())) }
     val words = if (small) size.width - 32f else size.width * 0.49f
     return Shown(
-      context.getString(R.string.home_team_title), context.getString(R.string.home_team_line), 2, HOME, Color.WHITE,
+      context.getString(R.string.home_team_name), context.getString(R.string.home_team_line), 2, HOME, Color.WHITE,
       words, picture,
     )
   }
