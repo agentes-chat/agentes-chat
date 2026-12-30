@@ -128,6 +128,7 @@ import {
   chatTitleOf,
   lineStops,
   markedParts,
+  parseAfter,
   parseInline,
   questionOf,
   waitingNotice,
@@ -678,6 +679,7 @@ export function AskCard({
   waitsFor,
   mine: forMe,
   lead,
+  written = "",
   why: found,
   heading,
   notice,
@@ -719,6 +721,8 @@ export function AskCard({
   mine?: boolean;
   /** The agent's own words: what it asks (the title) or why (under the title). */
   lead: string;
+  /** The start of `lead` that is outside words, drawn as written (`writtenWhy`). */
+  written?: string;
   /** Why it asks, whole under its words when they are the title themselves (a question's: what it found or weighs). */
   why?: string | undefined;
   /** What it asks for: the action and where it acts, a secret's label and its site. */
@@ -915,7 +919,7 @@ export function AskCard({
     told && whyWords ? (
       <Text variant="footnote" tone="muted" numberOfLines={whyLines} style={quietSize} {...sized}>
         <Spans
-          inline={parseInline(whyWords)}
+          inline={parseAfter(heading ? written : "", whyWords)}
           line={quietSize ? { ...quietSize, cap: CHAT_TEXT_MAX_SCALE } : "footnote"}
         />
       </Text>
@@ -1052,7 +1056,7 @@ export function AskCard({
     !told && lead ? (
       heading ? (
         <Text variant="footnote" tone="muted" numberOfLines={reasonLines} style={styles.why}>
-          <Spans inline={parseInline(lead)} line="footnote" />
+          <Spans inline={parseAfter(written, lead)} line="footnote" />
         </Text>
       ) : (
         <Text variant="body" tone="ink" numberOfLines={see ? 3 : undefined} style={styles.said}>

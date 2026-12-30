@@ -88,12 +88,12 @@ export const en = {
     offline: "You're offline. Check your connection and try again.",
     unreachable: "Can't reach agentes.chat right now. Try again in a moment.",
   },
-  /** The pill a dropped live connection shows after two quiet minutes: its cause and one way out. */
+  /** The line a dropped live connection shows after two quiet minutes: its cause and one way out. */
   reconnect: {
-    device: "Reconnecting… No internet on this device.",
-    server: "Reconnecting… The server is unreachable or restarting.",
-    signedOut: "You're signed out.",
-    retry: "Try again now",
+    device: "Reconnecting… No internet",
+    server: "Reconnecting… Server not responding",
+    signedOut: "You're signed out",
+    retry: "Try again",
     signIn: "Sign in",
   },
   roles: {
@@ -961,16 +961,6 @@ export const en = {
   onboarding: {
     deleteLink: "Delete this workspace",
     stepDone: "(done)",
-    stepNames: {
-      workspace: "Workspace",
-      context: "Context",
-      import: "Bring your agents",
-      agents: "Agents",
-      computer: "Computer",
-      ai: "AI",
-      team: "Team",
-      done: "Done",
-    },
     hosts: {
       ada: "Hi, I'm Ada. I'll set everything up with you.",
       lia: "Hi, I'm Lia. I do research.",
@@ -5020,6 +5010,7 @@ export const en = {
     copied: "Address copied",
     settings: "Email settings",
     search: "Search email",
+    refresh: "Refresh",
     /** The folders' name to a screen reader. */
     show: "Show",
     /** The folders of the agent's email, as every mail app names them. */
@@ -5146,6 +5137,8 @@ export const en = {
       /** Its two buttons. The second lets the agent read and answer it. */
       show: "Show text",
       not: "Not spam, let {{name}} read it",
+      /** The one button under an email in Spam: it moves to the inbox, where the agent reads and answers it. */
+      notSpam: "Not spam",
       /** The shown text's name to a screen reader. */
       textLabel: "What the email says",
       noText: "It has no text.",
@@ -6305,7 +6298,7 @@ export const en = {
   },
   /**
    * An agent's work in a list's line and on its profile card (ADR 0084 addendum of 2026-11-13), lowercase: where it
-   * works or what it waits on. Its other words are `chat.consultPanel.helping` and `chat.consultPair.*`.
+   * works or what it waits on. Its other words are `chat.consultPanel.asked` and `chat.consultPair.*`.
    */
   agentWork: {
     working: "working",
@@ -7547,6 +7540,28 @@ export const en = {
       /** In Home's own menu: moves and resizes its widgets. */
       organize: "Organize widgets",
     },
+  },
+  /** The widget on the phone's Home Screen while it shows no dashboard widget: two short lines over a drawing. */
+  homeTeam: {
+    nameWorking: "{{name}} is working",
+    working_one: "{{count}} working",
+    working_other: "{{count}} working",
+    nameWaits: "{{name}} needs you",
+    waits_one: "{{count}} needs you",
+    waits_other: "{{count}} need you",
+    /** Work stopped at a plan's or a budget's limit. */
+    namePaused: "{{name}} is paused",
+    paused_one: "{{count}} paused",
+    paused_other: "{{count}} paused",
+    resumes: "Resumes at {{time}}",
+    /** Nobody at work. */
+    quiet: "All quiet",
+    team: "Your team",
+    finished: "{{name}} finished at {{time}}",
+    finishedYesterday: "{{name}} finished yesterday at {{time}}",
+    see: "Tap to see how they're doing",
+    /** Before the first agent. */
+    create: "Create your first agent",
   },
   notifications: {
     title: "Inbox",
@@ -11629,22 +11644,8 @@ export const en = {
     pausedToast: "Routine paused. It won't run until you turn it back on.",
     resumedToast: "Routine resumed.",
     horizon: {
-      title: "Next {{count}} hours",
-      lanes_one: "{{count}} scheduled routine",
-      lanes_other: "{{count}} scheduled routines",
-      later_one: "{{count}} after that",
-      later_other: "{{count}} after that",
-      now: "now",
-      lane: "{{name}}: next {{when}}",
-      laneNone: "{{name}}: nothing in the next hours",
       agentRoutines_one: "{{count}} routine",
       agentRoutines_other: "{{count}} routines",
-      andMore: "{{name}} and {{count}} more",
-      restLater_one: "{{count}} more agent runs later",
-      restLater_other: "{{count}} more agents run later",
-      restIdle_one: "{{count}} with nothing in the next {{hours}} hours",
-      restIdle_other: "{{count}} with nothing in the next {{hours}} hours",
-      showAll: "Show all",
     },
     panel: {
       label: "Details: {{name}}",
@@ -17407,6 +17408,103 @@ export const en = {
     last: "This is your only way to sign in. Add a password or link another one first.",
     /** The provider's account has another email address: only the same address links (`email_does_not_match`). */
     emailMismatch: "That account uses another email address. Link one with this account's address.",
+    /** The account's last sign-ins, each with what, how and from where, and what to do about one that wasn't theirs. */
+    recent: {
+      title: "Recent sign-ins",
+      refused_one: "{{count, number}} wrong password or code in the last 7 days.",
+      refused_other: "{{count, number}} wrong passwords or codes in the last 7 days.",
+      notYou: "See one that wasn't you? Sign out your other devices and set a new password.",
+      signOutOthers: "Sign out other devices",
+      signedOutOthers: "Your other devices are signed out.",
+      desktop: "Desktop app",
+      /** A browser that said nothing of itself. */
+      unknown: "Unknown browser",
+      /** At the end of the row of the device it is read on. */
+      here: "This device",
+      /** How a sign-in was proven, before its place: "Password · Portugal". Google, GitHub and Apple go by name. */
+      way: {
+        password: "Password",
+        email_code: "Emailed code",
+        second_step: "Second step",
+        /** Another signed-in device of theirs handed the sign-in over (a QR code, a link). */
+        device: "From another device",
+        /** The key of whoever runs the server. */
+        owner: "Owner key",
+      },
+      /** The list's column headings, heard and never shown: what signed in, and how it was proven (`way`). */
+      columns: { program: "Browser or app", way: "How" },
+    },
+  },
+  /** Two-step sign-in (ADR 0352): a code from an authenticator app after the password. */
+  twoStep: {
+    title: "Two-step sign-in",
+    on: "On",
+    off: "Off",
+    /** `{{day}}`: a date, as "January 5". */
+    turnsOff: "Turns off on {{day}}",
+    about:
+      "After your password or an emailed code, you also type a code from an app on your phone. Google, Apple and GitHub ask for their own.",
+    /** Over the QR code, or on a phone over the button that opens the app. */
+    scan: "Add this account to an authenticator app, like Google Authenticator or your phone's Passwords app.",
+    qr: "QR code for your authenticator app",
+    typeKey: "Or type this key in the app",
+    /** On a phone, where the app is on the same screen as the code. */
+    openApp: "Open my authenticator app",
+    code: "Code from the app",
+    turnOn: "Turn on",
+    codesTitle: "Save your recovery codes",
+    codesText: "Each code signs you in once if you lose your phone. They won't be shown again.",
+    /** The button that closes the recovery codes. */
+    saved: "I saved them",
+    codesLeft_one: "{{count}} recovery code left",
+    codesLeft_other: "{{count}} recovery codes left",
+    newCodes: "New recovery codes",
+    turnOff: "Turn off",
+    /** The field that proves it's them before new recovery codes or turning it off. */
+    anyCode: "Code from the app, or a recovery code",
+    turnedOff: "Two-step sign-in is off.",
+    ending:
+      "Someone signing in to your account said they lost the app and the recovery codes, so two-step sign-in turns off on {{day}}.",
+    keep: "Keep it on",
+    kept: "Two-step sign-in stays on.",
+    startAgain: "Close this and start again.",
+    alreadyOn: "Two-step sign-in is already on.",
+    /** The app's code was right, but it signed in or proved a change already: each works once. */
+    codeUsed: "That code was already used. Wait for the app's next one.",
+    /** Google, Apple or GitHub pressed on the sign-in page, not linked to this account yet. */
+    linkFirst:
+      "This account has two-step sign-in. Sign in with your email, then link this one in Your account on the web.",
+    signIn: {
+      title: "What's the code in your app?",
+      lead: "Open your authenticator app and type the 6 digits.",
+      remember: "Remember this device for 30 days",
+      useRecovery: "Use a recovery code",
+      recoveryTitle: "Type a recovery code",
+      recoveryLead: "One of the codes you saved when you turned on two-step sign-in.",
+      recoveryLabel: "Recovery code",
+      useApp: "Use the app's code",
+      lost: "I lost the app and the codes",
+      lostTitle: "Lost the app and the codes?",
+      lostLead: "We email you a code. Two-step sign-in then turns off 7 days later. Nobody can make it sooner.",
+      /** A server that sends no email. */
+      lostNoEmail: "Ask the people who run this server to turn off two-step sign-in for your account.",
+      turnOff: "Turn it off in 7 days",
+      doneTitle: "It turns off on {{day}}",
+      doneLead:
+        "From then on you sign in without a second code. If you find the app before, sign in with it and nothing changes.",
+      startOver: "That sign-in ran out. Start again.",
+    },
+    /** A workspace whose owner asks it of everybody. */
+    required: {
+      title: "{{org}} asks for two-step sign-in",
+      lead: "Set it up to go on. It takes a minute and an authenticator app.",
+      setUp: "Set it up",
+      setting: "Require two-step sign-in",
+      settingHelp: "Whoever doesn't have it sets it up when they next open the workspace. Nobody loses access.",
+      missing_one: "{{count}} person doesn't have it yet",
+      missing_other: "{{count}} people don't have it yet",
+      yoursFirst: "Turn it on for your own account first.",
+    },
   },
   oauthReturn: {
     cancelled: "The connection was cancelled. Nothing changed.",
@@ -22683,6 +22781,19 @@ export const en = {
       period: "{{from}} to {{to}}",
     },
     change: {
+      /** Two-step sign-in (ADR 0352): what a person changed on their own account, and an owner asking it of everybody. */
+      twoStep: {
+        on: "Turned on two-step sign-in",
+        off: "Turned off two-step sign-in",
+        codes: "Made new recovery codes",
+        recovery: "Signed in with a recovery code",
+        ending: "Lost the authenticator app: two-step sign-in turns off in 7 days",
+        kept: "Kept two-step sign-in on",
+        /** `{{provider}}`: Google, GitHub or Apple. */
+        provider: "Linked {{provider}} to sign in",
+        required: "Started requiring two-step sign-in",
+        notRequired: "Stopped requiring two-step sign-in",
+      },
       mergedWithoutAsking: "Merged in {{repo}} without asking",
       /** One of an agent's actions, always approved from now on ("Always approve"), then taken back. */
       approvalRuleAdded: "Approved an agent's action for good",
@@ -23087,12 +23198,6 @@ export const en = {
           answer: "14 left. Shall I tell them?",
           go: "Go ahead.",
           send: "Send it to the 14 clinics.",
-          sent: "Sent to all 14.",
-          new1: "9 have confirmed already.",
-          new2: "3 more just now.",
-          new3: "2 left, I'll call tomorrow.",
-          new4: "Report updated in the Drive.",
-          newCount: "4 new",
         },
         /** A conversation's background, mine alone. */
         wallpaper: {
@@ -24128,8 +24233,8 @@ export const en = {
       doing: "{{name}} {{doing}}",
       yourApproval: "{{name}} is waiting for your approval",
       yourAnswer: "{{name}} is waiting for your answer",
-      /** Work handed off, at work: the agent it went to and whoever handed it, as the reply that comes after says it. */
-      helping: "{{to}} helping {{from}}",
+      /** Work handed off, at work: the agent it went to and whoever handed it. Short: its face moving says it works. */
+      helping: "{{to}} for {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} is done. {{from}} is writing",
       notDone: "{{to}} didn't finish. {{from}} is writing",
@@ -24144,7 +24249,7 @@ export const en = {
       /** The agent asked answers whoever asked. */
       answering: "Answering {{name}}",
       /** The agent handed work is on it, for whoever handed it. */
-      helping: "Helping {{name}}",
+      helping: "Working, asked by {{name}}",
       /** It waits on the person reading: the step turns amber. */
       yourApproval: "Waiting for your approval",
       yourAnswer: "Waiting for your answer",
@@ -24315,9 +24420,7 @@ export const en = {
       missing: "This conversation is no longer here.",
       /** Under it: why (the server answers the same for both, so neither is told apart). */
       missingWhy: "It was deleted, or you no longer see where it was asked.",
-      /** On a card the consulted agent posted where the person asked. */
-      helping: "helping {{name}}",
-      /** Beside the consulted agent's name, on what it posts where the person asked: who asked it. */
+      /** Beside the consulted agent's name, on what it posts where the person asked, and after it in lists: who asked it. */
       asked: "asked by {{name}}",
       see: "See conversation",
       /** Over one exchange: everything the two agents said to each other from this conversation. */
@@ -24795,6 +24898,9 @@ export const en = {
     sayHiPerson: "Say hi to {{name}}",
     sayHiChannel: "Say hi in #{{channel}}",
     sayHiText: "Mention an agent with @ and they join in.",
+    /** An empty channel with no agent in it: its title when I am alone there, and the line over "Add an agent". */
+    noAgentChannel: "No agent in #{{channel}} yet",
+    noAgentText: "Add an agent to get answers here.",
     readOnlyEmpty: "Messages show up here",
     suggestions: "Suggestions to start",
     suggest: {
@@ -27336,13 +27442,6 @@ export const en = {
       lineAny: "Alert when something is off",
       where: "In Waiting for you",
       none: "No alerts",
-    },
-    cost: {
-      day: "≈ {{amount}} a day of {{name}}'s budget",
-      week: "≈ {{amount}} a week of {{name}}'s budget",
-      manual: "Only spends when you ask for an update",
-      plan: "Uses {{name}}'s plan",
-      unknown: "Each update uses {{name}}'s budget",
     },
     exposure:
       "Whoever sees the dashboard sees what the agents brought, even without access to the accounts it came from. Agents create dashboards too. To show one to more people than whoever asked, they ask first, in Waiting for you.",
@@ -30800,6 +30899,15 @@ export const en = {
       /** Someone who can't read this conversation hears the call: the answer, or its question, isn't said to them. */
       inChat: "The answer is in the chat.",
       askInChat: "I left a question in the chat.",
+      /** The same lines, when what it leaves for them is in its own direct conversation with them, not in the call's chat. */
+      own: {
+        question: "{{question}} You can answer in our conversation.",
+        approval: "I need your OK in our conversation before I go on.",
+        input: "I need something from you in our conversation before I go on.",
+        noAi: "I have no AI to work with right now, so I can't do this yet. Our conversation shows what's missing.",
+        inChat: "The answer is in our conversation.",
+        askInChat: "I left a question in our conversation.",
+      },
       /**
        * Its work can't go on for now, and goes on by itself later. {{when}}: "at 3:00 PM", "Friday at 3:00 PM", "on
        * January 1", "in 2 hours".

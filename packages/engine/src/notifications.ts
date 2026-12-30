@@ -514,6 +514,12 @@ export interface NotificationLatest {
   suggestions?: string[];
   /** `agent_question`: the message its run posted just before asking, as written (markdown, ≤ 1,500 chars). */
   context?: string;
+  /**
+   * `agent_question` asked for an email (ADR 0333), which `text` leads with in one line: the question alone and what its
+   * card's meta says of the email (`postPauseCards`), for the open item to show as the card does. `emailLine`: only of
+   * a card from before the parts.
+   */
+  email?: { question: string; emailLine?: string; emailFrom?: string; emailSubject?: string; why?: string };
   expiresAt?: string;
   round?: number;
   rounds?: number;
@@ -555,7 +561,7 @@ export interface NotificationLatest {
   /** `device.join_request`: the computer's system (`darwin`, `windows`, `linux`), address and rough place. */
   os?: string;
   ip?: string;
-  /** `new_sign_in`: the browser's family and major version (`chrome 142`), or `app` for the phone app. */
+  /** `new_sign_in`: the browser's family and major version (`chrome 142`), `app` for the phone app or `desktop`. */
   browser?: string;
   location?: string;
   /** `app_created`: how many of each kind (`agent`, `routine`, `skill`, `memory`, `channel`), summed as rows merge. */

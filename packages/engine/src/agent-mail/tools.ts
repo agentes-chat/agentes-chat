@@ -28,6 +28,7 @@ import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/pr
 import { isEmailAddress, oneLine, withoutHalfLink } from "../mail/text";
 import { runReadOutsideById } from "../outside";
 import { workspaceLocale } from "../requester";
+import { holderIdOf } from "../runs";
 import { approvalsLevelOf } from "../tools/run-policy";
 import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
@@ -457,7 +458,7 @@ function ownMailTools(o: {
       const recipients = everyone(email);
       if (!plainLines(str(input.body)).trim()) return refuse("Write the email in body.");
       if (email.to.length === 0) return refuse("Give at least one address in to.");
-      const invalid = recipients.find((a) => !isEmailAddress(a) || stripInvisible(a) !== a);
+      const invalid = recipients.find((a) => !isEmailAddress(a) || plainLines(stripInvisible(a)) !== a);
       if (invalid) return refuse(`"${oneLine(invalid, 80)}" is not an email address.`);
       if (recipients.length > RECIPIENTS_MAX) return refuse(`An email goes to at most ${RECIPIENTS_MAX} people.`);
       // It may have joined the run of somebody who is still here, which `senderLeft` says nothing of.
@@ -551,7 +552,7 @@ function ownMailTools(o: {
         agentId: ctx.agentId,
         runId: ctx.runId,
         // What it sends too: a model server that names calls by their place gives two emails of a run one id.
-        key: sha256(JSON.stringify([ctx.runId, ctx.toolUseId ?? crypto.randomUUID(), verb, callOf(input)])),
+        key: sha256(JSON.stringify([holderIdOf(ctx), ctx.toolUseId ?? crypto.randomUUID(), verb, callOf(input)])),
         approvalId: ctx.approvalId,
       },
       { ...email, signature: picture },

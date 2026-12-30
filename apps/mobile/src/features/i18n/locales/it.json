@@ -1355,6 +1355,10 @@
     "accountNoWorkspace": "Ancora nessuno spazio di lavoro",
     "teamServerLeadShort": "Lo stesso che apri nel browser.",
     "teamServerQuestion": "Qual è l'indirizzo del server?",
+    "twoStep": {
+      "noApp": "Nessuna app di autenticazione trovata. Copia la chiave nella tua.",
+      "share": "Salva altrove"
+    },
     "computerSignIn": {
       "title": "Accedi su un computer",
       "stepOpen": "Sul computer, apri {{server}}.",
@@ -2998,7 +3002,7 @@
       "screenIos": "Tieni premuto uno spazio vuoto sulla schermata Home. Tocca Modifica e poi Aggiungi widget, oppure tocca +. Cerca agentes e aggiungi il widget.",
       "screenChoose": "Per scegliere cosa mostrare, tieni premuto il widget e tocca Modifica widget.",
       "screenLatest": "Questo iPhone mostra l’ultimo widget che hai autorizzato.",
-      "screenAndroid": "Tieni premuto uno spazio vuoto sulla schermata Home. Tocca Widget, cerca agentes e scegli il tuo widget."
+      "screenAndroid": "Tieni premuto uno spazio vuoto sulla schermata Home. Tocca Widget, cerca agentes e aggiungi il widget. Per scegliere cosa mostrare, tieni premuto il widget e apri le sue impostazioni."
     },
     "example": {
       "stats1": "Visitatori",

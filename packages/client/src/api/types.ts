@@ -578,6 +578,10 @@ export interface User {
   image: string | null;
   /** Signs in with a password (false: only Google or Apple, or the desktop app that runs the server). */
   hasPassword?: boolean;
+  /** Two-step sign-in is on (ADR 0352). Absent from an older server, which has none. */
+  twoStep?: boolean;
+  /** When it goes off by itself, somebody signing in having said the app and the codes are lost. Absent otherwise. */
+  twoStepOffAt?: string;
   /** Opened the link that confirms the email address. */
   emailVerified?: boolean;
   /**
@@ -665,6 +669,8 @@ export interface OrgSummary {
   deletion?: OrgDeletion;
   /** From `GET /me`: I pay for its plan (ADR 0079), so I may move it to another workspace. Absent otherwise. */
   paysPlan?: true;
+  /** From `GET /me`: its owner asks everybody for two-step sign-in (ADR 0352). Absent otherwise. */
+  twoStepRequired?: true;
   /** From `GET /me`: what opens when the app starts here (ADR 0108). Absent from older servers: the home. */
   start?: StartChoice;
   /** From `GET /me`: whether I see what agents did under each reply. Absent (an older server): off. */
@@ -2378,7 +2384,7 @@ export interface RunConsultation {
   runId: string;
   agentId: string;
   consultedAgentId: string;
-  /** The consulted agent's run: the cards it posts here carry it (`agentRunId`), "ajudando o Theo". */
+  /** The consulted agent's run: the cards it posts here carry it (`agentRunId`), "a pedido do Theo". */
   consultedRunId: string | null;
   status: "open" | ConsultationStatus;
   /** Open, and the consulted agent waits: on a person, or for its computer to come back. */
@@ -3006,6 +3012,11 @@ export interface Approval {
   /** Why it asks (ADR 0053 §8): what the agent found and why this action. Shown above the action. */
   why?: string | null;
   /**
+   * What `why` opens with when an email led to it: who wrote it and its subject. Outside words, drawn as written
+   * (`writtenWhy`). Absent from any other request and from an older server.
+   */
+  emailLine?: string;
+  /**
    * Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there, or an email
    * is behind it, which its card shows.
    */
@@ -3285,6 +3296,33 @@ export interface SignInMethod {
   login: string | null;
   /** `social`: the provider's own sign-in (the same email only). `app`: GitHub through this server's GitHub App. */
   link: "social" | "app" | null;
+}
+
+/** One of my last sign-ins (ADR 0353): with what, from where and how. */
+export interface RecentSignIn {
+  at: string;
+  /** A browser, the desktop app, the phone app, or an AI app. */
+  client: "web" | "desktop" | "phone" | "app";
+  /** The browser's name as the server reads it (`chrome`); null when it didn't say. */
+  program: string | null;
+  os: string | null;
+  address: string | null;
+  /** Its address's country then, two letters, where the server knows it. */
+  country: string | null;
+  /** That country in the person's language. */
+  countryName: string | null;
+  /** `password`, `email_code`, `google`…; null when this server didn't keep it. */
+  way: string | null;
+  /** The one I am asking from. */
+  current: boolean;
+}
+
+/** `GET /me/sign-ins`. A server from before ADR 0353 says neither `recent` nor `refused`. */
+export interface SignIns {
+  providers: SignInMethod[];
+  recent?: RecentSignIn[];
+  /** Wrong passwords and codes on my account in the last 7 days. */
+  refused?: number;
 }
 
 /** `GET …/github-app`: whether the app can be installed here, the organization's installations, the server's app. */
@@ -4751,7 +4789,7 @@ export interface DirectMessage {
     authorType: string;
     /** I wrote it: the lists say "You:" before it. Absent from an older server and from a line heard live. */
     mine?: boolean;
-    /** Who wrote it, on a line heard live (`channel.activity`), where `mine` is unknown. */
+    /** Who wrote it: the lists name a colleague in an agent's DM. Absent from an older server. */
     authorId?: string | null;
   } | null;
   unread: number;
@@ -9544,6 +9582,11 @@ export interface NotificationLatest {
   suggestions?: string[];
   /** An agent's question: the message its run posted just before asking (markdown), what the question refers to. */
   context?: string;
+  /**
+   * An agent's question asked for an email, which `text` leads with in one line: the question alone, and what its card's
+   * meta says of the email (`questionEmailOf`). Absent from an older server.
+   */
+  email?: { question: string; emailLine?: string; emailFrom?: string; emailSubject?: string; why?: string };
   /** Approvals. */
   expiresAt?: string;
   /**
@@ -11658,4 +11701,17 @@ export interface WorkspaceEmailInput {
   enabled?: boolean;
   signature?: AgentSignature;
   signatureOwn?: boolean;
+}
+
+/** My two-step sign-in (ADR 0352): `offAt`, when it goes off unless I keep it on. */
+export interface TwoStep {
+  on: boolean;
+  codesLeft: number;
+  offAt: string | null;
+}
+
+/** A workspace that asks everybody for two-step sign-in, and how many people have none yet. */
+export interface TwoStepPolicy {
+  required: boolean;
+  missing: number;
 }

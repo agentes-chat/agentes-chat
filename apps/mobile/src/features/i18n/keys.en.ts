@@ -1427,6 +1427,11 @@ export const featureKeysEn = {
      * question is the title, in two lines on the sign-in's ruler.
      */
     teamServerQuestion: "What's the server's address?",
+    /** Two-step sign-in's page (`twoStep` has the words it shares with the web). */
+    twoStep: {
+      noApp: "No authenticator app found. Copy the key into yours.",
+      share: "Save somewhere else",
+    },
     /** Conta's "Sign in on a computer" (the web's Open on another device › Computer). {{ask}}: `auth.code.ask`. */
     computerSignIn: {
       title: "Sign in on a computer",
@@ -3251,7 +3256,7 @@ export const featureKeysEn = {
       screenChoose: "To choose what it shows, touch and hold the widget and tap Edit Widget.",
       screenLatest: "This iPhone shows the last widget you allowed.",
       screenAndroid:
-        "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and choose your widget.",
+        "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and add the widget. To choose what it shows, touch and hold it and open its settings.",
     },
     /**
      * New widget's preview of the newer kinds: example names, never real data. The custom kind's caption keeps
