@@ -124,7 +124,7 @@ export async function updateSkillFromSource(
 ): Promise<SkillSourceUpdate> {
   const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   const membership = await requirePermission(deps.db, actorId, orgId, "read");
-  const incoming = await readSkillSource(githubFor(deps, membership), s);
+  const incoming = await readSkillSource(await githubFor(deps, { userId: actorId, orgId, membership }), s);
   const hash = incoming.sourceHash;
   const checkedAt = new Date();
   const mark = async (fields: Partial<typeof skills.$inferInsert>) => {

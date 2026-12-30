@@ -1149,7 +1149,8 @@ export function wikiRoutes(deps: AppDeps) {
   // The Markdown notes behind a GitHub link (a repository, a folder or one file) and the files they may embed, as a
   // zip the app reviews like a folder before importing: nothing is saved. A private repository is read with the
   // workspace's GitHub (the GitHub App's token for it, else the connection's), for who edits any agent. Tokens stay
-  // here. `github.repo_missing` when none reads it, `wiki.github_no_notes`, `wiki.github_too_large`.
+  // here. `github.repo_missing` when none reads it, `connector.not_for_you` when that GitHub isn't for who asks,
+  // `wiki.github_no_notes`, `wiki.github_too_large`.
   const github = {
     connectors: {
       db,

@@ -612,7 +612,7 @@ export function skillRoutes(deps: AppDeps) {
       summary:
         "Import a skill: a GitHub link (a skill's folder or a file in it, or a folder holding several to pick from), a zip of the folder or of several to pick from (base64), or such a zip sent in a conversation (a Drive file)",
       description:
-        "A private repository (github.com answers 404) is read through the workspace's GitHub: the GitHub App's token for it, else the GitHub connection's, never sent to the app. `github.repo_missing` says in `connection` how the GitHub connection fared (`none`; `refused`: GitHub no longer takes its token; `ok`: it works and can't see the repository) and in `app` whether the GitHub App is installed on some account for the workspace. `github.unreachable`: GitHub didn't answer, try again.",
+        "A private repository (github.com answers 404) is read through the workspace's GitHub: the GitHub App's token for it, else the GitHub connection's, never sent to the app. `github.repo_missing` says in `connection` how the GitHub connection fared (`none`; `refused`: GitHub no longer takes its token; `ok`: it works and can't see the repository) and in `app` whether the GitHub App is installed on some account for the workspace. `github.unreachable`: GitHub didn't answer, try again. `connector.not_for_you`: the workspace's GitHub is only for some people, and not for who asks.",
       request: {
         params: OrgParams,
         body: body(

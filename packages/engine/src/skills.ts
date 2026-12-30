@@ -34,6 +34,7 @@ import {
 } from "./errors";
 import { publishAgentsChanged } from "./events";
 import { formatBytes } from "./format";
+import { githubOpenTo } from "./git/audience";
 import { connectionToken } from "./git/branches";
 import { appTokenForRepo, boundInstallations, type GitHubAppConfig, type GitHubHttp } from "./git/github-app";
 import { assertStorageRoom } from "./limits";
@@ -315,6 +316,8 @@ export interface SkillDeps {
   resolveHost?: ResolveHost;
   /** The workspace's GitHub (its connection, the GitHub App), for private repositories. None: public ones only. */
   github?: { connectors: ConnectorDeps; app?: GitHubAppConfig | null };
+  /** The workspace has a GitHub that isn't for who asks (`githubFor`): a hidden repository is refused for that. */
+  githubClosed?: boolean;
   /** Notifications of updates from a skill's link (`skill-updates.ts`) and of changes that wait (`skill-changes.ts`). */
   pubsub?: PubSub;
   /** The workspace's AI, which reads a change by someone who doesn't answer for the skill (ADR 0348). None: it waits. */
@@ -600,11 +603,19 @@ export async function personalSkillsOn(db: Database, orgId: string) {
 }
 
 /**
- * GitHub through the workspace's connections only for who manages agents: a personal install by anyone else reads
- * public repositories alone, so a member can't copy a private repository of the workspace into a skill of their own.
+ * What reads GitHub links for a person (a skill, an agent, notes for the wiki): the workspace's connections only for who
+ * manages agents, or a member could copy a private repository of the workspace into a skill of their own, and only for
+ * who the team's GitHub is for (ADR 0350). Anyone else reads public repositories alone.
  */
-export const githubFor = (deps: SkillDeps, membership: Membership): SkillDeps =>
-  can(membership, "manage_agents") ? deps : { ...deps, github: undefined };
+export async function githubFor<D extends GithubReadDeps>(
+  deps: D,
+  person: { userId: string; orgId: string; membership: Membership },
+): Promise<D> {
+  if (!deps.github) return deps;
+  if (!can(person.membership, "manage_agents")) return { ...deps, github: undefined };
+  if (await githubOpenTo(deps.db, person.orgId, person.userId)) return deps;
+  return { ...deps, github: undefined, githubClosed: true };
+}
 
 const MB = 1024 * 1024;
 
@@ -1192,7 +1203,7 @@ export function parseGithubUrl(url: string) {
 type GithubTarget = ReturnType<typeof parseGithubUrl>;
 
 /** What reading a repository with the workspace's GitHub needs: no `github`, public repositories only. */
-export type GithubReadDeps = Pick<SkillDeps, "db" | "fetch" | "resolveHost" | "github">;
+export type GithubReadDeps = Pick<SkillDeps, "db" | "fetch" | "resolveHost" | "github" | "githubClosed">;
 
 /** A repository's archive is downloaded whole: past this size it isn't (a skill's link reads its folder instead). */
 const ARCHIVE: GithubFetchOptions = {
@@ -1488,9 +1499,11 @@ type GithubConnectionState = "none" | "refused" | "ok";
  * what the refusal says. What they read keeps no `via`: the limit says nothing about who may read the repository, and
  * a public one must go on updating without the token.
  *
- * None reads it: `github.unreachable` when GitHub left a token request unanswered, `skill.connection_gone` when the
- * workspace no longer has the connection `through` names, else `github.repo_missing` with the connection's state and
- * whether the GitHub App is installed on some account (`app`). `reader`: what is read (its archive, or one folder).
+ * None reads it: `connector.not_for_you` when the team's GitHub isn't for who asks (`githubClosed`), so whether the
+ * repository exists isn't said either, `github.unreachable` when GitHub left a token request unanswered,
+ * `skill.connection_gone` when the workspace no longer has the connection `through` names, else `github.repo_missing`
+ * with the connection's state and whether the GitHub App is installed on some account (`app`). `reader`: what is read
+ * (its archive, or one folder).
  */
 async function readRepository<R>(
   deps: GithubReadDeps,
@@ -1500,7 +1513,8 @@ async function readRepository<R>(
   reader: RepositoryReader<R>,
 ) {
   let limited: TooManyError | null = null;
-  if (!through) {
+  // Who GitHub isn't for still updates a skill whose repository is public by now.
+  if (!through || deps.githubClosed) {
     try {
       const open = await reader.open(deps, target);
       if (open) return { ...open, via: null };
@@ -1554,6 +1568,10 @@ async function workspaceRepository<R>(
     }
   }
   if (unanswered) throw unreachable();
+  if (deps.githubClosed) {
+    if (limited) throw limited;
+    throw new ForbiddenError("The team's GitHub isn't open to you", "connector.not_for_you");
+  }
   const installations = github?.app ? await boundInstallations(deps.db, orgId) : [];
   const owner = target.owner.toLowerCase();
   const gone =
@@ -1823,7 +1841,8 @@ export async function importSkillFromUrl(
   const own = options.personal || options.expected;
   const membership = await requirePermission(deps.db, actorId, orgId, own ? "read" : "manage_agents");
   const owner = options.personal ? actorId : null;
-  const link = await readGithubLink(githubFor(deps, membership), orgId, url, options.through, options.byFolder);
+  const reads = await githubFor(deps, { userId: actorId, orgId, membership });
+  const link = await readGithubLink(reads, orgId, url, options.through, options.byFolder);
   const [only, ...more] = link.found.keys();
   if (!options.list && only !== undefined && more.length === 0) {
     const skill = await saveSkill(deps, actorId, orgId, {
@@ -2014,7 +2033,7 @@ export async function importPickedSkills(
   options: { forAgentId?: string; personal?: boolean } = {},
 ) {
   const membership = await requirePermission(deps.db, actorId, orgId, options.personal ? "read" : "manage_agents");
-  const link = await readGithubLink(githubFor(deps, membership), orgId, url);
+  const link = await readGithubLink(await githubFor(deps, { userId: actorId, orgId, membership }), orgId, url);
   const installed = await installPicked(deps, actorId, orgId, link, paths, options.personal ? actorId : null);
   await turnOnFor(deps, actorId, orgId, options, installed, url);
   return installed;

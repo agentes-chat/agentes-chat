@@ -42,6 +42,17 @@ background task whoever the run that started it has. The agent is told the app i
 instead of looking broken. That reply ends its turn: the check that sends an agent back to try other ways doesn't, since
 none opens the app.
 
+On an agent's computer nothing says which of its work runs a git command, so the proxy asks for all the agent does now:
+its runs, its background tasks and the code sessions being made ready. One of them for someone off the list closes that
+Git host to the agent until it ends. And where GitHub is only for some people, no token of the GitHub App goes to a
+computer for its own fetches ([0116](0116-git-clones-straight-from-github.md)): all of it goes through the proxy, which asks each
+time. A turn for someone off the list isn't told of the agent's repositories there, nor updates them.
+
+Outside a run there is a person, and it is asked of them: a skill, notes or an agent brought from a private link, the
+list of repositories, a code session, a coding task's files and its merge, a webhook added to a repository. What the
+server does by itself asks for whoever asked for it: a skill's daily update for who turned it on, a coding task's checks
+for who asked for the task, a routine on pull requests for its creator, when it is saved and again before each firing.
+
 The wiki's Git sync ([0319](0319-wiki-git-sync.md)) uses a team account too, so it asks the same: who sets one up, or
 runs it now, picks among the accounts that are for them, and a scheduled run asks for the member who set it up. Closed
 to them, it stops and says its account needs attention.
@@ -74,6 +85,9 @@ An AI app connected to the workspace reads and sets it with the same permission 
 
 ## Not covered
 
+- A repository already cloned stays on the agent's computer, and so does a token it was given before the list narrowed,
+  for its hour. What an agent may read of its own disk is its own, whoever it works for: an agent for a closed
+  repository is one for the people it is for ([0085](0085-workspace-roles.md), who can talk to an agent).
 - Mailboxes (`mail_accounts`) and databases have their own rules per agent and keep them.
 - Someone on the list may post what an agent read for them where others read it. The list says who may ask, not who
   may see an answer.

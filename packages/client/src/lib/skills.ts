@@ -184,7 +184,10 @@ export function skillUpdateErrorText(t: TFunction, code: string) {
 
 /** A daily update refused for its starter's rights: "Ligar de novo" turns it on again with the presser's. */
 export const relightsSkillUpdate = (code: string | null | undefined) =>
-  code === "skill.auto_update_owner_gone" || code === "auto_update_owner_gone" || code === "forbidden";
+  code === "skill.auto_update_owner_gone" ||
+  code === "auto_update_owner_gone" ||
+  code === "forbidden" ||
+  code === "connector.not_for_you";
 
 /** The update from its link that waits for a person (not kept out), or null. */
 export const waitingUpdate = (s: Pick<Skill, "pendingUpdate">) =>
