@@ -3479,6 +3479,9 @@
   "onboarding.import.access.onlyYou": {
     "value": "Only you"
   },
+  "onboarding.import.access.wider": {
+    "value": "Check the agent and those people get what the file brings too."
+  },
   "onboarding.import.access.everyone": {
     "value": "Everyone here"
   },
@@ -5314,6 +5317,9 @@
   },
   "rightHandApprovals.budgetHelp": {
     "value": "Above that, the request goes to you."
+  },
+  "rightHandApprovals.budgetMax": {
+    "value": "At most {{amount}}."
   },
   "rightHandApprovals.perMonth": {
     "value": "/month"
@@ -7873,6 +7879,9 @@
       "one": "No one replied",
       "other": "No one replied"
     }
+  },
+  "receipts.untaken": {
+    "value": "No agent took this request"
   },
   "receipts.failed": {
     "value": {
@@ -10942,6 +10951,9 @@
   },
   "agentEmail.dialog.done": {
     "value": "Done"
+  },
+  "agentEmail.signature.ai": {
+    "value": "AI agent at {{workspace}}"
   },
   "agentEmail.signature.title": {
     "value": "Signature"
@@ -16019,6 +16031,30 @@
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
   },
+  "home.customize.open": {
+    "value": "Customize"
+  },
+  "home.customize.title": {
+    "value": "Customize Home"
+  },
+  "home.customize.show": {
+    "value": "Show on Home"
+  },
+  "home.customize.widgets": {
+    "value": "Widgets"
+  },
+  "home.customize.later": {
+    "value": "Shows up when there's something"
+  },
+  "home.customize.hide": {
+    "value": "Hide from Home"
+  },
+  "home.customize.hidden": {
+    "value": "“{{name}}” is hidden from Home"
+  },
+  "home.customize.organize": {
+    "value": "Organize widgets"
+  },
   "notifications.title": {
     "value": "Inbox"
   },
@@ -17449,6 +17485,9 @@
   },
   "agent.budgetInvalid": {
     "value": "Use a value greater than zero."
+  },
+  "agent.amountEither": {
+    "value": "{{a}} or {{b}}? Type one of the two."
   },
   "agent.notFound": {
     "value": "This agent doesn't exist or was archived."
@@ -43244,6 +43283,9 @@
   "connectorUse.resources.saved": {
     "value": "Agents now use {{what}}."
   },
+  "connectorUse.resources.readOnly": {
+    "value": "Only whoever manages apps changes it."
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },
@@ -60442,9 +60484,6 @@
   },
   "widgets.organize.drag": {
     "value": "Drag to move"
-  },
-  "widgets.organize.fixed": {
-    "value": "Fixed"
   },
   "widgets.organize.role": {
     "value": "movable widget"

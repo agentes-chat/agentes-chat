@@ -1574,6 +1574,8 @@ export const en = {
         keep: "Keep who could use each agent",
         /** On a line of its own under an agent's role, after an icon for it. */
         onlyYou: "Only you",
+        /** After `why.wider_here`, on an agent the person may still check: what checking it does. */
+        wider: "Check the agent and those people get what the file brings too.",
         /** Same place: the whole workspace. */
         everyone: "Everyone here",
         /** Same place: {{count}} is the other people. */
@@ -2441,6 +2443,7 @@ export const en = {
     cantDecide: "You can't decide this right now",
     budget: "Extra budget, per agent",
     budgetHelp: "Above that, the request goes to you.",
+    budgetMax: "At most {{amount}}.",
     perMonth: "/month",
     guidanceLabel: "How {{name}} decides for you",
     guidanceHelp: "{{name}} reads this before deciding. Optional.",
@@ -3685,6 +3688,8 @@ export const en = {
     /** Every agent it was for ended without answering. */
     passed_one: "No one replied",
     passed_other: "No one replied",
+    /** The same for a message that asks for something: beside it, "Mention an agent". */
+    untaken: "No agent took this request",
     failed_one: "{{names}} couldn't answer",
     failed_other: "{{names}} couldn't answer",
     asking_one: "{{names}} is waiting for an answer",
@@ -5236,9 +5241,11 @@ export const en = {
     },
     /**
      * What stands under an agent's emails: a picture the server draws of the agent with its name, a picture of the
-     * person's own, or words alone. "AI agent at Acme" is under all three, always in English, and nobody changes it.
+     * person's own, or words alone. `ai` is under all three, and nobody changes it.
      */
     signature: {
+      /** The last line of an agent's every email, in its workspace's language: by law it says an AI wrote it, and for whom. */
+      ai: "AI agent at {{workspace}}",
       title: "Signature",
       of: "{{name}}'s signature",
       /** The same for all of the workspace's agents at once. */
@@ -7530,6 +7537,23 @@ export const en = {
     calm: { title: "All caught up" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "First steps · {{done}} of {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      /** The button in Home's header. */
+      open: "Customize",
+      title: "Customize Home",
+      /** Over the list of Home's parts, each with its switch. */
+      show: "Show on Home",
+      /** The person's widgets, as that list calls them. */
+      widgets: "Widgets",
+      /** Under a part that is on, with nothing in it now. */
+      later: "Shows up when there's something",
+      /** In a part's own menu, and the toast after it (with Undo). {{name}}: the part's title. */
+      hide: "Hide from Home",
+      hidden: "“{{name}}” is hidden from Home",
+      /** In Home's own menu: moves and resizes its widgets. */
+      organize: "Organize widgets",
+    },
   },
   notifications: {
     title: "Inbox",
@@ -8124,6 +8148,8 @@ export const en = {
     budgetDefaultChoice: "Workspace default ({{amount}})",
     budgetOther: "Other amount",
     budgetInvalid: "Use a value greater than zero.",
+    /** Under a money field whose text can be two amounts ("1.500"): the two, each as the field takes it ("1,500", "1.50"). */
+    amountEither: "{{a}} or {{b}}? Type one of the two.",
     notFound: "This agent doesn't exist or was archived.",
     /** Its one way out: the workspace's agents. */
     notFoundTeam: "See the team",
@@ -19116,6 +19142,8 @@ export const en = {
       failed: "Meta didn't send this list.",
       /** `what`: "1 of 3 Pages". */
       saved: "Agents now use {{what}}.",
+      /** After `help`, to who may only read the checks. */
+      readOnly: "Only whoever manages apps changes it.",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",
@@ -27297,7 +27325,6 @@ export const en = {
       size: "Size",
       remove: "Remove",
       drag: "Drag to move",
-      fixed: "Fixed",
       role: "movable widget",
       help: "Space or Enter picks the card up, the arrows move it, Space or Enter drops it and Esc cancels. The arrows alone move it one place.",
       picked: "You picked up “{{title}}”. The arrows move it, Space drops it, Esc cancels.",

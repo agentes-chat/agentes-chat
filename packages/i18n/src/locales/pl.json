@@ -1536,6 +1536,7 @@
       "access": {
         "keep": "Zachowaj, kto mógł używać każdego agenta",
         "onlyYou": "Tylko ty",
+        "wider": "Zaznacz agenta, a te osoby też dostaną to, co jest w pliku.",
         "everyone": "Wszyscy tutaj",
         "people_one": "Ty i {{count}} osoba",
         "people_few": "Ty i {{count}} osoby",
@@ -2306,6 +2307,7 @@
     "cantDecide": "Obecnie o tym nie decydujesz",
     "budget": "Dodatkowy budżet na agenta",
     "budgetHelp": "Powyżej tego prośba trafia do ciebie.",
+    "budgetMax": "Najwyżej {{amount}}.",
     "perMonth": "/mies.",
     "guidanceLabel": "Jak {{name}} decyduje za ciebie",
     "guidanceHelp": "{{name}} czyta to przed każdą decyzją. Opcjonalnie.",
@@ -3462,6 +3464,7 @@
     "passed_few": "Nikt nie odpowiedział",
     "passed_many": "Nikt nie odpowiedział",
     "passed_other": "Nikt nie odpowiedział",
+    "untaken": "Żaden agent nie podjął się tej prośby",
     "failed_one": "{{names}}: nie udało się odpowiedzieć",
     "failed_few": "{{names}}: nie udało się odpowiedzieć",
     "failed_many": "{{names}}: nie udało się odpowiedzieć",
@@ -4811,6 +4814,7 @@
       "done": "Gotowe"
     },
     "signature": {
+      "ai": "Agent AI w {{workspace}}",
       "title": "Podpis",
       "of": "Podpis agenta {{name}}",
       "everyones": "Podpis wszystkich agentów",
@@ -6982,7 +6986,17 @@
     "calm": {
       "title": "Wszystko na bieżąco"
     },
-    "firstRun": "Pierwsze kroki · {{done}} z {{total}}"
+    "firstRun": "Pierwsze kroki · {{done}} z {{total}}",
+    "customize": {
+      "open": "Dostosuj",
+      "title": "Dostosuj Start",
+      "show": "Pokaż na Starcie",
+      "widgets": "Widżety",
+      "later": "Pojawi się, gdy coś się tu znajdzie",
+      "hide": "Ukryj na Starcie",
+      "hidden": "Ukryto „{{name}}” na Starcie",
+      "organize": "Uporządkuj widżety"
+    }
   },
   "notifications": {
     "title": "Skrzynka odbiorcza",
@@ -7615,6 +7629,7 @@
     "budgetDefaultChoice": "Domyślny dla przestrzeni roboczej ({{amount}})",
     "budgetOther": "Inna kwota",
     "budgetInvalid": "Podaj wartość większą od zera.",
+    "amountEither": "{{a}} czy {{b}}? Wpisz jedno z dwóch.",
     "notFound": "Ten agent nie istnieje albo został zarchiwizowany.",
     "notFoundTeam": "Zobacz zespół"
   },
@@ -18991,7 +19006,8 @@
       "noneAdAccounts": "Nie udostępniono żadnego konta reklamowego. Aby je dodać, połącz ponownie i wybierz je na stronie Meta.",
       "nonePages": "Nie udostępniono żadnej strony. Aby ją dodać, połącz ponownie i wybierz ją w oknie Meta.",
       "failed": "Meta nie przysłała tej listy.",
-      "saved": "Agenci używają teraz: {{what}}."
+      "saved": "Agenci używają teraz: {{what}}.",
+      "readOnly": "Zmienia to tylko osoba, która zarządza aplikacjami."
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",
@@ -26492,7 +26508,6 @@
       "size": "Rozmiar",
       "remove": "Usuń",
       "drag": "Przeciągnij, aby przenieść",
-      "fixed": "Stały",
       "role": "przesuwalny widżet",
       "help": "Spacja lub Enter podnosi kartę, strzałki ją przesuwają, Spacja lub Enter ją upuszcza, a Esc anuluje. Same strzałki przesuwają ją o jedno miejsce.",
       "picked": "Podnosisz „{{title}}”. Strzałki przesuwają, Spacja upuszcza, Esc anuluje.",

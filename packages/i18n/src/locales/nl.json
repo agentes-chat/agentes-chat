@@ -1430,6 +1430,7 @@
       "access": {
         "keep": "Behouden wie elke agent kon gebruiken",
         "onlyYou": "Alleen jij",
+        "wider": "Vink de agent aan en die mensen krijgen ook wat het bestand meebrengt.",
         "everyone": "Iedereen hier",
         "people_one": "Jij en {{count}} persoon",
         "people_other": "Jij en {{count}} personen",
@@ -2165,6 +2166,7 @@
     "cantDecide": "Dit beslis je nu niet",
     "budget": "Extra budget voor elke agent",
     "budgetHelp": "Daarboven gaat het verzoek naar jou.",
+    "budgetMax": "Maximaal {{amount}}.",
     "perMonth": "/maand",
     "guidanceLabel": "Hoe {{name}} voor je beslist",
     "guidanceHelp": "{{name}} leest dit voor elke beslissing. Optioneel.",
@@ -3211,6 +3213,7 @@
     "handled_other": "{{names}} hebben geantwoord",
     "passed_one": "Niemand heeft geantwoord",
     "passed_other": "Niemand heeft geantwoord",
+    "untaken": "Geen agent heeft dit verzoek opgepakt",
     "failed_one": "{{names}} kon niet antwoorden",
     "failed_other": "{{names}} konden niet antwoorden",
     "asking_one": "{{names}} wacht op een antwoord",
@@ -4486,6 +4489,7 @@
       "done": "Klaar"
     },
     "signature": {
+      "ai": "AI-agent bij {{workspace}}",
       "title": "Handtekening",
       "of": "Handtekening van {{name}}",
       "everyones": "Handtekening van alle agents",
@@ -6539,7 +6543,17 @@
     "calm": {
       "title": "Je bent helemaal bij"
     },
-    "firstRun": "Eerste stappen · {{done}} van {{total}}"
+    "firstRun": "Eerste stappen · {{done}} van {{total}}",
+    "customize": {
+      "open": "Aanpassen",
+      "title": "Start aanpassen",
+      "show": "Tonen op Start",
+      "widgets": "Widgets",
+      "later": "Verschijnt zodra er iets is",
+      "hide": "Verbergen op Start",
+      "hidden": "“{{name}}” staat niet meer op Start",
+      "organize": "Widgets ordenen"
+    }
   },
   "notifications": {
     "title": "Postvak IN",
@@ -7092,6 +7106,7 @@
     "budgetDefaultChoice": "Standaard van de werkruimte ({{amount}})",
     "budgetOther": "Ander bedrag",
     "budgetInvalid": "Gebruik een waarde groter dan nul.",
+    "amountEither": "{{a}} of {{b}}? Typ een van de twee.",
     "notFound": "Deze agent bestaat niet of is gearchiveerd.",
     "notFoundTeam": "Bekijk het team"
   },
@@ -17795,7 +17810,8 @@
       "noneAdAccounts": "Er is geen advertentieaccount gedeeld. Koppel opnieuw en kies er een op de site van Meta om het toe te voegen.",
       "nonePages": "Er is geen pagina gedeeld. Koppel opnieuw en kies er een op de site van Meta om die toe te voegen.",
       "failed": "Meta heeft deze lijst niet gestuurd.",
-      "saved": "Agents gebruiken nu {{what}}."
+      "saved": "Agents gebruiken nu {{what}}.",
+      "readOnly": "Alleen wie de apps beheert, verandert dit."
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -25082,7 +25098,6 @@
       "size": "Grootte",
       "remove": "Verwijderen",
       "drag": "Sleep om te verplaatsen",
-      "fixed": "Vast",
       "role": "verplaatsbare widget",
       "help": "Spatie of Enter pakt de kaart op, de pijltjes verplaatsen hem, Spatie of Enter zet hem neer en Esc annuleert. Alleen de pijltjes verplaatsen hem één plek.",
       "picked": "Je hebt “{{title}}” opgepakt. De pijltjes verplaatsen hem, Spatie zet hem neer, Esc annuleert.",

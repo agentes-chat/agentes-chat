@@ -1482,6 +1482,7 @@
       "access": {
         "keep": "Garder qui pouvait utiliser chaque agent",
         "onlyYou": "Toi uniquement",
+        "wider": "Cochez l'agent et ces personnes reçoivent aussi ce que le fichier apporte.",
         "everyone": "Tout le monde ici",
         "people_one": "Toi et {{count}} personne",
         "people_other": "Toi et {{count}} personnes",
@@ -2235,6 +2236,7 @@
     "cantDecide": "Vous ne décidez pas cela aujourd'hui",
     "budget": "Budget en plus, par agent",
     "budgetHelp": "Au-delà, la demande vous revient.",
+    "budgetMax": "Au maximum {{amount}}.",
     "perMonth": "/mois",
     "guidanceLabel": "Comment {{name}} décide pour vous",
     "guidanceHelp": "{{name}} le lit avant de décider. Facultatif.",
@@ -3336,6 +3338,7 @@
     "passed_one": "Personne n'a répondu",
     "passed_many": "Personne n'a répondu",
     "passed_other": "Personne n'a répondu",
+    "untaken": "Aucun agent n'a pris cette demande en charge",
     "failed_one": "{{names}} n'a pas pu répondre",
     "failed_many": "{{names}} n'ont pas pu répondre",
     "failed_other": "{{names}} n'ont pas pu répondre",
@@ -4642,6 +4645,7 @@
       "done": "Terminé"
     },
     "signature": {
+      "ai": "Agent IA chez {{workspace}}",
       "title": "Signature",
       "of": "Signature de {{name}}",
       "everyones": "Signature de tous les agents",
@@ -6737,7 +6741,17 @@
     "calm": {
       "title": "Vous êtes à jour"
     },
-    "firstRun": "Premiers pas · {{done}} sur {{total}}"
+    "firstRun": "Premiers pas · {{done}} sur {{total}}",
+    "customize": {
+      "open": "Personnaliser",
+      "title": "Personnaliser l'accueil",
+      "show": "Afficher sur l'accueil",
+      "widgets": "Widgets",
+      "later": "Apparaît dès qu'il y a quelque chose",
+      "hide": "Masquer de l'accueil",
+      "hidden": "« {{name}} » n'est plus sur l'accueil",
+      "organize": "Organiser les widgets"
+    }
   },
   "notifications": {
     "title": "Boîte de réception",
@@ -7329,6 +7343,7 @@
     "budgetDefaultChoice": "Valeur par défaut de l'espace de travail ({{amount}})",
     "budgetOther": "Autre montant",
     "budgetInvalid": "Indiquez une valeur supérieure à zéro.",
+    "amountEither": "{{a}} ou {{b}} ? Saisissez l'un des deux.",
     "notFound": "Cet agent n'existe pas ou a été archivé.",
     "notFoundTeam": "Voir l'équipe"
   },
@@ -18343,7 +18358,8 @@
       "noneAdAccounts": "Aucun compte publicitaire n'a été partagé. Pour en ajouter un, reconnectez et choisissez-le sur la page de Meta.",
       "nonePages": "Aucune Page n'a été partagée. Pour en ajouter une, reconnectez et choisissez-la sur le site de Meta.",
       "failed": "Meta n'a pas envoyé cette liste.",
-      "saved": "Les agents utilisent maintenant {{what}}."
+      "saved": "Les agents utilisent maintenant {{what}}.",
+      "readOnly": "Seules les personnes qui gèrent les applications changent ce choix."
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",
@@ -25756,7 +25772,6 @@
       "size": "Taille",
       "remove": "Retirer",
       "drag": "Faites glisser pour déplacer",
-      "fixed": "Fixe",
       "role": "widget déplaçable",
       "help": "Espace ou Entrée prend la carte, les flèches la déplacent, Espace ou Entrée la dépose et Échap annule. Les flèches seules la déplacent d'une place.",
       "picked": "Vous avez pris « {{title}} ». Les flèches le déplacent, Espace le dépose, Échap annule.",
