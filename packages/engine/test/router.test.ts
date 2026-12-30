@@ -1412,6 +1412,104 @@ describe("what the router reads, and a person's messages in a row", () => {
     expect(inputs[1]?.earlier).toBeUndefined();
   });
 
+  describe("after a pause, what is said to people wakes no agent, whatever the old talk", () => {
+    const by = async (name: string, body: string, secondsAgo: number) => {
+      const [user] = await f.db.select().from(schema.users).where(eq(schema.users.name, name));
+      return insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "person", userId: user?.id ?? "" },
+        body,
+        createdAt: ago(secondsAgo),
+      });
+    };
+    /** Follows `EARLIER` to the letter: the agent of the old lines gets it, else those lines only raise the need. */
+    const literal = () => {
+      const inputs: RoutingInput[] = [];
+      const strategy: RouterStrategy = {
+        name: "literal",
+        async decide(input) {
+          inputs.push(input);
+          const did = (handle: string) => input.earlier?.some((l) => l.author === `@${handle}`);
+          return {
+            agents: input.candidates.map((c) => ({ agentId: c.agentId, score: did(c.handle) ? 0.9 : 0.05 })),
+            needsAgent: input.earlier ? 0.7 : 0.1,
+          };
+        },
+      };
+      return { strategy, inputs };
+    };
+    const quoting = (m: { id: string; body: string }, id: string) => ({
+      replyTo: {
+        messageId: m.id,
+        threadId: null,
+        author: { type: "person", id },
+        authorName: "Walter",
+        excerpt: m.body,
+      },
+    });
+    const work = async () => {
+      const { ada } = await team();
+      const asked = await by("Walter", "ada, renova a licença do editor de vídeo?", 3 * 3600);
+      await byAda(ada.id, "Renovada por mais um ano.", 3 * 3600 - 60);
+      return { ada, asked };
+    };
+    const quiet = async (messageId: string) => {
+      const { strategy, inputs } = literal();
+      expect((await route(strategy, messageId)).selected).toEqual([]);
+      expect(inputs).toHaveLength(1);
+      expect(inputs[0]?.earlier).toBeUndefined();
+    };
+
+    test("it names a person; the same words to no one in particular go to the agent that did it", async () => {
+      const { ada } = await work();
+      const asked = await say("renova a do banco de imagens também", 60 * 60);
+      expect((await route(literal().strategy, asked.id)).selected).toEqual([ada.id]);
+      await quiet((await say("Walter, renova a do banco de imagens também", 0)).id);
+    });
+
+    test("it replies to a person's own message, or comes right after the reply", async () => {
+      const { asked } = await work();
+      const reply = quoting(asked, asked.authorUserId ?? "");
+      await quiet((await say("renova a do banco de imagens também", 100 * 60, reply)).id);
+      await say("boa ideia", 1, reply);
+      await quiet((await say("renova a do banco de imagens também", 0)).id);
+    });
+
+    test("only people spoke before the pause", async () => {
+      await team();
+      await by("Walter", "o fornecedor ainda não respondeu sobre o prazo", 3 * 3600);
+      await quiet((await say("consegui falar com ele, topou o prazo", 0)).id);
+    });
+
+    test("news to no one, which the old talk only makes sound more like work: it takes a pick's own need", async () => {
+      const { ada } = await work();
+      const needing = (needsAgent: number): RouterStrategy => ({
+        name: "needing",
+        decide: async (input) => ({
+          agents: input.candidates.map((c) => ({ agentId: c.agentId, score: 0.3 })),
+          needsAgent,
+          best: { agentId: ada.id, confidence: 0.9 },
+        }),
+      });
+      const news = await say("o financeiro já viu a renovação", 60 * 60);
+      expect((await route(needing(0.4), news.id)).selected).toEqual([]);
+      const asked = await say("falta renovar a do banco de imagens", 0);
+      expect((await route(needing(0.6), asked.id)).selected).toEqual([ada.id]);
+    });
+
+    test("an integration app wrote it", async () => {
+      await work();
+      const app = crypto.randomUUID();
+      const posted = await say("backup da noite concluído sem erros", 0, { app: { id: app, name: "Backups" } });
+      await f.db
+        .update(schema.messages)
+        .set({ authorType: "app", authorUserId: null })
+        .where(eq(schema.messages.id, posted.id));
+      await quiet(posted.id);
+    });
+  });
+
   test("the slice's size: each message cut, about 4,000 characters in all", async () => {
     await team();
     for (let i = 10; i >= 1; i--) await say(`${i} ${"x".repeat(1000)} end ${i}`, i * 60);
