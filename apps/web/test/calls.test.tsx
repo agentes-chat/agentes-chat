@@ -458,6 +458,28 @@ describe("calls in a conversation", () => {
     expect(foot()).toBe(100 + 16);
     drag(100, across, 100);
     expect(foot()).toBe(16);
+    // Let go a little over the box on the other side, it rests on it.
+    drag(across, 100, -134);
+    expect(foot()).toBe(100 + 16);
+    drag(100, across, 100);
+    expect(foot()).toBe(16);
+    // The browser's window resized: the box beside it moves with it, so the window keeps its corner, at once and in a
+    // much taller page, and its height when it was left above it.
+    const resize = (width: number, height: number) => {
+      wide += width - window.innerWidth;
+      Object.assign(window, { innerWidth: width, innerHeight: height });
+      act(() => void window.dispatchEvent(new Event("resize")));
+    };
+    const { innerWidth, innerHeight } = window;
+    resize(innerWidth - 60, innerHeight);
+    expect(foot()).toBe(16);
+    resize(innerWidth - 60, innerHeight + 200);
+    expect(foot()).toBe(16);
+    drag(200, 200, -134);
+    resize(innerWidth, innerHeight + 200);
+    expect(foot()).toBe(16 + 134);
+    drag(200, 200, 134);
+    resize(innerWidth, innerHeight);
     await beside(window.innerWidth);
     expect(foot()).toBe(100 + 16);
     await go("m-general");

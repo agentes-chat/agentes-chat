@@ -4,6 +4,7 @@ import {
   clampMini,
   MINI_CHROME,
   MINI_GAP,
+  MINI_MARGIN,
   MINI_SNAP,
   type MiniBox,
   type MiniView,
@@ -222,11 +223,18 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const latest = useRef(placed);
   latest.current = placed;
   useEffect(() => {
-    const fit = () =>
+    let was = window.innerHeight;
+    const fit = () => {
+      const foot = was - MINI_MARGIN;
+      was = window.innerHeight;
       setBox((b) => {
-        const v = view(b);
-        return snapMini(latest.current(b, v), v);
+        // From the bottom corner to the new one, however much taller the page is now.
+        const at = b.y + b.h >= foot ? { ...b, y: was } : b;
+        // By what stands at the foot where it lands, not where the old page's side was.
+        const v = view(snapMini(at, page()));
+        return snapMini(latest.current(at, v), v);
       });
+    };
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
