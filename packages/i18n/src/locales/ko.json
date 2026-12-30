@@ -4553,7 +4553,6 @@
       "save": "저장",
       "for": "대상: {{where}}",
       "everyComputer": "워크스페이스의 모든 컴퓨터",
-      "saved": "{{where}}에 {{proxy}}를 저장했어요",
       "adminOnly": "관리자가 저장해요"
     },
     "connect_ai": {
@@ -12562,8 +12561,7 @@
       "download": "{{size}} 다운로드하고 켜기",
       "choose": "방법 고르기",
       "askOwner": "이 서버에서 음성을 텍스트로 바꾸기",
-      "askMember": "음성 메시지를 켜 달라고 요청",
-      "on": "음성 메시지가 켜졌어요. 에이전트는 텍스트로 읽어요."
+      "askMember": "음성 메시지를 켜 달라고 요청"
     },
     "setup": {
       "memberTitle": "아직 여기서는 음성이 켜져 있지 않아요",

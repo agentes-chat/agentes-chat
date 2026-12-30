@@ -5181,7 +5181,6 @@ export const ptBR = {
       save: "Salvar",
       for: "Para {{where}}",
       everyComputer: "todos os computadores do workspace",
-      saved: "{{proxy}} salvo para {{where}}",
       adminOnly: "Um admin salva",
     },
     connect_ai: {
@@ -14011,7 +14010,6 @@ export const ptBR = {
       choose: "Escolher como",
       askOwner: "Transformar voz em texto neste servidor",
       askMember: "Pedir para ligar as mensagens de voz",
-      on: "As mensagens de voz estão ligadas: os agentes leem como texto.",
     },
     setup: {
       memberTitle: "A voz ainda não está ligada aqui",

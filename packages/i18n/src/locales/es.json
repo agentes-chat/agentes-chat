@@ -4910,7 +4910,6 @@
       "save": "Guardar",
       "for": "Para {{where}}",
       "everyComputer": "todos los ordenadores del workspace",
-      "saved": "{{proxy}} guardado para {{where}}",
       "adminOnly": "Lo guarda un admin"
     },
     "connect_ai": {
@@ -13530,8 +13529,7 @@
       "download": "Descargar {{size}} y activar",
       "choose": "Elegir cómo",
       "askOwner": "Convertir la voz en texto en este servidor",
-      "askMember": "Pedir que activen los mensajes de voz",
-      "on": "Los mensajes de voz están activados: los agentes los leen como texto."
+      "askMember": "Pedir que activen los mensajes de voz"
     },
     "setup": {
       "memberTitle": "La voz todavía no está activada aquí",

@@ -11627,9 +11627,6 @@
   "actionCard.proxy.everyComputer": {
     "value": "every computer in the workspace"
   },
-  "actionCard.proxy.saved": {
-    "value": "Saved {{proxy}} for {{where}}"
-  },
   "actionCard.proxy.adminOnly": {
     "value": "An admin saves it"
   },
@@ -31846,9 +31843,6 @@
   },
   "voice.offer.askMember": {
     "value": "Ask to turn on voice messages"
-  },
-  "voice.offer.on": {
-    "value": "Voice messages are on: agents read them as text."
   },
   "voice.setup.memberTitle": {
     "value": "Voice isn't on here yet"

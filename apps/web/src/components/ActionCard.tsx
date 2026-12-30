@@ -54,7 +54,7 @@ import {
 } from "@agenteschat/client/lib/action-cards";
 import { delegateUndoLine } from "@agenteschat/client/lib/approval-words";
 import { audiencePatch, createsRoutinesFor, startingAudience } from "@agenteschat/client/lib/audience";
-import { connectedItems, connectedSummary, itemName, personalServesAgents } from "@agenteschat/client/lib/connected";
+import { connectedItems, itemName, personalServesAgents } from "@agenteschat/client/lib/connected";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames, whenAt } from "@agenteschat/client/lib/format";
@@ -84,9 +84,10 @@ import { useConnectAi } from "@/components/connect-ai-context";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { MailIcon } from "@/components/MailConnect";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
+import { OfferPill } from "@/components/OfferPill";
 import { useOrg } from "@/components/org-context";
 import { PersonLimitCardView } from "@/components/PeopleUsage";
-import { type RequestAnswer, RequestCard, RequestDone, RequestOpen, useExpired } from "@/components/RequestCard";
+import { type RequestAnswer, RequestCard, RequestOpen, useExpired } from "@/components/RequestCard";
 import { ApprovalsCardView } from "@/components/RightHandApprovalsCard";
 import {
   MemberChangesCardView,
@@ -114,9 +115,9 @@ import { useToast } from "@/lib/toast";
 
 /**
  * An agent's action card (ADR 0061, `meta.actionCard`) in place of its text: what needs a person's credentials or
- * consent, one click away, as a waiting pill (`RequestOpen`) that turns into a decided one (`RequestDone`). "Connect
- * an AI" waits for the viewer with "Connect", which opens the Connect dialog at the card's step for the agents it names
- * (the dialog says what each person may do), its why under it; "Connected" once they can think. A proposal of a new
+ * consent, one click away, as an offer (`OfferPill`) whose button gives way to how it ended. "Connect an AI" waits for
+ * the viewer with "Connect", which opens the Connect dialog at the card's step for the agents it names (the dialog says
+ * what each person may do), its why under it; "Connected" once they can think. A proposal of a new
  * agent (ADR 0081) is a request card while it is open (`AgentProposalCardView`); a stretch's pause with "Continue"
  * (ADR 0089) is its own pill.
  */
@@ -166,20 +167,14 @@ export function ActionCard({ message }: { message: Message }) {
   const title = agents
     ? t("actionCard.connect_ai.title", { context: card.what, agents })
     : t(`connectAi.title.${card.what ?? "any"}`);
-  if (done) {
-    return (
-      <RequestDone done label={title} morphKey={`act:${message.id}`}>
-        {t("actionCard.connected")}: <b>{title}</b>
-      </RequestDone>
-    );
-  }
   // A key named for no agent is the workspace's: "Add AI" on its key, as in Settings. Else Connect, which gives each
   // agent an AI and says what each person may do.
   const orgKey = card.agentIds.length === 0 && card.what === "api_key" && can(org, "manage_credentials");
   return (
-    <RequestOpen
+    <OfferPill
       morphKey={`act:${message.id}`}
       mine={connect !== null}
+      done={done && t("actionCard.connected")}
       icon="plug"
       label={title}
       action={
@@ -206,7 +201,7 @@ export function ActionCard({ message }: { message: Message }) {
       below={card.why ? <p>{inlineWords(card.why)}</p> : undefined}
     >
       {title}
-    </RequestOpen>
+    </OfferPill>
   );
 }
 
@@ -215,8 +210,8 @@ export function ActionCard({ message }: { message: Message }) {
  * Settings, at the catalog entry or at connecting by address with the address filled in; the person signs in or types
  * the key there. Its why, address, how it signs in and the scopes it asks go under it. Every member connects it, as
  * their own when they may not add the team's ("Para quem" there); GitHub connects for the team only, so who may not
- * reads who does, with one tap to ask them. Done once the viewer has it, theirs or the team's: who uses it, in the
- * dialog's own sentence (the agent that posted it was woken to go on, `settleConnectCards`).
+ * reads who does, with one tap to ask them. Done once the viewer has it, theirs or the team's
+ * (the agent that posted it was woken to go on, `settleConnectCards`, which says when).
  */
 function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; messageId: string }) {
   const { t } = useTranslation();
@@ -233,23 +228,6 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
   const title = name ? t("actionCard.connect_app.title", { name }) : t("actionCard.connect_app.mcp");
   const items = connectedItems(connections.data ?? [], servers.data ?? [], defs);
   const item = connectAppItem(card, items);
-  if (item) {
-    return (
-      <RequestDone
-        done
-        label={title}
-        morphKey={morphKey}
-        note={item.ownerUserId ? t("connectors.personal.done") : connectedSummary(t, item)}
-      >
-        <span className="ac-iconline">
-          <ConnectorIcon def={item.def} label={itemName(t, item)} image={item.image} />
-          <span>
-            {t("actionCard.connected")}: <b>{itemName(t, item)}</b>
-          </span>
-        </span>
-      </RequestDone>
-    );
-  }
   const admin = can(org, "manage_connectors");
   const renew = connectAppToRenew(card, items, { userId: me.user.id, managesConnectors: admin });
   const may = admin || personalServesAgents(card.connector);
@@ -259,11 +237,25 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
   );
   return (
     <>
-      <RequestOpen
+      <OfferPill
         morphKey={morphKey}
         mine={may}
+        done={item && t("actionCard.connected")}
+        at={card.connectedAt}
         icon="plug"
         label={title}
+        who={
+          !may && (
+            <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <p>
+                {deciders
+                  ? t("actionCard.connect_app.whoCan", { names: deciders })
+                  : t("actionCard.connect_app.adminOnly")}
+              </p>
+              <AskAdminButton ask={{ what: "connector", messageId }} />
+            </div>
+          )
+        }
         action={
           may ? (
             <EventPillAction
@@ -291,21 +283,11 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
               </p>
             )}
             {card.signIn && <p className="muted">{connectSignInLine(t, card)}</p>}
-            {!may && (
-              <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <p>
-                  {deciders
-                    ? t("actionCard.connect_app.whoCan", { names: deciders })
-                    : t("actionCard.connect_app.adminOnly")}
-                </p>
-                <AskAdminButton ask={{ what: "connector", messageId }} />
-              </div>
-            )}
           </>
         }
       >
         {title}
-      </RequestOpen>
+      </OfferPill>
       <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} />
     </>
   );
@@ -324,27 +306,23 @@ function ProxyCardView({ card, messageId }: { card: ProxyCard; messageId: string
   const morphKey = `act:${messageId}`;
   const title = t("actionCard.proxy.title", { proxy: card.label });
   const where = card.machineName ?? t("actionCard.proxy.everyComputer");
-  if (card.savedAt) {
-    const exit = card.exit
-      ? proxyTestLine(
-          t,
-          "ip" in card.exit ? { ok: true, ...card.exit } : { ok: false, reason: card.exit.failed },
-          i18n.language,
-        )
-      : undefined;
-    return (
-      <RequestDone done label={title} morphKey={morphKey} note={exit}>
-        {t("actionCard.proxy.saved", { proxy: card.label, where })}
-      </RequestDone>
+  const exit =
+    card.exit &&
+    proxyTestLine(
+      t,
+      "ip" in card.exit ? { ok: true, ...card.exit } : { ok: false, reason: card.exit.failed },
+      i18n.language,
     );
-  }
   const may = card.machineId === null ? can(org, "configure") : true;
   return (
-    <RequestOpen
+    <OfferPill
       morphKey={morphKey}
       mine={may}
+      done={card.savedAt && t("common.saved")}
+      at={card.savedAt}
       icon="globe"
       label={title}
+      who={!may && <p>{t("actionCard.proxy.adminOnly")}</p>}
       action={
         may ? (
           <EventPillAction
@@ -360,15 +338,15 @@ function ProxyCardView({ card, messageId }: { card: ProxyCard; messageId: string
         <>
           {card.why && <p>{inlineWords(card.why)}</p>}
           <p className="muted">
-            {t("actionCard.proxy.for", { where })}
-            {card.hasAuth ? ` · ${t("agentProxy.withSignIn")}` : ""}
+            {[t("actionCard.proxy.for", { where }), card.hasAuth && t("agentProxy.withSignIn"), exit]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
-          {!may && <p>{t("actionCard.proxy.adminOnly")}</p>}
         </>
       }
     >
       {title}
-    </RequestOpen>
+    </OfferPill>
   );
 }
 
@@ -393,18 +371,12 @@ function InstallSkillCardView({
   const skills = useSkills(org.id);
   const [open, setOpen] = useState(false);
   const title = t("actionCard.install_skill.title");
-  if (installSkillDone(card, skills.data ?? [])) {
-    return (
-      <RequestDone done label={title} morphKey={morphKey}>
-        {t("actionCard.install_skill.done")}: <b>{installSkillSource(card)}</b>
-      </RequestDone>
-    );
-  }
   return (
     <>
-      <RequestOpen
+      <OfferPill
         morphKey={morphKey}
         mine
+        done={installSkillDone(card, skills.data ?? []) && t("actionCard.install_skill.done")}
         icon="book"
         label={title}
         action={
@@ -431,7 +403,7 @@ function InstallSkillCardView({
         }
       >
         {title}
-      </RequestOpen>
+      </OfferPill>
       <InstallSkillDialog
         open={open}
         onOpenChange={setOpen}
@@ -463,19 +435,7 @@ function UpdateSkillsCardView({ message, card }: { message: Message; card: Updat
     return { id, name: skill ? skillTitle(skill) : "", state: skillUpdateState(skill, message.createdAt) };
   });
   const title = t("actionCard.update_skills.title", { count: rows.length });
-  if (skills.data && rows.every((r) => r.state === "done")) {
-    return (
-      <RequestDone done label={title}>
-        {t("actionCard.update_skills.done")}:{" "}
-        <b>
-          {rows
-            .map((r) => r.name)
-            .filter(Boolean)
-            .join(", ")}
-        </b>
-      </RequestDone>
-    );
-  }
+  const done = Boolean(skills.data) && rows.every((r) => r.state === "done");
   const update = (r: (typeof rows)[number]) =>
     action.mutate(
       { type: "updateFromSource", id: r.id },
@@ -484,7 +444,7 @@ function UpdateSkillsCardView({ message, card }: { message: Message; card: Updat
   const named = rows.filter((r) => r.name);
   return (
     <RequestOpen
-      mine={may}
+      mine={may && !done}
       icon="book"
       label={title}
       below={
@@ -552,19 +512,14 @@ function InviteCardView({ card, morphKey }: { card: InviteCard; morphKey: string
     ...(invitations.data ?? []).filter((i) => i.status === "pending").map((i) => i.email),
     ...(members.data ?? []).map((m) => m.email),
   ];
-  if (inviteDone(card, known)) {
-    return (
-      <RequestDone done label={title} morphKey={morphKey}>
-        {t("actionCard.invite.done")}: <b>{card.emails.join(", ")}</b>
-      </RequestDone>
-    );
-  }
   return (
-    <RequestOpen
+    <OfferPill
       morphKey={morphKey}
       mine={mayInvite && invite !== null}
+      done={inviteDone(card, known) && t("actionCard.invite.done")}
       icon="personAdd"
       label={title}
+      who={!(mayInvite && invite) && <p>{t("actionCard.invite.adminOnly")}</p>}
       action={
         mayInvite && invite ? (
           <EventPillAction primary onClick={() => invite.open({ emails: card.emails })}>
@@ -576,12 +531,11 @@ function InviteCardView({ card, morphKey }: { card: InviteCard; morphKey: string
         <>
           {card.why && <p>{inlineWords(card.why)}</p>}
           <p>{card.emails.join(", ")}</p>
-          {!(mayInvite && invite) && <p>{t("actionCard.invite.adminOnly")}</p>}
         </>
       }
     >
       {title}
-    </RequestOpen>
+    </OfferPill>
   );
 }
 

@@ -101,3 +101,29 @@ export function EventPillMore({
     </EventPillAction>
   );
 }
+
+/**
+ * How a waiting line ended, where its `primary` action stood and as tall as it: "Connected", and when under it. What
+ * the line says and what stands under it never move. `quiet`: still on its way ("Downloading the voice model").
+ */
+export function EventPillResult({
+  children,
+  time,
+  quiet = false,
+}: {
+  children: ReactNode;
+  time?: string | undefined;
+  quiet?: boolean;
+}) {
+  return (
+    <span className="ac-eventpill__result" data-quiet={quiet || undefined}>
+      <span>{children}</span>
+      {time && (
+        <>
+          {" "}
+          <span className="ac-eventpill__result-time">{time}</span>
+        </>
+      )}
+    </span>
+  );
+}

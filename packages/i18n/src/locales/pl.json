@@ -5093,7 +5093,6 @@
       "save": "Zapisz",
       "for": "Dla: {{where}}",
       "everyComputer": "wszystkie komputery workspace’u",
-      "saved": "Zapisano {{proxy}} dla: {{where}}",
       "adminOnly": "Zapisuje to admin"
     },
     "connect_ai": {
@@ -14093,8 +14092,7 @@
       "download": "Pobierz {{size}} i włącz",
       "choose": "Wybierz sposób",
       "askOwner": "Zamieniaj głos na tekst na tym serwerze",
-      "askMember": "Poproś o włączenie wiadomości głosowych",
-      "on": "Wiadomości głosowe są włączone: agenci czytają je jako tekst."
+      "askMember": "Poproś o włączenie wiadomości głosowych"
     },
     "setup": {
       "memberTitle": "Głos nie jest tu jeszcze włączony",

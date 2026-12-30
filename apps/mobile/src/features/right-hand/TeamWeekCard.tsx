@@ -30,6 +30,7 @@ import {
   teamWeekGroupTitle,
   teamWeekItemText,
   teamWeekLessOf,
+  teamWeekPutAway,
   teamWeekRowMessage,
   teamWeekRowPlace,
   teamWeekRowState,
@@ -55,6 +56,7 @@ import {
   textLineOf,
   useReducedMotion,
 } from "@/ui";
+import { BUTTON_SIZES } from "@/ui/Button";
 import { listRowBand, pastTwoLines } from "@/ui/list-row";
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES } from "@/ui/rhythm";
@@ -159,13 +161,13 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
   // What the card's one button applies: the open suggestions still marked.
   const marked = open.filter((r) => !opensPlace(r.row) && isMarked(r.row)).map((r) => r.row);
   // What waits or is stuck is opened, not applied: the head counts only what the card suggests.
-  const suggested = open.filter((r) => !teamWeekRowPlace(r.row));
-  // The reader's own numbers lead the card, above its counts, and stay when the rest is put away.
+  const away = rows.filter((r) => card.dismissedAt && teamWeekPutAway(card, r.row, r.state));
+  const suggested = (card.dismissedAt ? away : open).filter((r) => !teamWeekRowPlace(r.row));
+  // The reader's own numbers lead the card, above its counts, and stay open when the rest is put away.
   const kpis = card.rows.filter((row) => row.kind === "kpi");
   const places = card.rows.filter((row) => opensPlace(row) && row.kind !== "kpi");
   const groups = teamWeekGroups(card.rows);
   const sectionKey = teamWeekSectionKey(card);
-  const dismissed = !!card.dismissedAt;
   const lodi = dir.agents.find(isRightHand);
   const lodiName = lodi?.name ?? "Lodi";
   const apply = async (row: TeamWeekRow) => {
@@ -195,6 +197,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
   const less = (row: TeamWeekRow) =>
     act.mutateAsync({ messageId: message.id, act: { rowId: row.id, ...teamWeekLessOf(row).act } }).catch(failed);
   const ended = (row: TeamWeekRow) => t(teamWeekEndedKey(card, row, stateOf.get(row.id) ?? "open"));
+  const putAway = (row: TeamWeekRow) => teamWeekPutAway(card, row, stateOf.get(row.id) ?? "open");
   const applyAll = async () => {
     setApplying(true);
     try {
@@ -214,8 +217,8 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
           <Text variant="cardTitle" style={styles.fill}>
             {serverBody(t, message.body, message.meta ?? undefined, locale)}
           </Text>
-          {suggested.length > 0 && !dismissed ? (
-            <Text variant="footnote" style={[styles.semibold, { color: c.amber }]}>
+          {suggested.length > 0 ? (
+            <Text variant="footnote" style={[styles.semibold, { color: card.dismissedAt ? c.muted : c.amber }]}>
               {t("teamWeek.suggestions", { count: suggested.length })}
             </Text>
           ) : null}
@@ -240,6 +243,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
                   action={text.action}
                   doneText={teamWeekDoneText(t, row, lodiName)}
                   endedText={ended(row)}
+                  putAway={putAway(row)}
                   onOpen={() => void apply(row).catch(failed)}
                   onLess={() => less(row)}
                   lessLabel={t(teamWeekLessOf(row).key)}
@@ -249,11 +253,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
             })}
           </View>
         ) : null}
-        {dismissed ? (
-          <Text variant="footnote" tone="muted" style={styles.section}>
-            {t("teamWeek.dismissed")}
-          </Text>
-        ) : places.length + groups.length > 0 ? (
+        {places.length + groups.length > 0 ? (
           <View style={sectionKey ? styles.section : styles.single}>
             {sectionKey ? <Text variant="cardKind">{t(sectionKey)}</Text> : null}
             {places.map((row, i) => {
@@ -269,6 +269,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
                   action={text.action}
                   doneText={teamWeekDoneText(t, row, lodiName)}
                   endedText={ended(row)}
+                  putAway={putAway(row)}
                   onOpen={() => void apply(row).catch(failed)}
                   onLess={() => less(row)}
                   busy={applying || act.isPending}
@@ -318,6 +319,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
                       line={text.line}
                       doneText={teamWeekDoneText(t, row, lodiName)}
                       endedText={ended(row)}
+                      putAway={putAway(row)}
                       onLess={() => less(row)}
                       applying={applying}
                       busy={applying || act.isPending}
@@ -339,7 +341,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
         ) : null}
         <View style={styles.foot}>
           {/* What the marked rows do, in one tap: gone once nothing open is left marked. */}
-          {!dismissed && open.length > 0 ? (
+          {open.length > 0 ? (
             <AskButtons
               primary={
                 marked.length > 0 ? (
@@ -362,6 +364,13 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
                 />
               }
             />
+          ) : card.dismissedAt ? (
+            // "Not now" was pressed: its words on the buttons' row.
+            <View style={styles.dismissed}>
+              <Text variant="footnote" tone="muted">
+                {t("teamWeek.dismissed")}
+              </Text>
+            </View>
           ) : null}
           <View style={styles.controls}>
             {prefs ? (
@@ -411,6 +420,7 @@ export function PlaceRow({
   action,
   doneText,
   endedText,
+  putAway = false,
   onOpen,
   onLess,
   lessLabel,
@@ -427,6 +437,8 @@ export function PlaceRow({
   doneText: string;
   /** What it says once it ended another way than done. Absent: "Dismissed" or "No longer applies". */
   endedText?: string;
+  /** Put away: its line stays, and `endedText` stands where "Less of this" did. */
+  putAway?: boolean;
   onOpen: () => void;
   /** "Less of this", under its words: that kind of row stops coming to the reader. Absent: none. */
   onLess?: () => Promise<unknown>;
@@ -513,12 +525,28 @@ export function PlaceRow({
               </Animated.View>
             ) : (
               <Text variant="footnote" tone="muted">
-                {endedText ?? t(state === "gone" ? "teamWeek.gone" : "teamWeek.skipped")}
+                {putAway ? line : (endedText ?? t(state === "gone" ? "teamWeek.gone" : "teamWeek.skipped"))}
               </Text>
             )}
           </View>
         </View>
       )}
+      {putAway ? (
+        <View style={styles.placeLess}>
+          <PutAway words={endedText ?? ""} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** How a row put away ended, where its actions stood and as tall as one. */
+function PutAway({ words }: { words: string }) {
+  return (
+    <View style={styles.putAway}>
+      <Text variant="footnote" tone="muted">
+        {words}
+      </Text>
     </View>
   );
 }
@@ -552,6 +580,7 @@ function MarkRow({
   line,
   doneText,
   endedText,
+  putAway,
   applying,
   busy,
   onToggle,
@@ -568,6 +597,8 @@ function MarkRow({
   doneText: string;
   /** What it says once it ended another way than done. */
   endedText: string;
+  /** Put away: its line stays, and `endedText` stands where its actions did. */
+  putAway: boolean;
   /** The card's button is applying the marked rows: the marks hold still meanwhile. */
   applying: boolean;
   busy: boolean;
@@ -645,11 +676,16 @@ function MarkRow({
             </Animated.View>
           ) : (
             <Text variant="footnote" tone="muted">
-              {endedText}
+              {putAway ? line : endedText}
             </Text>
           )}
         </View>
       </View>
+      {putAway ? (
+        <View style={styles.side}>
+          <PutAway words={endedText} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -813,6 +849,8 @@ const styles = StyleSheet.create({
   side: { marginLeft: 8, marginRight: -4, alignItems: "flex-end" },
   // A place's "Less of this", under its words on their edge (RowAction pads its word 4).
   placeLess: { flexDirection: "row", marginLeft: INDENT - 4, marginTop: REACH },
+  putAway: { height: 32, justifyContent: "center", paddingHorizontal: 4 },
+  dismissed: { minHeight: BUTTON_SIZES.ask.height, justifyContent: "center" },
   // A fix's "Less of this", under its words on their edge.
   fixLess: { flexDirection: "row", marginLeft: -4 },
   // The week's lead, above the numbers.

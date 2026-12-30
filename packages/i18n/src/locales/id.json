@@ -4571,7 +4571,6 @@
       "save": "Simpan",
       "for": "Untuk {{where}}",
       "everyComputer": "semua komputer workspace",
-      "saved": "{{proxy}} disimpan untuk {{where}}",
       "adminOnly": "Admin yang menyimpannya"
     },
     "connect_ai": {
@@ -12620,8 +12619,7 @@
       "download": "Unduh {{size}} dan nyalakan",
       "choose": "Pilih caranya",
       "askOwner": "Ubah suara menjadi teks di server ini",
-      "askMember": "Minta pesan suara dinyalakan",
-      "on": "Pesan suara sudah menyala: agen membacanya sebagai teks."
+      "askMember": "Minta pesan suara dinyalakan"
     },
     "setup": {
       "memberTitle": "Suara belum menyala di sini",

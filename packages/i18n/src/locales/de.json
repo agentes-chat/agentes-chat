@@ -4752,7 +4752,6 @@
       "save": "Speichern",
       "for": "Für {{where}}",
       "everyComputer": "alle Computer des Workspace",
-      "saved": "{{proxy}} für {{where}} gespeichert",
       "adminOnly": "Ein Admin speichert ihn"
     },
     "connect_ai": {
@@ -13102,8 +13101,7 @@
       "download": "{{size}} herunterladen und einschalten",
       "choose": "Auswählen, wie",
       "askOwner": "Sprache auf diesem Server in Text umwandeln",
-      "askMember": "Bitten, Sprachnachrichten einzuschalten",
-      "on": "Sprachnachrichten sind eingeschaltet: Agenten lesen sie als Text."
+      "askMember": "Bitten, Sprachnachrichten einzuschalten"
     },
     "setup": {
       "memberTitle": "Sprache ist hier noch nicht eingeschaltet",

@@ -5551,7 +5551,6 @@ export const en = {
       /** `where`: a computer's name, or `everyComputer`. */
       for: "For {{where}}",
       everyComputer: "every computer in the workspace",
-      saved: "Saved {{proxy}} for {{where}}",
       adminOnly: "An admin saves it",
     },
     connect_ai: {
@@ -14452,7 +14451,6 @@ export const en = {
       choose: "Choose how",
       askOwner: "Turn voice into text on this server",
       askMember: "Ask to turn on voice messages",
-      on: "Voice messages are on: agents read them as text.",
     },
     /** The microphone's first press where nothing turns voice into text yet (`VoiceSetupDialog`). */
     setup: {

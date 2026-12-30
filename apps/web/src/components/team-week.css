@@ -246,10 +246,28 @@ label.tw__mark {
   height: var(--tw-title-line);
   color: var(--ok);
 }
+/* The head's count once they are put away: still said, no longer waiting. */
+.rq__state.tw__away {
+  color: var(--muted);
+}
+/* "Not now" was pressed: its words on the buttons' row, from the card's edge. */
 .tw__dismissed {
-  margin: var(--space-4) 0 0;
+  display: flex;
+  flex: 1 1 16ch;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  margin: 0;
+  padding-inline-start: calc(var(--rq-x) - var(--space-2));
   color: var(--muted);
   font-size: var(--text-sm);
+  line-height: 16px;
+}
+@media (max-width: 640px) {
+  /* The buttons had a row of their own there, over the day and hour. */
+  .rq__foot > .tw__dismissed {
+    flex-basis: 100%;
+  }
 }
 /* Doubled: over a request card's end (`.rq__end`, request-card.css), a sheet in another chunk. */
 .tw__when.tw__when {

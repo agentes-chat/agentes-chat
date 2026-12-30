@@ -1,11 +1,13 @@
-import { View } from "react-native";
-import { EventPillAction, EventPillText, type IconName, Text } from "@/ui";
-import { AskDone, AskWaiting } from "../chat/asks";
+import { whenAt } from "@agenteschat/client/lib/format";
+import { useTranslation } from "react-i18next";
+import { EventPillAction, EventPillResult, EventPillText, type IconName, Text } from "@/ui";
+import { AskWaiting } from "../chat/asks";
 
 /**
- * One offer as a waiting pill: its title, the action (tinted) for who may take it, else who may in the text under it
- * and `ask` (one tap to ask them); the agent's why and the detail (an address, names) under the pill too. Done, a
- * decided request's pill, `doneNote` under it.
+ * One offer as a waiting pill, before and after it is taken, as the web's `OfferPill`: its title, the action (tinted)
+ * for who may take it, else who may in the text under it and `ask` (one tap to ask them), the agent's why and the detail
+ * (an address, names) under the pill too. `done`, how it ended takes only the place of what asked for it, so nothing
+ * under it moves.
  */
 export function OfferShell({
   icon,
@@ -13,19 +15,22 @@ export function OfferShell({
   why,
   detail,
   done,
+  at,
   action,
   aside = false,
   onAction,
   loading,
   blocked,
   ask,
-  doneNote,
 }: {
   icon: IconName;
   title: string;
   why: string;
   detail?: string;
-  done: string | null;
+  /** How it ended in a word or two ("Connected"), from live data. */
+  done: string | false | null | undefined;
+  /** When, where the card kept it. */
+  at?: string | undefined;
   action: string | null;
   /** The action asks someone else for it: words alone, the line as tall as without them. */
   aside?: boolean;
@@ -34,28 +39,21 @@ export function OfferShell({
   loading?: boolean;
   blocked: string;
   ask?: { label: string; onPress: () => void; disabled: boolean; loading: boolean };
-  doneNote?: string;
 }) {
-  if (done) {
-    return (
-      <View>
-        <AskDone done words={done} />
-        {doneNote ? (
-          <Text variant="footnote" tone="muted">
-            {doneNote}
-          </Text>
-        ) : null}
-      </View>
-    );
-  }
-  const note = action ? null : blocked;
+  const { t, i18n } = useTranslation();
+  const time = done && at ? whenAt(t, i18n.language, at) : undefined;
+  const asks = action !== null || ask !== undefined;
+  // Who may not take it, with nobody to ask, reads how it ended where it said who may.
+  const note = action ? null : done && !asks ? [done, time].filter(Boolean).join(" · ") : blocked;
   return (
     <AskWaiting
-      forMe={action !== null}
+      forMe={action !== null && !done}
       mark={icon}
       words={title}
       actions={
-        action ? (
+        done && asks ? (
+          <EventPillResult key="done" words={done} time={time} />
+        ) : action ? (
           <EventPillAction key="act" primary={!aside} label={action} onPress={onAction} loading={loading} />
         ) : ask ? (
           <EventPillAction

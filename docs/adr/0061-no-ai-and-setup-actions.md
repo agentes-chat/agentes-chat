@@ -1,6 +1,6 @@
 # 0061. No AI connected, and agents that set up the workspace
 
-- Status: Accepted; amended 2026-11-04 (§5, a plan's panel never waits with no end; §5, the real reason a plan can't sign in yet); addendum 2026-12-21 (one flow to add an AI and to say who uses it, which supersedes §5's Connect dialog wherever no agent waits for an AI); addendum 2026-12-23 ("Connect" always opens Connect); addendum 2026-12-29 (one way out in sight wherever an agent stands still for its AI)
+- Status: Accepted; amended 2026-11-04 (§5, a plan's panel never waits with no end; §5, the real reason a plan can't sign in yet); addendum 2026-12-21 (one flow to add an AI and to say who uses it, which supersedes §5's Connect dialog wherever no agent waits for an AI); addendum 2026-12-23 ("Connect" always opens Connect); addendum 2026-12-29 (one way out in sight wherever an agent stands still for its AI); addendum 2026-12-30 (an offer taken keeps its card)
 - Date: 2026-10-24
 - Extends: ADR 0032 (brains and the fallback to the model), ADR 0037 (act with undo), ADR 0041 (plan sign-ins on a computer), ADR 0043 (tool groups chosen by the judge), ADR 0053 (who is behind a run)
 - Out of scope for now: invitation and app cards, agents creating agents or changing their own brain, plan sign-in from the phone app
@@ -184,3 +184,13 @@ Every such place now shows the same one button, decided by one rule for the web 
 What it covers: the note at a plan's limit and the plan's queue, the card of long work paused near that limit (behind its ⋯ for whoever may continue the work, whose button stays "Continue now"), the no-AI cards and banner, a failed answer's line, an account signed out on the agent's page and its computer's, a routine's newest run while its AI is what stops it (not one skipped or missed for a plan, nor one that failed before the agent's last answer), a task that stopped for lack of credit or waits on a plan, a task's work, a widget and a call.
 
 What stays as it was: a model at its own limit keeps "Change model" and a spent budget "Raise the budget", now in sight too. A turn the plan cut in the middle still waits for its own account, which alone can finish it. On a billing hold the plan's own notice speaks, and no button goes with it.
+
+## Addendum (2026-12-30): an offer taken keeps its card
+
+Once taken, an offer became one short line ("Connected: Linear"): its reason and its details were gone, and what stood under it in the conversation moved up at the press.
+
+Now the card stays as it was offered. Its title, the agent's reason and the details stay in their place, and how it ended takes only the place of what asked for it, at that height: the button for whoever could press it, the line that says who may for whoever couldn't. It says when, where the card kept it (`connectedAt`, `savedAt`). "Done" still comes from live data, so a reload draws the same card.
+
+It covers an AI, an app or a server to connect, a proxy, a skill to install or update, people to invite and voice messages (`OfferPill` on the web, `OfferShell` on the phone), and an agent's event proposal, which keeps its day and its people. On the phone the people card is the same card however it is found: done rows no longer fold to a line on the next visit.
+
+What a connected app does (who uses it, how many of its actions ask) is said by the dialog that connects it and on its page, no longer on the card.

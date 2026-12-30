@@ -199,14 +199,14 @@
    tab's corner the button's plus that room. */
 .ac-msg[data-look="bubbles"]
   :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + :is(.rq-open, .run-canceled))
-  > .ac-eventpill__frame:has(.ac-btn:not(.ac-more)) {
+  > .ac-eventpill__frame:has(.ac-btn:not(.ac-more), .ac-eventpill__result) {
   --tab-r: calc(var(--control-r-sm) + var(--action-clear));
   padding-block: var(--action-clear);
   row-gap: var(--action-clear);
 }
 .ac-msg[data-look="bubbles"]
   :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + :is(.rq-open, .run-canceled))
-  > .ac-eventpill__frame:has(.ac-btn:not(.ac-more))
+  > .ac-eventpill__frame:has(.ac-btn:not(.ac-more), .ac-eventpill__result)
   > .ac-eventpill__main {
   padding-block: 0;
 }

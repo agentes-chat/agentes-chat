@@ -4915,7 +4915,6 @@
       "save": "Enregistrer",
       "for": "Pour {{where}}",
       "everyComputer": "tous les ordinateurs de l’espace",
-      "saved": "{{proxy}} enregistré pour {{where}}",
       "adminOnly": "Un admin l’enregistre"
     },
     "connect_ai": {
@@ -13602,8 +13601,7 @@
       "download": "Télécharger {{size}} et activer",
       "choose": "Choisir comment",
       "askOwner": "Transformer la voix en texte sur ce serveur",
-      "askMember": "Demander d'activer les messages vocaux",
-      "on": "Les messages vocaux sont activés : les agents les lisent en texte."
+      "askMember": "Demander d'activer les messages vocaux"
     },
     "setup": {
       "memberTitle": "La voix n'est pas encore activée ici",

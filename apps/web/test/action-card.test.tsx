@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { type Actor, type Agent, ApiError, type Message } from "@agenteschat/client";
+import { formatShortDate } from "@agenteschat/client/lib/format";
 import { ptBR } from "@agenteschat/i18n";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
@@ -38,6 +39,12 @@ const open = async (state: State, api = createFakeApi(state)) => {
 const click = async (el: HTMLElement, rounds = 6) => {
   await act(async () => fireEvent.click(el));
   await settle(rounds);
+};
+/** An offer taken: nothing waits, how it ended stands where its button did, and what it said is all still there. */
+const taken = (row: HTMLElement, result: string, ...kept: string[]) => {
+  expect(row.querySelector(".rq-wait")).toBeNull();
+  expect(row.querySelector(".ac-eventpill__actions")?.textContent).toBe(result);
+  for (const words of kept) expect(row.textContent).toContain(words);
 };
 /** The message with this card: a waiting pill while it can be acted on, a decided one once done. */
 const cardRow = (title: string) =>
@@ -112,10 +119,7 @@ describe("an agent's Connect card", () => {
     await open(state);
     const claude = cardRow("Conectar o plano do Claude para Ada");
     expect(within(claude).queryByRole("button", { name: "Conectar" })).toBeNull();
-    expect(claude.textContent).toContain("Conectado");
-    // A decided pill, no longer waiting.
-    expect(claude.querySelector(".rq-open")).toBeNull();
-    expect(claude.querySelector(".rq-done__mark[data-done]")).not.toBeNull();
+    taken(claude, "Conectado", "Plano do Claude.");
     // Ada thinks, but not with a ChatGPT plan; Atlas has no AI yet.
     for (const title of ["Conectar o plano do ChatGPT para Ada", "Conectar uma IA para Atlas"]) {
       const row = cardRow(title);
@@ -137,7 +141,7 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
     await settle(2);
   };
 
-  test("an MCP server's address: Conectar opens connecting by address with it filled in; once connected, one line", async () => {
+  test("an MCP server's address: Conectar opens connecting by address with it filled in; once connected, the card stays and only its button gives way", async () => {
     const state = seedState();
     state.messages.push(
       offer("c-mcp", "connect_app", {
@@ -161,11 +165,28 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
     await click(within(flow).getByText("Configurações avançadas"), 2);
     await type(within(flow).getByLabelText("Nome"), "Acme");
     await click(within(flow).getByRole("button", { name: "Conectar" }), 8);
-    // Done: the server by the name it was connected under, and who uses it (the dialog's own sentence).
-    const done = cardRow("Conectado: Acme");
-    expect(done.querySelector(".rq-open")).toBeNull();
-    // The judge's guess comes in asking too (ADR 0016 addendum of 2026-12-09).
-    expect(done.textContent).toContain("2 ações pedem aprovação no chat.");
+    const done = cardRow("Conectar oauth.acme.example.com");
+    taken(done, "Conectado", "Você pediu o MCP da Acme.", "Entra com uma conta · Pede: read, write");
+  });
+
+  test("settled on the server: it says when; who may not connect it reads that where it said who may", async () => {
+    const settled = (member: boolean) => {
+      const state = seedState();
+      if (member) meWithRole(state, []);
+      const made = offer("c-gh", "connect_app", { connector: "github", why: "Para abrir os PRs." });
+      Object.assign(made.meta?.actionCard as object, { connectionId: "x", connectedAt: NOW.toISOString() });
+      state.messages.push(made);
+      return state;
+    };
+    const when = formatShortDate("pt-BR", NOW.toISOString());
+    await open(settled(false));
+    taken(cardRow("Conectar GitHub"), `Conectado ${when}`, "Para abrir os PRs.");
+    cleanup();
+
+    await open(settled(true));
+    const row = cardRow("Conectar GitHub");
+    expect(row.querySelector(".ac-eventpill__actions")).toBeNull();
+    expect(row.querySelector(".rq-open__below")?.textContent).toBe(`Para abrir os PRs.Conectado ${when}`);
   });
 
   test("a catalog service connects straight away, asking only what its server wants; with no address, connecting by address asks for it", async () => {
@@ -233,8 +254,7 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
     });
     await open(sent);
     const done = cardRow("ana@example.com");
-    expect(done.querySelector(".rq-open")).toBeNull();
-    expect(done.textContent).toContain("Convite enviado: ana@example.com");
+    taken(done, "Convite enviado", "Convidar 1 pessoa", "Design.");
   });
 });
 
@@ -878,7 +898,7 @@ describe("an agent's card to install or update a skill", () => {
     ]);
     // Done once the library has every skill its .zip names.
     await settle(8);
-    expect(cardRow("Instalada")?.textContent).toContain("Instalada: kit-main.zip");
+    taken(cardRow("Instalar uma skill"), "Instalada", "kit-main.zip");
   });
 
   test("unchecked, or on a link typed over the card's, what installs goes on for nobody; a same name says it replaces", async () => {
@@ -1060,9 +1080,8 @@ describe("an agent's card to install or update a skill", () => {
     const link = "https://github.com/acme/skills/tree/main/pr-review";
     state.messages.push(offer("c-have", "install_skill", { url: link, why: "Revisa PRs." }));
     await open(state);
-    const row = cardRow("Instalada");
-    expect(row.querySelector(".rq-done")).not.toBeNull();
-    expect(row.textContent).toContain(`Instalada: ${link}`);
+    const row = cardRow("Instalar uma skill");
+    taken(row, "Instalada", "Revisa PRs.", link);
     expect(within(row).queryByRole("button", { name: "Instalar" })).toBeNull();
   });
 
@@ -1142,7 +1161,10 @@ describe("an agent's event proposal", () => {
     ]);
     await click(within(row).getByRole("button", { name: "Confirmar e convidar" }));
     expect(confirmed).toEqual(["p-cal"]);
-    expect(cardRow("Revisão do PR").textContent).toContain("Evento criado");
+    // The same card, when and who still on it, how it ended on the row its buttons stood on.
+    const after = cardRow("Revisão do PR").querySelector('.rq[data-ask-kind="event"]') as HTMLElement;
+    expect(after.querySelector(".rq__where")?.textContent).toContain("João");
+    expect(after.querySelector(".rq__foot .rq__result-line")?.textContent).toBe("Evento criado e convites enviados.");
     expect(within(cardRow("Revisão do PR")).queryByRole("button", { name: "Confirmar e convidar" })).toBeNull();
   });
 

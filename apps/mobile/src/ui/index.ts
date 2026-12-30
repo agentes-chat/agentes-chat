@@ -48,6 +48,7 @@ export {
   EventPillAction,
   type EventPillActionProps,
   type EventPillProps,
+  EventPillResult,
   EventPillStart,
   EventPillText,
   EventPillUnderName,

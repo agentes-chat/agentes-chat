@@ -11,11 +11,11 @@ import type { VoiceSetupCard } from "@agenteschat/client/lib/action-cards";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { voiceSetupAsk } from "@agenteschat/client/lib/voice";
-import { Button, Dialog, DialogBody, DialogFooter, EventPillAction } from "@agenteschat/ui";
+import { Button, Dialog, DialogBody, DialogFooter, EventPillAction, EventPillResult } from "@agenteschat/ui";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { OfferPill } from "@/components/OfferPill";
 import { useOrg } from "@/components/org-context";
-import { RequestDone, RequestOpen } from "@/components/RequestCard";
 import { inlineWords } from "@/lib/markdown";
 import { voiceSetupSeen } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
@@ -179,63 +179,53 @@ export function VoiceSetupCardView({ card }: { card: VoiceSetupCard }) {
   const install = useInstallSpeechLocal();
   const ask = useAskAdmins(org.id);
   const [dialog, setDialog] = useState(false);
-  if (settings?.speechState === "ready") {
-    return (
-      <RequestDone done label={t("voice.offer.title")}>
-        {t("voice.offer.on")}
-      </RequestDone>
-    );
-  }
   const fits = local.data?.fit === "fits" && local.data.status.state === "off";
   const installing = settings?.speechState === "installing";
   // The owner's button waits for what fits here, so "Choose how" never flashes before "Download".
-  const action =
-    installing || (isOwner && local.isPending) ? undefined : isOwner ? (
-      fits ? (
-        <EventPillAction
-          primary
-          disabled={install.isPending}
-          onClick={() => install.mutate(undefined, { onError: (e) => toast.show(errorText(t, e), "error") })}
-        >
-          {t("voice.offer.download", { size: formatBytes(i18n.language, local.data?.sizeBytes ?? 0) })}
-        </EventPillAction>
-      ) : (
-        <EventPillAction primary onClick={() => setDialog(true)}>
-          {t("voice.offer.choose")}
-        </EventPillAction>
-      )
-    ) : owner ? (
+  const action = installing ? (
+    <EventPillResult quiet>{t("voice.local.downloading")}</EventPillResult>
+  ) : isOwner && local.isPending ? undefined : isOwner ? (
+    fits ? (
       <EventPillAction
-        disabled={ask.isPending}
-        onClick={() =>
-          ask.mutate(
-            { what: "voice" },
-            {
-              onSuccess: () => toast.show(t("voice.setup.asked", { name: owner.name })),
-              onError: (e) => toast.show(errorText(t, e), "error"),
-            },
-          )
-        }
+        primary
+        disabled={install.isPending}
+        onClick={() => install.mutate(undefined, { onError: (e) => toast.show(errorText(t, e), "error") })}
       >
-        {t("voice.setup.ask", { name: owner.name })}
+        {t("voice.offer.download", { size: formatBytes(i18n.language, local.data?.sizeBytes ?? 0) })}
       </EventPillAction>
-    ) : undefined;
+    ) : (
+      <EventPillAction primary onClick={() => setDialog(true)}>
+        {t("voice.offer.choose")}
+      </EventPillAction>
+    )
+  ) : owner ? (
+    <EventPillAction
+      disabled={ask.isPending}
+      onClick={() =>
+        ask.mutate(
+          { what: "voice" },
+          {
+            onSuccess: () => toast.show(t("voice.setup.asked", { name: owner.name })),
+            onError: (e) => toast.show(errorText(t, e), "error"),
+          },
+        )
+      }
+    >
+      {t("voice.setup.ask", { name: owner.name })}
+    </EventPillAction>
+  ) : undefined;
   return (
     <>
-      <RequestOpen
+      <OfferPill
         mine={false}
+        done={settings?.speechState === "ready" && t("voiceSetup.here.on")}
         icon="mic"
         label={t("voice.offer.title")}
         action={action}
-        below={
-          <>
-            {card.why && <p>{inlineWords(card.why)}</p>}
-            {installing && <p>{t("voice.local.downloading")}</p>}
-          </>
-        }
+        below={card.why && <p>{inlineWords(card.why)}</p>}
       >
         {t(isOwner ? "voice.offer.askOwner" : "voice.offer.askMember")}
-      </RequestOpen>
+      </OfferPill>
       {dialog && (
         <VoiceSetupDialog
           open

@@ -4750,7 +4750,6 @@
       "save": "Opslaan",
       "for": "Voor {{where}}",
       "everyComputer": "alle computers van de workspace",
-      "saved": "{{proxy}} opgeslagen voor {{where}}",
       "adminOnly": "Een admin slaat het op"
     },
     "connect_ai": {
@@ -13167,8 +13166,7 @@
       "download": "{{size}} downloaden en aanzetten",
       "choose": "Kiezen hoe",
       "askOwner": "Spraak omzetten in tekst op deze server",
-      "askMember": "Vragen om spraakberichten aan te zetten",
-      "on": "Spraakberichten staan aan: agents lezen ze als tekst."
+      "askMember": "Vragen om spraakberichten aan te zetten"
     },
     "setup": {
       "memberTitle": "Spraak staat hier nog niet aan",
