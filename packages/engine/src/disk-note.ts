@@ -26,12 +26,12 @@ const HOLDER_SHARE = 0.05;
 export const diskHabit = (asks: boolean) =>
   asks
     ? "Check the free space before putting more than 1 GB there."
-    : "Check the free space before putting more than 1 GB there, and when a task is over delete the copies, builds and downloads you made only to do it, never anything unsaved, unpushed or not yours.";
+    : "Check the free space before putting more than 1 GB there, and when a task is over delete the copies, builds and downloads you made only to do it, never anything unsaved, unpushed, in use, not yours, or that a person put there or asked to keep: look inside before a folder goes. A repository's copy goes only if git fetch --prune works in it, git log --all --reflog --not --remotes then shows no commit whose change isn't merged there, and git ls-files -o -x node_modules shows no file that can't be built again (.env, data).";
 
 const VOLUMES = "never touch a container's volume or a database, and never open one to look: looking can delete it.";
 
 /** What whoever clears after a person's yes follows; the right hand passes it on. */
-const YES = `Clear only what the person agreed to, and only what is yours. A repository's copy goes only after you looked, one by one, that it has no change, no untracked file, nor an ignored one that can't be built again (.env, data), no stash and no commit its server doesn't have (git fetch --prune first); in doubt it stays. And ${VOLUMES} At the end say what you freed and what stayed.`;
+const YES = `Clear only what the person agreed to, and only what is yours, never what is in use or what a person put there or asked to keep. A repository's copy goes only after you looked, one by one: it has no change, git fetch --prune works in it, git log --all --reflog --not --remotes (it shows stashes and commits on no branch too) then shows no commit whose change isn't merged there, and git ls-files -o -x node_modules shows no file that can't be built again (.env, data); in doubt it stays. And ${VOLUMES} At the end say what you freed and what stayed.`;
 
 const NOT_NOW = "Don't bring the disk up with people unless they ask.";
 

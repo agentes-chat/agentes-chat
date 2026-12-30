@@ -89,7 +89,7 @@ const SUGGESTS = "This once, you may raise it.";
 const QUIET = "Don't bring the disk up";
 const FIGURES = /\d+(%| GB (free|when))/;
 const LOOK = "look at the sizes of your own folders";
-const YES = "Clear only what the person agreed to, and only what is yours.";
+const YES = "Clear only what the person agreed to, and only what is yours";
 const VOLUMES = "never open one to look: looking can delete it.";
 const HABIT = "when a task is over delete the copies, builds and downloads you made only to do it";
 
