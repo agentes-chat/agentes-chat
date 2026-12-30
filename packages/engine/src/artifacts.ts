@@ -77,6 +77,7 @@ import { askedFromOutside } from "./outsider";
 import { markdownToPdf } from "./pdf";
 import { maySql } from "./permissions";
 import { routineCreatorOf } from "./requester";
+import { isRightHandId } from "./right-hand";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { accountInUse, closedRefusal, readRefusal } from "./standing";
 import {
@@ -1419,7 +1420,12 @@ async function runReachesShared(db: Database, channelId: string, person: string 
  * no person sees: an id reaches it in ways `listArtifacts` doesn't list (passed on by the agent asking it, named in a
  * consulted agent's answer). Only where everyone who reads its answer sees the file too (`agentLevel`).
  */
-async function canRead(db: Database, actor: ArtifactActor, orgId: string, a: Pick<ArtifactRow, "id"> & Readable) {
+async function canRead(
+  db: Database,
+  actor: ArtifactActor,
+  orgId: string,
+  a: Pick<ArtifactRow, "id" | EditsBy> & Readable,
+) {
   if (actor.type === "person") return personCanRead(db, actor.userId, orgId, a);
   return (await agentLevel(db, actor, orgId, a)) !== "none";
 }
@@ -1437,7 +1443,7 @@ async function agentLevel(
   db: Database,
   actor: Extract<ArtifactActor, { type: "agent" }>,
   orgId: string,
-  a: Pick<ArtifactRow, "id"> & Readable,
+  a: Pick<ArtifactRow, "id" | EditsBy> & Readable,
 ): Promise<AccessLevel> {
   const reaches = await agentReaches(db, actor, orgId, a);
   if (!reaches && !(await readsForItsPerson(db, actor, orgId, a))) return "none";
@@ -1445,12 +1451,33 @@ async function agentLevel(
   // runs' to read; with no conversation (a picture job), nobody reads what it says.
   const elsewhere = actor.channelId && a.channelId !== actor.channelId;
   if (elsewhere && !(await readersSee(db, [a.id], await runPlace(db, actor, orgId))).has(a.id)) return "none";
-  if (a.createdByType === "agent" && a.createdById === actor.agentId) return "edit";
-  if (a.agentEditIds.includes(actor.agentId)) return "edit";
-  if (a.agentViewIds.includes(actor.agentId)) return "view";
+  const level = listedLevel(a, actor.agentId, reaches);
+  return level === "edit" && (await viewsForItsPerson(db, actor, orgId, a)) ? "view" : level;
+}
+
+/** What the file's access list gives an agent that reads it. */
+function listedLevel(a: Readable, agentId: string, reaches: boolean): AccessLevel {
+  if (a.createdByType === "agent" && a.createdById === agentId) return "edit";
+  if (a.agentEditIds.includes(agentId)) return "edit";
+  if (a.agentViewIds.includes(agentId)) return "view";
   if (a.agentBase === "none") return "none";
   if (a.agentBase === null) return reaches ? "edit" : "view";
   return !a.channelId || reaches ? a.agentBase : "view";
+}
+
+/**
+ * Whether the right hand only views a file it could change: one agent answers everyone, each as themselves (ADR 0137),
+ * so a file it made for one person isn't changed for a colleague who only views it.
+ */
+async function viewsForItsPerson(
+  db: Database,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  a: Readable & Pick<ArtifactRow, EditsBy>,
+) {
+  if (!a.editorsLimited || !(await isRightHandId(db, orgId, actor.agentId))) return false;
+  const person = await runPerson(db, orgId, actor.runId ?? undefined);
+  return person !== null && !(await personEdits(db, person, orgId, a));
 }
 
 /** Whether an agent reads a file for the person behind its run (their conversations, its sharing, the agents' DM). */
