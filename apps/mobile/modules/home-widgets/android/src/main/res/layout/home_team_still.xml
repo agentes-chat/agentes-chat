@@ -11,6 +11,13 @@
     android:layout_height="match_parent"
     android:importantForAccessibility="no"
     android:scaleType="centerCrop"
-    android:src="@drawable/home_team_small" />
+    android:src="@drawable/home_team_sky" />
+  <ImageView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:adjustViewBounds="true"
+    android:importantForAccessibility="no"
+    android:src="@drawable/home_team_five" />
   <include layout="@layout/home_team_words" />
 </FrameLayout>

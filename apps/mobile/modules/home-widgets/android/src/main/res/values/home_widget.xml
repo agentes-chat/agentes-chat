@@ -15,7 +15,7 @@
   <dimen name="home_widget_stat_inset">4dp</dimen>
   <style name="HomeWidgetChooser" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar" />
   <!-- Its picture is as large as the launcher says, its corners cut (HomeTeam.kt). -->
-  <style name="HomeTeamScene">
+  <style name="HomeTeamSky">
     <item name="android:scaleType">centerCrop</item>
   </style>
   <style name="HomeWidgetLightChart">

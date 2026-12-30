@@ -65,7 +65,7 @@ struct Team: Codable {
     let ink: String
     /// How wide the words may be.
     let room: CGFloat
-    /// Who stands in it: a picture of `faces`, and where it goes.
+    /// Who looks over its lower edge: a picture of `faces`, and where it goes. The last ones go over the others.
     let faces: [Face]
   }
 
@@ -95,7 +95,7 @@ struct Team: Codable {
       line: String(localized: "Open the app to see your agents"),
       scene: Scene(
         cells: small ? HomeTeamStill.small : HomeTeamStill.medium, width: small ? 170 : 364, height: 170,
-        ink: "#ffffff", room: small ? 138 : 178, faces: []))
+        ink: "#ffffff", room: small ? 140 : 288, faces: []))
   }
 
   /// What the phone has already, for a glance (the gallery, a page turning).

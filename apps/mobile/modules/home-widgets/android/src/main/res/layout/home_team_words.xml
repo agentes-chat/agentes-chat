@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The words over the agents' picture (HomeTeam.kt), where the server keeps them clear (WORDS in
-     packages/ui/src/home-team/city.ts): one line ends 52dp from the top, two at 68. -->
+     packages/ui/src/home-team/horizon.ts): one line ends 52dp from the top, two at 68. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
