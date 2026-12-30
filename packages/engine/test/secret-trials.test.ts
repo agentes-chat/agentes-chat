@@ -6,7 +6,9 @@ import {
   type AgentRun,
   answerSecretItem,
   cancelRun,
+  createAgent,
   createMissionEngine,
+  createReleaseAsksToolSource,
   createVaultItem,
   createVaultToolSource,
   drainOutbox,
@@ -276,6 +278,32 @@ test.each<[string, (run: AgentRun) => Promise<unknown>]>([
         reason: "stopped",
       }),
   ],
+  [
+    "is let go while it waits for its budget",
+    async (run) => {
+      await f.db
+        .update(schema.agentRuns)
+        .set({ transcript: { system: [], messages: [], waitingForBrain: { code: "budget" } } as never })
+        .where(eq(schema.agentRuns.id, run.id));
+      const ada = await createAgent(f.db, f.owner.id, f.org.id, { name: "Ada" }, { model: "claude-sonnet-5-5" });
+      const [beside] = await f.db
+        .insert(schema.agentRuns)
+        .values({ ...run, id: Bun.randomUUIDv7(), agentId: ada.id, status: "running", transcript: null })
+        .returning();
+      if (!beside) throw new Error("no run");
+      const ctx = {
+        db: f.db,
+        orgId: f.org.id,
+        agentId: ada.id,
+        runId: beside.id,
+        channelId: run.channelId,
+        threadRootId: run.threadRootId,
+        triggerMessageId: run.triggerMessageId,
+      };
+      const [tool] = await createReleaseAsksToolSource({ pubsub: f.pubsub }).tools(ctx);
+      expect((await tool?.execute({ agent: "dev", reason: "Answered" }, ctx))?.content).toStartWith("Released");
+    },
+  ],
 ])("a run that %s leaves no card being tested", async (_, end) => {
   const v = await start([secret(items([A, B])), read(A), { chunks: ["It averaged 19 degrees."] }]);
   await ask();
@@ -286,7 +314,7 @@ test.each<[string, (run: AgentRun) => Promise<unknown>]>([
   const [run] = await f.db.select().from(schema.agentRuns);
   if (!run) throw new Error("no run");
   await end(run);
-  const [ended] = await f.db.select().from(schema.agentRuns);
+  const [ended] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
   expect(["done", "canceled", "failed"]).toContain(ended?.status ?? "");
   expect((await requests()).map((r) => r.trial)).toEqual([null]);
   expect(await cards()).toMatchObject([{ status: "delivered", trial: null }]);
