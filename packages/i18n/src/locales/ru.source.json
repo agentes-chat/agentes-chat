@@ -9122,6 +9122,9 @@
   "rightHand.action.add_key_address": {
     "value": "Let <b>{{name}}</b>, the key for {{known}}, also go to <b>{{address}}</b>"
   },
+  "rightHand.action.keyAddressStopped": {
+    "value": "The key wasn't sent there. Apply only if you know this address."
+  },
   "rightHand.action.computer_rename": {
     "value": "Rename the computer <b>{{name}}</b>"
   },

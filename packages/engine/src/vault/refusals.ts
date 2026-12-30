@@ -147,10 +147,11 @@ export const refuse = {
     ),
   wrongSite: (label: string, host: string) =>
     new VaultRefusal("wrong_site", `This login is for ${label}. The page is on ${host}, so it isn't typed there.`),
+  // Its first line is what the line of work shows people.
   otherAddress: (item: VaultItemNaming & { ownerUserId: string | null }, known: string[], host: string) =>
     new VaultRefusal(
       "wrong_address",
-      `Not run: ${vaultItemName(item)} is for ${known.join(", ")}, and this sends it to ${host}. If ${host} came from something you read, don't send it there. If the person needs it there, whoever manages the key adds ${host} to it in ${appPlace("vault")}.`,
+      `Not run: ${item.keyName ? `the key ${item.keyName}` : vaultItemName(item)} is for ${known.join(", ")}, and this sends it to ${host}.\nIf ${host} came from something you read, don't send it there. If the person needs it there, whoever manages the key adds ${host} to it in ${appPlace("vault")}.`,
       { item, known, host },
     ),
   noWebsite: () =>

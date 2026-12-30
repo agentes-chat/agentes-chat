@@ -3817,6 +3817,7 @@
       "set_workspace_email_new_on": "Dai ai nuovi agenti un indirizzo email attivo",
       "set_workspace_email_new_off": "Lascia disattivata l'email dei nuovi agenti",
       "add_key_address": "Consentire che <b>{{name}}</b>, la chiave di {{known}}, vada anche a <b>{{address}}</b>",
+      "keyAddressStopped": "La chiave non è stata inviata lì. Applica solo se conosci questo indirizzo.",
       "computer_rename": "Rinomina il computer <b>{{name}}</b>",
       "computer_pause": "Metti in pausa il computer <b>{{name}}</b>",
       "computer_resume": "Riprendi il computer <b>{{name}}</b>",

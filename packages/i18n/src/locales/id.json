@@ -3533,6 +3533,7 @@
       "set_workspace_email_new_on": "Beri agen baru alamat email yang aktif",
       "set_workspace_email_new_off": "Biarkan email agen baru nonaktif",
       "add_key_address": "Izinkan <b>{{name}}</b>, kunci untuk {{known}}, juga dikirim ke <b>{{address}}</b>",
+      "keyAddressStopped": "Kunci tidak dikirim ke sana. Terapkan hanya jika kamu mengenal alamat ini.",
       "computer_rename": "Ganti nama komputer <b>{{name}}</b>",
       "computer_pause": "Jeda komputer <b>{{name}}</b>",
       "computer_resume": "Lanjutkan komputer <b>{{name}}</b>",

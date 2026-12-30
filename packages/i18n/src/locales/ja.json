@@ -3533,6 +3533,7 @@
       "set_workspace_email_new_on": "新しいエージェントに有効なメールアドレスを付ける",
       "set_workspace_email_new_off": "新しいエージェントのメールをオフのままにする",
       "add_key_address": "{{known}} 用のキー <b>{{name}}</b> を <b>{{address}}</b> にも送れるようにする",
+      "keyAddressStopped": "キーはまだ送られていません。このアドレスに心当たりがある場合だけ適用してください。",
       "computer_rename": "コンピューター<b>{{name}}</b>の名前を変更",
       "computer_pause": "コンピューター<b>{{name}}</b>を一時停止",
       "computer_resume": "コンピューター<b>{{name}}</b>を再開",

@@ -20,6 +20,7 @@ import {
   canMoveVaultItem,
   certificateInput,
   deleteWords,
+  KEY_ADDRESS_EXAMPLE,
   keyAddresses,
   NO_CERTIFICATE,
   ownKeyFirst,
@@ -361,7 +362,7 @@ export function ItemFields({
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={readOnly ? undefined : t("vault.field.websitePlaceholder")}
+              placeholder={readOnly ? undefined : KEY_ADDRESS_EXAMPLE}
               onChange={(e) => onDraft({ address: e.target.value })}
             />
           </Field>

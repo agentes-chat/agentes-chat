@@ -4264,6 +4264,8 @@ export const en = {
       set_workspace_email_new_on: "Give new agents an email address that is on",
       set_workspace_email_new_off: "Leave new agents' email off",
       add_key_address: "Let <b>{{name}}</b>, the key for {{known}}, also go to <b>{{address}}</b>",
+      /** Under the change above, until someone decides. */
+      keyAddressStopped: "The key wasn't sent there. Apply only if you know this address.",
       computer_rename: "Rename the computer <b>{{name}}</b>",
       computer_pause: "Pause the computer <b>{{name}}</b>",
       computer_resume: "Resume the computer <b>{{name}}</b>",

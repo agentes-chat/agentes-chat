@@ -3823,6 +3823,7 @@
       "set_workspace_email_new_on": "Donner aux nouveaux agents une adresse e-mail active",
       "set_workspace_email_new_off": "Laisser désactivé l'e-mail des nouveaux agents",
       "add_key_address": "Laisser <b>{{name}}</b>, la clé de {{known}}, aller aussi vers <b>{{address}}</b>",
+      "keyAddressStopped": "La clé n'y a pas été envoyée. Appliquez seulement si vous connaissez cette adresse.",
       "computer_rename": "Renommer l'ordinateur <b>{{name}}</b>",
       "computer_pause": "Mettre en pause l'ordinateur <b>{{name}}</b>",
       "computer_resume": "Relancer l'ordinateur <b>{{name}}</b>",

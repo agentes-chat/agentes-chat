@@ -60,6 +60,9 @@ export const ownKeyFirst = (item: Pick<VaultItem, "keyName">, items: readonly Va
 /** A key's variable name, as the computer takes it (`SECRET_NAME` in `packages/adapters/src/secret-box.ts`). */
 export const VAULT_KEY_NAME = /^[A-Z][A-Z0-9_]{0,63}$/;
 
+/** What a key's address field shows while it is empty. */
+export const KEY_ADDRESS_EXAMPLE = "api.example.com";
+
 /**
  * A key's hosts as its field takes them (`api.example.com, https://uploads.example.net/v1`), or null when one isn't an
  * address. The server decides what is one on the internet.

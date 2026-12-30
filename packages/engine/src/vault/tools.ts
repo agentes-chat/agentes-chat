@@ -93,6 +93,10 @@ const ITEM_BLOCK_CHARS = 6000;
  */
 const itemBlock = (lines: string[]) => untrustedBlock("vault item", lines.join("\n"), ITEM_BLOCK_CHARS);
 
+/** A key's address: a typed one is all it may go to, a learned one only where it was seen going. */
+const addressText = ({ addresses, addressesLearned }: VaultItemForAgent) =>
+  addresses ? `, ${addressesLearned ? "used so far with" : "only for"} ${addresses.join(", ")}` : "";
+
 function itemLine(item: VaultItemForAgent, owner: string): string {
   const scope = `${item.scope === "team" ? "team" : `personal, ${owner}`}, kept in ${vaultPlaceName(item.place)}`;
   const about = [
@@ -111,7 +115,7 @@ function itemLine(item: VaultItemForAgent, owner: string): string {
     case "key":
     case "server_key":
       // The variable name goes in run_code's `keys`; the id in vault_save, to change its description.
-      return `- ${item.keyName ?? "(no variable name)"} (${at})${item.addresses ? `, for ${item.addresses.join(", ")} only` : ""}:\n${itemBlock([quoted(item.title), ...about])}`;
+      return `- ${item.keyName ?? "(no variable name)"} (${at})${addressText(item)}:\n${itemBlock([quoted(item.title), ...about])}`;
     case "certificate":
       return `- ${item.keyName} (${at}):\n${itemBlock([
         `${quoted(item.title)}, file ${quoted(item.fileName ?? "")}`,

@@ -3532,6 +3532,7 @@
       "set_workspace_email_new_on": "为新智能体分配已开启的邮箱地址",
       "set_workspace_email_new_off": "让新智能体的邮件保持关闭",
       "add_key_address": "允许 {{known}} 的密钥 <b>{{name}}</b> 也发送到 <b>{{address}}</b>",
+      "keyAddressStopped": "密钥没有发送到那里。只有在你认识这个地址时才应用。",
       "computer_rename": "重命名电脑 <b>{{name}}</b>",
       "computer_pause": "暂停电脑 <b>{{name}}</b>",
       "computer_resume": "恢复电脑 <b>{{name}}</b>",

@@ -209,7 +209,7 @@ export function agentView(
     match: item.match as VaultMatch,
     username: item.username,
     keyName: item.keyName,
-    ...(item.addresses.length > 0 ? { addresses: [...item.addresses] } : {}),
+    ...(item.addresses.length > 0 ? { addresses: [...item.addresses], addressesLearned: item.addressesLearned } : {}),
     ...(item.kind === "certificate" && item.keyHint ? { fileName: item.keyHint } : {}),
     contact: item.kind === "contact" ? (contact ?? {}) : null,
     place,

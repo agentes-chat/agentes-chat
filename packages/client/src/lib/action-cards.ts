@@ -1016,6 +1016,8 @@ export function actionCardDetail(
             t,
           );
     }
+    case "add_key_address":
+      return card.state === "pending" ? (t("rightHand.action.keyAddressStopped") as string) : "";
     case "set_channel_permissions":
       return change(input.allow, input.deny) || (t("channel.perms.clear") as string);
     case "update_channel":

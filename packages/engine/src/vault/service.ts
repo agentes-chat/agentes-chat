@@ -324,8 +324,9 @@ export interface VaultItemForAgent {
   match: VaultMatch;
   username: string | null;
   keyName: string | null;
-  /** A key's hosts, when it has any. */
+  /** A key's hosts, when it has any, and whether they were only learned from its uses. */
   addresses?: string[];
+  addressesLearned?: boolean;
   /** A certificate's file name, as whoever saved it called it. */
   fileName?: string;
   contact: VaultContactFields | null;

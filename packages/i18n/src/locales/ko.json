@@ -3533,6 +3533,7 @@
       "set_workspace_email_new_on": "새 에이전트에게 켜진 이메일 주소 주기",
       "set_workspace_email_new_off": "새 에이전트의 이메일을 꺼 두기",
       "add_key_address": "{{known}}용 키 <b>{{name}}</b>을(를) <b>{{address}}</b>에도 보낼 수 있게 허용",
+      "keyAddressStopped": "키는 그곳으로 보내지 않았어요. 아는 주소일 때만 적용하세요.",
       "computer_rename": "컴퓨터 <b>{{name}}</b> 이름 변경",
       "computer_pause": "컴퓨터 <b>{{name}}</b> 일시 중지",
       "computer_resume": "컴퓨터 <b>{{name}}</b> 다시 시작",

@@ -11,7 +11,13 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { CERTIFICATE_NAME_MAX, canMoveVaultItem, deleteWords, ownKeyFirst } from "@agenteschat/client/lib/vault";
+import {
+  CERTIFICATE_NAME_MAX,
+  canMoveVaultItem,
+  deleteWords,
+  KEY_ADDRESS_EXAMPLE,
+  ownKeyFirst,
+} from "@agenteschat/client/lib/vault";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -267,7 +273,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
             editable={editable}
             keyboardType="url"
             autoCapitalize="none"
-            placeholder={t("mobile.vault.field.websitePlaceholder")}
+            placeholder={KEY_ADDRESS_EXAMPLE}
             returnKeyType="done"
           />
         ) : null}

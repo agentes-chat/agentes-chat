@@ -3672,6 +3672,7 @@
       "set_workspace_email_new_on": "Yeni ajanlara açık bir e-posta adresi ver",
       "set_workspace_email_new_off": "Yeni ajanların e-postasını kapalı bırak",
       "add_key_address": "{{known}} anahtarı <b>{{name}}</b> <b>{{address}}</b> adresine de gidebilsin",
+      "keyAddressStopped": "Anahtar oraya gönderilmedi. Yalnızca bu adresi tanıyorsanız uygulayın.",
       "computer_rename": "<b>{{name}}</b> bilgisayarını yeniden adlandır",
       "computer_pause": "<b>{{name}}</b> bilgisayarını duraklat",
       "computer_resume": "<b>{{name}}</b> bilgisayarını sürdür",

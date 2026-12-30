@@ -3967,6 +3967,7 @@ export const ptBR = {
       set_workspace_email_new_on: "Dar aos agentes novos um endereço de e-mail já ligado",
       set_workspace_email_new_off: "Deixar o e-mail dos agentes novos desligado",
       add_key_address: "Deixar <b>{{name}}</b>, a chave de {{known}}, ir também para <b>{{address}}</b>",
+      keyAddressStopped: "A chave não foi enviada para lá. Aplique só se você conhece este endereço.",
       computer_rename: "Renomear o computador <b>{{name}}</b>",
       computer_pause: "Pausar o computador <b>{{name}}</b>",
       computer_resume: "Retomar o computador <b>{{name}}</b>",

@@ -3,7 +3,7 @@
  * from a use nothing from outside had a say in. A command that plainly sends it elsewhere (`key-hosts.ts`) is refused
  * before it runs. Never a question, and no block while the key has no address or the command doesn't tell where it goes.
  */
-import { and, type Executor, eq, isNotNull, lt, ne, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { fedByRoutine, runAuthorityById, watchFed } from "../authority";
 import { ValidationError } from "../errors";
 import { outsideNames, runItselfReadOutside } from "../outside";
@@ -13,7 +13,7 @@ import { keyAddressOf } from "./key-hosts";
 import { refuse } from "./refusals";
 import { VAULT_LIMITS, type VaultRun } from "./service";
 
-const { vaultItems, vaultUses } = schema;
+const { vaultItems } = schema;
 
 /** A key's hosts as a person typed them (`https://api.example.com/v1`, `api.example.com`), each once. */
 export function cleanAddresses(raw: readonly string[] | undefined): string[] {
@@ -45,7 +45,7 @@ const isUnder = (known: readonly string[], host: string) => {
 /**
  * Refuses a key on its way to `hosts` when they aren't its address; else what this use teaches (null: nothing).
  * An address a person typed is the whole list. One that was learned is only what was seen so far, so another address is
- * refused only when text from outside named it here and it isn't already the workspace's own (`isOurs`).
+ * refused only when text from outside may have named it (`outsideNames`) and it isn't already the workspace's own (`isOurs`).
  */
 export async function checkKeyAddress(
   db: Executor,
@@ -64,7 +64,8 @@ export async function checkKeyAddress(
   const named = await outsideNames(db, run, addresses);
   if (clean && !named) return fresh;
   if (!known || !named) return null;
-  for (const host of fresh) if (!(await isOurs(db, run, host))) throw refuse.otherAddress(item, item.addresses, host);
+  for (const host of fresh)
+    if (!(await isOurs(db, run.orgId, host))) throw refuse.otherAddress(item, item.addresses, host);
   return null;
 }
 
@@ -76,30 +77,27 @@ async function readNothing(db: Executor, run: VaultRun): Promise<boolean> {
   return !(await runItselfReadOutside(db, run.orgId, run.runId));
 }
 
-/** An address is the workspace's own when a login is saved for it, or one of its keys went there by yesterday. */
-async function isOurs(db: Executor, run: VaultRun, host: string): Promise<boolean> {
-  const address = keyAddressOf(host);
-  const [logins, uses] = await Promise.all([
-    db
-      .select({ at: vaultItems.website })
-      .from(vaultItems)
-      .where(and(eq(vaultItems.orgId, run.orgId), eq(vaultItems.kind, "login"), isNotNull(vaultItems.website))),
-    db
-      .selectDistinct({ at: vaultUses.origin })
-      .from(vaultUses)
-      .where(
-        and(
-          eq(vaultUses.orgId, run.orgId),
-          eq(vaultUses.action, "key"),
-          isNotNull(vaultUses.origin),
-          ne(vaultUses.runId, run.runId),
-          lt(vaultUses.createdAt, sql`now() - interval '1 day'`),
+/**
+ * An address is the workspace's own when a person saved a login for it, or when one of its keys has it. A login an agent
+ * made, or a use alone, says nothing: a page may have asked for either.
+ */
+async function isOurs(db: Executor, orgId: string, host: string): Promise<boolean> {
+  const known = await db
+    .select({ website: vaultItems.website, addresses: vaultItems.addresses })
+    .from(vaultItems)
+    .where(
+      and(
+        eq(vaultItems.orgId, orgId),
+        or(
+          and(eq(vaultItems.kind, "login"), isNotNull(vaultItems.website), isNull(vaultItems.createdByAgentId)),
+          sql`cardinality(${vaultItems.addresses}) > 0`,
         ),
       ),
-  ]);
-  return [...logins, ...uses].some(
-    ({ at }) => at && URL.canParse(at) && keyAddressOf(new URL(at).hostname) === address,
-  );
+    );
+  return known.some(({ website, addresses }) => {
+    const site = website && URL.canParse(website) ? [new URL(website).hostname] : [];
+    return isUnder([...site, ...addresses], host);
+  });
 }
 
 /** Keeps what a use taught, unless a person typed the key's address meanwhile. */

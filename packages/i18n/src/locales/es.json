@@ -3818,6 +3818,7 @@
       "set_workspace_email_new_on": "Dar a los agentes nuevos una dirección de correo activa",
       "set_workspace_email_new_off": "Dejar desactivado el correo de los agentes nuevos",
       "add_key_address": "Permitir que <b>{{name}}</b>, la clave de {{known}}, vaya también a <b>{{address}}</b>",
+      "keyAddressStopped": "La clave no se envió allí. Aplícalo solo si conoces esta dirección.",
       "computer_rename": "Cambiar el nombre de la computadora <b>{{name}}</b>",
       "computer_pause": "Pausar la computadora <b>{{name}}</b>",
       "computer_resume": "Reanudar la computadora <b>{{name}}</b>",

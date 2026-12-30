@@ -7,7 +7,12 @@ import {
   type VaultScope,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { CERTIFICATE_NAME_MAX, certificateKeyName, defaultAccess } from "@agenteschat/client/lib/vault";
+import {
+  CERTIFICATE_NAME_MAX,
+  certificateKeyName,
+  defaultAccess,
+  KEY_ADDRESS_EXAMPLE,
+} from "@agenteschat/client/lib/vault";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
@@ -234,7 +239,7 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
               onChange={(address) => set({ address })}
               keyboardType="url"
               autoCapitalize="none"
-              placeholder={t("mobile.vault.field.websitePlaceholder")}
+              placeholder={KEY_ADDRESS_EXAMPLE}
               {...NEXT_FIELD}
             />
             <DescriptionField value={form.description} onChange={(description) => set({ description })} />

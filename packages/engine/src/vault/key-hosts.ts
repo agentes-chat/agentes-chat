@@ -53,6 +53,8 @@ const MAX_CODE = 100_000;
 
 interface Command {
   words: string[];
+  /** The files its redirects name, which are never where a request goes. */
+  files: string[];
   heredoc: string | null;
 }
 
@@ -76,12 +78,12 @@ function shellClose(text: string, from: number): number {
   return -1;
 }
 
-/** What `$(…)` and backticks in a text run. */
+/** What `$(…)`, `<(…)`, `>(…)` and backticks in a text run. */
 function substitutions(text: string): string[] {
   const out: string[] = [];
   for (let i = 0; i < text.length; i++) {
     if (text[i] === "\\") i++;
-    else if (text[i] === "`" || text.startsWith("$(", i)) {
+    else if (text[i] === "`" || /^[$<>]\($/.test(text.slice(i, i + 2))) {
       const from = text[i] === "`" ? i : i + 1;
       const end = shellClose(text, from);
       if (end < 0) break;
@@ -97,17 +99,27 @@ function pipelines(code: string): { pipes: Command[][]; inner: string[] } | null
   const pipes: Command[][] = [];
   const inner: string[] = [];
   let pipe: Command[] = [];
-  let command: Command = { words: [], heredoc: null };
+  let command: Command = { words: [], files: [], heredoc: null };
   let word: string | null = null;
+  let redirected = false;
   const heredocs: { end: string; tabs: boolean; of: Command }[] = [];
   const endWord = () => {
-    if (word !== null) command.words.push(word);
+    if (word === null) return;
+    (redirected ? command.files : command.words).push(word);
     word = null;
+    redirected = false;
+  };
+  const startRedirect = () => {
+    // `2>` and `&>`: which output, not a word.
+    word = word?.replace(/^\d+$|&$/, "") || null;
+    endWord();
+    redirected = true;
   };
   const endCommand = () => {
     endWord();
     if (command.words.length > 0) pipe.push(command);
-    command = { words: [], heredoc: null };
+    command = { words: [], files: [], heredoc: null };
+    redirected = false;
   };
   const endPipe = () => {
     endCommand();
@@ -119,8 +131,8 @@ function pipelines(code: string): { pipes: Command[][]; inner: string[] } | null
     if (c === "\\") {
       i++;
       if (code[i] !== "\n") word = (word ?? "") + (code[i] ?? "");
-    } else if ("'\"`".includes(c) || (c === "$" && "({".includes(code[i + 1] ?? " "))) {
-      const end = shellClose(code, c === "$" ? i + 1 : i);
+    } else if ("'\"`".includes(c) || (c === "$" && code[i + 1] === "{") || ("$<>".includes(c) && code[i + 1] === "(")) {
+      const end = shellClose(code, "$<>".includes(c) ? i + 1 : i);
       if (end < 0) return null;
       const quoted = c === "'" || c === '"';
       const text = quoted ? code.slice(i + 1, end) : code.slice(i, end + 1);
@@ -158,7 +170,10 @@ function pipelines(code: string): { pipes: Command[][]; inner: string[] } | null
       i++;
     } else if (c === "|") endCommand();
     else if (/[\s()]/.test(c)) endWord();
-    else word = (word ?? "") + c;
+    else if ((c === ">" || c === "<") && code[i + 1] !== "<") {
+      startRedirect();
+      if (">&|".includes(code[i + 1] ?? " ")) i++;
+    } else word = (word ?? "") + c;
   }
   if (heredocs.length > 0) return null;
   endPipe();
@@ -166,9 +181,16 @@ function pipelines(code: string): { pipes: Command[][]; inner: string[] } | null
 }
 
 const FETCHER = /^(?:.*\/)?(?:curl|wget|https?|xh)$/;
-/** Options of curl, wget and HTTPie that take a value, which is never where the request goes. */
-const TAKES_VALUE =
-  /^(?:-[a-zA-Z]*[dHXoOuFAebcxTmKwEUP]|--(?:data(?:-raw|-binary|-urlencode|-ascii)?|json|header|request|output|user|form(?:-string)?|user-agent|referer|cookie(?:-jar)?|proxy|max-time|connect-timeout|write-out|retry|cacert|cert|key|resolve|post-data|post-file|method|body-data|body-file|upload-file|config))$/;
+/** An option of one letter that takes the next word: the first letter of the cluster that takes a value ends it. */
+const takesNext = (letters: string) => new RegExp(`^-[^-${letters}]*[${letters}]$`);
+const SHORT_VALUE: [program: RegExp, option: RegExp][] = [
+  [/curl$/, takesNext("AbcCdDeEFHKmoPQrtTuUwxXyYz")],
+  [/wget$/, takesNext("aABDeiIloOPQRtTUwX")],
+  [/(?:https?|xh)$/, takesNext("aAops")],
+];
+/** The long options whose value may be written as an address, which is never where the request goes. */
+const LONG_VALUE =
+  /^--(?:data(?:-raw|-binary|-urlencode|-ascii)?|json|header|output|form(?:-string)?|url-query|variable|user-agent|referer|cookie|proxy(?:-header|1\.0)?|preproxy|socks\w+(?:-hostname)?|doh-url|ipfs-gateway|write-out|config|upload-file|base|execute|post-data|body-data)$/;
 const BARE_HOST = /^[\w-]+(?:\.[\w-]+)+(?:[:/?].*)?$/;
 
 /** A program that runs code given in the command, and a file of code, each with what reads it. */
@@ -213,19 +235,24 @@ function shell(code: string, r: Reading, depth = 0, outer: ReadonlyMap<string, s
   for (const pipe of read.pipes) {
     /** Keys an earlier command of the pipeline hands on, before any request took them. */
     const piped = new Set<string>();
-    for (const { words, heredoc } of pipe) {
+    for (const { words, files, heredoc } of pipe) {
       const run = RUNS.find(([program]) => words.some((w) => program.test(w)));
-      const written = RUNS.find(([, file]) => words.some((w) => file.test(w)));
+      const written = RUNS.find(([, file]) => [...words, ...files].some((w) => file.test(w)));
       const inline = words[words.findIndex((w) => /^-l?[ce]$/.test(w)) + 1];
       if (run && inline && inline !== words[0]) run[2](inline, r, depth + 1);
       if (heredoc) (run ?? written)?.[2](heredoc, r, depth + 1);
 
       const fetcher = words.findIndex((w) => FETCHER.test(w));
+      const [, short] = SHORT_VALUE.find(([program]) => program.test(words[fetcher] ?? "")) ?? [];
       const targets = (fetcher < 0 ? [] : words.slice(fetcher + 1)).flatMap((word, i, rest) => {
         if (word.startsWith("--url=")) return [word.slice("--url=".length)];
-        if (word.startsWith("-") || TAKES_VALUE.test(rest[i - 1] ?? "")) return [];
+        const before = rest[i - 1] ?? "";
+        if (word.startsWith("-") || short?.test(before) || LONG_VALUE.test(before)) return [];
         const url = resolved(word);
-        return URL_START.test(url) ? [url] : BARE_HOST.test(url) ? [`http://${url}`] : [];
+        if (URL_START.test(url)) return [url];
+        // Right after a long option a bare name may be its file (`--dump-header notes.md`): not told.
+        const alone = !before.startsWith("--") || before.includes("=") || before === "--url";
+        return alone && BARE_HOST.test(url) ? [`http://${url}`] : [];
       });
       const everything = words.length === 1 && /^(?:env|printenv)$/.test(words[0] ?? "");
       const said = heredoc && !run ? [...words, heredoc] : words;
@@ -244,6 +271,15 @@ function shell(code: string, r: Reading, depth = 0, outer: ReadonlyMap<string, s
 
 // ── Python and JavaScript ─────────────────────────────────────────────────────
 
+/** Where the string that opens at `from` ends; past the text when it doesn't. */
+function stringEnd(code: string, from: number): number {
+  const c = code[from] ?? "";
+  const quote = c !== "`" && code.startsWith(c.repeat(3), from) ? c.repeat(3) : c;
+  let end = from + quote.length;
+  while (end < code.length && !code.startsWith(quote, end)) end += code[end] === "\\" ? 2 : 1;
+  return end + quote.length - 1;
+}
+
 /** Where the bracket at `from` closes, strings skipped; -1 when it doesn't. */
 function bracketClose(code: string, from: number): number {
   let depth = 0;
@@ -251,13 +287,7 @@ function bracketClose(code: string, from: number): number {
     const c = code[i] ?? "";
     if ("([{".includes(c)) depth++;
     else if (")]}".includes(c) && --depth === 0) return i;
-    else if ("\"'`".includes(c)) {
-      const quote = c !== "`" && code.startsWith(c.repeat(3), i) ? c.repeat(3) : c;
-      let end = i + quote.length;
-      while (end < code.length && !code.startsWith(quote, end)) end += code[end] === "\\" ? 2 : 1;
-      if (end >= code.length) return -1;
-      i = end + quote.length - 1;
-    }
+    else if ("\"'`".includes(c)) i = stringEnd(code, i);
   }
   return -1;
 }
@@ -273,7 +303,7 @@ const envRead = (name: string) =>
 const WHOLE_ENV = /(?:os\.environ|(?:process|Bun)\.env)(?!\s*[.[\w])/;
 
 const ASSIGNED =
-  /^[ \t]*(?:export\s+)?(?:const\s+|let\s+|var\s+)?([A-Za-z_$][\w$]*)[ \t]*(?::[^=\n]+)?=(?![=>])[ \t]*/gm;
+  /(?:^|;)[ \t]*(?:export\s+)?(?:const\s+|let\s+|var\s+)?([A-Za-z_$][\w$]*)[ \t]*(?::[^=\n]+)?=(?![=>])[ \t]*/gm;
 const URL_TEXT = /^[fr]?["'`]([a-z][a-z0-9+.-]*:\/\/[^"'`\s]*)["'`]/i;
 /** A call whose first argument is an address, written there or in a variable. */
 const CALL =
@@ -286,8 +316,9 @@ function script(code: string, r: Reading): void {
   for (const m of plain.matchAll(ASSIGNED)) {
     const from = m.index + m[0].length;
     let end = from;
-    while (end < plain.length && plain[end] !== "\n") {
-      const close = "([{".includes(plain[end] ?? "") ? bracketClose(plain, end) : end;
+    while (end < plain.length && !"\n;".includes(plain[end] ?? "")) {
+      const c = plain[end] ?? "";
+      const close = "([{".includes(c) ? bracketClose(plain, end) : "\"'`".includes(c) ? stringEnd(plain, end) : end;
       if (close < 0) break;
       end = close + 1;
     }

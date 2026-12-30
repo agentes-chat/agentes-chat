@@ -3677,6 +3677,7 @@
       "set_workspace_email_new_on": "Nieuwe agents een e-mailadres geven dat aanstaat",
       "set_workspace_email_new_off": "E-mail van nieuwe agents uit laten",
       "add_key_address": "<b>{{name}}</b>, de sleutel voor {{known}}, ook naar <b>{{address}}</b> laten gaan",
+      "keyAddressStopped": "De sleutel is er niet naartoe gestuurd. Pas dit alleen toe als je dit adres kent.",
       "computer_rename": "Computer <b>{{name}}</b> hernoemen",
       "computer_pause": "Computer <b>{{name}}</b> pauzeren",
       "computer_resume": "Computer <b>{{name}}</b> hervatten",
