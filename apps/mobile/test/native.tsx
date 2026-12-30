@@ -1507,7 +1507,11 @@ class TrueSheet extends React.Component<Props, { up: boolean }> {
 }
 standIn("@lodev09/react-native-true-sheet", () => ({
   TrueSheet,
-  TrueSheetOverlay: ({ children }: Props) => <>{children}</>,
+  TrueSheetOverlay: ({ children }: Props) => (
+    <div data-over-sheets="" style={{ display: "contents" }}>
+      {children}
+    </div>
+  ),
 }));
 standIn("@lodev09/react-native-true-sheet/navigation/expo-router", () => ({
   useTrueSheetNavigation: () => navigation,

@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { ISLAND_LIFE_MS } from "@agenteschat/client/lib/island";
 import { act } from "react";
 import { notification } from "../../../web/test/fakes/notifications";
-import { ADA_ID, ENG_ID, settle, show, words } from "../render";
+import { ADA_ID, ENG_ID, press, settle, show, words } from "../render";
 
 const { given, goTo } = await import("../native");
 const { CALL_BAR, holdCallBar } = await import("../../src/features/calls/bar");
@@ -74,6 +74,27 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
   });
   expect(top()).toBeGreaterThanOrEqual(59 + CALL_BAR);
   await act(async () => gone());
+});
+
+const overSheets = () => document.querySelector<HTMLElement>("[data-over-sheets]");
+
+test("a notice and its reply stand over an open sheet, and nothing is left there once it rests or goes", async () => {
+  await show(<NoticeIsland />);
+  await path("/approval/ap-1");
+  expect(overSheets()).toBeNull();
+  await act(async () => island.arrive(question));
+  await settle();
+  expect(overSheets()?.textContent).toContain("Which color for the banner?");
+  await press(/^Ada/);
+  await press("Reply");
+  expect(overSheets()?.querySelector("input, textarea")).not.toBeNull();
+  // Put away it still waits: the small reminder rests on the page, never on what the sheet asks.
+  await act(async () => island.putAway());
+  await press("Close");
+  expect(overSheets()).toBeNull();
+  expect(document.querySelector("[role=button]")).not.toBeNull();
+  await act(async () => island.dismiss(question.id));
+  expect(document.querySelector("[role=button]")).toBeNull();
 });
 
 test("a department near its budget says so once beside a wallet, over any screen", async () => {

@@ -43,6 +43,7 @@ import {
   LineIcon,
   Locked,
   MEDIA_ROW,
+  OverSheets,
   PressScale,
   RowPressable,
   Text,
@@ -65,10 +66,8 @@ import { useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { TextArea } from "../shared/TextArea";
 import { island } from "./island";
-import { CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
+import { besideCamera, CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
 
-/** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
-const CAMERA_INSET = 59;
 /** The face on the small island, beside the camera. */
 const SMALL_FACE = 27;
 const NOTICE_FACE = 40;
@@ -94,6 +93,8 @@ function rubberband(overshoot: number, dimension: number, constant = 0.55) {
 /**
  * In-app notifications (ADR 0071 §9) start with a single line over the top of the conversation.
  * A tap reveals the message and actions, a swipe up puts them away. Pending requests leave a small reminder.
+ * A notice and its answer stand over an open sheet, where the system's own banner stays away for them; the reminder
+ * only rests, so it stays with the pages and never covers what a sheet asks.
  */
 export function NoticeIsland() {
   const { t } = useTranslation();
@@ -147,7 +148,7 @@ export function NoticeIsland() {
 
   // Never on the call's own buttons, nor on its green beside the camera: with a call on, all of it is under its bar.
   const call = useCallBarRoom();
-  const camera = os === "ios" && insets.top >= CAMERA_INSET && call === 0;
+  const camera = besideCamera(os, insets.top, call);
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
@@ -212,8 +213,10 @@ export function NoticeIsland() {
     />
   );
 
+  const place = [styles.place, { top }, room && { left: room.left, right: room.right }];
+  const Layer = shape === "small" ? View : OverSheets;
   return (
-    <>
+    <Layer style={open ? StyleSheet.absoluteFill : place}>
       {open ? (
         <PressScale
           to={1}
@@ -228,7 +231,7 @@ export function NoticeIsland() {
       <Animated.View
         pointerEvents="box-none"
         exiting={reducedMotion ? undefined : OVERLAY_OUT}
-        style={[styles.place, { top }, room && { left: room.left, right: room.right }]}
+        style={open ? place : undefined}
       >
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.frame, { width: size.w, height: size.h }, frame]}>
@@ -283,7 +286,7 @@ export function NoticeIsland() {
           </Animated.View>
         </GestureDetector>
       </Animated.View>
-    </>
+    </Layer>
   );
 }
 
@@ -732,7 +735,7 @@ function IslandFace({ n, size, round = false }: { n: AppNotification; size: numb
 }
 
 const styles = StyleSheet.create({
-  place: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100 },
+  place: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100, pointerEvents: "box-none" },
   frame: { alignItems: "center" },
   content: { overflow: "hidden" },
   veil: { position: "absolute" },

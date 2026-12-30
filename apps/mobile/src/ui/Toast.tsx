@@ -40,6 +40,7 @@ import { activeWindowFold, TOAST_SIDE, toastInsets } from "./fold-room";
 import { Glass } from "./Glass";
 import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
+import { OverSheets } from "./OverSheets";
 import { PRESS_DELAY } from "./PressScale";
 import { appColors, type Scheme, skyAccent, type ToastTone, toastToneOf, toneColor, withAccent } from "./palette";
 import { usePane } from "./pane";
@@ -239,12 +240,9 @@ export function ToastHost({ children }: { children?: ReactNode }) {
 }
 
 /**
- * Where the toast is drawn: TrueSheet's overlay, a layer of its own that the library keeps above every sheet it
- * presents (the app's sheets are all TrueSheet) and that VoiceOver still reaches while a sheet is up. Mounted only
- * while a toast shows, so it is put on top of whatever is on screen then (a screen presented whole included); touches
- * that miss the toast go through to what is under it. Gestures need a root of their own there, as tall as the toast
- * alone: on Android a touch passes through only where no view of the layer is. The overlay fills the window, so the
- * window's fold applies as it is: folded like a book, the toast keeps to the half past the fold (ADR 0212).
+ * Where the toast is drawn: over every sheet, on top of whatever is on screen as it comes (a screen presented whole
+ * included), as tall as the toast alone. The layer fills the window, so the window's fold applies as it is: folded like
+ * a book, the toast keeps to the half past the fold (ADR 0212).
  */
 function ToastLayer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -253,16 +251,11 @@ function ToastLayer({ children }: { children: ReactNode }) {
   const call = useCallBarRoom();
   const sides = toastInsets(width, activeWindowFold(useWindowFold()));
   return (
-    <TrueSheetOverlay>
-      {/* As wide as the screen (or the half past the fold), the capsule centered in it: only the capsule takes a
-          touch, the sides let it through. */}
-      <GestureHandlerRootView
-        pointerEvents="box-none"
-        style={[styles.layer, { top: insets.top + call + 6, left: sides.left, right: sides.right }]}
-      >
-        {children}
-      </GestureHandlerRootView>
-    </TrueSheetOverlay>
+    // As wide as the screen (or the half past the fold), the capsule centered in it: only the capsule takes a touch, the
+    // sides let it through.
+    <OverSheets style={[styles.layer, { top: insets.top + call + 6, left: sides.left, right: sides.right }]}>
+      {children}
+    </OverSheets>
   );
 }
 
