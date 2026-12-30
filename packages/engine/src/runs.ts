@@ -570,6 +570,9 @@ export const wentOnSql = (runId: SQL) =>
   sql`exists (select 1 from ${agentRunSteps} go where go.run_id = ${runId} and go.kind = 'context'
     and go.data->>'continuedRunId' is not null)`;
 
+/** On a run's `context` step: the run whose conversation it was given to start from (`continuedTranscript`). */
+export const CARRIES_ON = "carriesOn";
+
 /**
  * The stable code (and params) of a run's stored `error`, for the app to
  * word it in the person's language; the stored text stays as the fallback.

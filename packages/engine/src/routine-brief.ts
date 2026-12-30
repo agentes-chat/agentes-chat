@@ -82,7 +82,7 @@ export interface RoutineBrief {
    * routine's bounds as before.
    */
   inbound?: true;
-  /** What it asks is its creator's own words (`routines.own_words`), as it fired. */
+  /** As it fired: what it asks is its creator's own words (`routines.own_words`), and only the time started it. */
   ownWords?: true;
   /** The slot it was due at (ISO); for a manual or event run, when it was asked. */
   dueAt: string;

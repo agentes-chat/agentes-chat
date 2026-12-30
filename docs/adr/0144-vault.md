@@ -558,7 +558,7 @@ Which agents an item is shared with says which of them its owner wants working w
 
 - **A personal item**: its owner's right hand uses it, whichever agents were picked, or none.
 - **A team item**: the person must be in its audience, as before. With no agent picked, it is used. Narrowed to some agents, only for who manages credentials: anyone else sees its name in the app and gains nothing.
-- **Everywhere else** (a channel, a message passed on, a call somebody else hears) the pick counts as for any agent, so the right hand stays in the picker. A line there says what it does in the person's own conversation.
+- **Everywhere else** (a channel, or a run with anything behind it but what that person did themselves) the pick counts as for any agent, so the right hand stays in the picker. A line there says what it does in the person's own conversation.
 - **Unchanged.** Managing an item without being in its audience isn't using it. A value never reaches the model or the chat, a login is typed only on its site, a certificate asks, every use is recorded, a routine's command still takes only the keys its creator listed, and another agent uses only what it was given. The request card stays for what isn't in the Vault, and for one press where the pick counts.
 
 The names of keys offered for an agent's MCP servers (`sharedKeyNames`) follow the same access: the ones shared with the agent that the person reading may see, by the connection's access where an item follows it.

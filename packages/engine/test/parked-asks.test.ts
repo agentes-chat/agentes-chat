@@ -215,6 +215,12 @@ test("a reply in the thread under an ask that joined a run waiting on the plan c
     outcome: "closed",
     askers: [expect.objectContaining({ userId: caio.id, reason: "solved" })],
   });
+  // It starts from what the waiting run had read.
+  const own = await f.db
+    .select()
+    .from(schema.agentRunSteps)
+    .where(eq(schema.agentRunSteps.runId, skipped?.id ?? ""));
+  expect(own.map((s) => (s.data as { carriesOn?: string }).carriesOn).filter(Boolean)).toEqual([still?.id ?? ""]);
   const receipts = await receiptsFor(f.db, f.org.id, [await stored(f, asked.id), await stored(f, second.id)]);
   expect(receipts.get(second.id)?.handled).toEqual([
     expect.objectContaining({ agentId: f.agent.id, runId: skipped?.id, status: "done", passed: true }),

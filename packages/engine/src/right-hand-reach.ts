@@ -2,24 +2,21 @@ import type { Executor } from "@agenteschat/db";
 import {
   actsForNobody,
   cameFromRun,
-  messageRoot,
   messagesAsked,
   noticedWorkRuns,
   type RunAuthority,
-  returnsTo,
   runAuthorityById,
-  runChain,
   watchFed,
-  writtenInto,
 } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { guestHere } from "./calls/seats";
-import { forwardedOf } from "./forwarded";
-import { asksAsPerson } from "./message-origin";
-import { callAskOf } from "./notices";
+import { asksAsPerson, wordsOf } from "./message-origin";
+import type { Notice, NoticeKind } from "./notices";
 import { passedOnAsks } from "./reply-policy";
 import { personBehindCall, routineCreatorOf } from "./requester";
 import { isRightHandId, rightHandAwayRun, rightHandReader, routineCreatorReader } from "./right-hand";
+import { routineBriefOf } from "./routine-brief";
+import type { RoutineTrigger } from "./routines";
 import { askedOfRuns } from "./run-inbox";
 import { outsideText } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
@@ -34,8 +31,8 @@ export interface RightHandReach {
   /** It works in their own conversation with it, or on a routine only they read (`rightHandReader`). */
   alone: boolean;
   /**
-   * All that person may use is its to use. Only alone with them, for what they asked in their own words, while nobody
-   * else hears the answer. Else it keeps what was given to it as to any agent.
+   * All that person may use is its to use. No, unless it is alone with them and all that is behind the run is what they
+   * did themselves (`BEHIND`). Else it keeps what was given to it as to any agent.
    */
   full: boolean;
 }
@@ -51,77 +48,110 @@ export async function rightHandReach(
   const personId = authority.personId ?? (actsForNobody(authority) ? null : routineCreatorOf(authority));
   if (!personId) return null;
   if (await rightHandAwayRun(db, run)) return { personId, alone: false, full: false };
-  // A routine's own run is on what its creator asked only if they wrote it (`RoutineBrief.ownWords`): a run on words
-  // passed on may set one up or change it too. Nor when text from outside is its work.
-  const full =
-    authority.kind === "person"
-      ? await askedByThem(db, run, personId)
-      : authority.brief?.ownWords === true &&
-        !outsideText(authority) &&
-        (await routineCreatorReader(db, run.orgId, run.agentId, run.runId)) === personId;
-  return { personId, alone: true, full };
+  const readsIt =
+    authority.kind === "person" || (await routineCreatorReader(db, run.orgId, run.agentId, run.runId)) === personId;
+  return { personId, alone: true, full: readsIt && (await askedByThem(db, run, personId)) };
 }
+
+/**
+ * What may be behind a run for all its person may use to be the right hand's (`RightHandReach.full`): a closed list. A
+ * new kind of notice or of routine trigger takes a side here, and "no" is the answer for whatever isn't in it: text that
+ * other people, agents or the outside can write. Their messages are `theirOwn`'s to judge.
+ * - `pressed`: the person of its `refs.personId` did it.
+ * - `goes_on`: its own work with nothing new in it from anyone else, as good as every run it goes on from.
+ * - `marked`: the same, only where its writer says so (`refs.goesOn`): the kind carries other people's words too.
+ */
+const BEHIND: {
+  notice: Record<NoticeKind, "pressed" | "goes_on" | "marked" | "no">;
+  /** Whether what starts a routine brings no text: the time alone. */
+  trigger: Record<RoutineTrigger["type"], boolean>;
+} = {
+  notice: {
+    thumbs_up: "pressed",
+    follow_up: "goes_on",
+    talker_reply: "goes_on",
+    work_check_in: "goes_on",
+    // With what people passed on to that work, each judged as a message of theirs.
+    work_follow_up: "goes_on",
+    wait_result: "marked",
+    agent_note: "no",
+    call_answered: "no",
+    call_ask: "no",
+    call_missed: "no",
+    channel_work: "no",
+    code_session: "no",
+    coding_session: "no",
+    consult_reply: "no",
+    first_delivery: "no",
+    github_check: "no",
+    github_event: "no",
+    hand_off: "no",
+    joined: "no",
+    left: "no",
+    member_joined: "no",
+    page_watch: "no",
+    poll_result: "no",
+    proposal_result: "no",
+    routine_handoff: "no",
+    run_stopped: "no",
+    video_result: "no",
+    wake_skipped: "no",
+  },
+  trigger: { schedule: true, once: true, event: false, email: false, webhook: false, connector: false },
+};
+
+/** Whether a routine's run started with nothing but the time, or a press of "Run now": `event` is what else came. */
+export const startedByTime = (triggerType: string, event: Record<string, unknown> | null): boolean =>
+  BEHIND.trigger[triggerType as RoutineTrigger["type"]] === true &&
+  // A slot that waited for the agent's AI carries only that wait.
+  Object.keys(event ?? {}).every((key) => key === "waitedSince" || key === "waitingAi");
 
 type Asked = Awaited<ReturnType<typeof messagesAsked>>[number];
 
-/**
- * Whether everything the run and the ones it goes on from were asked is `personId`'s own, theirs alone to hear. What
- * reached one of them counts with the runs behind it in turn: work that comes back brings what it was asked.
- */
+/** Whether all that the run and every run it goes on from were asked is `personId`'s own (`BEHIND`). */
 async function askedByThem(db: Executor, run: { orgId: string; agentId: string; runId: string }, personId: string) {
-  const { orgId, agentId } = run;
-  const runs = new Set<string>();
-  const own = new Set<string>();
-  const asked = new Map<string, Asked>();
+  const seen = new Set<string>();
   for (let from = [run.runId]; from.length > 0; ) {
-    const chains = await Promise.all(from.map((id) => runChain(db, orgId, id)));
-    if (chains.includes(null)) return false;
-    const found = [...new Set(chains.flatMap((chain) => chain?.runIds ?? []))].filter((id) => !runs.has(id));
-    for (const id of found) runs.add(id);
-    const [read, joined] = await Promise.all([askedOfRuns(db, orgId, agentId, found), writtenInto(db, orgId, found)]);
-    for (const id of read.own) own.add(id);
-    const fresh = [...read.asked, ...joined].filter((m) => !asked.has(m.id));
-    for (const m of fresh) asked.set(m.id, m);
-    const behind = await Promise.all(fresh.map((m) => behindMessage(db, orgId, m)));
-    for (const m of behind.flatMap((b) => b.asks)) asked.set(m.id, m);
-    from = [...new Set(behind.flatMap((b) => b.runIds))].filter((id) => !runs.has(id));
+    for (const id of from) seen.add(id);
+    const read = await askedOfRuns(db, run, from, personId);
+    if (!read) return false;
+    const behind = await Promise.all(read.asked.map((m) => goesOnFrom(db, run.orgId, m, personId)));
+    if (behind.includes(null)) return false;
+    from = [...new Set([...read.goesOn, ...behind.flatMap((ids) => ids ?? [])])].filter((id) => !seen.has(id));
   }
-  for (const m of asked.values()) if (!(await theirs(db, orgId, m, personId, own))) return false;
   return true;
 }
 
-/**
- * The runs a message goes on from, and the messages it quotes. One about a long work names no run: every run of the work
- * counts, the ones Continuar started too, and at its end what was passed on to it (`followUpWork`).
- */
-async function behindMessage(db: Executor, orgId: string, m: Asked): Promise<{ runIds: string[]; asks: Asked[] }> {
-  if (m.authorType === "person") return { runIds: [], asks: [] };
-  const passedOn = passedOnAsks(m);
-  const [from, works, asks] = await Promise.all([
-    cameFromRun(db, orgId, m),
-    noticedWorkRuns(db, orgId, m.meta),
-    passedOn.length > 0 ? messagesAsked(db, orgId, passedOn) : [],
-  ]);
-  return { runIds: from ? [from, ...works] : works, asks };
+/** The runs a message in the list goes on from, to be judged in turn; null for one that isn't in it. */
+async function goesOnFrom(db: Executor, orgId: string, m: Asked, personId: string): Promise<string[] | null> {
+  if (m.authorType === "person") return theirOwn(m, personId) ? [] : null;
+  if (m.authorType !== "agent") return null;
+  const notice = m.meta.notice as Partial<Notice> | undefined;
+  // Without a notice: a job of its own on the computer that ended, or its own reply, which Continuar goes on from.
+  const side = notice
+    ? BEHIND.notice[notice.kind as NoticeKind]
+    : m.meta.machineTask || m.agentRunId
+      ? "goes_on"
+      : "no";
+  if (side === "pressed") return notice?.refs?.personId === personId ? [] : null;
+  if (side !== "goes_on" && !(side === "marked" && notice?.refs?.goesOn)) return null;
+  const ids = passedOnAsks(m);
+  const asks = ids.length > 0 ? await messagesAsked(db, orgId, ids) : [];
+  if (asks.length < ids.length || !asks.every((ask) => theirOwn(ask, personId))) return null;
+  const [from, works] = await Promise.all([cameFromRun(db, orgId, m), noticedWorkRuns(db, orgId, m.meta)]);
+  const runs = [...(from ? [from] : []), ...works, ...(notice?.refs?.alsoRunIds?.split(",") ?? [])];
+  return runs.length > 0 ? runs : null;
 }
 
 /**
- * Whether a message asks in `personId`'s own words (`asksAsPerson`), or brings back work that began with them. Not one
- * they passed on, from another chat or from here: someone else wrote it. Nor what came of a page they watch, words from
- * outside another agent, GitHub or a meeting brings, or what they said in a call somebody outside this conversation
- * hears. `own`: the right hand's own runs among those behind, whose work coming back is read on the way.
+ * Whether a person's message is what `personId` did themselves: words they wrote (`wordsOf`: not passed on, nor sent by
+ * a button or a connection that only sends), their answer on a card, or a routine they wrote that the time started.
  */
-async function theirs(db: Executor, orgId: string, m: Asked, personId: string, own: Set<string>): Promise<boolean> {
-  if (m.authorType === "person") return m.authorUserId === personId && asksAsPerson(m) && !forwardedOf(m.meta);
-  const itsOwn = own.has(returnsTo(m.meta) ?? m.agentRunId ?? "");
-  // Their 👍 is theirs whatever the agent's question quoted.
-  const pressed = (m.meta.notice as { kind?: unknown } | undefined)?.kind === "thumbs_up";
-  if (m.meta.readOutside === true && !itsOwn && !pressed) return false;
-  const root = await messageRoot(db, orgId, m.id);
-  if (root.kind !== "person" || root.personId !== personId) return false;
-  if (root.relayed || root.apart || root.answerOnly) return false;
-  const call = callAskOf(m.meta);
-  return !call || !(await guestHere(db, call.callId, new Date()));
+function theirOwn(m: Asked, personId: string): boolean {
+  if (m.authorType !== "person" || m.authorUserId !== personId) return false;
+  const brief = routineBriefOf(m.meta);
+  if (brief) return brief.ownWords === true;
+  return !wordsOf({ ...m, body: "" }).others || (Boolean(m.meta.choiceReply) && asksAsPerson(m));
 }
 
 /**

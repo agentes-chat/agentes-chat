@@ -21,7 +21,7 @@ import { earlierEmails } from "./agent-mail/inside";
 import { lockWorkspaceMail } from "./agent-mail/limits";
 import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
-import { mailFed, messagesAsked, runAuthorityById, strangerMail } from "./authority";
+import { mailFed, messagesAsked, runAuthorityById, strangerMail, writtenInto } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { type MessageChange, untoldChanges } from "./changed-messages";
 import { getChannelCached } from "./context";
@@ -38,11 +38,12 @@ import { isMailRoomKey } from "./routine-brief";
 import { holdsMessages } from "./run-hold";
 import type { StoredTranscript } from "./run-resume";
 import { inChannelRun } from "./run-scope";
-import { type AgentRun, addRunStep, BOUNDARY_IN_FLIGHT, longWaitOf, replyThreadOf } from "./runs";
+import { type AgentRun, addRunStep, BOUNDARY_IN_FLIGHT, CARRIES_ON, longWaitOf, replyThreadOf } from "./runs";
 
 const {
   agentConsultations,
   agentMailItems,
+  agentQuestions,
   agentRunSteps,
   agentRuns,
   agentWorks,
@@ -748,10 +749,17 @@ const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${age
     where s.run_id = ${run.id}::uuid and s.kind = 'context')`;
 
 /**
- * What these runs were asked: their triggers and what came beside them (`besideTrigger`), as a message once handed on
- * isn't in `writtenInto`. `own`: the ones of them that are `agentId`'s.
+ * All that these runs of an agent were asked: what started them, what came beside it (`besideTrigger`), what was written
+ * into them (`writtenInto`) and the messages that answered their questions. `goesOn`: the runs whose conversation they
+ * carry on (`CARRIES_ON`). Null when one is another agent's or gone, or when someone besides `personId` answered it in
+ * words: a question, or a refusal with a reason.
  */
-export async function askedOfRuns(db: Executor, orgId: string, agentId: string, runIds: string[]) {
+export async function askedOfRuns(
+  db: Executor,
+  { orgId, agentId }: Pick<AskedRun, "orgId" | "agentId">,
+  runIds: string[],
+  personId: string,
+) {
   const runs = await db
     .select({
       id: agentRuns.id,
@@ -762,16 +770,48 @@ export async function askedOfRuns(db: Executor, orgId: string, agentId: string, 
       triggerMessageId: agentRuns.triggerMessageId,
     })
     .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, runIds)));
-  if (runs.length === 0) return { own: [], asked: [] };
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), inArray(agentRuns.id, runIds)));
+  if (runs.length < runIds.length) return null;
+  const q = agentQuestions;
+  const a = approvals;
+  const [other] = await db
+    .select({ id: q.id })
+    .from(q)
+    .where(and(eq(q.orgId, orgId), inArray(q.runId, runIds), ne(q.answeredByUserId, personId)))
+    .unionAll(
+      db
+        .select({ id: a.id })
+        .from(a)
+        .where(and(eq(a.orgId, orgId), inArray(a.runId, runIds), isNotNull(a.reason), ne(a.decidedByUserId, personId))),
+    )
+    .limit(1);
+  if (other) return null;
   const ids = sql.join(
-    runs.map((run) => sql`select ${run.triggerMessageId}::uuid as id union select b.id from ${besideTrigger(run)} b`),
+    [
+      ...runs.map(
+        (run) => sql`select ${run.triggerMessageId}::uuid as id union select b.id from ${besideTrigger(run)} b`,
+      ),
+      sql`select am.id from ${q} oq join ${messages} am on am.org_id = oq.org_id and am.channel_id = oq.channel_id
+        and am.created_at between oq.created_at and oq.answered_at and am.meta->>'answersQuestionId' = oq.id::text
+        where oq.org_id = ${orgId}::uuid and oq.run_id = any(${`{${runIds.join(",")}}`}::uuid[])`,
+    ],
     sql` union `,
   );
-  return {
-    own: runs.filter((run) => run.agentId === agentId).map((run) => run.id),
-    asked: await messagesAsked(db, orgId, ids),
-  };
+  const [asked, written, carried] = await Promise.all([
+    messagesAsked(db, orgId, ids),
+    writtenInto(db, orgId, runIds),
+    db
+      .select({ id: sql<string>`${agentRunSteps.data}->>${CARRIES_ON}` })
+      .from(agentRunSteps)
+      .where(
+        and(
+          inArray(agentRunSteps.runId, runIds),
+          eq(agentRunSteps.kind, "context"),
+          sql`${agentRunSteps.data} ? ${CARRIES_ON}`,
+        ),
+      ),
+  ]);
+  return { asked: [...asked, ...written], goesOn: carried.map((step) => step.id) };
 }
 
 /**

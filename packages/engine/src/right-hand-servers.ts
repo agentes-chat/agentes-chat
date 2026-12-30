@@ -194,8 +194,7 @@ async function withKeys(
 
 /**
  * The servers a turn of the right hand loads, or null for none: only while all its person may use is its to use
- * (`rightHandReach`), so never in a channel, in a run words from outside or passed on started, nor where somebody else
- * hears the answer. A key linked by its name counts as picked: a server whose key this person may not use stays out.
+ * (`rightHandReach`), so never in a channel nor with anything behind the run but what that person did. A key linked by its name counts as picked: a server whose key this person may not use stays out.
  * `warm` with no run yet: whose conversation it is says whose servers its turn would load.
  */
 export async function rightHandServers(
