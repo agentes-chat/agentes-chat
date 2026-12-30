@@ -380,6 +380,12 @@ function spokenModel(given: BrainPlan): BrainPlan {
   return { ...rest, ...(model ? { model } : {}), effort: "low" };
 }
 
+/** The computer on the model that decides who answers: its plan's everyday one, whatever the agent speaks with. */
+const onEveryday = (ai: OnComputer): OnComputer => ({
+  ...ai,
+  plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan,
+});
+
 /** The model of that size on the line of the key an agent uses; null: it has none now. */
 async function lineModel(db: VoiceAiDeps["db"], agent: Agent, tier: ModelTier) {
   const { provider, endpoint } = await autoLine(db, agent);
@@ -1418,12 +1424,7 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
-    return {
-      agentId,
-      s,
-      ...place,
-      ai: { ...ai, plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan },
-    };
+    return { agentId, s, ...place, ai: onEveryday(ai) };
   }
   return null;
 }
@@ -1466,7 +1467,8 @@ export async function decideOnOwnAi(
   const decided = async () => {
     const by = await decider(deps, call);
     if (!by || signal.aborted) return whoByRule(input);
-    const { s, ai } = by;
+    const { s } = by;
+    let { ai } = by;
     const startedAt = Date.now();
     const passOver = (ms: number) => {
       s.deciding = { ...s.deciding, misses: 0, until: Date.now() + ms };
@@ -1476,7 +1478,20 @@ export async function decideOnOwnAi(
       if (++s.deciding.misses > 1) passOver(REFUSED_MS);
     };
     const { call: roster, turn, keys } = whoPrompt(input);
-    const told = await askWho(deps, call, by.agentId, ai, roster, turn, signal);
+    const ask = async () => {
+      const told = await askWho(deps, call, by.agentId, ai, roster, turn, signal);
+      if ("failed" in told && ai.on === "computer")
+        noteModelRefusal(ai.plan.kind, ai.plan as Pick<BrainTurn, "model" | "session" | "account">, told.failed);
+      return told;
+    };
+    let told = await ask();
+    if ("failed" in told && told.failed.cause === "model_unavailable" && ai.on === "computer" && !signal.aborted) {
+      const next = onEveryday(ai);
+      if (next.plan.model !== ai.plan.model) {
+        ai = next;
+        told = await ask();
+      }
+    }
     if (signal.aborted) {
       // Lines asked at once wait on one process: they are late together, for one slow moment.
       // In an outside meeting it goes on being asked: the rule would answer lines that only mention it.
@@ -1488,8 +1503,6 @@ export async function decideOnOwnAi(
     }
     if ("failed" in told) {
       const { code } = told.failed;
-      if (ai.on === "computer")
-        noteModelRefusal(ai.plan.kind, ai.plan as Pick<BrainTurn, "model" | "session" | "account">, told.failed);
       passOver(code === "busy" || code === "machine_offline" ? CALL_READY_EVERY_MS : REFUSED_MS);
       return { ...whoByRule(input), failed: code };
     }

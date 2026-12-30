@@ -1013,6 +1013,20 @@ test("a ChatGPT plan without the everyday model speaks on the small one, not on 
   expect(w.turns.slice(1).map((t) => t.model)).toEqual([small, small]);
 });
 
+test("a ChatGPT plan without the everyday model decides on the small one, in the same decision", async () => {
+  const w = await world();
+  await onCodex(w);
+  await w.join(w.bia.id);
+  const small = modelForTier("openai", "small") as string;
+  w.run(async (turn) =>
+    turn.model === small
+      ? done("[]")
+      : failed("codex_failed", `The '${turn.model}' model is not supported when using Codex with a ChatGPT account.`),
+  );
+  for (let i = 0; i < 2; i++) expect(await w.who("is it out")).toEqual({ answer: [], reason: "plan 0" });
+  expect(w.turns.slice(1).map((t) => t.model)).toEqual([small, small]);
+});
+
 test("a dropped link, an error or a silence after its first words ends it there: nothing goes on in its place", async () => {
   const w = await world();
   await w.account(SECOND, w.fx.owner.id);
