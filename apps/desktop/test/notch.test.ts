@@ -6,6 +6,7 @@ import {
   BROWSER_BUSY_MS,
   DONE_MIN_MS,
   finishedOf,
+  hoverChange,
   type NotchHome,
   type NotchWork,
   notchStateOf,
@@ -143,4 +144,13 @@ describe("clock", () => {
     expect(oldestStart(work)).toBe(Date.parse("2026-10-20T15:00:00Z"));
     expect(oldestStart([])).toBeNull();
   });
+});
+
+test("the island waits for intent, allows re-entry and leaves pinned lists alone", () => {
+  expect(hoverChange("closed", true)).toEqual({ next: "hover", delay: 180 });
+  expect(hoverChange("peek", true)).toEqual({ next: "hover", delay: 180 });
+  expect(hoverChange("closed", false)).toBeNull();
+  expect(hoverChange("hover", false)).toEqual({ next: "closed", delay: 350 });
+  expect(hoverChange("hover", true)).toBeNull();
+  expect(hoverChange("open", false)).toBeNull();
 });

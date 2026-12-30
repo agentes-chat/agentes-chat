@@ -15,7 +15,9 @@ import { saidText } from "../control/activity";
 import { siteLink } from "../control/browser";
 import {
   finishedOf,
+  hoverChange,
   type NotchHelp,
+  type NotchMode,
   type NotchState,
   type NotchWork,
   notchStateOf,
@@ -40,7 +42,6 @@ const PAD = { x: 24, bottom: 36 };
 const SETTLE_MS = 450;
 const PEEK_MS = { needs: 6000, done: 5000 };
 
-type Mode = "closed" | "peek" | "open";
 interface Done {
   work: NotchWork;
   ms: number;
@@ -55,7 +56,9 @@ export function Notch() {
   // The clock below re-renders it while it shows, so a browser left idle drops out on its own.
   const state = notchStateOf(homes, now);
   const [info, setInfo] = useState<NotchInfo | null>(null);
-  const [mode, setMode] = useState<Mode>("closed");
+  const [mode, setMode] = useState<NotchMode>("closed");
+  const [inside, setInside] = useState(false);
+  const expanded = mode === "hover" || mode === "open";
   const [done, setDone] = useState<Done | null>(null);
   const [panelHeight, setPanelHeight] = useState(0);
   /** What shows under the notch: the drop's line or the open list. */
@@ -64,7 +67,7 @@ export function Notch() {
 
   // A closed lid can hide this window. While there is work, keep looking for the display even then.
   // With nothing to show, the next job can ask for the display when it starts.
-  const needsDisplay = state.kind !== "idle" || done !== null || mode === "open";
+  const needsDisplay = state.kind !== "idle" || done !== null || expanded;
   useEffect(() => {
     if (!needsDisplay) return;
     let live = true;
@@ -83,7 +86,7 @@ export function Notch() {
 
   const peek = (ms: number) => {
     if (peekTimer.current) clearTimeout(peekTimer.current);
-    setMode((m) => (m === "open" ? m : "peek"));
+    setMode((m) => (m === "open" || m === "hover" ? m : "peek"));
     peekTimer.current = setTimeout(() => {
       setMode((m) => (m === "peek" ? "closed" : m));
       setDone(null);
@@ -123,7 +126,7 @@ export function Notch() {
   );
 
   const showDone = done !== null && state.kind === "idle";
-  const visible = info !== null && (state.kind !== "idle" || showDone || mode === "open");
+  const visible = info !== null && (state.kind !== "idle" || showDone || expanded);
 
   // The clock on the wing ticks while it shows.
   useEffect(() => {
@@ -131,9 +134,19 @@ export function Notch() {
     return visibleInterval(() => setNow(Date.now()), 1000);
   }, [visible]);
 
+  useEffect(() => {
+    const change = visible && hoverChange(mode, inside);
+    if (!change) return;
+    const timer = setTimeout(() => setMode(change.next), change.delay);
+    return () => clearTimeout(timer);
+  }, [visible, mode, inside]);
+
   // Closed by a click anywhere else (the window loses focus) or Escape.
   useEffect(() => {
-    const close = () => setMode((m) => (m === "open" ? "closed" : m));
+    const close = () => {
+      setInside(false);
+      setMode((m) => (m === "open" || m === "hover" ? "closed" : m));
+    };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("blur", close);
     window.addEventListener("keydown", onKey);
@@ -164,12 +177,12 @@ export function Notch() {
 
   const island = !visible
     ? { width: nw, height: nh, radius: 10 }
-    : mode === "open"
+    : expanded
       ? { width: OPEN_WIDTH, height: nh + panelHeight, radius: 26 }
       : dropping
         ? { width: PEEK.width, height: nh + (panelHeight || PEEK.extra), radius: 22 }
         : { width: nw + WING * 2, height: nh, radius: 12 };
-  const big = visible && (mode === "open" || dropping);
+  const big = visible && (expanded || dropping);
   const winWidth = big ? island.width + PAD.x * 2 : island.width;
   const winHeight = big ? island.height + PAD.bottom : island.height;
 
@@ -204,8 +217,14 @@ export function Notch() {
 
   return (
     <div className="dk-notch" data-theme="dark">
-      <div className="dk-notch__island" data-big={big || undefined} style={style}>
-        {visible && mode !== "open" && (
+      <div
+        className="dk-notch__island"
+        data-big={big || undefined}
+        style={style}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setInside(true)}
+        onPointerLeave={() => setInside(false)}
+      >
+        {visible && !expanded && (
           <button
             type="button"
             className="dk-notch__hit"
@@ -213,7 +232,7 @@ export function Notch() {
             onClick={() => setMode("open")}
           />
         )}
-        {visible && mode !== "open" && (
+        {visible && !expanded && (
           <Wings homes={homes} state={state} done={showDone ? done : null} now={now} peeking={dropping} />
         )}
         {visible && dropping && (
@@ -225,15 +244,18 @@ export function Notch() {
             ) : null}
           </div>
         )}
-        {visible && mode === "open" && (
+        {visible && expanded && (
           <button
             type="button"
             className="dk-notch__top"
-            aria-label={t("desktop.common.close")}
-            onClick={() => setMode("closed")}
+            aria-label={t(mode === "hover" ? "desktop.notch.label" : "desktop.common.close")}
+            onClick={() => {
+              setInside(false);
+              setMode(mode === "hover" ? "open" : "closed");
+            }}
           />
         )}
-        {visible && mode === "open" && (
+        {visible && expanded && (
           <div className="dk-notch__body" ref={panel}>
             <OpenList homes={homes} state={state} done={showDone ? done : null} now={now} />
           </div>
