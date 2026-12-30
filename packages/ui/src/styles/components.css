@@ -19021,6 +19021,10 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
   /* A modal dialog turns the pointer off for the page under it: never for the window's buttons. */
   pointer-events: auto;
 }
+/* A page in full screen has the screen to itself, as an element of it does. */
+:fullscreen .ac-winbtns {
+  display: none;
+}
 .ac-winbtn {
   display: grid;
   place-items: center;
