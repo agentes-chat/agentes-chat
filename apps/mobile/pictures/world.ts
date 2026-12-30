@@ -7,6 +7,7 @@ import { giveAdaApps } from "../../web/test/fakes/agent-apps";
 import { archived, departments, ownList, proposals } from "./agents";
 import { messageChanges, messageChangesApi } from "./changes";
 import { conversation, conversationApi } from "./conversation";
+import { adasEmail } from "./email";
 import { archivedChannels, emailWithFiles, endedLink, mixedLevels, onlyTheApp, someonesComputer } from "./files";
 import { demoGallery } from "./gallery";
 import { whatAdaKnows } from "./memories";
@@ -106,6 +107,7 @@ export function current(): Built {
   endedLink(api);
   if (!tour) {
     mixedLevels(api);
+    adasEmail(api, state.approvals[0]?.id);
     someonesComputer(api);
   }
   if (interactive) {
