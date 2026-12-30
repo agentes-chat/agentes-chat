@@ -59,6 +59,7 @@ import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne, showActionSheet } from "../shared/PickerSheet";
 import { usePersonPhoto } from "../shared/photo";
+import { ReconnectLine } from "../shared/ReconnectPill";
 import { usePickerShown } from "../shared/sheet-up";
 import { CallAiCard, useCallAiBefore } from "./CallAi";
 import { CallElsewhere } from "./CallElsewhere";
@@ -1102,6 +1103,7 @@ function Stage({
             <LinearGradient colors={["#00000000", "#000000b3", "#000000cc"]} style={styles.under} />
           </View>
         ) : null}
+        <ReconnectLine style={styles.reconnect} />
         <View style={styles.head}>
           <IconButton icon="chev" label={t("mobile.phoneCall.minimize")} onPress={closePage} />
           <View style={styles.title}>
@@ -1343,6 +1345,8 @@ const styles = StyleSheet.create({
   why: { gap: SPACE[1] },
   // The sheet's grabber (Android's handle band) sits over the top: the title starts below it.
   stage: { flex: 1, paddingTop: SHEET_TOP, paddingHorizontal: SPACE[4], gap: SPACE[3] },
+  // Up by the gap under it: its own height is air enough.
+  reconnect: { marginTop: -SPACE[2], marginBottom: -SPACE[3], paddingHorizontal: 0 },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   title: { flex: 1, minWidth: 0 },
   subline: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: SPACE[3] },

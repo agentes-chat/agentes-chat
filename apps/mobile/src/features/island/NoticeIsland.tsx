@@ -53,7 +53,6 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
-import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { noticeIcon } from "../activity/logic";
 import { useNoticeTitle } from "../activity/noticeTitle";
@@ -66,8 +65,9 @@ import { openWebPath } from "../links/open-web";
 import { Face } from "../shared/Face";
 import { useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
+import { reconnectRoom } from "../shared/ReconnectPill";
 import { TextArea } from "../shared/TextArea";
-import { island, noticeOpen, pillFoot } from "./island";
+import { island } from "./island";
 import { CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
 
 /** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
@@ -133,11 +133,7 @@ export function NoticeIsland() {
   }, [counting, inFront]);
   useEffect(() => {
     island.pause("open", open);
-    noticeOpen.set(open);
-    return () => {
-      island.pause("open", false);
-      noticeOpen.set(false);
-    };
+    return () => island.pause("open", false);
   }, [open]);
 
   const { lead, small, others } = islandLead(snap.items, usePathname().startsWith("/call/"));
@@ -162,12 +158,10 @@ export function NoticeIsland() {
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  // Off the camera's line the reminder goes under the reconnecting pill, which stands in one place, sheet or no sheet.
-  const pill = useValueOf(pillFoot);
-  const top =
-    shape === "small" && !camera && pill > 0
-      ? insets.top + call + pill + SPACE[2]
-      : islandTop(shape, insets.top + call, camera, os);
+  // The reminder rests under the page's header, which starts under the line of a dropped connection. A notice only
+  // passes, and stands where it always does.
+  const line = useValueOf(reconnectRoom);
+  const top = islandTop(shape, insets.top + call + (small && !open ? line : 0), camera, os);
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
   const openMax = screenHeight - top - (keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 16);

@@ -59,6 +59,7 @@ import { PicturePins } from "../live-files/talk/PicturePins";
 import { takeReveal, useRevealFor, useTalkAbout } from "../live-files/talk/store";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
+import { useTellsTopGround } from "../shared/top-ground";
 import {
   barsTookTap,
   decodeFileList,
@@ -162,6 +163,7 @@ function Viewer({
   }, [onBars, videoInSight]);
   // A screen pushed over the viewer (its conversation) lets the video's player go; back, it goes on from its moment.
   const focused = useIsFocused();
+  useTellsTopGround("dark");
   // The pull to close, in finger travel (the picture follows it exactly down and up, loosely sideways), and how far a
   // closing picture carried on.
   const pullX = useSharedValue(0);

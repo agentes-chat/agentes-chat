@@ -1,6 +1,7 @@
 import { type ComponentRef, memo, type ReactNode, type RefObject, useMemo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useTellsTopGround } from "@/features/shared/top-ground";
 import type { ArtPlace } from "@/ui";
 import { BarHold } from "@/ui/BarFade";
 import { BAR_FADE } from "@/ui/bar-fade";
@@ -45,9 +46,9 @@ export interface PlaceSkyProps {
    * How far under what the bar holds the sky goes on where nothing of the head stands there (a strip of cards is the
    * list's own, and scrolls over it): with it every place has the same sky, Conversas' field under the bar or not.
    */
-  under?: number;
+  under?: number | undefined;
   /** Another sky than the workspace's: an agent's own, on its page. */
-  look?: SkyLook;
+  look?: SkyLook | undefined;
 }
 
 /**
@@ -57,14 +58,19 @@ export interface PlaceSkyProps {
  * it. `root` is the view it is drawn in, whose corner is the screen's while the page rests. `head`: how tall what stands
  * under the bar is where it isn't a place's, and `melt` over how much of its foot that sky melts.
  */
-export const PlaceSky = memo(function PlaceSky({
-  at,
-  under = 0,
-  look: own,
-  head = SKY_HEAD,
-  melt = SKY_MELT,
-  root,
-}: PlaceSkyProps & { head?: number; melt?: number; root?: RefObject<ComponentRef<typeof View> | null> }) {
+export const PlaceSky = memo(function PlaceSky({ at, under, look, head, melt, root }: SkyArtProps) {
+  useTellsTopGround(useMemo(() => ({ at, under, look, head, melt }), [at, under, look, head, melt]));
+  return <SkyArt at={at} under={under} look={look} head={head} melt={melt} root={root} />;
+});
+
+export interface SkyArtProps extends PlaceSkyProps {
+  head?: number | undefined;
+  melt?: number | undefined;
+  root?: RefObject<ComponentRef<typeof View> | null> | undefined;
+}
+
+/** That sky alone, for what goes on with it over the page (`PageLine`). */
+export function SkyArt({ at, under = 0, look: own, head = SKY_HEAD, melt = SKY_MELT, root }: SkyArtProps) {
   const workspace = useSkyLook();
   const look = own ?? workspace;
   const moving = useSkyMoves();
@@ -107,7 +113,7 @@ export const PlaceSky = memo(function PlaceSky({
       ))}
     </View>
   );
-});
+}
 
 /** What stands at one depth, the size of the sky itself, moved off the page by how far it is. */
 function Layer({

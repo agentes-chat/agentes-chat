@@ -29,6 +29,7 @@ import { chooseAction } from "../settings/parts";
 import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedHeader } from "../shared/parts";
+import { useTellsTopGround } from "../shared/top-ground";
 import { openWikiPage } from "./open";
 import {
   WIKI_MAP_READY_MS,
@@ -117,6 +118,7 @@ function NightMap() {
   const graph = useWikiGraph(orgId, true, view !== "graph");
   const dir = useDirectory();
   const focused = useIsFocused();
+  useTellsTopGround("dark");
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { height } = useWindowDimensions();

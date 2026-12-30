@@ -4,18 +4,12 @@ import { useFocusEffect } from "expo-router/react-navigation";
 import { useCallback } from "react";
 import { AppState } from "react-native";
 import { openConversationNow } from "@/lib/push";
-import { createValueStore } from "../chat/screen/hooks";
 
 /**
  * The island on the phone (ADR 0071 §9): one list for the workspace on screen, fed by the socket
  * (`useUserEvents`) and drawn by `NoticeIsland` over the top of the current screen.
  */
 export const island = createIsland();
-
-/** The notice is open: `ReconnectPill` waits, since of two layers over the sheets neither is sure to be the upper one. */
-export const noticeOpen = createValueStore(false);
-/** Where `ReconnectPill` ends, from under the status bar and a call's bar; 0 while it isn't drawn. */
-export const pillFoot = createValueStore(0);
 
 /** How many screens in front are IA e uso's: its own, an account's, or the steps that sign one in again. */
 let aiAccounts = 0;

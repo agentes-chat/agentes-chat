@@ -2,35 +2,79 @@ import { expect, jest, test } from "bun:test";
 import { act } from "react";
 import { notification } from "../../../web/test/fakes/notifications";
 import { openChat, sockets } from "../chat";
-import { ADA_ID, toPress } from "../render";
+import { ADA_ID } from "../render";
 
 const { given } = await import("../native");
-const { StyleSheet } = await import("react-native");
+const { StyleSheet, View } = await import("react-native");
+const { SafeAreaInsetsContext, useSafeAreaInsets } = await import("react-native-safe-area-context");
+const { CallTop } = await import("../../src/features/calls/CallBar");
 const { NoticeIsland } = await import("../../src/features/island/NoticeIsland");
 const { island } = await import("../../src/features/island/island");
 const { ReconnectPill } = await import("../../src/features/shared/ReconnectPill");
+const { Sheet, SheetTitle, Text } = await import("../../src/ui");
 
 const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
-const overSheets = () => document.querySelector("[data-over-sheets]");
+/** A page's own header, as far from the top of its box as the clock asks. */
+const Page = () => (
+  <View testID="page" style={{ paddingTop: useSafeAreaInsets().top }}>
+    <Text>The page's head</Text>
+  </View>
+);
+/** What `CallTop` draws around the pages on a phone whose clock takes `CLOCK` points. */
+const CLOCK = 47;
+const Pages = () => (
+  <SafeAreaInsetsContext.Provider value={{ top: CLOCK, right: 0, bottom: 0, left: 0 }}>
+    <CallTop inside>
+      <Page />
+    </CallTop>
+  </SafeAreaInsetsContext.Provider>
+);
+const page = () => document.querySelector('[data-testid="page"]') as Element;
+const clear = () => StyleSheet.flatten(given.get(page())?.style)?.paddingTop;
+const lines = () => [...document.querySelectorAll("[role=alert]")];
+const before = (a: Element, b: Element | null) =>
+  Boolean(b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-test("a dropped connection is said over an open sheet after its quiet minutes, and nothing is left there once it is back", async () => {
-  await openChat({ over: <ReconnectPill /> });
-  expect(overSheets()).toBeNull();
+test("a dropped connection is a line of its own over the page and in an open sheet's head, and both have their place back once it returns", async () => {
+  await openChat({
+    over: (
+      <>
+        <ReconnectPill />
+        <Pages />
+        <Sheet open onClose={() => {}}>
+          <SheetTitle title="Send the answer?" />
+        </Sheet>
+      </>
+    ),
+  });
+  expect(clear()).toBe(CLOCK);
   jest.useFakeTimers();
   try {
     await act(async () => sockets.at(-1)?.drop());
     await pass(119_000);
-    expect(overSheets()).toBeNull();
+    expect(lines()).toEqual([]);
     await pass(1_000);
-    expect(overSheets()?.textContent).toContain("Reconnecting");
+    const [over, inSheet, ...more] = lines() as [Element, Element];
+    expect(more).toEqual([]);
+    for (const line of [over, inSheet]) expect(line.textContent).toContain("Reconnecting");
+    // The line takes the clock's room, and the page starts under it.
+    expect(before(over, page())).toBe(true);
+    expect(clear()).toBe(0);
+    const sheet = document.querySelector("[role=dialog]");
+    expect(sheet?.contains(inSheet)).toBe(true);
+    expect(before(inSheet, sheet?.querySelector("[role=heading]") ?? null)).toBe(true);
+    // Nothing lies over what the sheet asks.
+    expect(document.querySelector("[data-over-sheets]")).toBeNull();
+
     await act(async () => sockets.at(-1)?.open());
-    expect(overSheets()).toBeNull();
+    expect(lines()).toEqual([]);
+    expect(clear()).toBe(CLOCK);
   } finally {
     jest.useRealTimers();
   }
 });
 
-test("it keeps one place, the reminder under it, and waits while a notice is open", async () => {
+test("the reminder of what waits goes down with the page's header, and back", async () => {
   const waits = notification({
     id: "w1",
     kind: "agent_question",
@@ -42,19 +86,18 @@ test("it keeps one place, the reminder under it, and waits while a notice is ope
       <>
         <NoticeIsland />
         <ReconnectPill />
+        <Pages />
       </>
     ),
   });
-  const topOf = (el: Element | null | undefined) => {
-    for (let at = el; at; at = at.parentElement) {
+  const reminder = () => {
+    const small = [...document.querySelectorAll("[role=button][aria-label*='Ada']")].at(-1);
+    for (let at: Element | null | undefined = small; at; at = at.parentElement) {
       const { position, top } = StyleSheet.flatten(given.get(at)?.style) ?? {};
       if (position === "absolute" && typeof top === "number") return top;
     }
     throw new Error("placed nowhere");
   };
-  const pill = () => document.querySelector("[role=alert]");
-  const small = () => [...document.querySelectorAll<HTMLElement>("[role=button][aria-label*='Ada']")].at(-1);
-  const reminder = () => topOf(small());
   jest.useFakeTimers();
   try {
     await act(async () => island.arrive(waits));
@@ -62,22 +105,12 @@ test("it keeps one place, the reminder under it, and waits while a notice is ope
     const rests = reminder();
     await act(async () => sockets.at(-1)?.drop());
     await pass(120_000);
-    const tall = 58;
-    await act(async () => given.get(pill() as Element)?.onLayout({ nativeEvent: { layout: { height: tall } } }));
-    const place = topOf(pill());
-    expect(reminder()).toBe(place + tall + 8);
-
-    await act(async () => small()?.click());
-    expect(pill()).toBeNull();
-    await act(async () => toPress("Close").click());
-    expect(topOf(pill())).toBe(place);
-
+    let line: Element | null | undefined = lines()[0];
+    while (line && !given.get(line)?.onLayout) line = line.parentElement;
+    await act(async () => given.get(line as Element)?.onLayout({ nativeEvent: { layout: { height: CLOCK + 34 } } }));
+    expect(reminder()).toBe(rests + 34);
     await act(async () => sockets.at(-1)?.open());
     expect(reminder()).toBe(rests);
-    await act(async () => sockets.at(-1)?.drop());
-    await act(async () => island.dismiss(waits.id));
-    await pass(120_000);
-    expect(topOf(pill())).toBe(place);
   } finally {
     jest.useRealTimers();
     await act(async () => island.dismiss(waits.id));

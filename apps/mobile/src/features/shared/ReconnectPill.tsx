@@ -1,88 +1,87 @@
-import { reconnectCause, useApi, useReconnectCause } from "@agenteschat/client";
+import { type ReconnectCause, reconnectCause, useApi, useReconnectCause } from "@agenteschat/client";
 import { useNetworkState } from "expo-network";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 import { useRealtime } from "@/providers/realtime";
-import { Button, Icon, OverSheets, SHEET_PICTURE, SHEET_TOP, Text } from "@/ui";
+import { CHROME_MAX_SCALE, FADE_IN, LineIcon, Pressable, Text, TextCap, useTheme, weights } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SPACE } from "@/ui/rhythm";
-import { useCallBarRoom } from "../calls/bar";
-import { useValueOf } from "../chat/screen/hooks";
-import { noticeOpen, pillFoot } from "../island/island";
-import { useColors } from "./hooks";
+import { SCREEN_X, SPACE, TOOL_H, TOUCH } from "@/ui/rhythm";
+import { createValueStore, useValueOf } from "../chat/screen/hooks";
 
 const ICON = { device: "wifi", server: "cloud", signedOut: "lock" } as const;
 
-/** Under the bar of a page and the head of a sheet as tall as the screen (the taller), so their buttons stay free. */
-const TOP = SHEET_TOP + SHEET_PICTURE + SPACE[2];
+/** Why the live connection is down and what reads it again; null while there is nothing to say. */
+const said = createValueStore<{ cause: ReconnectCause; retry: () => void } | null>(null);
+export const useReconnecting = () => useValueOf(said);
+/** The height of the line over the pages; 0 while there is none. */
+export const reconnectRoom = createValueStore(0);
 
 /**
- * A dropped live connection, said small and late: nothing for its first two minutes (it retries by itself), then a
- * pill under the screen's header, over an open sheet too, with why (no internet on the phone, the server not
- * answering, signed out) and one way out. It leaves once it reconnects, and waits while a notice is open.
+ * A dropped live connection, said small and late: nothing for its first two minutes (it retries by itself), then
+ * `ReconnectLine` at the top of the pages (`CallTop`), of an open sheet (its head) and of a call's page. Draws nothing.
  */
 export function ReconnectPill() {
-  const { t } = useTranslation();
-  const c = useColors();
   const api = useApi();
-  const insets = useSafeAreaInsets();
-  const call = useCallBarRoom();
   const { connection, status } = useRealtime();
   const network = useNetworkState();
   const offline = network.isConnected === false || network.isInternetReachable === false;
   const { cause, recheck } = useReconnectCause(status, () => reconnectCause(offline, () => api.account.me()));
-  const waits = useValueOf(noticeOpen);
-  const drawn = cause !== null && !waits;
-  useEffect(() => (drawn ? () => pillFoot.set(0) : undefined), [drawn]);
-  if (!drawn) return null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `recheck` is new at each render and always does the same
+  useEffect(() => {
+    if (!cause) return;
+    const retry = () => {
+      connection?.checkAlive();
+      recheck();
+    };
+    said.set({ cause, retry });
+    return () => said.set(null);
+  }, [cause, connection]);
+  return null;
+}
+
+/** Why the connection is down, and one way out: one line on the ground it is put on, which makes room for it. */
+export function ReconnectLine({ style }: { style?: ViewStyle }) {
+  const { t } = useTranslation();
+  const { colors, reducedMotion: reduced } = useTheme();
+  const now = useReconnecting();
+  if (!now) return null;
+  const { cause, retry } = now;
   return (
-    <OverSheets style={[styles.place, { top: insets.top + call + TOP }]}>
-      <View
-        accessibilityRole="alert"
-        onLayout={(e) => pillFoot.set(TOP + e.nativeEvent.layout.height)}
-        style={[styles.pill, { backgroundColor: c.raised, borderColor: c.line }]}
-      >
-        <Icon name={ICON[cause]} size={16} color={c.muted} />
-        <Text variant="caption" tone="ink" style={styles.text}>
-          {t(`reconnect.${cause}`)}
-        </Text>
-        {cause === "signedOut" ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("reconnect.signIn")}
-            onPress={() => router.replace("/sign-in")}
-          />
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("reconnect.retry")}
-            onPress={() => {
-              connection?.checkAlive();
-              recheck();
-            }}
-          />
-        )}
-      </View>
-    </OverSheets>
+    <Animated.View entering={reduced ? undefined : FADE_IN} accessibilityRole="alert" style={[styles.line, style]}>
+      <TextCap max={CHROME_MAX_SCALE}>
+        <View style={styles.why}>
+          <LineIcon variant="footnote" name={ICON[cause]} size={16} color={colors.muted} />
+          <Text variant="footnote" tone="muted" style={styles.words}>
+            {t(`reconnect.${cause}`)}
+          </Text>
+        </View>
+        {/* No `Button`: its words are a size over the line's. */}
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={SLOP}
+          onPress={cause === "signedOut" ? () => router.replace("/sign-in") : retry}
+          style={({ pressed }) => [styles.act, pressed && styles.pressed]}
+        >
+          <Text variant="footnote" tone="ink" style={styles.word}>
+            {t(cause === "signedOut" ? "reconnect.signIn" : "reconnect.retry")}
+          </Text>
+        </Pressable>
+      </TextCap>
+    </Animated.View>
   );
 }
 
+const LINE = TOOL_H;
+/** A finger's target, past the line. */
+const SLOP = { top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2, left: SPACE[2], right: SCREEN_X };
+
 const styles = StyleSheet.create({
-  place: { position: "absolute", left: 16, right: 16, alignItems: "center" },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    maxWidth: "100%",
-    paddingVertical: 8,
-    paddingLeft: 12,
-    paddingRight: 8,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  text: { flexShrink: 1 },
+  line: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingHorizontal: SCREEN_X },
+  why: { flex: 1, flexDirection: "row", gap: SPACE[2] },
+  words: { flex: 1 },
+  act: { minHeight: LINE, justifyContent: "center" },
+  pressed: { opacity: 0.7 },
+  word: { fontWeight: weights.semibold },
 });
