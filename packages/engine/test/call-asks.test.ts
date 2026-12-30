@@ -53,7 +53,8 @@ import {
 import { callAnswer, saidWhole, voiceChat } from "../src/calls/bridge";
 import { setScreenBy } from "../src/calls/calls";
 import { pausedWork } from "../src/calls/now";
-import { CALL_SCREEN_EMPTY_NOTE, CALL_SCREEN_OFF_NOTE, callOfRun, showAskedScreen } from "../src/calls/tools";
+import { CALL_SCREEN_EMPTY_NOTE, CALL_SCREEN_OFF_NOTE, showAskedScreen } from "../src/calls/tools";
+import { callOfRun } from "../src/calls/waiting";
 import { deliverNotice } from "../src/delivery";
 import { executeRun } from "../src/executor";
 import { steerTopic } from "../src/live-steer";
