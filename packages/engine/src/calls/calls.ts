@@ -27,7 +27,6 @@ import { cameraSceneMeta, defaultCameraScenes } from "@agenteschat/ui/camera/cat
 import { requireAiSharing, sharingAsked } from "../ai-sharing";
 import { readableTitles } from "../artifacts";
 import { audienceError, canTalkTo, speakerOf } from "../audience";
-import { rootMessageId, UUID } from "../authority";
 import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requireChannelAccess } from "../channels";
 import { dmPeople, noDmRefusal, openPersonAgentDm, peopleDmOf } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -45,7 +44,6 @@ import {
 } from "../events";
 import type { MachineCaller } from "../machine-hub";
 import { noticeOn, noticePrefsOf } from "../notice-prefs";
-import { callAskOf } from "../notices";
 import { notify, resolveNotifications } from "../notifications";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { enqueue } from "../outbox";
@@ -54,6 +52,7 @@ import { enqueueRingOver } from "../push";
 import { personLocale } from "../requester";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_DEFAULTS } from "../right-hand";
 import { assertAgentsOn, closedRefusal, standingRefusal } from "../standing";
+import { callBehindRun } from "./asked";
 import { officeGroups } from "./camera";
 import { callControls } from "./control";
 import { agentRingLine, leaveAgentWords, writeMissedLine } from "./missed-line";
@@ -81,8 +80,6 @@ const {
   calendarEvents,
   channels,
   agents,
-  agentRuns,
-  messages,
   users,
   artifacts,
   notifications,
@@ -402,25 +399,6 @@ async function stageWork(
 }
 
 /**
- * The call a run's work was asked for in: the run a `call_ask` woke, and any its work led to (a consult, an answer that
- * came back, a follow-up). Null for other work, a run that only read the ask while at work on something else included.
- */
-async function callBehindRun(db: Executor, orgId: string, runId: string): Promise<string | null> {
-  if (!UUID.test(runId)) return null;
-  const [run] = await db
-    .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  const rootId = run && !run.background ? await rootMessageId(db, orgId, run.triggerMessageId) : null;
-  if (!rootId) return null;
-  const [root] = await db
-    .select({ meta: messages.meta })
-    .from(messages)
-    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
-  return callAskOf(root?.meta)?.callId ?? null;
-}
-
-/**
  * An agent's run came into a live file (`here`) or left it: the call its work was asked for in shows the file on its
  * stage, or stops showing it, while the agent is there. A file opened for anything else never reaches a call: its
  * people, and its recording, would see work from a conversation that isn't theirs. The newest file wins the stage;
@@ -432,7 +410,7 @@ export async function callStageChanged(
 ) {
   const { db } = deps;
   const { orgId, agentId, fileId } = input;
-  const callId = await callBehindRun(db, orgId, input.runId);
+  const callId = (await callBehindRun(db, orgId, input.runId))?.callId;
   if (!callId) return 0;
   const changed = input.here
     ? await db

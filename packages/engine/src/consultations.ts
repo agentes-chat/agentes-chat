@@ -49,7 +49,7 @@ import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, notCallableText } from "./brakes";
 import { sharedRequest } from "./browser/device-parts";
 import { PERSONAL_BROWSER } from "./browser/types";
-import { callAskBehind, otherWork } from "./calls/asked";
+import { callAskBehind, otherWork, visitedBehindRun } from "./calls/asked";
 import { callOfRun } from "./calls/tools";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
@@ -272,6 +272,13 @@ async function reachableAgent(ctx: ToolContext, input: unknown, ai?: AiCheck, pu
         ),
         data: { reach: { agentId: target.id, reason: "routine_creator_reach" } },
       },
+    };
+  }
+  if ((await visitedBehindRun(db, ctx.orgId, ctx.runId))?.agentIds.includes(target.id)) {
+    return {
+      refused: refuse(
+        `@${handle} can't be asked for this work: it was asked in a call from @${handle}'s own conversation with the person, and an agent that came into that call knows only what happens from then on. If something is missing, say what in your answer.`,
+      ),
     };
   }
   if (ai && (await agentAiState({ ...ai, db }, target)).state === "no_ai") {

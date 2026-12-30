@@ -1,10 +1,10 @@
 import { and, type Executor, eq, inArray, ne, schema, sql } from "@agenteschat/db";
-import { rootMessageId } from "../authority";
+import { rootMessageId, UUID } from "../authority";
 import { caches } from "../cache";
 import { callAskOf } from "../notices";
-import { guestHere, workChannels } from "./seats";
+import { guestHere, visitedPerson, workChannels } from "./seats";
 
-const { agentRuns, callParticipants, calls, messages } = schema;
+const { agentRuns, callParticipants, calls, channels, messages } = schema;
 
 type RunRef = { orgId: string; agentId: string; triggerMessageId: string };
 
@@ -36,6 +36,44 @@ export async function askedBeforeGuest(db: Executor, callId: string, run: RunRef
   if (!call?.freshAt || !(await guestHere(db, callId, now))) return false;
   const ask = run && (await callAskBehind(db, run, undefined, { unheard: true }));
   return !ask || ask.askedAt < call.freshAt;
+}
+
+/**
+ * The call a run's work was asked for in, and the agent it was asked of: the run a `call_ask` woke, and any its work led
+ * to, another agent's too (a consult, an answer that came back, a follow-up). Null for other work, a run that only read
+ * the ask while at work on something else included.
+ */
+export async function callBehindRun(db: Executor, orgId: string, runId: string) {
+  if (!UUID.test(runId)) return null;
+  const [run] = await db
+    .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+  const rootId = run && !run.background ? await rootMessageId(db, orgId, run.triggerMessageId) : null;
+  if (!rootId) return null;
+  const [root] = await db
+    .select({ agentId: messages.authorAgentId, meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
+  const callId = callAskOf(root?.meta)?.callId;
+  return callId && root?.agentId ? { callId, agentId: root.agentId } : null;
+}
+
+/**
+ * The direct conversation whose call this work was asked in, when the agent it was asked of only came into that call
+ * (`visitedPerson`), and that conversation's own agents: this work gets nothing of it. Null for other work.
+ */
+export async function visitedBehindRun(db: Executor, orgId: string, runId: string) {
+  const ask = await callBehindRun(db, orgId, runId);
+  if (!ask || !(await visitedPerson(db, ask.callId, ask.agentId))) return null;
+  const [dm] = await db
+    .select({ channelId: channels.id, key: channels.dmKey })
+    .from(calls)
+    .innerJoin(channels, eq(channels.id, calls.channelId))
+    .where(eq(calls.id, ask.callId));
+  if (!dm) return null;
+  const agentIds = (dm.key ?? "").split("|").flatMap((p) => (p.startsWith("a:") ? [p.slice(2)] : []));
+  return { channelId: dm.channelId, agentIds };
 }
 
 function isReply(meta: Record<string, unknown> | null | undefined) {

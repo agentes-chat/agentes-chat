@@ -25,6 +25,7 @@ import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from 
 import { fileHitsForAgent, filesForEveryone } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
+import { visitedBehindRun } from "../calls/asked";
 import { callRecapOf, recapText } from "../calls/recap-text";
 import { callTranscriptTool } from "../calls/tools";
 import { isChannelMember, onlyReaderOf, peopleAllIn, personReach, publicChannelIds } from "../channels";
@@ -226,7 +227,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
    * The right hand in a person's DM reads what they may (ADR 0137 §13); anywhere else, the rule above, the agent's code
    * sessions everyone here also reads (ADR 0215 §19; never in a background run, whose work goes on to conversations
    * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM. Work heard apart
-   * from its conversation (`RunAuthority`) reads nothing of it. For what every member reads, its public channels alone.
+   * from its conversation (`RunAuthority`) reads nothing of it, nor does work asked of it in another agent's direct call
+   * of theirs (`visitedBehindRun`). For what every member reads, its public channels alone.
    */
   const recallScope = async (ctx: ToolContext) => {
     if (ctx.everyMember) {
@@ -235,9 +237,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     }
     const reader = await rightHandReader(ctx);
     if (reader) {
-      const reach = await personReach(ctx.db, ctx.orgId, reader);
-      const apart = (await callAuthority(ctx))?.apart;
-      return { channels: apart ? reach.filter((id) => id !== ctx.channelId) : reach, own: null, asker: null };
+      const [reach, authority, visited] = await Promise.all([
+        personReach(ctx.db, ctx.orgId, reader),
+        callAuthority(ctx),
+        visitedBehindRun(ctx.db, ctx.orgId, ctx.runId),
+      ]);
+      const closed = [authority?.apart && ctx.channelId, visited?.channelId];
+      return { channels: reach.filter((id) => !closed.includes(id)), own: null, asker: null };
     }
     const [searched, sessions, asker] = await Promise.all([
       agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId),

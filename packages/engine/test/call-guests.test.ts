@@ -1198,7 +1198,7 @@ async function answerTo(callId: string, userId: string, agentId = f.agent.id) {
 
 const messagesIn = (channelId: string) =>
   f.db
-    .select({ body: schema.messages.body })
+    .select({ body: schema.messages.body, meta: schema.messages.meta })
     .from(schema.messages)
     .where(eq(schema.messages.channelId, channelId))
     .orderBy(desc(schema.messages.createdAt));
@@ -1633,13 +1633,12 @@ async function visits(callId: string, agentId: string) {
 }
 
 test("an agent in another agent's direct call is its guest, brought back too; anywhere else it isn't", async () => {
-  const { dm, callId, visitor } = await visitedCall("ivo");
+  const { callId, visitor } = await visitedCall("ivo");
   expect(await visits(callId, visitor)).toEqual([true, true]);
   expect(await visits(callId, f.agent.id)).toEqual([false, undefined]);
   // Everyone in the call sees it, and only people have a topic of their own to hear it on.
-  expect((await callFor(calls, f.owner.id, f.org.id, dm.id))?.participants.find((p) => p.id === visitor)?.guest).toBe(
-    true,
-  );
+  const { participants } = await getCall(calls, f.owner.id, f.org.id, callId);
+  expect(participants.find((p) => p.id === visitor)?.guest).toBe(true);
   const heard: string[] = [];
   const stop = f.pubsub.subscribe(userTopic(f.org.id, visitor), (e) => void heard.push(e.type));
   await removeAgent(calls, f.owner.id, f.org.id, callId, visitor);
@@ -1668,7 +1667,9 @@ test("taken out of another agent's direct call, an agent stops what it was asked
   const own = await openDm(f.db, f.owner.id, f.org.id, { agentId: visitor }, { pubsub: f.pubsub });
   const visiting = await handoff(callId, f.owner.id, "Look for the folder", visitor);
   const ours = await handoff(callId, f.owner.id, "Look for the folder");
-  const posted = async () => [...(await messagesIn(dm.id)), ...(await messagesIn(own.id))].filter((m) => !m.meta.notice);
+  await f.db.update(schema.agentRuns).set({ status: "queued" }).where(eq(schema.agentRuns.id, visiting.run.id));
+  const posted = async () =>
+    [...(await messagesIn(dm.id)), ...(await messagesIn(own.id))].filter((m) => !m.meta.notice);
   const before = (await posted()).length;
   await removeAgent(calls, f.owner.id, f.org.id, callId, visitor);
   const statusOf = async (id: string) =>
