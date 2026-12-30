@@ -204,9 +204,10 @@ test("it is told to sign up with its address only where it reads all that is sen
     const { id } = await openPersonAgentDm(f.db, f.org.id, person.id, lodi.id);
     await postPersonMessage(f, person.id, f.org.id, id, { body: "Sign up for the host." });
     await drain();
-    const prompt = JSON.stringify(
-      f.provider.calls.map((c) => c.request).findLast((r) => JSON.stringify(r).includes("Sign up for the host.")),
-    );
+    const asked = f.provider.calls
+      .map((c) => JSON.stringify(c.request))
+      .filter((r) => r.includes("Sign up for the host."));
+    const prompt = asked.at(-1) ?? "";
     const all = person === f.owner;
     expect(prompt.includes("It is the one to give and to sign up with")).toBe(all);
     expect(prompt.includes("don't sign up with it here")).toBe(!all);
