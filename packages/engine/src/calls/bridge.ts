@@ -16,7 +16,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { serverText } from "@agenteschat/i18n";
+import { en, serverText } from "@agenteschat/i18n";
 import { appLocale } from "@agenteschat/i18n/locale";
 import { isLiveKind } from "@agenteschat/live";
 import type { ContentBlock, ModelMessage } from "@agenteschat/providers";
@@ -807,7 +807,8 @@ export async function voiceReply(
   const guested = guests.length > 0;
   if (guested && speaker && (await guestRefusal(deps.db, call, agent, speaker)))
     throw notTheirs(await personLocale(deps.db, speaker, input.lang ?? (await spokenLang(deps.db, call.id, speaker))));
-  const closed = guested || (await visitedPerson(deps.db, call.id, agent.id)) !== null;
+  const visiting = (await visitedPerson(deps.db, call.id, agent.id)) !== null;
+  const closed = guested || visiting;
   const asker = outside ? outside.byUserId : speaker;
   const localeOf = async () => personLocale(deps.db, asker, input.lang ?? (await spokenLang(deps.db, call.id, asker)));
   const since = new Date((seat.joinedAt ?? call.startedAt).getTime() - JOIN_GRACE_MS);
@@ -826,13 +827,13 @@ export async function voiceReply(
   ]);
   const screenOff =
     off?.why === "permission" || off?.why === "switch"
-      ? CALL_SCREEN_OFF_NOTE[off.why]
+      ? CALL_SCREEN_OFF_NOTE[off.why](visiting ? "your own conversation with them" : "this call's chat")
       : seat.screenBy === "empty" && !seat.screenOn
         ? CALL_SCREEN_EMPTY_NOTE
         : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
   const now = nowLine(zone, null, null);
-  const waits = wait && waitNote(wait, await ownZone(deps.db, call.orgId, speaker));
+  const waits = wait && waitNote(wait, await ownZone(deps.db, call.orgId, speaker), undefined, visiting);
   // In an outside meeting none of the workspace's own but for a member, whose part goes with the system: a CLI
   // remembers the notes of the answers before it.
   const inside = outside
@@ -1841,8 +1842,10 @@ export async function sayRunAnswer(
   }
   const person = input.personId ?? null;
   const localeOf = async () => personLocale(db, person, await spokenLang(db, input.callId, person));
+  // What it leaves for them is in the agent's own conversation with them, never in the call's chat (`workChannel`).
+  const own = !!run && !!call && run.channelId !== call.channelId;
   const line = async (key: string, vars?: Record<string, string>) =>
-    serverText(await localeOf(), `call.spoken.${key}`, vars);
+    serverText(await localeOf(), `call.spoken.${own && key in en.call.spoken.own ? "own." : ""}${key}`, vars);
   const unsaid = status === "done" && input.text?.trim();
   if (unsaid && call) {
     if (call.state === "live" && p?.state === "in" && !hushed) {
@@ -1880,7 +1883,7 @@ export async function sayRunAnswer(
     const [run] = await db.select({ error: agentRuns.error }).from(agentRuns).where(eq(agentRuns.id, input.runId));
     // Asked again it would fail the same way: its card in the chat is the way out.
     text = await line(run?.error === NO_AI ? "noAi" : "failed");
-  } else if (wait) text = waitLine(await localeOf(), wait, await ownZone(db, call.orgId, person), nowOf(deps));
+  } else if (wait) text = waitLine(await localeOf(), wait, await ownZone(db, call.orgId, person), nowOf(deps), own);
   if (!hushed) {
     if (status !== "done" && input.text) text = [spokenPart(input.text, {}), text].filter(Boolean).join(" ");
   } else if (status === "done") text = goesOn ? "" : text && (await line("inChat"));

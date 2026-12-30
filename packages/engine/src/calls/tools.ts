@@ -20,7 +20,8 @@ import { setNoticePref } from "../notice-prefs";
 import { runReadOutsideById } from "../outside";
 import { place } from "../places";
 import { typedPersonBehindCall } from "../requester";
-import { machineScope, type RunRef, screenPersonOf, toolMachineId } from "../right-hand-seats";
+import { soleReader } from "../right-hand";
+import { machineScope, type RunRef, SHARED_SEAT, screenPersonOf, toolMachineId } from "../right-hand-seats";
 import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
@@ -44,7 +45,7 @@ import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
 import { changedAs, keepPace } from "./pace";
 import { callOfRecap, callTranscript, markedLine, rosterOf } from "./recap";
-import { guestHere, JOIN_GRACE_MS, present, visitedPerson } from "./seats";
+import { guestHere, JOIN_GRACE_MS, present } from "./seats";
 import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 const { agentConsultations, agents, agentRuns, calls, callParticipants } = schema;
@@ -343,12 +344,12 @@ export async function showAskedScreen(
 export const CALL_SCREEN_EMPTY_NOTE =
   "Your screen isn't showing in this call: either your computer didn't answer, or nothing is open on it and your browser didn't open there. If someone asks to see it, say so in a few words, and pass on as work what they want to see: your screen shows by itself once it is open.";
 
-/** What the talker is told while a card could turn its screen on: its work is what posts one. */
+/** What the talker is told while a card could turn its screen on: its work is what posts one, in `chat`. */
 export const CALL_SCREEN_OFF_NOTE = {
-  permission:
-    "Your screen can't show in this call yet: you don't have the permission to use your browser. If someone asks to see it, never say it's impossible: say that permission is off, and pass it on as work to do. Your work puts a card in this call's chat that turns it on in one click, then shows your screen.",
-  switch:
-    "Your screen can't show in this call yet: the desktop is switched off on your computer. If someone asks to see it, never say it's impossible: say that switch is off, and pass it on as work to do. Your work puts a card in this call's chat that turns it on in one click.",
+  permission: (chat: string) =>
+    `Your screen can't show in this call yet: you don't have the permission to use your browser. If someone asks to see it, never say it's impossible: say that permission is off, and pass it on as work to do. Your work puts a card in ${chat} that turns it on in one click, then shows your screen.`,
+  switch: (chat: string) =>
+    `Your screen can't show in this call yet: the desktop is switched off on your computer. If someone asks to see it, never say it's impossible: say that switch is off, and pass it on as work to do. Your work puts a card in ${chat} that turns it on in one click.`,
 };
 
 /** What the agent's own work reads when its screen can't show, with the switch its reply's card turns on. */
@@ -402,6 +403,15 @@ async function leftSomethingToSee(at: CallScreenAt, tool: string, seen: { hub?: 
   return hasWindow ?? !offDesktop;
 }
 
+/**
+ * Whether a run works on another desktop than its agent's tile in the call shows: the right hand has one for each person
+ * and a shared one, and its tile shows the call's own (`watchesInCall`).
+ */
+async function offItsTile(ctx: Parameters<typeof screenPersonOf>[1] & { db: Executor }, live: { channelId: string }) {
+  const place = await screenPersonOf(ctx.db, ctx);
+  return !!place && place !== ((await soleReader(ctx.db, live.channelId, ctx.agentId)) ?? SHARED_SEAT);
+}
+
 /** What it reads when it would take away a screen a person controls in the call. */
 const SCREEN_CONTROLLED: ToolOutput = {
   content:
@@ -428,8 +438,7 @@ export async function callScreenInUse(
   const live = await askedCallOf(ctx.db, ctx);
   // Never to people from outside: what is on that screen is the workspace's.
   if (!live || live.screenBy === "stopped" || (await outsideMeetingOf(ctx.db, { ...live, orgId: ctx.orgId }))) return;
-  // The right hand's tile there shows its shared place, and work asked of it there is in the person's own.
-  if ((await visitedPerson(ctx.db, live.id, ctx.agentId)) && (await screenPersonOf(ctx.db, ctx))) return;
+  if (await offItsTile(ctx, live)) return;
   if ((!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) || !(await leftSomethingToSee(ctx, tool, seen))) {
     // Out of sight now, or nothing open: it may still go on to its desktop, or back from a profile to its own browser.
     shownRuns.delete(ctx.runId);
@@ -608,7 +617,8 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       if (!show && (await callControls(ctx.db, live.id)).has(ctx.agentId)) return SCREEN_CONTROLLED;
       const again = input.asked_again === true;
       if (show && live.screenBy === "stopped" && !again) return SCREEN_STOPPED;
-      const off = show ? await callScreenOff(ctx) : null;
+      const away = show && (await offItsTile(ctx, live));
+      const off = away ? { why: "out_of_sight" as const } : show ? await callScreenOff(ctx) : null;
       if (off) return screenOffAnswer(off);
       const there = show ? await somethingToShow(deps.hub, ctx) : null;
       if (show && !there) return SCREEN_EMPTY;
