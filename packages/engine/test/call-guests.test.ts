@@ -1496,7 +1496,15 @@ async function visitedCall(name: string) {
   // Within the minute of chat an agent is told of from before it joined.
   later(5_000);
   voice.setAgentAnswer({ state: "joined" });
+  const addAgent = voice.addAgent.bind(voice);
+  voice.addAgent = async (...args) => {
+    later(4_000);
+    await spoke(callId, f.owner.id, "EARLIER-SAID as it is let in", clock.getTime() - (await startedAt(callId)));
+    later(4_000);
+    return addAgent(...args);
+  };
   await inviteAgent(calls, f.owner.id, f.org.id, callId, visitor);
+  voice.addAgent = addAgent;
   later(5_000);
   await both("LATER");
   later(1_000);
@@ -1540,6 +1548,7 @@ test("an agent that comes into another agent's direct call is given only what ha
   expect(asked.brief).toContain("LATER-SAID");
   expect(asked.brief).not.toContain("EARLIER");
   expect(asked.brief).not.toContain("Someone outside this conversation");
+  expect(asked.brief).toContain("not the call's chat");
   const n = f.provider.calls.length;
   await executeRun({ ...f.jobDeps, calls }, asked.run.id, { finalAttempt: false });
   const read = JSON.stringify(f.provider.calls.slice(n).map((c) => c.request));
@@ -1554,6 +1563,7 @@ test("an agent that comes into another agent's direct call is given only what ha
   const theirs = await handoff(callId, f.owner.id, "Look for the folder");
   expect(theirs.channelId).toBe(dm.id);
   expect(theirs.brief).toMatch(/EARLIER-SAID[\s\S]*LATER-SAID/);
+  expect(theirs.brief).not.toContain("not the call's chat");
 });
 
 test("what an agent in another agent's direct call leaves unsaid goes to the person's own conversation with it", async () => {

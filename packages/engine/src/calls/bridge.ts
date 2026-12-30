@@ -997,6 +997,10 @@ const meetingAskGuidance = (callId: string) =>
 const GUEST_HEARS =
   "Someone outside this conversation hears the answer. Answer only what was asked, with nothing else from the conversation.";
 
+/** What the work of an agent that came into another agent's direct call reads: its reply isn't in the call's chat. */
+const VISITING =
+  "This conversation is your own with them, not the call's chat, which you don't have. When something is left for them here, such as a link, a list, a question or an approval, your spoken lines say it is in your conversation with them, never that it is in the call's chat.";
+
 /** How many of the call's last lines the brief carries, so the run knows what "that" and "him" are. */
 const CALL_ASK_LINES = 12;
 
@@ -1274,6 +1278,7 @@ export async function voiceHandoff(
     meeting ? untrustedBlock("meeting lines", [reading, heard].filter(Boolean).join("\n\n")) : heard,
     CALL_ASK_GUIDANCE,
     meeting ? meetingAskGuidance(call.id) : null,
+    visiting ? VISITING : null,
     !guestAsks && call.freshAt && (await guestHere(deps.db, call.id, nowOf(deps))) ? GUEST_HEARS : null,
   ]
     .filter(Boolean)

@@ -1846,8 +1846,9 @@ export async function voiceAgent(
     .update(callParticipants)
     .set({
       voice: answer.voice,
-      // Still joining says nothing new: the agent's own arrival may have been told before this answer.
-      ...(answer.state === "joined" ? { state: "in" as const, joinedAt: keepsFirstJoin(now) } : {}),
+      // Still joining says nothing new: the agent's own arrival may have been told before this answer. Joined counts from
+      // the answer: it heard nothing said while the service took it.
+      ...(answer.state === "joined" ? { state: "in" as const, joinedAt: keepsFirstJoin(nowOf(deps)) } : {}),
       updatedAt: now,
     })
     .where(
