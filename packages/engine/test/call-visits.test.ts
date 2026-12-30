@@ -236,12 +236,53 @@ test("an agent's work brings a colleague in only when its person named them", as
   expect((await seatOf(callId, leo.id))?.guest).toBe(true);
 }, 30_000);
 
+test("a name heard wrong is no dead end: the agent asks by the whole name, and a yes brings that colleague in", async () => {
+  const { callId } = await directCall();
+  await f.db.update(schema.agents).set({ name: "Leo Prado" }).where(eq(schema.agents.id, leo.id));
+  const invite = () =>
+    voiceControl(calls, { callId, agentId: f.agent.id, speaker: me(), action: "invite", name: "Leo Prado" });
+  await say(callId, me(), "Call Theo Brado in");
+  await expect(invite()).rejects.toMatchObject({
+    code: "call.not_named",
+    message: expect.stringContaining("whether to call Leo Prado in"),
+  });
+  await say(callId, `a:${f.agent.id}`, "Do you want me to call Leo Prado in?");
+  await say(callId, me(), "Yes");
+  await invite();
+  expect((await seatOf(callId, leo.id))?.guest).toBe(true);
+  await f.db.update(schema.agents).set({ name: leo.name }).where(eq(schema.agents.id, leo.id));
+}, 30_000);
+
+test("an agent is let in by what the voice service can do now, not by what it could a minute ago", async () => {
+  const { callId } = await directCall();
+  await bring(callId);
+  voice.setConfig({ calls: "on", orgs: "all", guests: true });
+  const { config } = voice;
+  voice.config = async () => {
+    await Bun.sleep(300);
+    return config.call(voice);
+  };
+  later(3 * 60 * 60_000);
+  await expect(bring(callId, nina.id)).rejects.toMatchObject({ code: "call.agent_not_here" });
+});
+
+test("who may no longer talk to an agent still sends it out of their own call", async () => {
+  const kim = await addMember(f.db, f.org.id, "member", "kit");
+  const dm = await openDm(f.db, kim.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
+  const { call } = await startOrJoinCall(calls, kim.id, f.org.id, dm.id);
+  await bring(call.id, leo.id, kim.id);
+  await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, leo.id));
+  await removeAgent(calls, kim.id, f.org.id, call.id, leo.id);
+  expect((await seatOf(call.id, leo.id))?.state).toBe("left");
+  await f.db.update(schema.agents).set({ audienceMode: leo.audienceMode }).where(eq(schema.agents.id, leo.id));
+});
+
 test("what calls an agent in: its person's word, or their yes right after an agent asked about it by name", () => {
-  const names = ["Leo Prado", "Leo", "leo"];
+  const names = ["Leo Prado", "leo"];
   const mine = (text: string) => ({ userId: "me", agentId: null, text });
   const theirs = (text: string) => ({ userId: null, agentId: "ada", text });
   const guests = (text: string) => ({ userId: "gil", agentId: null, text });
-  const called = (...lines: Parameters<typeof calledIn>[0]) => calledIn(lines, names, "me");
+  const called = (...lines: Parameters<typeof calledIn>[0]) => calledIn(lines, names, [], "me");
   expect(called(mine("chama o Léo aqui"))).toBe(true);
   expect(called(mine("レオ、leoさんを呼んで"))).toBe(true);
   expect(called(mine("the leopard one"))).toBe(false);
@@ -258,14 +299,32 @@ test("what calls an agent in: its person's word, or their yes right after an age
   ])
     expect(called(...lines)).toBe(false);
   // Short names spelt loosely would be common words.
-  expect(calledIn([mine("an invoice")], ["Ann"], "me")).toBe(false);
+  expect(calledIn([mine("an invoice")], ["Ann"], [], "me")).toBe(false);
+});
+
+test("a name calls the agent it points to alone, never by a word of it nor by a name someone else has too", () => {
+  const hears = (text: string, names: string[], others: string[] = []) =>
+    calledIn([{ userId: "me", agentId: null, text }], names, others, "me");
+  for (const [text, name] of [
+    ["Read me the supplier's page", "The Analyst"],
+    ["How many customer mails came in today?", "Customer Care"],
+    ["O que ele disse ontem?", "O Financeiro"],
+  ] as const)
+    expect([name, hears(text, [name])]).toEqual([name, false]);
+  expect(hears("Call the analyst in", ["The Analyst"])).toBe(true);
+  expect(hears("Chama a Vera Costa", ["Vera Costa"], ["Vera Lima", "Vera"])).toBe(true);
+  expect(hears("Chama a Vera Costa", ["Vera Lima"], ["Vera Costa", "Vera"])).toBe(false);
+  expect(hears("Chama a Vera Costa", ["Vera"], ["Vera Costa"])).toBe(false);
+  expect(hears("Chama a Vera", ["Vera"], ["Vera Costa"])).toBe(true);
+  expect(hears("Chama a Vera Costa", ["Vera Costa", "vera2"], ["Véra Costa"])).toBe(false);
+  expect(hears("Chama a vera2", ["Vera Costa", "vera2"], ["Véra Costa"])).toBe(true);
 });
 
 test("a yes is heard in every language the app speaks, and a no never is", () => {
   const yes = "Yes|sim, pode|Sí, claro|oui|Ja|sì|ja graag|tak|да, давай|evet|ya|はい、お願いします|네|好的|OK";
   for (const text of yes.split("|")) expect([text, saysYes(text)]).toEqual([text, true]);
   const no =
-    "No|não|claro que não|ok, don't|nein|non|nie|нет|hayır|tidak|いいえ|아니요|不用|好像不用|はい、呼ばないで|tak usah|yesterday|";
+    "já chega|ya basta|please stop|pode parar|ok, wait|ok, but later|ja, später|oui, attends|好的，等一下|No|não|claro que não|ok, don't|nein|non|nie|нет|hayır|tidak|いいえ|아니요|不用|好像不用|はい、呼ばないで|tak usah|yesterday|";
   for (const text of no.split("|")) expect([text, saysYes(text)]).toEqual([text, false]);
 });
 
@@ -298,23 +357,6 @@ test("work asked of an agent that came into another's call never reads that conv
       await use("search_context", { query: "green ladder" }),
     ].map((found) => found.includes("EARLIER"));
   };
-  const lodis = await handoff(callId, "What did we say?", lodi);
-  const leos = await handoff(callId, "What did we say?", leo.id);
-  expect(await reads(lodis)).toEqual([false, false, false]);
-  expect(await reads(leos)).toEqual([false, false, false]);
-
-  // Nor is the agent whose conversation it is asked for that work.
-  const handle = f.agent.handle;
-  for (const run of [lodis, leos]) expect((await ask(run, handle)).refused).toContain("can't be asked for this work");
-  const { run: ninas } = await ask(leos, "nina");
-  if (!ninas) throw new Error("a third agent may be asked");
-  expect((await ask(ninas, handle)).refused).toContain("can't be asked for this work");
-  const left = { type: "agent_state" as const, callId, agentId: leo.id, state: "left" as const, voice: "on" as const };
-  await applyVoiceEvents(calls, [{ id: crypto.randomUUID(), ...left }]);
-  expect((await ask(leos, handle)).refused).toContain("can't be asked for this work");
-
-  // Asked in their own conversation, the right hand reads it as ever, and an agent asks whom it wants.
-  await f.db.update(schema.agentRuns).set({ status: "done" });
   const typed = async (agentId: string) => {
     const own = await openDm(f.db, f.owner.id, f.org.id, { agentId }, { pubsub: f.pubsub });
     const author = { type: "person" as const, userId: f.owner.id };
@@ -335,6 +377,33 @@ test("work asked of an agent that came into another's call never reads that conv
     if (!run) throw new Error("no run");
     return run;
   };
+  const lodis = await handoff(callId, "What did we say?", lodi);
+  const leos = await handoff(callId, "What did we say?", leo.id);
+  expect(await reads(lodis)).toEqual([false, false, false]);
+  expect(await reads(leos)).toEqual([false, false, false]);
+
+  // Nor is the agent whose conversation it is asked for that work.
+  const handle = f.agent.handle;
+  for (const run of [lodis, leos]) expect((await ask(run, handle)).refused).toContain("can't be asked for this work");
+  const { run: ninas } = await ask(leos, "nina");
+  if (!ninas) throw new Error("a third agent may be asked");
+  expect((await ask(ninas, handle)).refused).toContain("can't be asked for this work");
+  // One at work for the person already takes the call's question in a run of its own.
+  await f.db.update(schema.agentRuns).set({ status: "done" });
+  const before = (await ask(await typed(leo.id), "nina")).run;
+  if (!before) throw new Error("a third agent may be asked");
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, before.id));
+  const again = await handoff(callId, "What did we say?", leo.id);
+  const { run: apart } = await ask(again, "nina");
+  expect(apart?.id).not.toBe(before.id);
+  if (!apart) throw new Error("a third agent may be asked");
+  expect((await ask(apart, handle)).refused).toContain("can't be asked for this work");
+  const left = { type: "agent_state" as const, callId, agentId: leo.id, state: "left" as const, voice: "on" as const };
+  await applyVoiceEvents(calls, [{ id: crypto.randomUUID(), ...left }]);
+  expect((await ask(leos, handle)).refused).toContain("can't be asked for this work");
+
+  // Asked in their own conversation, the right hand reads it as ever, and an agent asks whom it wants.
+  await f.db.update(schema.agentRuns).set({ status: "done" });
   expect(await reads(await typed(lodi))).toEqual([true, true, true]);
   expect((await ask(await typed(leo.id), handle)).refused).toBeUndefined();
   // The call's own agent asks one that is in it.

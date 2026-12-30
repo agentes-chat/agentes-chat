@@ -75,13 +75,18 @@ const YES_UNSPACED =
     ",",
   );
 
-/** Turns such an opening around ("of course not", "claro que não"). */
-const NO = "no,not,don t,nao,non,nicht,nein,kein,niet,geen,nie,не,нет,hayır,degil,bukan,tidak,jangan,usah,perlu".split(
+/** Turns such an opening around ("of course not", "claro que não"), stops it or puts it off ("ok, wait", "pode parar"). */
+const NO = (
+  "no,not,don t,nao,non,nicht,nein,kein,niet,geen,nie,не,нет,hayır,degil,bukan,tidak,jangan,usah,perlu," +
+  "stop,wait,later,hold on,parar,pare,espera,espere,chega,basta,depois,mas tarde,luego,despues,arrete,arretez,attends," +
+  "attendez,plus tard,stopp,warte,spater,aspetta,dopo,piu tardi,wacht,poczekaj,czekaj,pozniej,стоп,хватит,подожди,позже," +
+  "потом,dur,bekle,sonra,yeter,tunggu,nanti,berhenti,cukup"
+).split(",");
+const NO_UNSPACED = "不,别,等一下,停,ない,ません,いいえ,待って,やめて,後で,아니,하지 마,필요 없,잠깐,그만,나중에".split(
   ",",
 );
-const NO_UNSPACED = "不,别,ない,ません,いいえ,아니,하지 마,필요 없".split(",");
 
-/** Whether what someone said opens with a yes, and holds no "no". */
+/** Whether what someone said opens with a yes, and holds no "no" nor "wait". */
 export const saysYes = (text: string) => {
   const said = ` ${plainWords(text)} `;
   if (NO.some((no) => said.includes(` ${plainWords(no)} `)) || NO_UNSPACED.some((no) => said.includes(plainWords(no))))

@@ -49,7 +49,12 @@ export async function callBehindRun(db: Executor, orgId: string, runId: string) 
     .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  const rootId = run && !run.background ? await rootMessageId(db, orgId, run.triggerMessageId) : null;
+  return run && !run.background ? callBehindMessage(db, orgId, run.triggerMessageId) : null;
+}
+
+/** The same of a message: a call's ask, or one another agent's work for it wrote. */
+async function callBehindMessage(db: Executor, orgId: string, messageId: string) {
+  const rootId = await rootMessageId(db, orgId, messageId);
   if (!rootId) return null;
   const [root] = await db
     .select({ agentId: messages.authorAgentId, meta: messages.meta })
@@ -64,8 +69,8 @@ export async function callBehindRun(db: Executor, orgId: string, runId: string) 
  * (`visitedPerson`), and that conversation's own agents: this work gets nothing of it. Null for other work.
  */
 export async function visitedBehindRun(db: Executor, orgId: string, runId: string) {
-  const ask = await callBehindRun(db, orgId, runId);
-  if (!ask || !(await visitedPerson(db, ask.callId, ask.agentId))) return null;
+  const ask = await visitBehind(db, await callBehindRun(db, orgId, runId));
+  if (!ask) return null;
   const [dm] = await db
     .select({ channelId: channels.id, key: channels.dmKey })
     .from(calls)
@@ -74,6 +79,20 @@ export async function visitedBehindRun(db: Executor, orgId: string, runId: strin
   if (!dm) return null;
   const agentIds = (dm.key ?? "").split("|").flatMap((p) => (p.startsWith("a:") ? [p.slice(2)] : []));
   return { channelId: dm.channelId, agentIds };
+}
+
+const visitBehind = async (db: Executor, ask: Awaited<ReturnType<typeof callBehindRun>>) =>
+  ask && (await visitedPerson(db, ask.callId, ask.agentId)) ? ask : null;
+
+/**
+ * Whether a message asks for work of a visit (`visitedBehindRun`) that this run isn't on: what a run may read goes by
+ * what it began with, so work of a visit shares only a run of that visit.
+ */
+export async function otherVisit(db: Executor, orgId: string, messageId: string, runId: string) {
+  const visit = await visitBehind(db, await callBehindMessage(db, orgId, messageId));
+  if (!visit) return false;
+  const run = await callBehindRun(db, orgId, runId);
+  return run?.callId !== visit.callId || run.agentId !== visit.agentId;
 }
 
 function isReply(meta: Record<string, unknown> | null | undefined) {

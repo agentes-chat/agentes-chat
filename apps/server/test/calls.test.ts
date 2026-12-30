@@ -139,6 +139,15 @@ test("closing what an agent called about: only the person it called, whatever th
   expect((await owner(await rung("someone-else"), { method: "PUT", json: { closed: true } })).status).toBe(404);
 });
 
+test("calls switched off while one goes on: it still says who came into it and what they hear", async () => {
+  const voice = createFakeVoiceService();
+  const { owner, orgId } = await start(voice);
+  voice.setConfig({ calls: "off", orgs: "all", visits: true });
+  forgetVoiceConfig();
+  const answer = await (await owner(`/api/app/organizations/${orgId}/calls/available`)).json();
+  expect(answer).toMatchObject({ available: false, visits: true });
+});
+
 test("a call in a voice channel: start, the live list, an agent in, the transcript, leave", async () => {
   const voice = createFakeVoiceService();
   const { owner, orgId, agentId } = await start(voice);

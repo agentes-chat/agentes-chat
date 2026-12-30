@@ -11,6 +11,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   notInArray,
   or,
   schema,
@@ -26,7 +27,7 @@ import { plainLine } from "@agenteschat/ui/markdown";
 import { getAgentCached } from "../agents";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { cancelRun } from "../cancel";
-import { findMember, personNames, plainName, textNames } from "../chat-tools";
+import { findMember, plainName, textNames } from "../chat-tools";
 import { isConfidential, stubOf, threadIsConfidential } from "../confidential";
 import { outInCall } from "../consultations";
 import { nowLine, safeZone, zoneOf } from "../context";
@@ -40,7 +41,7 @@ import {
   publishRecorderEvent,
   publishUserEvent,
 } from "../events";
-import { clockOf, firstName, looseName, saysYes, splitAtRule } from "../format";
+import { clockOf, firstName, looseName, plainWords, saysYes, splitAtRule } from "../format";
 import type { ModelGateway, ServerModel } from "../gateway";
 import type { Judge } from "../judge";
 import { deliverLive } from "../live-steer";
@@ -1477,16 +1478,29 @@ export async function voicePace(
 
 /**
  * Whether `personId` called an agent of these `names` into the call in its last `lines`, oldest first: they said its
- * name, in any spelling, or a yes right after an agent asked them about it by name. Nobody else's words do it.
+ * name, in any spelling, or a yes right after an agent asked them about it by name. Nobody else's words do it. `others`:
+ * everyone else's names. One that holds the agent's ("Vera Costa" for "Vera") calls that one alone, and one that is the
+ * same calls nobody.
  */
 export function calledIn(
   lines: { userId: string | null; agentId: string | null; text: string }[],
-  names: (string | null)[],
+  names: string[],
+  others: string[],
   personId: string,
 ) {
-  // Shorter ones, spelt loosely, are common words ("Ann" as "an").
-  const loose = names.flatMap((n) => (n && looseName(n).length > 2 ? [looseName(n)] : []));
-  const named = (text: string) => textNames(text, names, { unspaced: true }) || textNames(looseName(text), loose);
+  const spellings = [plainWords, looseName].map((as) => {
+    // Short ones, spelt loosely, are common words ("Ann" as "an").
+    const ours = names.map(as).filter((n) => n.length > (as === looseName ? 2 : 0));
+    return { as, ours, longer: others.map(as).filter((n) => textNames(n, ours, { unspaced: true })) };
+  });
+  const named = (text: string) =>
+    spellings.some(({ as, ours, longer }) =>
+      textNames(
+        longer.reduce((rest, name) => rest.replaceAll(name, " "), as(text)),
+        ours,
+        { unspaced: true },
+      ),
+    );
   let asked = false;
   for (const { userId, agentId, text } of lines) {
     if (userId === personId && (named(text) || (asked && saysYes(text)))) return true;
@@ -1504,15 +1518,37 @@ const HEARD_LOOKS = 6;
 /** Whether the person whose direct call this is called that agent in aloud (`calledIn`), since it last left the call. */
 async function calledAloud(
   db: CallsDeps["db"],
-  callId: string,
+  call: { orgId: string; id: string },
   target: { id: string; name: string; handle: string | null },
   personId: string,
   askedAt: Date,
 ) {
-  const [seat] = await db
-    .select({ state: callParticipants.state, leftAt: callParticipants.leftAt })
-    .from(callParticipants)
-    .where(and(eq(callParticipants.callId, callId), eq(callParticipants.agentId, target.id)));
+  const callId = call.id;
+  const [[seat], team, people] = await Promise.all([
+    db
+      .select({ state: callParticipants.state, leftAt: callParticipants.leftAt })
+      .from(callParticipants)
+      .where(and(eq(callParticipants.callId, callId), eq(callParticipants.agentId, target.id))),
+    db
+      .select({ name: agents.name, handle: agents.handle })
+      .from(agents)
+      .where(
+        and(
+          eq(agents.orgId, call.orgId),
+          ne(agents.id, target.id),
+          isNull(agents.archivedAt),
+          isNull(agents.deletedAt),
+        ),
+      ),
+    db
+      .select({ name: users.name, handle: organizationMembers.handle })
+      .from(organizationMembers)
+      .innerJoin(users, eq(users.id, organizationMembers.userId))
+      .where(and(eq(organizationMembers.orgId, call.orgId), accountInUse)),
+  ]);
+  // Never the first word of a longer name alone: of "The Analyst" it is in most of what anyone says.
+  const spoken = (who: { name: string; handle: string | null }) => [who.name, who.handle ?? ""].filter(Boolean);
+  const others = [...team, ...people].flatMap(spoken);
   const left = seat?.state === "left" ? (seat.leftAt?.getTime() ?? 0) : 0;
   const since = new Date(Math.max(askedAt.getTime() - CALLED_BEFORE_MS, left)).toISOString();
   for (let look = 1; ; look++) {
@@ -1528,7 +1564,7 @@ async function calledAloud(
         ),
       )
       .orderBy(callUtterances.startMs);
-    if (calledIn(lines, personNames(target), personId)) return true;
+    if (calledIn(lines, spoken(target), others, personId)) return true;
     if (look === HEARD_LOOKS) return false;
     await Bun.sleep(HEARD_LOOK_MS);
   }
@@ -1559,9 +1595,9 @@ export async function inviteByName(
     );
   if (there) throw new ConflictError(`${target.name} is already in this call`, "call.already_in");
   const visited = target.kind === "agent" ? await visitedPerson(deps.db, call.id, target.id) : null;
-  if (visited && !(await calledAloud(deps.db, call.id, target, visited, askedAt)))
+  if (visited && !(await calledAloud(deps.db, call, target, visited, askedAt)))
     throw new ForbiddenError(
-      `${target.name}'s name wasn't heard in the call: ask them to say whom to call in`,
+      `${target.name}'s name wasn't heard in the call: ask them in one short question whether to call ${target.name} in, by that whole name, and do it once they say yes`,
       "call.not_named",
     );
   if (target.kind === "agent") await inviteAgent(deps, userId, call.orgId, call.id, target.id);

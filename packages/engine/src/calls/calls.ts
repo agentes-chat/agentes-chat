@@ -237,8 +237,8 @@ export async function guestsAvailable(deps: Pick<CallsDeps, "voice" | "now">) {
 }
 
 /** Whether another agent can come into an agent's direct call: the voice service keeps what was said before from it. */
-export async function visitsAvailable(deps: Pick<CallsDeps, "voice" | "now">) {
-  return (await voiceConfig(deps)).visits === true;
+export async function visitsAvailable(deps: Pick<CallsDeps, "voice" | "now">, options?: { current: boolean }) {
+  return (await voiceConfig(deps, options)).visits === true;
 }
 
 /**
@@ -1634,7 +1634,7 @@ export async function requireAgentCaller(
     const refusal = noDmRefusal(membership, agent);
     if (refusal) throw refusal;
     const own = (channel.dmKey ?? "").split("|").includes(`a:${agentId}`);
-    const mayVisit = visitedIn(channel.dmKey, agentId) !== null && (await visitsAvailable(deps));
+    const mayVisit = visitedIn(channel.dmKey, agentId) !== null && (await visitsAvailable(deps, { current: true }));
     if (!own && !isRightHand(agent) && !mayVisit) {
       throw new ForbiddenError("Only the agent of this conversation joins its call", "call.agent_not_here");
     }
@@ -1940,10 +1940,13 @@ export async function removeAgent(deps: CallsDeps, userId: string, orgId: string
     .from(agents)
     .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
   if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
-  if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(deps.db, agent, userId);
+  const visited = await visitedPerson(deps.db, call.id, agentId);
+  // Out of their own conversation's call, they always send another agent away: it hears them while it is there.
+  if (visited !== userId && !canTalkTo(agent, userId, speakerOf(membership)))
+    throw await audienceError(deps.db, agent, userId);
   // Sent away from another agent's call, an answer minutes later would be a surprise. Before its seat goes: work another
   // agent's reply woke is the call's only while the agent is in it. Whatever fails there, it leaves.
-  if (call.state === "live" && (await visitedPerson(deps.db, call.id, agentId))) {
+  if (call.state === "live" && visited) {
     // Here and not at the top: it loads this file.
     const { stopCallWork } = await import("./bridge");
     await stopCallWork(deps, call, agentId, userId).catch(() => {});
