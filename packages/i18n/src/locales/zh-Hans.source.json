@@ -3479,6 +3479,9 @@
   "onboarding.import.access.onlyYou": {
     "value": "Only you"
   },
+  "onboarding.import.access.wider": {
+    "value": "Check the agent and those people get what the file brings too."
+  },
   "onboarding.import.access.everyone": {
     "value": "Everyone here"
   },
@@ -5314,6 +5317,9 @@
   },
   "rightHandApprovals.budgetHelp": {
     "value": "Above that, the request goes to you."
+  },
+  "rightHandApprovals.budgetMax": {
+    "value": "At most {{amount}}."
   },
   "rightHandApprovals.perMonth": {
     "value": "/month"
@@ -10948,6 +10954,9 @@
   },
   "agentEmail.dialog.done": {
     "value": "Done"
+  },
+  "agentEmail.signature.ai": {
+    "value": "AI agent at {{workspace}}"
   },
   "agentEmail.signature.title": {
     "value": "Signature"
@@ -17443,6 +17452,9 @@
   },
   "agent.budgetInvalid": {
     "value": "Use a value greater than zero."
+  },
+  "agent.amountEither": {
+    "value": "{{a}} or {{b}}? Type one of the two."
   },
   "agent.notFound": {
     "value": "This agent doesn't exist or was archived."
@@ -43256,6 +43268,9 @@
   "connectorUse.resources.saved": {
     "value": "Agents now use {{what}}."
   },
+  "connectorUse.resources.readOnly": {
+    "value": "Only whoever manages apps changes it."
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },
@@ -54478,6 +54493,9 @@
   },
   "chat.consultPanel.helping": {
     "value": "helping {{name}}"
+  },
+  "chat.consultPanel.asked": {
+    "value": "asked by {{name}}"
   },
   "chat.consultPanel.see": {
     "value": "See conversation"

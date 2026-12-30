@@ -5,8 +5,8 @@ import {
   useMembers,
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
+import { amountProblem, amountText } from "@agenteschat/client/lib/amounts";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { formatBudgetUsd, formatPercent } from "@agenteschat/client/lib/format";
 import { readBudget } from "@agenteschat/client/lib/new-agent";
 import { can } from "@agenteschat/client/lib/permissions";
 import { groupBudget } from "@agenteschat/client/lib/usage-parts";
@@ -41,6 +41,7 @@ import { PromptForm } from "../shared/PromptForm";
 import { goBack, successHaptic, useLatest } from "../shared/parts";
 import { NOBODY, nobodyOption, personOptions } from "../shared/pick-options";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { BudgetBar } from "../usage/CutList";
 
 /** The web's name field (the server takes up to this many characters). */
 const NAME = { max: 80 };
@@ -322,8 +323,9 @@ function BudgetRow({ group, onPress }: { group: AgentGroup; onPress?: () => void
       <GroupedRow
         icon="wallet"
         label={label}
-        value={formatBudgetUsd(i18n.language, group.monthlyBudgetUsd ?? 0)}
-        sub={t("usageOverview.apiShare", { percent: formatPercent(i18n.language, budget.percent) })}
+        sub={budget.text}
+        subLines={0}
+        below={<BudgetBar {...budget} />}
         chevron
         onPress={onPress}
       />
@@ -337,6 +339,7 @@ function BudgetRow({ group, onPress }: { group: AgentGroup; onPress?: () => void
       hint={{ name: t("common.about", { label }), text: t("team.sectors.budgetHelp") }}
       status={budget.text}
       subLines={2}
+      below={<BudgetBar {...budget} />}
     />
   ) : null;
 }
@@ -351,10 +354,10 @@ function BudgetForm({
   saved: number | null;
   save: (amount: number | null) => Promise<void>;
 }) {
-  const { t } = useTranslation();
-  const [text, setText] = useState(saved === null ? "" : String(saved));
+  const { t, i18n } = useTranslation();
+  const [text, setText] = useState(saved === null ? "" : amountText(i18n.language, saved));
   const [busy, setBusy] = useState(false);
-  const { amount, invalid } = readBudget(text);
+  const { amount, invalid } = readBudget(text, i18n.language);
   // A saved 0 left as it is is no mistake.
   const wrong = invalid && amount !== saved;
   return (
@@ -362,7 +365,9 @@ function BudgetForm({
       <SheetTitle title={title} />
       <Locked when={busy}>
         <BudgetField value={text} onChangeText={setText} label={title} autoFocus />
-        <GroupedFooter wrong={wrong}>{t(wrong ? "agent.budgetInvalid" : "team.sectors.budgetHelp")}</GroupedFooter>
+        <GroupedFooter wrong={wrong}>
+          {(wrong && amountProblem(t, i18n.language, text)) || t("team.sectors.budgetHelp")}
+        </GroupedFooter>
       </Locked>
       <SheetFoot>
         <Button
