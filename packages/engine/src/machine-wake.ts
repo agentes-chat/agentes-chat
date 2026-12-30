@@ -57,13 +57,23 @@ const wantedWrites = new Map<string, number>();
 const managedRow = (machineId: string) =>
   and(eq(machines.id, machineId), eq(machines.kind, "managed"), isNull(machines.deletedAt));
 
-/**
- * Records use of the workspace's own computer (`wanted_at`) without asking to wake it: `hub.call` notes it when a
- * work request starts, periodically while it stays in flight past `WANTED_BUSY_MS`, and when it ends.
- */
-export async function noteMachineUse(db: Database, machineId: string, now = Date.now()) {
+/** Claims a write slot for `machineId`'s `wanted_at` at most once every `WANTED_WRITE_MS` per process. */
+function claimWantedWrite(machineId: string, now: number): boolean {
+  const last = wantedWrites.get(machineId);
+  if (last !== undefined && now >= last && now - last < WANTED_WRITE_MS) return false;
   if (wantedWrites.size >= 10_000) wantedWrites.clear();
   wantedWrites.set(machineId, now);
+  return true;
+}
+
+/**
+ * Records use of the workspace's own computer (`wanted_at`) without asking to wake it: `hub.call` notes it when a
+ * work request starts, periodically while it stays in flight past `WANTED_BUSY_MS`, and when it ends. Throttled to
+ * `WANTED_WRITE_MS` per computer and server process (sharing the window with `wantMachine`), so sequential calls don't
+ * rewrite the row on every request.
+ */
+export async function noteMachineUse(db: Database, machineId: string, now = Date.now()) {
+  if (!claimWantedWrite(machineId, now)) return;
   const at = new Date(now).toISOString();
   await db
     .update(machines)
@@ -79,12 +89,7 @@ export async function noteMachineUse(db: Database, machineId: string, now = Date
  */
 export async function wantMachine(db: Database, machineId: string, why: WakeWhy, now = Date.now()) {
   if (why === "intent") return guessWake(db, machineId, now);
-  const last = wantedWrites.get(machineId);
-  const write = last === undefined || now - last >= WANTED_WRITE_MS;
-  if (write) {
-    if (wantedWrites.size >= 10_000) wantedWrites.clear();
-    wantedWrites.set(machineId, now);
-  }
+  const write = claimWantedWrite(machineId, now);
   const columns = { orgId: machines.orgId, standbyAt: machines.standbyAt };
   const [row] = write
     ? await db

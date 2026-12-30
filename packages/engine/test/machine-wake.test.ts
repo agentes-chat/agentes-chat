@@ -6,6 +6,8 @@ import {
   callWhenBack,
   computerBackSoon,
   computerQueue,
+  createBrowserLive,
+  createDesktopControl,
   createMachineHub,
   createRoutine,
   createWebToolSource,
@@ -881,7 +883,8 @@ describe("what the operator decides with", () => {
     await pairedRead;
     expect((await machineRow(paired.machineId)).wantedAt).toBeNull();
 
-    // A read on the awake managed computer marks it busy and notes use at start and again at end.
+    // A read on the awake managed computer marks it busy and notes use at start; quick sequential calls within
+    // `WANTED_WRITE_MS` keep `busy: true` without rewriting `wanted_at` on every call.
     const readCall = hub.call(machineId, { op: "read", path: "README.md", maxBytes: 1024 });
     await until(() => managedRunner.sent.length === 1, "read sent");
     expect(await machineActivity(f.db, m)).toMatchObject({
@@ -895,12 +898,13 @@ describe("what the operator decides with", () => {
     await readCall;
     expect(await machineActivity(f.db, m)).toMatchObject({
       busy: true,
-      lastUsedAt: new Date(tReadEnd),
-      workedAt: new Date(tReadEnd),
+      lastUsedAt: new Date(t0),
+      workedAt: new Date(t0),
     });
 
-    // A command taken over after a drop (`exec` with `reattach: true`) counts as active work too.
-    const tReattachStart = tReadEnd + 10_000;
+    // A command taken over after a drop (`exec` with `reattach: true`) counts as active work too, and updates
+    // `wanted_at` at start and end once `WANTED_WRITE_MS` has elapsed.
+    const tReattachStart = t0 + WANTED_WRITE_MS;
     setSystemTime(new Date(tReattachStart));
     const reattachCall = hub.call(machineId, {
       op: "exec",
@@ -916,7 +920,7 @@ describe("what the operator decides with", () => {
       lastUsedAt: new Date(tReattachStart),
       workedAt: new Date(tReattachStart),
     });
-    const tReattachEnd = tReattachStart + 5_000;
+    const tReattachEnd = tReattachStart + WANTED_WRITE_MS;
     setSystemTime(new Date(tReattachEnd));
     await replyNext(managedRunner, { exitCode: 0, stdout: "ok", stderr: "", timedOut: false });
     await reattachCall;
@@ -927,7 +931,7 @@ describe("what the operator decides with", () => {
     });
 
     // A command longer than `WANTED_BUSY_MS` stays busy while running and notes its end time when finished.
-    const tLongStart = tReattachEnd + 10_000;
+    const tLongStart = tReattachEnd + WANTED_WRITE_MS;
     setSystemTime(new Date(tLongStart));
     const longCall = hub.call(machineId, { op: "exec", command: "sleep 180", timeoutSeconds: 300, stream: false });
     await until(() => managedRunner.sent.length === 1, "long exec sent");
@@ -939,7 +943,7 @@ describe("what the operator decides with", () => {
       lastUsedAt: new Date(tPastWindow),
       workedAt: new Date(tPastWindow),
     });
-    const tLongEnd = tPastWindow + 10_000;
+    const tLongEnd = tPastWindow + WANTED_WRITE_MS;
     setSystemTime(new Date(tLongEnd));
     await replyNext(managedRunner, { exitCode: 0, stdout: "done", stderr: "", timedOut: false });
     await longCall;
@@ -977,7 +981,7 @@ describe("what the operator decides with", () => {
         lastUsedAt: new Date(tRemoteStart),
         workedAt: new Date(tRemoteStart),
       });
-      const tRemoteEnd = tRemoteStart + 8_000;
+      const tRemoteEnd = tRemoteStart + WANTED_WRITE_MS;
       setSystemTime(new Date(tRemoteEnd));
       await replyNext(managedRunner, { exitCode: 0, stdout: "remote", stderr: "", timedOut: false });
       await remoteCall;
@@ -990,6 +994,85 @@ describe("what the operator decides with", () => {
       await hubB.stop();
     }
   });
+
+  test.each(["browser", "desktop"] as const)(
+    "a pending %s handoff keepAlive does not mark an idle managed computer busy or used",
+    async (screen) => {
+      f = await setup();
+      const { machineId, token } = await managedComputer();
+      await f.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, f.agent.id));
+      const m = { id: machineId, orgId: f.org.id };
+      hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a" });
+      const activeHub = hub;
+      const sent: string[] = [];
+      const conn = activeHub.open({
+        send: (raw) => {
+          const frame = JSON.parse(raw) as { type: string; id?: string; op?: string };
+          if (frame.type !== "request" || !frame.id || !frame.op) return;
+          sent.push(frame.op);
+          queueMicrotask(() => {
+            void activeHub.message(conn, JSON.stringify({ type: "result", id: frame.id, ok: true, data: {} }));
+          });
+        },
+        close: () => {},
+      });
+      await activeHub.message(
+        conn,
+        JSON.stringify({
+          type: "hello",
+          token,
+          hostname: "vm-7f3a",
+          os: "linux",
+          arch: "x64",
+          version: "1.0.0",
+          protocol: MACHINE_PROTOCOL_VERSION,
+          workspace: "/var/lib/agentes-runner/work",
+          exec: true,
+        }),
+      );
+      const threeHoursAgo = new Date(Date.now() - 3 * 3_600_000);
+      await f.db.update(schema.machines).set({ wantedAt: threeHoursAgo }).where(eq(schema.machines.id, machineId));
+      const [handoff] = await f.db
+        .insert(schema.browserHandoffs)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          machineId,
+          screen,
+          kind: "takeover",
+          status: "pending",
+          expiresAt: new Date(Date.now() + 24 * 3_600_000),
+        })
+        .returning();
+      if (!handoff) throw new Error("no handoff");
+
+      const browserLive = createBrowserLive({ db: f.db, pubsub: f.pubsub, hub: activeHub });
+      const desktopControl = createDesktopControl({
+        db: f.db,
+        pubsub: f.pubsub,
+        hub: activeHub,
+        streams: { closeWhere: () => 0, some: () => false, switchWhere: () => 0, switches: () => false },
+      });
+      try {
+        const kept = screen === "browser" ? await browserLive.keepAlive() : await desktopControl.keepAlive();
+        expect(kept).toBe(1);
+        expect(sent).toEqual([screen === "browser" ? "browser.act" : "desktop.session.start"]);
+        expect(await machineActivity(f.db, m)).toMatchObject({
+          busy: false,
+          lastUsedAt: threeHoursAgo,
+          workedAt: threeHoursAgo,
+        });
+        // Once a person opens the card (`active`), `machineActivity` counts it as busy.
+        await f.db
+          .update(schema.browserHandoffs)
+          .set({ status: "active", controllerUserId: f.owner.id })
+          .where(eq(schema.browserHandoffs.id, handoff.id));
+        expect((await machineActivity(f.db, m)).busy).toBe(true);
+      } finally {
+        desktopControl.close();
+      }
+    },
+  );
 });
 
 describe("a run's wait while it wakes", () => {

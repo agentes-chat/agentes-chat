@@ -248,6 +248,8 @@ export interface MachineCallOptions {
   answers?: ExecAnswers;
   /** As `GatewayCall.whilePaused`, for a `brain.turn`. */
   whilePaused?: boolean;
+  /** Only keeps something open or cleans up there: not use of the computer. */
+  notUse?: boolean;
 }
 
 /**
@@ -3625,7 +3627,8 @@ export function createMachineHub(deps: MachineHubDeps) {
           }
         }
         const named = await outgoing(conn.orgId, request, conn.protocol, conn.machineId);
-        return withCallUse(machineId, conn.kind, request, () => callLocal(conn, named, options));
+        const run = () => callLocal(conn, named, options);
+        return options.notUse ? run() : withCallUse(machineId, conn.kind, request, run);
       }
       const row = await getMachineById(db, machineId);
       if (!row || row.deletedAt) throw new MachineOfflineError(row?.name ?? "computer", row?.kind);
@@ -3642,7 +3645,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       }
       const connectedReplica = row.connectedReplica;
       const named = await outgoing(row.orgId, request, row.protocol, row.id);
-      return withCallUse(row.id, row.kind, request, () => callRemote({ ...row, connectedReplica }, named, options));
+      const run = () => callRemote({ ...row, connectedReplica }, named, options);
+      return options.notUse ? run() : withCallUse(row.id, row.kind, request, run);
     },
 
     /**
