@@ -4139,6 +4139,7 @@
     "copied": "アドレスをコピーしました",
     "settings": "メールの設定",
     "search": "メールを検索",
+    "refresh": "更新",
     "show": "表示",
     "folder": {
       "inbox": "受信",
@@ -4180,6 +4181,10 @@
       "title": "{{name}}のアドレスを準備しています",
       "text": "多くのエージェントが同時にアドレスを受け取るときは、時間がかかることがあります。"
     },
+    "held": {
+      "title": "プランが始まると{{name}}にアドレスが付きます",
+      "text": "プランが始まるとアドレスが付きます"
+    },
     "failed": {
       "title": "{{name}}のアドレスはまだ準備できていません",
       "text": "引き続き試しています。今すぐ試すこともできます。"
@@ -4205,6 +4210,7 @@
     "state": {
       "off": "オフ",
       "creating": "準備中",
+      "held": "プラン開始時",
       "failed": "まだ準備できていません"
     },
     "reason": {
@@ -4239,6 +4245,7 @@
       "person": "ここの誰かがこの送信者のメールを迷惑メールに移したため、{{name}}は読みません。",
       "show": "本文を表示",
       "not": "迷惑メールではない、{{name}}に読ませる",
+      "notSpam": "迷惑メールではない",
       "textLabel": "メールの内容",
       "noText": "本文はありません。",
       "moved": "受信に移しました。{{name}}が読めるようになります",
@@ -5854,8 +5861,8 @@
   "question": {
     "answer": "回答",
     "placeholder": "あなたの回答",
-    "answered": "{{name}}の回答: <b>{{answer}}</b>",
-    "answeredByYou": "あなたの回答: <b>{{answer}}</b>",
+    "answered": "{{name}}が回答しました",
+    "answeredByYou": "あなたが回答しました",
     "chip": "回答待ち",
     "group": "{{agent}}からの質問",
     "alreadyAnswered": "この質問はすでに回答済みか、終了しています。",
@@ -6296,7 +6303,17 @@
     "calm": {
       "title": "すべて確認済み"
     },
-    "firstRun": "最初のステップ · {{total}}件中{{done}}件"
+    "firstRun": "最初のステップ · {{total}}件中{{done}}件",
+    "customize": {
+      "open": "カスタマイズ",
+      "title": "ホームをカスタマイズ",
+      "show": "ホームに表示",
+      "widgets": "ウィジェット",
+      "later": "内容があるときに表示されます",
+      "hide": "ホームで非表示",
+      "hidden": "「{{name}}」をホームから外しました",
+      "organize": "ウィジェットを並べ替え"
+    }
   },
   "notifications": {
     "title": "受信トレイ",
@@ -14625,10 +14642,6 @@
     "close": "閉じる",
     "closed": "{{title}} · 終了",
     "reopen": "もう一度表示",
-    "answeredBy": "{{name}}が選びました",
-    "receipt_other": "{{count}}件の質問に回答しました",
-    "receiptBy_other": "{{name}}が{{count}}件の質問に回答しました",
-    "fold": "たたむ",
     "failed": "選択を送信できませんでした。もう一度お試しください。",
     "tooLongFix": "回答を短くしてください。",
     "recommended": "おすすめ",
@@ -17856,6 +17869,7 @@
     "upload": "ファイルをアップロード",
     "uploading": "「{{name}}」をアップロード中…",
     "uploaded": "「{{name}}」をDriveに追加しました。",
+    "uploadedMany_other": "{{count}}件のファイルをDriveに追加しました。",
     "uploadVersion": "新しいバージョンをアップロード",
     "uploadingVersion": "アップロード中…",
     "tooLarge": "「{{name}}」は1ファイルあたりの上限{{max}}を超えています。",
@@ -21472,14 +21486,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}}があなたの承認を待っています",
       "yourAnswer": "{{name}}があなたの回答を待っています",
-      "helping": "{{to}}が{{from}}を手伝っています",
+      "helping": "{{to}}が{{from}}の依頼で作業中",
       "done": "{{to}}が完了しました。{{from}}が書いています",
       "notDone": "{{to}}は完了できませんでした。{{from}}が書いています",
       "handedOff": "{{to}}は{{from}}から任された作業をしています"
     },
     "consultLine": {
       "answering": "{{name}}に回答中",
-      "helping": "{{name}}を手伝っています",
+      "helping": "{{name}}の依頼で作業中",
       "yourApproval": "あなたの承認を待っています",
       "yourAnswer": "あなたの回答を待っています",
       "waitingApproval": "承認を待っています",
@@ -21599,7 +21613,6 @@
       "talk": "{{name}}と話す",
       "missing": "この会話はもうありません。",
       "missingWhy": "削除されたか、依頼された場所を見られなくなりました。",
-      "helping": "{{name}}を手伝っています",
       "asked": "{{name}}の依頼",
       "see": "会話を見る",
       "whole": "会話全体を見る",
@@ -22023,6 +22036,8 @@
     "sayHiPerson": "{{name}}にあいさつしましょう",
     "sayHiChannel": "#{{channel}}であいさつしましょう",
     "sayHiText": "@でエージェントをメンションすると、会話に参加します。",
+    "noAgentChannel": "#{{channel}}にはまだエージェントがいません",
+    "noAgentText": "エージェントを追加すると、ここで返事がもらえます。",
     "readOnlyEmpty": "メッセージはここに表示されます",
     "suggestions": "始めるためのヒント",
     "suggest": {
@@ -22872,13 +22887,15 @@
       "helpingYou": "あなたが対応中",
       "watch": "見る",
       "continue": "続ける",
-      "doneBy": "{{time}}に{{name}}が完了しました。{{agent}}はページを読み直して作業を続けました。",
-      "doneByYou": "{{time}}にあなたが完了しました。{{agent}}はページを読み直して作業を続けました。",
-      "doneAt": "{{time}}に完了しました。{{agent}}はページを読み直して作業を続けました。",
-      "failed": "うまくいきませんでした。",
-      "expired": "時間内に誰も開きませんでした。{{name}}は停止して、そのことを伝えました。",
-      "cancelled": "リクエストはキャンセルされました。",
-      "withdrawn": "{{name}}にはもう必要ありません。",
+      "doneBy": "{{name}}が完了しました",
+      "doneByYou": "あなたが完了しました",
+      "done": "完了しました",
+      "failed": "うまくいきませんでした",
+      "expired": "時間内に誰も開きませんでした",
+      "leftBy": "{{name}}が開きましたが、返さずに離れました",
+      "leftByYou": "あなたが開きましたが、返さずに離れました",
+      "cancelled": "リクエストはキャンセルされました",
+      "withdrawn": "{{name}}にはもう必要ありません",
       "busy": "すでにほかの人が対応しています。",
       "openFailed": "今は開けませんでした。もう一度お試しください。"
     },
@@ -23531,10 +23548,7 @@
     "seeWhole": "画面全体を見る",
     "card": {
       "group": "{{name}}からのコンピューター操作の手伝い依頼",
-      "where": "{{name}}の画面で",
-      "doneBy": "{{time}}に{{name}}が対応しました。{{agent}}は画面を確認し直して作業を続けました。",
-      "doneByYou": "{{time}}にあなたが対応しました。{{agent}}は画面を確認し直して作業を続けました。",
-      "doneAt": "{{time}}に完了しました。{{agent}}は画面を確認し直して作業を続けました。"
+      "where": "{{name}}の画面で"
     },
     "after": {
       "titleNoSite": "画面を使用",
@@ -24123,7 +24137,6 @@
       "size": "サイズ",
       "remove": "削除",
       "drag": "ドラッグして移動",
-      "fixed": "固定",
       "role": "移動できるウィジェット",
       "help": "スペースまたはEnterでカードを持ち上げ、矢印キーで移動し、スペースまたはEnterで置き、Escでキャンセルします。矢印キーだけなら1つずつ移動します。",
       "picked": "「{{title}}」を持ち上げました。矢印キーで移動、スペースで置く、Escでキャンセルです。",

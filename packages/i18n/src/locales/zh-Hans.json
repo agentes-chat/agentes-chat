@@ -4140,6 +4140,7 @@
     "copied": "已复制地址",
     "settings": "邮件设置",
     "search": "搜索邮件",
+    "refresh": "刷新",
     "show": "显示",
     "folder": {
       "inbox": "收件箱",
@@ -4181,6 +4182,10 @@
       "title": "正在准备 {{name}} 的地址",
       "text": "很多智能体同时获取地址时，可能需要一些时间。"
     },
+    "held": {
+      "title": "套餐开始后，{{name}} 会获得一个地址",
+      "text": "套餐开始后会获得一个地址"
+    },
     "failed": {
       "title": "{{name}} 的地址还没准备好",
       "text": "我们会继续尝试。你也可以现在再试一次。"
@@ -4206,6 +4211,7 @@
     "state": {
       "off": "已关闭",
       "creating": "准备中",
+      "held": "套餐开始后",
       "failed": "还没准备好"
     },
     "reason": {
@@ -4240,6 +4246,7 @@
       "person": "这里有人把这个发件人的邮件移到了垃圾邮件，所以 {{name}} 不会读。",
       "show": "显示正文",
       "not": "不是垃圾邮件，让 {{name}} 读",
+      "notSpam": "不是垃圾邮件",
       "textLabel": "邮件内容",
       "noText": "没有正文。",
       "moved": "已移到收件箱，{{name}} 可以读到了",
@@ -5853,8 +5860,8 @@
   "question": {
     "answer": "回答",
     "placeholder": "你的回答",
-    "answered": "{{name}} 已回答：<b>{{answer}}</b>",
-    "answeredByYou": "你已回答：<b>{{answer}}</b>",
+    "answered": "{{name}} 已回答",
+    "answeredByYou": "你已回答",
     "chip": "等待回答",
     "group": "来自 {{agent}} 的问题",
     "alreadyAnswered": "这个问题已被回答或已关闭。",
@@ -6297,7 +6304,17 @@
     "calm": {
       "title": "全部处理完了"
     },
-    "firstRun": "入门步骤 · {{done}}/{{total}}"
+    "firstRun": "入门步骤 · {{done}}/{{total}}",
+    "customize": {
+      "open": "自定义",
+      "title": "自定义首页",
+      "show": "在首页显示",
+      "widgets": "小组件",
+      "later": "有内容时显示",
+      "hide": "在首页隐藏",
+      "hidden": "已在首页隐藏“{{name}}”",
+      "organize": "整理小组件"
+    }
   },
   "notifications": {
     "title": "收件箱",
@@ -14695,10 +14712,6 @@
     "close": "关闭",
     "closed": "{{title}} · 已关闭",
     "reopen": "再次显示",
-    "answeredBy": "{{name}} 已选择",
-    "receipt_other": "你回答了 {{count}} 个问题",
-    "receiptBy_other": "{{name}} 回答了 {{count}} 个问题",
-    "fold": "收起",
     "failed": "你的选择没有发送成功。请重试。",
     "tooLongFix": "请缩短回答。",
     "recommended": "推荐",
@@ -17922,6 +17935,7 @@
     "upload": "上传文件",
     "uploading": "正在上传“{{name}}”…",
     "uploaded": "“{{name}}”已在 Drive 中。",
+    "uploadedMany_other": "{{count}} 个文件已在 Drive 中。",
     "uploadVersion": "上传新版本",
     "uploadingVersion": "正在上传…",
     "tooLarge": "“{{name}}”超过 {{max}}，这是单个文件的上限。",
@@ -21533,15 +21547,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} 正在等你批准",
       "yourAnswer": "{{name}} 正在等你回答",
-      "helping": "{{to}} 正在协助 {{from}}",
-      "helping_female": "{{to}} 正在协助 {{from}}",
+      "helping": "{{to}} 正在应 {{from}} 的要求工作",
       "done": "{{to}} 已完成。{{from}} 正在撰写",
       "notDone": "{{to}} 没有完成。{{from}} 正在撰写",
       "handedOff": "{{to}} 正在处理 {{from}} 交给它的工作"
     },
     "consultLine": {
       "answering": "正在回答 {{name}}",
-      "helping": "正在协助 {{name}}",
+      "helping": "正在应 {{name}} 的要求工作",
       "yourApproval": "正在等你批准",
       "yourAnswer": "正在等你回答",
       "waitingApproval": "正在等待批准",
@@ -21673,8 +21686,6 @@
       "talk_female": "和 {{name}} 对话",
       "missing": "这段对话已不在这里。",
       "missingWhy": "它已被删除，或者你已无法查看它被提出的地方。",
-      "helping": "正在协助 {{name}}",
-      "helping_female": "正在协助 {{name}}",
       "asked": "应 {{name}} 的要求",
       "see": "查看对话",
       "whole": "查看完整对话",
@@ -22099,6 +22110,8 @@
     "sayHiPerson": "跟 {{name}} 打个招呼",
     "sayHiChannel": "在 #{{channel}} 打个招呼",
     "sayHiText": "用 @ 提及智能体，它就会加入对话。",
+    "noAgentChannel": "#{{channel}} 里还没有智能体",
+    "noAgentText": "添加智能体，就能在这里得到回答。",
     "readOnlyEmpty": "消息会显示在这里",
     "suggestions": "开始的建议",
     "suggest": {
@@ -22958,17 +22971,15 @@
       "helpingYou": "你正在帮忙",
       "watch": "观看",
       "continue": "继续",
-      "doneBy": "{{name}} 于 {{time}} 完成。{{agent}} 重新读取了页面并继续工作。",
-      "doneBy_female": "{{name}} 于 {{time}} 完成。{{agent}} 重新读取了页面并继续工作。",
-      "doneByYou": "你于 {{time}} 完成。{{agent}} 重新读取了页面并继续工作。",
-      "doneByYou_female": "你于 {{time}} 完成。{{agent}} 重新读取了页面并继续工作。",
-      "doneAt": "于 {{time}} 完成。{{agent}} 重新读取了页面并继续工作。",
-      "failed": "没有成功。",
-      "expired": "没有人及时打开。{{name}} 已停止并告知。",
-      "expired_female": "没有人及时打开。{{name}} 已停止并告知。",
-      "cancelled": "请求已取消。",
-      "withdrawn": "{{name}} 不再需要这个了。",
-      "withdrawn_female": "{{name}} 不再需要这个了。",
+      "doneBy": "由 {{name}} 完成",
+      "doneByYou": "由你完成",
+      "done": "已完成",
+      "failed": "没有成功",
+      "expired": "没有人及时打开",
+      "leftBy": "{{name}} 打开后未交还就离开了",
+      "leftByYou": "你打开后未交还就离开了",
+      "cancelled": "请求已取消",
+      "withdrawn": "{{name}} 不再需要这个了",
       "busy": "已有其他人在帮忙。",
       "openFailed": "暂时无法打开，请重试。"
     },
@@ -23695,12 +23706,7 @@
       "group": "{{name}} 在电脑上请求协助",
       "group_female": "{{name}} 在电脑上请求协助",
       "where": "在 {{name}} 的屏幕上",
-      "where_female": "在 {{name}} 的屏幕上",
-      "doneBy": "{{name}} 于 {{time}} 完成。{{agent}} 重新查看了屏幕并继续工作。",
-      "doneBy_female": "{{name}} 于 {{time}} 完成。{{agent}} 重新查看了屏幕并继续工作。",
-      "doneByYou": "你于 {{time}} 完成。{{agent}} 重新查看了屏幕并继续工作。",
-      "doneByYou_female": "你于 {{time}} 完成。{{agent}} 重新查看了屏幕并继续工作。",
-      "doneAt": "于 {{time}} 完成。{{agent}} 重新查看了屏幕并继续工作。"
+      "where_female": "在 {{name}} 的屏幕上"
     },
     "after": {
       "titleNoSite": "使用了屏幕",
@@ -24304,7 +24310,6 @@
       "size": "大小",
       "remove": "移除",
       "drag": "拖动以移动",
-      "fixed": "固定",
       "role": "可移动的小组件",
       "help": "按空格或 Enter 拿起卡片，用方向键移动，再按空格或 Enter 放下，按 Esc 取消。只按方向键会一次移动一格。",
       "picked": "你拿起了“{{title}}”。方向键移动，空格放下，Esc 取消。",

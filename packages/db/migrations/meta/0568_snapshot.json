@@ -1,5 +1,5 @@
 {
-  "id": "018ed1a4-a517-4e5a-a543-5ab269a2ebce",
+  "id": "acab0d9b-ae22-451c-8f2b-db5735eec438",
   "prevId": "5b2b3c9c-6c7f-41af-b2c1-48206d22dcb5",
   "version": "7",
   "dialect": "postgresql",
@@ -40903,6 +40903,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "own_words": {
+          "name": "own_words",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "next_run_at": {
           "name": "next_run_at",

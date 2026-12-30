@@ -1,1 +1,0 @@
-ALTER TABLE "right_hand_seats" ADD COLUMN "tool_servers" jsonb;

@@ -3652,22 +3652,8 @@
     {
       "idx": 568,
       "version": "7",
-      "when": 1798593999954,
-      "tag": "0568_right_hand_tool_servers",
-      "breakpoints": true
-    },
-    {
-      "idx": 569,
-      "version": "7",
-      "when": 1798621436803,
-      "tag": "0569_routine_own_words",
-      "breakpoints": true
-    },
-    {
-      "idx": 570,
-      "version": "7",
-      "when": 1798643458737,
-      "tag": "0570_answers_kept_on_delete",
+      "when": 1798647270115,
+      "tag": "0568_right_hand_own_rights",
       "breakpoints": true
     }
   ]

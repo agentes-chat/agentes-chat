@@ -4321,6 +4321,7 @@
     "copied": "Adres gekopieerd",
     "settings": "E-mailinstellingen",
     "search": "E-mail zoeken",
+    "refresh": "Vernieuwen",
     "show": "Tonen",
     "folder": {
       "inbox": "Inbox",
@@ -4364,6 +4365,10 @@
       "title": "Adres van {{name}} wordt ingesteld",
       "text": "Dit kan even duren als veel agents er tegelijk een krijgen."
     },
+    "held": {
+      "title": "{{name}} krijgt een adres als het abonnement begint",
+      "text": "Krijgt een adres als het abonnement begint"
+    },
     "failed": {
       "title": "Het adres van {{name}} is nog niet klaar",
       "text": "We blijven het proberen. Je kunt het ook nu proberen."
@@ -4390,6 +4395,7 @@
     "state": {
       "off": "Uit",
       "creating": "Wordt ingesteld",
+      "held": "Als het abonnement begint",
       "failed": "Nog niet klaar"
     },
     "reason": {
@@ -4424,6 +4430,7 @@
       "person": "Iemand hier heeft e-mail van deze afzender naar spam verplaatst, dus {{name}} leest die niet.",
       "show": "Tekst tonen",
       "not": "Geen spam, laat {{name}} het lezen",
+      "notSpam": "Geen spam",
       "textLabel": "Wat er in de e-mail staat",
       "noText": "Er staat geen tekst in.",
       "moved": "Verplaatst naar de inbox, waar {{name}} het kan lezen",
@@ -6086,8 +6093,8 @@
   "question": {
     "answer": "Antwoorden",
     "placeholder": "Je antwoord",
-    "answered": "Beantwoord door {{name}}: <b>{{answer}}</b>",
-    "answeredByYou": "Jij antwoordde: <b>{{answer}}</b>",
+    "answered": "Beantwoord door {{name}}",
+    "answeredByYou": "Je hebt geantwoord",
     "chip": "Wacht op een antwoord",
     "group": "Vraag van {{agent}}",
     "alreadyAnswered": "Deze vraag is al beantwoord of gesloten.",
@@ -6544,7 +6551,17 @@
     "calm": {
       "title": "Je bent helemaal bij"
     },
-    "firstRun": "Eerste stappen · {{done}} van {{total}}"
+    "firstRun": "Eerste stappen · {{done}} van {{total}}",
+    "customize": {
+      "open": "Aanpassen",
+      "title": "Start aanpassen",
+      "show": "Tonen op Start",
+      "widgets": "Widgets",
+      "later": "Verschijnt zodra er iets is",
+      "hide": "Verbergen op Start",
+      "hidden": "“{{name}}” staat niet meer op Start",
+      "organize": "Widgets ordenen"
+    }
   },
   "notifications": {
     "title": "Postvak IN",
@@ -15318,12 +15335,6 @@
     "close": "Sluiten",
     "closed": "{{title}} · gesloten",
     "reopen": "Opnieuw tonen",
-    "answeredBy": "{{name}} koos",
-    "receipt_one": "Je hebt {{count}} vraag beantwoord",
-    "receipt_other": "Je hebt {{count}} vragen beantwoord",
-    "receiptBy_one": "{{name}} heeft {{count}} vraag beantwoord",
-    "receiptBy_other": "{{name}} heeft {{count}} vragen beantwoord",
-    "fold": "Inklappen",
     "failed": "Je keuze is niet verstuurd. Probeer het opnieuw.",
     "tooLongFix": "Maak het antwoord korter.",
     "recommended": "Aanbevolen",
@@ -18611,6 +18622,8 @@
     "upload": "Bestand uploaden",
     "uploading": "“{{name}}” uploaden…",
     "uploaded": "“{{name}}” staat in de Drive.",
+    "uploadedMany_one": "{{count}} bestand staat in de Drive.",
+    "uploadedMany_other": "{{count}} bestanden staan in de Drive.",
     "uploadVersion": "Nieuwe versie uploaden",
     "uploadingVersion": "Uploaden…",
     "tooLarge": "“{{name}}” is groter dan {{max}}, de limiet per bestand.",
@@ -22283,15 +22296,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} wacht op je goedkeuring",
       "yourAnswer": "{{name}} wacht op je antwoord",
-      "helping": "{{to}} helpt {{from}}",
-      "helping_female": "{{to}} helpt {{from}}",
+      "helping": "{{to}} is bezig, gevraagd door {{from}}",
       "done": "{{to}} is klaar. {{from}} schrijft",
       "notDone": "{{to}} is niet klaar gekomen. {{from}} schrijft",
       "handedOff": "{{to}} werkt aan wat {{from}} heeft doorgegeven"
     },
     "consultLine": {
       "answering": "Antwoordt {{name}}",
-      "helping": "Helpt {{name}}",
+      "helping": "Bezig, gevraagd door {{name}}",
       "yourApproval": "Wacht op je goedkeuring",
       "yourAnswer": "Wacht op je antwoord",
       "waitingApproval": "Wacht op een goedkeuring",
@@ -22423,8 +22435,6 @@
       "talk_female": "Praat met {{name}}",
       "missing": "Dit gesprek is er niet meer.",
       "missingWhy": "Het is verwijderd, of je ziet niet meer waar het gevraagd is.",
-      "helping": "helpt {{name}}",
-      "helping_female": "helpt {{name}}",
       "asked": "gevraagd door {{name}}",
       "see": "Gesprek bekijken",
       "whole": "Hele gesprek bekijken",
@@ -22855,6 +22865,8 @@
     "sayHiPerson": "Zeg hoi tegen {{name}}",
     "sayHiChannel": "Zeg hoi in #{{channel}}",
     "sayHiText": "Vermeld een agent met @ en hij doet mee.",
+    "noAgentChannel": "Nog geen agent in #{{channel}}",
+    "noAgentText": "Voeg een agent toe om hier antwoorden te krijgen.",
     "readOnlyEmpty": "Berichten verschijnen hier",
     "suggestions": "Suggesties om te beginnen",
     "suggest": {
@@ -23720,17 +23732,15 @@
       "helpingYou": "Jij helpt",
       "watch": "Meekijken",
       "continue": "Doorgaan",
-      "doneBy": "Gedaan door {{name}} om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneBy_female": "Gedaan door {{name}} om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneByYou": "Gedaan door jou om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneByYou_female": "Gedaan door jou om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneAt": "Gedaan om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "failed": "Lukte niet.",
-      "expired": "Niemand opende het op tijd. {{name}} stopte en liet het weten.",
-      "expired_female": "Niemand opende het op tijd. {{name}} stopte en liet het weten.",
-      "cancelled": "Verzoek geannuleerd.",
-      "withdrawn": "{{name}} heeft dit niet meer nodig.",
-      "withdrawn_female": "{{name}} heeft dit niet meer nodig.",
+      "doneBy": "Gedaan door {{name}}",
+      "doneByYou": "Gedaan door jou",
+      "done": "Gedaan",
+      "failed": "Lukte niet",
+      "expired": "Niemand opende het op tijd",
+      "leftBy": "{{name}} opende het en ging weg zonder het terug te geven",
+      "leftByYou": "Je opende het en ging weg zonder het terug te geven",
+      "cancelled": "Verzoek geannuleerd",
+      "withdrawn": "{{name}} heeft dit niet meer nodig",
       "busy": "Iemand anders helpt al.",
       "openFailed": "Kon het nu niet openen. Probeer het opnieuw."
     },
@@ -24463,12 +24473,7 @@
       "group": "Hulpvraag van {{name}} op de computer",
       "group_female": "Hulpvraag van {{name}} op de computer",
       "where": "Op het scherm van {{name}}",
-      "where_female": "Op het scherm van {{name}}",
-      "doneBy": "Gedaan door {{name}} om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneBy_female": "Gedaan door {{name}} om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneByYou": "Gedaan door jou om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneByYou_female": "Gedaan door jou om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneAt": "Gedaan om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder."
+      "where_female": "Op het scherm van {{name}}"
     },
     "after": {
       "titleNoSite": "Het scherm gebruikt",
@@ -25098,7 +25103,6 @@
       "size": "Grootte",
       "remove": "Verwijderen",
       "drag": "Sleep om te verplaatsen",
-      "fixed": "Vast",
       "role": "verplaatsbare widget",
       "help": "Spatie of Enter pakt de kaart op, de pijltjes verplaatsen hem, Spatie of Enter zet hem neer en Esc annuleert. Alleen de pijltjes verplaatsen hem één plek.",
       "picked": "Je hebt “{{title}}” opgepakt. De pijltjes verplaatsen hem, Spatie zet hem neer, Esc annuleert.",

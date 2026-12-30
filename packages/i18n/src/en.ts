@@ -5033,6 +5033,7 @@ export const en = {
     copied: "Address copied",
     settings: "Email settings",
     search: "Search email",
+    refresh: "Refresh",
     /** The folders' name to a screen reader. */
     show: "Show",
     /** The folders of the agent's email, as every mail app names them. */
@@ -5083,6 +5084,11 @@ export const en = {
       title: "Setting up {{name}}'s address",
       text: "This can take a while when many agents get one at once.",
     },
+    /** The workspace has no plan in force: its addresses are made once it does, with nothing to do. */
+    held: {
+      title: "{{name}} gets an address when the plan starts",
+      text: "Gets an address when the plan starts",
+    },
     failed: { title: "{{name}}'s address isn't ready yet", text: "We keep trying. You can also try now." },
     /** The clock on a conversation in the list: the person reading decides what waits in it. */
     waitingYou: "Waiting for you",
@@ -5114,7 +5120,7 @@ export const en = {
     unansweredNotice_one: "{{name}} has {{count}} unanswered email conversation from outside",
     unansweredNotice_other: "{{name}} has {{count}} unanswered email conversations from outside",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
-    state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
+    state: { off: "Off", creating: "Setting up", held: "When the plan starts", failed: "Not ready yet" },
     /** Why an email got no answer. */
     reason: {
       sender: "We couldn't confirm who sent it",
@@ -5154,6 +5160,8 @@ export const en = {
       /** Its two buttons. The second lets the agent read and answer it. */
       show: "Show text",
       not: "Not spam, let {{name}} read it",
+      /** The one button under an email in Spam: it moves to the inbox, where the agent reads and answers it. */
+      notSpam: "Not spam",
       /** The shown text's name to a screen reader. */
       textLabel: "What the email says",
       noText: "It has no text.",
@@ -6314,7 +6322,7 @@ export const en = {
   },
   /**
    * An agent's work in a list's line and on its profile card (ADR 0084 addendum of 2026-11-13), lowercase: where it
-   * works or what it waits on. Its other words are `chat.consultPanel.helping` and `chat.consultPair.*`.
+   * works or what it waits on. Its other words are `chat.consultPanel.asked` and `chat.consultPair.*`.
    */
   agentWork: {
     working: "working",
@@ -7021,8 +7029,9 @@ export const en = {
   question: {
     answer: "Answer",
     placeholder: "Your answer",
-    answered: "Answered by {{name}}: <b>{{answer}}</b>",
-    answeredByYou: "You answered: <b>{{answer}}</b>",
+    /** On the answered card, whose chosen option shows the answer; the time follows both. */
+    answered: "Answered by {{name}}",
+    answeredByYou: "You answered",
     chip: "Waiting for an answer",
     group: "Question from {{agent}}",
     alreadyAnswered: "This question was already answered or closed.",
@@ -7540,6 +7549,23 @@ export const en = {
     calm: { title: "All caught up" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "First steps · {{done}} of {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      /** The button in Home's header. */
+      open: "Customize",
+      title: "Customize Home",
+      /** Over the list of Home's parts, each with its switch. */
+      show: "Show on Home",
+      /** The person's widgets, as that list calls them. */
+      widgets: "Widgets",
+      /** Under a part that is on, with nothing in it now. */
+      later: "Shows up when there's something",
+      /** In a part's own menu, and the toast after it (with Undo). {{name}}: the part's title. */
+      hide: "Hide from Home",
+      hidden: "“{{name}}” is hidden from Home",
+      /** In Home's own menu: moves and resizes its widgets. */
+      organize: "Organize widgets",
+    },
   },
   notifications: {
     title: "Inbox",
@@ -16762,17 +16788,6 @@ export const en = {
     close: "Close",
     closed: "{{title}} · closed",
     reopen: "Show again",
-    answeredBy: "{{name}} picked",
-    /**
-     * An answered card of several questions in a conversation, folded to one line (a click opens it): who answered how
-     * many. The time follows it.
-     */
-    receipt_one: "You answered {{count}} question",
-    receipt_other: "You answered {{count}} questions",
-    receiptBy_one: "{{name}} answered {{count}} question",
-    receiptBy_other: "{{name}} answered {{count}} questions",
-    /** The chevron that folds an opened answered card back to its one line. */
-    fold: "Collapse",
     failed: "Your pick didn't go through. Try again.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Shorten the answer.",
@@ -19951,6 +19966,8 @@ export const en = {
     upload: "Upload file",
     uploading: "Uploading “{{name}}”…",
     uploaded: "“{{name}}” is in the Drive.",
+    uploadedMany_one: "{{count}} file is in the Drive.",
+    uploadedMany_other: "{{count}} files are in the Drive.",
     uploadVersion: "Upload new version",
     uploadingVersion: "Uploading…",
     tooLarge: "“{{name}}” is over {{max}}, the limit per file.",
@@ -24136,8 +24153,8 @@ export const en = {
       doing: "{{name}} {{doing}}",
       yourApproval: "{{name}} is waiting for your approval",
       yourAnswer: "{{name}} is waiting for your answer",
-      /** Work handed off, at work: the agent it went to and whoever handed it, as the reply that comes after says it. */
-      helping: "{{to}} helping {{from}}",
+      /** Work handed off, at work: the agent it went to and whoever handed it. */
+      helping: "{{to}} is working, asked by {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} is done. {{from}} is writing",
       notDone: "{{to}} didn't finish. {{from}} is writing",
@@ -24152,7 +24169,7 @@ export const en = {
       /** The agent asked answers whoever asked. */
       answering: "Answering {{name}}",
       /** The agent handed work is on it, for whoever handed it. */
-      helping: "Helping {{name}}",
+      helping: "Working, asked by {{name}}",
       /** It waits on the person reading: the step turns amber. */
       yourApproval: "Waiting for your approval",
       yourAnswer: "Waiting for your answer",
@@ -24323,9 +24340,7 @@ export const en = {
       missing: "This conversation is no longer here.",
       /** Under it: why (the server answers the same for both, so neither is told apart). */
       missingWhy: "It was deleted, or you no longer see where it was asked.",
-      /** On a card the consulted agent posted where the person asked. */
-      helping: "helping {{name}}",
-      /** Beside the consulted agent's name, on what it posts where the person asked: who asked it. */
+      /** Beside the consulted agent's name, on what it posts where the person asked, and after it in lists: who asked it. */
       asked: "asked by {{name}}",
       see: "See conversation",
       /** Over one exchange: everything the two agents said to each other from this conversation. */
@@ -24803,6 +24818,9 @@ export const en = {
     sayHiPerson: "Say hi to {{name}}",
     sayHiChannel: "Say hi in #{{channel}}",
     sayHiText: "Mention an agent with @ and they join in.",
+    /** An empty channel with no agent in it: its title when I am alone there, and the line over "Add an agent". */
+    noAgentChannel: "No agent in #{{channel}} yet",
+    noAgentText: "Add an agent to get answers here.",
     readOnlyEmpty: "Messages show up here",
     suggestions: "Suggestions to start",
     suggest: {
@@ -25813,14 +25831,18 @@ export const en = {
       helpingYou: "You're helping",
       watch: "Watch",
       continue: "Continue",
-      doneBy: "Done by {{name}} at {{time}}. {{agent}} read the page again and went on.",
-      doneByYou: "Done by you at {{time}}. {{agent}} read the page again and went on.",
+      /** How a request for help on the agent's browser or computer ended; the time follows it: "Done by Ana · today 14:02". */
+      doneBy: "Done by {{name}}",
+      doneByYou: "Done by you",
       /** Done by someone the screen can't name (no longer in the workspace, or the agent itself). */
-      doneAt: "Done at {{time}}. {{agent}} read the page again and went on.",
-      failed: "Didn't work.",
-      expired: "Nobody opened it in time. {{name}} stopped and said so.",
-      cancelled: "Request cancelled.",
-      withdrawn: "{{name}} no longer needs this.",
+      done: "Done",
+      failed: "Didn't work",
+      expired: "Nobody opened it in time",
+      /** Someone took control and left without pressing "Hand back" (`browser.inCard.handBack`), so nobody said it is done. */
+      leftBy: "{{name}} opened it and left without handing it back",
+      leftByYou: "You opened it and left without handing it back",
+      cancelled: "Request cancelled",
+      withdrawn: "{{name}} no longer needs this",
       busy: "Someone else is already helping.",
       openFailed: "Couldn't open it now. Try again.",
     },
@@ -26635,10 +26657,6 @@ export const en = {
     card: {
       group: "{{name}}'s request for help on the computer",
       where: "On {{name}}'s screen",
-      doneBy: "Done by {{name}} at {{time}}. {{agent}} looked at the screen again and went on.",
-      doneByYou: "Done by you at {{time}}. {{agent}} looked at the screen again and went on.",
-      /** Done by someone the screen can't name (no longer in the workspace, or the agent itself). */
-      doneAt: "Done at {{time}}. {{agent}} looked at the screen again and went on.",
     },
     /** What the agent did on its desktop, on its message after the run (ADR 0062); the rest is the browser card's. */
     after: {
@@ -27327,7 +27345,6 @@ export const en = {
       size: "Size",
       remove: "Remove",
       drag: "Drag to move",
-      fixed: "Fixed",
       role: "movable widget",
       help: "Space or Enter picks the card up, the arrows move it, Space or Enter drops it and Esc cancels. The arrows alone move it one place.",
       picked: "You picked up “{{title}}”. The arrows move it, Space drops it, Esc cancels.",

@@ -1,3 +1,5 @@
+ALTER TABLE "right_hand_seats" ADD COLUMN "tool_servers" jsonb;--> statement-breakpoint
+ALTER TABLE "routines" ADD COLUMN "own_words" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 -- As 0556 wrote it, and a deleted message that answered an agent's question still says which: the run it answered had
 -- read its words, so whose they were goes on counting (ADR 0137).
 CREATE OR REPLACE FUNCTION messages_keep_deleted_empty() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $f$

@@ -4299,6 +4299,7 @@
     "copied": "Adres kopyalandı",
     "settings": "E-posta ayarları",
     "search": "E-posta ara",
+    "refresh": "Yenile",
     "show": "Göster",
     "folder": {
       "inbox": "Gelen",
@@ -4342,6 +4343,10 @@
       "title": "{{name}} adresi hazırlanıyor",
       "text": "Birçok ajan aynı anda adres aldığında bu biraz sürebilir."
     },
+    "held": {
+      "title": "{{name}}, plan başlayınca bir adres alır",
+      "text": "Plan başlayınca bir adres alır"
+    },
     "failed": {
       "title": "{{name}} adresi henüz hazır değil",
       "text": "Denemeye devam ediyoruz. Şimdi siz de deneyebilirsiniz."
@@ -4368,6 +4373,7 @@
     "state": {
       "off": "Kapalı",
       "creating": "Hazırlanıyor",
+      "held": "Plan başlayınca",
       "failed": "Henüz hazır değil"
     },
     "reason": {
@@ -4402,6 +4408,7 @@
       "person": "Buradan biri bu gönderenin e-postalarını spama taşıdı, bu yüzden {{name}} okumuyor.",
       "show": "Metni göster",
       "not": "Spam değil, {{name}} okusun",
+      "notSpam": "Spam değil",
       "textLabel": "E-postada yazanlar",
       "noText": "Metin içermiyor.",
       "moved": "Gelenlere taşındı, {{name}} artık okuyabilir",
@@ -6062,8 +6069,8 @@
   "question": {
     "answer": "Yanıtla",
     "placeholder": "Yanıtınız",
-    "answered": "{{name}} yanıtladı: <b>{{answer}}</b>",
-    "answeredByYou": "Siz yanıtladınız: <b>{{answer}}</b>",
+    "answered": "{{name}} yanıtladı",
+    "answeredByYou": "Siz yanıtladınız",
     "chip": "Yanıt bekliyor",
     "group": "{{agent}} sorusu",
     "alreadyAnswered": "Bu soru zaten yanıtlandı ya da kapatıldı.",
@@ -6517,7 +6524,17 @@
     "calm": {
       "title": "Her şey yolunda"
     },
-    "firstRun": "İlk adımlar · {{total}} adımdan {{done}}"
+    "firstRun": "İlk adımlar · {{total}} adımdan {{done}}",
+    "customize": {
+      "open": "Özelleştir",
+      "title": "Ana sayfayı özelleştir",
+      "show": "Ana sayfada göster",
+      "widgets": "Widget'lar",
+      "later": "Bir şey olduğunda görünür",
+      "hide": "Ana sayfada gizle",
+      "hidden": "“{{name}}” artık ana sayfada değil",
+      "organize": "Widget'ları düzenle"
+    }
   },
   "notifications": {
     "title": "Gelen kutusu",
@@ -15181,12 +15198,6 @@
     "close": "Kapat",
     "closed": "{{title}} · kapandı",
     "reopen": "Yeniden göster",
-    "answeredBy": "{{name}} seçti",
-    "receipt_one": "{{count}} soruyu yanıtladın",
-    "receipt_other": "{{count}} soruyu yanıtladın",
-    "receiptBy_one": "{{name}} {{count}} soruyu yanıtladı",
-    "receiptBy_other": "{{name}} {{count}} soruyu yanıtladı",
-    "fold": "Daralt",
     "failed": "Seçiminiz gönderilemedi. Tekrar deneyin.",
     "tooLongFix": "Cevabı kısalt.",
     "recommended": "Önerilen",
@@ -18474,6 +18485,8 @@
     "upload": "Dosya yükle",
     "uploading": "“{{name}}” yükleniyor…",
     "uploaded": "“{{name}}” Drive'da.",
+    "uploadedMany_one": "{{count}} dosya Drive'da.",
+    "uploadedMany_other": "{{count}} dosya Drive'da.",
     "uploadVersion": "Yeni sürüm yükle",
     "uploadingVersion": "Yükleniyor…",
     "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} değerini aşıyor.",
@@ -22146,14 +22159,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} onayınızı bekliyor",
       "yourAnswer": "{{name}} yanıtınızı bekliyor",
-      "helping": "{{to}}, {{from}} ajanına yardım ediyor",
+      "helping": "{{to}}, {{from}} isteğiyle çalışıyor",
       "done": "{{to}} bitirdi. {{from}} yazıyor",
       "notDone": "{{to}} bitiremedi. {{from}} yazıyor",
       "handedOff": "{{to}}, {{from}} ajanının devrettiği iş üzerinde çalışıyor"
     },
     "consultLine": {
       "answering": "{{name}} ajanına yanıt veriyor",
-      "helping": "{{name}} ajanına yardım ediyor",
+      "helping": "{{name}} isteğiyle çalışıyor",
       "yourApproval": "Onayınızı bekliyor",
       "yourAnswer": "Yanıtınızı bekliyor",
       "waitingApproval": "Bir onay bekliyor",
@@ -22273,7 +22286,6 @@
       "talk": "{{name}} ile konuş",
       "missing": "Bu konuşma artık burada değil.",
       "missingWhy": "Silindi ya da istendiği yeri artık göremiyorsun.",
-      "helping": "{{name}} ajanına yardım ediyor",
       "asked": "{{name}} isteğiyle",
       "see": "Konuşmayı gör",
       "whole": "Konuşmanın tamamını gör",
@@ -22703,6 +22715,8 @@
     "sayHiPerson": "{{name}} kişisine merhaba deyin",
     "sayHiChannel": "#{{channel}} kanalında merhaba deyin",
     "sayHiText": "Bir ajandan @ ile bahsedin, sohbete katılsın.",
+    "noAgentChannel": "#{{channel}} kanalında henüz ajan yok",
+    "noAgentText": "Burada yanıt almak için bir ajan ekleyin.",
     "readOnlyEmpty": "Mesajlar burada görünür",
     "suggestions": "Başlamak için öneriler",
     "suggest": {
@@ -23558,13 +23572,15 @@
       "helpingYou": "Siz yardım ediyorsunuz",
       "watch": "İzle",
       "continue": "Devam et",
-      "doneBy": "{{time}} saatinde {{name}} yaptı. {{agent}} sayfayı yeniden okudu ve devam etti.",
-      "doneByYou": "{{time}} saatinde siz yaptınız. {{agent}} sayfayı yeniden okudu ve devam etti.",
-      "doneAt": "{{time}} saatinde yapıldı. {{agent}} sayfayı yeniden okudu ve devam etti.",
-      "failed": "Olmadı.",
-      "expired": "Kimse zamanında açmadı. {{name}} durdu ve bunu bildirdi.",
-      "cancelled": "İstek iptal edildi.",
-      "withdrawn": "{{name}} artık buna ihtiyaç duymuyor.",
+      "doneBy": "{{name}} yaptı",
+      "doneByYou": "Siz yaptınız",
+      "done": "Yapıldı",
+      "failed": "Olmadı",
+      "expired": "Kimse zamanında açmadı",
+      "leftBy": "{{name}} açtı ve geri vermeden çıktı",
+      "leftByYou": "Açtınız ve geri vermeden çıktınız",
+      "cancelled": "İstek iptal edildi",
+      "withdrawn": "{{name}} artık buna ihtiyaç duymuyor",
       "busy": "Başka biri zaten yardım ediyor.",
       "openFailed": "Şu anda açılamadı. Tekrar deneyin."
     },
@@ -24223,10 +24239,7 @@
     "seeWhole": "Tüm ekranı gör",
     "card": {
       "group": "{{name}} bilgisayarda yardım istiyor",
-      "where": "{{name}} ekranında",
-      "doneBy": "{{time}} saatinde {{name}} tarafından yapıldı. {{agent}} ekrana yeniden baktı ve devam etti.",
-      "doneByYou": "{{time}} saatinde sizin tarafınızdan yapıldı. {{agent}} ekrana yeniden baktı ve devam etti.",
-      "doneAt": "{{time}} saatinde yapıldı. {{agent}} ekrana yeniden baktı ve devam etti."
+      "where": "{{name}} ekranında"
     },
     "after": {
       "titleNoSite": "Ekranı kullandı",
@@ -24841,7 +24854,6 @@
       "size": "Boyut",
       "remove": "Kaldır",
       "drag": "Taşımak için sürükleyin",
-      "fixed": "Sabit",
       "role": "taşınabilir widget",
       "help": "Boşluk veya Enter kartı alır, ok tuşları taşır, Boşluk veya Enter bırakır ve Esc iptal eder. Yalnızca ok tuşları onu bir sıra taşır.",
       "picked": "“{{title}}” widget'ını aldınız. Ok tuşları taşır, Boşluk bırakır, Esc iptal eder.",

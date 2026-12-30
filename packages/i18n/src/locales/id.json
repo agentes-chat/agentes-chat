@@ -4155,6 +4155,7 @@
     "copied": "Alamat disalin",
     "settings": "Pengaturan email",
     "search": "Cari email",
+    "refresh": "Muat ulang",
     "show": "Tampilkan",
     "folder": {
       "inbox": "Masuk",
@@ -4196,6 +4197,10 @@
       "title": "Menyiapkan alamat {{name}}",
       "text": "Ini bisa butuh waktu saat banyak agen mendapatkannya sekaligus."
     },
+    "held": {
+      "title": "{{name}} mendapat alamat saat paket dimulai",
+      "text": "Mendapat alamat saat paket dimulai"
+    },
     "failed": {
       "title": "Alamat {{name}} belum siap",
       "text": "Kami terus mencoba. Kamu juga bisa mencoba sekarang."
@@ -4221,6 +4226,7 @@
     "state": {
       "off": "Nonaktif",
       "creating": "Sedang disiapkan",
+      "held": "Saat paket dimulai",
       "failed": "Belum siap"
     },
     "reason": {
@@ -4255,6 +4261,7 @@
       "person": "Seseorang di sini memindahkan email dari pengirim ini ke spam, jadi {{name}} tidak membacanya.",
       "show": "Tampilkan teks",
       "not": "Bukan spam, izinkan {{name}} membacanya",
+      "notSpam": "Bukan spam",
       "textLabel": "Isi email",
       "noText": "Tidak ada teksnya.",
       "moved": "Dipindahkan ke email masuk, {{name}} bisa membacanya di sana",
@@ -5871,8 +5878,8 @@
   "question": {
     "answer": "Jawab",
     "placeholder": "Jawabanmu",
-    "answered": "Dijawab oleh {{name}}: <b>{{answer}}</b>",
-    "answeredByYou": "Kamu menjawab: <b>{{answer}}</b>",
+    "answered": "Dijawab oleh {{name}}",
+    "answeredByYou": "Kamu menjawab",
     "chip": "Menunggu jawaban",
     "group": "Pertanyaan dari {{agent}}",
     "alreadyAnswered": "Pertanyaan ini sudah dijawab atau ditutup.",
@@ -6315,7 +6322,17 @@
     "calm": {
       "title": "Semua beres"
     },
-    "firstRun": "Langkah pertama · {{done}} dari {{total}}"
+    "firstRun": "Langkah pertama · {{done}} dari {{total}}",
+    "customize": {
+      "open": "Sesuaikan",
+      "title": "Sesuaikan Beranda",
+      "show": "Tampilkan di Beranda",
+      "widgets": "Widget",
+      "later": "Muncul saat ada isinya",
+      "hide": "Sembunyikan dari Beranda",
+      "hidden": "“{{name}}” sudah tidak ada di Beranda",
+      "organize": "Atur widget"
+    }
   },
   "notifications": {
     "title": "Kotak masuk",
@@ -14679,10 +14696,6 @@
     "close": "Tutup",
     "closed": "{{title}} · ditutup",
     "reopen": "Tampilkan lagi",
-    "answeredBy": "{{name}} memilih",
-    "receipt_other": "Anda menjawab {{count}} pertanyaan",
-    "receiptBy_other": "{{name}} menjawab {{count}} pertanyaan",
-    "fold": "Ciutkan",
     "failed": "Pilihanmu tidak terkirim. Coba lagi.",
     "tooLongFix": "Persingkat jawabannya.",
     "recommended": "Disarankan",
@@ -17910,6 +17923,7 @@
     "upload": "Unggah file",
     "uploading": "Mengunggah “{{name}}”…",
     "uploaded": "“{{name}}” sudah ada di Drive.",
+    "uploadedMany_other": "{{count}} file ada di Drive.",
     "uploadVersion": "Unggah versi baru",
     "uploadingVersion": "Mengunggah…",
     "tooLarge": "“{{name}}” melebihi {{max}}, batas per file.",
@@ -21526,14 +21540,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} menunggu persetujuanmu",
       "yourAnswer": "{{name}} menunggu jawabanmu",
-      "helping": "{{to}} membantu {{from}}",
+      "helping": "{{to}} bekerja, diminta oleh {{from}}",
       "done": "{{to}} sudah selesai. {{from}} sedang menulis",
       "notDone": "{{to}} tidak selesai. {{from}} sedang menulis",
       "handedOff": "{{to}} mengerjakan yang diserahkan {{from}}"
     },
     "consultLine": {
       "answering": "Menjawab {{name}}",
-      "helping": "Membantu {{name}}",
+      "helping": "Bekerja, diminta oleh {{name}}",
       "yourApproval": "Menunggu persetujuanmu",
       "yourAnswer": "Menunggu jawabanmu",
       "waitingApproval": "Menunggu persetujuan",
@@ -21653,7 +21667,6 @@
       "talk": "Bicara dengan {{name}}",
       "missing": "Percakapan ini sudah tidak ada di sini.",
       "missingWhy": "Percakapan ini dihapus, atau kamu tidak bisa lagi melihat tempat percakapan ini diminta.",
-      "helping": "membantu {{name}}",
       "asked": "diminta oleh {{name}}",
       "see": "Lihat percakapan",
       "whole": "Lihat seluruh percakapan",
@@ -22077,6 +22090,8 @@
     "sayHiPerson": "Sapa {{name}}",
     "sayHiChannel": "Sapa di #{{channel}}",
     "sayHiText": "Sebut agen dengan @ dan ia ikut bergabung.",
+    "noAgentChannel": "Belum ada agen di #{{channel}}",
+    "noAgentText": "Tambahkan agen untuk mendapat jawaban di sini.",
     "readOnlyEmpty": "Pesan muncul di sini",
     "suggestions": "Saran untuk memulai",
     "suggest": {
@@ -22926,13 +22941,15 @@
       "helpingYou": "Kamu sedang membantu",
       "watch": "Tonton",
       "continue": "Lanjutkan",
-      "doneBy": "Diselesaikan oleh {{name}} pukul {{time}}. {{agent}} membaca halamannya lagi lalu lanjut.",
-      "doneByYou": "Diselesaikan olehmu pukul {{time}}. {{agent}} membaca halamannya lagi lalu lanjut.",
-      "doneAt": "Diselesaikan pukul {{time}}. {{agent}} membaca halamannya lagi lalu lanjut.",
-      "failed": "Tidak berhasil.",
-      "expired": "Tidak ada yang membukanya tepat waktu. {{name}} berhenti dan memberi tahu.",
-      "cancelled": "Permintaan dibatalkan.",
-      "withdrawn": "{{name}} tidak membutuhkan ini lagi.",
+      "doneBy": "Diselesaikan oleh {{name}}",
+      "doneByYou": "Diselesaikan olehmu",
+      "done": "Selesai",
+      "failed": "Tidak berhasil",
+      "expired": "Tidak ada yang membukanya tepat waktu",
+      "leftBy": "{{name}} membukanya lalu pergi tanpa mengembalikannya",
+      "leftByYou": "Kamu membukanya lalu pergi tanpa mengembalikannya",
+      "cancelled": "Permintaan dibatalkan",
+      "withdrawn": "{{name}} tidak membutuhkan ini lagi",
       "busy": "Orang lain sudah membantu.",
       "openFailed": "Tidak bisa membukanya sekarang. Coba lagi."
     },
@@ -23628,12 +23645,7 @@
       "group": "Permintaan bantuan {{name}} di komputer",
       "group_female": "Permintaan bantuan {{name}} di komputer",
       "where": "Di layar {{name}}",
-      "where_female": "Di layar {{name}}",
-      "doneBy": "Diselesaikan oleh {{name}} pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneBy_female": "Diselesaikan oleh {{name}} pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneByYou": "Kamu selesaikan pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneByYou_female": "Kamu selesaikan pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneAt": "Diselesaikan pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan."
+      "where_female": "Di layar {{name}}"
     },
     "after": {
       "titleNoSite": "Memakai layar",
@@ -24223,7 +24235,6 @@
       "size": "Ukuran",
       "remove": "Hapus",
       "drag": "Seret untuk memindahkan",
-      "fixed": "Tetap",
       "role": "widget yang bisa dipindah",
       "help": "Spasi atau Enter mengambil kartu, tombol panah memindahkannya, Spasi atau Enter menjatuhkannya, dan Esc membatalkan. Tombol panah saja memindahkannya satu tempat.",
       "picked": "Kamu mengambil “{{title}}”. Tombol panah memindahkannya, Spasi menjatuhkannya, Esc membatalkan.",

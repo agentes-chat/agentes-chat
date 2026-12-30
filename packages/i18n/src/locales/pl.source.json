@@ -10541,6 +10541,9 @@
   "agentEmail.search": {
     "value": "Search email"
   },
+  "agentEmail.refresh": {
+    "value": "Refresh"
+  },
   "agentEmail.show": {
     "value": "Show"
   },
@@ -10634,6 +10637,12 @@
   "agentEmail.creating.text": {
     "value": "This can take a while when many agents get one at once."
   },
+  "agentEmail.held.title": {
+    "value": "{{name}} gets an address when the plan starts"
+  },
+  "agentEmail.held.text": {
+    "value": "Gets an address when the plan starts"
+  },
   "agentEmail.failed.title": {
     "value": "{{name}}'s address isn't ready yet"
   },
@@ -10690,6 +10699,9 @@
   },
   "agentEmail.state.creating": {
     "value": "Setting up"
+  },
+  "agentEmail.state.held": {
+    "value": "When the plan starts"
   },
   "agentEmail.state.failed": {
     "value": "Not ready yet"
@@ -10780,6 +10792,9 @@
   },
   "agentEmail.spam.not": {
     "value": "Not spam, let {{name}} read it"
+  },
+  "agentEmail.spam.notSpam": {
+    "value": "Not spam"
   },
   "agentEmail.spam.textLabel": {
     "value": "What the email says"
@@ -14925,10 +14940,10 @@
     "value": "Your answer"
   },
   "question.answered": {
-    "value": "Answered by {{name}}: <b>{{answer}}</b>"
+    "value": "Answered by {{name}}"
   },
   "question.answeredByYou": {
-    "value": "You answered: <b>{{answer}}</b>"
+    "value": "You answered"
   },
   "question.chip": {
     "value": "Waiting for an answer"
@@ -16027,6 +16042,30 @@
   },
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
+  },
+  "home.customize.open": {
+    "value": "Customize"
+  },
+  "home.customize.title": {
+    "value": "Customize Home"
+  },
+  "home.customize.show": {
+    "value": "Show on Home"
+  },
+  "home.customize.widgets": {
+    "value": "Widgets"
+  },
+  "home.customize.later": {
+    "value": "Shows up when there's something"
+  },
+  "home.customize.hide": {
+    "value": "Hide from Home"
+  },
+  "home.customize.hidden": {
+    "value": "“{{name}}” is hidden from Home"
+  },
+  "home.customize.organize": {
+    "value": "Organize widgets"
   },
   "notifications.title": {
     "value": "Inbox"
@@ -37034,24 +37073,6 @@
   "choices.reopen": {
     "value": "Show again"
   },
-  "choices.answeredBy": {
-    "value": "{{name}} picked"
-  },
-  "choices.receipt": {
-    "value": {
-      "one": "You answered {{count}} question",
-      "other": "You answered {{count}} questions"
-    }
-  },
-  "choices.receiptBy": {
-    "value": {
-      "one": "{{name}} answered {{count}} question",
-      "other": "{{name}} answered {{count}} questions"
-    }
-  },
-  "choices.fold": {
-    "value": "Collapse"
-  },
   "choices.failed": {
     "value": "Your pick didn't go through. Try again."
   },
@@ -45091,6 +45112,12 @@
   },
   "files.uploaded": {
     "value": "“{{name}}” is in the Drive."
+  },
+  "files.uploadedMany": {
+    "value": {
+      "one": "{{count}} file is in the Drive.",
+      "other": "{{count}} files are in the Drive."
+    }
   },
   "files.uploadVersion": {
     "value": "Upload new version"
@@ -54177,7 +54204,7 @@
     "value": "{{name}} is waiting for your answer"
   },
   "chat.consult.helping": {
-    "value": "{{to}} helping {{from}}"
+    "value": "{{to}} is working, asked by {{from}}"
   },
   "chat.consult.done": {
     "value": "{{to}} is done. {{from}} is writing"
@@ -54192,7 +54219,7 @@
     "value": "Answering {{name}}"
   },
   "chat.consultLine.helping": {
-    "value": "Helping {{name}}"
+    "value": "Working, asked by {{name}}"
   },
   "chat.consultLine.yourApproval": {
     "value": "Waiting for your approval"
@@ -54502,9 +54529,6 @@
   },
   "chat.consultPanel.missingWhy": {
     "value": "It was deleted, or you no longer see where it was asked."
-  },
-  "chat.consultPanel.helping": {
-    "value": "helping {{name}}"
   },
   "chat.consultPanel.asked": {
     "value": "asked by {{name}}"
@@ -55699,6 +55723,12 @@
   },
   "chat.sayHiText": {
     "value": "Mention an agent with @ and they join in."
+  },
+  "chat.noAgentChannel": {
+    "value": "No agent in #{{channel}} yet"
+  },
+  "chat.noAgentText": {
+    "value": "Add an agent to get answers here."
   },
   "chat.readOnlyEmpty": {
     "value": "Messages show up here"
@@ -57447,25 +57477,31 @@
     "value": "Continue"
   },
   "browser.card.doneBy": {
-    "value": "Done by {{name}} at {{time}}. {{agent}} read the page again and went on."
+    "value": "Done by {{name}}"
   },
   "browser.card.doneByYou": {
-    "value": "Done by you at {{time}}. {{agent}} read the page again and went on."
+    "value": "Done by you"
   },
-  "browser.card.doneAt": {
-    "value": "Done at {{time}}. {{agent}} read the page again and went on."
+  "browser.card.done": {
+    "value": "Done"
   },
   "browser.card.failed": {
-    "value": "Didn't work."
+    "value": "Didn't work"
   },
   "browser.card.expired": {
-    "value": "Nobody opened it in time. {{name}} stopped and said so."
+    "value": "Nobody opened it in time"
+  },
+  "browser.card.leftBy": {
+    "value": "{{name}} opened it and left without handing it back"
+  },
+  "browser.card.leftByYou": {
+    "value": "You opened it and left without handing it back"
   },
   "browser.card.cancelled": {
-    "value": "Request cancelled."
+    "value": "Request cancelled"
   },
   "browser.card.withdrawn": {
-    "value": "{{name}} no longer needs this."
+    "value": "{{name}} no longer needs this"
   },
   "browser.card.busy": {
     "value": "Someone else is already helping."
@@ -59024,15 +59060,6 @@
   "desktop.card.where": {
     "value": "On {{name}}'s screen"
   },
-  "desktop.card.doneBy": {
-    "value": "Done by {{name}} at {{time}}. {{agent}} looked at the screen again and went on."
-  },
-  "desktop.card.doneByYou": {
-    "value": "Done by you at {{time}}. {{agent}} looked at the screen again and went on."
-  },
-  "desktop.card.doneAt": {
-    "value": "Done at {{time}}. {{agent}} looked at the screen again and went on."
-  },
   "desktop.after.titleNoSite": {
     "value": "Used the screen"
   },
@@ -60484,9 +60511,6 @@
   },
   "widgets.organize.drag": {
     "value": "Drag to move"
-  },
-  "widgets.organize.fixed": {
-    "value": "Fixed"
   },
   "widgets.organize.role": {
     "value": "movable widget"
