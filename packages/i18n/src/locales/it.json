@@ -15012,9 +15012,9 @@
       "planLeaves_one": "{{count}} pagina lascia {{repository}} e viene qui.",
       "planLeaves_many": "{{count}} pagine lasciano {{repository}} e vengono qui.",
       "planLeaves_other": "{{count}} pagine lasciano {{repository}} e vengono qui.",
-      "pagesMoved_one": "{{count}} pagina passata a un altro repository",
-      "pagesMoved_many": "{{count}} pagine passate a un altro repository",
-      "pagesMoved_other": "{{count}} pagine passate a un altro repository",
+      "pagesMoved_one": "{{count}} pagina tolta dal repository",
+      "pagesMoved_many": "{{count}} pagine tolte dal repository",
+      "pagesMoved_other": "{{count}} pagine tolte dal repository",
       "sendAnyway": "Invia",
       "sending": "Le pagine vanno di nuovo nel repository",
       "directoryTaken": "Un'altra cartella del wiki usa già questa cartella del repository. Scegline un'altra."

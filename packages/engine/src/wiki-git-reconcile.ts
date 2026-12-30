@@ -1,4 +1,4 @@
-import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, schema, sql } from "@agenteschat/db";
 import { ConflictError, ForbiddenError } from "./errors";
 import { createWikiPage, renameWikiPage, updateWikiPage, type WikiDeps } from "./wiki";
 import { planWikiGit, type WikiGitMapping, type WikiGitOutgoing, type WikiGitPage } from "./wiki-git-plan";
@@ -36,6 +36,18 @@ export async function reconcileWiki(wiki: WikiDeps, sync: Sync, userId: string, 
     }
     plan = await planWikiGit(db, sync, repo);
   }
+  // A page this sync still may send is back in place, or never left it: what is done to it there later is no move.
+  await db
+    .update(files)
+    .set({ movedAt: null })
+    .where(
+      and(
+        eq(files.orgId, orgId),
+        eq(files.syncId, sync.id),
+        isNotNull(files.movedAt),
+        inArray(files.pageId, db.select({ id: pages.id }).from(pages).where(plan.scope.shown)),
+      ),
+    );
 
   for (const { page, path, ...change } of plan.edits) {
     const [current] = await db

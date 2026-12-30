@@ -1,4 +1,4 @@
-import { and, type Database, eq, inArray, isNotNull, isNull, ne, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import { ValidationError } from "./errors";
 import { cleanFolder, WIKI_LIMITS } from "./wiki";
 import { readWikiGitNote, type WikiGitNote, wikiGitTags, wikiGitTitle, writeWikiGitNote } from "./wiki-git-format";
@@ -9,9 +9,9 @@ import { checkNote, type GitNote, type GitSnapshot, MAX_NOTES, MAX_TOTAL_BYTES }
 import { fromSync, insideSync, type WikiGitScope, wikiGitScope } from "./wiki-git-scope";
 import { wikiSlug } from "./wiki-links";
 
-const { wikiPages: pages, wikiFolders, wikiGitSyncFiles: files } = schema;
+const { wikiPages: pages, wikiFolders, wikiGitSyncs: syncs, wikiGitSyncFiles: files } = schema;
 export type WikiGitMapping = typeof files.$inferSelect;
-type Sync = typeof schema.wikiGitSyncs.$inferSelect;
+type Sync = typeof syncs.$inferSelect;
 
 const PAGE = {
   id: pages.id,
@@ -303,8 +303,9 @@ export async function planWikiGit(
 }
 
 /**
- * Files of pages that went to a folder another sync carries. Each one leaves only once the other repository has it, and
- * only as this sync left it: a text changed in Git since is nobody's to delete.
+ * Files of pages that went elsewhere. One that another sync is to send leaves only once that repository has it. One
+ * that was moved to where nobody sends it leaves now: whoever reads this repository has no business with it any more.
+ * Each leaves only as this sync left it: a text changed in Git since is nobody's to delete.
  */
 async function leavingFiles(
   db: Database,
@@ -313,11 +314,23 @@ async function leavingFiles(
   repo: Pick<GitSnapshot, "files">,
 ) {
   const moved = await db
-    .select({ path: files.filePath, sha: files.blobSha, pageId: pages.id, folder: pages.folder })
+    .select({
+      path: files.filePath,
+      sha: files.blobSha,
+      pageId: pages.id,
+      folder: pages.folder,
+      movedAt: files.movedAt,
+    })
     .from(files)
-    .innerJoin(pages, and(eq(pages.id, files.pageId), isNull(pages.deletedAt), sql`not (${scope.around})`))
+    .innerJoin(pages, and(eq(pages.id, files.pageId), isNull(pages.deletedAt), sql`not (${scope.shown})`))
     .where(
-      and(eq(files.orgId, sync.orgId), eq(files.syncId, sync.id), isNull(files.conflictAt), isNotNull(files.blobSha)),
+      and(
+        eq(files.orgId, sync.orgId),
+        eq(files.syncId, sync.id),
+        isNull(files.conflictAt),
+        isNotNull(files.blobSha),
+        or(isNotNull(files.movedAt), sql`not (${scope.around})`),
+      ),
     );
   if (!moved.length) return [];
   const sent = await db
@@ -335,11 +348,42 @@ async function leavingFiles(
       ),
     );
   const there = new Set(sent.map(({ pageId, syncId }) => `${pageId}:${syncId}`));
-  return moved.flatMap(({ path, sha, pageId, folder }) =>
-    there.has(`${pageId}:${scope.ownerOf(folder)}`) && (repo.files.get(path)?.sha ?? sha) === sha
-      ? [{ path, pageId }]
-      : [],
+  const arrived = ({ pageId, folder }: (typeof moved)[number]) => there.has(`${pageId}:${scope.ownerOf(folder)}`);
+  const expected = await sentElsewhere(
+    db,
+    sync,
+    moved.filter((page) => page.movedAt && !arrived(page)).map((page) => ({ ...page, by: scope.ownerOf(page.folder) })),
   );
+  return moved.flatMap((page) => {
+    const { path, sha, pageId, movedAt } = page;
+    const leaves = arrived(page) || (movedAt && !expected.has(pageId));
+    return leaves && (repo.files.get(path)?.sha ?? sha) === sha ? [{ path, pageId }] : [];
+  });
+}
+
+/** Of these pages, the ones another sync, `by`, carries: its repository will have them. */
+async function sentElsewhere(
+  db: Database,
+  sync: { orgId: string; id: string },
+  moved: { pageId: string; by: string | null }[],
+) {
+  const expected = new Set<string>();
+  const owners = new Set(moved.flatMap(({ by }) => (by && by !== sync.id ? [by] : [])));
+  if (!owners.size) return expected;
+  const others = await db
+    .select()
+    .from(syncs)
+    .where(and(eq(syncs.orgId, sync.orgId), inArray(syncs.id, [...owners])));
+  for (const other of others) {
+    const { pages: carried } = await wikiGitScope(db, other);
+    const ids = moved.flatMap(({ pageId, by }) => (by === other.id ? [pageId] : []));
+    const rows = await db
+      .select({ id: pages.id })
+      .from(pages)
+      .where(and(carried, inArray(pages.id, ids)));
+    for (const { id } of rows) expected.add(id);
+  }
+  return expected;
 }
 
 /** How links read between the pages a sync carries now and their files, for the two versions of one page. */

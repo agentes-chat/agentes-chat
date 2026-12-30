@@ -14983,9 +14983,9 @@
       "planLeaves_one": "{{count}} page quitte {{repository}} et vient ici.",
       "planLeaves_many": "{{count}} pages quittent {{repository}} et viennent ici.",
       "planLeaves_other": "{{count}} pages quittent {{repository}} et viennent ici.",
-      "pagesMoved_one": "{{count}} page partie vers un autre dépôt",
-      "pagesMoved_many": "{{count}} pages parties vers un autre dépôt",
-      "pagesMoved_other": "{{count}} pages parties vers un autre dépôt",
+      "pagesMoved_one": "{{count}} page retirée du dépôt",
+      "pagesMoved_many": "{{count}} pages retirées du dépôt",
+      "pagesMoved_other": "{{count}} pages retirées du dépôt",
       "sendAnyway": "Envoyer",
       "sending": "Les pages vont de nouveau dans le dépôt",
       "directoryTaken": "Un autre dossier du wiki utilise déjà ce dossier du dépôt. Choisissez-en un autre."

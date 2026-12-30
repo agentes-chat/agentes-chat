@@ -27,6 +27,7 @@ CREATE TABLE "wiki_git_runs" (
 DROP INDEX "wiki_git_syncs_org";--> statement-breakpoint
 ALTER TABLE "wiki_git_sync_files" ADD COLUMN "conflict_by" jsonb;--> statement-breakpoint
 ALTER TABLE "wiki_git_sync_files" ADD COLUMN "page_version" integer;--> statement-breakpoint
+ALTER TABLE "wiki_git_sync_files" ADD COLUMN "moved_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "wiki_git_syncs" ADD COLUMN "folder" text DEFAULT '' NOT NULL;--> statement-breakpoint
 ALTER TABLE "wiki_git_syncs" ADD COLUMN "shares_limited" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "wiki_pages" ADD COLUMN "audience_channel_id" uuid;--> statement-breakpoint

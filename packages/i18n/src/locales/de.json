@@ -14446,8 +14446,8 @@
       "limitedNotice": "{{folder}} sieht hier nur ein Teil des Teams. Wer {{repository}} liest, liest dann auch diese Seiten.",
       "planLeaves_one": "{{count}} Seite verlässt {{repository}} und kommt hierher.",
       "planLeaves_other": "{{count}} Seiten verlassen {{repository}} und kommen hierher.",
-      "pagesMoved_one": "{{count}} Seite in ein anderes Repository gewechselt",
-      "pagesMoved_other": "{{count}} Seiten in ein anderes Repository gewechselt",
+      "pagesMoved_one": "{{count}} Seite aus dem Repository entfernt",
+      "pagesMoved_other": "{{count}} Seiten aus dem Repository entfernt",
       "sendAnyway": "Senden",
       "sending": "Die Seiten gehen wieder ins Repository",
       "directoryTaken": "Ein anderer Wiki-Ordner nutzt diesen Ordner des Repositorys schon. Wähle einen anderen."

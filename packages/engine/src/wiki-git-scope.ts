@@ -10,6 +10,8 @@ export interface WikiGitScope {
   pages: SQL;
   /** Everything in its folder that no other sync has: its pages, and the ones that stay in the wiki. */
   around: SQL;
+  /** What of that it may send for who sees it. A locked page is in it: the lock only stops its changes. */
+  shown: SQL;
   /** Whether a file whose page would land in this wiki folder is one it brings. */
   takes: (folder: string) => boolean;
   /** The folder whose access its pages may have, when it carries a limited one. */
@@ -57,13 +59,14 @@ export async function wikiGitScope(
     eq(pages.editorsLimited, false),
     eq(pages.agentEditorsLimited, false),
   );
+  const shown = and(
+    around,
+    within === null ? open : or(open, sql`${pages.audienceFolder} is not distinct from ${within}`),
+  ) as SQL;
   return {
     around,
-    pages: and(
-      around,
-      eq(pages.locked, false),
-      within === null ? open : or(open, sql`${pages.audienceFolder} is not distinct from ${within}`),
-    ) as SQL,
+    shown,
+    pages: and(shown, eq(pages.locked, false)) as SQL,
     takes: (target) =>
       inside(target, folder) &&
       !below.some((other) => inside(target, other.folder)) &&

@@ -223,6 +223,61 @@ test("a page that went to another repository leaves a paused one only when that 
   expect(w.files("marketing")).toEqual([]);
 }, 30_000);
 
+test("a page moved to where nobody sends it leaves the repository it was in", async () => {
+  const w = await company("handbook", "legal");
+  const { id } = await w.connect("handbook", "Team");
+  const [open, closed, unagreed] = [
+    await w.create("Recipes", "Team"),
+    await w.create("Salaries", "Team"),
+    await w.create("Lawsuit", "Team"),
+  ];
+  const written = await w.create("Layoffs", "Team");
+  await w.create("Bonus", "Team/Pay");
+  await w.create("Holidays", "Team");
+  await w.sync(id);
+  expect(w.files("handbook")).toHaveLength(6);
+
+  await w.limit("HR", [w.userId]);
+  await w.limit("Legal", [w.userId]);
+  const legal = await w.connect("legal", "Legal");
+  await moveWikiPage(w.wiki, w.person, w.orgId, open.id, "Kitchen");
+  await moveWikiPage(w.wiki, w.person, w.orgId, closed.id, "HR");
+  await moveWikiPage(w.wiki, w.person, w.orgId, written.id, "HR");
+  await moveWikiPage(w.wiki, w.person, w.orgId, unagreed.id, "Legal");
+  await moveWikiFolder(w.wiki, w.userId, w.orgId, "Team/Pay", "HR/Pay");
+  await w.commit("handbook", { "layoffs.md": "Changed there meanwhile" });
+  await w.sync(legal.id);
+  expect(await w.sync(id)).toMatchObject({ moved: 4, pushed: 0, pulled: 0, conflicts: 0 });
+  // What someone wrote in Git since is nobody's to delete.
+  expect(w.files("handbook")).toEqual(["wiki/holidays.md", "wiki/layoffs.md"]);
+  expect(w.files("legal")).toEqual([]);
+  // Nobody lost a page: each is in the wiki where it went, and goes once someone agrees to send that folder.
+  expect(await w.page(closed.id)).toMatchObject({ folder: "HR", body: "Salaries" });
+  await w.connect("legal", "Legal", { shareLimited: true });
+  await w.sync(legal.id);
+  expect(w.files("legal")).toEqual(["wiki/lawsuit.md"]);
+}, 30_000);
+
+test("in the whole wiki's repository too, and a page that came back, or whose folder was only renamed, stays", async () => {
+  const w = await company("handbook");
+  const [salaries, plan] = [await w.create("Salaries", "Team"), await w.create("Plan", "Team")];
+  await w.create("Menu", "Food");
+  const { id } = await w.connect("handbook", "");
+  await w.sync(id);
+  await w.limit("HR", [w.userId]);
+  await moveWikiPage(w.wiki, w.person, w.orgId, salaries.id, "HR");
+  await moveWikiPage(w.wiki, w.person, w.orgId, plan.id, "Food");
+  await moveWikiPage(w.wiki, w.person, w.orgId, plan.id, "Team");
+  await moveWikiFolder(w.wiki, w.userId, w.orgId, "Food", "Kitchen");
+  expect(await w.sync(id)).toMatchObject({ moved: 1 });
+  expect(w.files("handbook")).toEqual(["wiki/Food/menu.md", "wiki/Team/plan.md"]);
+  // Limited where they are, they stop being sent and stay as they were: nobody moved them.
+  await w.limit("Team", [w.userId]);
+  await w.limit("Kitchen", [w.userId]);
+  expect(await w.sync(id)).toMatchObject({ moved: 0 });
+  expect(w.files("handbook")).toEqual(["wiki/Food/menu.md", "wiki/Team/plan.md"]);
+}, 30_000);
+
 test("a limited folder goes only when someone agreed, and a page narrower than it never does", async () => {
   const w = await company("legal");
   const ana = await addMember(w.db, w.orgId, "member", "ana");

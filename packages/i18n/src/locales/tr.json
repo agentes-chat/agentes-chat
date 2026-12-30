@@ -14377,8 +14377,8 @@
       "limitedNotice": "{{folder}} klasörünü burada ekibin yalnızca bir kısmı görüyor. {{repository}} deposunu okuyan herkes bu sayfaları da okuyacak.",
       "planLeaves_one": "{{count}} sayfa {{repository}} deposundan ayrılıp buraya gelecek.",
       "planLeaves_other": "{{count}} sayfa {{repository}} deposundan ayrılıp buraya gelecek.",
-      "pagesMoved_one": "{{count}} sayfa başka bir depoya geçti",
-      "pagesMoved_other": "{{count}} sayfa başka bir depoya geçti",
+      "pagesMoved_one": "{{count}} sayfa depodan kaldırıldı",
+      "pagesMoved_other": "{{count}} sayfa depodan kaldırıldı",
       "sendAnyway": "Gönder",
       "sending": "Sayfalar yeniden depoya gidiyor",
       "directoryTaken": "Deponun bu klasörünü zaten başka bir wiki klasörü kullanıyor. Başka bir klasör seçin."

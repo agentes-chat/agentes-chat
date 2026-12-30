@@ -152,6 +152,13 @@ One destination for a whole wiki put marketing's pages in the engineers' reposit
 - **A page that changes hands goes on both ends.** Once the new repository has it, its file leaves the old one, in a
   commit there. Until then it stays, so a page is never in neither. The old one runs as soon as the page arrives, not at
   its own next hour: whoever reads it may have no business with the page any more. A paused one waits to run again.
+- **A page moved to where nobody sends it leaves too.** Moved to a folder with no repository, open or limited, or to a
+  limited one whose repository nobody agreed to send it to, its file leaves the old repository with that one's next
+  run, and the page is in the wiki alone (`wiki_git_sync_files.moved_at`, set by the move of a page or of a folder into
+  another, cleared once the sync carries the page again). A file changed in Git since the last run stays: it is
+  nobody's to delete. The history of the repository keeps every version, as Git does.
+- **Only a move does that.** A page limited where it is stops being sent and one deleted is gone from the wiki, and the
+  file each had stays in Git as it was. A folder with a new name in the same place is no move.
 - **Two folders never share a place.** The same branch of the same repository with one folder inside the other is
   refused with `wiki.git_directory_taken`, since each would bring the other's files in as its own.
 - **A limited folder goes only when someone agrees.** The pages of a folder only part of the workspace sees stay in the

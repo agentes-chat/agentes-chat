@@ -57,6 +57,7 @@ import {
 const {
   wikiPages,
   wikiFolders,
+  wikiGitSyncFiles,
   wikiGitSyncs,
   wikiFolderAudiences,
   orgRoles,
@@ -547,6 +548,13 @@ async function placement(tx: Executor, orgId: string, folder: string, current: A
   const kept = clampTo(current, rule, await heldOf(tx, orgId, rule));
   return { ...kept, audienceFolder: sameAudience(kept, rule) ? rule.folder : null };
 }
+
+/** Pages that changed folders may have to leave the repositories they were sent to: their next sync tells (ADR 0319). */
+const leftFolder = (tx: Executor, orgId: string, pageIds: string[]) =>
+  tx
+    .update(wikiGitSyncFiles)
+    .set({ movedAt: new Date() })
+    .where(and(eq(wikiGitSyncFiles.orgId, orgId), inArray(wikiGitSyncFiles.pageId, pageIds)));
 
 /** What a new page in a limited folder takes. */
 const inherited = (rule: FolderRule | null) => (rule ? { ...colsOf(rule), audienceFolder: rule.folder } : {});
@@ -1452,7 +1460,10 @@ export async function updateWikiPage(
       const [now] = await tx.select({ version: wikiPages.version }).from(wikiPages).where(eq(wikiPages.id, current.id));
       throw new WikiVersionConflictError(now?.version ?? current.version);
     }
-    if (next.folder !== current.folder) await requireStaysVisible(tx, actor, page);
+    if (next.folder !== current.folder) {
+      await requireStaysVisible(tx, actor, page);
+      await leftFolder(tx, orgId, [page.id]);
+    }
     await addVersion(tx, page, actor, patch.note?.trim() || (await defaultNote(tx, actor, "edited")));
     if (next.body !== current.body) await syncWikiLinks(tx, orgId, { type: "page", id: page.id }, next.body);
     await enqueueIndex(tx, { orgId, kind: "wiki", sourceId: page.id });
@@ -2887,6 +2898,8 @@ export async function moveWikiFolder(deps: WikiDeps, userId: string, orgId: stri
         .update(wikiPages)
         .set({ folder: rebased(folder), audienceFolder: null })
         .where(and(eq(wikiPages.orgId, orgId), inArray(wikiPages.id, ids)));
+      // A new name is no move: the folder is where it was.
+      if (parentFolder(next) !== parentFolder(path)) await leftFolder(tx, orgId, ids);
     }
     await reapplyFolder(tx, orgId, next);
     const seen = await visibleIds(

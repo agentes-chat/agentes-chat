@@ -13867,7 +13867,7 @@
       "searchWikiFolder": "폴더 검색",
       "limitedNotice": "여기서는 팀 일부만 {{folder}} 폴더를 볼 수 있어요. {{repository}}에 접근할 수 있는 사람은 누구나 이 페이지를 읽게 돼요.",
       "planLeaves_other": "페이지 {{count}}개가 {{repository}}에서 이쪽으로 옮겨져요.",
-      "pagesMoved_other": "페이지 {{count}}개가 다른 저장소로 이동",
+      "pagesMoved_other": "페이지 {{count}}개를 저장소에서 삭제",
       "sendAnyway": "보내기",
       "sending": "페이지를 다시 저장소로 보내요",
       "directoryTaken": "다른 Wiki 폴더가 이미 저장소의 이 폴더를 쓰고 있어요. 다른 폴더를 고르세요."

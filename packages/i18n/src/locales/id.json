@@ -13926,7 +13926,7 @@
       "searchWikiFolder": "Cari folder",
       "limitedNotice": "Di sini hanya sebagian tim yang melihat {{folder}}. Siapa pun yang membaca {{repository}} akan membaca halaman-halaman ini.",
       "planLeaves_other": "{{count}} halaman keluar dari {{repository}} dan pindah ke sini.",
-      "pagesMoved_other": "{{count}} halaman pindah ke repositori lain",
+      "pagesMoved_other": "{{count}} halaman dikeluarkan dari repositori",
       "sendAnyway": "Kirim",
       "sending": "Halaman kembali dikirim ke repositori",
       "directoryTaken": "Folder wiki lain sudah memakai folder repositori ini. Pilih yang lain."

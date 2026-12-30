@@ -35194,8 +35194,8 @@
   },
   "wiki.gitSync.pagesMoved": {
     "value": {
-      "one": "{{count}} page went to another repository",
-      "other": "{{count}} pages went to another repository"
+      "one": "{{count}} page taken out of the repository",
+      "other": "{{count}} pages taken out of the repository"
     }
   },
   "wiki.gitSync.sendAnyway": {

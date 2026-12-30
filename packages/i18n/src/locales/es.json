@@ -14911,9 +14911,9 @@
       "planLeaves_one": "{{count}} página sale de {{repository}} y viene aquí.",
       "planLeaves_many": "{{count}} páginas salen de {{repository}} y vienen aquí.",
       "planLeaves_other": "{{count}} páginas salen de {{repository}} y vienen aquí.",
-      "pagesMoved_one": "{{count}} página fue a otro repositorio",
-      "pagesMoved_many": "{{count}} páginas fueron a otro repositorio",
-      "pagesMoved_other": "{{count}} páginas fueron a otro repositorio",
+      "pagesMoved_one": "{{count}} página retirada del repositorio",
+      "pagesMoved_many": "{{count}} páginas retiradas del repositorio",
+      "pagesMoved_other": "{{count}} páginas retiradas del repositorio",
       "sendAnyway": "Enviar",
       "sending": "Las páginas vuelven a ir al repositorio",
       "directoryTaken": "Otra carpeta de la wiki ya usa esta carpeta del repositorio. Elige otra."

@@ -13873,7 +13873,7 @@
       "searchWikiFolder": "フォルダーを検索",
       "limitedNotice": "ここで{{folder}}を見られるのは、チームの一部の人だけです。{{repository}}を読める人は全員、これらのページを読めるようになります。",
       "planLeaves_other": "{{count}}ページが{{repository}}からこちらに移ります。",
-      "pagesMoved_other": "{{count}}ページが別のリポジトリに移動",
+      "pagesMoved_other": "{{count}}ページをリポジトリから削除",
       "sendAnyway": "送信",
       "sending": "リポジトリへのページの送信を再開しました",
       "directoryTaken": "リポジトリのこのフォルダーは、Wikiの別のフォルダーがすでに使っています。別のフォルダーを選んでください。"

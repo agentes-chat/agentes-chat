@@ -13942,7 +13942,7 @@
       "searchWikiFolder": "搜索文件夹",
       "limitedNotice": "在这里只有部分团队成员能看到 {{folder}}。能查看 {{repository}} 的人都将能看到这些页面。",
       "planLeaves_other": "{{count}} 个页面将从 {{repository}} 移到这里。",
-      "pagesMoved_other": "{{count}} 个页面移到其他仓库",
+      "pagesMoved_other": "{{count}} 个页面已从仓库移除",
       "sendAnyway": "发送",
       "sending": "页面已恢复发送到仓库",
       "directoryTaken": "另一个 Wiki 文件夹已在使用仓库中的这个文件夹。请选择其他文件夹。"

@@ -14511,8 +14511,8 @@
       "limitedNotice": "{{folder}} is hier alleen zichtbaar voor een deel van het team. Wie {{repository}} leest, leest straks ook deze pagina's.",
       "planLeaves_one": "{{count}} pagina verlaat {{repository}} en komt hierheen.",
       "planLeaves_other": "{{count}} pagina's verlaten {{repository}} en komen hierheen.",
-      "pagesMoved_one": "{{count}} pagina naar een andere repository verplaatst",
-      "pagesMoved_other": "{{count}} pagina's naar een andere repository verplaatst",
+      "pagesMoved_one": "{{count}} pagina uit de repository gehaald",
+      "pagesMoved_other": "{{count}} pagina's uit de repository gehaald",
       "sendAnyway": "Verzenden",
       "sending": "De pagina's gaan weer naar de repository",
       "directoryTaken": "Een andere wikimap gebruikt deze map van de repository al. Kies een andere."

@@ -281,6 +281,8 @@ export const wikiGitSyncFiles = pgTable(
      * Null: matched before the file's header was read apart, so the page still has that header in its text.
      */
     pageVersion: integer(),
+    /** Its page went to another folder since this sync last carried it: the file leaves if that place won't send it. */
+    movedAt: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("wiki_git_sync_files_path").on(t.syncId, t.filePath), index().on(t.orgId, t.pageId)],
@@ -293,7 +295,10 @@ export interface WikiGitAuthor {
   userId?: string;
 }
 
-/** One file a run changed. `in` came from Git, `out` was sent, `moved` went to its folder's own repository, `differs` waits for a person. */
+/**
+ * One file a run changed. `in` came from Git, `out` was sent, `moved` left this repository with its page, `differs`
+ * waits for a person.
+ */
 export interface WikiGitRunFile {
   way: "in" | "out" | "moved" | "differs";
   path: string;
@@ -320,7 +325,7 @@ export const wikiGitRuns = pgTable(
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     pulled: integer().notNull().default(0),
     pushed: integer().notNull().default(0),
-    /** Files that left this repository, once the one of the folder their pages went to had them. */
+    /** Files that left this repository: their pages went to a folder another one has, or that nobody sends. */
     moved: integer().notNull().default(0),
     /** The differences this run found, not the ones already waiting. */
     conflicts: integer().notNull().default(0),
