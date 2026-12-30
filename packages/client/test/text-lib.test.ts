@@ -14,8 +14,10 @@ import {
   looksLikePassword,
   matchesName,
   nameIsPassword,
+  splitAtNames,
   textParts,
   webmailOf,
+  wordIndex,
 } from "../src/lib/text";
 
 test("a name typed to confirm: case, extra spaces, width forms and invisible characters aside, never a part", () => {
@@ -259,4 +261,27 @@ test("a long text in parts: cut at a line's end, else at a space, never inside a
 
 test("a line joined by dots never wraps to one that opens with a dot", () => {
   expect(dotEndsLine("Ada · Due tomorrow · 3 files")).toBe("Ada\u00a0· Due tomorrow\u00a0· 3 files");
+});
+
+test("a name is found as a whole word: with no space after it, a change of script ends it", () => {
+  expect(wordIndex("Maximizing it · Max is on it", "Max")).toBe(16);
+  expect(wordIndex("Adamant", "Ada")).toBe(-1);
+  expect(wordIndex("Адам", "Ада")).toBe(-1);
+  expect(wordIndex("Adaを手伝っています", "Ada")).toBe(0);
+  expect(wordIndex("7をAdaから外す", "Ada")).toBe(2);
+  expect(wordIndex("Ada에게 요청", "Ada")).toBe(0);
+  expect(wordIndex("已删除Ada", "Ada")).toBe(3);
+  // The rest of a longer name in the same script is not a change of script.
+  expect(wordIndex("Adamを手伝っています", "Ada")).toBe(-1);
+});
+
+test("a Japanese, Korean or Chinese name with its own script right beside it", () => {
+  expect(wordIndex("田中さんが参加", "田中")).toBe(0);
+  expect(wordIndex("さくらに頼む", "さくら")).toBe(0);
+  expect(wordIndex("민수에게 요청", "민수")).toBe(0);
+  expect(wordIndex("已删除小明", "小明")).toBe(3);
+  // Where it stands clear wins, then where it opens a word: never inside someone else's name before it.
+  expect(wordIndex("田中屋と田中が参加", "田中")).toBe(4);
+  expect(wordIndex("김민수님이 민수님에게 요청", "민수")).toBe(6);
+  expect(splitAtNames("민수가 지우를 돕는 중", ["지우", "민수"])).toEqual([1, "가 ", 0, "를 돕는 중"]);
 });
