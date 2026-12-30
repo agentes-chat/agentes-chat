@@ -336,6 +336,8 @@ interface RowProps {
   elsewhere?: string | undefined;
   /** Its tasks a hand-off card here follows, space-joined: they draw no chip (`chippedTasksOf`). */
   linedTasks?: string | undefined;
+  /** Its files alone (`ChatRow.wordless`). */
+  wordless?: true | undefined;
   answeredChoiceId?: string | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
   before?: readonly ConsultPairItem[] | undefined;
@@ -368,6 +370,7 @@ function RowBody({
   works,
   elsewhere,
   linedTasks,
+  wordless,
   answeredChoiceId,
   before,
   tail = false,
@@ -480,7 +483,7 @@ function RowBody({
   const reminderRoutine = reminding?.routineId ?? null;
   const acknowledged = codingAcknowledged(m);
   const coding = inThread && acknowledged ? null : codingLaunchOf(m);
-  const body = reminding && rowBody ? reminderWords(rowBody) : rowBody;
+  const body = wordless ? "" : reminding && rowBody ? reminderWords(rowBody) : rowBody;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
   // The person's picks on a choice card (ADR 0124): compact lines, not a bubble.
   // Another's message it passes on (ADR 0337): its words a part of this one's, on a plate; a photo or a GIF alone is
@@ -2216,7 +2219,7 @@ function ViaLine({ via, dot }: { via: ViaText; dot?: boolean }) {
   );
 }
 
-/** On a card this agent posted while answering another agent's question: "ajudando o Theo · Ver conversa". */
+/** On what this agent posted here while answering another agent's question: "a pedido do Theo · Ver conversa". */
 function HelpingTag({ consultation: c, channelId }: { consultation: RunConsultation; channelId: string }) {
   const { t } = useRowEnv();
   const dir = useRowDirectory();
@@ -2226,7 +2229,7 @@ function HelpingTag({ consultation: c, channelId }: { consultation: RunConsultat
     <>
       <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
         {withAgentFaces(
-          t("chat.consultPanel.helping", { name: from.name, context: from.context }),
+          t("chat.consultPanel.asked", { name: from.name, context: from.context }),
           [{ name: from.name, agentId: c.agentId }],
           line,
         )}

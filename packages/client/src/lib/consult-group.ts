@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ConsultationCloseReason, MessageConsultation, RunConsultation, WorkView } from "../api/types";
+import { artifactRefs } from "./artifacts";
 import { consultationsOf } from "./consultations";
 import { runErrorText } from "./errors";
 import { clockAt } from "./format";
@@ -825,30 +826,59 @@ const FOR_PEOPLE = ["approvalId", "question", "secretRequest", "notice", "files"
 const relayable = (row: RelayRow) =>
   row.author.type === "agent" && row.body.trim() !== "" && !FOR_PEOPLE.some((key) => row.meta?.[key] !== undefined);
 
+/** Words with files and nothing else for the person: the files stay, whatever becomes of the words. */
+const FILES = new Set(["files", "artifacts"]);
+const carriesFiles = (row: RelayRow) =>
+  relayable({ ...row, meta: Object.fromEntries(Object.entries(row.meta ?? {}).filter(([key]) => !FILES.has(key))) }) &&
+  artifactRefs(row.meta).length > 0;
+
+/**
+ * Questions whose asker was told how the work ended and not woken to answer (`refs.wake`, one for all the notes of a
+ * run): the consulted agent's words are the only answer the person gets.
+ */
+function toldOnly(rows: readonly ConsultRow[]): Set<string> {
+  const notices = rows.flatMap((r) => {
+    const notice = noticeOf(r.meta);
+    return notice?.kind === "consult_reply" && notice.refs.kind === "note" ? [notice.refs] : [];
+  });
+  const woken = new Set(notices.flatMap((r) => (r.wake ? [r.runId] : [])));
+  return new Set(notices.flatMap((r) => (r.consultationId && !woken.has(r.runId) ? [r.consultationId] : [])));
+}
+
 /**
  * A consulted agent's words posted here (its run answers a question another agent asked from here,
  * `consultedRunId`): agents' talk never takes a row of its own in a person's conversation. The agent that asked
  * passes them on in its next message close below (`CONSULT_NEAR_ROWS`): that message opens with them as a quote,
  * which opens the two agents' conversation (where the words stay whole). With no such message (not yet, or farther
  * away) the first of that question's words is its slim pair row (`standIns`), opening the same conversation, and the
- * rest draw nothing. Requests, files and cards the consulted run posts are for the person and always stay.
+ * rest draw nothing. Requests, files and cards the consulted run posts are for the person and always stay; the words
+ * beside files stay between the agents too (`wordless`), unless nobody was woken to give the person the answer
+ * (`toldOnly`).
  * `rows`: the conversation's messages in order. `relays`: by the asker's message id; `relayed`: every folded id;
  * `standIns`: by message id, the question whose pair row takes that message's place.
  */
 export function relayedAnswers<T extends RelayRow>(
   rows: readonly T[],
   list: readonly RunConsultation[],
-): { relays: Map<string, RelayedAnswer<T>>; relayed: Set<string>; standIns: Map<string, RunConsultation> } {
+): {
+  relays: Map<string, RelayedAnswer<T>>;
+  relayed: Set<string>;
+  standIns: Map<string, RunConsultation>;
+  wordless: Set<string>;
+} {
   const relays = new Map<string, RelayedAnswer<T>>();
   const relayed = new Set<string>();
   const standIns = new Map<string, RunConsultation>();
-  if (list.length === 0) return { relays, relayed, standIns };
+  const wordless = new Set<string>();
+  if (list.length === 0) return { relays, relayed, standIns, wordless };
+  const told = toldOnly(rows);
   // Latest first, as the server lists them: a run answering two questions answers the latest.
   const byRun = new Map<string, RunConsultation>();
   for (const c of list) if (c.consultedRunId && !byRun.has(c.consultedRunId)) byRun.set(c.consultedRunId, c);
   const stood = new Set<string>();
   for (const [at, row] of rows.entries()) {
     const c = row.agentRunId ? byRun.get(row.agentRunId) : undefined;
+    if (c && !told.has(c.id) && carriesFiles(row)) wordless.add(row.id);
     if (!c || !relayable(row)) continue;
     relayed.add(row.id);
     const asker = rows
@@ -862,7 +892,7 @@ export function relayedAnswers<T extends RelayRow>(
       standIns.set(row.id, c);
     }
   }
-  return { relays, relayed, standIns };
+  return { relays, relayed, standIns, wordless };
 }
 
 /** A message as `placeConsults` reads it, with the works the server put on it (the run's last message of its page). */
@@ -878,6 +908,8 @@ export interface ConsultPlaces {
   elsewhere: ReadonlySet<string>;
   folds: ReadonlyMap<string, ConsultNoticeFold>;
   relayed: ReadonlySet<string>;
+  /** A consulted agent's messages that show their files alone: their words stay in the two agents' conversation. */
+  wordless: ReadonlySet<string>;
   standIns: ReadonlyMap<string, RunConsultation>;
   /** By the id of the first work a message's lines draw: the exchanges right above that its line stands for. */
   earlier: ReadonlyMap<string, readonly ConsultPairItem[]>;
@@ -900,7 +932,10 @@ export function placeConsults(
   rootId?: string,
 ): ConsultPlaces {
   const byId = new Map(list.map((c) => [c.id, c] as const));
-  const { relays, relayed, standIns } = relayedAnswers(rootId ? rows.filter((r) => r.id !== rootId) : rows, list);
+  const { relays, relayed, standIns, wordless } = relayedAnswers(
+    rootId ? rows.filter((r) => r.id !== rootId) : rows,
+    list,
+  );
   const folds = consultNoticeFolds(
     rows.filter((r) => !relayed.has(r.id)),
     list,
@@ -960,7 +995,7 @@ export function placeConsults(
     else landed.add(id);
   }
   for (const id of landed) elsewhere.add(id);
-  const places = { works, elsewhere, folds, relayed, standIns };
+  const places = { works, elsewhere, folds, relayed, standIns, wordless };
   const anchorOf = anchor === "first" ? firstOf : lastOf;
   return { ...places, earlier: foldIntoHandOffs(rows, list, live, anchorOf, places) };
 }

@@ -149,6 +149,7 @@ export function useChatRows({
   );
   const relaysKey = [
     ...relaysNow.relayed,
+    ...[...relaysNow.wordless].map((id) => `${id}:files`),
     ...[...relaysNow.standIns].map(([id, c]) => `${id}:${c.id}`),
     ...[...relaysNow.folds].map(([id, f]) => `${id}:${f.fold}`),
   ].join(" ");
@@ -160,12 +161,13 @@ export function useChatRows({
     // The asker's message that passes another agent's words on carries them, for its quote; words no message of
     // its asker quotes carry their question, for the pair row drawn in their place.
     const withRelays = (rows: Row[]): Row[] =>
-      relays.standIns.size === 0
+      relays.standIns.size === 0 && relays.wordless.size === 0
         ? rows
         : rows.map((row, i) => {
             if (row.kind !== "message") return row;
             const standIn = relays.standIns.get(row.message.id);
             if (standIn) return { ...row, standIn, grouped: false };
+            if (relays.wordless.has(row.message.id)) return { ...row, wordless: true };
             // Under a pair row, a card of the same agent shows its face and name again, as on the web.
             const prev = rows[i - 1];
             return row.grouped && prev?.kind === "message" && relays.standIns.has(prev.message.id)

@@ -677,13 +677,32 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
     const card = screen()
       .getAllByRole("article")
       .find((a) => a.textContent?.includes("fonte paga")) as HTMLElement;
-    expect(card.textContent).toContain("ajudando a Ada");
+    expect(card.textContent).toContain("a pedido da Ada");
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver conversa" })));
     await settle(3);
     expect(panelLabel()).toBe("Conversa entre Ada e Atlas");
     // Over the conversation, in the kit's modal dialog, as a long message opens whole.
     expect(panel()?.getAttribute("role")).toBe("dialog");
     expect(document.querySelector("aside.thread-panel")).toBeNull();
+  });
+
+  test("a file the consulted agent hands in stays under its name, its words in the two agents' conversation", async () => {
+    const state = withAsk([consultation({ kind: "note", status: "answered", answer: ANSWER, answeredAt: ago(15) })]);
+    state.messages.push({
+      id: "msg-atlas-file",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ATLAS_ID },
+      body: "Ada, a curva está no arquivo.",
+      mentionedAgentIds: [],
+      agentRunId: "atlas-run",
+      meta: { artifacts: [{ id: "curve", version: 1, title: "Curva de juros", kind: "document" }] },
+      createdAt: ago(20),
+    });
+    await open(state);
+    const row = document.querySelector('[data-message-id="msg-atlas-file"]') as HTMLElement;
+    expect(row.textContent).toContain("a pedido da Ada");
+    expect(row.textContent).not.toContain("a curva está no arquivo");
   });
 
   test("the consulted agent's words passed on by the agent that asked: no quote, the talk line before the reply opens them", async () => {

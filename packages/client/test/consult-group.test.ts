@@ -698,6 +698,31 @@ describe("a consulted agent's words its asker passes on (relayedAnswers)", () =>
     expect(relayOf([row("a", "atlas", "other-run"), row("t", "theo", "r")]).relayed).toEqual([]);
   });
 
+  test("words beside files: the files stay, the words only when nobody was woken to answer the person", () => {
+    const files = { artifacts: [{ id: "f1", version: 1 }] };
+    const told = (over: Record<string, string> = {}) =>
+      row("n", "theo", null, "x", {
+        notice: {
+          kind: "consult_reply",
+          text: "x",
+          refs: { consultationId: "q1", runId: "theo-run", kind: "note", ...over },
+        },
+      });
+    const wordless = (meta: Record<string, unknown>, ...rest: ReturnType<typeof row>[]) => [
+      ...relayedAnswers([row("a", "atlas", "atlas-run", "words", meta), ...rest], [asked]).wordless,
+    ];
+    // Until the result reached the asker, and once it is woken by it, it answers the person itself.
+    expect(wordless(files)).toEqual(["a"]);
+    expect(wordless(files, told({ wake: "1" }))).toEqual(["a"]);
+    // One wake answers for every note of the run.
+    expect(wordless(files, told(), told({ consultationId: "q2", wake: "1" }))).toEqual(["a"]);
+    // Told and not woken: these words are the only answer.
+    expect(wordless(files, told())).toEqual([]);
+    // A card for the person keeps its words, files or not.
+    expect(wordless({ ...files, question: {} })).toEqual([]);
+    expect(wordless({ approvalId: "ap1" })).toEqual([]);
+  });
+
   test("two in a row before the same message: both fold, it quotes the later one", () => {
     expect(relayOf([row("a1", "atlas", "atlas-run"), row("a2", "atlas", "atlas-run"), row("t", "theo", "r")])).toEqual({
       relayed: ["a1", "a2"],

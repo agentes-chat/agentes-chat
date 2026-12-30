@@ -166,3 +166,19 @@ for one line, nothing about what was asked.
   step whole under it ("Respondendo ao Theo", amber "Espera sua aprovação", "Escrevendo, o Atlas respondeu"), its face
   a little larger, no face inside the words.
 - **The web keeps its line** for now: the change answers how the phone read, where the row has the whole width alone.
+
+## Addendum (2026-12-29): words beside a file stay between the agents too
+
+A person's direct conversation with an agent still showed a whole message of another one: words folded into the pair
+row only when they came alone, and a run that hands in a file writes its report beside it. The report, written for the
+agent that asked, stood there as if it spoke to the person, under "helping Theo", which says neither who asked nor why
+the message is there.
+
+- **The file stays, its words don't.** A consulted agent's message that carries files (`files`, `artifacts`) and nothing
+  else for the person draws its files alone (`wordless` from `relayedAnswers`), under its own face and name, "asked by
+  Theo" and "See conversation", where the words are whole. The pair row before the asking reply says the two talked.
+- **Unless they are the only answer.** The asking agent is told how each note ended, and isn't woken when the work
+  already reported home (ADR 0095, addendum of 2026-11-15). Its `consult_reply` notices then carry no `wake`, for any note
+  of that run: nobody is going to give the person the answer, so the words stay beside the file.
+- **Unchanged.** Words alone still draw as the pair row. Approvals, questions, secret requests, media and action cards
+  keep their row and their words.
