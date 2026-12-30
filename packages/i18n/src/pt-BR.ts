@@ -3408,6 +3408,8 @@ export const ptBR = {
     /** Every agent it was for ended without answering. */
     passed_one: "Ninguém respondeu",
     passed_other: "Ninguém respondeu",
+    /** The same for a message that asks for something: beside it, "Mention an agent". */
+    untaken: "Nenhum agente assumiu este pedido",
     failed_one: "{{names}} não conseguiu responder",
     failed_other: "{{names}} não conseguiram responder",
     asking_one: "{{names}} está esperando uma resposta",
@@ -7082,6 +7084,17 @@ export const ptBR = {
     calm: { title: "Tudo em dia" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "Primeiros passos · {{done}} de {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      open: "Personalizar",
+      title: "Personalizar o Início",
+      show: "Mostrar no Início",
+      widgets: "Widgets",
+      later: "Aparece quando tiver algo",
+      hide: "Ocultar do Início",
+      hidden: "“{{name}}” saiu do Início",
+      organize: "Organizar widgets",
+    },
   },
   notifications: {
     title: "Caixa de entrada",
@@ -26404,7 +26417,6 @@ export const ptBR = {
       size: "Tamanho",
       remove: "Tirar",
       drag: "Arraste para mover",
-      fixed: "Fixo",
       role: "widget móvel",
       help: "Espaço ou Enter pega o card, as setas movem, Espaço ou Enter solta e Esc cancela. Só as setas movem uma casa.",
       picked: "Você pegou “{{title}}”. As setas movem, Espaço solta, Esc cancela.",
