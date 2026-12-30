@@ -56,7 +56,7 @@ async function setup() {
     v.f.db,
     v.ana.id,
     v.f.org.id,
-    { name: "Desk", handle: "desk", role: "", instructions: "", audienceMode: "people", audienceUserIds: [v.bruno.id] },
+    { name: "Desk", handle: "desk", role: "", instructions: "", audience: { mode: "people", userIds: [v.bruno.id] } },
     { model: "claude-sonnet-5-5" },
   );
   desk = made.id;

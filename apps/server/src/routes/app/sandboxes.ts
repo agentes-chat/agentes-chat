@@ -134,7 +134,7 @@ const AgentBrowser = z
  * default timeout, approval before running code) and each agent's browser (ADR 0040).
  */
 export function sandboxRoutes(deps: AppDeps) {
-  const { db, pubsub } = deps;
+  const { db } = deps;
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   const settingsView = async (orgId: string) => {
@@ -228,7 +228,7 @@ export function sandboxRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const { server, on } = c.req.valid("json");
-      const told = (org: string) => publishMachineAgentsChanged(pubsub, org);
+      const told = (org: string) => publishMachineAgentsChanged(deps.adapters.pubsub, org);
       return c.json(await setRightHandToolServer({ db, told }, c.get("user").id, orgId, server, on), 200);
     },
   );
