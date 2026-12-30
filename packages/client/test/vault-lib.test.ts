@@ -191,6 +191,7 @@ test("a key's address: hosts as people write them, and only what changed is sent
     "uploads.example.net",
   ]);
   expect(keyAddresses("")).toEqual([]);
+  expect(keyAddresses("[2001:DB8::1]:8443, my_app.example.com/v1")).toEqual(["[2001:db8::1]", "my_app.example.com"]);
   expect(keyAddresses("api.example.com, the Acme one")).toBeNull();
   const key = item({ addresses: ["api.example.com"] });
   expect(addressPatch(key, "https://api.example.com")).toEqual({});

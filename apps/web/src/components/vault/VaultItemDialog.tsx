@@ -196,7 +196,8 @@ export function draftErrors(
 
 /**
  * The fields of an item by kind, in the order a person fills them. `secret` is the value's own block (a field in a
- * new item, Show / Copy / Change in a saved one); `locked` are the fields a password manager keeps.
+ * new item, Show / Copy / Change in a saved one); `addressNote` stands under a key's address; `locked` are the fields a
+ * password manager keeps.
  */
 export function ItemFields({
   kind,
@@ -206,6 +207,7 @@ export function ItemFields({
   locked = false,
   errors,
   secret,
+  addressNote,
 }: {
   kind: VaultItemKind;
   draft: ItemDraft;
@@ -214,6 +216,7 @@ export function ItemFields({
   locked?: boolean;
   errors: DraftErrors;
   secret: ReactNode;
+  addressNote?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -365,6 +368,7 @@ export function ItemFields({
               placeholder={readOnly ? undefined : KEY_ADDRESS_EXAMPLE}
               onChange={(e) => onDraft({ address: e.target.value })}
             />
+            {addressNote}
           </Field>
         )}
         {title}
@@ -553,6 +557,7 @@ export function VaultItemDialog({
       key={fieldsPending ? "listed" : "detail"}
       item={item}
       uses={detail.data?.uses}
+      addressesSeen={detail.data?.addressesSeen}
       usesFailed={detail.isError}
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
@@ -567,6 +572,7 @@ export function VaultItemDialog({
 function ItemDialog({
   item,
   uses,
+  addressesSeen,
   usesFailed,
   fieldsPending,
   unreadable,
@@ -577,6 +583,7 @@ function ItemDialog({
 }: {
   item: VaultItem;
   uses: VaultUse[] | undefined;
+  addressesSeen: string[] | undefined;
   /** The item's details didn't load: its uses are unknown, not none. */
   usesFailed: boolean;
   /** A contact whose fields haven't come yet (or didn't load): no form until they do. */
@@ -623,6 +630,13 @@ function ItemDialog({
     if (!saved) return;
     toast.show(t("vault.item.saved"));
     onClose();
+  };
+  const keepAddress = async (addresses: string[]) => {
+    const saved = await actions.update(item.id, { addresses });
+    if (!saved) return;
+    // What the person typed meanwhile stays.
+    setDraft((d) => (d.address.trim() ? d : { ...d, address: draftOf(saved).address }));
+    toast.show(t("vault.item.saved"));
   };
   // Who has access shows at once and its dialog closes; a refusal puts it back and says why.
   const setAccess = (next: VaultItem["access"]) => {
@@ -719,6 +733,20 @@ function ItemDialog({
                 readOnly={!editable}
                 locked={external}
                 errors={errors}
+                addressNote={
+                  addressesSeen?.length && !item.addresses?.length && !draft.address.trim() ? (
+                    <SettingNote
+                      icon="info"
+                      action={
+                        <Button size="sm" loading={actions.updating} onClick={() => void keepAddress(addressesSeen)}>
+                          {t("vault.field.addressOnly")}
+                        </Button>
+                      }
+                    >
+                      {t("vault.field.addressSeen", { address: addressesSeen.join(", ") })}
+                    </SettingNote>
+                  ) : null
+                }
                 secret={
                   item.kind === "contact" ? null : item.kind === "server_key" ? (
                     <ServerKeyLine item={item} />

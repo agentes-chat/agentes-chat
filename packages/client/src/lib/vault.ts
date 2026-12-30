@@ -74,10 +74,12 @@ export function keyAddresses(typed: string): string[] | null {
     .map((part) =>
       part
         .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
-        .replace(/[/?#:].*$/, "")
+        .replace(/^(\[[^\]]*\]|[^/?#:]*).*$/, "$1")
         .toLowerCase(),
     );
-  return hosts.every((host) => /^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+$/u.test(host)) ? [...new Set(hosts)] : null;
+  return hosts.every((host) => /^(\[[\da-f:]+\]|[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+)$/u.test(host))
+    ? [...new Set(hosts)]
+    : null;
 }
 
 /** A key's address in a change to it, when `typed` differs from what it has (no address: as typed, for the form to refuse). */

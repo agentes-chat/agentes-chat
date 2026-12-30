@@ -14064,7 +14064,13 @@
     "value": "Address"
   },
   "vault.field.addressHelp": {
-    "value": "Where agents may send this key. Left empty, it is learned from use."
+    "value": "Where agents may send this key. Left empty, anywhere."
+  },
+  "vault.field.addressSeen": {
+    "value": "Sent so far to {{address}}."
+  },
+  "vault.field.addressOnly": {
+    "value": "Allow only there"
   },
   "vault.field.value": {
     "value": "Value"

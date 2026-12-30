@@ -58,7 +58,7 @@ export interface VaultItem {
   keyName: string | null;
   /** Key: the last 4 characters, to tell keys apart. Certificate: its file's name. Server key: its public half. */
   keyHint: string | null;
-  /** Key: the hosts it may go to, typed or learned from its uses (absent on an older server). */
+  /** Key: the only hosts it may go to; empty, anywhere (absent on an older server). */
   addresses?: string[];
   /** Server key: the line to paste on each server, and the words it ends with there (absent on an older server). */
   serverLine?: { paste: string; ending: string } | null;
@@ -107,6 +107,8 @@ export interface VaultUse {
 
 export interface VaultItemDetail extends VaultItem {
   uses: VaultUse[];
+  /** A key with no address, for whoever may edit it: where it went so far (absent on an older server). */
+  addressesSeen?: string[];
   /**
    * A contact whose saved fields can't be read on this server (sealed with a key it no longer has): `contact` is null,
    * and a person who manages it saves its fields again.
@@ -195,7 +197,7 @@ export interface VaultItemPatch {
   /** A new value; absent keeps the saved one. */
   secret?: string;
   keyName?: string;
-  /** Keys: every host it may go to; empty, and it is learned again. */
+  /** Keys: every host it may go to; empty, anywhere. */
   addresses?: string[];
   /** A new file with its password, in place of the saved one. */
   certificate?: VaultCertificateInput;

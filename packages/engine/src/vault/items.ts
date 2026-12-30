@@ -32,7 +32,7 @@ import {
   viewerManages,
   viewerSees,
 } from "./access";
-import { cleanAddresses } from "./key-address";
+import { addressesSeen, cleanAddresses } from "./key-address";
 import { openItemValue, sealItemValue } from "./seal";
 import {
   CONTACT_FIELDS,
@@ -386,8 +386,10 @@ export async function getVaultItem(
   const { item, connection } = await visibleItem(deps.db, orgId, itemId, viewer);
   const view = await itemView(deps, item, connection, viewer, { contact: false });
   const { contact, unreadable } = await readContact(deps, item);
-  const uses = viewerManages(item.ownerUserId, viewer) ? await listUses(deps.db, orgId, item.id) : [];
-  return { ...view, contact, uses, unreadable };
+  const manages = viewerManages(item.ownerUserId, viewer);
+  const uses = manages ? await listUses(deps.db, orgId, item.id) : [];
+  const seen = manages ? await addressesSeen(deps.db, item) : [];
+  return { ...view, contact, uses, addressesSeen: seen, unreadable };
 }
 
 /** Saves a new built-in item: personal for anyone, team for who manages credentials. */
@@ -526,7 +528,6 @@ export async function updateVaultItem(
   if (patch.addresses !== undefined) {
     if (kind !== "key") throw wrongField("address");
     set.addresses = cleanAddresses(patch.addresses);
-    set.addressesLearned = false;
     changed.push("addresses");
   }
   if (patch.title !== undefined) {

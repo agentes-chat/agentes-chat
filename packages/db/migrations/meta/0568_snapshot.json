@@ -1,5 +1,5 @@
 {
-  "id": "6dfa672d-0c00-48d9-9d4a-61f6238f66e5",
+  "id": "399b6659-1b71-4e91-961e-373a18b51cc3",
   "prevId": "5b2b3c9c-6c7f-41af-b2c1-48206d22dcb5",
   "version": "7",
   "dialect": "postgresql",
@@ -36462,13 +36462,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::text[]"
-        },
-        "addresses_learned": {
-          "name": "addresses_learned",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "secret_ciphertext": {
           "name": "secret_ciphertext",

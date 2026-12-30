@@ -6623,7 +6623,10 @@ export const en = {
       keyNameHelp: "Your agents use the key by this name in a command.",
       keyNamePlaceholder: "ACME_API_KEY",
       address: "Address",
-      addressHelp: "Where agents may send this key. Left empty, it is learned from use.",
+      addressHelp: "Where agents may send this key. Left empty, anywhere.",
+      /** Under it while empty: where the key went, and the button that makes it the list. */
+      addressSeen: "Sent so far to {{address}}.",
+      addressOnly: "Allow only there",
       value: "Value",
       /** A certificate (.pfx, .p12, .pem): its file, the password that opens it, and its variable's ⓘ. */
       certificateFile: "Certificate file",

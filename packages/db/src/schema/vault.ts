@@ -85,10 +85,8 @@ export const vaultItems = pgTable(
     keyName: text(),
     /** Key: the last 4 characters of its value, to tell keys apart. */
     keyHint: text(),
-    /** Key: the hosts it may go to (ADR 0353); empty until typed or learned. */
+    /** Key: the only hosts it may go to (ADR 0353); empty, anywhere. */
     addresses: text().array().notNull().default(sql`'{}'::text[]`),
-    /** `addresses` were learned from its uses: no person typed them. */
-    addressesLearned: boolean().notNull().default(false),
     /** Built-in only: the value, sealed. */
     secretCiphertext: text(),
     wrappedDataKey: text(),
@@ -147,7 +145,7 @@ export const vaultUses = pgTable(
     onBehalfOfUserId: text().references(() => users.id, { onDelete: "set null" }),
     runId: uuid().references(() => agentRuns.id, { onDelete: "set null" }),
     routineId: uuid().references(() => routines.id, { onDelete: "set null" }),
-    /** Where a login was typed, or a key plainly sent (`https://host`). */
+    /** Where a login was typed, or a key plainly sent by a run that had read nothing from outside (`https://host`). */
     origin: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

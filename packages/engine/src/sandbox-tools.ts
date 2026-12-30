@@ -1048,13 +1048,12 @@ export function createSandboxToolSource(
       })),
     );
     const uses = [...new Map(released.map((k) => [k.itemId, k])).values()].map(
-      ({ itemId, name, approvedBy, learn }): VaultKeyUse => {
+      ({ itemId, name, approvedBy }): VaultKeyUse => {
         const [host] = hosts.get(name) ?? [];
         return {
           itemId,
           ...(approvedBy ? { approvedBy } : {}),
           ...(host ? { origin: `https://${host}` } : {}),
-          ...(learn ? { learn } : {}),
         };
       },
     );

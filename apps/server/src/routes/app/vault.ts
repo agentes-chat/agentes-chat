@@ -157,7 +157,7 @@ export const VaultItem = z
     }),
     addresses: z.array(z.string()).openapi({
       description:
-        "Key: the hosts it may go to, typed or learned from its uses. A command that plainly sends it elsewhere is refused. Empty: none yet.",
+        "Key: the only hosts it may go to. A command that plainly sends it elsewhere is refused. Empty: anywhere.",
     }),
     serverLine: z.object({ paste: z.string(), ending: z.string() }).nullable().openapi({
       description: "Server key: the line to paste on each server, and the words it ends with there.",
@@ -201,6 +201,10 @@ const VaultUse = z
 
 const VaultItemDetail = VaultItem.extend({
   uses: z.array(VaultUse).openapi({ description: "The newest 30, newest first." }),
+  addressesSeen: z.array(z.string()).openapi({
+    description:
+      "A key with no address, for whoever may edit it: the hosts it went to so far in runs that had read nothing from outside, to make its `addresses`.",
+  }),
   unreadable: z.boolean().openapi({
     description:
       "A contact whose saved fields can't be read on this server: `contact` is null, and a person saves them again.",

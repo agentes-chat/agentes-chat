@@ -1,19 +1,17 @@
 /**
- * A key knows its address (ADR 0353), as a login knows its site: the hosts it may go to, typed by a person or learned
- * from a use nothing from outside had a say in. A command that plainly sends it elsewhere (`key-hosts.ts`) is refused
- * before it runs. Never a question, and no block while the key has no address or the command doesn't tell where it goes.
+ * A key knows its address (ADR 0353), as a login knows its site: the hosts a person said it may go to, and the whole
+ * list. A command that plainly sends it elsewhere (`key-hosts.ts`) is refused before it runs. A key with none goes
+ * anywhere, as does one whose command doesn't tell where: nothing is asked.
  */
-import { and, type Executor, eq, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
-import { fedByRoutine, runAuthorityById, watchFed } from "../authority";
+import { and, desc, type Executor, eq, schema } from "@agenteschat/db";
 import { ValidationError } from "../errors";
-import { outsideNames, runItselfReadOutside } from "../outside";
-import { outsideFed } from "../tools/run-policy";
 import type { ItemRow } from "./access";
 import { keyAddressOf } from "./key-hosts";
 import { refuse } from "./refusals";
-import { VAULT_LIMITS, type VaultRun } from "./service";
+import { VAULT_LIMITS } from "./service";
+import { hostOf } from "./views";
 
-const { vaultItems } = schema;
+const { vaultUses } = schema;
 
 /** A key's hosts as a person typed them (`https://api.example.com/v1`, `api.example.com`), each once. */
 export function cleanAddresses(raw: readonly string[] | undefined): string[] {
@@ -42,76 +40,30 @@ const isUnder = (known: readonly string[], host: string) => {
   return known.some((k) => keyAddressOf(k) === address);
 };
 
-/**
- * Refuses a key on its way to `hosts` when they aren't its address; else what this use teaches (null: nothing).
- * An address a person typed is the whole list. One that was learned is only what was seen so far, so another address is
- * refused only when text from outside may have named it (`outsideNames`) and it isn't already the workspace's own (`isOurs`).
- */
-export async function checkKeyAddress(
-  db: Executor,
-  run: VaultRun,
-  item: ItemRow,
-  hosts: ReadonlySet<string> | undefined,
-): Promise<string[] | null> {
-  const fresh = [...(hosts ?? [])].filter((host) => !isUnder(item.addresses, host));
-  const [first] = fresh;
-  if (!first || item.kind !== "key") return null;
-  const known = item.addresses.length > 0;
-  if (known && !item.addressesLearned) throw refuse.otherAddress(item, item.addresses, first);
-  const clean = await readNothing(db, run);
-  if (!clean && !known) return null;
-  const addresses = fresh.flatMap((host) => keyAddressOf(host) ?? []);
-  const named = await outsideNames(db, run, addresses);
-  if (clean && !named) return fresh;
-  if (!known || !named) return null;
-  for (const host of fresh)
-    if (!(await isOurs(db, run.orgId, host))) throw refuse.otherAddress(item, item.addresses, host);
-  return null;
+/** Refuses a key on its way to a host that isn't on its list. */
+export function checkKeyAddress(item: ItemRow, hosts: ReadonlySet<string> | undefined): void {
+  if (item.kind !== "key" || item.addresses.length === 0) return;
+  const other = [...(hosts ?? [])].find((host) => !isUnder(item.addresses, host));
+  if (other) throw refuse.otherAddress(item, item.addresses, other);
 }
 
-/** Whether nothing from outside started this run and it has read nothing from there. */
-async function readNothing(db: Executor, run: VaultRun): Promise<boolean> {
-  const authority = await runAuthorityById(db, run.orgId, run.runId);
-  if (outsideFed(authority) || watchFed(authority) || fedByRoutine(authority)) return false;
-  if (authority.kind === "person" && authority.relayed) return false;
-  return !(await runItselfReadOutside(db, run.orgId, run.runId));
-}
+/** The newest uses read for a suggestion. */
+const SEEN_USES = 1000;
 
 /**
- * An address is the workspace's own when a person saved a login for it, or when one of its keys has it. A login an agent
- * made, or a use alone, says nothing: a page may have asked for either.
+ * Where a key with no address went so far, to suggest as its list: a host for each site, the newest first. Only from
+ * runs that had read nothing from outside, the only ones whose host is kept (`recordVaultUse`). None past the most a
+ * list holds: that key goes anywhere.
  */
-async function isOurs(db: Executor, orgId: string, host: string): Promise<boolean> {
-  const known = await db
-    .select({ website: vaultItems.website, addresses: vaultItems.addresses })
-    .from(vaultItems)
-    .where(
-      and(
-        eq(vaultItems.orgId, orgId),
-        or(
-          and(eq(vaultItems.kind, "login"), isNotNull(vaultItems.website), isNull(vaultItems.createdByAgentId)),
-          sql`cardinality(${vaultItems.addresses}) > 0`,
-        ),
-      ),
-    );
-  return known.some(({ website, addresses }) => {
-    const site = website && URL.canParse(website) ? [new URL(website).hostname] : [];
-    return isUnder([...site, ...addresses], host);
-  });
-}
-
-/** Keeps what a use taught, unless a person typed the key's address meanwhile. */
-export async function learnAddresses(db: Executor, orgId: string, itemId: string, hosts: string[]): Promise<void> {
-  const [item] = await db
-    .select({ addresses: vaultItems.addresses, learned: vaultItems.addressesLearned })
-    .from(vaultItems)
-    .where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, itemId)))
-    .for("update");
-  if (!item || (item.addresses.length > 0 && !item.learned)) return;
-  const addresses = [...item.addresses, ...hosts.filter((host) => !isUnder(item.addresses, host))];
-  if (addresses.length === item.addresses.length || addresses.length > VAULT_LIMITS.addresses) return;
-  await db
-    .update(vaultItems)
-    .set({ addresses, addressesLearned: true })
-    .where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, itemId)));
+export async function addressesSeen(db: Executor, item: ItemRow): Promise<string[]> {
+  if (item.kind !== "key" || item.addresses.length > 0) return [];
+  const uses = await db
+    .select({ origin: vaultUses.origin })
+    .from(vaultUses)
+    .where(and(eq(vaultUses.orgId, item.orgId), eq(vaultUses.itemId, item.id), eq(vaultUses.action, "key")))
+    .orderBy(desc(vaultUses.createdAt))
+    .limit(SEEN_USES);
+  const seen: string[] = [];
+  for (const { origin } of uses) if (origin && !isUnder(seen, hostOf(origin))) seen.push(hostOf(origin));
+  return seen.length > VAULT_LIMITS.addresses ? [] : seen;
 }

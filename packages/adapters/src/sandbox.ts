@@ -27,12 +27,11 @@ export interface ExecRequest {
   answers?: ExecAnswers;
 }
 
-/** One key a command was given: whose approval released it, where it plainly goes, and what that teaches the key. */
+/** One key a command was given: whose approval released it, and where it plainly goes. */
 export interface VaultKeyUse {
   itemId: string;
   approvedBy?: string;
   origin?: string;
-  learn?: string[];
 }
 
 /**

@@ -134,6 +134,19 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
       },
     );
   };
+  const keepAddress = (addresses: string[]) =>
+    update.mutate(
+      { itemId: item.id, addresses },
+      {
+        onSuccess: (saved) => {
+          successHaptic();
+          // What the person typed meanwhile stays.
+          setForm((f) => (f.address.trim() ? f : { ...f, address: formOf(saved).address }));
+          toast({ title: t("common.saved") });
+        },
+        onError: failed,
+      },
+    );
   const followConnection = () =>
     update.mutate(
       { itemId: item.id, accessFromConnection: true },
@@ -180,6 +193,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
   const scopeName = item.scope === "personal" ? t("mobile.vault.tab.personal") : t("mobile.vault.tab.team");
   const valueLabel = item.kind === "key" ? t("mobile.vault.field.value") : t("mobile.vault.field.password");
   const hasValue = item.kind === "login" || item.kind === "key";
+  const seen = item.addressesSeen ?? [];
 
   return (
     <SettingsPage
@@ -275,6 +289,17 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
             autoCapitalize="none"
             placeholder={KEY_ADDRESS_EXAMPLE}
             returnKeyType="done"
+          />
+        ) : null}
+        {seen.length > 0 && !item.addresses?.length && !form.address.trim() ? (
+          <GroupedRow
+            label={t("vault.field.addressSeen", { address: seen.join(", ") })}
+            labelLines={0}
+            action={{
+              label: t("vault.field.addressOnly"),
+              disabled: update.isPending,
+              onPress: () => keepAddress(seen),
+            }}
           />
         ) : null}
         {item.kind === "contact"

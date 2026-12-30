@@ -472,8 +472,6 @@ export interface VaultReleasedKey {
   value: string;
   itemId: string;
   approvedBy?: string;
-  /** Hosts this use teaches the key (`checkKeyAddress`), kept once the command started. */
-  learn?: string[];
   /** A certificate's or a server key's file type: `value` is then its file and password (`CertificateValue` as JSON). */
   file?: CertificateType;
 }
@@ -519,7 +517,7 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
  * call came through a card, so calling again brings another (unset for a rule's call, a never-asking agent's, an MCP
  * server's): only then does a refusal point at one. `certificates`: the caller is a command, which takes them as files
  * (a list: only these, the ones its card named), and server keys too; anywhere else the name of either finds nothing.
- * `hosts`: where the command plainly sends each key (`keyHostsIn`), refused when that isn't its address, unless
+ * `hosts`: where the command plainly sends each key (`keyHostsIn`), refused when that isn't on its list, unless
  * `approvedBy` saw the command whole and said yes.
  */
 export async function releaseVaultKeys(
@@ -595,11 +593,11 @@ export async function releaseVaultKeys(
     }
     const connection = connectionOf(state, item);
     const source = connection ? sourceNameOf(deps.sources, connection.kind) : "the Vault";
-    const learn = approvedBy ? null : await checkKeyAddress(deps.db, run, item, hosts?.get(name));
+    if (!approvedBy) checkKeyAddress(item, hosts?.get(name));
     const value = await valueForRun(deps, item, connection, source, person.mayAsk);
     const byApproval = !ready.includes(item) && approvedBy ? { approvedBy } : {};
     const file = item.kind !== "key" ? { file: certificateType(item.keyHint ?? "") ?? ("pem" as const) } : {};
-    out.push({ name, value, itemId: item.id, ...byApproval, ...(learn ? { learn } : {}), ...file });
+    out.push({ name, value, itemId: item.id, ...byApproval, ...file });
   }
   const taken = out.find((k) => k.file && wanted.includes(certificatePasswordName(k.name)));
   if (taken) {
