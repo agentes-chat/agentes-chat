@@ -16031,9 +16031,6 @@
   "homeTeam.see": {
     "value": "Tap to see how they're doing"
   },
-  "homeTeam.empty": {
-    "value": "Your team shows up here"
-  },
   "homeTeam.create": {
     "value": "Create your first agent"
   },

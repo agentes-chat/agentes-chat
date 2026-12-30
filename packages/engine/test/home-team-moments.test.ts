@@ -14,7 +14,7 @@ const working = (name: string, line: string | null = null) => ({ agent: agent(na
 const at = new Date("2026-12-30T00:15:00Z");
 const quiet: TeamNow = { at, waiting: [], working: [], last: null, any: true };
 /** A widget four columns wide, and one of two. */
-const ptBR = { locale: "pt-BR", timeZone: "America/Sao_Paulo", room: 178 } as const;
+const ptBR = { locale: "pt-BR", timeZone: "America/Sao_Paulo", room: 178, linesWith: (): 1 | 2 => 2 } as const;
 const small = { ...ptBR, room: 140 } as const;
 
 /** What it shows at `time`, a clock time of that evening or of the next day (`+`). */
@@ -34,6 +34,17 @@ test("who works is said while it is news, then with the time it was seen, then n
   expect(shown(now, "+00:20")).toBe("Seu time / Toque para ver como estão");
   // A small widget has room for their names alone.
   expect(shown(now, "21:15", small)).toBe("3 trabalhando / Ada, Lodi e Bento");
+});
+
+test("what the first one is at takes a second line, and gives way to their names where there is none", () => {
+  const long = "Revisando o contrato da Atlas com o jurídico";
+  const now = { ...quiet, working: [working("Ada", long), working("Lodi")] };
+  expect(teamMoments(now, ptBR)[0]).toMatchObject({ line: `Ada · ${long}`, lines: 2 });
+  const low = { ...ptBR, linesWith: (): 1 | 2 => 1 };
+  expect(teamMoments(now, low)[0]).toMatchObject({ line: "Ada e Lodi", lines: 1 });
+  // Short enough, it is one line and the picture keeps the room.
+  const short = { ...now, working: [working("Ada", "Lendo o Drive"), working("Lodi")] };
+  expect(teamMoments(short, ptBR)[0]).toMatchObject({ line: "Ada · Lendo o Drive", lines: 1 });
 });
 
 test("one agent is named in the title, unless its name takes more than the title has", () => {
@@ -91,5 +102,5 @@ test("many names are cut to what a line holds", () => {
 });
 
 test("before the first agent, it says where one comes from", () => {
-  expect(shown({ ...quiet, any: false }, "21:15")).toBe("Seu time aparece aqui / Crie seu primeiro agente");
+  expect(shown({ ...quiet, any: false }, "21:15")).toBe("Seu time / Crie seu primeiro agente");
 });

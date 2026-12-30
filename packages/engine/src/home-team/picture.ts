@@ -9,7 +9,7 @@ import {
   type SkyPair,
 } from "@agenteschat/ui/agent/engine";
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
-import { cityPicture, cityRoom, FACE } from "@agenteschat/ui/home-team/city";
+import { type CityAgent, cityPicture, cityRoom, FACE } from "@agenteschat/ui/home-team/city";
 import { workspaceSky } from "@agenteschat/ui/sky/accent";
 import { rasterOwnSvg } from "../live/svg";
 import { rgbaPng } from "../site-icon-picture";
@@ -70,6 +70,12 @@ function drawnAs(agent: TeamAgent): Look {
   return { color: !color || color === "sky" ? workspaceSky(agent.accent) : color, eyes, accessory };
 }
 
+const onRoof = ({ color, accessory }: Look, i: number): CityAgent => ({
+  id: `${i}`,
+  color,
+  hat: Math.ceil(accessoryTop(accessory) * FACE),
+});
+
 async function drawFace(look: Look, dark: boolean, cell: number): Promise<string | null> {
   const unit = cell * DENSITY;
   const [width, height] = [BOX.width * unit, BOX.height * unit];
@@ -95,20 +101,31 @@ export interface TeamPictures {
   faces: Map<string, string>;
 }
 
-/** The city `width` by `height` points large, in this light, with `up` on its roofs as far as it has them. */
+/**
+ * How wide the words over a city this large may be, in points, and how many lines go under the title with `up` on its
+ * roofs.
+ */
+export const teamRoom = (width: number, height: number, up: readonly TeamAgent[]) =>
+  cityRoom(width, height, up.map(drawnAs).map(onRoof));
+
+/**
+ * The city `width` by `height` points large, in this light, with `up` on its roofs as far as it has them, clear of a
+ * title and `lines` lines under it.
+ */
 export async function teamPictures(o: {
   width: number;
   height: number;
   light: Light;
   up: readonly TeamAgent[];
+  lines: 1 | 2;
 }): Promise<TeamPictures> {
-  const { width, height, light } = o;
-  const dark = light === "night" || light === "dusk";
-  const up = o.up.slice(0, cityRoom(width, height).roofs).map(drawnAs);
-  const key = nameOf([width, height, light, up]);
+  const { width, height, light, lines } = o;
+  const dark = light !== "day";
+  const up = o.up.slice(0, teamRoom(width, height, o.up).roofs).map(drawnAs);
+  const key = nameOf([width, height, light, up, lines]);
   let city = scenes.get(key);
   if (!city) {
-    city = drawCity({ width, height, light, up, dark });
+    city = drawCity({ width, height, light, up, lines, dark });
     scenes.set(key, city);
   }
   const { scene, looks, cell } = city;
@@ -128,11 +145,8 @@ export async function teamPictures(o: {
   return { key, scene, faces: drawn };
 }
 
-function drawCity(o: { width: number; height: number; light: Light; up: Look[]; dark: boolean }): City {
-  const city = cityPicture({
-    ...o,
-    up: o.up.map(({ color, accessory }, i) => ({ id: `${i}`, color, hat: Math.ceil(accessoryTop(accessory) * FACE) })),
-  });
+function drawCity(o: { width: number; height: number; light: Light; up: Look[]; lines: 1 | 2; dark: boolean }): City {
+  const city = cityPicture({ ...o, up: o.up.map(onRoof) });
   const { cell, cols, rows } = city;
   const looks = new Map<string, Look>();
   const placed = city.faces.flatMap(({ id, x, y }) => {

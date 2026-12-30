@@ -39,9 +39,13 @@ export const FACE = 16;
 export const MARGIN = 16;
 
 interface Tones {
-  /** The sky, from the top to the horizon, and how fast it goes from one to the other. */
+  /**
+   * The sky, from the top to the horizon, how fast it goes from one to the other, and the last of its tones that words
+   * are read on: it goes no further behind them.
+   */
   sky: string[];
   ease: number;
+  read: number;
   /** A building at work, one at rest, and the two rows far behind. */
   wall: string;
   rest: string;
@@ -60,6 +64,7 @@ const TONES: Record<CityLight, Tones> = {
   night: {
     sky: ["#060a18", "#080e23", "#0b1535", "#10204d", "#162c68", "#1d3a86", "#274ea6", "#376bc9"],
     ease: 1.25,
+    read: 5,
     wall: "#060913",
     rest: "#080c1c",
     far: ["#0d183c", "#152658"],
@@ -73,6 +78,7 @@ const TONES: Record<CityLight, Tones> = {
   dusk: {
     sky: ["#231d57", "#33276e", "#4b3286", "#6d3f98", "#9a4f9f", "#c9659a", "#ee8687", "#ffb478"],
     ease: 1.35,
+    read: 3,
     wall: "#150f33",
     rest: "#1b1440",
     far: ["#3a2768", "#59388a"],
@@ -84,11 +90,12 @@ const TONES: Record<CityLight, Tones> = {
     stars: 0.004,
   },
   dawn: {
-    sky: ["#2f3f86", "#40529d", "#5a69b4", "#7e83c9", "#a99fd9", "#d3b6df", "#f3c9d3", "#ffe0c6"],
+    sky: ["#26336f", "#2f3f86", "#3d4f9a", "#5666b2", "#7e83c9", "#a99fd9", "#d3b6df", "#f3c9d3", "#ffe0c6"],
     ease: 1.5,
+    read: 2,
     wall: "#1d2856",
     rest: "#27346a",
-    far: ["#5662a4", "#737fbf"],
+    far: ["#3f4c92", "#5261a8"],
     pane: "#334079",
     restPane: "#36447e",
     restLit: "#ffd48c",
@@ -99,6 +106,7 @@ const TONES: Record<CityLight, Tones> = {
   day: {
     sky: ["#8fc2ff", "#9fcbff", "#b0d4ff", "#c1ddff", "#d2e7ff", "#e1efff", "#edf6ff"],
     ease: 1,
+    read: 6,
     wall: "#ffffff",
     rest: "#f3f8ff",
     far: ["#b9d8fb", "#cfe4fd"],
@@ -158,11 +166,11 @@ const SMALL = {
     [72, 13, 27],
   ] as Lot[],
 };
-/** Every proportion above is for a horizon this many pixels down. */
-const HORIZON = 73;
+/** Every proportion above is for a widget this many pixels down, twelve of them water. */
+const ROWS = 85;
 const WATER = 12;
-/** Where the two lines of words end, in points. */
-const WORDS = 56;
+/** Where the words end, in points: a title, and one line under it or two. */
+const WORDS = { 1: 56, 2: 76 };
 /** The lowest building there is. */
 const LOW = 9;
 
@@ -195,28 +203,35 @@ class Plate {
   }
 }
 
-/** How many agents can stand in a city of this size (in points), and how wide the words over it may be. */
-export function cityRoom(width: number, height: number): { roofs: number; words: number } {
-  const plan = planOf(width, height, []);
-  return { roofs: plan.lots.length, words: plan.words };
+/**
+ * How wide the words over a city of this size (in points) may be, how many of `up` can stand in it, and how many lines go
+ * under the title: two where whoever would stand there with one still does, clear of both.
+ */
+export function cityRoom(
+  width: number,
+  height: number,
+  up: readonly CityAgent[] = [],
+): { words: number; roofs: number; lines: 1 | 2 } {
+  const [one, two] = [planOf(width, height, up, 1), planOf(width, height, up, 2)];
+  return { words: one.words, roofs: one.clear, lines: two.open && two.clear >= one.clear ? 2 : 1 };
 }
 
-function planOf(width: number, height: number, up: readonly CityAgent[]) {
+function planOf(width: number, height: number, up: readonly CityAgent[], lines: 1 | 2) {
   // Bigger widgets (a tablet's, one stretched on Android) get bigger pixels, never a city lost in its sky.
   const cell = Math.max(2, Math.round(Math.min(height / 85, width / 78)));
   const cols = Math.ceil(width / cell);
   const rows = Math.ceil(height / cell);
-  const base = rows - WATER;
+  const base = rows - Math.round((rows * WATER) / ROWS);
   // Narrower than this, the words over the city have more room than beside it.
   const wide = cols >= 150;
   const from = wide ? WIDE : SMALL;
   // The wide one keeps to its right edge, the small one to its middle.
   const shift = wide ? cols - from.cols : Math.round((cols - from.cols) / 2);
-  const foot = Math.ceil(WORDS / cell) + 1;
+  const foot = Math.ceil(WORDS[lines] / cell) + 1;
   /** How high a building may be for whoever stands on it to be whole, and clear of the words. */
   const room = (x: number, agent?: CityAgent) =>
     base - FACE - (agent?.hat ?? 0) - (wide && x >= shift + 105 ? 2 : foot);
-  const tall = Math.min(1.25, base / HORIZON, wide ? 9 : room(0) / 27);
+  const tall = Math.min(1.25, rows / ROWS, wide ? 9 : room(0) / 27);
   const high = (h: number) => Math.max(LOW, Math.round(h * tall));
 
   // Where three buildings don't fit whole, they are narrower.
@@ -235,6 +250,8 @@ function planOf(width: number, height: number, up: readonly CityAgent[]) {
   for (let x = shift + from.cols + 1, i = 0; x < cols; x += 13, i++) far.push([x, 11, high(24 - ((i * 5) % 9))]);
   // The moon goes between the words and the tallest building; where they need that room, over the last one.
   const beside = (shift + 99) * cell > 190;
+  const stand = lots.filter(([x]) => x >= 0 && room(x) >= LOW);
+  const behind = stand.findIndex(([x], i) => room(x, up[i]) < LOW);
   return {
     cell,
     cols,
@@ -242,9 +259,14 @@ function planOf(width: number, height: number, up: readonly CityAgent[]) {
     base,
     wide,
     shift,
+    tall,
     beside,
-    words: (wide ? (shift + (beside ? 97 : 106)) * cell : width - 14) - MARGIN,
-    lots: lots.filter(([x]) => x >= 0 && room(x) >= LOW),
+    foot,
+    words: (wide ? (shift + (beside ? 97 : 104)) * cell : width - 14) - MARGIN,
+    lots: stand,
+    /** How many of `up`, in their order, stand clear of the words, and whether the roofs do. */
+    clear: Math.min(up.length, behind < 0 ? stand.length : behind),
+    open: base - LOW >= foot,
     low: [...lots, ...streets],
     far,
   };
@@ -256,33 +278,49 @@ export function cityPicture(o: {
   light: CityLight;
   /** Who is at work, the ones the eye should find first at the front. */
   up: readonly CityAgent[];
+  /** How many lines go under the words' title. */
+  lines: 1 | 2;
 }): CityPicture {
-  const { cell, cols, rows, base, wide, shift, beside, words, lots, low, far } = planOf(o.width, o.height, o.up);
+  const plan = planOf(o.width, o.height, o.up, o.lines);
+  const { cell, cols, rows, base, wide, shift, tall, beside, foot, words, lots, low, far } = plan;
   const t = TONES[o.light];
   const day = o.light === "day";
   const p = new Plate(cols, rows);
   const right = (x: number) => shift + x;
 
+  // As high as whoever stands next to it leaves it.
+  const near = lots[beside ? 1 : 2];
+  const hung = near ? base - near[2] - FACE - (o.up[beside ? 1 : 2]?.hat ?? 0) - MOON.length - 4 : 0;
   const moon =
-    wide && base > 50 && o.light === "night" ? (beside ? { x: right(99), y: 7 } : { x: right(163), y: 5 }) : null;
+    wide && base > 50 && o.light === "night"
+      ? { x: right(beside ? 99 : 163), y: Math.max(2, Math.min(beside ? 7 : 5, hung)) }
+      : null;
   const tones = t.sky.map(pixelOf);
   const last = tones.length - 1;
+  const ease = Math.max(t.ease, Math.log(t.read / last) / Math.log(Math.min(0.95, foot / base)));
+  /** Whether a pixel is behind the words, where nothing shines. */
+  const said = (x: number, y: number) => x * cell < MARGIN + words + 4 && y * cell > 8 && y <= foot;
   for (let y = 0; y < rows; y++) {
-    const v = Math.min(1, y / base) ** t.ease;
+    const v = Math.min(1, y / base) ** ease;
     for (let x = 0; x < cols; x++) {
       const k = Math.min(last, Math.max(0, v * last + 0.22 * Math.sin((x / cols) * 5 + 0.6) * v));
       const i = Math.floor(k);
       p.cells[y * cols + x] = tones[Math.min(last, k - i > fineBayer(x, y) ? i + 1 : i)] ?? 0;
       if (y > base * 0.62 || cellHash(x + 3, y + 11) <= 1 - t.stars) continue;
-      // No star among the words (two lines of them under the title where nobody is up), nor in the moon's arms.
-      if (x * cell < MARGIN + words + 4 && y >= 5 && y * cell < WORDS + (o.up.length ? 2 : 18)) continue;
-      if (moon && Math.hypot(x - moon.x - 5, y - moon.y - 5) < 9) continue;
+      if (said(x, y) || (moon && Math.hypot(x - moon.x - 5, y - moon.y - 5) < 9)) continue;
       p.put(x, y, cellHash(x + 7, y + 3) > 0.5 ? "#ffffff" : mix(t.sky[3] ?? "#fff", "#ffffff", 0.45));
     }
   }
 
-  const sun = (cx: number, cy: number, r: number, core: string, rim: string) => {
-    for (let y = -r - 5; y <= 0; y++)
+  const standing = lots.flatMap((lot, i) => {
+    const agent = o.up[i];
+    return agent ? [{ lot, agent, x: lot[0] + Math.floor((lot[1] - FACE) / 2), y: base - lot[2] - FACE }] : [];
+  });
+  const sun = (cx: number, cy: number, size: number, core: string, rim: string) => {
+    // Its glow ends under the words: a widget with no such room has only its light.
+    const r = Math.min(size, cy - foot - 5);
+    if (r < 6) return;
+    for (let y = -r - 5; y <= r + 5; y++)
       for (let x = -r - 5; x <= r + 5; x++) {
         const d = Math.hypot(x + 0.5, y + 0.5);
         if (d <= r) p.put(cx + x, cy + y, d > r - 2.2 && bayerAt(cx + x, cy + y) > 0.55 ? rim : core);
@@ -300,17 +338,25 @@ export function cityPicture(o: {
       for (let i = 0; i < row.length; i++)
         if (row[i] === "#") p.put(moon.x + i, moon.y + j, i + j < 7 ? "#fff9e6" : "#e6dfc9");
     });
-  if (o.light === "dusk")
+  // The sun shows where nobody stands before it: a sliver of it beside a head reads as a fault.
+  const alone = wide ? standing.length < 4 : !standing.length;
+  if (o.light === "dusk" && alone)
     sun(wide ? right(78) : Math.round(cols * 0.26), base - 3, wide ? 15 : 12, "#ffd592", "#ffc07e");
-  if (o.light === "dawn")
-    sun(wide ? right(92) : Math.round(cols * 0.75), base - 8, wide ? 13 : 10, "#fff3d6", "#ffe4bd");
+  if (o.light === "dawn" && alone)
+    sun(
+      wide ? right(34) : Math.round(cols * 0.75),
+      base - (wide ? Math.round(21 * tall) : 8),
+      10,
+      "#fff3d6",
+      "#ffe4bd",
+    );
   if (day && wide) {
     cloud(0, right(112), 7);
     cloud(2, right(166), 15);
     if (base > 60) cloud(1, right(60), Math.round(base / 2));
   } else if (day) {
-    cloud(1, cols - 11, Math.ceil(WORDS / cell) + 4);
-    cloud(2, 3, Math.ceil(WORDS / cell) + 6);
+    cloud(1, cols - 11, foot + 3);
+    cloud(2, 3, foot + 5);
   }
 
   far.forEach(([x, w, high], i) => {
@@ -320,13 +366,10 @@ export function cityPicture(o: {
     if (cellHash(i, 9) > 0.55) p.rect(x + Math.floor(w / 2), top - 3, 1, 3, tone);
     const lit = day ? "#e4f0ff" : mix(tone, t.restLit, 0.42);
     for (let y = top + 3; y < base - 2; y += 4)
-      for (let c = 2; c < w - 2; c += 3) if (cellHash(c * 5 + i, y - top) > 0.82) p.rect(x + c, y, 1, 2, lit);
+      for (let c = 2; c < w - 2; c += 3)
+        if (cellHash(c * 5 + i, y - top) > 0.82 && !said(x + c, y)) p.rect(x + c, y, 1, 2, lit);
   });
 
-  const standing = lots.flatMap((lot, i) => {
-    const agent = o.up[i];
-    return agent ? [{ lot, agent, x: lot[0] + Math.floor((lot[1] - FACE) / 2), y: base - lot[2] - FACE }] : [];
-  });
   low.forEach((lot, i) => {
     const [x, w, high] = lot;
     const agent = standing.find((s) => s.lot === lot)?.agent;

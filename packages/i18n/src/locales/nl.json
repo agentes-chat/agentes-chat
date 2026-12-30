@@ -6544,7 +6544,6 @@
     "finished": "{{name}} was klaar om {{time}}",
     "finishedYesterday": "{{name}} was gisteren klaar om {{time}}",
     "see": "Tik om te kijken hoe het gaat",
-    "empty": "Je team verschijnt hier",
     "create": "Maak je eerste agent"
   },
   "notifications": {

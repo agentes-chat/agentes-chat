@@ -38,6 +38,8 @@ export interface TeamMoment {
   from: number;
   title: string;
   line: string;
+  /** How many lines `line` has: the picture leaves room for no more. */
+  lines: 1 | 2;
   light: Light;
   /** Who is up, in the picture. */
   up: TeamAgent[];
@@ -66,13 +68,18 @@ const lightAt = (hour: number): Light =>
 /** The sizes the phone writes the title and the line in, in points. */
 const TITLE = 17;
 const LINE = 13;
+/** How much of its size a title that doesn't fit may lose, on the phone, before it is cut. */
+const SHRUNK = 0.85;
 
-/** About how wide words are at `size`: a letter takes half of it, a Chinese, Japanese or Korean character all of it. */
-const widthOf = (text: string, size: number) =>
-  [...text].reduce(
-    (w, ch) => w + (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(ch) ? 1 : 0.5),
-    0,
-  ) * size;
+/** About how wide a character is in the phones' own fonts, in parts of its size. */
+const charWidth = (ch: string): number => {
+  // Chinese, Japanese and Korean.
+  if (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(ch)) return 1;
+  if (/[\s.,:;·'’"!|()\-iíjltfrI]/.test(ch)) return 0.34;
+  if (/[mwMW@…]/.test(ch)) return 0.88;
+  return /[\p{Lu}\d\u0400-\u04ff]/u.test(ch) ? 0.64 : 0.56;
+};
+const widthOf = (text: string, size: number) => [...text].reduce((w, ch) => w + charWidth(ch), 0) * size;
 
 /** "Ada, Lodi e Bento", "Ada, Lodi e mais 4": as many names as `room` holds. */
 function names(all: readonly string[], locale: AppLocale, room: number): string {
@@ -88,9 +95,16 @@ function names(all: readonly string[], locale: AppLocale, room: number): string 
 
 export function teamMoments(
   now: TeamNow,
-  /** `room`: how wide the words may be, in points. */
-  { locale, timeZone, room }: { locale: AppLocale; timeZone: string; room: number },
+  o: {
+    locale: AppLocale;
+    timeZone: string;
+    /** How wide the words may be, in points. */
+    room: number;
+    /** How many lines go under the title with these agents in the picture. */
+    linesWith: (up: readonly TeamAgent[]) => 1 | 2;
+  },
 ): TeamMoment[] {
+  const { locale, timeZone, room } = o;
   const say = (key: string, vars: Record<string, string> = {}) => serverText(locale, `homeTeam.${key}`, vars);
   const hourFormat = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" });
   const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -107,7 +121,7 @@ export function teamMoments(
     return key ? say(key, { name, time: clock.format(now.last.at) }) : say("see");
   };
 
-  const saying = (at: number): Omit<TeamMoment, "from" | "light"> => {
+  const saying = (at: number): Omit<TeamMoment, "from" | "light" | "lines"> => {
     const age = at - read;
     const { waiting, working } = now;
     const [asker] = waiting;
@@ -119,7 +133,7 @@ export function teamMoments(
       }
       const { name } = asker.agent;
       const title = say("nameWaits", { name });
-      return widthOf(title, TITLE) <= room
+      return widthOf(title, TITLE * SHRUNK) <= room
         ? { title, line: asker.line, up, url: asker.url ?? INBOX }
         : { title: say("waits", { count: "1" }), line: name, up, url: asker.url ?? INBOX };
     }
@@ -127,25 +141,28 @@ export function teamMoments(
     if (first && age < KNOWN) {
       const up = working.map((w) => w.agent);
       // The time leads: a line cut at its end still says it.
-      const seen = (line: string | null) =>
-        [age < FRESH ? null : clock.format(now.at), line].filter(Boolean).join(" · ");
+      const when = age < FRESH ? null : clock.format(now.at);
+      const seen = (line: string | null) => [when, line].filter(Boolean).join(" · ");
       const { name } = first.agent;
       if (working.length > 1) {
-        const who = names(
-          working.map((w) => w.agent.name),
-          locale,
-          room,
-        );
-        const line = room >= WIDE && first.line && age < FRESH ? `${name} · ${first.line}` : who;
-        return { title: say("working", { count: `${working.length}` }), line: seen(line), up, url: AGENTS };
+        // What the first one is at, where it is read whole or has a second line; else who they are.
+        const doing = room >= WIDE && !when && first.line ? `${name} · ${first.line}` : null;
+        const fits = doing && (widthOf(doing, LINE) <= room || o.linesWith(up) === 2);
+        const who = working.map((w) => w.agent.name);
+        return {
+          title: say("working", { count: `${who.length}` }),
+          line: fits ? doing : seen(names(who, locale, room - (when ? widthOf(`${when} · `, LINE) : 0))),
+          up,
+          url: AGENTS,
+        };
       }
       const url = first.url ?? AGENTS;
       const title = say("nameWorking", { name });
-      return widthOf(title, TITLE) <= room
+      return widthOf(title, TITLE * SHRUNK) <= room
         ? { title, line: seen(first.line), up, url }
         : { title: say("working", { count: "1" }), line: seen(name), up, url };
     }
-    if (!now.any) return { title: say("empty"), line: say("create"), up: [], url: AGENTS };
+    if (!now.any) return { title: say("team"), line: say("create"), up: [], url: AGENTS };
     const quiet = !asker && !first;
     return {
       title: say(quiet && age < FRESH ? "quiet" : "team"),
@@ -162,7 +179,9 @@ export function teamMoments(
   }
   const out: TeamMoment[] = [];
   for (const from of [...turns].sort((a, b) => a - b)) {
-    const next = { ...saying(from), light: light(from) };
+    const said = saying(from);
+    const lines = widthOf(said.line, LINE) > room ? o.linesWith(said.up) : 1;
+    const next = { ...said, lines, light: light(from) };
     const before = out.at(-1);
     const same =
       before &&

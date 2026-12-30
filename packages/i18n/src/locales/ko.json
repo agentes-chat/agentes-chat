@@ -6292,7 +6292,6 @@
     "finished": "{{name}}이(가) {{time}}에 끝냈어요",
     "finishedYesterday": "{{name}}이(가) 어제 {{time}}에 끝냈어요",
     "see": "탭해서 근황 보기",
-    "empty": "내 팀이 여기에 표시돼요",
     "create": "첫 에이전트를 만드세요"
   },
   "notifications": {

@@ -6517,7 +6517,6 @@
     "finished": "{{name}} bitirdi · {{time}}",
     "finishedYesterday": "{{name}} dün bitirdi · {{time}}",
     "see": "Nasıl olduklarını görmek için dokunun",
-    "empty": "Ekibiniz burada görünür",
     "create": "İlk ajanınızı oluşturun"
   },
   "notifications": {

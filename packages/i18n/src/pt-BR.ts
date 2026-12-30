@@ -7095,7 +7095,6 @@ export const ptBR = {
     finishedYesterday: "{{name}} terminou ontem às {{time}}",
     see: "Toque para ver como estão",
     /** Antes do primeiro agente. */
-    empty: "Seu time aparece aqui",
     create: "Crie seu primeiro agente",
   },
   notifications: {

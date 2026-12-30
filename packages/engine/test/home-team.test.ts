@@ -43,7 +43,7 @@ test("an agent at work is on its roof, and one the person can't talk to is never
   expect((await read(f.owner.id)).moments[0]).toMatchObject({ title: "Dev trabalhando", lines: 1 });
   expect((await read(colleague.id)).moments[0]?.title).toBe("Dev trabalhando");
   await f.db.update(agents).set({ audienceMode: "owner", ownerUserId: f.owner.id }).where(eq(agents.id, f.agent.id));
-  expect((await read(colleague.id)).moments[0]?.title).toBe("Seu time aparece aqui");
+  expect((await read(colleague.id)).moments[0]?.title).toBe("Seu time");
   expect((await read(f.owner.id)).moments[0]?.title).toBe("Dev trabalhando");
 });
 

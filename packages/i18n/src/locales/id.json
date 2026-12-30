@@ -6313,7 +6313,6 @@
     "finished": "{{name}} selesai pukul {{time}}",
     "finishedYesterday": "{{name}} selesai kemarin pukul {{time}}",
     "see": "Ketuk untuk melihat kabar mereka",
-    "empty": "Timmu muncul di sini",
     "create": "Buat agen pertamamu"
   },
   "notifications": {

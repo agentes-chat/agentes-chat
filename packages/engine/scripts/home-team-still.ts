@@ -32,7 +32,7 @@ for (const [out, size, width, height] of [
   [ANDROID, "small", 180, 200],
   [ANDROID, "medium", 372, 200],
 ] as const) {
-  const { scene, faces } = await teamPictures({ width, height, light: "night", up: TEAM });
+  const { scene, faces } = await teamPictures({ width, height, light: "night", up: TEAM, lines: 2 });
   const picture = (png: string, x: number, y: number, w: number, h: number) =>
     `<image href="data:image/png;base64,${png}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" image-rendering="optimizeSpeed"/>`;
   const stand = scene.faces.map((f) => picture(faces.get(f.face) ?? "", f.x, f.y, f.width, f.height));

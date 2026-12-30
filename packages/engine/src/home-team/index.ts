@@ -1,8 +1,7 @@
 import type { Database } from "@agenteschat/db";
-import { cityRoom } from "@agenteschat/ui/home-team/city";
 import type { PushLocale } from "../push-messages";
 import { teamMoments } from "./moments";
-import { type TeamScene, teamPictures } from "./picture";
+import { type TeamScene, teamPictures, teamRoom } from "./picture";
 import { teamNow } from "./read";
 
 export { homeWidgetKey, homeWidgetReader, homeWidgetSession } from "./key";
@@ -26,7 +25,7 @@ export interface HomeTeam {
     from: number;
     title: string;
     line: string;
-    /** How many lines `line` may take: over a team at work there is room for one. */
+    /** How many lines `line` may take: the picture leaves room for no more. */
     lines: 1 | 2;
     /** Where a tap goes. */
     url: string;
@@ -53,15 +52,20 @@ export async function homeTeam(
 ): Promise<HomeTeam> {
   const { locale, timeZone, width, height, have } = o;
   const now = await teamNow(db, userId, locale, o.now);
-  const moments = teamMoments(now, { locale, timeZone, room: cityRoom(width, height).words });
+  const moments = teamMoments(now, {
+    locale,
+    timeZone,
+    room: teamRoom(width, height, []).words,
+    linesWith: (up) => teamRoom(width, height, up).lines,
+  });
   const scenes: HomeTeam["scenes"] = {};
   const faces: HomeTeam["faces"] = {};
   const shown: HomeTeam["moments"] = [];
-  for (const { from, title, line, light, up, url } of moments) {
-    const picture = await teamPictures({ width, height, light, up });
+  for (const { from, title, line, lines, light, up, url } of moments) {
+    const picture = await teamPictures({ width, height, light, up, lines });
     if (!have?.has(picture.key)) scenes[picture.key] = picture.scene;
     for (const [name, png] of picture.faces) if (!have?.has(name)) faces[name] = png;
-    shown.push({ from, title, line, lines: up.length ? 1 : 2, url, scene: picture.key });
+    shown.push({ from, title, line, lines, url, scene: picture.key });
   }
   const busy = now.waiting.length + now.working.length > 0;
   return { v: 1, at: now.at.getTime(), next: busy ? AGAIN.busy : AGAIN.quiet, moments: shown, scenes, faces };

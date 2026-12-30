@@ -7534,7 +7534,6 @@ export const en = {
     finishedYesterday: "{{name}} finished yesterday at {{time}}",
     see: "Tap to see how they're doing",
     /** Before the first agent. */
-    empty: "Your team shows up here",
     create: "Create your first agent",
   },
   notifications: {

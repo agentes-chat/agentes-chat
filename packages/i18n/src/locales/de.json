@@ -6546,7 +6546,6 @@
     "finished": "{{name}} war um {{time}} fertig",
     "finishedYesterday": "{{name}} war gestern um {{time}} fertig",
     "see": "Tippe, um nach ihnen zu sehen",
-    "empty": "Dein Team erscheint hier",
     "create": "Erstelle deinen ersten Agenten"
   },
   "notifications": {

@@ -6751,7 +6751,6 @@
     "finished": "{{name}} ha finito alle {{time}}",
     "finishedYesterday": "{{name}} ha finito ieri alle {{time}}",
     "see": "Tocca per vedere come va",
-    "empty": "Il tuo team compare qui",
     "create": "Crea il tuo primo agente"
   },
   "notifications": {

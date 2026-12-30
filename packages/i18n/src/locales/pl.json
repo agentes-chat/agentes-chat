@@ -6991,7 +6991,6 @@
     "finished": "{{name}}: gotowe o {{time}}",
     "finishedYesterday": "{{name}}: gotowe wczoraj o {{time}}",
     "see": "Dotknij, aby zobaczyć, co u nich",
-    "empty": "Tu pojawi się twój zespół",
     "create": "Utwórz pierwszego agenta"
   },
   "notifications": {
