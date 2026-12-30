@@ -49,6 +49,7 @@ import { runStretchOf } from "./stretch";
 import { ownChatOffered, returnsToOwnChat, stopOwnChatTool } from "./surfaces/told-there";
 import { channelReaderSql } from "./task-access";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import { quotedUntrusted } from "./untrusted";
 import { handedHome, STEER_WORK_TOOL } from "./works";
 
 /**
@@ -1147,7 +1148,7 @@ export async function returnsBrief(db: Executor, run: AgentRun) {
     .slice(0, BRIEF_RETURNS)
     .map(({ r, refs }) => {
       const here = r.channel_id === run.channelId && r.thread_id === thread;
-      return `- id ${r.id}: "${refs.about ?? ""}", due ${refs.at ?? ""}, ${here ? "here" : returnPlace(r)}`;
+      return `- id ${r.id}: ${quotedUntrusted(refs.about ?? "", 80)}, due ${refs.at ?? ""}, ${here ? "here" : returnPlace(r)}`;
     });
   if (lines.length === 0) return null;
   return [

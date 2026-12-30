@@ -1,4 +1,5 @@
-import type { Executor } from "@agenteschat/db";
+import { type Executor, schema } from "@agenteschat/db";
+import { aheadOf } from "./approvals";
 import {
   actsForNobody,
   cameFromRun,
@@ -21,6 +22,8 @@ import { askedOfRuns } from "./run-inbox";
 import { outsideText } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
 
+const { approvals } = schema;
+
 /**
  * What the right hand may do in a run (ADR 0137, addendum of 2026-12-29): what the person it works for may do, now. It
  * works for whoever talks to it, so "was this given to the agent?" is no question for it. Its tools ask this instead.
@@ -35,6 +38,16 @@ export interface RightHandReach {
    * did themselves (`BEHIND`). Else it keeps what was given to it as to any agent.
    */
   full: boolean;
+}
+
+/**
+ * Whether words of somebody besides its person may be behind a run in their own conversation with the right hand. What
+ * it leaves for its later runs to read (a memory, a rule, a skill) is then no more theirs than the run was, or those
+ * runs would take from it what this one may not do.
+ */
+export async function othersWordsBehind(db: Executor, run: Parameters<typeof rightHandReach>[1]): Promise<boolean> {
+  const reach = await rightHandReach(db, run);
+  return reach?.alone === true && !reach.full;
 }
 
 /** `RightHandReach` of a run, read at each use and never kept; null for any other agent, and when it works for nobody. */
@@ -67,8 +80,9 @@ const BEHIND: {
   trigger: Record<RoutineTrigger["type"], boolean>;
   /**
    * What a person's message may carry in `meta` beside their words: how it came, what it answers or quotes of this
-   * conversation, files they hand over. Any other mark is text from elsewhere (a message passed on, an outside post, a
-   * page, a passage of a file) or a button's words. `readOutside` counts on a card's answer alone (`theirOwn`).
+   * conversation, files they hand over, and what the server notes on it while it is worked on. Any other mark is text
+   * from elsewhere (a message passed on, an outside post, a page, a passage of a file) or a button's words.
+   * `readOutside` counts on a card's answer alone (`theirOwn`).
    */
   said: ReadonlySet<string>;
 } = {
@@ -109,7 +123,7 @@ const BEHIND: {
     ...["choiceReply", "answersQuestionId", "answersAppOf", "replyTo", "quotes", "resolved"],
     ...["channelRefs", "referencedAgentIds", "mentionsEveryone", "everyoneShape", "everyoneAgentIds"],
     ...["replyToWorkId", "forWork", "forTask", "handOffThread"],
-    ...["steerNow", "steeredRunIds", "steeredWorkIds", "stoppedRunIds", "stopOfRunIds"],
+    ...["steerNow", "steeredRunIds", "steeredWorkIds", "stoppedRunIds", "stopOfRunIds", "triage", "toldThere"],
   ]),
 };
 
@@ -139,7 +153,7 @@ async function askedByThem(db: Executor, run: { orgId: string; agentId: string; 
 async function goesOnFrom(db: Executor, orgId: string, row: Asked, personId: string): Promise<string[] | null> {
   const m = asWritten(row);
   if (!m) return null;
-  if (m.authorType === "person") return theirOwn(m, personId) ? [] : null;
+  if (m.authorType === "person") return theirOwn(m, personId) ? preparedFor(db, orgId, m) : null;
   if (m.authorType !== "agent") return null;
   const notice = m.meta.notice as Partial<Notice> | undefined;
   // Without a notice: a job of its own on the computer that ended, or its own reply, which Continuar goes on from.
@@ -156,6 +170,14 @@ async function goesOnFrom(db: Executor, orgId: string, row: Asked, personId: str
   const [from, works] = await Promise.all([cameFromRun(db, orgId, m), noticedWorkRuns(db, orgId, m.meta)]);
   const runs = [...(from ? [from] : []), ...works, ...(notice?.refs?.alsoRunIds?.split(",") ?? [])];
   return runs.length > 0 ? runs : null;
+}
+
+/** The runs that prepared an action for a routine's run, which reads it and does it (`aheadOf`); none for any other. */
+async function preparedFor(db: Executor, orgId: string, m: Asked): Promise<string[] | null> {
+  const brief = routineBriefOf(m.meta);
+  const rows = brief ? await db.select({ runId: approvals.runId }).from(approvals).where(aheadOf(orgId, brief)) : [];
+  const runs = rows.flatMap(({ runId }) => runId ?? []);
+  return runs.length < rows.length ? null : runs;
 }
 
 /** A message as it was before it was deleted, which empties its row; null once its words are erased. */

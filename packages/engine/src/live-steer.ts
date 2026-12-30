@@ -8,7 +8,14 @@ import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } 
 import { appWho, attachedLine, taskNotice, viaLine } from "./context";
 import { publishChannelEvent } from "./events";
 import { forwardedNote } from "./forwarded";
-import { ACTIVE_RUN_STATUSES, BOUNDARY_IN_FLIGHT, releaseInbox, returnInFlight, stoppedToSend } from "./run-inbox";
+import {
+  ACTIVE_RUN_STATUSES,
+  BOUNDARY_IN_FLIGHT,
+  leftInbox,
+  releaseInbox,
+  returnInFlight,
+  stoppedToSend,
+} from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, addRunStep } from "./runs";
 import { sayNowApplies } from "./say-now";
@@ -350,6 +357,7 @@ async function inboxAtBoundary(
           coalesce(${agentRuns.transcript} -> ${BOUNDARY_IN_FLIGHT}::text, '[]'::jsonb) || ${JSON.stringify(ids)}::jsonb)`,
       })
       .where(eq(agentRuns.id, run.id));
+    await leftInbox(tx, run, ids);
     return rows;
   });
   if (!taken?.length) return null;

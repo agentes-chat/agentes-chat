@@ -34,6 +34,7 @@ import type { Message } from "./messages";
 import { callAskOf } from "./notices";
 import { readThreadOf } from "./outsider";
 import { replyPolicyFor, stripSentinel } from "./reply-policy";
+import { isRightHandId } from "./right-hand";
 import { isMailRoomKey } from "./routine-brief";
 import { holdsMessages } from "./run-hold";
 import type { StoredTranscript } from "./run-resume";
@@ -292,6 +293,8 @@ export async function takeUnread(
       const [row] = await tx
         .select({
           pending: agentRuns.pendingMessageIds,
+          orgId: agentRuns.orgId,
+          agentId: agentRuns.agentId,
           triaging: options.awaitTriage ? underTriage : sql`false`,
           changes: options.changes ? untoldChanges(options.inContext) : sql<MessageChange[]>`'[]'::json`,
         })
@@ -299,14 +302,23 @@ export async function takeUnread(
         .where(eq(agentRuns.id, runId))
         .for("update");
       const [ids, changes] = [row?.pending ?? [], row?.changes ?? []];
-      if (ids.length === 0) return { ids, changes };
-      if (row?.triaging && Date.now() < deadline) return null;
+      if (!row || ids.length === 0) return { ids, changes };
+      if (row.triaging && Date.now() < deadline) return null;
       await tx.update(agentRuns).set({ pendingMessageIds: [] }).where(eq(agentRuns.id, runId));
+      await leftInbox(tx, { ...row, id: runId }, ids);
       return { ids, changes };
     });
     if (taken) return taken;
     await Bun.sleep(TRIAGE_POLL_MS);
   }
+}
+
+/**
+ * What leaves the right hand's inbox may reach its turn before the turn says it read it, so its trail has it from then
+ * on (`besideTrigger`). In the transaction that takes them, which holds the run's row.
+ */
+export async function leftInbox(tx: Executor, run: Pick<AgentRun, "id" | "orgId" | "agentId">, ids: string[]) {
+  if (await isRightHandId(tx, run.orgId, run.agentId)) await addRunStep(tx, run, "context", { handedMessageIds: ids });
 }
 
 export { BOUNDARY_IN_FLIGHT };
@@ -739,7 +751,7 @@ type AskedRun = Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "creat
 
 /**
  * SQL: the messages a run was asked with beside its trigger: handed to it by a run before (`handOn`), which that run's
- * trail says too, or read by it.
+ * trail says too, taken from its inbox (`leftInbox`), or read by it.
  */
 const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${agentRunSteps} s
     cross join lateral jsonb_array_elements_text(s.data->'redispatchedMessageIds') h(id)
@@ -754,8 +766,8 @@ const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${age
 /**
  * All that these runs of an agent were asked: what started them, what came beside it (`besideTrigger`), what was written
  * into them (`writtenInto`) and the messages that answered their questions. `goesOn`: the runs whose conversation they
- * carry on (`CARRIES_ON`). Null when one is another agent's or gone, or when someone besides `personId` answered it in
- * words: a question, or a refusal with a reason.
+ * carry on (`CARRIES_ON`). Null when one is another agent's or gone, when a message is gone, or when someone besides
+ * `personId` answered it in words: a question, or a refusal with a reason.
  */
 export async function askedOfRuns(
   db: Executor,
@@ -800,8 +812,9 @@ export async function askedOfRuns(
     ],
     sql` union `,
   );
+  const askedIds = rowsOf<{ id: string }>(await db.execute(ids)).map((row) => row.id);
   const [asked, written, carried] = await Promise.all([
-    messagesAsked(db, orgId, ids),
+    messagesAsked(db, orgId, askedIds),
     writtenInto(db, orgId, runIds),
     db
       .select({ id: sql<string>`${agentRunSteps.data}->>${CARRIES_ON}` })
@@ -814,6 +827,7 @@ export async function askedOfRuns(
         ),
       ),
   ]);
+  if (asked.length < askedIds.length) return null;
   return { asked: [...asked, ...written], goesOn: carried.map((step) => step.id) };
 }
 

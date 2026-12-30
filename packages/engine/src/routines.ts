@@ -2144,7 +2144,7 @@ async function requireManagedRoutine(db: Database, actorId: string, orgId: strin
 }
 
 /** Edit: its creator, or who manages the agent's routines (`managesRoutinesOf`, ADR 0085 addendum of 2026-11-17). */
-async function requireRoutineEditor(db: Database, actorId: string, orgId: string, routine: RoutineRow) {
+export async function requireRoutineEditor(db: Database, actorId: string, orgId: string, routine: RoutineRow) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const target = targetOf(routine);
   if (target.type === "widget") await requireWidget(db, actorId, orgId, target.widgetId, "edit");

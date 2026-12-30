@@ -3662,6 +3662,13 @@
       "when": 1798621436803,
       "tag": "0569_routine_own_words",
       "breakpoints": true
+    },
+    {
+      "idx": 570,
+      "version": "7",
+      "when": 1798643458737,
+      "tag": "0570_answers_kept_on_delete",
+      "breakpoints": true
     }
   ]
 }

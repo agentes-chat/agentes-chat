@@ -47,6 +47,7 @@ import {
   type RoutineTrigger,
   type RoutineTriggerInput,
   type RoutineView,
+  requireRoutineEditor,
   routineTimezone,
   scheduleInZone,
   startRoutineNow,
@@ -1515,6 +1516,8 @@ export function createScheduleToolSource(
           if (routineId) {
             const own = await ownRoutine(ctx, routineId);
             if (!own.row) return { content: own.error, isError: true };
+            // Its run does what is prepared for it with its creator's reach: who may not change it adds nothing to it.
+            await requireRoutineEditor(ctx.db, requester, ctx.orgId, own.row);
             const target = own.row.target as RoutineTarget;
             if (target.type === "conversation" && target.reminder) {
               return { content: `Routine ${routineId} doesn't run you (a reminder).`, isError: true };
