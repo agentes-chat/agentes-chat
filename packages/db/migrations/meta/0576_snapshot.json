@@ -1,5 +1,5 @@
 {
-  "id": "87df7647-e521-4f66-bab1-c26c74885ef2",
+  "id": "10473748-17b1-4cdc-b47a-7fa976bb5bfc",
   "prevId": "283fa3da-c975-4243-8fbc-daa89057f3dd",
   "version": "7",
   "dialect": "postgresql",
@@ -2884,12 +2884,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "tool_servers": {
-          "name": "tool_servers",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -10543,6 +10537,18 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "asked_run_id": {
+          "name": "asked_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_root_id": {
+          "name": "asked_root_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "request_key": {
           "name": "request_key",
@@ -41166,13 +41172,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "own_words": {
-          "name": "own_words",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "next_run_at": {
           "name": "next_run_at",

@@ -3664,10 +3664,17 @@
       "breakpoints": true
     },
     {
-      "idx": 570,
+      "idx": 576,
       "version": "7",
-      "when": 1798656631731,
-      "tag": "0570_right_hand_own_rights",
+      "when": 1798656160335,
+      "tag": "0576_coding_asked_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 577,
+      "version": "7",
+      "when": 1798660725342,
+      "tag": "0577_right_hand_own_rights",
       "breakpoints": true
     }
   ]
