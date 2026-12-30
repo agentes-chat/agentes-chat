@@ -38,7 +38,8 @@ For who isn't on the list:
 "In work for them" is the person behind the run (ADR 0144) and everyone who steered it since: one of them outside the
 list closes the app for the rest of that run, or a message sent mid-run would borrow someone else's access. With nobody
 behind it (an event, a webhook), only an app that is everyone's is used. A routine has its creator behind it. The agent
-is told the app isn't open to who asked, so it says so instead of looking broken.
+is told the app isn't open to who asked, so it says so instead of looking broken. That reply ends its turn: the check
+that sends an agent back to try other ways doesn't, since none opens the app.
 
 The wiki's Git sync ([0319](0319-wiki-git-sync.md)) uses a team account too, so it asks the same: who sets one up, or
 runs it now, picks among the accounts that are for them, and a scheduled run asks for the member who set it up. Closed

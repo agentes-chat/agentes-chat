@@ -454,6 +454,7 @@ import { enqueue, jobsOfRun, PermanentJobError, runJobAtWork } from "./outbox";
 import { harnessReadsOutside, type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { askedFromOutside, readThreadOf } from "./outsider";
 import { assertPersonUnderLimit } from "./person-usage";
+import { closedToRun } from "./personal-use";
 import { placesNote } from "./places";
 import { welcomeSent } from "./product-events";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
@@ -5333,6 +5334,11 @@ async function executeRunInner(
     };
     return { evidence, gather };
   };
+  /** The team's apps closed to who this run works for, by name (`TurnEnd.closedApps`). */
+  const closedApps = async () =>
+    [...(await closedToRun({ db, orgId: run.orgId, agentId: run.agentId, runId: run.id })).values()].map(
+      (app) => app.label,
+    );
   /** The run's executed calls less those repeating one that already worked (`repeatedCalls`): what a nudge must grow. */
   const workDone = async (t: Transcript) =>
     (t.executedCalls ?? 0) - (t.executedCalls ? await repeatedCalls(db, run).catch(() => 0) : 0);
@@ -9447,6 +9453,7 @@ async function executeRunInner(
               }
             : null,
           evidence: judging.evidence,
+          closedApps,
         });
         prof.mark(`turn_end#${run.turns}`);
         transcript.continuation = advanceContinuation(state, decision, work);
@@ -9815,6 +9822,7 @@ async function executeRunInner(
             }
           : null,
         evidence: judging.evidence,
+        closedApps,
       });
       // A card holds a question: a reply with no question mark asks nothing (the card has no choices), so it is its
       // answer and nobody waits on it. One that only repeats its last message word for word, with nothing else to

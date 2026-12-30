@@ -14,6 +14,7 @@ import {
   createRole,
   createToolGateway,
   deleteRole,
+  drainOutbox,
   duplicateAgent,
   ForbiddenError,
   getAgentAccess,
@@ -27,6 +28,7 @@ import {
   NEW_AGENT_DEFAULTS,
   NotFoundError,
   orgToolCatalog,
+  postPersonMessage,
   removeMember,
   resolveApps,
   setAgentAccess,
@@ -110,6 +112,26 @@ async function runOf(author: string | null, agentId = f.agent.id): Promise<ToolC
 }
 
 const call = (name: string) => ({ toolUseId: `tu_${crypto.randomUUID()}`, name, input: {} });
+
+for (const [what, reply, once] of [
+  ["said to be only for some people ends the turn", "I couldn't look: Sentry is only for some people here.", true],
+  ["not named leaves the give-up sent back to try another way", "I couldn't find it.", false],
+] as const)
+  test(`an app closed to who asked, ${what}`, async () => {
+    f = await setup({
+      judge: (kind) => (kind === "follow_through" ? "untried" : undefined),
+      reply: () => ({ chunks: [reply] }),
+    });
+    const { db, pubsub, org, owner } = f;
+    const sentry = await createApiKeyConnection(depsOf(f), owner.id, org.id, {
+      connector: "sentry",
+      apiKey: "sntrys_FAKE_team_1234",
+    });
+    await setConnectionAudience(db, owner.id, org.id, sentry.id, { everyone: false, roleIds: [], userIds: [] });
+    await postPersonMessage({ db, pubsub }, owner.id, org.id, f.general.id, { body: "@dev how much do we make?" });
+    await drainOutbox(db, f.handlers);
+    expect(f.provider.calls.length === 1).toBe(once);
+  });
 
 describe("an agent that has the app uses it only for the people it is for", () => {
   test("one app open to a role's people and closed to the rest, the other open to all, on the same agent", async () => {
