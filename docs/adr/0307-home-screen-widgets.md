@@ -76,6 +76,9 @@ most. It shows their agents instead.
 - **What it says** covers every workspace of the account the app is on, and only what that person may read, as the
   Dynamic Island does (ADR 0210): first who waits on them, then who is at work and at what, and that all is quiet when
   it is. A tap opens that conversation, the inbox or Agentes.
+- **It asks for no permission of its own.** Whoever sees the phone's Home Screen reads the agents' names and a line of
+  what they do, which the Dynamic Island and the Lock Screen already say. A dashboard's data still takes "Allow this
+  widget". The iPhone hides both while it is locked, where the person asked it to.
 - **The widget reads it by itself.** It matters most with the app closed, when no JavaScript runs, and iOS wakes an app
   too rarely to keep a line about now true. The iPhone's extension (`widgets/HomeTeam.swift`) and Android's provider
   (`HomeTeam.kt`) ask `GET /api/app/home-widget/team` as the system gives them a turn: each quarter or half hour, when
