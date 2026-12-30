@@ -24130,8 +24130,11 @@ export const en = {
       doing: "{{name}} {{doing}}",
       yourApproval: "{{name}} is waiting for your approval",
       yourAnswer: "{{name}} is waiting for your answer",
-      /** Work handed off, at work: the agent it went to and whoever handed it. */
-      helping: "{{to}} is working, asked by {{from}}",
+      /**
+       * Work handed off, at work: the agent it went to and whoever handed it. The moving face says it works, and on a
+       * phone-wide window the bar has room for about 25 characters: whoever asked must not be cut.
+       */
+      helping: "{{to}}, asked by {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} is done. {{from}} is writing",
       notDone: "{{to}} didn't finish. {{from}} is writing",

@@ -213,4 +213,5 @@ person who asked got two names and no answer. This replaces the 2026-12-02 rule 
 - **The web's line moves like the phone's card.** The agent at work wears its aura on the talk line (`talkCardWorking`),
   never one in line or waiting, and the arrows are still.
 - **Who asked, not who is helped.** "Atlas helping Ada" said neither who asked nor who works. The working line says
-  "Atlas is working, asked by Ada", and the lists and the profile card "asked by Ada".
+  "Atlas, asked by Ada": the moving face says it works, and at a phone's width the bar has no room for the verb as well.
+  The lists and the profile card say "asked by Ada".
