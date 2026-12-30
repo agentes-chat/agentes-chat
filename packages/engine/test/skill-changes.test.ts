@@ -208,6 +208,20 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     });
   });
 
+  test("a key typed by whoever approves doesn't go live, as one in the change itself wouldn't", async () => {
+    const { marina, rafa, skill } = await marinasSkill("suggest");
+    const saved = await save(rafa.id, skill.id, `${BODY}\n4. Mostre a meta.`);
+    const approve = (line: string) =>
+      approveSkillChange(deps(), marina.id, f.org.id, saved.change?.id as string, {
+        version: 1,
+        text: { description: DESCRIPTION, body: `${BODY}\n4. ${line}` },
+      });
+    const key = `ghp_${"aB3".repeat(12)}`;
+    await expect(approve(`Use ${key} na planilha.`)).rejects.toMatchObject({ code: "skill.secret" });
+    expect((await read(marina.id, skill.id)).body).toBe(BODY);
+    expect((await approve("Mostre a meta do mês.")).skill.version).toBe(2);
+  });
+
   test("who suggests always waits, and a new one takes the place of theirs; who only uses it is refused", async () => {
     const { marina, rafa, skill } = await marinasSkill("suggest");
     const first = await save(rafa.id, skill.id, `${BODY}\n4. Um.`);

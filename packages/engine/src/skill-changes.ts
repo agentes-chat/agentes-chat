@@ -564,7 +564,10 @@ async function applyChange(
     // With nobody looking, what replaces the whole skill, or a file someone wrote since, never goes over their change.
     const moved = c.baseVersion !== s.version && (replacesAll(c) || (await filesMoved(db, s, c)));
     const read = decision && "userId" in decision ? decision.read : null;
-    const edited = read?.text && { description: read.text.description.trim(), body: read.text.body.trim() };
+    const edited =
+      read?.text && visibleSkillText({ description: read.text.description.trim(), body: read.text.body.trim() });
+    // What whoever approves typed goes live with no other look at it.
+    if (edited) assertNoSecretAdded(`${s.description}\n${s.body}`, `${edited.description}\n${edited.body}`);
     // Nor over what who decides wasn't shown: the skill moved after they read it.
     if (read && (moved || edited) && read.version !== s.version)
       throw new ConflictError(
