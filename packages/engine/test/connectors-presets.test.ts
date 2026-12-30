@@ -16,6 +16,7 @@ import {
   presetForServer,
   probeMcpServer,
   revokeAtProvider,
+  secretHeaders,
   startOAuth,
   type ToolClass,
 } from "../src";
@@ -38,6 +39,20 @@ describe("one-click MCP connectors", () => {
     expect(presetForServer("https://example.com/mcp")).toBeNull();
     expect(presetForServer("https://backend.composio.dev/api/v3.1/toolkits/unknown_service")).toBeNull();
     expect(() => presetForServer("not a url")).toThrow(TypeError);
+  });
+
+  test("Shortcut: its own server, a key sent as a bearer", () => {
+    expect(mcpPreset("shortcut")).toMatchObject({ serverUrl: "https://mcp.shortcut.com/mcp", category: "product" });
+    expect(mcpPreset("shortcut")?.soon).toBeUndefined();
+    expect(secretHeaders({ apiKey: "sc-token-fake" }, "https://mcp.shortcut.com/mcp")).toEqual({
+      authorization: "Bearer sc-token-fake",
+    });
+    expect(connectorListing({ oauthApps: {} }).find((e) => e.id === "shortcut")).toMatchObject({
+      kind: "remote_mcp",
+      available: true,
+      auth: ["oauth", "api_key"],
+      iconUrl: "/connectors/shortcut.svg",
+    });
   });
 
   test("Datadog: one preset per site, each at its own site's server", () => {
