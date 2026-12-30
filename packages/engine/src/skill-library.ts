@@ -2,7 +2,7 @@ import { and, asc, type Database, desc, type Executor, eq, gt, inArray, isNull, 
 import { appLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { isAutoModel } from "@agenteschat/providers";
 import { hasApp, replaceableGrants, resolveApps } from "./access";
-import { editsAgent } from "./audience";
+import { editsAgent, writesAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { autoLine, autoModelFor } from "./auto-model";
 import { changesPermissions, looksLikeSecret } from "./context/items";
@@ -14,7 +14,7 @@ import type { MachineCaller } from "./machine-hub";
 import { ownTypedSql } from "./message-origin";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
-import { rightHandId } from "./right-hand";
+import { isRightHand, rightHandId, rightHandText } from "./right-hand";
 import { smallModelFor } from "./router";
 import { answerOnPlan } from "./router-plan";
 import {
@@ -1108,6 +1108,7 @@ export async function setAgentLearnsSkills(db: Database, actorId: string, orgId:
     .from(agents)
     .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt)));
   if (!agent) throw new NotFoundError("Agent not found");
+  if (isRightHand(agent) && !writesAgent(agent, actorId, membership)) throw rightHandText();
   if (!editsAgent(agent, actorId, membership))
     throw new ForbiddenError("Only who can edit the agent changes how the agent learns");
   await db.update(agents).set({ learnsSkills: on, updatedAt: new Date() }).where(eq(agents.id, agentId));

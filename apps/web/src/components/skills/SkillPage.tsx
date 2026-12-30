@@ -12,10 +12,11 @@ import { joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { can } from "@agenteschat/client/lib/permissions";
-import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
+import { RIGHT_HAND_DEFAULT, rightHandLockText, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
   changedByText,
   changesSinceLink,
+  rightHandFollows,
   SKILL_UPDATE_TOAST,
   skillBodyToRead,
   skillChangedMeanwhile,
@@ -56,7 +57,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
 import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
-import { SkillFaces, SkillMark, skillLine, skillTitle } from "./common";
+import { RightHandLock, SkillFaces, SkillMark, skillLine, skillTitle } from "./common";
 import { SkillAgentsDialog } from "./SkillAgentsDialog";
 import { SkillProposalCard, SkillSaveBar, type SkillText, SkillTextEditor } from "./SkillEditor";
 import { useSkillSecretGuard } from "./skill-secret-guard";
@@ -197,7 +198,9 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
   const nameOf = (agentId: string) => dir.agentById.get(agentId)?.name ?? t("channel.unknownAgent");
   const personName = (userId: string) => dir.memberById.get(userId)?.name ?? t("channel.unknownPerson");
   // A personal skill is its person's to change; a team one, who manages agents'. Everyone else reads it.
-  const manages = s.ownerUserId ? s.ownerUserId === me.user.id : can(org, "manage_agents");
+  // One the right hand follows with everyone, only administrators.
+  const adminsOnly = rightHandFollows(s, rightHandOf(dir.agents)?.id) && !can(org, "administrator");
+  const manages = s.ownerUserId ? s.ownerUserId === me.user.id : can(org, "manage_agents") && !adminsOnly;
   const agentIds = s.agentIds ?? [];
   const weekUses = s.weekUses ?? 0;
   const history = s.history ?? [];
@@ -505,6 +508,8 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
           </div>
         </div>
       </header>
+
+      {adminsOnly && can(org, "manage_agents") && <RightHandLock text={rightHandLockText(t, org, lodi)} />}
 
       {manages && waiting && (
         <section className="sk-choice" aria-label={t("skills.waitingChip")}>

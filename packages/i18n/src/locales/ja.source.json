@@ -14333,6 +14333,9 @@
   "vault.agents.textTeam": {
     "value": "They use it when someone who can see it asks."
   },
+  "vault.agents.rightHand": {
+    "value": "{{name}} uses what you can use when you ask in your own conversation, picked here or not."
+  },
   "vault.agents.all": {
     "value": "All agents"
   },
@@ -14340,7 +14343,7 @@
     "value": "Also the ones added later"
   },
   "vault.summary.noAgents": {
-    "value": "No agent can use it yet."
+    "value": "No agent is picked yet."
   },
   "vault.summary.allAgents": {
     "value": "Every agent"
@@ -18808,6 +18811,12 @@
   },
   "agentPage.lock.adminsAndOwnerPersonal": {
     "value": "{{name}} and the people who run this space change this"
+  },
+  "agentPage.lock.rightHand": {
+    "value": "Only admins change this, because {{name}} follows it with everyone"
+  },
+  "agentPage.lock.rightHandPersonal": {
+    "value": "Only the people who run this space change this, because {{name}} follows it with everyone"
   },
   "agentPage.readOnly.member": {
     "value": "You see how {{name}} works. Only admins edit."
@@ -46723,6 +46732,9 @@
   },
   "errors.rightHand.name": {
     "value": "The right hand keeps the same name and @, so everyone reaches them the same way in the app and in linked chats."
+  },
+  "errors.rightHand.text": {
+    "value": "Only admins change the right hand's instructions and the team skills it uses, because it follows them with everyone."
   },
   "errors.rightHand.updateApp": {
     "value": "This app is too old to apply this card. Update it, or make the change in Settings."
