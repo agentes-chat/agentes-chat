@@ -276,8 +276,10 @@ export type IssuePatch = Partial<{
   criteria: { id?: string; text: string }[];
 }>;
 
-/** Who acts: a person, or an agent during a run (it sees what its channel lets it see). */
-/** A person's `runId`: the agent's run that reads for them, which may read less (`closedToRun`). */
+/**
+ * Who acts: a person, or an agent during a run (it sees what its channel lets it see). A person's `runId`: the agent's
+ * run that reads for them, which may read less (`closedToRun`).
+ */
 export type IssueActor = { type: "person"; userId: string; runId?: string } | AgentActor;
 /** `runId`: the run acting (links the run to the issue it touches). */
 type AgentActor = { type: "agent"; agentId: string; channelId: string; runId?: string };

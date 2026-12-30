@@ -336,8 +336,10 @@ export interface ArtifactVersionView {
   createdAt: string;
 }
 
-/** Who acts: a person, or an agent during a run in a channel. */
-/** A person's `runId`: the agent's run that lists for them, which may read less (`closedToRun`). */
+/**
+ * Who acts: a person, or an agent during a run in a channel. A person's `runId`: the agent's run that lists for them,
+ * which may read less (`closedToRun`).
+ */
 export type ArtifactActor =
   | { type: "person"; userId: string; runId?: string | null }
   | { type: "agent"; agentId: string; channelId: string; threadId?: string | null; runId?: string | null };
