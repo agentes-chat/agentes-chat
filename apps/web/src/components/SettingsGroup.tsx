@@ -47,7 +47,7 @@ export function SettingsGroup({
           aria-disabled={current || undefined}
           onClick={toggle}
         >
-          <Icon name={open ? "chevronDown" : "chevronRight"} size={18} />
+          <Icon name={open ? "chevronDown" : "chevronRight"} />
           {title}
           {!open && summary}
         </Button>

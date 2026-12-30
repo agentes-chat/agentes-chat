@@ -4302,7 +4302,7 @@ button.settings__link {
 }
 /* Hover is a tint; the current page is a raised key (never the same look), as the agent page's current tab: its edge
    and shadow show it in light too, where a raised face is white on the white page. */
-.settings__link:hover {
+.settings__link:where(:not([aria-disabled="true"])):hover {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
