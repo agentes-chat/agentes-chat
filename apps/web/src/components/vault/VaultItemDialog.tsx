@@ -736,7 +736,7 @@ function ItemDialog({
                 addressNote={
                   addressesSeen?.length && !item.addresses?.length && !draft.address.trim() ? (
                     <SettingNote
-                      icon="info"
+                      icon="globe"
                       action={
                         <Button size="sm" loading={actions.updating} onClick={() => void keepAddress(addressesSeen)}>
                           {t("vault.field.addressOnly")}
