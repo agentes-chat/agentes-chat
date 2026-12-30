@@ -285,7 +285,13 @@ test.each<[string, (run: AgentRun) => Promise<unknown>]>([
         .update(schema.agentRuns)
         .set({ transcript: { system: [], messages: [], waitingForBrain: { code: "budget" } } as never })
         .where(eq(schema.agentRuns.id, run.id));
-      const ada = await createAgent(f.db, f.owner.id, f.org.id, { name: "Ada" }, { model: "claude-sonnet-5-5" });
+      const ada = await createAgent(
+        f.db,
+        f.owner.id,
+        f.org.id,
+        { name: "Ada", handle: "ada" },
+        { model: "claude-sonnet-5-5" },
+      );
       const [beside] = await f.db
         .insert(schema.agentRuns)
         .values({ ...run, id: Bun.randomUUIDv7(), agentId: ada.id, status: "running", transcript: null })

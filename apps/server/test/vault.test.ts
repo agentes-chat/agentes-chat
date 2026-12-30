@@ -267,7 +267,7 @@ test("Save to the Vault from a request's card: the person asked, a delivered pas
         runId: run?.id ?? "",
         agentId: w.agentId,
         channelId: w.channelId,
-        toolUseId: `tool-${values.name}-${values.requestedForUserId ?? ""}`,
+        toolUseId: `tool-${crypto.randomUUID()}`,
         requestedForUserId: w.ownerId,
         purpose: "sign in to the Acme portal",
         targetKind: "env",
@@ -312,7 +312,20 @@ test("Save to the Vault from a request's card: the person asked, a delivered pas
   const env = await request({ name: "ACME_API_KEY" });
   const key = await w.owner(env, { json: { ...input, value: KEY_VALUE, scope: "team" } });
   expect(key.status).toBe(200);
-  expect(await key.text()).not.toContain(KEY_VALUE);
+  const keyText = await key.text();
+  expect(keyText).not.toContain(KEY_VALUE);
+
+  // Kept but not shared with the agent, it is shared in one press: an app from before `itemIds` names it alone.
+  const kept = JSON.parse(keyText) as Item;
+  for (const json of [{ itemId: kept.id }, { itemId: kept.id, itemIds: [kept.id] }]) {
+    await t.db.update(schema.vaultItems).set({ agentIds: [] }).where(eq(schema.vaultItems.id, kept.id));
+    const asked = await request({ name: "ACME_API_KEY", status: "pending", deliveredAt: null });
+    const share = asked.replace(/vault$/, "share");
+    expect((await w.owner(share, { json: {} })).status).toBe(400);
+    const shared = await w.owner(share, { json });
+    expect(shared.status).toBe(200);
+    expect(await shared.json()).toMatchObject({ status: "delivered", trial: "testing" });
+  }
 
   const refused = async (b: Browser, path: string, status: number, code: string) => {
     const res = await b(path, { json: input });
