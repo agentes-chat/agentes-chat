@@ -4,9 +4,9 @@
  *
  *   bun packages/engine/scripts/home-team-still.ts
  *
- * writes `home_team_small.png` and `home_team_medium.png` for each of the phone app's two halves, three pixels to the
- * point and as tall as its Home Screen makes them: `apps/mobile/widgets` for the iPhone, which
- * `apps/mobile/plugins/with-home-widgets.js` hands to the extension, and the Android widget's resources.
+ * writes a `home_team_<size>.png` for each composition on each of the phone app's two halves, three pixels to the point:
+ * `apps/mobile/widgets` for the iPhone, which `apps/mobile/plugins/with-home-widgets.js` hands to the extension, and the
+ * Android widget's resources, which fill any size a launcher makes (`still`, HomeTeam.kt).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -29,7 +29,8 @@ if (!(await enableSvgRasterizer())) throw new Error("no SVG rasterizer here");
 for (const [out, size, width, height] of [
   [IPHONE, "small", 170, 170],
   [IPHONE, "medium", 364, 170],
-  [ANDROID, "small", 180, 200],
+  [ANDROID, "narrow", 128, 200],
+  [ANDROID, "small", 298, 200],
   [ANDROID, "medium", 372, 200],
 ] as const) {
   const { scene, faces } = await teamPictures({ width, height, light: "night", up: TEAM, lines: 2 });

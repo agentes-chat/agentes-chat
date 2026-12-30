@@ -5,6 +5,7 @@ import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.app.job.JobService
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,6 +13,7 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -29,6 +31,7 @@ import java.net.URL
 import java.util.TimeZone
 import kotlin.concurrent.thread
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -160,7 +163,8 @@ internal object HomeTeam {
   /** The moment that is on: its picture and its words, in the picture's sky. */
   fun views(context: Context, id: Int, options: Bundle): RemoteViews {
     val size = widgetSize(context, options)
-    val shown = runCatching { shown(context, size) }.getOrNull() ?: still(context, size)
+    val sheet = sheet(context, options, size)
+    val shown = runCatching { shown(context, size, sheet) }.getOrNull() ?: still(context, size, sheet)
     val views = RemoteViews(context.packageName, R.layout.home_team)
     fun px(dp: Float) = (dp * context.resources.displayMetrics.density).roundToInt()
     // The picture leaves this much room, whatever the size the person reads at: words the server measured at `dp` go
@@ -204,19 +208,35 @@ internal object HomeTeam {
     val picture: Bitmap,
   )
 
-  private fun shown(context: Context, size: Size): Shown? {
+  /**
+   * How large a picture to hand the launcher, which makes a widget some dp shorter or longer than it says, and another
+   * shape once the phone is turned. From Android 12 the layout holds it by the corner the words start from
+   * (HomeTeamScene), so it goes past all of that and nobody's head moves under the words. Before, its corners are cut
+   * here, which takes the size as it was said.
+   */
+  private fun sheet(context: Context, options: Bundle, size: Size): Size {
+    if (Build.VERSION.SDK_INT < 31) return size
+    fun most(now: Int, side: String) = max(now, options.getInt(side)) + 48
+    val height = most(size.height, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+    // The system refuses a widget with a screen and a half of pixels.
+    val screen = context.resources.configuration.let { it.screenWidthDp * it.screenHeightDp }
+    val width = min(most(size.width, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), screen / height)
+    return Size(max(size.width, width), height)
+  }
+
+  private fun shown(context: Context, size: Size, sheet: Size): Shown? {
     val team = kept(context, size) ?: return null
     val now = System.currentTimeMillis()
     val moments = momentsOf(team)
     val moment = moments.lastOrNull { it.getLong("from") <= now } ?: moments.firstOrNull() ?: return null
     val scene = team.getJSONObject("scenes").getJSONObject(moment.getString("scene"))
     val faces = scene.getJSONArray("faces")
-    val picture = draw(context, size) { put ->
-      put(image(scene.getString("cells")), box(0.0, 0.0, scene))
+    val cells = image(scene.getString("cells")) ?: return null
+    val picture = draw(context, sheet, cells, box(0.0, 0.0, scene)) { canvas, sharp ->
       for (i in 0 until faces.length()) {
         val face = faces.getJSONObject(i)
-        val png = team.getJSONObject("faces").getString(face.getString("face"))
-        put(image(png), box(face.getDouble("x"), face.getDouble("y"), face))
+        val png = image(team.getJSONObject("faces").getString(face.getString("face"))) ?: continue
+        canvas.drawBitmap(png, null, box(face.getDouble("x"), face.getDouble("y"), face), sharp)
       }
     }
     return Shown(
@@ -226,23 +246,35 @@ internal object HomeTeam {
   }
 
   /**
-   * Until there is an answer: before the app was first opened, signed out, or on a server from before this one. Its
-   * agents stand at the right, or across the whole of a small one: that is what stays in view on a taller placement.
+   * Until there is an answer: before the app was first opened, signed out, or on a server from before this one. One of
+   * three pictures fills any size (packages/engine/scripts/home-team-still.ts): the agents under the words, in the
+   * middle, or beside them, at the right of a wide one.
    */
-  private fun still(context: Context, size: Size): Shown {
-    val small = size.width < 264
-    val id = if (small) R.drawable.home_team_small else R.drawable.home_team_medium
+  private fun still(context: Context, size: Size, sheet: Size): Shown {
+    // As the server does: a larger placement has larger pixels, never a small city lost in its sky.
+    val zoom = max(2f, min(size.height / 85f, size.width / 78f).roundToInt().toFloat()) / 2
+    val width = size.width / zoom
+    val wide = width >= 320
+    val id = when {
+      wide -> R.drawable.home_team_medium
+      width >= 160 -> R.drawable.home_team_small
+      else -> R.drawable.home_team_narrow
+    }
     val whole = BitmapFactory.decodeResource(context.resources, id)
-    val scale = max(size.width / whole.width.toFloat(), size.height / whole.height.toFloat())
-    val (width, height) = whole.width * scale to whole.height * scale
-    val left = (size.width - width) * if (small) 0.5f else 1f
-    val picture = draw(context, size) { put -> put(whole, RectF(left, size.height - height, left + width, size.height.toFloat())) }
-    val words = if (small) size.width - 32f else size.width * 0.49f
+    val (w, h) = whole.width * zoom / STILL_DENSITY to whole.height * zoom / STILL_DENSITY
+    val left = (size.width - w) * if (wide) 1f else 0.5f
+    val top = max(0f, size.height - h)
+    val picture = draw(context, sheet, whole, RectF(left, top, left + w, top + h))
+    // Beside the words, who stands there and the moon take the last 186 of it.
+    val words = if (wide) (width - 186) * zoom else size.width - 30f
     return Shown(
       context.getString(R.string.home_team_name), context.getString(R.string.home_team_line), 2, HOME, Color.WHITE,
       words, picture,
     )
   }
+
+  /** Pixels to the dp, in the still pictures. */
+  private const val STILL_DENSITY = 3f
 
   private fun image(png: String): Bitmap? {
     val bytes = Base64.decode(png, Base64.DEFAULT)
@@ -252,23 +284,36 @@ internal object HomeTeam {
   private fun box(x: Double, y: Double, of: JSONObject) =
     RectF(x.toFloat(), y.toFloat(), (x + of.getDouble("width")).toFloat(), (y + of.getDouble("height")).toFloat())
 
-  /** A picture of this size whose drawn pixels stay whole ones: each is put where it goes, in dp, unsmoothed. */
-  private fun draw(context: Context, size: Size, paint: ((Bitmap?, RectF) -> Unit) -> Unit): Bitmap {
-    val density = context.resources.displayMetrics.density
-    val width = (size.width * density).roundToInt()
-    val height = (size.height * density).roundToInt()
-    val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(out).apply { scale(density, density) }
-    val sharp = Paint().apply { isFilterBitmap = false }
-    paint { picture, box -> if (picture != null) canvas.drawBitmap(picture, null, box, sharp) }
+  /**
+   * `ground` at its place in a picture of this size, in dp: its pixels stay whole and its edges go on mirrored. Then
+   * whoever stands in it.
+   */
+  private fun draw(
+    context: Context, sheet: Size, ground: Bitmap, at: RectF, stand: (Canvas, Paint) -> Unit = { _, _ -> },
+  ): Bitmap {
+    val screen = context.resources.displayMetrics
+    val (width, height) = (sheet.width * screen.density).roundToInt() to (sheet.height * screen.density).roundToInt()
+    val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { density = screen.densityDpi }
+    val canvas = Canvas(out).apply { scale(screen.density, screen.density) }
+    val whole = RectF(0f, 0f, ground.width.toFloat(), ground.height.toFloat())
+    val city = Paint().apply {
+      isFilterBitmap = false
+      shader = BitmapShader(ground, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR).apply {
+        setLocalMatrix(Matrix().apply { setRectToRect(whole, at, Matrix.ScaleToFit.FILL) })
+      }
+    }
+    // Over a lower picture its sky goes on.
+    canvas.drawColor(ground.getPixel(0, 0))
+    canvas.drawRect(0f, max(0f, at.top), sheet.width.toFloat(), sheet.height.toFloat(), city)
+    stand(canvas, Paint().apply { isFilterBitmap = false })
     if (Build.VERSION.SDK_INT >= 31) return out
     // Before Android 12 the launcher leaves a widget's corners as they come.
     val round = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val radius = context.resources.getDimension(R.dimen.home_widget_radius)
-    val whole = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val cut = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       shader = BitmapShader(out, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
     }
-    Canvas(round).drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, whole)
+    Canvas(round).drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, cut)
     return round
   }
 }

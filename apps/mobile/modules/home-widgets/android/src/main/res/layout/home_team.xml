@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- With no dashboard widget on it: the person's agents (HomeTeam.kt). As it is here in the launcher's gallery, and
-     until the widget draws itself: the words are kept off whoever stands in that picture. -->
+<!-- With no dashboard widget on it: the person's agents, drawn by HomeTeam.kt. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@android:id/background"
   android:layout_width="match_parent"
@@ -9,42 +8,9 @@
   android:clipToOutline="true">
   <ImageView
     android:id="@+id/home_team_scene"
+    style="@style/HomeTeamScene"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:importantForAccessibility="no"
-    android:scaleType="centerCrop"
-    android:src="@drawable/home_team_medium" />
-  <LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="14dp">
-    <TextView
-      android:id="@+id/home_team_title"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:maxWidth="180dp"
-      android:fontFamily="sans-serif-medium"
-      android:includeFontPadding="false"
-      android:maxLines="1"
-      android:ellipsize="end"
-      android:text="@string/home_team_name"
-      android:textColor="#FFFFFF"
-      android:textSize="17dp" />
-    <TextView
-      android:id="@+id/home_team_line"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:maxWidth="180dp"
-      android:layout_marginTop="4dp"
-      android:fontFamily="sans-serif"
-      android:includeFontPadding="false"
-      android:maxLines="2"
-      android:ellipsize="end"
-      android:text="@string/home_team_line"
-      android:textColor="#D1FFFFFF"
-      android:textSize="13dp" />
-  </LinearLayout>
+    android:importantForAccessibility="no" />
+  <include layout="@layout/home_team_words" />
 </FrameLayout>
