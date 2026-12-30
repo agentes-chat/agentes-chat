@@ -709,7 +709,7 @@
       "ownerLead": "agentes.chat'i bu {{device}} üzerine sen kurdun. Buradan gir, ardından yeni bir şifre oluştur.",
       "notOwner": "Kuran kişinin hesabı değil mi? Çalışma alanının bir sahibinden yeni şifre bağlantısı iste.",
       "title": "Bu sunucu e-posta göndermiyor.",
-      "lead": "Çalışma alanının bir sahibinden yeni şifre bağlantısı iste. Üyeler bölümünde oluşturur ve bağlantı 1 saat geçerlidir.",
+      "lead": "Çalışma alanının bir sahibinden yeni şifre bağlantısı iste. Ayarlar › Kişiler bölümünde oluşturur ve bağlantı 1 saat geçerlidir.",
       "back": "Şifreye dön"
     },
     "reset": {
@@ -1110,7 +1110,7 @@
         },
         "workspace": {
           "download": "Diğer çalışma alanının dosyasını indirin",
-          "where": "Orada: Ayarlar › İçe ve dışa aktarma › Dosyayı indir.",
+          "where": "Orada: Ayarlar › Gelişmiş › İçe ve dışa aktarma › Dosyayı indir.",
           "open": "{{org}} çalışma alanını yeni sekmede aç",
           "drop": "Buraya bırakın"
         },
@@ -1175,7 +1175,7 @@
         "hermes": "Bir terminalde profilin adıyla `hermes profile export` komutunu çalıştırın ve .tar.gz dosyasını buraya bırakın. Ya da tüm profilleri getirmek için `~/.hermes` klasörünü sürükleyin.",
         "openclaw": "`~/.openclaw` klasörünün tamamını (tüm ajanları getirir) ya da yalnızca bir çalışma alanını sürükleyin. Mac'te ⌘⇧. dosya seçicide gizli klasörleri gösterir.",
         "paperclip": "Paket klasörünü (COMPANY.md dosyasının olduğu) sürükleyin, .zip halini bırakın ya da GitHub bağlantısını yapıştırın.",
-        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra buraya bırakın."
+        "agenteschat": "Diğer çalışma alanında: Ayarlar → Gelişmiş → İçe ve dışa aktarma → Dosyayı indir. Sonra buraya bırakın."
       },
       "request": {
         "grok-bot": {
@@ -2567,7 +2567,7 @@
     "tooMany_one": "Son bir saatte çok fazla giriş kodu oluşturuldu. {{count}} dakika sonra yenisini oluşturabilirsiniz.",
     "tooMany_other": "Son bir saatte çok fazla giriş kodu oluşturuldu. {{count}} dakika sonra yenisini oluşturabilirsiniz.",
     "localOnly": "Bu sunucu yalnızca çalıştığı bilgisayarda açılıyor, bu yüzden telefonunuz ona ulaşamıyor.",
-    "localOnlyHow": "O bilgisayardaki agentes.chat uygulamasında Ayarlar › Bu {{device}} üzerindeki sunucu bölümünden Diğer cihazlardan erişim seçeneğini açın. Sonra buraya dönün.",
+    "localOnlyHow": "O bilgisayardaki agentes.chat uygulamasında Ayarlar › Bu {{device}} › Bu {{device}} üzerindeki sunucu bölümünden Diğer cihazlardan erişim seçeneğini açın. Sonra buraya dönün.",
     "title": "Başka bir cihazda aç",
     "tabPhone": "Telefon",
     "tabComputer": "Bilgisayar",
@@ -4290,8 +4290,8 @@
     "workspaceHelp": "Biri ajanın sayfasında kendi seçimini değiştirene kadar her ajan bu seçimi izler.",
     "ownAgents_one": "{{count}} ajanın kendi seçimi var ve değişmez.",
     "ownAgents_other": "{{count}} ajanın kendi seçimi var ve değişmez.",
-    "actsAlone": "Ajanlar onayınızı istemeden işlem yapar. Bunu Ayarlar › Genel bölümünden değiştirin.",
-    "actsAloneAgent": "{{name}} onayınızı istemeden işlem yapar. Bunu Ayarlar › Genel bölümünden değiştirin.",
+    "actsAlone": "Ajanlar onayınızı istemeden işlem yapar. Bunu Ayarlar › {{general}} bölümünden değiştirin.",
+    "actsAloneAgent": "{{name}} onayınızı istemeden işlem yapar. Bunu Ayarlar › {{general}} bölümünden değiştirin.",
     "actsAloneOwn": "{{name}} onayınızı istemeden işlem yapar. Bunu ajanın sayfasından değiştirin."
   },
   "agentEmail": {
@@ -7461,7 +7461,7 @@
           },
           "startFailed": "{{computer}} yanıt vermedi. Birazdan tekrar deneyin.",
           "notReady": "Tüm ajanlar için Claude girişi {{computer}} üzerinde hâlâ hazırlanıyor. Birkaç dakika sonra tekrar deneyin.",
-          "loginOff": "Tüm ajanlar için Claude girişi şu anda {{computer}} üzerinde çalışamıyor. Bu hesabı Yapay zekâ hesapları bölümünden kaldırıp Claude'u yeniden bağlayın.",
+          "loginOff": "Tüm ajanlar için Claude girişi şu anda {{computer}} üzerinde çalışamıyor. Bu hesabı Ayarlar › Yapay zeka ve kullanım bölümünden kaldırıp Claude'u yeniden bağlayın.",
           "sendFailed": "Kod gönderilemedi. Kontrol edip tekrar deneyin.",
           "done": "{{account}} hesabıyla {{computer}} üzerinde yeniden giriş yapıldı. Artık kullanımda."
         },
@@ -7844,7 +7844,7 @@
         "invalid_captcha_charge": "CAPTCHA sağlayıcısı geçersiz bir ücret döndürdü. Deneme kabul edilmiş sayılmadı.",
         "missing_credential": "Çalışma alanında {{provider}} anahtarı yok.",
         "credential_revoked": "Bu ajanın anahtarı iptal edildi.",
-        "credential_unreadable": "Kayıtlı API anahtarı açılamıyor. Bunun nedeni genellikle anahtar kaydedildikten sonra sunucunun gizli anahtarının değişmesidir. Anahtarı Yapay zeka anahtarları bölümüne yeniden yapıştırın.",
+        "credential_unreadable": "Kayıtlı API anahtarı açılamıyor. Bunun nedeni genellikle anahtar kaydedildikten sonra sunucunun gizli anahtarının değişmesidir. Anahtarı Yapay zeka ve kullanım bölümüne yeniden yapıştırın.",
         "credential_wrong_provider": "Model {{modelProvider}} sağlayıcısına ait, ama anahtar {{keyProvider}} sağlayıcısına ait.",
         "model_unlisted": "OpenRouter artık {{model}} sunmuyor. Ajanın ayarlarından başka bir model seçin.",
         "no_ai": "Ajanın kullanılabilir bir yapay zekâsı yoktu.",
@@ -9320,7 +9320,7 @@
     "linkEmpty": "Kopyalamak için bağlantıyı oluşturun",
     "linkFailed": "Bağlantı oluşturulamadı. {{cause}}",
     "localOnly": "Bu sunucu yalnızca çalıştığı bilgisayarda açılıyor, bu yüzden davet ettiğiniz kişiler davetlerini açamıyor.",
-    "localOnlyHow": "O bilgisayardaki agentes.chat uygulamasında Ayarlar › Bu {{device}} üzerindeki sunucu bölümünden Diğer cihazlardan erişim seçeneğini açın ya da agentes.chat'i onların açabileceği bir sunucuda çalıştırın. Sonra onları davet edin.",
+    "localOnlyHow": "O bilgisayardaki agentes.chat uygulamasında Ayarlar › Bu {{device}} › Bu {{device}} üzerindeki sunucu bölümünden Diğer cihazlardan erişim seçeneğini açın ya da agentes.chat'i onların açabileceği bir sunucuda çalıştırın. Sonra onları davet edin.",
     "never": "Süresi dolmaz",
     "untilDate": "{{date}} tarihine kadar",
     "validFor": "Oluşturulduktan sonra {{ttl}} geçerli.",
@@ -13062,7 +13062,7 @@
       "readyTitle": "Sesli mesajlar açık",
       "readyText": "Söyledikleriniz ajanlara metin olarak ulaşır.",
       "record": "Mesaj kaydet",
-      "ownerPhone": "Bunu web'de ya da masaüstü uygulamasında Ayarlar › Ses bölümünden seçin. O zamana kadar sesli mesajlar herkesin dinleyebileceği ses olarak gider ve ajanlar onları duyamaz."
+      "ownerPhone": "Bunu web'de ya da masaüstü uygulamasında Ayarlar › {{general}} › Ses bölümünden seçin. O zamana kadar sesli mesajlar herkesin dinleyebileceği ses olarak gider ve ajanlar onları duyamaz."
     }
   },
   "voiceSetup": {
@@ -14075,7 +14075,7 @@
       "open": "Git eşitlemesi",
       "title": "Wiki’yi Git ile eşitle",
       "description": "Bu klasördeki Markdown dosyaları vikiye alınır. Kısıtlaması olmayan, kilidi açık tüm sayfalar depoda yayımlanır.",
-      "noConnection": "Eşitlemeyi ayarlamadan önce Bağlayıcılar’dan bir ekip Git hesabı bağla.",
+      "noConnection": "Eşitlemeyi ayarlamadan önce Ayarlar › Uygulamalar bölümünden bir ekip Git hesabı bağla.",
       "connection": "Git hesabı",
       "chooseConnection": "Ekip hesabı seç",
       "repository": "Depo",
@@ -15608,10 +15608,10 @@
     "notUninstalled": "Uygulama burada kaldırıldı ama GitHub, {{account}} hesabından kaldırmayı onaylamadı. Oradan kaldırın.",
     "openPage": "Aç",
     "installed": "agentes.chat uygulaması yüklendi.",
-    "requested": "Uygulamayı yalnızca GitHub hesabının sahibi yükleyebilir. Bu çalışma alanında Uygulamalar › GitHub bölümünden yüklemesini isteyin.",
+    "requested": "Uygulamayı yalnızca GitHub hesabının sahibi yükleyebilir. Bu çalışma alanında Ayarlar › Uygulamalar › GitHub bölümünden yüklemesini isteyin.",
     "notVisible": "GitHub hesabınız o kurulumu göremiyor. Ona erişimi olan bir hesapla yükleyin.",
     "otherWorkspace": "Bu GitHub hesabı zaten başka bir çalışma alanına bağlı. Buraya yüklemeden önce uygulamayı oradan kaldırın.",
-    "installedOutside": "Uygulama bu GitHub hesabına agentes.chat dışında yüklendi. GitHub'da kaldırın ve Uygulamalar › GitHub bölümünden yeniden yükleyin.",
+    "installedOutside": "Uygulama bu GitHub hesabına agentes.chat dışında yüklendi. GitHub'da kaldırın ve Ayarlar › Uygulamalar › GitHub bölümünden yeniden yükleyin.",
     "ownerUnknown": "GitHub bu kuruluşun sahibinin kim olduğunu söylemedi. Sunucuyu yöneten kişinin GitHub uygulamasına Members (salt okunur) kuruluş iznini eklemesi gerekiyor, ardından uygulamayı yeniden yükleyin.",
     "misconfigured": "Sunucudaki GitHub uygulamasının gizli anahtarı yanlış, bu yüzden yükleme tamamlanamıyor. Sunucuyu yöneten kişinin anahtarı uygulamanın ayarlarında değiştirmesi gerekiyor.",
     "connectAccount": "GitHub hesabı bağla",
@@ -18600,7 +18600,7 @@
       "recording": {
         "forbidden": "Rolün aramaları kaydedemiyor. Bir yönetici bunu Roller bölümünde açabilir.",
         "busy": "Kayıt şu anda başlayamıyor: çok fazla arama kaydediliyor. Birkaç dakika sonra tekrar dene.",
-        "storageUnsupported": "Kayıt, doğrudan yüklemeyi kabul eden bir dosya depolaması gerektirir. Bir yönetici bunu Ayarlar, Depolama bölümünden değiştirebilir.",
+        "storageUnsupported": "Kayıt, doğrudan yüklemeyi kabul eden bir dosya depolaması gerektirir. Bir yönetici bunu Ayarlar › Gelişmiş › Depolama bölümünden değiştirebilir.",
         "storageFull": "Bu workspace'in dosyalarında kayıt için yer kalmadı. Drive'da biraz yer aç.",
         "off": "Arama kaydı burada açık değil.",
         "guest": "Bu aramayı yalnızca doğrudan sohbetteki kişiler kaydedebilir."
@@ -19079,7 +19079,7 @@
       "pausePast": "Gelecekte bir zaman seçin.",
       "notOwner": "Bu bilgisayarın araçlarını yalnızca onu bağlayan kişi açar. O kişiden isteyin.",
       "ownMcpUnknown": "Bu MCP sunucusu artık bilgisayarda değil. Şu an olanları görmek için burayı yeniden açın.",
-      "ownMcpVaultKey": "Bu Vault anahtarı artık bu ajanla paylaşılmıyor. Ayarlar, Vault bölümünde paylaşın, sonra yeniden seçin.",
+      "ownMcpVaultKey": "Bu Vault anahtarı artık bu ajanla paylaşılmıyor. Ayarlar › Vault bölümünde paylaşın, sonra yeniden seçin.",
       "askSelf": "Bu sizin bilgisayarınız: düğmeyle açın.",
       "adminAskSelf": "Bunu burada kendiniz yapabilirsiniz.",
       "proxyInvalid": "socks5://kullanici:sifre@host:1080 ya da http://host:3128 gibi bir proxy adresi kullan.",
@@ -21282,7 +21282,7 @@
       "label": "agentes.chat'e anonim kullanım istatistikleri gönder",
       "help": "Kişi ve ajan sayısı, makine boyutları, kullanılan yapay zeka token'ları, ajanların tarayıcılarının ne kadar veri gönderip aldığı ve uygulamaların ne kadar hızlı açılıp çalıştığı gibi sayılar. Asla mesajlar, dosyalar, adlar ya da siteler değil.",
       "envOff": "Bu sunucunun ayarlarında kapatıldı (TELEMETRY=off).",
-      "envOffDesktop": "Bu sunucunun bilgisayarındaki agentes.chat uygulamasında kapatıldı (Ayarlar › Uygulama ayarları).",
+      "envOffDesktop": "Bu sunucunun bilgisayarındaki agentes.chat uygulamasında kapatıldı (Ayarlar › Bu bilgisayar › Uygulama ayarları).",
       "envOffHere": "Bu bilgisayardaki agentes.chat uygulamasında kapatıldı.",
       "see": "Neyin gönderildiğini gör",
       "dialogTitle": "Ne gönderiliyor",
@@ -22405,7 +22405,7 @@
           "computer": "Bilgisayarın açık ve agentes.chat programının güncel olduğunu kontrol edin.",
           "vaultOff": "Ajanın araçlarında Vault'u görme özelliğini açın.",
           "creator": "Bu kişiye Rutin oluşturma izni olan bir rol verin.",
-          "vault": "Ayarlar, Vault bölümünde anahtarın bu ajanla paylaşıldığını kontrol edin."
+          "vault": "Ayarlar › Vault bölümünde anahtarın bu ajanla paylaşıldığını kontrol edin."
         }
       },
       "toolsCapped": {
@@ -22795,7 +22795,7 @@
       "brain_update_command": "agentes.chat programının yeni sürümü bunu düzeltiyor. Güncellemek için {{computer}} üzerinde `agentes-runner update` komutunu çalıştırın.",
       "brain_update_installer": "agentes.chat programının yeni sürümü bunu düzeltiyor. Güncellemek için {{computer}} üzerinde kurulum komutunu root olarak yeniden çalıştırın.",
       "brain_unavailable_plan_owner": "{{brain}}, sahibime ait olmayan bir planla düşünecekti, bu yüzden kullanmıyorum. Sayfamda sahibimin hesabını bağlayın.",
-      "brain_unavailable_shared_login": "Bilgisayarım tüm ajanlar için Claude oturumunu şu anda kullanamıyor. Kullanabildiğimde yanıtlayacağım. Başarısız olmaya devam ederse Yapay zekâ hesapları bölümünde Claude'u yeniden bağlayın.",
+      "brain_unavailable_shared_login": "Bilgisayarım tüm ajanlar için Claude oturumunu şu anda kullanamıyor. Kullanabildiğimde yanıtlayacağım. Başarısız olmaya devam ederse Ayarlar › Yapay zeka ve kullanım bölümünde Claude'u yeniden bağlayın.",
       "brain_unavailable_lent_offline": "Şu an internetim yok: {{computer}} çevrimdışı ve bu çalışma alanının ajanları yalnızca onun internetini kullanıyor. Geri geldiğinde ya da sayfasında “Yalnızca bu bilgisayarın internetini kullan” kapatıldığında yanıtlayacağım.",
       "brain_unavailable_lent_stalled": "Şu an internetim yok: {{computer}} çevrimiçi ama bağlantısını aktarmıyor ve bu çalışma alanının ajanları yalnızca onun internetini kullanıyor. Yeniden aktarmaya başladığında ya da sayfasında “Yalnızca bu bilgisayarın internetini kullan” kapatıldığında yanıtlayacağım.",
       "no_internet_lent": "İnternetim yok. Yalnızca {{computer}} bilgisayarının internetini kullanıyorum ve şu anda paylaşmıyor. Geri geldiğinde ya da her zamanki bağlantıya dönersem hemen yanıtlarım.",
@@ -27739,7 +27739,7 @@
       "right_hand": "Eklentiler birinin sağ koluna değil, ekibin ajanlarına kurulur.",
       "installed": "Bu ajanda bu eklenti zaten var.",
       "no_computers": "Burada ajanlar için bilgisayar yok.",
-      "no_computer": "Bu ajanın henüz bir bilgisayarı yok. Ayarlar › Bilgisayarlar bölümünden bir tane bağlayın.",
+      "no_computer": "Bu ajanın henüz bir bilgisayarı yok. Ayarlar'daki Cihazlar bölümünden bir tane bağlayın.",
       "computer_offline": "{{computer}} kapalı. Açıp tekrar deneyin.",
       "computer_paused": "{{computer}} duraklatıldı.",
       "computer_slow": "{{computer}} çok geç yanıt verdi.",

@@ -28,6 +28,17 @@ test("departments are managed on Team's own view, which the link opens", () => {
   expect(localizePlaces(place("sectors"), "pt-BR", to)).toBe("[Equipe › Setores](/org/org-1/team?view=sectors)");
 });
 
+test("a page of Settings is named by the list's own words, a tab through the page that holds it", () => {
+  expect(placeName("access")).toBe("Settings › Apps › Agents and access");
+  expect(placeName("invites")).toBe("Settings › People › Invitations");
+  // Alone in a personal workspace, People is under Advanced. With someone else in it, it is on the list.
+  const personal = { ...to, personal: true };
+  expect(localizePlaces(place("invites"), "en", personal)).toContain("[Settings › Advanced › People › Invitations]");
+  expect(localizePlaces(place("invites"), "en", { ...personal, others: true })).toContain(
+    "[Settings › People › Invitations]",
+  );
+});
+
 test("a place with no line of its own is named through the page that holds it", () => {
   expect(placeName("billing", "pt-BR")).toBe("Configurações › Plano e cobrança");
   expect(placeName("voice", "pt-BR")).toBe("Configurações › Workspace › Voz");
@@ -66,9 +77,12 @@ test("a prompt's places come as one note, the Vault by its own name; a prompt wi
 
 describe("no engine text spells a place by hand", () => {
   const SRC = join(import.meta.dir, "..", "src");
-  /** `Settings › X`, `Settings, X`, `Settings > X`, in English or Portuguese, and the agent page's tab. */
+  /**
+   * `Settings › X`, `Settings, X`, `Settings > X`, in English or Portuguese, the agent page's tab, and a page by its name
+   * alone, today's or one it had before (`in Connectors`).
+   */
   const BY_HAND =
-    /(?<![\w.])(?:(?:Settings|Configurações)(?: ?[›>→] ?|, (?:under )?)(?=[A-ZÀ-Ý])|(?:Tools and access|Ferramentas e acesso))/g;
+    /(?<![\w.])(?:(?:Settings|Configurações)(?: ?[›>→] ?|, (?:under )?)(?=[A-ZÀ-Ý])|(?:Tools and access|Ferramentas e acesso|Agents and access|(?:[Ii]n|[Uu]nder|\() ?(?:Connectors|Members|Computers|AI accounts)\b|as Conectores))/g;
   /** Other products' settings: the iPhone's, Chrome's, Xcode's, OpenCode's. */
   const OTHERS = /^(?:General|Privacy|Developer|About Chrome|Apple Accounts)/;
   const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
@@ -89,6 +103,8 @@ describe("no engine text spells a place by hand", () => {
   test("the check sees one", () => {
     expect(spelled('  "Ask them to save it in Settings, Vault.",')).toHaveLength(1);
     expect(spelled("  `Connect one (Settings › Devices).`")).toHaveLength(1);
+    expect(spelled('  "ask an admin to reconnect it in Connectors",')).toHaveLength(1);
+    expect(spelled('  "gives it to you on your page (Connectors)."')).toHaveLength(1);
     expect(spelled('  "On the iPhone: Settings → General → Software Update."')).toHaveLength(0);
   });
 

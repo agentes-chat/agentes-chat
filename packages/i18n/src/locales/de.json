@@ -709,7 +709,7 @@
       "ownerLead": "Du hast agentes.chat auf diesem {{device}} installiert. Melde dich hier an und lege danach ein neues Passwort fest.",
       "notOwner": "Nicht das Konto der Person, die es installiert hat? Bitte einen Inhaber deines Workspace um einen Link für ein neues Passwort.",
       "title": "Dieser Server verschickt keine E-Mails.",
-      "lead": "Bitte einen Inhaber deines Workspace um einen Link für ein neues Passwort. Er erstellt ihn unter Mitglieder, und der Link gilt 1 Stunde.",
+      "lead": "Bitte einen Inhaber deines Workspace um einen Link für ein neues Passwort. Er erstellt ihn unter Einstellungen › Personen, und der Link gilt 1 Stunde.",
       "back": "Zurück zum Passwort"
     },
     "reset": {
@@ -1110,7 +1110,7 @@
         },
         "workspace": {
           "download": "Lade die Datei des anderen Workspace herunter",
-          "where": "Dort unter Einstellungen › Import und Export › Datei herunterladen.",
+          "where": "Dort unter Einstellungen › Erweitert › Import und Export › Datei herunterladen.",
           "open": "{{org}} in einem neuen Tab öffnen",
           "drop": "Leg sie hier ab"
         },
@@ -1175,7 +1175,7 @@
         "hermes": "Führe in einem Terminal `hermes profile export` mit dem Namen des Profils aus und leg die .tar.gz hier ab. Oder zieh den Ordner `~/.hermes` hierher, um alle Profile mitzubringen.",
         "openclaw": "Zieh den ganzen Ordner `~/.openclaw` hierher (er bringt alle Agenten mit) oder nur einen Workspace. Auf dem Mac zeigt ⌘⇧. versteckte Ordner in der Dateiauswahl.",
         "paperclip": "Zieh den Paketordner (den mit COMPANY.md) hierher, leg eine .zip davon ab oder füge den GitHub-Link ein.",
-        "agenteschat": "Im anderen Workspace: Einstellungen → Import und Export → Datei herunterladen. Leg sie dann hier ab."
+        "agenteschat": "Im anderen Workspace: Einstellungen → Erweitert → Import und Export → Datei herunterladen. Leg sie dann hier ab."
       },
       "request": {
         "grok-bot": {
@@ -2571,7 +2571,7 @@
     "tooMany_one": "Zu viele Anmeldecodes in der letzten Stunde. In {{count}} Minute kannst du einen neuen erstellen.",
     "tooMany_other": "Zu viele Anmeldecodes in der letzten Stunde. In {{count}} Minuten kannst du einen neuen erstellen.",
     "localOnly": "Dieser Server öffnet sich nur auf dem Computer, auf dem er läuft, deshalb erreicht dein Handy ihn nicht.",
-    "localOnlyHow": "Schalte in der agentes.chat-App auf diesem Computer unter Einstellungen › Server auf diesem {{device}} die Option Zugriff von anderen Geräten ein. Komm dann hierher zurück.",
+    "localOnlyHow": "Schalte in der agentes.chat-App auf diesem Computer unter Einstellungen › Dieser {{device}} › Server auf diesem {{device}} die Option Zugriff von anderen Geräten ein. Komm dann hierher zurück.",
     "title": "Auf einem anderen Gerät öffnen",
     "tabPhone": "Handy",
     "tabComputer": "Computer",
@@ -4314,8 +4314,8 @@
     "workspaceHelp": "Jeder Agent folgt dieser Wahl, bis jemand seine eigene auf der Seite des Agenten ändert.",
     "ownAgents_one": "{{count}} Agent hat eine eigene Wahl und ändert sich nicht.",
     "ownAgents_other": "{{count}} Agenten haben eine eigene Wahl und ändern sich nicht.",
-    "actsAlone": "Agenten handeln, ohne dich vorher zu fragen. Ändern kannst du das unter Einstellungen › Allgemein.",
-    "actsAloneAgent": "{{name}} handelt, ohne dich vorher zu fragen. Ändern kannst du das unter Einstellungen › Allgemein.",
+    "actsAlone": "Agenten handeln, ohne dich vorher zu fragen. Ändern kannst du das unter Einstellungen › {{general}}.",
+    "actsAloneAgent": "{{name}} handelt, ohne dich vorher zu fragen. Ändern kannst du das unter Einstellungen › {{general}}.",
     "actsAloneOwn": "{{name}} handelt, ohne dich vorher zu fragen. Ändern kannst du das auf der Seite des Agenten."
   },
   "agentEmail": {
@@ -7492,7 +7492,7 @@
           },
           "startFailed": "Keine Antwort von {{computer}}. Versuch es gleich noch einmal.",
           "notReady": "Die Claude-Anmeldung für alle Agenten wird auf {{computer}} noch vorbereitet. Versuch es in ein paar Minuten noch einmal.",
-          "loginOff": "Die Claude-Anmeldung für alle Agenten kann auf {{computer}} gerade nicht laufen. Entferne dieses Konto unter KI-Konten und verbinde Claude neu.",
+          "loginOff": "Die Claude-Anmeldung für alle Agenten kann auf {{computer}} gerade nicht laufen. Entferne dieses Konto unter Einstellungen › KI und Verbrauch und verbinde Claude neu.",
           "sendFailed": "Der Code konnte nicht gesendet werden. Prüf ihn und versuch es noch einmal.",
           "done": "Das Konto {{account}} ist wieder auf {{computer}} angemeldet. Es ist jetzt in Verwendung."
         },
@@ -7875,7 +7875,7 @@
         "invalid_captcha_charge": "Der CAPTCHA-Anbieter hat eine ungültige Gebühr gemeldet. Der Versuch wurde nicht als akzeptiert behandelt.",
         "missing_credential": "Der Workspace hat keinen Schlüssel für {{provider}}.",
         "credential_revoked": "Der Schlüssel dieses Agenten wurde widerrufen.",
-        "credential_unreadable": "Der gespeicherte API-Schlüssel lässt sich nicht öffnen, meist weil sich das Geheimnis des Servers geändert hat, nachdem der Schlüssel gespeichert wurde. Füge den Schlüssel unter KI-Schlüssel erneut ein.",
+        "credential_unreadable": "Der gespeicherte API-Schlüssel lässt sich nicht öffnen, meist weil sich das Geheimnis des Servers geändert hat, nachdem der Schlüssel gespeichert wurde. Füge den Schlüssel unter KI und Verbrauch erneut ein.",
         "credential_wrong_provider": "Das Modell ist von {{modelProvider}}, der Schlüssel aber von {{keyProvider}}.",
         "model_unlisted": "OpenRouter bietet {{model}} nicht mehr an. Wähle in den Einstellungen des Agenten ein anderes Modell.",
         "no_ai": "Der Agent hatte keine KI verfügbar.",
@@ -9373,7 +9373,7 @@
     "linkEmpty": "Erstelle den Link, um ihn zu kopieren",
     "linkFailed": "Der Link konnte nicht erstellt werden. {{cause}}",
     "localOnly": "Dieser Server öffnet sich nur auf dem Computer, auf dem er läuft, deshalb können die Eingeladenen ihre Einladung nicht öffnen.",
-    "localOnlyHow": "Schalte in der agentes.chat-App auf diesem Computer unter Einstellungen › Server auf diesem {{device}} die Option Zugriff von anderen Geräten ein, oder betreibe agentes.chat auf einem Server, den sie öffnen können. Lade sie dann ein.",
+    "localOnlyHow": "Schalte in der agentes.chat-App auf diesem Computer unter Einstellungen › Dieser {{device}} › Server auf diesem {{device}} die Option Zugriff von anderen Geräten ein, oder betreibe agentes.chat auf einem Server, den sie öffnen können. Lade sie dann ein.",
     "never": "Läuft nie ab",
     "untilDate": "Bis {{date}}",
     "validFor": "Gilt {{ttl}} ab dem Erstellen.",
@@ -13130,7 +13130,7 @@
       "readyTitle": "Sprachnachrichten sind eingeschaltet",
       "readyText": "Was du sagst, erreicht die Agenten als Text.",
       "record": "Nachricht aufnehmen",
-      "ownerPhone": "Wähle es unter Einstellungen › Sprachnachrichten im Web oder in der Desktop-App. Bis dahin gehen Sprachnachrichten als Audio, das alle abspielen können, und Agenten hören sie nicht."
+      "ownerPhone": "Wähle es unter Einstellungen › {{general}} › Sprachnachrichten im Web oder in der Desktop-App. Bis dahin gehen Sprachnachrichten als Audio, das alle abspielen können, und Agenten hören sie nicht."
     }
   },
   "voiceSetup": {
@@ -14144,7 +14144,7 @@
       "open": "Git-Synchronisierung",
       "title": "Wiki mit Git synchronisieren",
       "description": "Markdown-Dateien aus diesem Ordner werden ins Wiki übernommen. Alle uneingeschränkten und entsperrten Seiten werden im Repository veröffentlicht.",
-      "noConnection": "Verbinde vor der Einrichtung ein Team-Git-Konto unter Verbindungen.",
+      "noConnection": "Verbinde vor der Einrichtung ein Team-Git-Konto unter Einstellungen › Apps.",
       "connection": "Git-Konto",
       "chooseConnection": "Teamkonto auswählen",
       "repository": "Git-Repository",
@@ -15679,10 +15679,10 @@
     "notUninstalled": "App hier entfernt, aber GitHub hat die Deinstallation von {{account}} nicht bestätigt. Deinstallier sie dort.",
     "openPage": "Öffnen",
     "installed": "agentes.chat-App installiert.",
-    "requested": "Nur die Inhaber des GitHub-Kontos können die App installieren. Bitte sie, die App in diesem Workspace über Apps › GitHub zu installieren.",
+    "requested": "Nur die Inhaber des GitHub-Kontos können die App installieren. Bitte sie, die App in diesem Workspace über Einstellungen › Apps › GitHub zu installieren.",
     "notVisible": "Dein GitHub-Konto kann diese Installation nicht sehen. Installier sie mit einem Konto, das Zugriff darauf hat.",
     "otherWorkspace": "Dieses GitHub-Konto ist schon mit einem anderen Workspace verbunden. Entferne die App dort, bevor du sie hier installierst.",
-    "installedOutside": "Die App wurde auf diesem GitHub-Konto außerhalb von agentes.chat installiert. Entferne sie auf GitHub und installier sie noch einmal über Apps › GitHub.",
+    "installedOutside": "Die App wurde auf diesem GitHub-Konto außerhalb von agentes.chat installiert. Entferne sie auf GitHub und installier sie noch einmal über Einstellungen › Apps › GitHub.",
     "ownerUnknown": "GitHub hat nicht gesagt, wem diese Organisation gehört. Die Person, die den Server betreibt, muss der GitHub-App die Organisationsberechtigung Members (nur Lesen) geben, danach installierst du sie noch einmal.",
     "misconfigured": "Die GitHub-App hat auf dem Server den falschen geheimen Schlüssel, deshalb kann die Installation nicht abgeschlossen werden. Die Person, die den Server betreibt, muss den Schlüssel in den Einstellungen der App ersetzen.",
     "connectAccount": "GitHub-Konto verbinden",
@@ -18675,7 +18675,7 @@
       "recording": {
         "forbidden": "Deine Rolle darf keine Anrufe aufzeichnen. Ein Admin kann es unter Rollen erlauben.",
         "busy": "Die Aufzeichnung kann gerade nicht starten: Zu viele Anrufe werden aufgezeichnet. Versuch es in ein paar Minuten noch einmal.",
-        "storageUnsupported": "Zum Aufzeichnen braucht es einen Dateispeicher, der direkte Uploads annimmt. Ein Admin kann das unter Einstellungen, Speicher ändern.",
+        "storageUnsupported": "Zum Aufzeichnen braucht es einen Dateispeicher, der direkte Uploads annimmt. Ein Admin kann das unter Einstellungen › Erweitert › Speicher ändern.",
         "storageFull": "In den Dateien dieses Workspace ist kein Platz mehr für eine Aufzeichnung. Mach im Drive etwas Platz frei.",
         "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet.",
         "guest": "Nur die Personen der direkten Unterhaltung können diesen Anruf aufzeichnen."
@@ -19154,7 +19154,7 @@
       "pausePast": "Wähl eine Zeit in der Zukunft.",
       "notOwner": "Nur wer diesen Computer verbunden hat, schaltet seine Werkzeuge ein. Frag diese Person.",
       "ownMcpUnknown": "Dieser MCP-Server ist nicht mehr auf dem Computer. Öffne das hier noch einmal, um die aktuellen zu sehen.",
-      "ownMcpVaultKey": "Dieser Vault-Schlüssel ist nicht mehr mit diesem Agenten geteilt. Teile ihn unter Einstellungen, Vault, und wähle ihn dann erneut.",
+      "ownMcpVaultKey": "Dieser Vault-Schlüssel ist nicht mehr mit diesem Agenten geteilt. Teile ihn unter Einstellungen › Vault, und wähle ihn dann erneut.",
       "askSelf": "Es ist dein Computer: schalte es mit dem Button ein.",
       "adminAskSelf": "Das kannst du hier selbst tun.",
       "proxyInvalid": "Verwende eine Proxy-Adresse wie socks5://user:passwort@host:1080 oder http://host:3128.",
@@ -21357,7 +21357,7 @@
       "label": "Anonyme Nutzungsstatistiken an agentes.chat senden",
       "help": "Zahlen wie Personen, Agenten, Maschinengrößen, verbrauchte KI-Tokens, wie viele Daten die Browser der Agenten senden und empfangen, und wie schnell die Apps starten und laufen. Nie Nachrichten, Dateien, Namen oder Websites.",
       "envOff": "In den Einstellungen dieses Servers ausgeschaltet (TELEMETRY=off).",
-      "envOffDesktop": "In der agentes.chat-App auf dem Computer dieses Servers ausgeschaltet (Einstellungen › App-Einstellungen).",
+      "envOffDesktop": "In der agentes.chat-App auf dem Computer dieses Servers ausgeschaltet (Einstellungen › Dieser Computer › App-Einstellungen).",
       "envOffHere": "In der agentes.chat-App auf diesem Computer ausgeschaltet.",
       "see": "Ansehen, was gesendet wird",
       "dialogTitle": "Was gesendet wird",
@@ -22485,7 +22485,7 @@
           "computer": "Prüfe, ob der Computer an ist und sein agentes.chat-Programm aktuell ist.",
           "vaultOff": "Schalte Vault sehen in den Tools des Agenten ein.",
           "creator": "Gib ihm eine Rolle mit Routinen erstellen.",
-          "vault": "Prüfe unter Einstellungen, Vault, ob der Schlüssel mit diesem Agenten geteilt ist."
+          "vault": "Prüfe unter Einstellungen › Vault, ob der Schlüssel mit diesem Agenten geteilt ist."
         }
       },
       "toolsCapped": {
@@ -22875,7 +22875,7 @@
       "brain_update_command": "Die neue Version des agentes.chat-Programms behebt das. Führe zum Aktualisieren auf {{computer}} `agentes-runner update` aus.",
       "brain_update_installer": "Die neue Version des agentes.chat-Programms behebt das. Führe zum Aktualisieren auf {{computer}} den Installationsbefehl erneut als root aus.",
       "brain_unavailable_plan_owner": "{{brain}} würde mit einem Abo denken, das nicht meinem Besitzer gehört, deshalb nutze ich es nicht. Verbinde das Konto meines Besitzers auf meiner Seite.",
-      "brain_unavailable_shared_login": "Mein Computer kann Claudes Anmeldung für alle Agenten gerade nicht nutzen. Ich antworte, sobald es geht. Wenn es weiter fehlschlägt, verbinde Claude in KI-Konten neu.",
+      "brain_unavailable_shared_login": "Mein Computer kann Claudes Anmeldung für alle Agenten gerade nicht nutzen. Ich antworte, sobald es geht. Wenn es weiter fehlschlägt, verbinde Claude unter Einstellungen › KI und Verbrauch neu.",
       "brain_unavailable_lent_offline": "Ich habe gerade kein Internet: {{computer}} ist offline, und die Agenten dieses Workspace nutzen nur sein Internet. Ich antworte, sobald er zurück ist oder sobald „Nur das Internet dieses Computers nutzen“ auf seiner Seite aus ist.",
       "brain_unavailable_lent_stalled": "Ich habe gerade kein Internet: {{computer}} ist online, gibt seine Verbindung aber nicht weiter, und die Agenten dieses Workspace nutzen nur sein Internet. Ich antworte, sobald er sie wieder weitergibt oder sobald „Nur das Internet dieses Computers nutzen“ auf seiner Seite aus ist.",
       "no_internet_lent": "Ich habe kein Internet. Ich nutze nur das Internet von {{computer}}, und er teilt es gerade nicht. Ich antworte, sobald es zurück ist, oder sofort, wenn ich wieder die übliche Verbindung nutze.",
@@ -27821,7 +27821,7 @@
       "right_hand": "Plugins kommen auf die Agenten des Teams, nicht auf die rechte Hand einer Person.",
       "installed": "Dieser Agent hat dieses Plugin schon.",
       "no_computers": "Hier gibt es keine Computer für Agenten.",
-      "no_computer": "Dieser Agent hat noch keinen Computer. Verbinde einen unter Einstellungen › Computer.",
+      "no_computer": "Dieser Agent hat noch keinen Computer. Verbinde einen unter Geräte in den Einstellungen.",
       "computer_offline": "{{computer}} ist ausgeschaltet. Schalte ihn ein und versuche es erneut.",
       "computer_paused": "{{computer}} ist pausiert.",
       "computer_slow": "{{computer}} hat zu lange zum Antworten gebraucht.",

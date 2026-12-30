@@ -888,7 +888,7 @@
         "hermes": "Hermes exportiert über ein Terminal (`hermes profile export`) als .tar.gz, die das Handy nicht öffnen kann. Importiere sie am Computer oder wähle hier die .md- und .yaml-Dateien des Profils.",
         "openclaw": "OpenClaw speichert Agenten im Ordner `~/.openclaw` auf dem Computer. Wähle hier die .md-Dateien eines Workspace oder importiere den ganzen Ordner am Computer.",
         "paperclip": "Füge unten den GitHub-Link des Pakets ein oder wähle seine COMPANY.md und die anderen .md-Dateien.",
-        "agenteschat": "Im anderen Workspace: Einstellungen › Import und Export › Datei herunterladen. In der Dateien-App entpackt ein Tippen sie: Wähle hier die agentes-chat.json darin."
+        "agenteschat": "Im anderen Workspace: Einstellungen › Erweitert › Import und Export › Datei herunterladen. In der Dateien-App entpackt ein Tippen sie: Wähle hier die agentes-chat.json darin."
       },
       "pick": "Dateien auswählen",
       "pasteTitle": "Oder füge die Antwort der anderen App oder einen GitHub-Link ein",
@@ -3537,7 +3537,7 @@
         "recorder": "Der Rekorder ist ausgefallen, daher gibt es von diesem Anruf kein Video.",
         "upload": "Das Video konnte nicht im Drive gespeichert werden.",
         "disk": "Auf dem Aufnahmeserver war kein Platz mehr, daher gibt es von diesem Anruf kein Video.",
-        "storage": "Der Dateispeicher des Workspace hat das Video abgelehnt. Ein Admin kann ihn unter Einstellungen › Speicher prüfen."
+        "storage": "Der Dateispeicher des Workspace hat das Video abgelehnt. Ein Admin kann ihn unter Einstellungen › Erweitert › Speicher prüfen."
       }
     },
     "meeting": {

@@ -709,7 +709,7 @@
       "ownerLead": "Je hebt agentes.chat op deze {{device}} geïnstalleerd. Meld je hier aan en maak daarna een nieuw wachtwoord.",
       "notOwner": "Niet het account van wie het installeerde? Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord.",
       "title": "Deze server verstuurt geen e-mail.",
-      "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Leden, en de link werkt 1 uur.",
+      "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Instellingen › Mensen, en de link werkt 1 uur.",
       "back": "Terug naar het wachtwoord"
     },
     "reset": {
@@ -1110,7 +1110,7 @@
         },
         "workspace": {
           "download": "Download het bestand van de andere werkruimte",
-          "where": "Daar, in Instellingen › Importeren en exporteren › Het bestand downloaden.",
+          "where": "Daar, in Instellingen › Geavanceerd › Importeren en exporteren › Het bestand downloaden.",
           "open": "{{org}} openen in een nieuw tabblad",
           "drop": "Sleep het hierheen"
         },
@@ -1175,7 +1175,7 @@
         "hermes": "Voer in een terminal `hermes profile export` uit met de naam van het profiel en sleep de .tar.gz hierheen. Of sleep de map `~/.hermes` om alle profielen mee te nemen.",
         "openclaw": "Sleep de hele map `~/.openclaw` (die neemt elke agent mee) of alleen één workspace. Op een Mac toont ⌘⇧. verborgen mappen in de bestandskiezer.",
         "paperclip": "Sleep de pakketmap (die met COMPANY.md), sleep er een .zip van hierheen of plak de GitHub-link.",
-        "agenteschat": "In de andere werkruimte: Instellingen → Importeren en exporteren → Het bestand downloaden. Sleep het daarna hierheen."
+        "agenteschat": "In de andere werkruimte: Instellingen → Geavanceerd → Importeren en exporteren → Het bestand downloaden. Sleep het daarna hierheen."
       },
       "request": {
         "grok-bot": {
@@ -2568,7 +2568,7 @@
     "tooMany_one": "Te veel inlogcodes in het afgelopen uur. Over {{count}} minuut kun je een nieuwe maken.",
     "tooMany_other": "Te veel inlogcodes in het afgelopen uur. Over {{count}} minuten kun je een nieuwe maken.",
     "localOnly": "Deze server opent alleen op de computer waarop hij draait, dus je telefoon kan hem niet bereiken.",
-    "localOnlyHow": "Zet in de agentes.chat-app op die computer Toegang vanaf andere apparaten aan bij Instellingen › Server op deze {{device}}. Kom daarna hier terug.",
+    "localOnlyHow": "Zet in de agentes.chat-app op die computer Toegang vanaf andere apparaten aan bij Instellingen › Deze {{device}} › Server op deze {{device}}. Kom daarna hier terug.",
     "title": "Op een ander apparaat openen",
     "tabPhone": "Telefoon",
     "tabComputer": "Computer",
@@ -4312,8 +4312,8 @@
     "workspaceHelp": "Elke agent volgt deze keuze tot iemand die van de agent wijzigt op zijn pagina.",
     "ownAgents_one": "{{count}} agent heeft een eigen keuze en verandert niet.",
     "ownAgents_other": "{{count}} agents hebben een eigen keuze en veranderen niet.",
-    "actsAlone": "Agents handelen zonder jou eerst te vragen. Wijzig dit in Instellingen › Algemeen.",
-    "actsAloneAgent": "{{name}} handelt zonder jou eerst te vragen. Wijzig dit in Instellingen › Algemeen.",
+    "actsAlone": "Agents handelen zonder jou eerst te vragen. Wijzig dit in Instellingen › {{general}}.",
+    "actsAloneAgent": "{{name}} handelt zonder jou eerst te vragen. Wijzig dit in Instellingen › {{general}}.",
     "actsAloneOwn": "{{name}} handelt zonder jou eerst te vragen. Wijzig dit op de pagina van de agent."
   },
   "agentEmail": {
@@ -7509,7 +7509,7 @@
           },
           "startFailed": "Geen antwoord van {{computer}}. Probeer het zo opnieuw.",
           "notReady": "Inloggen bij Claude voor alle agents wordt op {{computer}} nog klaargezet. Probeer het over een paar minuten opnieuw.",
-          "loginOff": "Inloggen bij Claude voor alle agents kan nu niet op {{computer}}. Verwijder dit account bij AI-accounts en koppel Claude opnieuw.",
+          "loginOff": "Inloggen bij Claude voor alle agents kan nu niet op {{computer}}. Verwijder dit account bij Instellingen › AI en gebruik en koppel Claude opnieuw.",
           "sendFailed": "Kon de code niet versturen. Controleer hem en probeer het opnieuw.",
           "done": "Het account {{account}} is weer ingelogd op {{computer}}. Het is nu in gebruik."
         },
@@ -7903,7 +7903,7 @@
         "invalid_captcha_charge": "De CAPTCHA-provider gaf een ongeldige kost terug. De poging werd niet als geaccepteerd behandeld.",
         "missing_credential": "De werkruimte heeft geen sleutel voor {{provider}}.",
         "credential_revoked": "De sleutel van deze agent is ingetrokken.",
-        "credential_unreadable": "De opgeslagen API-sleutel kan niet worden geopend, meestal omdat het geheim van de server is gewijzigd nadat de sleutel was opgeslagen. Plak de sleutel opnieuw bij AI-sleutels.",
+        "credential_unreadable": "De opgeslagen API-sleutel kan niet worden geopend, meestal omdat het geheim van de server is gewijzigd nadat de sleutel was opgeslagen. Plak de sleutel opnieuw bij AI en gebruik.",
         "credential_wrong_provider": "Het model is van {{modelProvider}}, maar de sleutel is van {{keyProvider}}.",
         "model_unlisted": "OpenRouter biedt {{model}} niet meer aan. Kies een ander model in de instellingen van de agent.",
         "no_ai": "De agent had geen AI beschikbaar.",
@@ -9406,7 +9406,7 @@
     "linkEmpty": "Maak de link om hem te kopiëren",
     "linkFailed": "De link kon niet worden gemaakt. {{cause}}",
     "localOnly": "Deze server opent alleen op de computer waarop hij draait, dus de mensen die je uitnodigt kunnen hun uitnodiging niet openen.",
-    "localOnlyHow": "Zet in de agentes.chat-app op die computer Toegang vanaf andere apparaten aan bij Instellingen › Server op deze {{device}}, of draai agentes.chat op een server die zij kunnen openen. Nodig ze daarna uit.",
+    "localOnlyHow": "Zet in de agentes.chat-app op die computer Toegang vanaf andere apparaten aan bij Instellingen › Deze {{device}} › Server op deze {{device}}, of draai agentes.chat op een server die zij kunnen openen. Nodig ze daarna uit.",
     "never": "Verloopt nooit",
     "untilDate": "Tot {{date}}",
     "validFor": "Werkt {{ttl}} na het maken.",
@@ -13195,7 +13195,7 @@
       "readyTitle": "Spraakberichten staan aan",
       "readyText": "Wat je zegt komt als tekst bij de agents.",
       "record": "Bericht opnemen",
-      "ownerPhone": "Kies het in Instellingen › Spraak op het web of in de desktop-app. Tot dan gaan spraakberichten als audio die iedereen kan afspelen, en horen agents ze niet."
+      "ownerPhone": "Kies het in Instellingen › {{general}} › Spraak op het web of in de desktop-app. Tot dan gaan spraakberichten als audio die iedereen kan afspelen, en horen agents ze niet."
     }
   },
   "voiceSetup": {
@@ -14209,7 +14209,7 @@
       "open": "Git-synchronisatie",
       "title": "Wiki synchroniseren met Git",
       "description": "Markdown-bestanden in deze map komen in de wiki. Alle ontgrendelde pagina’s zonder beperkingen worden in de repository gepubliceerd.",
-      "noConnection": "Koppel eerst een Git-teamaccount bij Verbindingen.",
+      "noConnection": "Koppel eerst een Git-teamaccount bij Instellingen › Apps.",
       "connection": "Git-account",
       "chooseConnection": "Kies een teamaccount",
       "repository": "Opslagplaats",
@@ -15745,10 +15745,10 @@
     "notUninstalled": "App hier verwijderd, maar GitHub heeft het deïnstalleren van {{account}} niet bevestigd. Deïnstalleer hem daar.",
     "openPage": "Openen",
     "installed": "agentes.chat-app geïnstalleerd.",
-    "requested": "Alleen de eigenaar van het GitHub-account kan de app installeren. Vraag die persoon de app te installeren via Apps › GitHub in deze werkruimte.",
+    "requested": "Alleen de eigenaar van het GitHub-account kan de app installeren. Vraag die persoon de app te installeren via Instellingen › Apps › GitHub in deze werkruimte.",
     "notVisible": "Je GitHub-account kan die installatie niet zien. Installeer hem met een account dat er toegang toe heeft.",
     "otherWorkspace": "Dat GitHub-account is al gekoppeld aan een andere werkruimte. Verwijder de app daar voordat je hem hier installeert.",
-    "installedOutside": "De app is buiten agentes.chat op dat GitHub-account geïnstalleerd. Verwijder hem op GitHub en installeer hem opnieuw via Apps › GitHub.",
+    "installedOutside": "De app is buiten agentes.chat op dat GitHub-account geïnstalleerd. Verwijder hem op GitHub en installeer hem opnieuw via Instellingen › Apps › GitHub.",
     "ownerUnknown": "GitHub zei niet wie eigenaar is van die organisatie. Wie de server beheert, moet de organisatiemachtiging Members (alleen lezen) aan de GitHub-app toevoegen, daarna installeer je hem opnieuw.",
     "misconfigured": "De GitHub-app heeft op de server de verkeerde geheime sleutel, dus de installatie kan niet worden afgerond. Wie de server beheert, moet de sleutel vervangen in de instellingen van de app.",
     "connectAccount": "Een GitHub-account koppelen",
@@ -18737,7 +18737,7 @@
       "recording": {
         "forbidden": "Jouw rol kan geen gesprekken opnemen. Een admin kan het toestaan bij Rollen.",
         "busy": "Opnemen kan nu niet starten: er worden te veel gesprekken opgenomen. Probeer het over een paar minuten opnieuw.",
-        "storageUnsupported": "Opnemen heeft bestandsopslag nodig die directe uploads aanneemt. Een admin kan dat wijzigen bij Instellingen, Opslag.",
+        "storageUnsupported": "Opnemen heeft bestandsopslag nodig die directe uploads aanneemt. Een admin kan dat wijzigen bij Instellingen › Geavanceerd › Opslag.",
         "storageFull": "Er is geen ruimte meer in de bestanden van deze workspace voor een opname. Maak wat ruimte vrij in de Drive.",
         "off": "Gesprekken opnemen staat hier niet aan.",
         "guest": "Alleen de mensen in het directe gesprek kunnen deze call opnemen."
@@ -19216,7 +19216,7 @@
       "pausePast": "Kies een tijd in de toekomst.",
       "notOwner": "Alleen wie deze computer heeft gekoppeld zet de tools aan. Vraag het die persoon.",
       "ownMcpUnknown": "Die MCP-server staat niet meer op de computer. Open dit opnieuw om te zien welke er nu zijn.",
-      "ownMcpVaultKey": "Die Vault-sleutel is niet meer gedeeld met deze agent. Deel hem in Instellingen, Vault, en kies hem opnieuw.",
+      "ownMcpVaultKey": "Die Vault-sleutel is niet meer gedeeld met deze agent. Deel hem in Instellingen › Vault, en kies hem opnieuw.",
       "askSelf": "Het is jouw computer: zet het aan met de knop.",
       "adminAskSelf": "Dat kun je hier zelf doen.",
       "proxyInvalid": "Gebruik een proxyadres zoals socks5://gebruiker:wachtwoord@host:1080 of http://host:3128.",
@@ -21419,7 +21419,7 @@
       "label": "Anonieme gebruiksstatistieken naar agentes.chat sturen",
       "help": "Aantallen zoals mensen, agents, machinegroottes, gebruikte AI-tokens, hoeveel data de browsers van de agents versturen en ontvangen en hoe snel de apps openen en reageren. Nooit berichten, bestanden, namen of sites.",
       "envOff": "Uitgezet in de instellingen van deze server (TELEMETRY=off).",
-      "envOffDesktop": "Uitgezet in de agentes.chat-app op de computer van deze server (Instellingen › App-instellingen).",
+      "envOffDesktop": "Uitgezet in de agentes.chat-app op de computer van deze server (Instellingen › Deze computer › App-instellingen).",
       "envOffHere": "Uitgezet in de agentes.chat-app op deze computer.",
       "see": "Bekijk wat er wordt verstuurd",
       "dialogTitle": "Wat er wordt verstuurd",
@@ -22556,7 +22556,7 @@
           "computer": "Controleer of de computer aan staat en zijn agentes.chat-programma bijgewerkt is.",
           "vaultOff": "Zet De Vault bekijken aan in de tools van de agent.",
           "creator": "Geef die persoon een rol met Routines maken.",
-          "vault": "Controleer in Instellingen, Vault of de sleutel gedeeld is met deze agent."
+          "vault": "Controleer in Instellingen › Vault of de sleutel gedeeld is met deze agent."
         }
       },
       "toolsCapped": {
@@ -22947,7 +22947,7 @@
       "brain_update_command": "De nieuwe versie van het agentes.chat-programma lost dit op. Voer op {{computer}} `agentes-runner update` uit om het bij te werken.",
       "brain_update_installer": "De nieuwe versie van het agentes.chat-programma lost dit op. Voer op {{computer}} de installatieopdracht opnieuw uit als root om het bij te werken.",
       "brain_unavailable_plan_owner": "{{brain}} zou denken met een abonnement dat niet van mijn eigenaar is, dus ik gebruik het niet. Koppel het account van mijn eigenaar op mijn pagina.",
-      "brain_unavailable_shared_login": "Mijn computer kan Claudes login voor alle agents nu niet gebruiken. Ik antwoord zodra het lukt. Blijft het mislukken, verbind Claude dan opnieuw in AI-accounts.",
+      "brain_unavailable_shared_login": "Mijn computer kan Claudes login voor alle agents nu niet gebruiken. Ik antwoord zodra het lukt. Blijft het mislukken, verbind Claude dan opnieuw bij Instellingen › AI en gebruik.",
       "brain_unavailable_lent_offline": "Ik heb nu geen internet: {{computer}} is offline en de agents van deze workspace gebruiken alleen het internet daarvan. Ik antwoord zodra hij terug is, of zodra ‘Alleen het internet van deze computer gebruiken’ op zijn pagina uit staat.",
       "brain_unavailable_lent_stalled": "Ik heb nu geen internet: {{computer}} is online maar geeft zijn verbinding niet door, en de agents van deze workspace gebruiken alleen het internet daarvan. Ik antwoord zodra hij die weer doorgeeft, of zodra ‘Alleen het internet van deze computer gebruiken’ op zijn pagina uit staat.",
       "no_internet_lent": "Ik heb geen internet. Ik gebruik alleen het internet van {{computer}}, en die deelt het nu niet. Ik antwoord zodra het terug is, of meteen als ik terugga naar de gewone verbinding.",
@@ -27998,7 +27998,7 @@
       "right_hand": "Plugins gaan op de agents van het team, niet op iemands rechterhand.",
       "installed": "Deze agent heeft deze plugin al.",
       "no_computers": "Hier zijn geen computers voor agents.",
-      "no_computer": "Deze agent heeft nog geen computer. Koppel er een in Instellingen › Computers.",
+      "no_computer": "Deze agent heeft nog geen computer. Koppel er een bij Apparaten, in de Instellingen.",
       "computer_offline": "{{computer}} staat uit. Zet hem aan en probeer het opnieuw.",
       "computer_paused": "{{computer}} is gepauzeerd.",
       "computer_slow": "{{computer}} deed er te lang over om te antwoorden.",

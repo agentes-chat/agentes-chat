@@ -20,6 +20,7 @@ import { emailName, joinNames } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import {
@@ -462,7 +463,7 @@ function AppsDialog({ team, onClose }: { team: Agent[]; onClose: () => void }) {
             ? t(modeKey(org, "agentSetup.firstRun.apps.desc"))
             : t("common.joinSentences", {
                 a: t(modeKey(org, "agentSetup.firstRun.apps.read")),
-                b: actsAloneLine(t),
+                b: actsAloneLine(t, generalPage(t, org)),
               })
         }
         ok={t("common.close")}

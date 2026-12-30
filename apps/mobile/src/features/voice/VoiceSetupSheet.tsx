@@ -1,6 +1,8 @@
 import { useAskAdmins, useInstallSpeechLocal, useSpeechLocal } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { useTranslation } from "react-i18next";
+import { useOrg } from "@/providers/org";
 import { Button, Fact, Facts, SheetFoot, SheetTitle, Text, useToast } from "@/ui";
 
 /**
@@ -21,6 +23,7 @@ export function VoiceSetupSheet({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const { org } = useOrg();
   const askOwner = useAskAdmins(orgId);
   // The owner may set up the model on the server's computer from here: the server downloads and runs it.
   const local = useSpeechLocal(isOwner).data;
@@ -29,7 +32,7 @@ export function VoiceSetupSheet({
   const name = owner?.name ?? null;
   // With the download right here, "choose it on a computer" would contradict the button under it.
   const text = isOwner
-    ? t(canInstall ? "voice.setup.ownerText" : "voice.setup.ownerPhone")
+    ? t(canInstall ? "voice.setup.ownerText" : "voice.setup.ownerPhone", { general: generalPage(t, org) })
     : name
       ? t("voice.setup.memberText", { name })
       : t("voice.setup.memberTextNoName");

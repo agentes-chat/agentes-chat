@@ -12,8 +12,9 @@ The browser needs to reach the app over HTTPS or on this computer via HTTP on `l
 
 It connects to agentes.chat Cloud and to a server of your own alike.
 
-1. In the app, open **Settings → Devices → Connect a device → Browser extension**. **Settings → agentes.chat apps**
-   and the command menu (search for "extension") lead there too.
+1. In the app, open **Settings → Devices → Connect a device → Browser extension** (Devices is
+   under **Advanced** for a team on a server of its own). **Settings → Your account → agentes.chat apps** and the command
+   menu (search for "extension") lead there too.
 2. Check the agents allowed on this device. Your agents start with access on. Switch off any you don't want here. They
    act only on your own requests in your direct conversation.
    - In the desktop app, select **Continue in the browser**. A page of your server opens in your browser. You don't need
@@ -93,7 +94,7 @@ during installation or an update. Group names and colors follow the browser's ow
   needs access to `personal_browser` through its browser scope or a specific grant. Its site rules still apply.
   A group conversation or another workspace member cannot use the owner's browser.
 - The panel reads and writes only your own direct conversations with the agents you allowed on this browser. Removing
-  an agent or the browser in **Settings → Devices** ends that at once.
+  an agent or the browser under **Devices** ends that at once.
 - While the panel is open, the page's title and its address without what follows `?` or `#` go to your server to find
   what the team has about it. Nothing is stored, and never from a private window. The panel's settings turn it off.
 - A shared tab allows reading, scrolling, filling fields, clicking, pressing keys, selecting options, focusing,

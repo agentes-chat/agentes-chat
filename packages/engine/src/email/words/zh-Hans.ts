@@ -461,7 +461,7 @@ export const words: EmailWords = {
     admins: "你和管理员",
     onlyYou: "只有你",
     agentOwner: "只有智能体的所有者",
-    button: "打开 AI 账号",
+    button: "打开“AI 和用量”",
     why: (org) => `你收到这封邮件，是因为你在 ${org} 连接了这个 AI 账号，而其他人修改了谁可以使用它。`,
     personal: {
       why: () => "你收到这封邮件，是因为你连接了这个 AI 账号，而其他人修改了谁可以使用它。",

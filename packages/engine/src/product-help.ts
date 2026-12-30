@@ -1,16 +1,34 @@
 import { serverText } from "@agenteschat/i18n";
 import { AGENT_PAGE, type AgentPageFacts, type AgentPagePart, missingPart, waysTo } from "@agenteschat/i18n/agent-page";
 import { DOCS_SITE, docsUrl } from "@agenteschat/i18n/docs";
-import { HELP, HELP_PAGES, type HelpBlock, type HelpDocument, type HelpSlug } from "@agenteschat/i18n/help";
+import {
+  HELP,
+  HELP_PAGES,
+  type HelpBlock,
+  type HelpDocument,
+  type HelpSlug,
+  settingsPlace,
+} from "@agenteschat/i18n/help";
 import type { AppLocale } from "@agenteschat/i18n/locale";
-import { SETTINGS_MAP, type SettingsMapEntry } from "@agenteschat/i18n/settings-map";
+import {
+  inSettings,
+  SETTINGS_MAP,
+  SETTINGS_PAGES,
+  type SettingsMapEntry,
+  type SettingsView,
+  settingsPath,
+} from "@agenteschat/i18n/settings-map";
+import { agentMailFor } from "./agent-mail/addresses";
 import { type AgentPageDeps, agentPageFacts } from "./agent-page";
 import { agentsByHandle, getAgent } from "./agents";
 import { hidesAgentPage } from "./audience";
-import { getMembership } from "./organizations";
+import { escapeRegExp } from "./format";
+import { can, getMembership } from "./organizations";
+import type { Permission } from "./permissions";
 import { placeName } from "./places";
 import { lineLocale, personBehindCall } from "./requester";
 import type { ToolDefinition, ToolSource } from "./tools/types";
+import { settingsListOf } from "./workspace-mode";
 
 type Edition = Exclude<(typeof HELP_PAGES)[HelpSlug], "both">;
 
@@ -83,8 +101,11 @@ const publicLinks = (text: string, locale: AppLocale) =>
     )
     .replace(/\]\((\/[^)\s]*)\)/g, (_, path: string) => `](${DOCS_SITE}${path})`);
 
-/** A setting's words in `at`, a name's `{{name}}` as "…". */
-const words = (at: AppLocale, key: string) => serverText(at, key).replace(/\{\{\s*\w+\s*\}\}/g, "…");
+/** A setting's words in `at`, a name's `{{name}}` as "…", with no markup. */
+const words = (at: AppLocale, key: string) =>
+  serverText(at, key)
+    .replace(/\{\{\s*\w+\s*\}\}/g, "…")
+    .replace(/<\/?\w+>/g, "");
 
 /** The key of what an entry is called: its control, else its card, else its screen. */
 const nameOf = (e: SettingsMapEntry) => e.title ?? e.card ?? (e.path.at(-1) as string);
@@ -100,16 +121,115 @@ const startOf = (e: SettingsMapEntry) =>
     ? ["palette.agentPage"]
     : e.screen === "right_hand"
       ? ["settings.section.right_hand"]
-      : e.path[0]?.startsWith("settings.")
-        ? ["shell.settings"]
+      : inSettings(e)
+        ? ["settings.title"]
         : [];
 
-/** Where a setting is, as a person clicks to it: Settings › Appearance › Sidebar › Agents in the list. */
-function settingPath(at: AppLocale, e: SettingsMapEntry, path = e.path) {
-  return [...startOf(e), ...path, ...(e.card ? [e.card] : []), ...(e.title ? [e.title] : [])]
-    .filter((k, i, keys) => k !== keys[i - 1])
-    .map((k) => words(at, k))
-    .join(" › ");
+/** Whose app the answer is for: their list of Settings, and what they may do (`can`; nobody in particular without it). */
+export interface HelpReader extends SettingsView {
+  /** This server gives agents email. */
+  mail: boolean;
+  can?: (permission: string) => boolean;
+}
+
+/** The permissions `e` needs that `reader` hasn't. */
+const lacks = (e: SettingsMapEntry, { can }: HelpReader) => (can ? (e.may ?? []).filter((p) => !can(p)) : []);
+
+/** Whether `reader`'s server has `e` at all. */
+const onServer = (e: SettingsMapEntry, { cloud, mail }: HelpReader) =>
+  (!e.edition || e.edition === (cloud ? "cloud" : "selfhost")) && (e.note !== "agentMail" || mail);
+
+/**
+ * Where a setting is, as the reader clicks to it: Settings › Appearance › Sidebar › Agents in the list, and what opens
+ * on the way: Settings › Devices › (that computer) › Tasks at once.
+ */
+function settingPath(at: AppLocale, e: SettingsMapEntry, reader: HelpReader) {
+  const keys = (list: string[]) => list.filter((k, i) => k !== list[i - 1]).map((k) => words(at, k));
+  return [
+    ...keys([...startOf(e), ...settingsPath(e, reader), ...(e.tab ?? [])]),
+    ...(e.inside ? [`(that ${e.inside === "account" ? "AI account" : e.inside})`] : []),
+    ...keys([...(e.card ? [e.card] : []), ...(e.title ? [e.title] : [])]),
+  ].join(" › ");
+}
+
+/**
+ * The pages of Settings a help text names, and the text with each as `reader`'s own list has it: the pages are written
+ * for a team on agentes.chat Cloud, the ones about a server for a team on one.
+ */
+function placed(text: string, at: AppLocale, reader: HelpReader): { text: string; named: SettingsMapEntry[] } {
+  const written = new Map(
+    SETTINGS_PAGES.flatMap((page) =>
+      [page.path, page.selfhostPath ?? page.path].map((path) => [settingsPlace(at, path), page] as const),
+    ),
+  );
+  // Longest first: a tab's path starts with its page's.
+  const any = [...written.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const named = new Set<SettingsMapEntry>();
+  const theirs = text.replace(new RegExp(any.join("|"), "g"), (path) => {
+    const page = written.get(path) as SettingsMapEntry;
+    named.add(page);
+    return settingsPlace(at, settingsPath(page, reader));
+  });
+  return { text: theirs, named: [...named] };
+}
+
+/** The overview's list of Settings as the reader's own, by name: the settings map says what each page is for. */
+function theirSettings(blocks: readonly HelpBlock[], at: AppLocale, reader: HelpReader) {
+  const named = SETTINGS_PAGES.filter((e) => onServer(e, reader) && lacks(e, reader).length === 0);
+  const list = named.map(
+    (e) => `${settingsPlace(at, settingsPath(e, reader))}${e.note === "links" ? `. ${NOTES.links}` : ""}`,
+  );
+  return { text: blocks.map((b) => blockText(typeof b === "string" ? b : { list })).join("\n\n"), named };
+}
+
+/**
+ * Said once of the pages of Settings the answers name: which the reader can't open or their server lacks (a setting
+ * says its own permission), and where the phone app keeps them.
+ */
+function readersNote(at: AppLocale, answers: readonly Answer[], reader: HelpReader): string[] {
+  const named = [...new Set(answers.flatMap((a) => a.named ?? []))];
+  const pages = [...new Set([...named, ...answers.flatMap((a) => (a.on ? [a.on] : []))])];
+  const nameIn = (e: SettingsMapEntry) => words(at, settingsPath(e, reader).at(-1) as string);
+  const say = (list: readonly SettingsMapEntry[], one: string, many: string) =>
+    list.length ? [`${list.map(nameIn).join(", ")} ${list.length === 1 ? one : many}`] : [];
+  const closed = named.filter((e) => onServer(e, reader) && lacks(e, reader).length > 0);
+  const under = reader.personal ? `under ${words(at, "settings.advanced")} in Settings` : "in Settings";
+  const phone = [
+    ...say(
+      pages.filter((e) => e.phone === "you"),
+      "is under You",
+      "are under You",
+    ),
+    // Nor is Devices under Advanced there on a team's own server.
+    ...say(
+      pages.filter((e) => e.phone === "line" || (e.selfhostPath && !reader.personal && !reader.cloud)),
+      `is a line of its own ${under}`,
+      `are lines of their own ${under}`,
+    ),
+    ...pages.flatMap((e) => {
+      const name = e.screen === "general" && !reader.personal ? "general" : null;
+      const there = name ?? (e.screen === "devices" && reader.personal ? "computers" : null);
+      return there ? [`${nameIn(e)} is ${words(at, `settings.section.${there}`)}`] : [];
+    }),
+    ...say(
+      named.filter((e) => e.webOnly && onServer(e, reader)),
+      "isn't there",
+      "aren't there",
+    ),
+  ];
+  return [
+    ...(closed.length
+      ? [
+          `The person who asked can't open: ${closed.map((e) => `${nameIn(e)} (needs ${lacks(e, reader).join(", ")})`).join(", ")}.`,
+        ]
+      : []),
+    ...say(
+      named.filter((e) => !onServer(e, reader)),
+      "isn't on this server.",
+      "aren't on this server.",
+    ),
+    ...(phone.length ? [`On the phone app: ${phone.join("; ")}.`] : []),
+  ];
 }
 
 /** Whose page `product_help` answers about, as the person who asked sees it; null: no agent in particular. */
@@ -130,6 +250,9 @@ const NOTES: Record<NonNullable<SettingsMapEntry["note"]>, string> = {
   chosen: "It shows there once the choice beside it that it depends on is made.",
   filled: "It shows there only while there is something for it to show.",
   app: "It is inside the row of an app, a mailbox or a database the agent uses, so only while it uses one.",
+  agentMail: "It shows only where the server gives agents email.",
+  links: "It shows only while this server has an app to link to an account.",
+  operator: "It shows only to the person who set up this server.",
 };
 
 /** Parts nobody has on the right hand's page, or that its person hasn't now: `ownServers` says how it works instead. */
@@ -149,28 +272,27 @@ const missingText = (names: readonly string[], part: AgentPagePart, { handle, fa
   ].join("\n");
 
 /** A settings map entry as product_help answers it: its path, choices, help line, who may and how to open it. */
-function settingText(at: AppLocale, e: SettingsMapEntry, page: HelpPage | null) {
+function settingText(at: AppLocale, e: SettingsMapEntry, page: HelpPage | null, reader: HelpReader) {
   const agents = e.screen.startsWith("agent:");
   const parts = waysTo(e);
   return [
-    `## ${settingPath(at, e)}`,
-    ...(e.personalPath ? [`In a personal workspace: ${settingPath(at, e, e.personalPath)}`] : []),
+    `## ${settingPath(at, e, reader)}`,
     ...(e.choices ? [`Choices: ${e.choices.map((k) => words(at, k)).join(" · ")}`] : []),
     ...(e.hint ? [words(at, e.hint)] : []),
     ...(e.may
-      ? [`Needs the permission: ${e.may.join(", ")}.`]
+      ? [
+          `Needs the permission: ${e.may.join(", ")}.${lacks(e, reader).length ? " The person who asked doesn't have it." : ""}`,
+        ]
       : agents
         ? ["Needs: the agent's owner, one of its editors, or the permission manage_agents."]
         : []),
     ...(agents && page ? [`On @${page.handle}'s page.`] : []),
     ...(!page && parts.length ? [showsOnly(parts)] : []),
-    ...(e.note ? [NOTES[e.note]] : []),
+    ...(e.note && !(e.note === "agentMail" && reader.mail) ? [NOTES[e.note]] : []),
     ...(e.webOnly ? ["Not on the phone app by this name."] : []),
     ...(e.screen === "message" ? ["In the menu of a message they sent."] : []),
     ...(e.page
-      ? [
-          `Opens with \`offer_open_page\` page "${e.page}"${e.page === "agent" || e.page === "channel" ? ` (with the ${e.page})` : ""}, no \`why\`: your text says the path.`,
-        ]
+      ? [`Page: "${e.page}"${e.page === "agent" || e.page === "channel" ? ` (with the ${e.page})` : ""}.`]
       : []),
   ].join("\n");
 }
@@ -188,7 +310,14 @@ interface Candidate {
   choices?: string[][];
   /** Whose it is, when not the workspace's: the asking person's own, or one agent's. */
   of?: "me" | "agent";
-  render: () => string;
+  render: () => Answer;
+}
+
+/** One answer's text, with the page of Settings it is `on`, or the ones its words `named`. */
+interface Answer {
+  text: string;
+  on?: SettingsMapEntry | undefined;
+  named?: readonly SettingsMapEntry[];
 }
 
 /** How well a question's word and one of a candidate's agree: the same, its start, its ending changed, inside a compound. */
@@ -213,7 +342,7 @@ const agreement = (asked: string, words: string[]) => words.reduce((best, w) => 
  * ask in either), each help section with its public link. `page` keeps the search to one page (`settings`: the map).
  * Only what `edition` has: a Cloud agent never answers from the self-host install, nor a self-hosted one from the
  * Cloud's managed computer. `whose`: the page it is about, for whom; a place that isn't on it is named as missing, never with its
- * path. With none, a place that can hide says what it shows only for.
+ * path. With none, a place that can hide says what it shows only for. `reader`: whose app the paths of Settings are for.
  * ponytail: a word match (rarer words weigh more, a name's words most, the words a question is asked with none); the
  * hybrid search in `search.ts` over the pages if agents miss sections that are there.
  */
@@ -223,6 +352,7 @@ export function productHelp(
   edition: Edition,
   page?: string,
   whose: HelpPage | null = null,
+  reader: HelpReader = { cloud: edition === "cloud", personal: false, others: false, mail: true },
 ): string {
   const asked = [...new Set(wordsOf(query))];
   const asksOf = new Set(
@@ -246,23 +376,28 @@ export function productHelp(
         heading: wordsOf(section.heading),
         under: wordsOf(doc?.title ?? ""),
         body: wordsOf(section.blocks.map(blockText).join(" ")),
-        render: () =>
-          [
-            `## ${doc?.title} › ${section.heading}`,
-            `Link: ${docsUrl(at, slug, section.id)}`,
-            publicLinks(section.blocks.map(blockText).join("\n\n"), at),
-          ].join("\n"),
+        render: () => {
+          const { text, named } =
+            slug === "overview" && section.id === "settings"
+              ? theirSettings(section.blocks, at, reader)
+              : placed(section.blocks.map(blockText).join("\n\n"), at, reader);
+          const head = [`## ${doc?.title} › ${section.heading}`, `Link: ${docsUrl(at, slug, section.id)}`];
+          return { text: [...head, publicLinks(text, at)].join("\n"), named };
+        },
       }));
     }),
     ...(settings ? SETTINGS_MAP : [])
-      .filter((e) => !e.edition || e.edition === edition)
+      .filter((e) => onServer(e, reader))
       .map((e, i) => ({
         key: `setting#${i}`,
         kind: "setting" as const,
         // A role's permission is the answer to who may do something. Where it's done comes first otherwise.
         heading: e.title?.startsWith("permissions.") && !who ? [] : nameWords(words(at, nameOf(e))),
         under: wordsOf(
-          [...startOf(e), ...e.path, ...(e.card ? [e.card] : []), nameOf(e)].map((k) => words(at, k)).join(" "),
+          [...startOf(e), ...e.path, ...(e.tab ?? []), ...(e.card ? [e.card] : []), nameOf(e)]
+            .filter((k) => k !== "settings.advanced")
+            .map((k) => words(at, k))
+            .join(" "),
         ),
         body: wordsOf([...(e.hint ? [e.hint] : []), ...(e.choices ?? [])].map((k) => words(at, k)).join(" ")),
         choices: e.choices?.map((k) => wordsOf(words(at, k)).filter((w) => !ASKING.has(w))),
@@ -273,7 +408,10 @@ export function productHelp(
             : {}),
         entry: e,
         // As their screen reads, whichever language the question matched it in.
-        render: () => settingText(locale, e, whose),
+        render: () => ({
+          text: settingText(locale, e, whose, reader),
+          on: e.webOnly ? undefined : SETTINGS_PAGES.find((p) => p.screen === e.screen),
+        }),
       })),
   ]);
   // A word few candidates hold says more about which one is meant ("VPS" more than "agent").
@@ -343,7 +481,7 @@ export function productHelp(
     ...found.flat(),
     ...[...missing].map(([part, { score, names }]) => ({
       score,
-      render: () => missingText(names, part, whose as HelpPage),
+      render: () => ({ text: missingText(names, part, whose as HelpPage) }),
     })),
   ].sort((a, b) => b.score - a.score);
   if (!hits.length) {
@@ -351,8 +489,13 @@ export function productHelp(
     return `Nothing in the help pages or the settings matches that. Try other words, or one page with \`page\`: ${pages.join(", ")}, ${SETTINGS_PAGE} (every settings screen and control). If it isn't there, say you're not sure rather than guess.`;
   }
   const ofAgents = missing.size > 0 || hits.some(({ entry }) => entry && isAgentPage(entry));
+  const answers = hits.map((h) => h.render());
   return [
-    ...hits.map((h) => h.render()),
+    ...answers.map((a) => a.text),
+    ...readersNote(locale, answers, reader),
+    ...(hits.some(({ entry }) => entry?.page)
+      ? ["A setting opens with `offer_open_page` and its page above, no `why`: your text says the path."]
+      : []),
     ...(ofAgents
       ? [
           `Paths on an agent's page are the website's and the desktop app's; the phone app has the same names from the agent's page, except where said.${whose?.own ? ` Those above are of your own page (@${whose.handle}): for another agent's, ask again with \`agent\`.` : ""}`,
@@ -421,12 +564,22 @@ export function createProductHelpToolSource(edition: Edition, pages: AgentPageDe
         const { db, orgId } = ctx;
         const [locale, person] = await Promise.all([lineLocale(db, orgId, null, ctx.runId), personBehindCall(ctx)]);
         const asked = typeof input.agent === "string" ? input.agent.trim() : "";
+        const [list, membership] = await Promise.all([
+          settingsListOf(db, orgId),
+          person ? getMembership(db, person, orgId) : null,
+        ]);
+        const reader: HelpReader = {
+          cloud: edition === "cloud",
+          ...list,
+          mail: agentMailFor(orgId) !== null,
+          ...(membership ? { can: (permission) => can(membership, permission as Permission) } : {}),
+        };
         let about: HelpPage | null = null;
         if (pages && person && asked !== ANY_AGENT) {
           const id = asked ? (await agentsByHandle(db, orgId, [asked])).rows[0]?.id : ctx.agentId;
           const agent = id ? await getAgent(db, orgId, id) : null;
           const own = id === ctx.agentId;
-          if (!agent || (!own && hidesAgentPage(agent, person, await getMembership(db, person, orgId))))
+          if (!agent || (!own && hidesAgentPage(agent, person, membership)))
             return { content: `No agent ${asked} the person who asked may see.`, isError: true };
           about = { handle: agent.handle, own, facts: await agentPageFacts(pages, db, orgId, agent, person) };
         }
@@ -437,6 +590,7 @@ export function createProductHelpToolSource(edition: Edition, pages: AgentPageDe
             edition,
             typeof input.page === "string" ? input.page : undefined,
             about,
+            reader,
           ),
         };
       },

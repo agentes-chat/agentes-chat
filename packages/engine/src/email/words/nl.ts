@@ -546,7 +546,7 @@ export const words: EmailWords = {
     admins: "Jij en beheerders",
     onlyYou: "Alleen jij",
     agentOwner: "Alleen de eigenaar van de agent",
-    button: "AI-accounts openen",
+    button: "AI en gebruik openen",
     why: (org) =>
       `Je krijgt deze e-mail omdat je dit AI-account in ${org} hebt gekoppeld en iemand anders heeft gewijzigd wie het mag gebruiken.`,
     personal: {

@@ -279,7 +279,7 @@ const Settings = z
     }),
     speechOwner: z.object({ userId: z.string(), name: z.string() }).nullable().openapi({
       description:
-        "Read only: who chooses what turns voice into text here (the installation's owner, Settings › Voice), when they are a member of this workspace. Null on agentes.chat's servers.",
+        "Read only: who chooses what turns voice into text here (the installation's owner, Settings › Workspace › Voice), when they are a member of this workspace. Null on agentes.chat's servers.",
     }),
     gifsAvailable: z.boolean().openapi({
       description:

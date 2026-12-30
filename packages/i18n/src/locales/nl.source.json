@@ -1692,7 +1692,7 @@
     "value": "This server doesn't send email."
   },
   "auth.forgotHere.lead": {
-    "value": "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour."
+    "value": "Ask an owner of your workspace for a new-password link. They make it in Settings › People, and it works for 1 hour."
   },
   "auth.forgotHere.back": {
     "value": "Back to the password"
@@ -2655,7 +2655,7 @@
     "value": "Download the other workspace's file"
   },
   "onboarding.import.sheet.workspace.where": {
-    "value": "There, in Settings › Import and export › Download the file."
+    "value": "There, in Settings › Advanced › Import and export › Download the file."
   },
   "onboarding.import.sheet.workspace.open": {
     "value": "Open {{org}} in a new tab"
@@ -2835,7 +2835,7 @@
     "value": "Drag the package folder (the one with COMPANY.md), drop a .zip of it or paste its GitHub link."
   },
   "onboarding.import.where.agenteschat": {
-    "value": "In the other workspace: Settings → Import and export → Download the file. Then drop it here."
+    "value": "In the other workspace: Settings → Advanced → Import and export → Download the file. Then drop it here."
   },
   "onboarding.import.request.grok-bot.title": {
     "value": "Ask your bot to export"
@@ -6315,7 +6315,7 @@
     "value": "This server only opens on the computer it runs on, so your phone can't reach it."
   },
   "openOnPhone.localOnlyHow": {
-    "value": "In the agentes.chat app on that computer, turn on Access from other devices in Settings › Server on this {{device}}. Then come back here."
+    "value": "In the agentes.chat app on that computer, turn on Access from other devices in Settings › This {{device}} › Server on this {{device}}. Then come back here."
   },
   "openOnPhone.title": {
     "value": "Open on another device"
@@ -10521,10 +10521,10 @@
     }
   },
   "approvalsLevel.actsAlone": {
-    "value": "Agents act without asking you first. Change it in Settings › General."
+    "value": "Agents act without asking you first. Change it in Settings › {{general}}."
   },
   "approvalsLevel.actsAloneAgent": {
-    "value": "{{name}} acts without asking you first. Change it in Settings › General."
+    "value": "{{name}} acts without asking you first. Change it in Settings › {{general}}."
   },
   "approvalsLevel.actsAloneOwn": {
     "value": "{{name}} acts without asking you first. Change it on the agent's page."
@@ -18492,7 +18492,7 @@
     "value": "Claude's sign-in for all agents is still getting ready on {{computer}}. Try again in a few minutes."
   },
   "agentPage.work.brain.add.loginOff": {
-    "value": "Claude's sign-in for all agents can't run on {{computer}} right now. Remove this account in AI accounts and connect Claude again."
+    "value": "Claude's sign-in for all agents can't run on {{computer}} right now. Remove this account in Settings › AI and usage and connect Claude again."
   },
   "agentPage.work.brain.add.sendFailed": {
     "value": "Couldn't send the code. Check it and try again."
@@ -19454,7 +19454,7 @@
     "value": "This agent's key was revoked."
   },
   "agentPage.activity.errors.credential_unreadable": {
-    "value": "The saved API key can't be opened, usually because the server's secret changed after the key was saved. Paste the key again in AI keys."
+    "value": "The saved API key can't be opened, usually because the server's secret changed after the key was saved. Paste the key again in AI and usage."
   },
   "agentPage.activity.errors.credential_wrong_provider": {
     "value": "The model is from {{modelProvider}}, but the key is from {{keyProvider}}."
@@ -22957,7 +22957,7 @@
     "value": "This server only opens on the computer it runs on, so the people you invite can't open their invitation."
   },
   "invites.localOnlyHow": {
-    "value": "In the agentes.chat app on that computer, turn on Access from other devices in Settings › Server on this {{device}}, or run agentes.chat on a server they can open. Then invite them."
+    "value": "In the agentes.chat app on that computer, turn on Access from other devices in Settings › This {{device}} › Server on this {{device}}, or run agentes.chat on a server they can open. Then invite them."
   },
   "invites.never": {
     "value": "Never expires"
@@ -31911,7 +31911,7 @@
     "value": "Record a message"
   },
   "voice.setup.ownerPhone": {
-    "value": "Choose it in Settings › Voice on the web or in the desktop app. Until then, voice messages go as audio people can play, and agents can't hear them."
+    "value": "Choose it in Settings › {{general}} › Voice on the web or in the desktop app. Until then, voice messages go as audio people can play, and agents can't hear them."
   },
   "voiceSetup.title": {
     "value": "What turns voice into text"
@@ -34369,6 +34369,9 @@
   },
   "wiki.subtitle": {
     "value": "What the company knows, in linked pages."
+  },
+  "wiki.gitSync.noConnection": {
+    "value": "Connect a team Git account in Settings › Apps before setting up sync."
   },
   "wiki.gitSync.choose": {
     "value": "Choose a repository"
@@ -38166,7 +38169,7 @@
     "value": "agentes.chat app installed."
   },
   "githubApp.requested": {
-    "value": "Only the GitHub account's owner can install the app. Ask them to install it from Apps › GitHub in this workspace."
+    "value": "Only the GitHub account's owner can install the app. Ask them to install it from Settings › Apps › GitHub in this workspace."
   },
   "githubApp.notVisible": {
     "value": "Your GitHub account can't see that installation. Install it with an account that has access to it."
@@ -38175,7 +38178,7 @@
     "value": "That GitHub account is already linked to another workspace. Remove the app there before installing it here."
   },
   "githubApp.installedOutside": {
-    "value": "The app was installed on that GitHub account outside agentes.chat. Remove it on GitHub and install it again from Apps › GitHub."
+    "value": "The app was installed on that GitHub account outside agentes.chat. Remove it on GitHub and install it again from Settings › Apps › GitHub."
   },
   "githubApp.ownerUnknown": {
     "value": "GitHub didn't say who owns that organization. Whoever runs the server needs to add the organization permission Members (read-only) to the GitHub app, then you install it again."
@@ -45399,7 +45402,7 @@
     "value": "Recording can't start right now: too many calls are recording. Try again in a few minutes."
   },
   "errors.call.recording.storageUnsupported": {
-    "value": "Recording needs file storage that takes direct uploads. An admin can change it in Settings, Storage."
+    "value": "Recording needs file storage that takes direct uploads. An admin can change it in Settings › Advanced › Storage."
   },
   "errors.call.recording.storageFull": {
     "value": "There's no room left in this workspace's files for a recording. Free some space in the Drive."
@@ -46593,7 +46596,7 @@
     "value": "That MCP server is no longer on the computer. Open this again to see the ones it has now."
   },
   "errors.machine.ownMcpVaultKey": {
-    "value": "That Vault key isn't shared with this agent anymore. Share it in Settings, Vault, then pick it again."
+    "value": "That Vault key isn't shared with this agent anymore. Share it in Settings › Vault, then pick it again."
   },
   "errors.machine.askSelf": {
     "value": "It's your computer: turn it on with the button."
@@ -52137,7 +52140,7 @@
     "value": "Turned off in this server's settings (TELEMETRY=off)."
   },
   "settings.telemetry.envOffDesktop": {
-    "value": "Turned off in the agentes.chat app on this server's computer (Settings › App settings)."
+    "value": "Turned off in the agentes.chat app on this server's computer (Settings › This computer › App settings)."
   },
   "settings.telemetry.envOffHere": {
     "value": "Turned off in the agentes.chat app on this computer."
@@ -54846,7 +54849,7 @@
     "value": "Give them a role with Create routines."
   },
   "chat.work.leftOut.fix.vault": {
-    "value": "Check in Settings, Vault that the key is shared with this agent."
+    "value": "Check in Settings › Vault that the key is shared with this agent."
   },
   "chat.work.toolsCapped.line": {
     "value": "This AI takes at most {{max}} tools per request: it was shown {{max}} of this agent's {{total}} and looks the others up when it needs one."
@@ -55956,7 +55959,7 @@
     "value": "{{brain}} would think with a plan that isn't my owner's, so I won't use it. Connect my owner's account on my page."
   },
   "chat.body.brain_unavailable_shared_login": {
-    "value": "My computer can't run Claude's sign-in for all agents right now. I'll answer once it can. If it keeps failing, connect Claude again in AI accounts."
+    "value": "My computer can't run Claude's sign-in for all agents right now. I'll answer once it can. If it keeps failing, connect Claude again in Settings › AI and usage."
   },
   "chat.body.brain_unavailable_lent_offline": {
     "value": "I have no internet right now: {{computer}} is offline, and this workspace's agents use only its internet. I'll answer when it's back, or once “Use only this computer's internet” is off on its page."
@@ -67545,7 +67548,7 @@
     "value": "There are no computers for agents here."
   },
   "plugins.error.no_computer": {
-    "value": "This agent has no computer yet. Connect one in Settings › Computers."
+    "value": "This agent has no computer yet. Connect one under Devices, in Settings."
   },
   "plugins.error.computer_offline": {
     "value": "{{computer}} is off. Turn it on and try again."

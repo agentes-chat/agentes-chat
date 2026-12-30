@@ -62,7 +62,8 @@ describe("the settings map agents answer from (product_help)", () => {
           : src,
       );
       expect(orphan.unread).toEqual(["components/Sky.tsx New (on no screen the map reads)"]);
-    });
+      // The map is made five times here.
+    }, 20_000);
   });
 
   describe("a row that hides itself on an agent's page", () => {
@@ -145,12 +146,29 @@ describe("the settings map agents answer from (product_help)", () => {
     expect(entries).toContainEqual({
       screen: "appearance",
       path: ["settings.section.appearance"],
+      phone: "you",
       page: "appearance",
       card: "settings.account.chat.sidebar",
       title: "settings.account.chat.agents",
       hint: "settings.account.chat.agentsHelp",
       choices: ["settings.account.chat.agents_dms", "settings.account.chat.agents_sections"],
+      webOnly: true,
     });
+    // On the way there: the page's own tab, one item's own page, and what a row asks for besides its page's right.
+    const row = (screen: string, title: string) => entries.find((e) => e.screen === screen && e.title === title);
+    expect(row("devices", "devices.maxTasks")?.inside).toBe("computer");
+    expect(row("usage", "peopleUsage.limits.warn")?.tab).toEqual([
+      "peopleUsage.tabs.people",
+      "peopleUsage.view.limits",
+    ]);
+    expect(row("devices", "devices.helpWorkspace")?.may).toEqual(["configure"]);
+    // The usage report's switch is on a server of one's own, for who set it up.
+    const report = entries.find((e) => e.card === "settings.telemetry.title");
+    expect(report).toMatchObject({ edition: "selfhost", note: "operator" });
+    expect(entries.find((e) => e.card === "computers.agents.title")?.edition).toBe("selfhost");
+    // What only says how things stand, and a dialog's own title, are no line of a page.
+    expect(entries.some((e) => e.title?.startsWith("limits.storage"))).toBe(false);
+    expect(entries.some((e) => e.card === "devices.request.title" && !e.title)).toBe(false);
     const notifications = entries.find((e) => e.screen === "notifications");
     expect(notifications?.path).toEqual(["settings.section.account", "settings.section.notifications"]);
     expect(entries.find((e) => e.screen === "general")?.may).toEqual(["configure"]);

@@ -126,7 +126,7 @@ import {
 } from "../tool-detail";
 import { quotedUntrusted, untrustedBlock, withoutNewMessage } from "../untrusted";
 import { certificatesAsked } from "../vault";
-import { isPersonalWorkspace } from "../workspace-mode";
+import { settingsListOf } from "../workspace-mode";
 import { checkToolCall } from "./checks";
 import {
   asksOutside,
@@ -1006,11 +1006,11 @@ export const SLOW_TOOL_SOURCE_MS = 500;
 /** A tool's answer with the app's places in it as the person behind the run knows them (`places.ts`). */
 async function withPlaces(ctx: ToolContext, output: ToolOutput): Promise<ToolOutput> {
   if (!namesPlace(output.content)) return output;
-  const [locale, personal] = await Promise.all([
+  const [locale, list] = await Promise.all([
     lineLocale(ctx.db, ctx.orgId, null, ctx.runId || null).catch(() => "en" as const),
-    isPersonalWorkspace(ctx.db, ctx.orgId).catch(() => false),
+    settingsListOf(ctx.db, ctx.orgId).catch(() => ({})),
   ]);
-  return { ...output, content: localizePlaces(output.content, locale, { ...ctx, personal }) };
+  return { ...output, content: localizePlaces(output.content, locale, { ...ctx, ...list }) };
 }
 
 export function createToolGateway(deps: {

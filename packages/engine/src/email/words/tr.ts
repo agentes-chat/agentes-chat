@@ -535,7 +535,7 @@ export const words: EmailWords = {
     admins: "Sen ve yöneticiler",
     onlyYou: "Yalnızca sen",
     agentOwner: "Yalnızca ajanın sahibi",
-    button: "Yapay zekâ hesaplarını aç",
+    button: "Yapay zeka ve kullanım'ı aç",
     why: (org) =>
       `Bu e-postayı, ${org} içinde bu yapay zekâ hesabını bağladığın ve başka biri onu kimlerin kullanabileceğini değiştirdiği için aldın.`,
     personal: {

@@ -696,7 +696,7 @@
       "ownerLead": "agentes.chat 是你安装在这台 {{device}} 上的。从这里进入，然后设置新密码。",
       "notOwner": "不是安装者的账号？请向你的 workspace 所有者要一个新密码链接。",
       "title": "这台服务器不发送邮件。",
-      "lead": "请向你的 workspace 所有者要一个新密码链接。所有者在「成员」中生成，链接 1 小时内有效。",
+      "lead": "请向你的 workspace 所有者要一个新密码链接。所有者在 设置 › 成员 中生成，链接 1 小时内有效。",
       "back": "返回密码"
     },
     "reset": {
@@ -1090,7 +1090,7 @@
         },
         "workspace": {
           "download": "下载另一个工作区的文件",
-          "where": "在那里：设置 › 导入和导出 › 下载文件。",
+          "where": "在那里：设置 › 高级 › 导入和导出 › 下载文件。",
           "open": "在新标签页中打开 {{org}}",
           "drop": "拖到这里"
         },
@@ -1144,7 +1144,7 @@
         "hermes": "在终端中运行 `hermes profile export` 加上配置文件名，然后把 .tar.gz 拖到这里。也可以拖入 `~/.hermes` 文件夹，一次带上所有配置文件。",
         "openclaw": "拖入整个 `~/.openclaw` 文件夹（会带上所有智能体），或者只拖一个工作区。在 Mac 上，在文件选择器中按 ⌘⇧. 可以显示隐藏文件夹。",
         "paperclip": "拖入包文件夹（包含 COMPANY.md 的那个），拖入它的 .zip，或者粘贴它的 GitHub 链接。",
-        "agenteschat": "在另一个工作区中：设置 → 导入和导出 → 下载文件。然后把它拖到这里。"
+        "agenteschat": "在另一个工作区中：设置 → 高级 → 导入和导出 → 下载文件。然后把它拖到这里。"
       },
       "request": {
         "grok-bot": {
@@ -2481,7 +2481,7 @@
     "failed": "无法生成二维码。",
     "tooMany_other": "过去一小时内创建的登录码过多。{{count}} 分钟后可以创建新的登录码。",
     "localOnly": "这台服务器只能在运行它的电脑上打开，所以你的手机无法访问它。",
-    "localOnlyHow": "在那台电脑的 agentes.chat 应用中，打开设置 › 这台 {{device}} 上的服务器里的“其他设备的访问”，然后回到这里。",
+    "localOnlyHow": "在那台电脑的 agentes.chat 应用中，打开设置 › 这台 {{device}} › 这台 {{device}} 上的服务器里的“其他设备的访问”，然后回到这里。",
     "title": "在其他设备上打开",
     "tabPhone": "手机",
     "tabComputer": "电脑",
@@ -4131,8 +4131,8 @@
     "edit": "更改",
     "workspaceHelp": "每个智能体都跟随此选择，直到有人在智能体页面上更改它自己的设置。",
     "ownAgents_other": "{{count}} 个智能体有自己的选择，不会改变。",
-    "actsAlone": "智能体会直接执行，不先请你审批。可在 设置 › 常规 中更改。",
-    "actsAloneAgent": "{{name}} 会直接执行，不先请你审批。可在 设置 › 常规 中更改。",
+    "actsAlone": "智能体会直接执行，不先请你审批。可在 设置 › {{general}} 中更改。",
+    "actsAloneAgent": "{{name}} 会直接执行，不先请你审批。可在 设置 › {{general}} 中更改。",
     "actsAloneOwn": "{{name}} 会直接执行，不先请你审批。可在智能体的页面中更改。"
   },
   "agentEmail": {
@@ -7214,7 +7214,7 @@
           },
           "startFailed": "{{computer}} 没有响应，请稍后重试。",
           "notReady": "{{computer}} 仍在为所有智能体准备 Claude 登录，请几分钟后重试。",
-          "loginOff": "{{computer}} 目前无法使用为所有智能体准备的 Claude 登录。请在 AI 账号中移除此账号，然后重新连接 Claude。",
+          "loginOff": "{{computer}} 目前无法使用为所有智能体准备的 Claude 登录。请在 设置 › AI 和用量 中移除此账号，然后重新连接 Claude。",
           "sendFailed": "无法发送代码，请检查后重试。",
           "done": "{{account}} 账号已在 {{computer}} 上重新登录，现在正在使用。"
         },
@@ -7590,7 +7590,7 @@
         "invalid_captcha_charge": "CAPTCHA 提供商返回了无效费用。此次尝试未被视为已接受。",
         "missing_credential": "工作区没有 {{provider}} 密钥。",
         "credential_revoked": "该智能体的密钥已被吊销。",
-        "credential_unreadable": "无法打开已保存的 API 密钥，通常是因为保存密钥后服务器的加密密钥发生了变化。请在“AI 密钥”中重新粘贴密钥。",
+        "credential_unreadable": "无法打开已保存的 API 密钥，通常是因为保存密钥后服务器的加密密钥发生了变化。请在“AI 和用量”中重新粘贴密钥。",
         "credential_wrong_provider": "模型来自 {{modelProvider}}，但密钥来自 {{keyProvider}}。",
         "model_unlisted": "OpenRouter 不再提供 {{model}}。请在智能体设置中选择其他模型。",
         "no_ai": "智能体当时没有可用的 AI。",
@@ -9040,7 +9040,7 @@
     "linkEmpty": "创建链接后即可复制",
     "linkFailed": "无法创建链接。{{cause}}",
     "localOnly": "这台服务器只能在运行它的电脑上打开，所以你邀请的人打不开邀请。",
-    "localOnlyHow": "在那台电脑的 agentes.chat 应用中，打开设置 › 这台 {{device}} 上的服务器里的“其他设备的访问”，或者在他们能打开的服务器上运行 agentes.chat。然后再邀请他们。",
+    "localOnlyHow": "在那台电脑的 agentes.chat 应用中，打开设置 › 这台 {{device}} › 这台 {{device}} 上的服务器里的“其他设备的访问”，或者在他们能打开的服务器上运行 agentes.chat。然后再邀请他们。",
     "never": "永不过期",
     "untilDate": "至 {{date}}",
     "validFor": "创建后 {{ttl}}内有效。",
@@ -12665,7 +12665,7 @@
       "readyTitle": "语音消息已开启",
       "readyText": "你说的话会以文字形式传给智能体。",
       "record": "录一条消息",
-      "ownerPhone": "请在网页版或桌面应用的 设置 › 语音 中选择。在那之前，语音消息会以所有人都能播放的音频发送，智能体听不到。"
+      "ownerPhone": "请在网页版或桌面应用的 设置 › {{general}} › 语音 中选择。在那之前，语音消息会以所有人都能播放的音频发送，智能体听不到。"
     }
   },
   "voiceSetup": {
@@ -13655,7 +13655,7 @@
       "open": "Git 同步",
       "title": "将 Wiki 与 Git 同步",
       "description": "此文件夹中的 Markdown 文件将导入维基。所有未受限制且未锁定的页面都将发布到仓库。",
-      "noConnection": "请先在连接器中连接团队 Git 账号，再设置同步。",
+      "noConnection": "请先在 设置 › 应用 中连接团队 Git 账号，再设置同步。",
       "connection": "Git 账号",
       "chooseConnection": "选择团队账号",
       "repository": "仓库",
@@ -15106,10 +15106,10 @@
     "notUninstalled": "已在这里移除应用，但 GitHub 没有确认从 {{account}} 卸载。请在 GitHub 上卸载。",
     "openPage": "打开",
     "installed": "agentes.chat 应用已安装。",
-    "requested": "只有该 GitHub 账号的所有者可以安装应用。请让对方在这个工作区的 应用 › GitHub 中安装。",
+    "requested": "只有该 GitHub 账号的所有者可以安装应用。请让对方在这个工作区的 设置 › 应用 › GitHub 中安装。",
     "notVisible": "你的 GitHub 账号看不到那个安装。请用有权访问它的账号安装。",
     "otherWorkspace": "这个 GitHub 账号已关联到另一个工作区。请先在那里移除应用，再在这里安装。",
-    "installedOutside": "这个 GitHub 账号上的应用是在 agentes.chat 之外安装的。请在 GitHub 上移除它，再从 应用 › GitHub 重新安装。",
+    "installedOutside": "这个 GitHub 账号上的应用是在 agentes.chat 之外安装的。请在 GitHub 上移除它，再从 设置 › 应用 › GitHub 重新安装。",
     "ownerUnknown": "GitHub 没有说明谁是这个组织的所有者。运行服务器的人需要给 GitHub 应用添加组织权限 Members（只读），然后你再重新安装。",
     "misconfigured": "服务器上的 GitHub 应用密钥不对，所以无法完成安装。运行服务器的人需要在应用的设置中更换密钥。",
     "connectAccount": "连接 GitHub 账号",
@@ -18043,7 +18043,7 @@
       "recording": {
         "forbidden": "你的角色不能录制通话。管理员可以在角色中允许。",
         "busy": "现在无法开始录制：正在录制的通话太多。请几分钟后再试。",
-        "storageUnsupported": "录制需要支持直接上传的文件存储。管理员可以在设置的存储中更改。",
+        "storageUnsupported": "录制需要支持直接上传的文件存储。管理员可以在 设置 › 高级 › 存储 中更改。",
         "storageFull": "这个工作区的文件已没有空间保存录制。请在 Drive 中腾出空间。",
         "off": "此处未开启通话录制。",
         "guest": "只有私聊中的人可以录制此通话。"
@@ -18522,7 +18522,7 @@
       "pausePast": "请选择一个未来的时间。",
       "notOwner": "只有连接这台电脑的人能打开它的工具。请向那个人提出。",
       "ownMcpUnknown": "这个 MCP 服务器已不在电脑上。请重新打开查看现在有的服务器。",
-      "ownMcpVaultKey": "这个 Vault 密钥已不再与此智能体共享。请在设置的 Vault 中共享，然后重新选择。",
+      "ownMcpVaultKey": "这个 Vault 密钥已不再与此智能体共享。请在设置 › Vault 中共享，然后重新选择。",
       "askSelf": "这是你的电脑：用按钮打开它。",
       "adminAskSelf": "你可以在这里自己完成。",
       "proxyInvalid": "请使用类似 socks5://user:password@host:1080 或 http://host:3128 的代理地址。",
@@ -20695,7 +20695,7 @@
       "label": "向 agentes.chat 发送匿名使用统计",
       "help": "成员数、智能体数、机器规格、使用的 AI token 数、智能体浏览器收发的数据量，以及应用打开和运行的速度等计数。绝不包括消息、文件、名称或网站。",
       "envOff": "已在此服务器的设置中关闭（TELEMETRY=off）。",
-      "envOffDesktop": "已在这台服务器所在电脑的 agentes.chat 应用中关闭（设置 › 应用设置）。",
+      "envOffDesktop": "已在这台服务器所在电脑的 agentes.chat 应用中关闭（设置 › 这台 电脑 › 应用设置）。",
       "envOffHere": "已在这台电脑的 agentes.chat 应用中关闭。",
       "see": "查看发送的内容",
       "dialogTitle": "发送的内容",
@@ -21802,7 +21802,7 @@
           "computer": "请确认电脑已开机，且 agentes.chat 程序是最新版本。",
           "vaultOff": "在智能体的工具中打开“查看 Vault”。",
           "creator": "请给此人一个带有“创建例行工作”的角色。",
-          "vault": "请在设置的 Vault 中确认密钥已与此智能体共享。"
+          "vault": "请在设置 › Vault 中确认密钥已与此智能体共享。"
         }
       },
       "toolsCapped": {
@@ -22190,7 +22190,7 @@
       "brain_update_command": "新版 agentes.chat 程序已解决这个问题。要更新它，请在 {{computer}} 上运行 `agentes-runner update`。",
       "brain_update_installer": "新版 agentes.chat 程序已解决这个问题。要更新它，请在 {{computer}} 上以 root 身份重新运行安装命令。",
       "brain_unavailable_plan_owner": "{{brain}} 会使用不属于我主人的套餐来思考，所以我不使用它。请在我的页面上连接我主人的账号。",
-      "brain_unavailable_shared_login": "我的电脑现在无法使用面向所有智能体的 Claude 登录。能用时我会回复。如果一直失败，请在 AI 账号中重新连接 Claude。",
+      "brain_unavailable_shared_login": "我的电脑现在无法使用面向所有智能体的 Claude 登录。能用时我会回复。如果一直失败，请在 设置 › AI 和用量 中重新连接 Claude。",
       "brain_unavailable_lent_offline": "我现在无法上网：{{computer}} 已离线，而这个工作区的智能体只用它的网络。它恢复后，或在它的页面上关闭“只用这台电脑的网络”后，我会回复。",
       "brain_unavailable_lent_stalled": "我现在无法上网：{{computer}} 在线，但没有转发它的网络连接，而这个工作区的智能体只用它的网络。它恢复转发后，或在它的页面上关闭“只用这台电脑的网络”后，我会回复。",
       "no_internet_lent": "我没有网络。我只使用 {{computer}} 的网络，而它现在没有共享。网络恢复后我会回复，改回常用连接则立即回复。",
@@ -27165,7 +27165,7 @@
       "right_hand": "插件只能装在团队的智能体上，不能装在某人的得力助手上。",
       "installed": "这个智能体已经装了这个插件。",
       "no_computers": "这里没有供智能体使用的电脑。",
-      "no_computer": "这个智能体还没有电脑。请在“设置 › 电脑”中连接一台。",
+      "no_computer": "这个智能体还没有电脑。请在设置的“设备”中连接一台。",
       "computer_offline": "{{computer}} 已关机。请开机后重试。",
       "computer_paused": "{{computer}} 已暂停。",
       "computer_slow": "{{computer}} 响应时间过长。",

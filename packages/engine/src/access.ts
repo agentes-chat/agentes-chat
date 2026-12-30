@@ -1535,13 +1535,12 @@ export interface PendingConnector {
   reason: string;
 }
 
-const ASK_ADMIN = "ask an admin to check it in Connectors";
+const ASK_ADMIN = `ask an admin to check it in ${place("connectors")}`;
 
 /** What keeps a granted connection's tools out of a run (`UnlistedWhy`), in words the agent passes on. */
 const UNLISTED_REASONS: Record<UnlistedWhy, string> = {
-  sign_in: "connected and enabled for you, but its sign-in stopped working; ask an admin to reconnect it in Connectors",
-  github_app:
-    "connected and enabled for you, but the workspace's GitHub App has no working installation (removed or suspended on GitHub, or the App isn't set up on this server); ask an admin to install the GitHub App again from Connectors",
+  sign_in: `connected and enabled for you, but its sign-in stopped working; ask an admin to reconnect it in ${place("connectors")}`,
+  github_app: `connected and enabled for you, but the workspace's GitHub App has no working installation (removed or suspended on GitHub, or the App isn't set up on this server); ask an admin to install the GitHub App again from ${place("connectors")}`,
   unreachable: `connected and enabled for you, but its server didn't answer or refused the sign-in when listing its tools; ${ASK_ADMIN}`,
 };
 
@@ -1600,7 +1599,7 @@ export async function pendingConnectors(
     if (tools.some((t) => offeredToolNames.has(t.name))) continue;
     const why = held.unlisted?.get(c.connectionId);
     const reason = !tools.some((t) => isAllowed(toolAccess(keys, t)))
-      ? "connected, but the tools were not enabled for you; ask an admin to enable them in Agents and access or on the agent's page"
+      ? `connected, but the tools were not enabled for you; ask an admin to enable them in ${place("access")} or on the agent's page`
       : why
         ? UNLISTED_REASONS[why]
         : tools.some((t) => heldBack.has(t.name))

@@ -576,7 +576,7 @@ export const en = {
     admins: "You and administrators",
     onlyYou: "Only you",
     agentOwner: "Only the agent's owner",
-    button: "Open AI accounts",
+    button: "Open AI and usage",
     why: (org: string) =>
       `You got this email because you connected this AI account in ${org} and someone else changed who can use it.`,
     personal: {

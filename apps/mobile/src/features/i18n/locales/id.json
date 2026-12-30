@@ -860,7 +860,7 @@
         "hermes": "Hermes mengekspor dari terminal (`hermes profile export`), sebagai .tar.gz yang tidak bisa dibuka ponsel. Impor di komputer, atau pilih file .md dan .yaml profilnya di sini.",
         "openclaw": "OpenClaw menyimpan agen di folder `~/.openclaw` di komputer. Pilih file .md dari sebuah ruang kerja di sini, atau impor seluruh folder di komputer.",
         "paperclip": "Tempel tautan GitHub paketnya di bawah, atau pilih COMPANY.md dan file .md lainnya.",
-        "agenteschat": "Di ruang kerja lain: Pengaturan › Impor dan ekspor › Unduh file. Di aplikasi File, sekali ketuk untuk mengekstraknya: pilih agentes-chat.json di dalamnya."
+        "agenteschat": "Di ruang kerja lain: Pengaturan › Lanjutan › Impor dan ekspor › Unduh file. Di aplikasi File, sekali ketuk untuk mengekstraknya: pilih agentes-chat.json di dalamnya."
       },
       "pick": "Pilih file",
       "pasteTitle": "Atau tempel balasan aplikasi lain atau tautan GitHub",
@@ -3377,7 +3377,7 @@
         "recorder": "Perekam berhenti, jadi panggilan ini tidak punya video.",
         "upload": "Video tidak dapat disimpan ke Drive.",
         "disk": "Server rekaman kehabisan ruang, jadi panggilan ini tidak punya video.",
-        "storage": "Penyimpanan file workspace menolak video ini. Admin dapat memeriksanya di Pengaturan › Penyimpanan."
+        "storage": "Penyimpanan file workspace menolak video ini. Admin dapat memeriksanya di Pengaturan › Lanjutan › Penyimpanan."
       }
     },
     "meeting": {

@@ -361,7 +361,7 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
         ],
         [
           new ApiError(409, "account.claude_login_off", "off", { computer: "MacBook" }),
-          "O MacBook não consegue usar o login do Claude para todos os agentes agora. Remova esta conta em Contas de IA e conecte o Claude de novo.",
+          "O MacBook não consegue usar o login do Claude para todos os agentes agora. Remova esta conta em Configurações\u00a0›\u00a0IA e uso e conecte o Claude de novo.",
         ],
         // Its CLI isn't there, or couldn't be fetched: which one and what to do, never that it failed on our side.
         [

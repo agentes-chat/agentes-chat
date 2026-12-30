@@ -21,29 +21,41 @@ export const sensitiveAsks = (level: ApprovalsLevel | null | undefined) => level
 
 /**
  * What a line says instead of promising sensitive actions ask, at "never": they don't, and where that changes. With the
- * agent concerned: its own page when it has its own level, else Settings › General, where the workspace's is.
+ * agent concerned: its own page when it has its own level, else the page of Settings where the workspace's is
+ * (`general`, as this app and this workspace name it: `generalPage`).
  */
-export const actsAloneLine = (t: TFunction, agent?: Pick<Agent, "name" | "approvalsLevelOwn"> | null) => {
-  if (!agent) return t("approvalsLevel.actsAlone");
+export const actsAloneLine = (
+  t: TFunction,
+  general: string,
+  agent?: Pick<Agent, "name" | "approvalsLevelOwn"> | null,
+) => {
+  if (!agent) return t("approvalsLevel.actsAlone", { general });
   return t(agent.approvalsLevelOwn ? "approvalsLevel.actsAloneOwn" : "approvalsLevel.actsAloneAgent", {
     name: agent.name,
+    general,
   });
 };
 
 /** A line that promises sensitive actions ask (`asks`), as the level has it (`actsAloneLine` at "never"). */
 export const asksLine = (
   t: TFunction,
+  general: string,
   asks: string,
   level: ApprovalsLevel | null | undefined,
   agent?: Pick<Agent, "name" | "approvalsLevelOwn"> | null,
-) => (sensitiveAsks(level) ? asks : actsAloneLine(t, agent));
+) => (sensitiveAsks(level) ? asks : actsAloneLine(t, general, agent));
 
 /**
  * A service's capability line that promises asking (`connectors.can.<id>.ask`, a plugin's `can.ask`) at the workspace's
  * level: marked as asking (`asks`, its shield) only while it does.
  */
-export const askingCapability = (t: TFunction, text: string, level: ApprovalsLevel | null | undefined) => ({
-  text: asksLine(t, text, level),
+export const askingCapability = (
+  t: TFunction,
+  general: string,
+  text: string,
+  level: ApprovalsLevel | null | undefined,
+) => ({
+  text: asksLine(t, general, text, level),
   asks: sensitiveAsks(level),
 });
 

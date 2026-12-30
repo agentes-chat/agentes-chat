@@ -248,7 +248,8 @@ jobs:
              **Developer mode**, select **Load unpacked** and choose the folder with \`manifest.json\`.
           3. To update, replace the files in that folder and select **Reload** on the extensions page.
 
-          Then connect it in the app: **Settings → Devices → Connect a device → Browser**
+          Then connect it in the app: **Settings → Devices → Connect a device → Browser extension**
+          (Devices is under **Advanced** for a team on a server of its own)
           ([apps/browser-extension/README.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/apps/browser-extension/README.md)).
           EOF
           ls -l out

@@ -1,5 +1,6 @@
 import type { HelpSlug } from "./index";
 import { packageGuide } from "./package-guide";
+import { settingsList } from "./settings";
 import type { HelpDocument } from "./types";
 
 /** The help pages in id: a page not here shows in English. */
@@ -390,7 +391,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Ekspor ruang kerja",
         blocks: [
-          "**Pengaturan › Impor dan ekspor › Ekspor** mengunduh file .zip, untuk membawa agen-agenmu ke ruang kerja lain atau menyimpan salinannya. Isi filenya:",
+          "**Pengaturan › Lanjutan › Impor dan ekspor › Ekspor** mengunduh file .zip, untuk membawa agen-agenmu ke ruang kerja lain atau menyimpan salinannya. Isi filenya:",
           {
             list: [
               "Agen, dengan departemen, instruksi, model, dan tampilannya",
@@ -413,7 +414,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "Pemakaian, biaya, dan riwayat aktivitas",
             ],
           },
-          "Untuk memakai filenya, buka **Pengaturan › Impor dan ekspor** di ruang kerja lain lalu taruh file .zip-nya. Semuanya ikut kecuali wiki dan file, yang tetap ada di dalam .zip.",
+          "Untuk memakai filenya, buka **Pengaturan › Lanjutan › Impor dan ekspor** di ruang kerja lain lalu taruh file .zip-nya. Semuanya ikut kecuali wiki dan file, yang tetap ada di dalam .zip.",
         ],
       },
     ],
@@ -476,7 +477,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "Apa yang meminta izin dulu",
         blocks: [
-          "Saat agen ingin melakukan merge, deploy, rollback, mengirim sesuatu ke luar, atau menghapus data, agen meminta izin dulu. Itulah tingkat **Hanya yang berisiko**. Ruang kerja baru dimulai dengan **Jangan pernah tanya**, dan tingkatnya untuk semua agen ada di **Pengaturan\u00a0›\u00a0Umum**. Di halaman agen, pada **Persetujuan**, **Selalu tanya** membuat agen bertanya sebelum mengubah apa pun, dan **Jangan pernah tanya** membuatnya tidak bertanya sama sekali, termasuk untuk merge, deploy, dan pembayaran. Satu-satunya pengecualian adalah yang datang dari luar: dalam eksekusi yang dimulai oleh webhook rutinitas atau pesan dari aplikasi terintegrasi, agen tidak menjalankan perintah di komputernya dan tidak mengubah aplikasi terhubung di luar tindakan rutinitas itu sendiri. Jika hanya sistem timmu yang memanggil webhook itu, pembuat rutinitas bisa menyalakan **Dari sistem kita sendiri** di pengaturan webhook, dan eksekusinya berjalan seperti rutinitas lain. Permintaannya muncul di **Persetujuan** dan di percakapan, dengan tindakan persisnya dan alasannya.",
+          "Saat agen ingin melakukan merge, deploy, rollback, mengirim sesuatu ke luar, atau menghapus data, agen meminta izin dulu. Itulah tingkat **Hanya yang berisiko**. Ruang kerja baru dimulai dengan **Jangan pernah tanya**, dan tingkatnya untuk semua agen ada di **Pengaturan\u00a0›\u00a0Ruang kerja**. Di halaman agen, pada **Persetujuan**, **Selalu tanya** membuat agen bertanya sebelum mengubah apa pun, dan **Jangan pernah tanya** membuatnya tidak bertanya sama sekali, termasuk untuk merge, deploy, dan pembayaran. Satu-satunya pengecualian adalah yang datang dari luar: dalam eksekusi yang dimulai oleh webhook rutinitas atau pesan dari aplikasi terintegrasi, agen tidak menjalankan perintah di komputernya dan tidak mengubah aplikasi terhubung di luar tindakan rutinitas itu sendiri. Jika hanya sistem timmu yang memanggil webhook itu, pembuat rutinitas bisa menyalakan **Dari sistem kita sendiri** di pengaturan webhook, dan eksekusinya berjalan seperti rutinitas lain. Permintaannya muncul di **Persetujuan** dan di percakapan, dengan tindakan persisnya dan alasannya.",
         ],
       },
       {
@@ -538,7 +539,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Tindakan di kotak surat milik seseorang hanya menunggu orang itu. Akses baru untuk agen menunggu orang yang mengelola agen.",
-          "Lodi, tangan kananmu, juga bisa menyetujui untukmu agen baru yang diusulkan agen lain dan perubahan model, anggaran, serta kanal sebuah agen, hanya kalau kamu yang memintanya. Siapa yang menggantikanmu dan apa yang disetujui Lodi dipilih di **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Siapa yang menyetujui untukku**.",
+          "Lodi, tangan kananmu, juga bisa menyetujui untukmu agen baru yang diusulkan agen lain dan perubahan model, anggaran, serta kanal sebuah agen, hanya kalau kamu yang memintanya. Siapa yang menggantikanmu dan apa yang disetujui Lodi dipilih di **Pengaturan\u00a0›\u00a0Lanjutan\u00a0›\u00a0Siapa yang menyetujui untukku**.",
         ],
       },
       {
@@ -704,7 +705,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "agentes.chat adalah server MCP. Kamu menempel alamatnya di aplikasi AI kamu, masuk dengan akunmu, dan memilih ruang kerja. Sejak itu, aplikasinya bisa melihat daftar agen dan kanal, mengirim tugas ke agen atas namamu, menunggu balasannya, dan membaca tugas terbaru.",
           'Misalnya, di tengah mengerjakan adegan di Unity atau Blender, minta ke Claude: "Minta agen marketing membuat teks peluncuran". Pesannya muncul di agentes.chat sebagai pesanmu, bertanda **via Claude**, dan balasan agennya kembali ke Claude.',
-          "Alamatnya ada di **Pengaturan › Aplikasi AI**. Alamat itu diakhiri `/mcp`.",
+          "Alamatnya ada di **Pengaturan › Akunmu › Aplikasi AI**. Alamat itu diakhiri `/mcp`.",
         ],
       },
       {
@@ -715,7 +716,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Claude** (claude.ai, Claude Desktop, dan ponsel): di **Sesuaikan › Konektor**, klik **+ Tambah**, lalu **Tambahkan konektor kustom**, beri nama agentes.chat, tempel alamatnya, lalu klik **Lanjutkan**. Pilih **Masuk sekarang**, klik **Tambah**, lalu beri izin. Di paket Team dan Enterprise, Pemilik organisasi Claude menambahkan konektornya di Pengaturan organisasi › Konektor, dan tiap orang mengklik **Hubungkan** di Sesuaikan › Konektor. Paket gratis Claude punya tempat untuk satu konektor kustom.",
               "**Claude Code:** jalankan `claude mcp add --transport http --scope user agentes <address>`, lalu ketik `/mcp`, pilih agentes dan **Authenticate**. Untuk folder saat ini saja, hapus `--scope user`.",
-              "**Cursor:** **Tambahkan ke Cursor** di **Pengaturan › Aplikasi AI**, atau tulis alamatnya di `~/.cursor/mcp.json`. Cursor memintamu masuk saat pertama kali dipakai.",
+              "**Cursor:** **Tambahkan ke Cursor** di **Pengaturan › Akunmu › Aplikasi AI**, atau tulis alamatnya di `~/.cursor/mcp.json`. Cursor memintamu masuk saat pertama kali dipakai.",
               '**VS Code:** **Tambahkan ke VS Code**, atau tulis alamatnya di `.vscode/mcp.json` dengan `"type": "http"`.',
               "**Aplikasi lain:** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains, dan lainnya punya langkah masing-masing di **Hubungkan aplikasi AI**, dengan alamatmu sudah terisi.",
             ],
@@ -746,14 +747,14 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Satu ruang kerja per koneksi",
         blocks: [
           "Tiap koneksi berlaku untuk ruang kerja yang dipilih saat masuk. Untuk memakai ruang kerja lain, hubungkan aplikasinya lagi lalu pilih ruang kerja itu.",
-          "Di **Pengaturan › Aplikasi AI** kamu bisa melihat aplikasi yang terhubung, kapan masing-masing terakhir dipakai, dan memutuskan mana saja. Orang yang mengelola anggota bisa melihat aplikasi seluruh ruang kerja dan juga bisa memutuskannya. Tiap pesan yang dikirim dari aplikasi muncul di Audit.",
+          "Di **Pengaturan › Akunmu › Aplikasi AI** kamu bisa melihat aplikasi yang terhubung, kapan masing-masing terakhir dipakai, dan memutuskan mana saja. Orang yang mengelola anggota bisa melihat aplikasi seluruh ruang kerja dan juga bisa memutuskannya. Tiap pesan yang dikirim dari aplikasi muncul di Audit.",
         ],
       },
       {
         id: "tokens",
         heading: "Token pribadi",
         blocks: [
-          "Untuk skrip dan aplikasi tanpa masuk lewat OAuth, buat token pribadi di **Pengaturan › Aplikasi AI** lalu kirim di header `Authorization: Bearer`. Token hanya ditampilkan sekali, hanya berlaku di ruang kerja tempat token itu dibuat, dan bisa kedaluwarsa dalam 30 hari, 90 hari, 1 tahun, atau tidak pernah.",
+          "Untuk skrip dan aplikasi tanpa masuk lewat OAuth, buat token pribadi di **Pengaturan › Akunmu › Aplikasi AI** lalu kirim di header `Authorization: Bearer`. Token hanya ditampilkan sekali, hanya berlaku di ruang kerja tempat token itu dibuat, dan bisa kedaluwarsa dalam 30 hari, 90 hari, 1 tahun, atau tidak pernah.",
           "Di server tanpa https, dari luar komputernya sendiri, pakai token pribadi: masuk lewat OAuth butuh https.",
         ],
       },
@@ -859,7 +860,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "owner",
         heading: "Akunmu",
         blocks: [
-          "Buka alamat servermu dan daftar: akun pertama menjadi pemilik. Setelah itu pendaftaran ditutup, dan orang masuk lewat undangan, dari **Pengaturan\u00a0›\u00a0Anggota\u00a0›\u00a0Undangan**.",
+          "Buka alamat servermu dan daftar: akun pertama menjadi pemilik. Setelah itu pendaftaran ditutup, dan orang masuk lewat undangan, dari **Pengaturan\u00a0›\u00a0Orang\u00a0›\u00a0Undangan**.",
           "Di Tailscale, orang yang kamu undang juga perlu masuk ke tailnet-mu. Undang mereka dulu di https://console.tailscale.com/admin/users lalu di agentes.chat.",
         ],
       },
@@ -895,7 +896,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
           {
             code: "curl -fsSL https://agentes.chat/install | sh -s -- --computer yes",
           },
-          "Komputer lain, seperti Mac dengan aplikasi agentes.chat atau server lain, terhubung dari **Pengaturan\u00a0›\u00a0Perangkat**, seperti di [Komputer dan ponselmu](/help/computers). Di Tailscale, komputer itu masuk ke tailnet-mu lebih dulu.",
+          "Komputer lain, seperti Mac dengan aplikasi agentes.chat atau server lain, terhubung dari **Pengaturan\u00a0›\u00a0Lanjutan\u00a0›\u00a0Perangkat**, seperti di [Komputer dan ponselmu](/help/computers). Di Tailscale, komputer itu masuk ke tailnet-mu lebih dulu.",
         ],
       },
       {
@@ -930,7 +931,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "data",
         heading: "Yang dikirim",
         blocks: [
-          "Sekali sehari server mengirim statistik pemakaian anonim ke agentes.chat: hitungan seperti jumlah orang, agen, ukuran mesin, token AI yang dipakai, berapa banyak data yang dikirim dan diterima browser para agen, dan seberapa cepat aplikasi terbuka dan berjalan. Tidak pernah pesan, file, nama, atau situs. `docker compose run --rm agentes telemetry` menampilkan persis apa yang akan dikirim. Pemilik mematikannya di **Pengaturan\u00a0›\u00a0Umum**, atau dengan `TELEMETRY=off` di `.env`.",
+          "Sekali sehari server mengirim statistik pemakaian anonim ke agentes.chat: hitungan seperti jumlah orang, agen, ukuran mesin, token AI yang dipakai, berapa banyak data yang dikirim dan diterima browser para agen, dan seberapa cepat aplikasi terbuka dan berjalan. Tidak pernah pesan, file, nama, atau situs. `docker compose run --rm agentes telemetry` menampilkan persis apa yang akan dikirim. Pemilik mematikannya di **Pengaturan\u00a0›\u00a0Ruang kerja**, atau dengan `TELEMETRY=off` di `.env`.",
           "Laporan galat tidak dikirim ke mana pun kecuali kamu mengatur `SENTRY_DSN` ke server yang kompatibel dengan Sentry pilihanmu. Laporan berisi galat dan tempat terjadinya, tidak pernah pesan, email, alamat IP, cookie, atau token.",
         ],
       },
@@ -1082,7 +1083,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Agen",
         blocks: [
           "**Buat agen** di bilah samping membuat agen baru, atau kamu bisa [membawa agen dari aplikasi lain](/help/import). Setiap agen punya halaman sendiri, dibuka dari namanya: instruksinya, AI yang dipakainya berpikir, siapa yang boleh bicara dengannya dan siapa yang boleh mengeditnya, aplikasinya, komputernya, anggarannya, dan memorinya. Agen baru hanya menjawabmu sampai kamu membagikannya di sana.",
-          "Agen hanya memakai yang diizinkan aksesnya (**Pengaturan\u00a0›\u00a0Agen dan akses**), dan di [komputer](/help/computers) hanya yang diizinkan orang di komputer itu.",
+          "Agen hanya memakai yang diizinkan aksesnya (**Pengaturan\u00a0›\u00a0Aplikasi\u00a0›\u00a0Agen dan akses**), dan di [komputer](/help/computers) hanya yang diizinkan orang di komputer itu.",
         ],
       },
       {
@@ -1108,32 +1109,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Pengaturan",
         blocks: [
           "**Pengaturan ruang kerja**, di menu ruang kerja (nama ruang kerja di atas bilah samping), membuka **Pengaturan**. Setiap orang melihat bagian yang dibuka perannya.",
-          {
-            list: [
-              "**Pengaturan\u00a0›\u00a0Akunmu**: Profilmu dan tampilan aplikasi untukmu.",
-              "**Pengaturan\u00a0›\u00a0Notifikasi**: Apa yang sampai padamu sebagai notifikasi di sini. Kotak masuk menyimpan semuanya.",
-              "**Pengaturan\u00a0›\u00a0Aplikasi agentes.chat**: Workspace yang sama di komputer dan ponsel, dengan akunmu.",
-              "**Pengaturan\u00a0›\u00a0Umum**: Nama, zona waktu, dan apa yang diketahui setiap agen tentang ruang kerja.",
-              "**Pengaturan\u00a0›\u00a0Anggota**: Siapa saja yang ada di ruang kerja.",
-              "**Pengaturan\u00a0›\u00a0Undangan**: Siapa yang bisa masuk dan apa yang didapat.",
-              "**Pengaturan\u00a0›\u00a0Peran**: Setiap peran menambah izin, kanal, dan agen.",
-              "**Pengaturan\u00a0›\u00a0Vault**: Kata sandi, kunci, sertifikat, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
-              "**Pengaturan\u00a0›\u00a0Agen dan akses**: Yang bisa dipakai tiap agen: satu tingkat per konektor.",
-              "**Pengaturan\u00a0›\u00a0Aplikasi**: Layanan dan server MCP, dihubungkan untuk tim atau hanya untukmu.",
-              "**Pengaturan\u00a0›\u00a0Skill**: Instruksi Markdown yang dibuka agen saat dibutuhkan.",
-              "**Pengaturan\u00a0›\u00a0Penyimpanan**: Tempat file ruang kerja disimpan.",
-              "**Pengaturan\u00a0›\u00a0Perangkat**: Komputer, server, dan ponsel tempat agen bekerja.",
-              "**Pengaturan\u00a0›\u00a0AI dan pemakaian**: Akun AI ruang kerja, dan berapa banyak yang dipakai tiap orang dan tiap agen.",
-              "**Pengaturan\u00a0›\u00a0Log audit**: Apa yang dilakukan agen di luar percakapan dan apa yang diubah orang.",
-              "**Pengaturan\u00a0›\u00a0Impor dan ekspor**: Bawa agen dari aplikasi atau ruang kerja lain, atau bawa yang ini.",
-              "**Pengaturan\u00a0›\u00a0GIF dan stiker**: Apa yang bisa dikirim di percakapan, serta GIF dan stiker agen.",
-              "**Pengaturan\u00a0›\u00a0Suara**: Pesan suara di percakapan, dan siapa yang mengubah suara menjadi teks.",
-              "**Pengaturan\u00a0›\u00a0Integrasi**: App yang memposting di kanal sebagai dirinya sendiri, seperti bot dukungan.",
-              "**Pengaturan\u00a0›\u00a0Aplikasi AI**: Minta tugas ke agen dari Claude, Cursor, dan aplikasi lain.",
-              "**Pengaturan\u00a0›\u00a0Siapa yang menyetujui untukku**: Siapa yang memutuskan untukmu saat agen meminta persetujuanmu.",
-              "**Pengaturan\u00a0›\u00a0Tentang agentes.chat**: Siapa pembuatnya, lisensinya, dan letak kode sumbernya.",
-            ],
-          },
+          /* @__PURE__ */ settingsList("id"),
         ],
       },
       {
@@ -1142,13 +1118,13 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Mengundang seseorang: **Undang orang** di menu ruang kerja, atau **Pengaturan\u00a0›\u00a0Undangan**.",
+              "Mengundang seseorang: **Undang orang** di menu ruang kerja, atau **Pengaturan\u00a0›\u00a0Orang\u00a0›\u00a0Undangan**.",
               "Memberi agen sebuah AI: **Pengaturan\u00a0›\u00a0AI dan pemakaian**, dengan paket yang sudah kamu bayar atau kunci API ([paket dan akun AI](/help/ai-plans)).",
-              "Menghubungkan aplikasi seperti email, kalender, atau GitHub: **Pengaturan\u00a0›\u00a0Aplikasi**, lalu pilih agen mana yang memakainya di **Pengaturan\u00a0›\u00a0Agen dan akses**.",
+              "Menghubungkan aplikasi seperti email, kalender, atau GitHub: **Pengaturan\u00a0›\u00a0Aplikasi**, lalu pilih agen mana yang memakainya di **Pengaturan\u00a0›\u00a0Aplikasi\u00a0›\u00a0Agen dan akses**.",
               'Menjadwalkan sesuatu: minta ke agen ("setiap Senin jam 9, …") dan ia membuat rutinitas. **Rutinitas** menampilkan semuanya.',
               "Memberi agen komputer untuk bekerja: **Pengaturan\u00a0›\u00a0Perangkat** ([komputer dan ponselmu](/help/computers)).",
-              "Memakai ruang kerja di komputer atau ponselmu: **Pengaturan\u00a0›\u00a0Aplikasi agentes.chat**.",
-              "Membawa agen dari aplikasi lain, atau membawa ruang kerja ini pergi: **Pengaturan\u00a0›\u00a0Impor dan ekspor**.",
+              "Memakai ruang kerja di komputer atau ponselmu: **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Aplikasi agentes.chat**.",
+              "Membawa agen dari aplikasi lain, atau membawa ruang kerja ini pergi: **Pengaturan\u00a0›\u00a0Lanjutan\u00a0›\u00a0Impor dan ekspor**.",
             ],
           },
         ],
@@ -1164,7 +1140,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "iPhone: ikuti beta publik di [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Beta ini berjalan dengan akun di agentes.chat Cloud. Server milikmu sendiri belum punya aplikasi iPhone.",
             ],
           },
-          "Tautan yang sama ada di **Pengaturan\u00a0›\u00a0Aplikasi agentes.chat**.",
+          "Tautan yang sama ada di **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Aplikasi agentes.chat**.",
         ],
       },
       {
@@ -1176,8 +1152,8 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Pertanyaan dari luar**: agen menjawab sendiri pertanyaan yang sederhana. Jika jawabannya memakai sesuatu dari dalam ruang kerja, seseorang membaca seluruh emailnya dulu, dan email itu hanya dikirim dengan persetujuan orang itu. Ini juga berlaku untuk agen yang diatur ke **Jangan pernah tanya**. Dengan **Selalu tanya**, setiap email menunggu persetujuan.",
               "**Agen pribadi** hanya menjawab orang luar dalam percakapan yang dimulai oleh agen itu sendiri. Email lain menunggu di **Email** tanpa dijawab. Orang yang mengambil keputusan untuk agen itu melihat satu baris tentang hal ini di kotak masuknya, tanpa notifikasi di ponselnya.",
-              "**Menonaktifkannya**: **Pengaturan email** di halaman itu, atau **Pengaturan\u00a0›\u00a0Email agen** untuk beberapa agen sekaligus. Pengirim tidak diberi tahu, dan email yang datang selama nonaktif tidak disimpan. Kalau kamu ingin tetap membaca email tanpa agen menjawab orang luar, biarkan email aktif dan ubah **Siapa yang bisa menulis ke alamat ini**.",
-              "**Alamatnya tetap sama** saat agen atau ruang kerja berganti nama. Hanya domain milikmu sendiri yang memberi agen alamat baru (**Pengaturan\u00a0›\u00a0Email agen**, untuk admin), dan alamat lama tetap menerima email.",
+              "**Menonaktifkannya**: **Pengaturan email** di halaman itu, atau **Pengaturan\u00a0›\u00a0Ruang kerja\u00a0›\u00a0Email agen** untuk beberapa agen sekaligus. Pengirim tidak diberi tahu, dan email yang datang selama nonaktif tidak disimpan. Kalau kamu ingin tetap membaca email tanpa agen menjawab orang luar, biarkan email aktif dan ubah **Siapa yang bisa menulis ke alamat ini**.",
+              "**Alamatnya tetap sama** saat agen atau ruang kerja berganti nama. Hanya domain milikmu sendiri yang memberi agen alamat baru (**Pengaturan\u00a0›\u00a0Ruang kerja\u00a0›\u00a0Email agen**, untuk admin), dan alamat lama tetap menerima email.",
             ],
           },
         ],
@@ -1186,7 +1162,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "delete-workspace",
         heading: "Menghapus ruang kerja",
         blocks: [
-          "Hanya pemilik yang bisa menghapus ruang kerja: **Pengaturan\u00a0›\u00a0Umum**, di **Atur ulang atau hapus**. Yang diminta adalah nama ruang kerja dan bukti bahwa itu kamu, misalnya kode yang dikirim ke emailmu.",
+          "Hanya pemilik yang bisa menghapus ruang kerja: **Pengaturan\u00a0›\u00a0Ruang kerja**, di **Atur ulang atau hapus**. Yang diminta adalah nama ruang kerja dan bukti bahwa itu kamu, misalnya kode yang dikirim ke emailmu.",
           "Sejak saat itu semua orang hanya bisa membacanya, dan agen serta rutinitasnya berhenti. 7 hari kemudian ruang kerja dihapus selamanya: percakapan, file, agen, dan memori mereka, dengan aplikasi dan kotak surat diputuskan. File di penyimpananmu sendiri tetap di sana. Jika punya paket agentes.chat, paketnya berhenti diperpanjang dan tidak ada pengembalian dana.",
           "Sampai hari itu, pemilik mana pun bisa mengembalikannya dengan **Pulihkan ruang kerja**, di bagian atas aplikasi. Setelahnya tidak bisa dibatalkan. Untuk menyimpan agennya, [ekspor ruang kerja](/help/import#export) dulu. Hasil ekspor tidak berisi percakapan, juga halaman atau file yang hanya dilihat sebagian orang.",
         ],

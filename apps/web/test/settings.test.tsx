@@ -168,7 +168,7 @@ describe("Configurações do workspace", () => {
     await go(seedState({ telemetry: { enabled: true, envOff: true, report: { report: 1, install: "desktop" } } }));
     const desktop = screen().getByRole("region", { name: "Estatísticas de uso" });
     expect(desktop.querySelector(".ac-setrow__status")?.textContent).toBe(
-      "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Ajustes do app).",
+      "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Este computador\u00a0›\u00a0Ajustes do app).",
     );
     expect(desktop.textContent).not.toContain("TELEMETRY=off");
     cleanup();

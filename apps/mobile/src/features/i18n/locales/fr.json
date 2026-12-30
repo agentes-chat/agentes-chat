@@ -916,7 +916,7 @@
         "hermes": "Hermes exporte depuis un terminal (`hermes profile export`), en .tar.gz que le téléphone ne peut pas ouvrir. Importez-le sur l'ordinateur ou choisissez ici les fichiers .md et .yaml du profil.",
         "openclaw": "OpenClaw garde les agents dans le dossier `~/.openclaw` de l'ordinateur. Choisissez ici les fichiers .md d'un espace de travail ou importez tout le dossier sur l'ordinateur.",
         "paperclip": "Collez le lien GitHub du paquet ci-dessous ou choisissez son COMPANY.md et les autres fichiers .md.",
-        "agenteschat": "Dans l'autre espace de travail : Paramètres › Importer et exporter › Télécharger le fichier. Dans l'app Fichiers, un toucher le décompresse : choisissez ici le fichier agentes-chat.json qu'il contient."
+        "agenteschat": "Dans l'autre espace de travail : Paramètres › Avancé › Importer et exporter › Télécharger le fichier. Dans l'app Fichiers, un toucher le décompresse : choisissez ici le fichier agentes-chat.json qu'il contient."
       },
       "pick": "Choisir des fichiers",
       "pasteTitle": "Ou collez la réponse de l'autre app ou un lien GitHub",
@@ -3687,7 +3687,7 @@
         "recorder": "L’enregistreur s’est arrêté, cet appel n’a donc pas de vidéo.",
         "upload": "La vidéo n’a pas pu être sauvegardée dans le Drive.",
         "disk": "Le serveur d’enregistrement n’avait plus d’espace, cet appel n’a donc pas de vidéo.",
-        "storage": "Le stockage de fichiers du workspace a refusé la vidéo. Un admin peut le vérifier dans Réglages › Stockage."
+        "storage": "Le stockage de fichiers du workspace a refusé la vidéo. Un admin peut le vérifier dans Paramètres › Avancé › Stockage."
       }
     },
     "meeting": {

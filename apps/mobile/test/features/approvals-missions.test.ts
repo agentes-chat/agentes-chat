@@ -201,7 +201,7 @@ describe("Aprovar sempre on the phone", () => {
     expect(approveAlwaysGroupEntries(pt, mail, "Ada", title)).toMatchObject([
       {
         label: "Aprovar sempre",
-        sub: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
+        sub: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Aplicativos.",
         offered: false,
         approval: { id: "c1" },
       },

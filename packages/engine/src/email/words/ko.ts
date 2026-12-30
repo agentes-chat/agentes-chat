@@ -493,7 +493,7 @@ export const words: EmailWords = {
     admins: "나와 관리자",
     onlyYou: "나만",
     agentOwner: "에이전트 소유자만",
-    button: "AI 계정 열기",
+    button: "‘AI와 사용량’ 열기",
     why: (org) =>
       `${org}에서 이 AI 계정을 연결했고 다른 사람이 그 계정을 쓸 수 있는 사람을 바꿔서 이 메일을 보내 드렸어요.`,
     personal: {

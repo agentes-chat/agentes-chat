@@ -1,7 +1,7 @@
 import type { AuthConfig, OrgSummary } from "@agenteschat/client";
 import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
 import { can } from "@agenteschat/client/lib/permissions";
-import { personalSettingsShort, settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
+import { generalPage, personalSettingsShort, settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { settingsEntry, settingsNav, teamSettings } from "@agenteschat/client/lib/settings-nav";
 import { isSurfaceLinkResult, type SurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
 import { USAGE_WAYS, type UsageWay } from "@agenteschat/client/lib/usage-ways";
@@ -168,8 +168,8 @@ export function settingsNavModel(
   const nav = settingsNav(visible, settingsShort(org, server, others));
   const personal = isPersonal(org);
   const label = (id: SettingsSection) =>
-    !personal && id === "general"
-      ? t("settings.group.org")
+    id === "general"
+      ? generalPage(t, org)
       : !personal && id === "members"
         ? t("settings.section.membersPersonal")
         : !personal && id === "connectors"

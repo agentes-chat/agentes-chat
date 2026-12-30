@@ -5,7 +5,7 @@ import type { Activity, Issue } from "./protocol";
 const pt = navigator.language.toLowerCase().startsWith("pt");
 document.documentElement.lang = pt ? "pt-BR" : "en";
 
-// A place in the app reads "Settings › Devices": the space before each › never ends a line.
+// Devices is under Advanced only for a team on a server of its own, which the panel can't tell: no whole path here.
 const words = {
   pair: ["Connect this browser", "Conecte este navegador"],
   where: ["Where do you use agentes.chat?", "Onde você usa o agentes.chat?"],
@@ -44,8 +44,8 @@ const words = {
   cancel: ["Cancel", "Cancelar"],
   ready: ["Browser connected", "Navegador conectado"],
   pick: [
-    "In the app, choose who can help you in Settings\u00a0› Devices.",
-    "No app, escolha em Configurações\u00a0› Dispositivos quem vai ajudar você.",
+    "In the app’s Settings, choose who can help you under Devices.",
+    "Nas Configurações do app, em Dispositivos, escolha quem vai ajudar você.",
   ],
   refresh: ["Try again", "Tentar de novo"],
   agent: ["Choose an agent", "Escolher agente"],

@@ -9,6 +9,7 @@ import { DB_ACTIONS, revokeDatabaseConnection, updateDatabaseConnection } from "
 import { NotFoundError, ValidationError } from "../errors";
 import { deleteIntegrationApp, updateIntegrationApp } from "../integrations/apps";
 import { MAIL_ACTIONS, revokeMailAccount, updateMailAccount } from "../mail/accounts";
+import { placeName } from "../places";
 import type { ToolContext } from "../tools/types";
 import type { ActionDeps, WorkspaceAction } from "../workspace-actions";
 import { AlreadySoError, fromTo, obj, oneNamed, pickOf, same, sameSet, serviceOf, str, words } from "./shared";
@@ -87,7 +88,7 @@ const updateConnectionAction: WorkspaceAction = {
   input: {
     type: "object",
     properties: {
-      connection: NAME("Its name, as Conectores shows it."),
+      connection: NAME(`Its name, as ${placeName("connectors")} shows it.`),
       op: { enum: ["rename", "to_team"] },
       name: NAME("The new name (rename)."),
     },
@@ -185,7 +186,7 @@ const connectorToolsAction: WorkspaceAction = {
   input: {
     type: "object",
     properties: {
-      connection: NAME("The server's name, as Conectores shows it."),
+      connection: NAME(`The server's name, as ${placeName("connectors")} shows it.`),
       tools: {
         type: "array",
         minItems: 1,

@@ -519,7 +519,7 @@ export const words: EmailWords = {
     admins: "あなたと管理者",
     onlyYou: "あなただけ",
     agentOwner: "エージェントの所有者だけ",
-    button: "AI アカウントを開く",
+    button: "「AIと使用量」を開く",
     why: (org) =>
       `${org} でこの AI アカウントを接続したのがあなたで、ほかの人がそれを使える人を変更したため、このメールをお送りしています。`,
     personal: {

@@ -37,6 +37,7 @@ import {
   setMailLevel,
   splitEmails,
 } from "@agenteschat/client/lib/mail";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { othersUseThrough } from "@agenteschat/client/lib/which-agent";
 import {
   Alert,
@@ -959,7 +960,12 @@ function WhoStep({
           )}
           <p className="small muted cflow__asks ac-iconline">
             {sensitiveAsks(approvals) && <Icon name="lock" />}
-            {asksLine(t, t("connectFlow.asksCount", { count: MAIL_ACTIONS.approval.length }), approvals)}
+            {asksLine(
+              t,
+              generalPage(t, org),
+              t("connectFlow.asksCount", { count: MAIL_ACTIONS.approval.length }),
+              approvals,
+            )}
           </p>
           <p className="small muted cflow__text">{t("mail.whoLead")}</p>
           {offersRoutine && <RoutineOfferRow offer={offer} waitsForAccess />}

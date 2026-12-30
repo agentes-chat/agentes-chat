@@ -753,7 +753,7 @@ export const ptBR = {
       ownerLead: "Você instalou o agentes.chat neste {{device}}. Entre por aqui e crie uma senha nova em seguida.",
       notOwner: "Não é a conta de quem instalou? Peça a um dono do seu workspace um link de senha nova.",
       title: "Este servidor não manda e-mail.",
-      lead: "Peça a um dono do seu workspace um link de senha nova. Ele gera em Membros, e o link vale por 1 hora.",
+      lead: "Peça a um dono do seu workspace um link de senha nova. Ele gera em Configurações › Pessoas, e o link vale por 1 hora.",
       back: "Voltar para a senha",
     },
     reset: {
@@ -1170,7 +1170,8 @@ export const ptBR = {
         },
         workspace: {
           download: "Baixe o arquivo do outro workspace",
-          where: "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
+          where:
+            "Lá, em Configurações\u00a0›\u00a0Avançado\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
           open: "Abrir {{org}} numa aba nova",
           drop: "Solte aqui",
         },
@@ -1236,7 +1237,7 @@ export const ptBR = {
           "Arraste a pasta `~/.openclaw` inteira (ela traz todos os agentes) ou só um workspace. No Mac, ⌘⇧. mostra as pastas ocultas na janela de escolher.",
         paperclip: "Arraste a pasta do pacote (a que tem o COMPANY.md), solte um .zip dela ou cole o link do GitHub.",
         agenteschat:
-          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar aqui.",
+          "No outro workspace: Configurações → Avançado → Importar e exportar → Baixar o arquivo. Depois é só soltar aqui.",
       },
       request: {
         "grok-bot": {
@@ -2736,7 +2737,7 @@ export const ptBR = {
     tooMany_other: "Muitos códigos de entrada na última hora. Dá para gerar outro em {{count}} minutos.",
     localOnly: "Este servidor só abre no computador onde ele roda, então o celular não chega a ele.",
     localOnlyHow:
-      "No app do agentes.chat desse computador, ligue Acesso de outros aparelhos em Configurações › Servidor neste {{device}}. Depois volte aqui.",
+      "No app do agentes.chat desse computador, ligue Acesso de outros aparelhos em Configurações › Este {{device}} › Servidor neste {{device}}. Depois volte aqui.",
     title: "Abrir em outro dispositivo",
     tabPhone: "Celular",
     tabComputer: "Computador",
@@ -4710,8 +4711,8 @@ export const ptBR = {
     workspaceHelp: "Cada agente segue esta escolha até alguém mudar a dele na página do agente.",
     ownAgents_one: "{{count}} agente tem a própria escolha e não muda.",
     ownAgents_other: "{{count}} agentes têm a própria escolha e não mudam.",
-    actsAlone: "Os agentes agem sem pedir sua aprovação. Mude isso em Configurações › Geral.",
-    actsAloneAgent: "{{name}} age sem pedir sua aprovação. Mude isso em Configurações › Geral.",
+    actsAlone: "Os agentes agem sem pedir sua aprovação. Mude isso em Configurações › {{general}}.",
+    actsAloneAgent: "{{name}} age sem pedir sua aprovação. Mude isso em Configurações › {{general}}.",
     actsAloneOwn: "{{name}} age sem pedir sua aprovação. Mude isso na página do agente.",
   },
   /** Agents' own email (ADR 0333). {{name}}: the agent, {{org}}: the workspace, {{address}}: the agent's own address. */
@@ -6844,7 +6845,7 @@ export const ptBR = {
       several_other: "Aprova os {{count}} e os próximos, com qualquer valor.",
       off: {
         level: "{{name}} está em Sempre perguntar.",
-        mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
+        mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Aplicativos.",
         outside: "Veio de um e-mail, de um webhook ou de um app integrado: vale só desta vez.",
         asked: "{{name}} pediu este ok de propósito.",
         once: "Este pedido vale só desta vez.",
@@ -8140,7 +8141,7 @@ export const ptBR = {
           notReady:
             "O {{computer}} ainda está se preparando para o login do Claude para todos os agentes. Tente de novo em alguns minutos.",
           loginOff:
-            "O {{computer}} não consegue usar o login do Claude para todos os agentes agora. Remova esta conta em Contas de IA e conecte o Claude de novo.",
+            "O {{computer}} não consegue usar o login do Claude para todos os agentes agora. Remova esta conta em Configurações › IA e uso e conecte o Claude de novo.",
           sendFailed: "Não deu para enviar o código. Confira e tente de novo.",
           done: "A conta {{account}} entrou de novo no {{computer}}. Já está em uso.",
         },
@@ -8599,7 +8600,7 @@ export const ptBR = {
         missing_credential: "Falta uma chave {{provider}} no workspace.",
         credential_revoked: "A chave deste agente foi revogada.",
         credential_unreadable:
-          "A chave de API salva não abre, geralmente porque o segredo do servidor mudou depois que ela foi salva. Cole a chave de novo em Chaves de IA.",
+          "A chave de API salva não abre, geralmente porque o segredo do servidor mudou depois que ela foi salva. Cole a chave de novo em IA e uso.",
         credential_wrong_provider: "O modelo usa {{modelProvider}}, mas a chave é para {{keyProvider}}.",
         model_unlisted: "A OpenRouter não oferece mais {{model}}. Escolha outro modelo nas configurações do agente.",
         no_ai: "O agente estava sem uma IA disponível.",
@@ -10220,7 +10221,7 @@ export const ptBR = {
     localOnly:
       "Este servidor só abre no computador onde ele roda, então quem você convidar não consegue abrir o convite.",
     localOnlyHow:
-      "No app do agentes.chat desse computador, ligue Acesso de outros aparelhos em Configurações › Servidor neste {{device}}, ou rode o agentes.chat num servidor que essas pessoas consigam abrir. Depois convide.",
+      "No app do agentes.chat desse computador, ligue Acesso de outros aparelhos em Configurações › Este {{device}} › Servidor neste {{device}}, ou rode o agentes.chat num servidor que essas pessoas consigam abrir. Depois convide.",
     never: "Não expira",
     untilDate: "Até {{date}}",
     validFor: "Vale {{ttl}} depois de criado.",
@@ -14045,7 +14046,7 @@ export const ptBR = {
       readyText: "O que você fala chega aos agentes como texto.",
       record: "Gravar uma mensagem",
       ownerPhone:
-        "Escolha em Configurações › Voz na web ou no app para computador. Até lá, as mensagens de voz vão como áudio que as pessoas podem ouvir, e os agentes não conseguem ouvi-las.",
+        "Escolha em Configurações › {{general}} › Voz na web ou no app para computador. Até lá, as mensagens de voz vão como áudio que as pessoas podem ouvir, e os agentes não conseguem ouvi-las.",
     },
   },
   voiceSetup: {
@@ -15165,7 +15166,8 @@ export const ptBR = {
       title: "Sincronizar a wiki com Git",
       description:
         "Os arquivos Markdown desta pasta entrarão na wiki. Todas as páginas sem restrições e desbloqueadas serão publicadas no repositório.",
-      noConnection: "Conecte uma conta Git da equipe em Conectores antes de configurar a sincronização.",
+      noConnection:
+        "Conecte uma conta Git da equipe em Configurações › Aplicativos antes de configurar a sincronização.",
       connection: "Conta Git",
       chooseConnection: "Escolha uma conta da equipe",
       repository: "Repositório",
@@ -16766,12 +16768,12 @@ export const ptBR = {
      * Approving it on GitHub never links it here: the owner installs it from agentes.chat.
      */
     requested:
-      "Só o dono da conta do GitHub pode instalar o app. Peça para essa pessoa instalar em Aplicativos › GitHub neste workspace.",
+      "Só o dono da conta do GitHub pode instalar o app. Peça para essa pessoa instalar em Configurações › Aplicativos › GitHub neste workspace.",
     notVisible: "Sua conta do GitHub não vê essa instalação. Instale com uma conta que tenha acesso a ela.",
     otherWorkspace: "Essa conta do GitHub já está ligada a outro workspace. Remova o app de lá antes de instalar aqui.",
     /** O app foi instalado no próprio GitHub, não pelo agentes.chat (`github_app_error=installed_outside`). */
     installedOutside:
-      "O app foi instalado nessa conta do GitHub fora do agentes.chat. Remova o app no GitHub e instale de novo em Aplicativos › GitHub.",
+      "O app foi instalado nessa conta do GitHub fora do agentes.chat. Remova o app no GitHub e instale de novo em Configurações › Aplicativos › GitHub.",
     /**
      * O GitHub se recusou a dizer se a pessoa é dona da organização (`github_app_error=owner_unknown`, um 403): o mais
      * provável é que o app do GitHub deste servidor tenha sido criado sem a permissão de organização Members, que só
@@ -19543,7 +19545,7 @@ export const ptBR = {
         forbidden: "Seu cargo não pode gravar chamadas. Um admin pode permitir em Cargos.",
         busy: "Não dá para começar a gravar agora: muitas chamadas estão sendo gravadas. Tente de novo em alguns minutos.",
         storageUnsupported:
-          "Gravar precisa de um armazenamento de arquivos que aceite envio direto. Um admin pode mudar em Configurações, Armazenamento.",
+          "Gravar precisa de um armazenamento de arquivos que aceite envio direto. Um admin pode mudar em Configurações › Avançado › Armazenamento.",
         storageFull: "Não há mais espaço nos arquivos deste workspace para uma gravação. Libere espaço no Drive.",
         off: "A gravação de chamadas não está ligada aqui.",
         guest: "Só quem está na conversa direta pode gravar esta chamada.",
@@ -20073,7 +20075,7 @@ export const ptBR = {
       notOwner: "Só quem conectou este computador liga as ferramentas dele. Peça a essa pessoa.",
       ownMcpUnknown: "Esse servidor MCP não está mais no computador. Abra de novo para ver os que ele tem agora.",
       ownMcpVaultKey:
-        "Essa chave do Cofre não está mais compartilhada com este agente. Compartilhe em Configurações, Cofre, e escolha de novo.",
+        "Essa chave do Cofre não está mais compartilhada com este agente. Compartilhe em Configurações › Cofre, e escolha de novo.",
       askSelf: "O computador é seu: ligue com o botão.",
       /** "Pedir a um admin" from someone who may do it themselves. */
       adminAskSelf: "Você mesmo pode fazer isso aqui.",
@@ -20444,7 +20446,7 @@ export const ptBR = {
       // `{{device}}` in these strings, inside the desktop app (lib/desktop.ts).
       device: { mac: "Mac", windows: "PC", linux: "computador" },
       grantHere:
-        "É este {{device}}: libere pastas em Configurações\u00a0›\u00a0Este {{device}}, em Pastas e ferramentas.",
+        "É este {{device}}: libere pastas em Configurações\u00a0›\u00a0Este {{device}}\u00a0›\u00a0Pastas e ferramentas.",
       openFolders: "Abrir Pastas e ferramentas",
       openServers: "Abrir Servidor neste {{device}}",
       openApp: "Abrir Ajustes do app",
@@ -22384,7 +22386,7 @@ export const ptBR = {
       help: "Contagens como pessoas, agentes, tamanho das máquinas, tokens de IA usados, o volume de dados que os navegadores dos agentes enviam e recebem e com que rapidez os apps abrem e respondem. Nunca mensagens, arquivos, nomes ou sites.",
       envOff: "Desligado nas configurações deste servidor (TELEMETRY=off).",
       envOffDesktop:
-        "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Ajustes do app).",
+        "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Este computador\u00a0›\u00a0Ajustes do app).",
       envOffHere: "Desligado no app do agentes.chat deste computador.",
       see: "Ver o que é enviado",
       dialogTitle: "O que é enviado",
@@ -23652,7 +23654,7 @@ export const ptBR = {
           computer: "Confira se o computador está ligado e com o programa do agentes.chat atualizado.",
           vaultOff: "Ative Ver o Cofre nas ferramentas do agente.",
           creator: "Dê a essa pessoa um cargo com Criar rotinas.",
-          vault: "Confira em Configurações, Cofre se a chave está compartilhada com este agente.",
+          vault: "Confira em Configurações › Cofre se a chave está compartilhada com este agente.",
         },
       },
       toolsCapped: {
@@ -24075,7 +24077,7 @@ export const ptBR = {
       brain_unavailable_plan_owner:
         "O {{brain}} pensaria com um plano que não é do meu dono, então não uso. Conecte a conta do meu dono na minha página.",
       brain_unavailable_shared_login:
-        "Meu computador não consegue usar o login do Claude para todos os agentes agora. Respondo assim que conseguir. Se continuar falhando, conecte o Claude de novo em Contas de IA.",
+        "Meu computador não consegue usar o login do Claude para todos os agentes agora. Respondo assim que conseguir. Se continuar falhando, conecte o Claude de novo em Configurações › IA e uso.",
       brain_unavailable_lent_offline:
         "Estou sem internet agora: {{computer}} está offline, e os agentes deste workspace usam só a internet dele. Respondo quando ele voltar, ou assim que “Usar só a internet deste computador” for desligado na página dele.",
       brain_unavailable_lent_stalled:
@@ -29350,7 +29352,7 @@ export const ptBR = {
       right_hand: "Plugins vão para os agentes do time, não para o braço direito de alguém.",
       installed: "Este agente já tem este plugin.",
       no_computers: "Não há computadores para os agentes aqui.",
-      no_computer: "Este agente ainda não tem um computador. Conecte um em Configurações › Computadores.",
+      no_computer: "Este agente ainda não tem um computador. Conecte um em Dispositivos, nas Configurações.",
       computer_offline: "{{computer}} está desligado. Ligue e tente de novo.",
       computer_paused: "{{computer}} está pausado.",
       computer_slow: "{{computer}} demorou demais para responder.",

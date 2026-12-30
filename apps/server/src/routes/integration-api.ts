@@ -93,7 +93,7 @@ export function registerIntegrationApi(api: OpenAPIHono, deps: AppDeps) {
   api.openAPIRegistry.registerComponent("securitySchemes", "integrationToken", {
     type: "http",
     scheme: "bearer",
-    description: "An integration app's token (`agi_…`), made in Settings › Integrations.",
+    description: "An integration app's token (`agi_…`), made in Settings › Apps › Integrations.",
   });
   const v1 = new OpenAPIHono<Env>({ defaultHook: validationHook<Env>() });
   v1.use(

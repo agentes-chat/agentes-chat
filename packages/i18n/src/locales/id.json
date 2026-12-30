@@ -696,7 +696,7 @@
       "ownerLead": "Kamu memasang agentes.chat di {{device}} ini. Masuk dari sini, lalu buat kata sandi baru.",
       "notOwner": "Bukan akun orang yang memasangnya? Minta tautan kata sandi baru kepada pemilik workspace kamu.",
       "title": "Server ini tidak mengirim email.",
-      "lead": "Minta tautan kata sandi baru kepada pemilik workspace kamu. Ia membuatnya di Anggota, dan tautannya berlaku 1 jam.",
+      "lead": "Minta tautan kata sandi baru kepada pemilik workspace kamu. Ia membuatnya di Pengaturan › Orang, dan tautannya berlaku 1 jam.",
       "back": "Kembali ke kata sandi"
     },
     "reset": {
@@ -1090,7 +1090,7 @@
         },
         "workspace": {
           "download": "Unduh file dari ruang kerja lain",
-          "where": "Di sana, di Pengaturan › Impor dan ekspor › Unduh file.",
+          "where": "Di sana, di Pengaturan › Lanjutan › Impor dan ekspor › Unduh file.",
           "open": "Buka {{org}} di tab baru",
           "drop": "Letakkan di sini"
         },
@@ -1144,7 +1144,7 @@
         "hermes": "Di terminal, jalankan `hermes profile export` dengan nama profilnya lalu letakkan .tar.gz di sini. Atau seret folder `~/.hermes` untuk membawa semua profil.",
         "openclaw": "Seret seluruh folder `~/.openclaw` (membawa semua agen) atau satu ruang kerja saja. Di Mac, ⌘⇧. menampilkan folder tersembunyi di pemilih file.",
         "paperclip": "Seret folder paket (yang berisi COMPANY.md), letakkan .zip-nya, atau tempel tautan GitHub-nya.",
-        "agenteschat": "Di ruang kerja lain: Pengaturan → Impor dan ekspor → Unduh file. Lalu letakkan di sini."
+        "agenteschat": "Di ruang kerja lain: Pengaturan → Lanjutan → Impor dan ekspor → Unduh file. Lalu letakkan di sini."
       },
       "request": {
         "grok-bot": {
@@ -2481,7 +2481,7 @@
     "failed": "Kode tidak bisa dibuat.",
     "tooMany_other": "Terlalu banyak kode masuk dalam satu jam terakhir. Kamu bisa membuat yang baru dalam {{count}} menit.",
     "localOnly": "Server ini hanya terbuka di komputer tempat ia berjalan, jadi ponselmu tidak bisa menjangkaunya.",
-    "localOnlyHow": "Di aplikasi agentes.chat pada komputer itu, nyalakan Akses dari perangkat lain di Pengaturan › Server di {{device}} ini. Lalu kembali ke sini.",
+    "localOnlyHow": "Di aplikasi agentes.chat pada komputer itu, nyalakan Akses dari perangkat lain di Pengaturan › {{device}} ini › Server di {{device}} ini. Lalu kembali ke sini.",
     "title": "Buka di perangkat lain",
     "tabPhone": "Ponsel",
     "tabComputer": "Komputer",
@@ -4146,8 +4146,8 @@
     "edit": "Ubah",
     "workspaceHelp": "Setiap agen mengikuti pilihan ini sampai seseorang mengubah pilihannya di halaman agen.",
     "ownAgents_other": "{{count}} agen punya pilihan sendiri dan tidak berubah.",
-    "actsAlone": "Agen bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › Umum.",
-    "actsAloneAgent": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › Umum.",
+    "actsAlone": "Agen bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › {{general}}.",
+    "actsAloneAgent": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › {{general}}.",
     "actsAloneOwn": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di halaman agen."
   },
   "agentEmail": {
@@ -7215,7 +7215,7 @@
           },
           "startFailed": "Tidak ada jawaban dari {{computer}}. Coba lagi sebentar lagi.",
           "notReady": "Login Claude untuk semua agen masih disiapkan di {{computer}}. Coba lagi dalam beberapa menit.",
-          "loginOff": "Login Claude untuk semua agen tidak bisa berjalan di {{computer}} saat ini. Hapus akun ini di Akun AI, lalu hubungkan Claude lagi.",
+          "loginOff": "Login Claude untuk semua agen tidak bisa berjalan di {{computer}} saat ini. Hapus akun ini di Pengaturan › AI dan pemakaian, lalu hubungkan Claude lagi.",
           "sendFailed": "Tidak bisa mengirim kode. Periksa lalu coba lagi.",
           "done": "Akun {{account}} sudah masuk lagi di {{computer}}. Sekarang sedang dipakai."
         },
@@ -7580,7 +7580,7 @@
         "invalid_captcha_charge": "Penyedia CAPTCHA mengembalikan biaya yang tidak valid. Percobaan ini tidak dianggap diterima.",
         "missing_credential": "Ruang kerja tidak punya kunci {{provider}}.",
         "credential_revoked": "Kunci agen ini sudah dicabut.",
-        "credential_unreadable": "Kunci API yang disimpan tidak bisa dibuka, biasanya karena rahasia server berubah setelah kunci itu disimpan. Tempel lagi kuncinya di Kunci AI.",
+        "credential_unreadable": "Kunci API yang disimpan tidak bisa dibuka, biasanya karena rahasia server berubah setelah kunci itu disimpan. Tempel lagi kuncinya di AI dan pemakaian.",
         "credential_wrong_provider": "Modelnya dari {{modelProvider}}, tapi kuncinya dari {{keyProvider}}.",
         "model_unlisted": "OpenRouter tidak lagi menyediakan {{model}}. Pilih model lain di pengaturan agen.",
         "no_ai": "Agen ini tidak punya AI yang tersedia.",
@@ -9037,7 +9037,7 @@
     "linkEmpty": "Buat tautan untuk menyalinnya",
     "linkFailed": "Tautan tidak bisa dibuat. {{cause}}",
     "localOnly": "Server ini hanya terbuka di komputer tempat ia berjalan, jadi orang yang kamu undang tidak bisa membuka undangannya.",
-    "localOnlyHow": "Di aplikasi agentes.chat pada komputer itu, nyalakan Akses dari perangkat lain di Pengaturan › Server di {{device}} ini, atau jalankan agentes.chat di server yang bisa mereka buka. Lalu undang mereka.",
+    "localOnlyHow": "Di aplikasi agentes.chat pada komputer itu, nyalakan Akses dari perangkat lain di Pengaturan › {{device}} ini › Server di {{device}} ini, atau jalankan agentes.chat di server yang bisa mereka buka. Lalu undang mereka.",
     "never": "Tidak kedaluwarsa",
     "untilDate": "Sampai {{date}}",
     "validFor": "Berlaku {{ttl}} sejak dibuat.",
@@ -12648,7 +12648,7 @@
       "readyTitle": "Pesan suara sudah menyala",
       "readyText": "Yang kamu ucapkan sampai ke agen sebagai teks.",
       "record": "Rekam pesan",
-      "ownerPhone": "Pilih di Pengaturan › Suara di web atau di aplikasi desktop. Sampai saat itu, pesan suara terkirim sebagai audio yang bisa diputar semua orang, dan agen tidak bisa mendengarnya."
+      "ownerPhone": "Pilih di Pengaturan › {{general}} › Suara di web atau di aplikasi desktop. Sampai saat itu, pesan suara terkirim sebagai audio yang bisa diputar semua orang, dan agen tidak bisa mendengarnya."
     }
   },
   "voiceSetup": {
@@ -13639,7 +13639,7 @@
       "open": "Sinkronisasi Git",
       "title": "Sinkronkan wiki dengan Git",
       "description": "File Markdown dalam folder ini akan masuk ke wiki. Semua halaman yang tidak dibatasi dan tidak terkunci akan dipublikasikan ke repositori.",
-      "noConnection": "Hubungkan akun Git tim di Konektor sebelum mengatur sinkronisasi.",
+      "noConnection": "Hubungkan akun Git tim di Pengaturan › Aplikasi sebelum mengatur sinkronisasi.",
       "connection": "Akun Git",
       "chooseConnection": "Pilih akun tim",
       "repository": "Repositori",
@@ -15090,10 +15090,10 @@
     "notUninstalled": "Aplikasi dihapus di sini, tapi GitHub belum mengonfirmasi pencopotan dari {{account}}. Copot di sana.",
     "openPage": "Buka",
     "installed": "Aplikasi agentes.chat terpasang.",
-    "requested": "Hanya pemilik akun GitHub itu yang bisa memasang aplikasinya. Minta dia memasangnya dari Aplikasi › GitHub di ruang kerja ini.",
+    "requested": "Hanya pemilik akun GitHub itu yang bisa memasang aplikasinya. Minta dia memasangnya dari Pengaturan › Aplikasi › GitHub di ruang kerja ini.",
     "notVisible": "Akun GitHub-mu tidak bisa melihat pemasangan itu. Pasang dengan akun yang punya akses ke sana.",
     "otherWorkspace": "Akun GitHub itu sudah terhubung ke ruang kerja lain. Hapus aplikasinya di sana sebelum memasangnya di sini.",
-    "installedOutside": "Aplikasinya dipasang di akun GitHub itu di luar agentes.chat. Hapus di GitHub, lalu pasang lagi dari Aplikasi › GitHub.",
+    "installedOutside": "Aplikasinya dipasang di akun GitHub itu di luar agentes.chat. Hapus di GitHub, lalu pasang lagi dari Pengaturan › Aplikasi › GitHub.",
     "ownerUnknown": "GitHub tidak memberi tahu siapa pemilik organisasi itu. Pengelola server perlu menambahkan izin organisasi Members (hanya baca) ke aplikasi GitHub, lalu kamu pasang lagi.",
     "misconfigured": "Aplikasi GitHub di server memakai kunci rahasia yang salah, jadi pemasangan tidak bisa selesai. Pengelola server perlu mengganti kunci itu di pengaturan aplikasi.",
     "connectAccount": "Hubungkan akun GitHub",
@@ -18031,7 +18031,7 @@
       "recording": {
         "forbidden": "Peranmu tidak bisa merekam panggilan. Admin bisa mengizinkannya di Peran.",
         "busy": "Rekaman belum bisa dimulai sekarang: terlalu banyak panggilan yang sedang direkam. Coba lagi beberapa menit lagi.",
-        "storageUnsupported": "Rekaman butuh penyimpanan file yang menerima unggahan langsung. Admin bisa mengubahnya di Pengaturan, Penyimpanan.",
+        "storageUnsupported": "Rekaman butuh penyimpanan file yang menerima unggahan langsung. Admin bisa mengubahnya di Pengaturan › Lanjutan › Penyimpanan.",
         "storageFull": "Tidak ada ruang lagi di file workspace ini untuk rekaman. Kosongkan ruang di Drive.",
         "off": "Perekaman panggilan belum dinyalakan di sini.",
         "guest": "Hanya orang di percakapan langsung yang bisa merekam panggilan ini."
@@ -18510,7 +18510,7 @@
       "pausePast": "Pilih waktu di masa depan.",
       "notOwner": "Hanya orang yang menghubungkan komputer ini yang menyalakan alatnya. Minta kepada orang itu.",
       "ownMcpUnknown": "Server MCP itu sudah tidak ada di komputer. Buka ini lagi untuk melihat yang ada sekarang.",
-      "ownMcpVaultKey": "Kunci Vault itu tidak lagi dibagikan dengan agen ini. Bagikan di Pengaturan, Vault, lalu pilih lagi.",
+      "ownMcpVaultKey": "Kunci Vault itu tidak lagi dibagikan dengan agen ini. Bagikan di Pengaturan › Vault, lalu pilih lagi.",
       "askSelf": "Ini komputermu: nyalakan dengan tombolnya.",
       "adminAskSelf": "Kamu bisa melakukannya sendiri di sini.",
       "proxyInvalid": "Gunakan alamat proxy seperti socks5://user:password@host:1080 atau http://host:3128.",
@@ -20683,7 +20683,7 @@
       "label": "Kirim statistik pemakaian anonim ke agentes.chat",
       "help": "Angka seperti jumlah orang, agen, ukuran mesin, token AI yang terpakai, berapa banyak data yang dikirim dan diterima browser agen, dan seberapa cepat aplikasi terbuka dan berjalan. Tidak pernah pesan, file, nama, atau situs.",
       "envOff": "Dimatikan di pengaturan server ini (TELEMETRY=off).",
-      "envOffDesktop": "Dimatikan di aplikasi agentes.chat di komputer server ini (Pengaturan › Pengaturan aplikasi).",
+      "envOffDesktop": "Dimatikan di aplikasi agentes.chat di komputer server ini (Pengaturan › Komputer ini › Pengaturan aplikasi).",
       "envOffHere": "Dimatikan di aplikasi agentes.chat di komputer ini.",
       "see": "Lihat apa yang dikirim",
       "dialogTitle": "Apa yang dikirim",
@@ -21781,7 +21781,7 @@
           "computer": "Pastikan komputer menyala dan program agentes.chat-nya sudah diperbarui.",
           "vaultOff": "Nyalakan Melihat Vault di alat agen.",
           "creator": "Beri dia peran dengan Buat rutinitas.",
-          "vault": "Periksa di Pengaturan, Vault bahwa kunci dibagikan dengan agen ini."
+          "vault": "Periksa di Pengaturan › Vault bahwa kunci dibagikan dengan agen ini."
         }
       },
       "toolsCapped": {
@@ -22168,7 +22168,7 @@
       "brain_update_command": "Versi baru program agentes.chat memperbaiki ini. Untuk memperbaruinya, jalankan `agentes-runner update` di {{computer}}.",
       "brain_update_installer": "Versi baru program agentes.chat memperbaiki ini. Untuk memperbaruinya, jalankan lagi perintah instalasi di {{computer}}, sebagai root.",
       "brain_unavailable_plan_owner": "{{brain}} akan berpikir dengan paket yang bukan milik pemilikku, jadi tidak kupakai. Hubungkan akun pemilikku di halamanku.",
-      "brain_unavailable_shared_login": "Komputerku belum bisa memakai login Claude untuk semua agen sekarang. Aku akan menjawab begitu bisa. Kalau terus gagal, hubungkan Claude lagi di Akun AI.",
+      "brain_unavailable_shared_login": "Komputerku belum bisa memakai login Claude untuk semua agen sekarang. Aku akan menjawab begitu bisa. Kalau terus gagal, hubungkan Claude lagi di Pengaturan › AI dan pemakaian.",
       "brain_unavailable_lent_offline": "Aku tidak punya internet sekarang: {{computer}} sedang offline, dan agen di workspace ini hanya memakai internetnya. Aku akan menjawab saat komputer itu kembali, atau setelah “Pakai hanya internet komputer ini” dimatikan di halamannya.",
       "brain_unavailable_lent_stalled": "Aku tidak punya internet sekarang: {{computer}} sedang online, tapi tidak meneruskan koneksinya, dan agen di workspace ini hanya memakai internetnya. Aku akan menjawab saat komputer itu meneruskannya lagi, atau setelah “Pakai hanya internet komputer ini” dimatikan di halamannya.",
       "no_internet_lent": "Saya tidak punya internet. Saya hanya memakai internet {{computer}}, dan saat ini ia tidak membagikannya. Saya akan menjawab saat internet kembali, atau langsung jika saya kembali ke koneksi biasa.",
@@ -27084,7 +27084,7 @@
       "right_hand": "Plugin dipasang di agen tim, bukan di tangan kanan seseorang.",
       "installed": "Agen ini sudah punya plugin ini.",
       "no_computers": "Belum ada komputer untuk agen di sini.",
-      "no_computer": "Agen ini belum punya komputer. Hubungkan satu di Pengaturan › Komputer.",
+      "no_computer": "Agen ini belum punya komputer. Hubungkan satu di Perangkat, dalam Pengaturan.",
       "computer_offline": "{{computer}} mati. Nyalakan lalu coba lagi.",
       "computer_paused": "{{computer}} sedang dijeda.",
       "computer_slow": "{{computer}} terlalu lama menjawab.",

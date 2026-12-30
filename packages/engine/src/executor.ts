@@ -454,7 +454,7 @@ import { enqueue, jobsOfRun, PermanentJobError, runJobAtWork } from "./outbox";
 import { harnessReadsOutside, type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { askedFromOutside, readThreadOf } from "./outsider";
 import { assertPersonUnderLimit } from "./person-usage";
-import { placesNote } from "./places";
+import { placeName, placesNote } from "./places";
 import { welcomeSent } from "./product-events";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
 import { ASK_USER_TOOL, mailQuestionResult, QUESTION_MAX_CHARS, questionResult } from "./questions";
@@ -729,7 +729,7 @@ import {
   workQueueWaitId,
   workTopic,
 } from "./works";
-import { isPersonalWorkspace } from "./workspace-mode";
+import { isPersonalWorkspace, settingsListOf } from "./workspace-mode";
 
 const {
   agentActions,
@@ -1560,8 +1560,7 @@ const retryableOutage = (error: unknown) =>
 /** The note a run parked on a provider outage posts once; the apps word it by its cause (`outageNote`). */
 const PROVIDER_UNAVAILABLE_TEXT = "My AI provider isn't answering right now. I'll answer as soon as it's back.";
 /** The note of a run its computer's shared Claude login refused (`brainUnavailable.code` `shared_login_off`). */
-const SHARED_LOGIN_WAIT_TEXT =
-  "My computer can't run Claude's sign-in for all agents right now. I'll answer once it can. If it keeps failing, connect Claude again in AI accounts.";
+const SHARED_LOGIN_WAIT_TEXT = `My computer can't run Claude's sign-in for all agents right now. I'll answer once it can. If it keeps failing, connect Claude again in ${placeName("ai")}.`;
 /** That note once the provider answers again (`bodyCode` `provider_back`): it no longer says a wait is on. */
 const PROVIDER_BACK_TEXT = "My AI is back.";
 
@@ -4176,10 +4175,11 @@ async function executeRunInner(
       ...system.map((b) => b.text),
       ...context.messages.map((m) => (typeof m.content === "string" ? m.content : "")),
     ];
-    const [archived, renamed, ownMail] = await Promise.all([
+    const [archived, renamed, ownMail, settingsList] = await Promise.all([
       archivedAgentsPrompt(db, run.orgId, read),
       renamedAgentsPrompt(db, run.orgId, read),
       appRun || routineBriefOf(trigger?.meta)?.widget ? [] : ownMailBlock(db, agent, readsOwnMail),
+      settingsListOf(db, run.orgId),
     ]);
     // Per turn, like memory: a live computer session reads "# This turn", never a later system prompt.
     if (archived) system.push({ turn: true, found: true, text: archived });
@@ -4188,7 +4188,7 @@ async function executeRunInner(
     const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, {
       orgId: run.orgId,
       agentId: run.agentId,
-      personal: context.personal,
+      ...settingsList,
     });
     if (places) system.push({ turn: true, found: true, text: places });
     // Per turn: who writes in a channel changes from one message to the next, and its cached prompt doesn't.

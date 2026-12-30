@@ -177,7 +177,7 @@ export function pluginSearchDoc(
     category: t(`connectors.category.${recipe.category}`),
     description: t(`plugins.${pluginWords(recipe.id)}.text`),
     // The plugin's own words at any level: at "never" the last line would be about approvals instead.
-    words: pluginCapabilities(t, exists, recipe.id, "risky").map((line) => line.text),
+    words: pluginCapabilities(t, exists, recipe.id, "risky", "").map((line) => line.text),
   };
 }
 

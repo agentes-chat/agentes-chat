@@ -341,33 +341,6 @@ describe("help pages in every language", () => {
     }
   });
 
-  test("every Settings › X a page names is a settings section the app shows, in that language's words", () => {
-    const at = (tree: unknown, key: string) =>
-      key
-        .split(".")
-        .reduce<unknown>((n, k) => (n && typeof n === "object" ? (n as Record<string, unknown>)[k] : undefined), tree);
-    const sections = Object.keys(en.settings.section);
-    const wrong: string[] = [];
-    for (const [code, pages] of Object.entries(HELP)) {
-      const words = STRINGS[code as keyof typeof STRINGS];
-      const say = (key: string) => String(at(words, key) ?? at(STRINGS.en, key));
-      const labels = new Set(sections.map((k) => say(`settings.section.${k}`)));
-      // The desktop app's own entry, "This {{device}}", with the help's word for the computer.
-      const [before = "", after = ""] = say("settings.thisDevice.title").split("{{device}}");
-      const title = say("settings.title");
-      for (const doc of Object.values(pages))
-        for (const line of linesOf(doc))
-          for (const m of line.matchAll(/\*\*([^*]+)\*\*/g)) {
-            const [root, first] = (m[1] ?? "").split("\u00a0›\u00a0");
-            if (root !== title || !first) continue;
-            const device =
-              first.startsWith(before) && first.endsWith(after) && first.length > before.length + after.length;
-            if (!labels.has(first) && !device) wrong.push(`${code}: ${m[1]}`);
-          }
-    }
-    expect(wrong).toEqual([]);
-  });
-
   const shape = (b: HelpBlock) => (typeof b === "string" ? "p" : "list" in b ? `list:${b.list.length}` : "code");
   for (const [code, pages] of Object.entries(HELP)) {
     test(`${code}: each page it has matches English section by section, and the rest show in English`, () => {

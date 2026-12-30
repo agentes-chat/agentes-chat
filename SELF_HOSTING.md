@@ -57,6 +57,9 @@ The server needs no model key of its own. Each organization adds its own keys (C
 Gemini, DeepSeek, Kimi, Z.ai, MiniMax, Command Code or OpenRouter) in **Settings → AI and usage**. Keys are stored encrypted with a key derived from `AGENTES_SECRET` and are
 never sent to browsers.
 
+This guide names each place in Settings as a team's workspace lists it. In a personal workspace, **Devices** is on the
+list itself, **People** and **Roles** are under **Advanced**, and **Workspace** is called **About you**.
+
 **Requirements**
 
 - A 64-bit Linux server (amd64 or arm64), or a Mac with Docker Desktop, OrbStack or Colima for
@@ -178,7 +181,7 @@ reads the address from Tailscale and writes `PUBLIC_URL`.
 
 **People you invite** need your tailnet too: invite them at https://console.tailscale.com/admin/users
 (**Invite users**), or share only this server with their tailnet (its **⋯** menu on the Machines
-page, **Share**). Then invite them in the app, from **Settings → Members and invitations**.
+page, **Share**). Then invite them in the app, from **Settings → People → Invitations**.
 
 **Running the install again** is safe: the installer skips what's already there, and the setup
 keeps `.env` and fills in only what's missing, asking with your current answers as defaults. A
@@ -251,7 +254,7 @@ Run anyway**). `/download` shows each step with pictures. Then:
 The site's workspace switcher (and the app's menus) switches between instances; each keeps its own
 sign-in. The servers the app opens are also listed in **Settings › This Mac › App settings**.
 
-- **Agents on that computer:** in the instance's onboarding or **Settings › Devices**, click **Use
+- **Agents on that computer:** in the instance's onboarding or **Settings › Advanced › Devices**, click **Use
   this Mac** (**Use this PC** on Windows, **Use this computer** on Linux). The app asks first, in its
   own dialog naming the instance and the organization. Its agents start with commands, the browser and
   Claude Code or Codex when the computer has them, and no folders of yours. Commands are on by
@@ -260,10 +263,10 @@ sign-in. The servers the app opens are also listed in **Settings › This Mac �
   with agentes.chat Cloud the same way. Until you pair it,
   nothing of the computer is used. The app never offers the computer that runs the instance: its agents
   work there through the instance itself (This server as the agents' computer, below).
-- **Linux, a server or a VM:** **Settings › Devices › Connect a device** shows the command, and
+- **Linux, a server or a VM:** **Settings › Advanced › Devices › Connect a device** shows the command, and
   Agent computers below explains it.
 
-Unless it has builds of its own (`DESKTOP_RELEASES_TOKEN`), the page that offers the app (Settings ›
+Unless it has builds of its own (`DESKTOP_RELEASES_TOKEN`), the page that offers the app (Settings › Advanced ›
 Devices, and onboarding's computer step) asks agentes.chat for its newest version as it opens, from
 your browser or the app's window: the request names the system and, like any request a page makes to
 another site, carries this instance's address (its `Origin` header) and the browser's IP. The app asks
@@ -280,7 +283,7 @@ instance runs on a VPS and you use it from the desktop app on your own computer,
 through that computer's internet instead: your home address and location, as if you opened them yourself.
 
 **Who lends.** Each person's connected computer (the desktop app's **Use this Mac/PC**, or a runner they paired)
-shows **Agents use this computer's internet** on its page in Settings › Devices, in the desktop app's Preferences
+shows **Agents use this computer's internet** on its page in Settings › Advanced › Devices, in the desktop app's Preferences
 and on the phone. It is on by default; only the person who connected it turns it on, and an admin may turn it off.
 The owners of computers paired before this existed hear it once in the inbox, with **Turn off**. Among the
 computers that lend and are online, those the desktop app runs come first, then the one turned on last carries the
@@ -337,7 +340,7 @@ that ignore proxy settings still go out their own way: on a self-hosted server i
 <details>
 <summary><b>A proxy of your own for agents</b></summary>
 
-Settings › Devices has **Proxy for agents**: an HTTP, HTTPS or SOCKS5 address (`socks5://user:password@host:1080`)
+Settings › Advanced › Devices has **Proxy for agents**: an HTTP, HTTPS or SOCKS5 address (`socks5://user:password@host:1080`)
 that every computer's agents use, and each computer's page can set its own, which wins there. It comes first: a
 computer's proxy, else the workspace's, then a person's lent internet, then the usual way. While one is set, agents'
 browsers and programs go through it alone, so a proxy that is down makes their websites fail until it is back or
@@ -353,7 +356,7 @@ public address, unless you allowed its range for outbound connections.
 <details>
 <summary><b>Phones for agents</b></summary>
 
-Agents use a phone through a computer you connected (Connect a computer, above): **Settings › Devices
+Agents use a phone through a computer you connected (Connect a computer, above): **Settings › Advanced › Devices
 › Connect a device**, then **Android phone** or **iPhone**. The steps follow what that computer sees.
 
 - **Android by cable** (recommended): the computer needs Android platform-tools (`adb` on the PATH or
@@ -794,7 +797,7 @@ here; the phone, the team and the links the site hands out use the address for p
 **Usage statistics.** Like any self-hosted install, it sends agentes.chat an anonymous usage report
 once a day (Optional services and what they receive lists every field in it). To turn it off, put
 `TELEMETRY=off` in `~/.agentes/.env` and start it again (the desktop app's **Send anonymous usage
-statistics** switch does that), or use the switch in **Settings → General → Usage statistics**.
+statistics** switch does that), or use the switch in **Settings → Workspace → Usage statistics**.
 Installed by hand, `agentes-server telemetry` prints the next report and sends nothing (with the server
 stopped); while it runs, and from the desktop app, **See what is sent** there shows the same.
 
@@ -882,12 +885,12 @@ can ask this server's agents for tasks: the person pastes the server's address, 
 picks a workspace, and the app can list agents and channels, send a task to an agent as that person, wait for
 and read the reply, and see recent tasks. It acts with exactly the person's permissions, never approves an
 agent's action (approvals stay with people in the chat) and changes no settings. It is on by default, with
-nothing to configure: Settings → Apps de IA shows the address and the steps for each app.
+nothing to configure: Settings → Your account → AI apps shows the address and the steps for each app.
 
 - **The address** is `PUBLIC_URL` + `/mcp`, for example `https://chat.example.com/mcp` (`/mcp/` works too).
 - **Sign-in** is OAuth 2.1 on this server itself (PKCE, the app registers on its own), which needs https
   except on `localhost`. A server reached over plain http on a LAN: use a **personal token** instead
-  (Settings → Apps de IA → Tokens pessoais), sent as `Authorization: Bearer agp_…`. It works on `/mcp` only, in
+  (Settings → Your account → AI apps → Personal tokens), sent as `Authorization: Bearer agp_…`. It works on `/mcp` only, in
   one workspace. One with no expiry takes a sign-in in the last 10 minutes.
 - **Who calls from where**: claude.ai, the Claude apps and ChatGPT call from their own servers, so the server
   needs a public https address (a domain, or Tailscale Funnel: What needs a public URL). Claude Code, Cursor and
@@ -930,7 +933,7 @@ internet instead, and need it public:
   days and those of open code sessions (at most 25 per installation): comments, reviews on pull requests agents
   opened, merges and closes, and items opened naming the app. Mentions of the app on other repositories, a failed
   check on an agent's branch, discussions and review requests aren't heard then. The GitHub panel in
-  **Settings → Connectors** says so, and checks the installations with GitHub when it opens.
+  **Settings → Apps** says so, and checks the installations with GitHub when it opens.
 - Composio's events (`/api/webhooks/composio`, with `COMPOSIO_API_KEY`): new mail for routines, and connector
   accounts that expired.
 - Email for agents' own addresses (`/api/webhooks/agent-mail`, with `AGENT_MAIL_API_KEY`). Where MillionSend can't
@@ -1079,7 +1082,7 @@ and your own `~/.claude/settings.json`, never load.
 
 **Sign-up.** The first account is allowed unless an owner link or the desktop app's owner key holds
 it (below). After it, with `ALLOW_SIGNUP=false` (the default), only invited people get in: invited by
-email from **Settings → Members and invitations**. A workspace's invitation link lets nobody in by
+email from **Settings → People → Invitations**. A workspace's invitation link lets nobody in by
 itself, nor opens sign-up: whoever opens it asks to join, and an owner or admin approves each person.
 With email set up, whoever asks first proves the address with a 6-digit code sent to it, unless
 they're signed in with that address confirmed. Approving lets in at once a confirmed account with
@@ -1153,9 +1156,9 @@ apps, removes the ways to sign in added since the change and clears the password
 one). Nobody can sign up with that address meanwhile. Without email the address changes at once, with no code or link,
 except one a sign-in provider confirmed, which needs email to change.
 
-**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows with no engine too: a recording then goes as audio people play, and agents are told they can't hear it. As the server's owner, download the speech model to this computer in **Settings › Voice** (below), or pick a provider and paste its key there, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
+**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows with no engine too: a recording then goes as audio people play, and agents are told they can't hear it. As the server's owner, download the speech model to this computer in **Settings › Workspace › Voice** (below), or pick a provider and paste its key there, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
 
-**Voice messages on this computer, from Settings.** On a computer with 8 GB of memory and 2 GB free (a container's limit counts), **Settings › Voice › Download and turn on** fetches `agentes-speech` (`tools/speech-helper`, Parakeet and Whisper tiny on sherpa-onnx, about 740 MB) from this project's GitHub release, checks every file's sha256, and runs it on 127.0.0.1 as the `local` engine: no Docker service and no Python. It keeps its files beside `FILES_DIR` (`~/.agentes/speech`, or the `speech-local` volume at `/data/speech`), resumes a stopped download, frees its memory after 10 idle minutes and starts again once if it stops. Its models' licenses are in `tools/speech-helper/NOTICE` (Parakeet: CC BY 4.0).
+**Voice messages on this computer, from Settings.** On a computer with 8 GB of memory and 2 GB free (a container's limit counts), **Settings › Workspace › Voice › Download and turn on** fetches `agentes-speech` (`tools/speech-helper`, Parakeet and Whisper tiny on sherpa-onnx, about 740 MB) from this project's GitHub release, checks every file's sha256, and runs it on 127.0.0.1 as the `local` engine: no Docker service and no Python. It keeps its files beside `FILES_DIR` (`~/.agentes/speech`, or the `speech-local` volume at `/data/speech`), resumes a stopped download, frees its memory after 10 idle minutes and starts again once if it stops. Its models' licenses are in `tools/speech-helper/NOTICE` (Parakeet: CC BY 4.0).
 
 **Voice messages on this machine.** The `speech` profile runs NVIDIA's Parakeet on this server, as agentes.chat's Cloud does: add `speech` to `COMPOSE_PROFILES` and set `LOCAL_SPEECH_URL=http://speech:8000/v1`, then `docker compose up -d`. The first pull is about 1 GB, its models included; once it has started, it needs no internet, and its network reaches only the app. Parakeet knows 25 European languages and picks the one spoken, once a language guess gives them together at least `SPEECH_LANGUAGE_MIN` (0.7); another language, an unsure guess, a recording it hears no words in, or one that arrives when every worker is taken, goes to the next engine at once, so give it one: `SPEECH_ENGINES=local,deepinfra` with `DEEPINFRA_API_KEY`, for example. Without one, a recording in another language goes out as audio with no words, and a busy server's wait for the job's retries; `SPEECH_LANGUAGE_MIN=0` then gives Parakeet every recording, unsure ones included. By default it takes up to 4 CPUs and 4 GB of memory (`SPEECH_CPUS`, `SPEECH_MEMORY`; Docker refuses more CPUs than the machine has, so set `SPEECH_CPUS=2` on a 2-CPU server), runs 2 recordings at once on 2 threads each (`SPEECH_WORKERS`, `SPEECH_THREADS`) and lets 4 more wait up to 3 seconds each (`SPEECH_QUEUE`, `SPEECH_WAIT_SECONDS`); a short note takes a few seconds. `LOCAL_SPEECH_API_KEY`, when set, is the key both sides use. The service runs `ghcr.io/agentes-chat/speech`, published with each release under the app's tags, and `AGENTES_SPEECH_IMAGE` holds a version; from a checkout, `docker build -t agentes-speech:local deploy/speech` builds it (downloading the models from Hugging Face), with `AGENTES_SPEECH_IMAGE=agentes-speech:local`.
 
@@ -1181,7 +1184,7 @@ The model may give at most 1024 numbers per vector; fewer are padded with zeros.
 **Files.** The compose file stores uploaded files (Drive files, attachments, photos) in the `files`
 volume. With all four `S3_*` variables set they go to that bucket instead, and with neither, into
 Postgres. Choose before the first upload: a file stays in the store it was written to. An
-organization can also keep its files in a bucket of its own (**Settings → Storage**).
+organization can also keep its files in a bucket of its own (**Settings → Advanced → Storage**).
 
 A file can have up to 10 GB (`MAX_FILE_MB`), 1 GB when files are in Postgres. Over 8 MB it goes up in parts, so the
 server never holds one whole, a proxy's body limit (Cloudflare's 100 MB) doesn't stop it, and a dropped connection sends
@@ -1219,7 +1222,7 @@ set to the key of a project of yours at https://composio.dev, they connect throu
 Composio's page with Composio's own app (in English, and the service's consent screen says "Composio"),
 with no key to paste. Without it they don't show in **Add connector**, and the ones waiting on their
 vendor show as coming soon. Composio bills your project per tool call; `COMPOSIO_CALLS_PER_MONTH` caps
-each workspace (0, the default, for none), and **Settings → Usage** shows each workspace its calls this
+each workspace (0, the default, for none), and **Settings → AI and usage** shows each workspace its calls this
 month. To use an OAuth app of your own instead of Composio's, add it to your Composio project as an auth
 config for its toolkit and set `COMPOSIO_AUTH_CONFIGS=googledrive=ac_…` (several pairs separated by
 commas). Point a Composio webhook subscription at `{PUBLIC_URL}/api/webhooks/composio` and set its
@@ -1235,7 +1238,7 @@ any other workspace and from anywhere on the internet. List the server's host wi
 holds too, and every tool call an agent makes to it says, verifiably, who is calling:
 `MCP_CALLER_IDENTITY=tools.example.com=<secret>` (a bare lower-case host name; a secret of at least 32
 characters, `openssl rand -base64 48`; several pairs separated by commas, with no spaces), then restart.
-Connect the server as usual, by its address in **Settings → Connectors**. Each `tools/call` to it then
+Connect the server as usual, by its address in **Settings → Apps**. Each `tools/call` to it then
 carries, in the request's `params._meta["chat.agentes/caller"]`, a JWT signed with the secret (HS256):
 
 | Claim | What it is |
@@ -1271,7 +1274,7 @@ stays with the `provider` that first read it: an agent named there that thinks w
 before it reads anything, and says so. A routine's own run that read such an answer delivers no report.
 The same key from a server you did not list changes nothing. [ADR 0190](docs/adr/0190-confidential-results.md) has the rest.
 
-**Deleting workspaces and accounts.** An owner deletes a workspace in **Settings → General**, with a
+**Deleting workspaces and accounts.** An owner deletes a workspace in **Settings → Workspace**, with a
 code emailed to them (with no email set up, their password instead): it turns read-only for everyone at
 once, its agents stop, and it is deleted for good 7 days later. Until then any owner can restore it. An
 account is deleted from **Settings → Your account**, or the account page on the phone, with the same
@@ -1357,7 +1360,7 @@ suspected abuse. The server has no record that could prove it, so it names no re
 never opens a support request's words or what people said to each other in a direct conversation,
 and is capped at 150 reads a day for the whole server. Every read is recorded before any text
 leaves, in the events feed with your reason. Requests and faults show in each workspace's own audit
-log at once (**Settings → Audit log**: who read what, at whose request or for which failed run,
+log at once (**Settings → Advanced → Audit log**: who read what, at whose request or for which failed run,
 never your reason). A read to investigate abuse shows there when you disclose it, which you owe
 within 7 days and as soon as your review ends: `POST /orgs/{orgId}/content-reads/disclosure` with
 your full token and `{ from, to, count }` writes one entry that says you reviewed that many items
@@ -1435,16 +1438,16 @@ It never holds messages, files, names, emails, hostnames, paths, prompts, IP add
 browsers visit, or ids of workspaces, people or computers (the request itself comes from your server's
 address, as any request does). `docker compose run --rm agentes telemetry` (without Docker,
 `agentes-server telemetry`) prints exactly the next report, whether it is on or off, and sends nothing.
-In the app, **Settings → General → Usage statistics → See what is sent** shows the same. Turn it off
+In the app, **Settings → Workspace → Usage statistics → See what is sent** shows the same. Turn it off
 either way:
 
 - `TELEMETRY=off` in `.env`, then `docker compose up -d` (the server reads it when it starts); without
   Docker, in `~/.agentes/.env`, then start it again. This wins over the switch below.
-- The switch in **Settings → General → Usage statistics**. Only the installation's first account (the
+- The switch in **Settings → Workspace → Usage statistics**. Only the installation's first account (the
   person who set it up) sees it.
 
 **Send a report.** Where something fails (an agent's browser that doesn't open, a computer that stopped
-answering, an agent's run that failed, the desktop app's server that won't start) and in **Settings → General**,
+answering, an agent's run that failed, the desktop app's server that won't start) and in **Settings → Workspace**,
 **Send a report** shows a report in full, then sends it to the agentes.chat team only when someone presses **Send**,
 so it goes even with `TELEMETRY=off`. The server posts it as JSON to `PROBLEM_REPORT_URL`
 (`https://telemetry.agentes.chat/v1/problem-report`); the desktop app posts its own (its cover and Settings →
@@ -1490,7 +1493,7 @@ one, `https://app.agentes.chat/api/desktop/update` (its version and package type
 for its newest version from the browser (Connect a computer, above, says what that request carries).
 The instance itself downloads nothing from agentes.chat.
 
-**Newer releases.** For whoever configures a workspace, **Settings › About** (and the phone's About screen)
+**Newer releases.** For whoever configures a workspace, **Settings › Advanced › About agentes.chat** (and the phone's About screen)
 asks GitHub for this repository's releases (`https://api.github.com/repos/agentes-chat/agentes-chat/releases`)
 from the browser or the phone, never from the instance itself, at most every 6 hours. It carries no cookie and no
 referrer, but, like any request a page makes to another site, it carries this instance's address (its
@@ -1538,7 +1541,7 @@ party only when you turn that service on:
 | MillionSend or Resend | `MILLIONSEND_API_KEY` | Each email the app sends: recipients, subject and body, links included. `SMTP_URL` uses your own mail server instead. |
 | MillionSend, for agents' own addresses | `AGENT_MAIL_API_KEY` with the other `AGENT_MAIL_*` | Each agent's address and name with its workspace's name, and every email the agent gets or sends: people outside write to that MillionSend, which keeps the email and its files and checks them, and this server reads them there. |
 | agentes.chat push relay | A phone signed in to the instance: an Android phone unless `FIREBASE_SERVICE_ACCOUNT` is set, an iPhone unless `APNS_KEY` is, neither when `PUSH_SENDER` is `direct` or `off` | Once, to register the instance: its version. Then, for each push to that phone: its push token (FCM's or Apple's; for an iPhone also the app's bundle id), a title (up to 80 characters), a line of text (up to 180) and what the notification opens (ids of the workspace, conversation or request), which the relay passes to Firebase Cloud Messaging or to Apple without keeping them. |
-| agentes.chat's voice service | The server's owner copies the **Server ID** in **Settings → About agentes.chat**, with the button or by hand, on a server without `VOICE_SERVICE_URL`. `CALLS_SERVICE_URL=` (empty) in `.env` turns it off: no Server ID, and nothing asked | From the copy, for 7 days at most or until the answer is yes: the question whether this server has calls, with its Server ID, the secret that proves the ID, the server's version and the number of the protocol it speaks. It asks at once, each minute for an hour, then every 15 minutes, and each minute too while the page with the ID is open; copying again starts over. Until the ID is copied, opening the page sends nothing. Once agentes.chat turned calls on for the server, while people use the app or agents work: the same question, at most once a minute for each process of the server (after one that failed, at most every 15 seconds); and, in a call or not, a request for the list of voices when an agent's settings or page is opened or an agent changes its voice, and one for each sample played, with the voice, the language and the pace. Every request carries the ID, its secret and the protocol's number. A server too old for the voice service has no calls until it is updated, and says so under its Server ID. In a call: its sound, video and shared screens, the names of who is in it and of the call, and people's connection addresses, as in any video call; and for the agents in it, what is said and what they answer, their name, role and instructions, the workspace's name, context and the names to recognize when spoken, the conversation's last messages, and, while an agent works for the call, what it is doing, the title and site of the page in its browser, and what it is waiting for. The keys and plans agents think with never go there. Back comes, for the server to keep and act on: who joined, left and spoke, what was said, and a picture of the screen someone shares as they ask for work, which is where an agent's work for a call starts. |
+| agentes.chat's voice service | The server's owner copies the **Server ID** in **Settings → Advanced → About agentes.chat**, with the button or by hand, on a server without `VOICE_SERVICE_URL`. `CALLS_SERVICE_URL=` (empty) in `.env` turns it off: no Server ID, and nothing asked | From the copy, for 7 days at most or until the answer is yes: the question whether this server has calls, with its Server ID, the secret that proves the ID, the server's version and the number of the protocol it speaks. It asks at once, each minute for an hour, then every 15 minutes, and each minute too while the page with the ID is open; copying again starts over. Until the ID is copied, opening the page sends nothing. Once agentes.chat turned calls on for the server, while people use the app or agents work: the same question, at most once a minute for each process of the server (after one that failed, at most every 15 seconds); and, in a call or not, a request for the list of voices when an agent's settings or page is opened or an agent changes its voice, and one for each sample played, with the voice, the language and the pace. Every request carries the ID, its secret and the protocol's number. A server too old for the voice service has no calls until it is updated, and says so under its Server ID. In a call: its sound, video and shared screens, the names of who is in it and of the call, and people's connection addresses, as in any video call; and for the agents in it, what is said and what they answer, their name, role and instructions, the workspace's name, context and the names to recognize when spoken, the conversation's last messages, and, while an agent works for the call, what it is doing, the title and site of the page in its browser, and what it is waiting for. The keys and plans agents think with never go there. Back comes, for the server to keep and act on: who joined, left and spoke, what was said, and a picture of the screen someone shares as they ask for work, which is where an agent's work for a call starts. |
 | Firebase Cloud Messaging (Google) | An Android phone signed in to the instance (through the relay above, or directly with `FIREBASE_SERVICE_ACCOUNT`) | For each push to that phone: its FCM token, the title, the line of text and what the notification opens. Directly, also a request signed with the service account's key, for an access token. |
 | Apple Push Notification service | An iPhone signed in to the instance (through the relay above, or directly with `APNS_KEY`) | For each push to that iPhone: its device token, the app's bundle id, the title, the line of text and what the notification opens. Directly, each request also carries a token signed with the APNs key. |
 | Your browser's push service (Google, Mozilla, Apple, Microsoft) | Someone turns on **Notifications in this browser** (`WEB_PUSH=off` hides it) | For each push to that browser: the notification encrypted to that browser (RFC 8291), which the push service can't read, the instance's public key, and a contact for the instance: `PUBLIC_URL` when it is a public https address, else the `EMAIL_FROM` address, else agentes.chat's site. |
@@ -1587,7 +1590,7 @@ A Gemini key without billing lets Google use what it receives.
 
 Connectors (MCP servers, GitHub, Linear and the others) receive what agents send them, within the
 scopes you grant each agent. Installing a skill from a private GitHub repository downloads it from
-GitHub on the server, with the workspace's GitHub connection (a token pasted in **Settings → Connectors** works
+GitHub on the server, with the workspace's GitHub connection (a token pasted in **Settings → Apps** works
 without an OAuth app) or the GitHub App.
 
 </details>
@@ -1612,7 +1615,7 @@ instruction asks the agent to add it.
 
 There are two ways to set the app up:
 
-- **From Settings.** The server's owner opens **Settings → Connectors** and, on the card **This server's GitHub
+- **From Settings.** The server's owner opens **Settings → Apps** and, on the card **This server's GitHub
   app**, chooses **Create the app on GitHub**. GitHub creates the app under their GitHub account with everything
   filled in, and sends them back; the app's keys are kept sealed in the database (they open only with this
   `AGENTES_SECRET`). To own it under a GitHub organization, transfer it on GitHub afterwards. Only the server's
@@ -1637,14 +1640,14 @@ There are two ways to set the app up:
     permissions: Members read, Projects read and write. Installable by any account.
 
 Then an admin of each workspace installs it on the repositories its agents may use: connecting GitHub offers
-**The agentes.chat app** first, and **GitHub repositories** in **Settings → Connectors** has **Install the agentes.chat
+**The agentes.chat app** first, and **GitHub repositories** in **Settings → Apps** has **Install the agentes.chat
 app** (on the web and the phone). Each account it's installed on has **Manage on GitHub**, GitHub's page where that
 account's repositories are picked, and **Remove**, which also uninstalls the app from that GitHub account. Without a
 GitHub account connected, the app alone is the workspace's GitHub (**Connect a GitHub account** adds one). GitHub
 Projects on a personal account need an account. Admins who aren't the server's owner are told the owner can create
 the app while it's missing. Only an installation made from a workspace's install links to it: one installed on GitHub
 directly, or approved there from a member's request, is refused until it is removed on GitHub and installed again from
-**Settings → Connectors**.
+**Settings → Apps**.
 
 Each call an agent makes gets a token with only what the tool needs, and deleting a repository or adding a ruleset
 asks a person first. An app created before has fewer permissions: add these on GitHub (the app's settings,
@@ -1660,7 +1663,7 @@ Agents run commands and code, drive a browser, and can think with Claude Code or
 computer that runs the runner: this server itself (This server as the agents' computer, below) or
 one you connect, a server, a VM or a laptop.
 
-**Settings › Devices › Connect a device** shows the command for this instance:
+**Settings › Advanced › Devices › Connect a device** shows the command for this instance:
 
 ```sh
 curl -fsSL https://chat.example.com/api/machines/install.sh | sh
@@ -1707,7 +1710,7 @@ with their browser, files and a terminal, that you watch live and take control o
   That command installs only the packages and leaves the runner as it is. The server setup includes them in
   system mode (`--system --desktop`). A runner in system mode (`--system`, which runs as root) that finds
   them missing installs them itself, except on a computer with no browser (`--no-browser`): the computer's
-  page in **Settings › Devices** says **Installing** meanwhile. Any other runner never installs system
+  page in **Settings › Advanced › Devices** says **Installing** meanwhile. Any other runner never installs system
   packages by itself; its page says what is missing, with the command to copy, and `agentes-runner status`
   says it on the computer. Within a minute of their install the computer tells your server, and the agent's
   page shows its screen. `--no-desktop` installs none and turns the desktop tool off, which also keeps the
@@ -1909,7 +1912,7 @@ delete their account; one installed with `--system` is the team's and stays.
 | Simple mode (the setup's choice where systemd lacks `BPF_FRAMEWORK`, as on Ubuntu) | one user, `agentes`, for all of them | every other agent's folders, but not yours or the server's |
 | The command above without `--system`, a Mac, Windows | the user that runs the runner: on your own computer, you | every other agent's folders, and whatever that user can |
 
-To check one: its page in **Settings › Devices** says "Each agent works as their own user, in their own folder."
+To check one: its page in **Settings › Advanced › Devices** says "Each agent works as their own user, in their own folder."
 under **Details** only with `--system`. On the computer, `getent passwd | grep '^ag-'` lists one user per agent
 that has worked there (each is made at that agent's first request); in simple mode there is only `agentes`.
 
@@ -1937,7 +1940,7 @@ one more place, shared by the whole workspace: "Lodi (shared)" on that computer 
 person's own place reaches it. A person's own place is used only for what that person asks Lodi in their own
 conversation with Lodi: a routine that reports there, or anything else nobody asked for there, has no computer.
 Whoever may open any agent's computer (the admins of computers) opens it from the computer's page in Settings,
-Computers. Turning all three of Lodi's computer permissions off ends that place and stops what runs there, and
+under Advanced, Devices. Turning all three of Lodi's computer permissions off ends that place and stops what runs there, and
 turning one back on starts an empty one. The ended place's files stay on the computer's disk under a user nothing
 runs as, until you delete that user.
 
@@ -2043,7 +2046,7 @@ stays writable by the others whatever their umask; without it, it stays readable
 organization gets a folder and a group of its own (`/srv/agentes/shared-<id>`), so nothing crosses between
 organizations. Without `--system` it is `shared` in the runner's workspace. Agents are told to look there
 before downloading anything big, to keep credentials, `.env` files and sign-in folders out of it, and to
-check the free space first. **Settings › Devices** shows its path, its size (measured hourly) and the
+check the free space first. **Settings › Advanced › Devices** shows its path, its size (measured hourly) and the
 free space on the disk, and the workspace's admins get a notification when that disk passes 85%.
 
 Mac and Windows computers get no agents' desktops: the agent's browser runs headless, and its card
@@ -2305,7 +2308,7 @@ workspaces: a person you invite (Sign-up, under Configuration) can make one of t
   who made it. Only that workspace's agents think with it, and it stays on that computer.
 - **This server's own computer serves only the workspaces the installation's first account made** and is
   an owner or admin of. A workspace someone else made gets no agents on it, even if they make you an admin
-  there: connect a computer from that workspace (**Settings › Devices**), such as their own PC with the
+  there: connect a computer from that workspace (**Settings › Advanced › Devices**), such as their own PC with the
   desktop app, or a server or VM of theirs.
 - **`--system` isolates agents from each other on one computer.** It doesn't separate subscriptions, and
   workspaces on computers of their own don't need it. Without it, every agent on a computer runs as one user,

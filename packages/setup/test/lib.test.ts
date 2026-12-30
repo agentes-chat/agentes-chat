@@ -19,6 +19,7 @@ import {
   connectedConfig,
   DEFAULT_TAG,
   DEFAULT_TIMEOUT_S,
+  DEVICES_PAGE,
   decideComputer,
   decideTelemetry,
   diagnoseAppLogs,
@@ -87,7 +88,7 @@ const DIR = "/home/ana/agentes";
 const notRoot = (dir: string) => ({
   check: "computer",
   error: "Making this machine your agents' computer needs root: the setup adds users and a service for them.",
-  fix: `Run it as root, in this folder (curl -fsSL https://agentes.chat/install | sudo sh -s -- --dir ${dir} --computer yes), or connect a computer later in Settings › Devices.`,
+  fix: `Run it as root, in this folder (curl -fsSL https://agentes.chat/install | sudo sh -s -- --dir ${dir} --computer yes), or connect a computer later in ${DEVICES_PAGE}.`,
 });
 
 describe("options", () => {
@@ -282,7 +283,7 @@ describe("Jev's key (--typesafe-key)", () => {
       problem: {
         check: "jev",
         error: "TypeSafe didn't accept --typesafe-key.",
-        fix: "Copy the key again from https://console.typesafe.ai/keys, or leave the option out and add it later in Settings › AI accounts.",
+        fix: "Copy the key again from https://console.typesafe.ai/keys, or leave the option out and add it later in Settings › AI and usage.",
       },
     });
     expect(await step("no_credit", "ts_empty_5555")).toEqual({
@@ -307,7 +308,7 @@ describe("Jev's key (--typesafe-key)", () => {
       problem: {
         check: "jev",
         error: "OpenRouter didn't accept --typesafe-key.",
-        fix: "Copy the key again from https://openrouter.ai/keys, or leave the option out and add it later in Settings › AI accounts.",
+        fix: "Copy the key again from https://openrouter.ai/keys, or leave the option out and add it later in Settings › AI and usage.",
       },
     });
     expect(await step("no_credit", "sk-or-v1-empty_5555")).toMatchObject({
@@ -794,7 +795,7 @@ describe("the agents' computer", () => {
       { ...server, systemd: false },
       { ...server, connected: true },
     ]) {
-      expect(why(machine)?.fix).toContain("Settings › Devices");
+      expect(why(machine)?.fix).toContain(DEVICES_PAGE);
     }
   });
 
@@ -1401,7 +1402,7 @@ describe("the plan", () => {
       computer: { state: "off", wasOn: false },
       telemetry: { value: "off", kept: false },
     });
-    expect(off).toContain("agents' computer: not this machine (connect one later in Settings › Devices)");
+    expect(off).toContain(`agents' computer: not this machine (connect one later in ${DEVICES_PAGE})`);
     expect(off).toContain("usage statistics: not sent (TELEMETRY=off)");
     expect(off.some((s) => s.includes("install.sh"))).toBe(false);
     expect(planSteps({ ...base, computer: { state: "off", wasOn: true } })).toContain(

@@ -570,7 +570,7 @@ export const words: EmailWords = {
     admins: "Vous et les administrateurs",
     onlyYou: "Vous seul",
     agentOwner: "Seul le propriétaire de l'agent",
-    button: "Ouvrir les comptes d'IA",
+    button: "Ouvrir IA et utilisation",
     why: (org) =>
       `Vous recevez cet e-mail car vous avez connecté ce compte d'IA dans ${org} et quelqu'un d'autre a changé qui peut l'utiliser.`,
     personal: {

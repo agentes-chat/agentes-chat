@@ -143,14 +143,19 @@ describe("product_help: the help pages for agents", () => {
     const pt = productHelp("como coloco os agentes em seções separadas na barra lateral?", "pt-BR", "cloud");
     expect(pt).toContain("## Configurações › Aparência › Barra lateral › Agentes na lista");
     expect(pt).toContain("Choices: Com as pessoas · Separados");
-    expect(pt).toContain('`offer_open_page` page "appearance"');
+    expect(pt).toContain('Page: "appearance".');
+    expect(pt).toContain("opens with `offer_open_page`");
     const theme = productHelp("dark theme", "en", "selfhost", "settings");
     expect(theme).toContain("## Settings › Appearance › On this device › Theme\nChoices: System · Light · Dark");
     expect(links(theme)).toEqual([]);
-    // Who may, and a personal workspace's own words for its sections.
+    // Who may, and a personal workspace's own words for its sections, said to who is in one.
     const gifs = productHelp("agents send GIFs and stickers on their own", "en", "cloud", "settings");
     expect(gifs).toContain("Needs the permission: configure.");
-    expect(gifs).toContain("In a personal workspace: Settings › About you ›");
+    expect(gifs).toContain("## Settings › Workspace › GIFs and stickers ›");
+    const mine = { cloud: true, personal: true, others: false, mail: true, can: () => false };
+    const own = productHelp("agents send GIFs and stickers on their own", "en", "cloud", "settings", null, mine);
+    expect(own).toContain("## Settings › About you › GIFs and stickers ›");
+    expect(own).toContain("Needs the permission: configure. The person who asked doesn't have it.");
     // An agent's page: under its card, and who may change it.
     const costly = productHelp("ask before costly work", "en", "cloud", "settings");
     expect(costly).toContain("## Agent page › Settings › Work nobody asked for › Ask before costly work");
@@ -327,7 +332,7 @@ describe("product_help: the help pages for agents", () => {
     );
     const pause = productHelp("who can pause all agents", "en", "cloud", "settings");
     expect(pause).toContain("Needs the permission: administrator.");
-    expect(pause).toContain('`offer_open_page` page "task_manager"');
+    expect(pause).toContain('Page: "task_manager".');
   });
 
   test("a setting of the other edition is never answered", () => {

@@ -951,3 +951,25 @@ row that wasn't there.
   comes before a right the person lacks: a member isn't sent to an administrator for a row that isn't there.
 - **The right hand's settings stand on its own page**, under its Settings tab: the workspace's Settings has no row for
   it, so no path starts there and the help pages' list of Settings leaves it out.
+
+## Amendment (2026-12-30): one list of the places, for every line that names one (addendum of 2026-12-21)
+
+The page of Settings lists a few entries, each with tabs, and keeps the rest under Advanced, by the workspace's kind and
+the server's edition. The help pages, the places engine texts name (`places.ts`) and the apps' own lines each wrote
+their paths by hand, so they kept names and steps the page no longer had.
+
+- **The map holds the whole way there, in each list**: under Advanced where it is there (`selfhostPath`, `personalPath`,
+  `sharedPath`), the page's own tab (`tab`), and the item it is inside (`inside`: a computer's page, an AI account, a
+  mailbox), read by `WITHIN` in `scripts/settings-map.ts`. A dialog's title and a line that only says how things stand
+  (`BANNERS`) are no place. The permission a row asks for besides its page's, and the edition it is on, are read from the
+  conditions around it (`GATES`).
+- **What names a place reads it from there**: the help pages' list of Settings (`settingsList`), every place of Settings
+  in `places.ts`, and `product_help`, which puts the paths a help page names in the words of the person's own list and
+  says which of them they can't open, which their server lacks and where the phone app keeps them.
+- **One test holds every whole path** (`packages/engine/test/named-places.test.ts`), in the help, the places, the apps'
+  lines, the errors and the mails, to the lists the web and the phone draw, for an owner, a member and a person with a
+  narrow role, in a team's workspace, a person's own and one they share, on both editions, in every language where the
+  text is written in each. A page renamed or moved fails it until every line follows. A line that sends somebody to a
+  page by its name alone ("in Devices", "Open People") has that page's own name in every language, and none has a name
+  from before. The self-hosting guide, `.env.example` and the setup are held to a server of one's own; the setup, which
+  can't know whose workspace it will be, says both ways to Devices.

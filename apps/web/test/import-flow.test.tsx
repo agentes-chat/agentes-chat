@@ -534,7 +534,7 @@ describe("Configurações → Importar e exportar", () => {
       "Solte aqui",
     ]);
     expect(sheet.textContent).toContain(
-      "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
+      "Lá, em Configurações\u00a0›\u00a0Avançado\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
     );
     const link = within(sheet).getByRole("link", { name: "Abrir Estúdio Norte numa aba nova" });
     expect(link.getAttribute("href")).toBe("/org/org-north/settings/import");

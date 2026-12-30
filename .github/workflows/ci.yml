@@ -952,7 +952,7 @@ jobs:
           # does not run those suites (a shared one runs them all).
           if [ "$SHARED" != true ]; then
             paths+=(
-              packages/engine/test/surfaces-no-pin.test.ts
+              packages/engine/test/{named-places,surfaces-no-pin}.test.ts
               packages/i18n/test/{help,lodi-gender,no-ellipsis-labels}.test.ts
               packages/setup/test/lib.test.ts
               packages/ui/test/app-icons.test.ts

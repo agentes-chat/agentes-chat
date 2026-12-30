@@ -25,6 +25,8 @@ export const INSTALL_URL = "https://agentes.chat/install";
 export const COMPOSE_URL = `${INSTALL_URL}/docker-compose.yml`;
 /** `INSTALL_DOCS_URL` in @agenteschat/i18n, as text: this MIT package bundles none of the AGPL workspace. */
 export const GUIDE_URL = "https://agentes.chat/docs/install-on-a-server";
+/** Where people connect a computer, as the app's Settings lists it: the setup can't know whose workspace it will be. */
+export const DEVICES_PAGE = "Settings › Devices, under Advanced in a team's workspace";
 export const ISSUES_URL = "https://github.com/agentes-chat/agentes-chat/issues";
 export const IMAGE = "ghcr.io/agentes-chat/agentes:latest";
 /** The newest releases first; the desktop app's and the helpers' tags are among them. */
@@ -714,7 +716,7 @@ export function diagnoseAppLogs(logs: string): Problem | null {
 
 // ── Usage statistics ────────────────────────────────────────────────────────
 
-/** The question's words are the web app's switch's (Settings → General), so every place says the same. */
+/** The question's words are the web app's switch's, so every place says the same. */
 export const TELEMETRY_TEXT = [
   "Send anonymous usage statistics to agentes.chat: counts such as people, agents,",
   "machine sizes, AI tokens used, how much data the agents' browsers send and receive,",
@@ -848,7 +850,7 @@ export async function jevStep(p: {
       problem: {
         check: "jev",
         error: `${who} didn't accept --typesafe-key.`,
-        fix: `Copy the key again from ${openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}, or leave the option out and add it later in Settings › AI accounts.`,
+        fix: `Copy the key again from ${openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}, or leave the option out and add it later in Settings › AI and usage.`,
       },
     };
   }
@@ -928,7 +930,7 @@ export function computerOffer(
   dir: string,
 ): ComputerOffer {
   const no = (error: string, fix: string): ComputerOffer => ({ problem: { check: "computer", error, fix } });
-  const later = "connect a computer later in Settings › Devices";
+  const later = `connect a computer later in ${DEVICES_PAGE}`;
   if (image) {
     return no(
       "Inside the image, the setup can't make this machine the agents' computer.",
@@ -1611,7 +1613,7 @@ function computerStep(c: ComputerPlan): string {
   if (c.state === "off" && c.wasOn) {
     return `agents' computer: not this machine any more (HOST_COMPUTER_TOKEN emptied, ${HOST_TOKEN_FILE} removed)`;
   }
-  if (c.state === "off") return "agents' computer: not this machine (connect one later in Settings › Devices)";
+  if (c.state === "off") return `agents' computer: not this machine (connect one later in ${DEVICES_PAGE})`;
   if (c.state === "skipped") return `agents' computer: skipped. ${c.why}`;
   const who = c.mac
     ? `this Mac, agents working as you in folders of their own, commands ${c.commands ? "on" : "off"}`

@@ -776,7 +776,7 @@ export const en = {
       ownerLead: "You set up agentes.chat on this {{device}}. Sign in here, then create a new password.",
       notOwner: "Not the account of whoever set it up? Ask an owner of your workspace for a new-password link.",
       title: "This server doesn't send email.",
-      lead: "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour.",
+      lead: "Ask an owner of your workspace for a new-password link. They make it in Settings › People, and it works for 1 hour.",
       back: "Back to the password",
     },
     reset: {
@@ -1229,7 +1229,7 @@ export const en = {
         },
         workspace: {
           download: "Download the other workspace's file",
-          where: "There, in Settings\u00a0›\u00a0Import and export\u00a0›\u00a0Download the file.",
+          where: "There, in Settings\u00a0›\u00a0Advanced\u00a0›\u00a0Import and export\u00a0›\u00a0Download the file.",
           open: "Open {{org}} in a new tab",
           drop: "Drop it here",
         },
@@ -1294,7 +1294,8 @@ export const en = {
         openclaw:
           "Drag the whole `~/.openclaw` folder (it brings every agent) or just one workspace. On a Mac, ⌘⇧. shows hidden folders in the file picker.",
         paperclip: "Drag the package folder (the one with COMPANY.md), drop a .zip of it or paste its GitHub link.",
-        agenteschat: "In the other workspace: Settings → Import and export → Download the file. Then drop it here.",
+        agenteschat:
+          "In the other workspace: Settings → Advanced → Import and export → Download the file. Then drop it here.",
       },
       request: {
         "grok-bot": {
@@ -2899,7 +2900,7 @@ export const en = {
     /** The desktop app's server with access from other devices off: no phone reaches it. */
     localOnly: "This server only opens on the computer it runs on, so your phone can't reach it.",
     localOnlyHow:
-      "In the agentes.chat app on that computer, turn on Access from other devices in Settings › Server on this {{device}}. Then come back here.",
+      "In the agentes.chat app on that computer, turn on Access from other devices in Settings › This {{device}} › Server on this {{device}}. Then come back here.",
     /** The dialog's title and its row in Your account: the phone's QR code, or a code and a link for another computer. */
     title: "Open on another device",
     tabPhone: "Phone",
@@ -5023,8 +5024,8 @@ export const en = {
      * Said instead of a line that promises sensitive actions ask, when the level is "never" (`asksLine`): the
      * workspace's, an agent's that follows it, an agent's own.
      */
-    actsAlone: "Agents act without asking you first. Change it in Settings › General.",
-    actsAloneAgent: "{{name}} acts without asking you first. Change it in Settings › General.",
+    actsAlone: "Agents act without asking you first. Change it in Settings › {{general}}.",
+    actsAloneAgent: "{{name}} acts without asking you first. Change it in Settings › {{general}}.",
     actsAloneOwn: "{{name}} acts without asking you first. Change it on the agent's page.",
   },
   /** Agents' own email (ADR 0333). {{name}}: the agent, {{org}}: the workspace, {{address}}: the agent's own address. */
@@ -8605,7 +8606,7 @@ export const en = {
             "Claude's sign-in for all agents is still getting ready on {{computer}}. Try again in a few minutes.",
           /** Signing in again where that sign-in can't run: the computer's switch for it is off, or its self-check fails. */
           loginOff:
-            "Claude's sign-in for all agents can't run on {{computer}} right now. Remove this account in AI accounts and connect Claude again.",
+            "Claude's sign-in for all agents can't run on {{computer}} right now. Remove this account in Settings › AI and usage and connect Claude again.",
           sendFailed: "Couldn't send the code. Check it and try again.",
           done: "The {{account}} account is signed in again on {{computer}}. It's in use now.",
         },
@@ -9058,7 +9059,7 @@ export const en = {
         credential_revoked: "This agent's key was revoked.",
         /** A saved key the server can't decrypt: its secret (AGENTES_SECRET on a self-hosted server) changed since. */
         credential_unreadable:
-          "The saved API key can't be opened, usually because the server's secret changed after the key was saved. Paste the key again in AI keys.",
+          "The saved API key can't be opened, usually because the server's secret changed after the key was saved. Paste the key again in AI and usage.",
         credential_wrong_provider: "The model is from {{modelProvider}}, but the key is from {{keyProvider}}.",
         model_unlisted: "OpenRouter no longer offers {{model}}. Pick another model in the agent's settings.",
         no_ai: "The agent had no AI available.",
@@ -10656,7 +10657,7 @@ export const en = {
     localOnly:
       "This server only opens on the computer it runs on, so the people you invite can't open their invitation.",
     localOnlyHow:
-      "In the agentes.chat app on that computer, turn on Access from other devices in Settings › Server on this {{device}}, or run agentes.chat on a server they can open. Then invite them.",
+      "In the agentes.chat app on that computer, turn on Access from other devices in Settings › This {{device}} › Server on this {{device}}, or run agentes.chat on a server they can open. Then invite them.",
     never: "Never expires",
     untilDate: "Until {{date}}",
     validFor: "Works for {{ttl}} once made.",
@@ -14492,7 +14493,7 @@ export const en = {
       record: "Record a message",
       /** On the phone, for the server's owner: the phone never runs a model, so the choice is made on a computer. */
       ownerPhone:
-        "Choose it in Settings › Voice on the web or in the desktop app. Until then, voice messages go as audio people can play, and agents can't hear them.",
+        "Choose it in Settings › {{general}} › Voice on the web or in the desktop app. Until then, voice messages go as audio people can play, and agents can't hear them.",
     },
   },
   /**
@@ -15606,7 +15607,7 @@ export const en = {
       title: "Sync wiki with Git",
       description:
         "Markdown files in this folder will be added to the wiki. All unrestricted, unlocked pages will be published to the repository.",
-      noConnection: "Connect a team Git account in Connectors before setting up sync.",
+      noConnection: "Connect a team Git account in Settings › Apps before setting up sync.",
       connection: "Git account",
       chooseConnection: "Choose a team account",
       repository: "Repository",
@@ -17239,13 +17240,13 @@ export const en = {
     installed: "agentes.chat app installed.",
     /** An installation approved on GitHub never links here: the account's owner installs it from agentes.chat. */
     requested:
-      "Only the GitHub account's owner can install the app. Ask them to install it from Apps › GitHub in this workspace.",
+      "Only the GitHub account's owner can install the app. Ask them to install it from Settings › Apps › GitHub in this workspace.",
     notVisible: "Your GitHub account can't see that installation. Install it with an account that has access to it.",
     otherWorkspace:
       "That GitHub account is already linked to another workspace. Remove the app there before installing it here.",
     /** The app was installed on GitHub itself, not from agentes.chat (`github_app_error=installed_outside`). */
     installedOutside:
-      "The app was installed on that GitHub account outside agentes.chat. Remove it on GitHub and install it again from Apps › GitHub.",
+      "The app was installed on that GitHub account outside agentes.chat. Remove it on GitHub and install it again from Settings › Apps › GitHub.",
     /**
      * GitHub refused to say whether the person owns the organization (`github_app_error=owner_unknown`, a 403): most
      * likely this server's own GitHub App was made without the organization permission Members, which only whoever
@@ -20107,7 +20108,7 @@ export const en = {
         forbidden: "Your role can't record calls. An admin can allow it in Roles.",
         busy: "Recording can't start right now: too many calls are recording. Try again in a few minutes.",
         storageUnsupported:
-          "Recording needs file storage that takes direct uploads. An admin can change it in Settings, Storage.",
+          "Recording needs file storage that takes direct uploads. An admin can change it in Settings › Advanced › Storage.",
         storageFull: "There's no room left in this workspace's files for a recording. Free some space in the Drive.",
         off: "Call recording isn't turned on here.",
         guest: "Only people in the direct conversation can record this call.",
@@ -20688,7 +20689,7 @@ export const en = {
       notOwner: "Only whoever connected this computer turns its tools on. Ask them.",
       ownMcpUnknown: "That MCP server is no longer on the computer. Open this again to see the ones it has now.",
       ownMcpVaultKey:
-        "That Vault key isn't shared with this agent anymore. Share it in Settings, Vault, then pick it again.",
+        "That Vault key isn't shared with this agent anymore. Share it in Settings › Vault, then pick it again.",
       askSelf: "It's your computer: turn it on with the button.",
       /** "Pedir a um admin" from someone who may do it themselves. */
       adminAskSelf: "You can do this here yourself.",
@@ -23203,7 +23204,7 @@ export const en = {
       help: "Counts such as people, agents, machine sizes, AI tokens used, how much data the agents' browsers send and receive, and how fast the apps open and run. Never messages, files, names or sites.",
       envOff: "Turned off in this server's settings (TELEMETRY=off).",
       envOffDesktop:
-        "Turned off in the agentes.chat app on this server's computer (Settings\u00a0›\u00a0App settings).",
+        "Turned off in the agentes.chat app on this server's computer (Settings\u00a0›\u00a0This computer\u00a0›\u00a0App settings).",
       envOffHere: "Turned off in the agentes.chat app on this computer.",
       see: "See what is sent",
       dialogTitle: "What is sent",
@@ -24493,7 +24494,7 @@ export const en = {
           computer: "Check that the computer is on and its agentes.chat program is up to date.",
           vaultOff: "Turn on See the Vault in the agent's tools.",
           creator: "Give them a role with Create routines.",
-          vault: "Check in Settings, Vault that the key is shared with this agent.",
+          vault: "Check in Settings › Vault that the key is shared with this agent.",
         },
       },
       /**
@@ -24948,7 +24949,7 @@ export const en = {
         "{{brain}} would think with a plan that isn't my owner's, so I won't use it. Connect my owner's account on my page.",
       /** The computer is online, but Claude's sign-in for all agents can't run there (its switch off, its self-check failing). */
       brain_unavailable_shared_login:
-        "My computer can't run Claude's sign-in for all agents right now. I'll answer once it can. If it keeps failing, connect Claude again in AI accounts.",
+        "My computer can't run Claude's sign-in for all agents right now. I'll answer once it can. If it keeps failing, connect Claude again in Settings › AI and usage.",
       /** Its agents use only a person's computer's internet, and that computer is offline (ADR 0237). */
       brain_unavailable_lent_offline:
         "I have no internet right now: {{computer}} is offline, and this workspace's agents use only its internet. I'll answer when it's back, or once “Use only this computer's internet” is off on its page.",
@@ -30417,7 +30418,7 @@ export const en = {
       right_hand: "Plugins go on the team's agents, not on someone's right hand.",
       installed: "This agent already has this plugin.",
       no_computers: "There are no computers for agents here.",
-      no_computer: "This agent has no computer yet. Connect one in Settings › Computers.",
+      no_computer: "This agent has no computer yet. Connect one under Devices, in Settings.",
       computer_offline: "{{computer}} is off. Turn it on and try again.",
       computer_paused: "{{computer}} is paused.",
       computer_slow: "{{computer}} took too long to answer.",

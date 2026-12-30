@@ -38,6 +38,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { readBudget } from "@agenteschat/client/lib/new-agent";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
+import { generalPage } from "@agenteschat/client/lib/personal-view";
 import { planOf } from "@agenteschat/client/lib/plans";
 import { AUTO, modelChoices } from "@agenteschat/client/lib/providers";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -807,7 +808,10 @@ function AppsDialog({
         description={
           sensitiveAsks(approvalsLevelOf(agent))
             ? t("agentSetup.apps.desc")
-            : t("common.joinSentences", { a: t("agentSetup.firstRun.apps.read"), b: actsAloneLine(t, agent) })
+            : t("common.joinSentences", {
+                a: t("agentSetup.firstRun.apps.read"),
+                b: actsAloneLine(t, generalPage(t, org), agent),
+              })
         }
         wide
         ok={count ? t("agentSetup.apps.ok", { count }) : t("agentSetup.apps.okNone")}
