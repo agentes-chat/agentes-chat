@@ -540,8 +540,9 @@ export function PlaceRow({
   );
 }
 
-/** How a row put away ended, where "Less of this" stood and in its room, so the row's own words never wrap anew. */
-function PutAway({ words }: { words: string }) {
+/** How a row put away ended, where "Less of this" stood and in its room, so the row's own words never wrap anew.
+ * `end`: beside them, on the card's edge. */
+function PutAway({ words, end = false }: { words: string; end?: boolean }) {
   const { t } = useTranslation();
   return (
     <View style={styles.putAway}>
@@ -550,7 +551,7 @@ function PutAway({ words }: { words: string }) {
           {t("teamWeek.less")}
         </Text>
       </View>
-      <Text variant="footnote" tone="muted">
+      <Text variant="footnote" tone="muted" style={end && styles.toEnd}>
         {words}
       </Text>
     </View>
@@ -689,7 +690,7 @@ function MarkRow({
       </View>
       {putAway ? (
         <View style={styles.side}>
-          <PutAway words={endedText} />
+          <PutAway words={endedText} end />
         </View>
       ) : null}
     </View>
@@ -856,6 +857,7 @@ const styles = StyleSheet.create({
   // A place's "Less of this", under its words on their edge (RowAction pads its word 4).
   placeLess: { flexDirection: "row", marginLeft: INDENT - 4, marginTop: REACH },
   putAway: { height: 32, justifyContent: "center", paddingHorizontal: 4 },
+  toEnd: { textAlign: "right" },
   putAwayRoom: { height: 0, overflow: "hidden" },
   dismissed: { minHeight: BUTTON_SIZES.ask.height, justifyContent: "center" },
   // A fix's "Less of this", under its words on their edge.

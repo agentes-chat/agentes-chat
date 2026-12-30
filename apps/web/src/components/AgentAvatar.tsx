@@ -259,7 +259,8 @@ function StaticAgentAvatar({
       state={resolvedState}
       appearance={appearance ?? lookOf(known ?? agent)}
       initials={dir.agentInitials(agentId)}
-      presence={presence}
+      // Out of the team it is nowhere to be found: no badge, where "free" would say it answers.
+      presence={known?.former ? null : presence}
       {...rest}
     />
   );

@@ -36,7 +36,7 @@ export function OfferPill({
 }) {
   const { t, i18n } = useTranslation();
   const result = done && (
-    <EventPillResult time={at && whenAt(t, i18n.language, at)} over={!who && action}>
+    <EventPillResult time={at && whenAt(t, i18n.language, at)} over={who || action}>
       {done}
     </EventPillResult>
   );

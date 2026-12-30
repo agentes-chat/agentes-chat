@@ -186,7 +186,9 @@ describe("an agent's card to connect an app or an MCP server, and to invite peop
     await open(settled(true));
     const row = cardRow("Conectar GitHub");
     expect(row.querySelector(".ac-eventpill__actions")).toBeNull();
-    expect(row.querySelector(".rq-open__below")?.textContent).toBe(`Para abrir os PRs.Conectado ${when}`);
+    expect(row.textContent).toContain("Para abrir os PRs.");
+    expect(row.querySelector(".rq-open__below .ac-eventpill__told")?.textContent).toBe(`Conectado ${when}`);
+    expect(within(row).queryByRole("button", { name: "Pedir a um admin" })).toBeNull();
   });
 
   test("a catalog service connects straight away, asking only what its server wants; with no address, connecting by address asks for it", async () => {
@@ -1101,6 +1103,29 @@ describe("an agent's card to install or update a skill", () => {
     expect(page.textContent).toContain("A atualização do link muda arquivos que rodam: scripts/lint.sh");
     await click(within(page).getByRole("button", { name: "Aplicar atualização" }), 8);
     expect(state.calls.some((c) => c.method === "skills.approveUpdate")).toBe(true);
+  });
+
+  test("once updated, who couldn't press reads that where the card said who updates them", async () => {
+    const state = seedState();
+    meWithRole(state, []);
+    const api = createFakeApi(state);
+    const [skill] = await api.skills.list(ORG_ID);
+    if (!skill) throw new Error("no skill");
+    state.messages.push(offer("c-up", "update_skills", { skillIds: [skill.id], why: "Script novo." }));
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(5);
+    const who = ptBR.actionCard.update_skills.adminOnly;
+    expect(cardRow("Atualizar uma skill").textContent).toContain(who);
+    cleanup();
+
+    await api.skills.update(ORG_ID, skill.id, { checkedAt: new Date().toISOString() } as never);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(5);
+    const row = cardRow("Atualizar uma skill");
+    expect(row.querySelector(".ac-eventpill__told")?.textContent).toBe("Em dia");
+    expect(row.textContent).toContain("Script novo.");
+    // Who updates them keeps its room, out of sight and reach, so nothing under the card moves.
+    expect(within(row).getByText(who).closest("[inert]")).toBeTruthy();
   });
 });
 

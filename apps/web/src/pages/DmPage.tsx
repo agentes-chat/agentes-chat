@@ -276,7 +276,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             ? { intro: <AgentSetupIntro agent={agent} /> }
             : {}),
         introPending,
-        dmAgentId: agent?.id,
+        dmAgentId: (agent ?? former)?.id,
         dmPersonId: person?.userId,
         locked:
           agent && !canTalk(agent)

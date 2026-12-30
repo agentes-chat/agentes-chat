@@ -2767,10 +2767,10 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-eventpill__action.ac-link--action::after {
   inset-block: calc((100% - var(--touch-target)) / 2);
 }
-/* How a waiting line ended, in its small button's place and height: the words, and when under them. */
+/* How a waiting line ended: under its frame, on the line whose room it takes. */
 .ac-eventpill__result {
   display: inline-grid;
-  align-items: center;
+  align-items: baseline;
 }
 .ac-eventpill__result > * {
   grid-area: 1 / 1;
@@ -2780,19 +2780,30 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 .ac-eventpill__told {
   display: inline-flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: var(--control-h-sm);
-  line-height: calc(var(--control-h-sm) / 2);
+  align-items: baseline;
+  gap: var(--space-2);
   color: var(--ok);
 }
+/* In its small button's place and height: the words, and when under them. */
+.ac-eventpill__actions > .ac-eventpill__result {
+  align-items: center;
+}
+.ac-eventpill__actions > .ac-eventpill__result > .ac-eventpill__told {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  min-height: var(--control-h-sm);
+  line-height: calc(var(--control-h-sm) / 2);
+}
 /* In a tab its words end where the button did, as far from the tab's edge. */
-.ac-msg[data-look="bubbles"] .ac-eventpill__result > .ac-eventpill__told {
+.ac-msg[data-look="bubbles"] .ac-eventpill__actions > .ac-eventpill__result > .ac-eventpill__told {
   align-items: flex-end;
 }
 /* Compacta keeps one line a row. */
-[data-look="compact"] .ac-eventpill__told {
+[data-look="compact"] .ac-eventpill__actions > .ac-eventpill__result > .ac-eventpill__told {
   flex-direction: row;
+  align-items: stretch;
   gap: var(--space-2);
   min-height: 0;
   line-height: inherit;

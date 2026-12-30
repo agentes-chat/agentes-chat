@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent } from "@testing-library/react";
-import { ADA_ID, createFakeApi, ORG_ID, seedDm, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -29,6 +29,8 @@ test("an archived agent's DM stays to read, with that in the field's place, and 
   expect(screen().getByRole("heading", { level: 1, name: "Ada" })).toBeTruthy();
   expect(screen().getByText("Este agente foi arquivado.")).toBeTruthy();
   expect(field()).toBeNull();
+  // A DM still: its messages stand where they did, with no face beside them.
+  expect(document.querySelectorAll(".ac-msg .ac-avatar").length).toBe(0);
 
   const back = restore();
   if (!back) throw new Error("no way back");
@@ -43,4 +45,22 @@ test("who doesn't manage it reads that alone", async () => {
   await open({ canManage: false });
   expect(screen().getByText("Este agente foi arquivado.")).toBeTruthy();
   expect(restore()).toBeNull();
+});
+
+test("in a channel, an archived agent's face doesn't say it is free", async () => {
+  const state = seedState();
+  const api = createFakeApi(state);
+  const badges = () => document.querySelectorAll(".ac-msg .ac-avatar--agent .ac-avatar__badge").length;
+  const faces = () => document.querySelectorAll(".ac-msg .ac-avatar--agent").length;
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(8);
+  const before = { faces: faces(), badges: badges() };
+  expect(before.badges).toBeGreaterThan(0);
+  cleanup();
+
+  for (const a of [...state.agents]) await api.agents.archive(ORG_ID, a.id);
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(8);
+  expect(faces()).toBe(before.faces);
+  expect(badges()).toBe(0);
 });

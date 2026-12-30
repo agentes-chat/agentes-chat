@@ -103,9 +103,9 @@ export function EventPillMore({
 }
 
 /**
- * How a waiting line ended, where its action stood and as tall as it: "Connected", and when under it. `over`: that
- * action, unseen, so the line keeps the room it took and nothing it says or holds under it moves. `quiet`: still on its
- * way ("Downloading the voice model").
+ * How a waiting line ended, where its action stood and as tall as it: "Connected", and when under it. Or under its frame
+ * (`below`), where the words that said who may stood. `over`: what it takes the place of, unseen, so the line keeps the
+ * room that took and nothing it says or holds under it moves. `quiet`: still on its way ("Downloading the voice model").
  */
 export function EventPillResult({
   children,

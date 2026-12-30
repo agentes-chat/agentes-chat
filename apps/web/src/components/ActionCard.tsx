@@ -87,7 +87,7 @@ import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { OfferPill } from "@/components/OfferPill";
 import { useOrg } from "@/components/org-context";
 import { PersonLimitCardView } from "@/components/PeopleUsage";
-import { type RequestAnswer, RequestCard, RequestOpen, useExpired } from "@/components/RequestCard";
+import { type RequestAnswer, RequestCard, useExpired } from "@/components/RequestCard";
 import { ApprovalsCardView } from "@/components/RightHandApprovalsCard";
 import {
   MemberChangesCardView,
@@ -439,8 +439,11 @@ function UpdateSkillsCardView({ message, card }: { message: Message; card: Updat
     );
   const named = rows.filter((r) => r.name);
   return (
-    <RequestOpen
+    <OfferPill
       mine={may && !done}
+      // Who updates them reads it on each skill's own row.
+      done={!may && done && t("actionCard.update_skills.done")}
+      who={!may && <p>{t("actionCard.update_skills.adminOnly")}</p>}
       icon="book"
       label={title}
       below={
@@ -482,12 +485,11 @@ function UpdateSkillsCardView({ message, card }: { message: Message; card: Updat
               </li>
             ))}
           </ul>
-          {!may && <p>{t("actionCard.update_skills.adminOnly")}</p>}
         </>
       }
     >
       {title}
-    </RequestOpen>
+    </OfferPill>
   );
 }
 
