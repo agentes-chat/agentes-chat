@@ -8477,7 +8477,7 @@
         "invalid_captcha_charge": "Dostawca CAPTCHA zwrócił nieprawidłową opłatę. Próby nie uznano za zaakceptowaną.",
         "missing_credential": "Przestrzeń robocza nie ma klucza {{provider}}.",
         "credential_revoked": "Klucz tego agenta został unieważniony.",
-        "credential_unreadable": "Nie da się otworzyć zapisanego klucza API, zwykle dlatego, że sekret serwera zmienił się po jego zapisaniu. Wklej klucz ponownie w Klucze AI.",
+        "credential_unreadable": "Nie da się otworzyć zapisanego klucza API, zwykle dlatego, że sekret serwera zmienił się po jego zapisaniu. Wklej klucz ponownie w AI i zużycie.",
         "credential_wrong_provider": "Model jest od {{modelProvider}}, ale klucz od {{keyProvider}}.",
         "model_unlisted": "OpenRouter nie oferuje już {{model}}. Wybierz inny model w ustawieniach agenta.",
         "no_ai": "Agent nie miał dostępnej AI.",

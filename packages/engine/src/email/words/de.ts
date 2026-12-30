@@ -561,7 +561,7 @@ export const words: EmailWords = {
     admins: "Du und Administratoren",
     onlyYou: "Nur du",
     agentOwner: "Nur der Besitzer des Agenten",
-    button: "KI-Konten öffnen",
+    button: "KI und Verbrauch öffnen",
     why: (org) =>
       `Du erhältst diese E-Mail, weil du dieses KI-Konto in ${org} verbunden hast und jemand anderes geändert hat, wer es nutzen darf.`,
     personal: {

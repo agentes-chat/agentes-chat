@@ -968,4 +968,7 @@ their paths by hand, so they kept names and steps the page no longer had.
 - **One test holds every whole path** (`packages/engine/test/named-places.test.ts`), in the help, the places, the apps'
   lines, the errors and the mails, to the lists the web and the phone draw, for an owner, a member and a person with a
   narrow role, in a team's workspace, a person's own and one they share, on both editions, in every language where the
-  text is written in each. A page renamed or moved fails it until every line follows.
+  text is written in each. A page renamed or moved fails it until every line follows. A line that sends somebody to a
+  page by its name alone ("in Devices", "Open People") has that page's own name in every language, and none has a name
+  from before. The self-hosting guide, `.env.example` and the setup are held to a server of one's own; the setup, which
+  can't know whose workspace it will be, says both ways to Devices.

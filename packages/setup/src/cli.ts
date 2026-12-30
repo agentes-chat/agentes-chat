@@ -37,6 +37,7 @@ import {
   connectedConfig,
   DEFAULT_EMAIL_API_URL,
   DEFAULT_HOSTNAME,
+  DEVICES_PAGE,
   decideComputer,
   decideTelemetry,
   diagnoseAppLogs,
@@ -943,8 +944,7 @@ async function chooseComputer(
 type OnComputer = Extract<ComputerPlan, { state: "on" }>;
 
 /** Said when this machine isn't the agents' computer: what that leaves out, and what works without one. */
-const NO_COMPUTER_AI =
-  "AI plans (Claude, ChatGPT, OpenCode Go) sign in on the agents' computer. Until one is connected in Settings › Devices, agents think with an API key.";
+const NO_COMPUTER_AI = `AI plans (Claude, ChatGPT, OpenCode Go) sign in on the agents' computer. Until one is connected (${DEVICES_PAGE}), agents think with an API key.`;
 const programName = (check: RequirementCheck) => check.label.split(" (")[0];
 
 /** Look again after installation. A file root alone can run doesn't count for the agents' users. */

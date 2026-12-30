@@ -166,7 +166,7 @@ main() {
       ROOT_FIX="Run this as root, or install Docker yourself ($DOCKER_DOCS) and add your user to the docker group."
     elif [ "$IS_ROOT" = 0 ] && [ "$COMPUTER" = yes ]; then
       ROOT_WHY="Making this machine your agents' computer (--computer yes) needs root"
-      ROOT_FIX="Run this as root, or leave out --computer yes and connect a computer later in Settings › Devices."
+      ROOT_FIX="Run this as root, or leave out --computer yes and connect a computer later in Settings › Devices, under Advanced in a team's workspace."
     fi
   fi
   if [ -n "$ROOT_WHY" ] && [ "$PLAN" = 0 ]; then as_root "$@"; fi

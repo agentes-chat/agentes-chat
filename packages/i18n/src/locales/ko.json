@@ -7557,7 +7557,7 @@
         "invalid_captcha_charge": "CAPTCHA 제공업체가 잘못된 요금을 반환했습니다. 이 시도는 수락된 것으로 처리되지 않았습니다.",
         "missing_credential": "워크스페이스에 {{provider}} 키가 없어요.",
         "credential_revoked": "이 에이전트의 키가 해지됐어요.",
-        "credential_unreadable": "저장된 API 키를 열 수 없어요. 대개 키를 저장한 뒤 서버의 시크릿이 바뀌어서 그래요. AI 키에서 키를 다시 붙여 넣어 주세요.",
+        "credential_unreadable": "저장된 API 키를 열 수 없어요. 대개 키를 저장한 뒤 서버의 시크릿이 바뀌어서 그래요. ‘AI와 사용량’에서 키를 다시 붙여 넣어 주세요.",
         "credential_wrong_provider": "모델은 {{modelProvider}} 것인데 키는 {{keyProvider}} 것이에요.",
         "model_unlisted": "OpenRouter에서 더 이상 {{model}}을(를) 제공하지 않아요. 에이전트 설정에서 다른 모델을 고르세요.",
         "no_ai": "에이전트에 쓸 수 있는 AI가 없었어요.",

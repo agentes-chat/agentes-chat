@@ -536,7 +536,7 @@ describe("install.sh", () => {
     expect(noSudo.code).toBe(1);
     expect(noSudo.err).toContain(`${why}, and this computer has no sudo.`);
     expect(noSudo.err).toContain(
-      "Run this as root, or leave out --computer yes and connect a computer later in Settings › Devices.",
+      "Run this as root, or leave out --computer yes and connect a computer later in Settings › Devices, under Advanced in a team's workspace.",
     );
     expect(noSudo.changes).toEqual([]);
 

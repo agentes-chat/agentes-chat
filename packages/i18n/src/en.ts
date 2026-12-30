@@ -9059,7 +9059,7 @@ export const en = {
         credential_revoked: "This agent's key was revoked.",
         /** A saved key the server can't decrypt: its secret (AGENTES_SECRET on a self-hosted server) changed since. */
         credential_unreadable:
-          "The saved API key can't be opened, usually because the server's secret changed after the key was saved. Paste the key again in AI keys.",
+          "The saved API key can't be opened, usually because the server's secret changed after the key was saved. Paste the key again in AI and usage.",
         credential_wrong_provider: "The model is from {{modelProvider}}, but the key is from {{keyProvider}}.",
         model_unlisted: "OpenRouter no longer offers {{model}}. Pick another model in the agent's settings.",
         no_ai: "The agent had no AI available.",

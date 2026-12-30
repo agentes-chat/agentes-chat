@@ -35,7 +35,7 @@ bun run dev
 `bun run dev` starts the server on port 3000, which applies the migrations at start, and the web
 app on Vite at http://localhost:5173, which passes `/api` and the WebSocket to the server. Open
 http://localhost:5173 and create an account: the first one owns the instance. Model keys are added
-per organization in the app (**Settings → API keys**), not in `.env`.
+per organization in the app (**Settings → AI and usage**), not in `.env`.
 
 Give development a database of its own, never a production one. To run the production image
 instead, build it and start it with the compose file ([SELF_HOSTING.md](SELF_HOSTING.md), "From

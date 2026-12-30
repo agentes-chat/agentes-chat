@@ -511,7 +511,7 @@ export const ptBR: Words = {
     admins: "Você e administradores",
     onlyYou: "Só você",
     agentOwner: "Só o dono do agente",
-    button: "Abrir Contas de IA",
+    button: "Abrir IA e uso",
     why: (org) =>
       `Você recebeu este e-mail porque conectou esta conta de IA na ${org} e outra pessoa mudou quem pode usá-la.`,
     personal: {

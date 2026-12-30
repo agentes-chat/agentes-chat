@@ -12,14 +12,15 @@ import {
   settingsPath,
 } from "@agenteschat/i18n/settings-map";
 import { leaves } from "@agenteschat/i18n/tree";
+import { WORDS } from "../src/email/words";
 import { localizePlaces, PLACE_IDS, place, setPlacesUrl } from "../src/places";
 import { productHelp } from "../src/product-help";
 
 /**
- * Every whole path of Settings that the help, the agents' standing instructions, the errors, the mails and the apps'
- * own lines name, held to the lists the apps draw: for an owner, a member and a person with a narrow role, in a team's
- * workspace, a person's own and one they share, on agentes.chat Cloud and on a server of one's own, on the web and the
- * phone. A page that is renamed or moves fails here until every line that names it follows.
+ * Every whole path of Settings that the help, the agents' standing instructions, the errors, the mails, the apps' own
+ * lines, the self-hosting guide and the setup name, held to the lists the apps draw: for an owner, a member and a person
+ * with a narrow role, in a team's workspace, a person's own and one they share, on agentes.chat Cloud and on a server of
+ * one's own, on the web and the phone. A page that is renamed or moves fails here until every line that names it follows.
  */
 
 const ROOT = join(import.meta.dir, "../../..");
@@ -360,7 +361,7 @@ describe("the places the agents' instructions, tools and errors name", () => {
 describe("the apps' own lines, the errors and the mails", () => {
   /** Lines about another product's settings: the phone's or the Mac's, a coding app, a provider's site. */
   const OTHERS =
-    /^(?:mobile\.)?(?:install|coding|database|connectFlow|devices\.(?:android|iphone|wifiPair|power))\.|^(?:brain\.(?:modelRegion|modelHow)|noAi\.rightHand\.model_region|connectAi\.chatgptCode|voice\.(?:blockedMac|openMacSettings)|apps\.(?:dialog|consent)|plugins\.\w+Flow|taskManager\.wait\.modelRegionNext|chat\.body\.\w*model_region)/;
+    /^(?:mobile\.)?(?:install|coding|database|connectFlow|devices\.(?:android|iphone|wifiPair|power))\.|^(?:brain\.(?:modelRegion|modelHow)|noAi\.rightHand\.model_region|connectAi\.chatgptCode|voice\.(?:blockedMac|openMacSettings)|(?:callMeeting|mobile\.phoneCall\.meeting)\.admit|apps\.(?:dialog|consent)|plugins\.\w+Flow|taskManager\.wait\.modelRegionNext|chat\.body\.\w*model_region)/;
   /** Said to somebody else than the only person there, or of the web's page alone. */
   const NOT_ALONE = new Set(["auth.forgotHere.lead"]);
   const WEB_ONLY = new Set(["voice.setup.ownerPhone"]);
@@ -394,17 +395,85 @@ describe("the apps' own lines, the errors and the mails", () => {
     expect(named).toBeGreaterThan(10 * LOCALE_CODES.length);
   });
 
+  /** A mail's words, those a function writes included: its source has the letters outside ASCII escaped. */
+  const mails = (code: AppLocale): [string, string][] =>
+    leaves(WORDS[code]).map(([k, v]) => [
+      `mail.${k}`,
+      String(v).replace(/\\(?:u([\da-f]{4})|x([\da-f]{2}))/gi, (_, u, x) =>
+        String.fromCharCode(Number.parseInt(u ?? x, 16)),
+      ),
+    ]);
+  const everyLine = (code: AppLocale): [string, string][] =>
+    [...leaves(STRINGS[code]), ...(phoneWords.get(code) ?? []), ...mails(code)].flatMap(([k, v]) =>
+      typeof v === "string" && !OTHERS.test(k) ? [[k, plain(v)]] : [],
+    );
+  /** The words that send somebody to a page by its name alone: "in Devices", "Open People". */
+  const sendsTo = (name: string) => new RegExp(`\\b(?:in|under|[Oo]pen) (?:${name})(?!\\p{L})`, "u");
+
   test("no mail names a place by hand", () => {
-    for (const code of LOCALE_CODES) {
-      const source = readFileSync(join(import.meta.dir, `../src/email/words/${code}.ts`), "utf8");
-      expect({ code, paths: pathsIn(source, code) }).toEqual({ code, paths: [] });
-    }
+    for (const code of LOCALE_CODES)
+      expect({ code, paths: mails(code).flatMap(([, v]) => pathsIn(v, code)) }).toEqual({ code, paths: [] });
   });
 
   test("none sends anybody to a page by a name it had before", () => {
-    const old = /\b(?:in|under) (?:Connectors|Members|Computers|AI accounts|General|Sectors|Agents and access)\b/;
-    const lines = [...leaves(STRINGS.en), ...(phoneWords.get("en") ?? [])];
-    const found = lines.filter(([k, v]) => typeof v === "string" && old.test(v) && !OTHERS.test(k)).map(([k]) => k);
-    expect(found).toEqual([]);
+    const old = sendsTo("Connectors|Members|Computers|AI accounts|AI keys|General|Sectors|Agents and access");
+    expect(everyLine("en").filter(([, v]) => old.test(v))).toEqual([]);
+  });
+
+  test("each says, in every language, the page's name there that the English line says", () => {
+    const names = [...new Set(SETTINGS_PAGES.map((e) => e.path.at(-1) as string))];
+    const sent = everyLine("en").flatMap(([k, v]) =>
+      names.filter((name) => sendsTo(escaped(say("en", name))).test(v)).map((name): [string, string] => [k, name]),
+    );
+    expect(sent.length).toBeGreaterThan(20);
+    const wrong = LOCALE_CODES.flatMap((code) => {
+      const lines = new Map(everyLine(code));
+      return sent.flatMap(([key, name]) => {
+        const page = say(code, name);
+        // Polish and Russian change a name's ending in a sentence.
+        const stem = code === "pl" || code === "ru" ? page.slice(0, -1) : page;
+        const text = lines.get(key);
+        return text === undefined || text.includes(stem) ? [] : [`${code} ${key}: "${text}" for ${page}`];
+      });
+    });
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe("the guides and what is read before there is a workspace", () => {
+  /** Settings of an app that is not ours, or of an agent's page. */
+  const ELSEWHERE = /^(?:Privacy & Security|Apple Accounts|CORS policy|\(its name\))/;
+  const paths = (file: string) => {
+    const text = readFileSync(join(ROOT, file), "utf8").replace(/\s*\n(?:#\s*|\s+)?(?=\S)/g, " ");
+    return pathsIn(text, "en").filter((p) => !ELSEWHERE.test(p));
+  };
+  const own = WORLDS.filter((w) => !w.cloud);
+
+  for (const file of ["SELF_HOSTING.md", "CONTRIBUTING.md", ".env.example", "deploy/coolify/README.md"])
+    test(`${file} names each place as a team's list on its own server has it`, () => {
+      const pages = onWeb(own[0] as World, "en");
+      const found = paths(file);
+      expect(found.length).toBeGreaterThan(0);
+      expect(found.flatMap((p) => wrongIn(`Settings › ${p}`, "en", pages))).toEqual([]);
+    });
+
+  for (const file of ["install.sh", "packages/setup/src/lib.ts", "packages/setup/src/cli.ts"])
+    test(`${file} names each place for a team and for a person alone`, () => {
+      const advanced = say("en", "settings.advanced");
+      for (const path of paths(file))
+        for (const world of own) {
+          const team = !world.personal && path.includes(`, under ${advanced} in a team's workspace`);
+          const said = `Settings › ${team ? `${advanced} › ` : ""}${path}`;
+          expect({ world: world.name, wrong: wrongIn(said, "en", onWeb(world, "en")) }).toEqual({
+            world: world.name,
+            wrong: [],
+          });
+        }
+    });
+
+  test("the browser extension says the page people choose its agents on by its name", () => {
+    const source = readFileSync(join(ROOT, "apps/browser-extension/src/words.ts"), "utf8");
+    expect(source).toContain(`under ${say("en", "settings.section.devices")}.`);
+    expect(source).toContain(`em ${say("pt-BR", "settings.section.devices")},`);
   });
 });

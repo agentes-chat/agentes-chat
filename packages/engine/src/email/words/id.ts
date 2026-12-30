@@ -504,7 +504,7 @@ export const words: EmailWords = {
     admins: "Kamu dan administrator",
     onlyYou: "Hanya kamu",
     agentOwner: "Hanya pemilik agen",
-    button: "Buka akun AI",
+    button: "Buka AI dan pemakaian",
     why: (org) =>
       `Kamu menerima email ini karena kamu menghubungkan akun AI ini di ${org} dan orang lain mengubah siapa yang bisa memakainya.`,
     personal: {
