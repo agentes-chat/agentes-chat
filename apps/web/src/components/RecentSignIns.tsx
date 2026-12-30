@@ -73,12 +73,12 @@ function copyWhole(e: ClipboardEvent) {
   e.preventDefault();
 }
 
-/** The sign-ins, their columns shared. Where a name has no room, the addresses give way for all, then the hours. */
+/** The sign-ins, their columns shared. A name with no room takes, for all, the addresses, then the hours, then the size. */
 function SignInRows({ signIns }: { signIns: RecentSignIn[] }) {
   const { i18n } = useTranslation();
   const ref = useRef<HTMLUListElement>(null);
   const key = [i18n.language, ...signIns.map((s) => `${s.at} ${s.client} ${s.program} ${s.address}`)].join();
-  const step = useFitStep(ref, 3, key, ".signins__name");
+  const step = useFitStep(ref, 4, key, ".signins__name");
   return (
     <ul ref={ref} className="signins__rows" data-step={step} onCopy={copyWhole}>
       {signIns.map((s) => (

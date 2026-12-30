@@ -9,6 +9,7 @@ import { SvgXml } from "react-native-svg";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  CHROME_MAX_SCALE,
   FACT_MARK,
   Fact,
   Facts,
@@ -44,6 +45,9 @@ function useColumn() {
   return { onLayout, style: { minWidth } };
 }
 type Column = ReturnType<typeof useColumn>;
+
+/** A row's flag: its column's width where the addresses gave theirs to the names. */
+const FLAG = 18;
 
 const Flag = ({ country, width }: { country: string | null; width: number }) => {
   const { colors } = useTheme();
@@ -112,14 +116,14 @@ function SignInRow({
         ))}
       </View>
       <View {...whenColumn}>
-        <Text variant="footnote" tone="muted" numberOfLines={1}>
+        <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
           {here ?? day}
         </Text>
       </View>
       <View {...from} style={[styles.from, from.style]}>
-        <Flag country={s.country} width={18} />
+        <Flag country={s.country} width={FLAG} />
         {address && !flagOnly ? (
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
+          <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
             {address}
           </Text>
         ) : null}
@@ -184,6 +188,8 @@ export function RecentSignInsPage() {
   const from = useColumn();
   const { width } = useWindowDimensions();
   const [cutAt, setCutAt] = useState(0);
+  const flagOnly = cutAt === width;
+  const flags = list.data?.recent?.some((s) => anyFlagSvg(s.country));
   return (
     <SheetHostProvider>
       <Page
@@ -216,8 +222,8 @@ export function RecentSignInsPage() {
                   key={`${s.at} ${s.client} ${s.program} ${s.address}`}
                   signIn={s}
                   when={when}
-                  from={from}
-                  flagOnly={cutAt === width}
+                  from={flagOnly ? { ...from, style: { minWidth: flags ? FLAG : 0 } } : from}
+                  flagOnly={flagOnly}
                   onCut={() => setCutAt(width)}
                 />
               ))}

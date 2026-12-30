@@ -65,14 +65,16 @@
   outline: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   outline-offset: -1px;
 }
-/* `useFitStep`: a name with no room takes the addresses' (the flag still says from where), then the hours'. */
-.signins__rows:is([data-step="1"], [data-step="2"]) .signins__address,
-.signins__rows[data-step="2"] .signins__hour {
+/*
+ * `useFitStep`: a name with no room takes the addresses' (the flag still says from where), then the hours', and then the
+ * list is written smaller: every language's longest name fits beside its longest day at 320 wide.
+ */
+.signins__rows:not([data-step="0"]) .signins__address,
+.signins__rows:is([data-step="2"], [data-step="3"]) .signins__hour {
   display: none;
 }
-/* Only here: a name wider than its box by less than a pixel still fits (`scrollWidth` is whole), and would get its "…". */
-.signins__rows[data-step="2"] .signins__name {
-  text-overflow: ellipsis;
+.signins__rows[data-step="3"] .signins__row {
+  font-size: var(--text-xs);
 }
 /* A phone's width: this device's time gives its place to the words that say it is this one. */
 @container (max-width: 400px) {

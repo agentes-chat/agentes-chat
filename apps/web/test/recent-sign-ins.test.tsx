@@ -72,7 +72,7 @@ test("two addresses that look alike when short are copied each as its own", asyn
   expect(addresses.map((address) => copied.split(address).length - 1)).toEqual([1, 1]);
 });
 
-test("a name with no room takes the addresses', and only then the hours'", async () => {
+test("a name with no room takes the addresses', then the hours', and only then is written smaller", async () => {
   const state = seedState();
   state.recentSignIns = SIGN_INS;
   // The last step at which one of the names is still cut.
@@ -86,13 +86,13 @@ test("a name with no room takes the addresses', and only then the hours'", async
     },
   });
   try {
-    for (cutUntil of [-1, 0, 1, 2]) {
+    for (cutUntil of [-1, 0, 1, 2, 3]) {
       await renderApp(ACCOUNT, { api: createFakeApi(state) });
       await settle(6);
       await click(row() as HTMLElement);
       await settle(6);
       const list = within(screen().getByRole("dialog")).getByRole("list");
-      expect(list.dataset.step).toBe(String(Math.min(cutUntil + 1, 2)));
+      expect(list.dataset.step).toBe(String(Math.min(cutUntil + 1, 3)));
       cleanup();
     }
   } finally {

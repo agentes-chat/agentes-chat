@@ -785,7 +785,7 @@ export const words: EmailWords = {
     button: "Посмотреть последние входы",
     why: "Вы получили это письмо, потому что в ваш аккаунт agentes.chat вошли из нового браузера или приложения.",
     phoneApp: "приложение agentes",
-    desktopApp: "Приложение для компьютера",
+    desktopApp: "Приложение для ПК",
   },
   githubLinked: {
     subject: "К вашему аккаунту agentes.chat привязан аккаунт GitHub",

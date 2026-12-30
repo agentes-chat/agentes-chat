@@ -162,15 +162,19 @@ test("Recent sign-ins: a device's name with no room beside its address leaves ev
   const state = seedState();
   state.recentSignIns = SIGN_INS;
   await show(<RecentSignInsPage />, { state });
-  const laidOut = (width: number) => {
-    const name = [...document.querySelectorAll("*")].find(
-      (el) => given.get(el)?.onLayout && el.textContent === "Firefox",
-    );
-    return act(async () => given.get(name as Element)?.onLayout({ nativeEvent: { layout: { width } } }));
+  const views = () => [...document.querySelectorAll("*")].map((el) => ({ el, props: given.get(el) }));
+  const laidOut = (text: string, width: number) => {
+    const view = views().find(({ el, props }) => props?.onLayout && el.textContent === text);
+    return act(async () => view?.props?.onLayout({ nativeEvent: { layout: { width } } }));
   };
-  await laidOut(100);
+  const wide = () => views().filter(({ props }) => [props?.style].flat(9).some((s) => s?.minWidth === 400)).length;
+  await laidOut("198.51.100.9", 400);
+  await laidOut("Firefox", 100);
   expect(words()).toContain("198.51.100.9");
-  await laidOut(4000);
+  expect(wide()).toBe(SIGN_INS.length);
+  await laidOut("Firefox", 4000);
+  // The addresses' room goes with them, to the names.
+  expect(wide()).toBe(0);
   expect(words()).toContain("Firefox");
   expect(words()).not.toMatch(/203\.0\.113\.7|198\.51\.100\.9/);
 });
