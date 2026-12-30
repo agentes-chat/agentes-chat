@@ -8,15 +8,15 @@ import {
   useUsageReport,
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
+import { amountProblem, amountText, parseAmount, tidyAmount } from "@agenteschat/client/lib/amounts";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
 import { formatPercent, formatShortDate, formatUsd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { apiBudgetShare, budgetLevel } from "@agenteschat/client/lib/plan-usage";
-import { parseAmount } from "@agenteschat/client/lib/text";
 import type { UsageWay } from "@agenteschat/client/lib/usage-parts";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, StyleSheet, TextInput, View, type ViewInstance } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -229,12 +229,11 @@ function DefaultBudgetCard() {
   const { colors: c, shadows } = useTheme();
   const editable = can(org, "configure");
   const saved = settings.data?.defaultAgentBudgetUsd;
-  const number = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
   // What the person typed, until it saves; the saved amount otherwise. A refusal keeps what they typed.
   const [typed, setTyped] = useState<string | null>(null);
-  const value = typed ?? (saved === undefined ? "" : number.format(saved));
-  const amount = parseAmount(value);
-  const invalid = value.trim() !== "" && !(amount > 0);
+  const value = typed ?? (saved === undefined ? "" : amountText(i18n.language, saved));
+  const amount = parseAmount(value, i18n.language);
+  const problem = amountProblem(t, i18n.language, value);
   const dirty = saved !== undefined && amount > 0 && amount !== saved;
   const save = () => {
     if (!dirty || update.isPending) return;
@@ -260,14 +259,15 @@ function DefaultBudgetCard() {
         <TextInput
           value={value}
           onChangeText={setTyped}
+          onBlur={() => typed !== null && setTyped(tidyAmount(typed, i18n.language))}
           keyboardType="decimal-pad"
           returnKeyType="done"
           editable={editable && saved !== undefined}
           accessibilityLabel={t("settings.defaultBudget")}
           style={[styles.input, { color: c.ink, backgroundColor: c.bg, boxShadow: `${shadows.e1}, ${shadows.top}` }]}
         />
-        <Text variant="small" tone={invalid ? "danger" : "muted"}>
-          {invalid ? t("agent.budgetInvalid") : t("settings.defaultBudgetHelp")}
+        <Text variant="small" tone={problem ? "danger" : "muted"}>
+          {problem ?? t("settings.defaultBudgetHelp")}
         </Text>
         {editable ? (
           <View style={styles.start}>

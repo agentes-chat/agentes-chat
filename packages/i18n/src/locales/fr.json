@@ -7316,6 +7316,7 @@
     "budgetDefaultChoice": "Valeur par défaut de l'espace de travail ({{amount}})",
     "budgetOther": "Autre montant",
     "budgetInvalid": "Indiquez une valeur supérieure à zéro.",
+    "amountEither": "{{a}} ou {{b}} ? Saisissez l'un des deux.",
     "notFound": "Cet agent n'existe pas ou a été archivé.",
     "notFoundTeam": "Voir l'équipe"
   },

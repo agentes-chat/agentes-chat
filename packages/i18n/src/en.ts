@@ -8107,6 +8107,8 @@ export const en = {
     budgetDefaultChoice: "Workspace default ({{amount}})",
     budgetOther: "Other amount",
     budgetInvalid: "Use a value greater than zero.",
+    /** Under a money field whose text can be two amounts ("1.500"): the two, each as the field takes it ("1,500", "1.50"). */
+    amountEither: "{{a}} or {{b}}? Type one of the two.",
     notFound: "This agent doesn't exist or was archived.",
     /** Its one way out: the workspace's agents. */
     notFoundTeam: "See the team",

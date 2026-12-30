@@ -1,4 +1,5 @@
 import { type Agent, useSettings } from "@agenteschat/client";
+import { tidyAmount } from "@agenteschat/client/lib/amounts";
 import { usdSign } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { workspaceBudgetText } from "@agenteschat/client/lib/new-agent";
@@ -9,8 +10,8 @@ import { useColors, useOrgId } from "../shared/hooks";
 
 /**
  * A monthly budget in dollars as a field row of a grouped list: the dollar's sign before what is typed ("$" or "US$",
- * as the language writes amounts), "/mês" after it, on the
- * list's own surface (Edit agent's Orçamento mensal, a setup step's limit).
+ * as the language writes amounts), "/mês" after it, on the list's own surface (Edit agent's Orçamento mensal, a setup
+ * step's limit). Left, it shows the amount as it will be saved.
  */
 export function BudgetField({
   value,
@@ -41,7 +42,11 @@ export function BudgetField({
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          {...(onEndEditing ? { onEndEditing } : {})}
+          onEndEditing={() => {
+            const shown = tidyAmount(value, i18n.language);
+            if (shown !== value) onChangeText(shown);
+            onEndEditing?.();
+          }}
           editable={editable}
           autoFocus={autoFocus}
           keyboardType="decimal-pad"

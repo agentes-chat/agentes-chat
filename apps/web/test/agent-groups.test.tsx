@@ -172,6 +172,29 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     expect(calls(state, "agentGroups.update").at(-1)).toEqual([INTEGRATIONS, { backupUserId: "u-walter" }]);
   });
 
+  test("a budget is read as Portuguese writes it and shown as saved; one that can be two amounts is asked", async () => {
+    const saved = { monthlyBudgetUsd: 40, spentUsd: 0, budgetUsedPercent: 0 };
+    const { state } = await team(
+      withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID], ...saved }]),
+    );
+    const field = screen().getByRole("textbox", { name: "Orçamento mensal de Integrations" }) as HTMLInputElement;
+    const leave = async (value: string) => {
+      await type(field, value);
+      await act(async () => fireEvent.blur(field));
+      await settle(3);
+    };
+    await leave("1500,5");
+    expect(field.value).toBe("1.500,50");
+    await leave("1.500");
+    expect(field.value).toBe("1.500");
+    await leave("2,500");
+    expect(document.body.textContent).toContain("2.500 ou 2,50? Escreva um dos dois.");
+    expect(calls(state, "agentGroups.update")).toEqual([
+      [INTEGRATIONS, { monthlyBudgetUsd: 1500.5 }],
+      [INTEGRATIONS, { monthlyBudgetUsd: 1500 }],
+    ]);
+  });
+
   test("a budget field left as it was saved says nothing, a saved 0 too", async () => {
     const zero = { monthlyBudgetUsd: 0, spentUsd: 0, budgetUsedPercent: 0 };
     const { state } = await team(

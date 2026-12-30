@@ -6780,6 +6780,7 @@
     "budgetDefaultChoice": "ワークスペースのデフォルト（{{amount}}）",
     "budgetOther": "その他の金額",
     "budgetInvalid": "0より大きい値を入力してください。",
+    "amountEither": "{{a}}ですか、{{b}}ですか？どちらかを入力してください。",
     "notFound": "このエージェントは存在しないか、アーカイブされています。",
     "notFoundTeam": "チームを見る"
   },

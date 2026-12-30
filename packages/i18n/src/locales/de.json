@@ -7073,6 +7073,7 @@
     "budgetDefaultChoice": "Standard des Workspace ({{amount}})",
     "budgetOther": "Anderer Betrag",
     "budgetInvalid": "Gib einen Wert über null ein.",
+    "amountEither": "{{a}} oder {{b}}? Gib eins von beiden ein.",
     "notFound": "Diesen Agenten gibt es nicht oder er wurde archiviert.",
     "notFoundTeam": "Team ansehen"
   },

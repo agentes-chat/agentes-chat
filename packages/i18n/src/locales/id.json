@@ -6801,6 +6801,7 @@
     "budgetDefaultChoice": "Default ruang kerja ({{amount}})",
     "budgetOther": "Jumlah lain",
     "budgetInvalid": "Gunakan nilai lebih dari nol.",
+    "amountEither": "{{a}} atau {{b}}? Ketik salah satunya.",
     "notFound": "Agen ini tidak ada atau sudah diarsipkan.",
     "notFoundTeam": "Lihat tim"
   },

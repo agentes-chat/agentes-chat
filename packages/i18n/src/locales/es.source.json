@@ -17417,6 +17417,9 @@
   "agent.budgetInvalid": {
     "value": "Use a value greater than zero."
   },
+  "agent.amountEither": {
+    "value": "{{a}} or {{b}}? Type one of the two."
+  },
   "agent.notFound": {
     "value": "This agent doesn't exist or was archived."
   },

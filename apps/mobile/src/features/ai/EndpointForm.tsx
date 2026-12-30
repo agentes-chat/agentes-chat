@@ -1,4 +1,5 @@
 import { type Credential, type EndpointCheck, keys, useApi } from "@agenteschat/client";
+import { amountQuestion, tidyAmount } from "@agenteschat/client/lib/amounts";
 import {
   CHECK_VIEW,
   CUSTOM_PROVIDER,
@@ -53,7 +54,8 @@ export function EndpointForm({
   orgId: string;
   onDone: (saved: Credential) => void | Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
   const { colors: c } = useTheme();
   const api = useApi();
   const qc = useQueryClient();
@@ -106,7 +108,7 @@ export function EndpointForm({
     setTyped("");
   };
   const save = async () => {
-    const models = endpointModelsOf(draft);
+    const models = endpointModelsOf(draft, locale);
     if (!models || saving) return;
     setSaving(true);
     setFailed(false);
@@ -289,7 +291,7 @@ export function EndpointForm({
             {draft.models
               .filter((m) => m.on)
               .map((m) => {
-                const problem = pricesProblem(m);
+                const problem = pricesProblem(m, locale);
                 return (
                   <View key={m.id} style={styles.gap}>
                     <GroupedHeader>{`${m.id} · ${t("endpoint.priceUnit")}`}</GroupedHeader>
@@ -298,6 +300,7 @@ export function EndpointForm({
                         <TextInput
                           value={m.input}
                           onChangeText={(v) => setModel(m.id, { input: v })}
+                          onBlur={() => setModel(m.id, { input: tidyAmount(m.input, locale) })}
                           keyboardType="decimal-pad"
                           accessibilityLabel={t("endpoint.priceIn", { model: m.id })}
                           style={input}
@@ -307,6 +310,7 @@ export function EndpointForm({
                         <TextInput
                           value={m.output}
                           onChangeText={(v) => setModel(m.id, { output: v })}
+                          onBlur={() => setModel(m.id, { output: tidyAmount(m.output, locale) })}
                           keyboardType="decimal-pad"
                           accessibilityLabel={t("endpoint.priceOut", { model: m.id })}
                           style={input}
@@ -324,7 +328,11 @@ export function EndpointForm({
                     </GroupedList>
                     {problem ? (
                       <GroupedFooter wrong>
-                        {t(problem === "both" ? "endpoint.priceBoth" : "endpoint.priceInvalid")}
+                        {problem === "both"
+                          ? t("endpoint.priceBoth")
+                          : (amountQuestion(t, locale, m.input) ??
+                            amountQuestion(t, locale, m.output) ??
+                            t("endpoint.priceInvalid"))}
                       </GroupedFooter>
                     ) : null}
                   </View>
@@ -348,7 +356,7 @@ export function EndpointForm({
         wide
         label={saving ? t("endpoint.testing") : t("endpoint.save")}
         loading={saving}
-        disabled={!endpointReady(draft) || listing}
+        disabled={!endpointReady(draft, locale) || listing}
         onPress={() => void save()}
       />
     </View>

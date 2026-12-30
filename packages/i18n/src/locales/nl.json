@@ -7079,6 +7079,7 @@
     "budgetDefaultChoice": "Standaard van de werkruimte ({{amount}})",
     "budgetOther": "Ander bedrag",
     "budgetInvalid": "Gebruik een waarde groter dan nul.",
+    "amountEither": "{{a}} of {{b}}? Typ een van de twee.",
     "notFound": "Deze agent bestaat niet of is gearchiveerd.",
     "notFoundTeam": "Bekijk het team"
   },

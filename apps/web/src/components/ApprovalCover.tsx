@@ -7,12 +7,12 @@ import {
   useSetApprovalCover,
   useSetRightHandApprovals,
 } from "@agenteschat/client";
+import { amountQuestion, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
 import { coveringLine } from "@agenteschat/client/lib/approval-words";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { endOfDay, toYmd, usdSign } from "@agenteschat/client/lib/format";
+import { endOfDay, toYmd } from "@agenteschat/client/lib/format";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
-  AffixInput,
   Avatar,
   Button,
   Card,
@@ -31,6 +31,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AmountInput } from "@/components/AmountInput";
 import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -255,9 +256,11 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
   const title = t("rightHandApprovals.title", { name });
   const saveBudget = () => {
     if (budget === null) return;
-    const usd = Number(budget.replace(",", "."));
+    const question = amountQuestion(t, i18n.language, budget);
+    if (question) return toast.show(question, "error");
+    const usd = parseAmount(budget, i18n.language);
     setBudget(null);
-    if (!Number.isFinite(usd)) return;
+    if (Number.isNaN(usd)) return;
     const nano = Math.round(Math.min(50, Math.max(0, usd)) * USD);
     if (nano !== view.budgetCapNanoUsd) save({ budgetCapNanoUsd: nano });
   };
@@ -309,12 +312,10 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
             htmlFor="rh-budget"
             hint={t("rightHandApprovals.budgetHelp")}
           >
-            <AffixInput
+            <AmountInput
               id="rh-budget"
-              prefix={usdSign(i18n.language)}
-              inputMode="decimal"
-              value={budget ?? String(Math.round(view.budgetCapNanoUsd / USD))}
-              onChange={(e) => setBudget(e.target.value)}
+              value={budget ?? amountText(i18n.language, view.budgetCapNanoUsd / USD)}
+              onValueChange={setBudget}
               onBlur={saveBudget}
               onKeyDown={(e) => e.key === "Enter" && saveBudget()}
               aria-describedby="rh-budget-help"

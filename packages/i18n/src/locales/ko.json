@@ -6778,6 +6778,7 @@
     "budgetDefaultChoice": "워크스페이스 기본값({{amount}})",
     "budgetOther": "다른 금액",
     "budgetInvalid": "0보다 큰 값을 입력하세요.",
+    "amountEither": "{{a}} 또는 {{b}}인가요? 둘 중 하나를 입력하세요.",
     "notFound": "이 에이전트는 존재하지 않거나 보관되었어요.",
     "notFoundTeam": "팀 보기"
   },

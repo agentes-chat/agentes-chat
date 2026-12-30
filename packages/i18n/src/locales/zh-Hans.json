@@ -6789,6 +6789,7 @@
     "budgetDefaultChoice": "工作区默认值（{{amount}}）",
     "budgetOther": "其他金额",
     "budgetInvalid": "请输入大于零的值。",
+    "amountEither": "{{a}} 还是 {{b}}？请输入其中一个。",
     "notFound": "该智能体不存在或已归档。",
     "notFoundTeam": "查看团队"
   },
