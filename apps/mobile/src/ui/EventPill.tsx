@@ -345,8 +345,12 @@ export function EventPillResult({ words, over, quiet = false }: { words: string;
           <RNText style={buttonLabel(BUTTON_SIZES.sm)}>{over}</RNText>
         </View>
       ) : null}
-      <View style={styles.result}>
-        {quiet ? null : <LineIcon name="check" size={MARK} color={c.ok} variant="footnote" />}
+      <View style={[styles.result, alone ? styles.resultAlone : null]}>
+        {quiet ? null : (
+          <LineIcon size={MARK} variant={alone ? "small" : "footnote"} mark>
+            <Icon name="check" size={MARK} color={c.ok} />
+          </LineIcon>
+        )}
         {alone ? null : (
           <Text variant="footnote" tone="muted" style={styles.resultWords}>
             {words}
@@ -437,6 +441,8 @@ const styles = StyleSheet.create({
   // As tall as the small button it takes the place of.
   result: { minHeight: BUTTON_SIZES.sm.height, flexDirection: "row", alignItems: "center", gap: 4 },
   resultWords: { flexShrink: 1 },
+  // A button's room before it is wider than a mark's: the check stands by the last word.
+  resultAlone: { marginLeft: -SPACE[2] },
   resultSlot: { flexShrink: 1 },
   resultRoom: { height: 0, overflow: "hidden", paddingHorizontal: BUTTON_SIZES.sm.padding },
   // Smaller letters on the sentence's middle end half a point over its baseline.
