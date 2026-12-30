@@ -712,13 +712,13 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
   });
 
   test.each([
-    ["nobody was woken to tell it: it draws, its first paragraph and 'Ver mais'", undefined, true],
-    ["Ada was woken to tell it and did: her message alone", { wake: "1" }, false],
-  ])("the report of work Ada handed Atlas, %s", async (_, woken, drawn) => {
+    ["Ada's next message names no result: it draws, its first paragraph and 'Ver mais'", {}, true],
+    ["Ada's next message names it: her message alone", { tells: ["q1"] }, false],
+  ])("the report of work Ada handed Atlas, %s", async (_, meta, drawn) => {
     const c = consultation({ kind: "note", status: "answered", answer: ANSWER, answeredAt: ago(15) });
     const state = withAsk([c], true);
     const notice = state.messages.find((m) => m.id === "msg-notice")?.meta?.notice as { refs: Record<string, string> };
-    Object.assign(notice.refs, { kind: "note", ...woken });
+    Object.assign(notice.refs, { kind: "note", wake: "1" });
     const rest = Array.from({ length: 12 }, (_, i) => `- Vértice ${i + 1}: subiu ${i + 1} pb desde ontem`);
     const said = { channelId: ENG_ID, threadId: null, mentionedAgentIds: [] };
     state.messages.splice(-1, 0, {
@@ -736,6 +736,7 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
       author: { type: "agent", id: ADA_ID },
       body: "Vou montar o gráfico com isso.",
       agentRunId: "ada-run-2",
+      meta,
       createdAt: ago(3),
     });
     await open(state);
