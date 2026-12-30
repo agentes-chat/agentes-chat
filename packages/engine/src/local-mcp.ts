@@ -20,6 +20,7 @@ import { isRightHandId } from "./right-hand";
 import {
   type LoadedFrom,
   lenderInstead,
+  type RightHandServers,
   rightHandServerInUse,
   rightHandServers,
   toolServerName,
@@ -140,7 +141,7 @@ export async function ownMcpFields(
   const plain = own.servers.filter((s) => !keyed.includes(s)).map((s) => ({ name: s.name }));
   if (keyed.length && warm) return null;
   const { sealed, refused } = keyed.length
-    ? await sealKeys(deps, turn, agent, keyed, signal).catch((error: unknown) => ({
+    ? await sealKeys(deps, turn, agent, keyed, lent?.from, signal).catch((error: unknown) => ({
         sealed: null,
         refused: new Map<string, Refusal>(
           keyed.map((s) => [s.name, { why: error instanceof Error ? error.message : String(error), reason: "vault" }]),
@@ -207,12 +208,16 @@ async function ownMcpNoted(db: Database, runId: string) {
   return new Set(rows.flatMap((r) => (Array.isArray(r.missing) ? r.missing.map((m) => m?.name) : [])));
 }
 
-/** The keys of `keyed` sealed for the computer, and why a server's picked keys weren't (`refused`, by server). */
+/**
+ * The keys of `keyed` sealed for the computer, and why a server's picked keys weren't (`refused`, by server). `lenders`:
+ * the agent each server comes from, for the right hand.
+ */
 async function sealKeys(
   deps: { db: Database; vault?: VaultDeps; hub?: MachineCaller },
   turn: { orgId: string; agentId: string; runId: string; session?: { machineId: string } },
   agent: AgentScope,
   keyed: { name: string; keys?: string[]; auto?: string[] }[],
+  lenders: RightHandServers["from"] | undefined,
   signal?: AbortSignal,
 ): Promise<{
   /** `given`: which keys each server got, for the run's trail. */
@@ -235,16 +240,27 @@ async function sealKeys(
   if (!status || status.protocol < Math.max(VAULT_PROTOCOL, LOCAL_MCP_PROTOCOL)) {
     return none("the agentes.chat program on the computer is offline or too old to take Vault keys", "computer");
   }
-  const granted = await grantedScopeKeys(deps.db, turn.orgId, turn.agentId);
-  if (!isAllowed(toolAccess(granted, { name: VAULT_LIST_TOOL, scope: VAULT_READ_SCOPE }))) {
+  const usesVault = async (agentId: string) =>
+    isAllowed(
+      toolAccess(await grantedScopeKeys(deps.db, turn.orgId, agentId), {
+        name: VAULT_LIST_TOOL,
+        scope: VAULT_READ_SCOPE,
+      }),
+    );
+  if (!(await usesVault(turn.agentId))) {
     return none('the agent may not use the Vault ("See the Vault" is off)', "vault_off");
   }
   const run = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId };
   const lent = await routineLends(deps.db, run);
-  const release = (names: string[]) => releaseVaultKeys(vault, run, names);
   const released: { server: string; keys: { name: string; value: string; itemId: string }[] }[] = [];
   for (const s of keyed) {
     const names = s.keys ?? [];
+    const lender = lenders?.get(s.name) ?? null;
+    if (lender && !(await usesVault(lender))) {
+      refused.set(s.name, { why: "the agent it comes from may not use the Vault", reason: "vault_off" });
+      continue;
+    }
+    const release = (wanted: string[]) => releaseVaultKeys(vault, run, wanted, { lender });
     if (names.length && !(await lent(names))) {
       refused.set(s.name, {
         why: `the routine behind this run doesn't lend its keys (${names.join(", ")})`,

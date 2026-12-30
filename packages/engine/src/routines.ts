@@ -2247,17 +2247,13 @@ export interface RoutinePatch {
 /**
  * Whether a changed routine's text is still its creator's own (`routines.own_words`), for the statement that writes the
  * change: it reads the row as it is then, not as it was before a change made meanwhile. Not in the creator's own words,
- * a change ends it when it is to the name, the instructions or where it reports: the run reads what was said there. What
- * starts it is each run's to judge (`startedByTime`).
+ * a change ends it when it is to the instructions or where it reports: the run reads what was said there. What starts it
+ * is each run's to judge (`startedByTime`), and a run on its creator's own words reads no name (`RoutineBrief.ownWords`).
  */
 function ownWordsAfter(actorId: string, patch: RoutinePatch, set: Partial<typeof routines.$inferInsert>): SQL {
   const theirs = patch.ownWords ? sql`${routines.createdByUserId} is not distinct from ${actorId}` : sql`false`;
   const reworded = set.prompt === undefined ? sql`false` : ne(routines.prompt, set.prompt);
-  const others = or(
-    reworded,
-    set.name === undefined ? undefined : ne(routines.name, set.name),
-    patch.target === undefined ? undefined : ne(routines.target, set.target ?? {}),
-  );
+  const others = or(reworded, patch.target === undefined ? undefined : ne(routines.target, set.target ?? {}));
   const again = patch.ownWords === true ? sql`(${theirs} and ${reworded})` : sql`false`;
   return sql`(${routines.ownWords} and (${theirs} or not (${others}))) or ${again}`;
 }
@@ -3427,7 +3423,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
-    ...(routine.ownWords && startedByTime(routine.triggerType, run.event) ? { ownWords: true as const } : {}),
+    ...(isRightHand(agent) && routine.ownWords && startedByTime(routine.triggerType, run.event)
+      ? { ownWords: true as const }
+      : {}),
     dueAt: slotOf(run).toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
@@ -3578,8 +3576,10 @@ export async function takeOverRoutine(
         pausedReason: null,
         updatedAt: new Date(),
         ...(current.createdByUserId !== actorId
-          ? { scriptAskedAt: null, ownWords: false, target: withToldThere(current.target, null) }
+          ? { scriptAskedAt: null, target: withToldThere(current.target, null) }
           : {}),
+        // Whose it is as this is written: another person may have taken it over since it was read.
+        ownWords: sql`${routines.ownWords} and ${routines.createdByUserId} is not distinct from ${actorId}`,
       })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
       .returning();

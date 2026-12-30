@@ -503,17 +503,25 @@ export interface VaultReleasedKey {
   file?: CertificateType;
 }
 
-/** The items of a name this run may use, the one a command gets first (`keyOrder`), and whether its place takes one. */
+/**
+ * The items of a name this run may use, the one a command gets first (`keyOrder`), and whether its place takes one.
+ * `lender`: the agent whose program gets it, a tool server the right hand has through it. Then only the one that agent
+ * would use for the person itself: another key of theirs under the same name isn't that program's to have.
+ */
 function readyFor(
   state: VaultState,
   name: string,
   person: VaultRunPerson,
   agentId: string,
   place: VaultBrowserProfile | null,
+  lender: string | null = null,
 ) {
-  const ready = state.items
-    .filter((item) => item.keyName === name && usable(item, connectionOf(state, item), person, agentId))
-    .sort(keyOrder(person.personId));
+  const of = (who: VaultRunPerson, id: string) =>
+    state.items
+      .filter((item) => item.keyName === name && usable(item, connectionOf(state, item), who, id))
+      .sort(keyOrder(person.personId));
+  const [lent] = lender ? of({ ...person, asThem: false }, lender) : [];
+  const ready = of(person, agentId).filter((item) => !lender || item === lent);
   const fits = (item: ItemRow) => !place || !sharedPlaceRefusal(item, connectionOf(state, item), place);
   return { ready, fits };
 }
@@ -537,23 +545,31 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
 /** A key a program was given: another of the same name is no leave to go on with this one. */
 export type GivenKey = Pick<VaultReleasedKey, "name" | "itemId">;
 
-/** Whether this run may use each of these keys now: what a program already holds is checked against. */
-export async function runMayUseKeys(db: Executor, run: VaultRun, keys: readonly GivenKey[]): Promise<boolean> {
+/** Whether this run may use each of these keys now: what a program already holds is checked against (`readyFor`). */
+export async function runMayUseKeys(
+  db: Executor,
+  run: VaultRun,
+  keys: readonly GivenKey[],
+  lender: string | null,
+): Promise<boolean> {
   if (keys.length === 0) return true;
   const names = keys.map((k) => k.name);
   const state = await keysNamed(db, run.orgId, names, ["key"]);
   const person = await vaultPersonOfRun(db, run);
-  return keys.every((k) => readyFor(state, k.name, person, run.agentId, null).ready.some((i) => i.id === k.itemId));
+  return keys.every((k) =>
+    readyFor(state, k.name, person, run.agentId, null, lender).ready.some((i) => i.id === k.itemId),
+  );
 }
 
 /**
  * Of these key names, the ones `userId` can't use through `agentId` in a conversation of theirs alone with it: what
- * `runMayUseKeys` answers a run there, for a screen, where there is none.
+ * `releaseVaultKeys` answers a run there (`lender` as in it), for a screen, where there is none.
  */
 export async function keysOutOfReach(
   db: Executor,
   { orgId, agentId, userId }: { orgId: string; agentId: string; userId: string },
   names: string[],
+  lender: string | null = null,
 ): Promise<Set<string>> {
   if (names.length === 0) return new Set();
   const membership = await getMembership(db, userId, orgId);
@@ -570,7 +586,7 @@ export async function keysOutOfReach(
     // All they may use is the right hand's there (`RightHandReach.full`).
     asThem: await isRightHandId(db, orgId, agentId),
   };
-  return new Set(names.filter((name) => readyFor(state, name, person, agentId, null).ready.length === 0));
+  return new Set(names.filter((name) => readyFor(state, name, person, agentId, null, lender).ready.length === 0));
 }
 
 /**
@@ -583,6 +599,7 @@ export async function keysOutOfReach(
  * call came through a card, so calling again brings another (unset for a rule's call, a never-asking agent's, an MCP
  * server's): only then does a refusal point at one. `certificates`: the caller is a command, which takes them as files
  * (a list: only these, the ones its card named), and server keys too; anywhere else the name of either finds nothing.
+ * `lender`: as in `readyFor`.
  */
 export async function releaseVaultKeys(
   deps: VaultDeps,
@@ -592,7 +609,13 @@ export async function releaseVaultKeys(
     approvedBy = null,
     byCard = false,
     certificates = false,
-  }: { approvedBy?: string | null; byCard?: boolean; certificates?: boolean | string[] } = {},
+    lender = null,
+  }: {
+    approvedBy?: string | null;
+    byCard?: boolean;
+    certificates?: boolean | string[];
+    lender?: string | null;
+  } = {},
 ): Promise<VaultReleasedKey[]> {
   const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
   if (wanted.length === 0) return [];
@@ -616,7 +639,8 @@ export async function releaseVaultKeys(
     const keys = state.items.filter((item) => item.keyName === name);
     const access = (item: ItemRow) =>
       runAccess(item.ownerUserId, effectiveColumns(item, connectionOf(state, item)), person, run.agentId);
-    const { ready, fits } = readyFor(state, name, person, run.agentId, place);
+    const { ready, fits } = readyFor(state, name, person, run.agentId, place, lender);
+    if (lender && !ready.length) throw refuse.notLent(name);
     const ownersKey = (key: ItemRow) =>
       approver !== null &&
       key.ownerUserId === approver.personId &&

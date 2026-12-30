@@ -1537,7 +1537,7 @@ export async function wakeConversationForTask(deps: TaskDeps, taskId: string, op
   const machineTask = {
     ...notice.meta.machineTask,
     ...(row.runId ? { runId: row.runId } : {}),
-    ...(report && brief ? { routine: { name: brief.name, report: brief.report } } : {}),
+    ...(report && brief ? { routine: { name: brief.ownWords ? "" : brief.name, report: brief.report } } : {}),
   };
   const result = await deps.db.transaction(async (tx) => {
     const [claimed] = await tx

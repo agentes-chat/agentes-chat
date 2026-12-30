@@ -518,7 +518,14 @@ const ASKED_COLUMNS = {
   authorUserId: messages.authorUserId,
   agentRunId: messages.agentRunId,
   origin: messages.origin,
+  body: messages.body,
   meta: messages.meta,
+  deletedAt: messages.deletedAt,
+  /** What a deleted one said, which its row holds no more, while Undo keeps it. */
+  kept: sql<{ body: string; meta: Record<string, unknown> } | null>`(
+    select jsonb_build_object('body', v.body, 'meta', v.meta - 'undo') from ${schema.messageVersions} v
+    where ${messages}.deleted_at is not null and v.org_id = ${messages}.org_id and v.message_id = ${messages}.id
+      and v.kind = 'delete' and not v.meta ? 'passedOn' order by v.created_at desc limit 1)`,
 };
 
 /** These messages, as what a run was asked is read (`writtenInto`). */

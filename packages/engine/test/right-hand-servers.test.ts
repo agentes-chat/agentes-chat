@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { generateSecretKeyPair } from "@agenteschat/adapters";
-import { and, eq, inArray, schema } from "@agenteschat/db";
+import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import {
   type AgentRun,
   canTalkTo,
@@ -319,6 +319,34 @@ describe("what it loads", () => {
     expect(got?.withheld?.[0]?.why).toContain("ask Desk (ask_agent)");
     expect(got?.withheld?.[0]?.why).not.toContain("request_secret");
   });
+});
+
+test("a server runs with the key its agent would use for the person, never another of theirs under that name", async () => {
+  await setup();
+  const own = await createVaultItem(v.deps, v.bruno.id, v.f.org.id, {
+    kind: "key",
+    scope: "personal",
+    title: "Mine",
+    keyName: "CALENDAR_TOKEN",
+    secret: "fake-value-of-his-own",
+    access: { everyone: false, roleIds: [], userIds: [], allAgents: false, agentIds: [] },
+  });
+  const given = async () => {
+    const run = await asked(v.bruno.id);
+    const loaded = await names(run);
+    const used = await v.f.db.select().from(schema.vaultUses).where(eq(schema.vaultUses.runId, run.runId));
+    return [loaded, used.map((u) => u.itemId === own.id)];
+  };
+  // The team's, which the agent has; his own only goes to his commands.
+  expect(await given()).toEqual([["calendar", "notes"], [false]]);
+  await v.f.db.update(schema.vaultItems).set({ allAgents: false }).where(isNull(schema.vaultItems.ownerUserId));
+  expect(await given()).toEqual([["notes"], []]);
+  // Shared with that agent, his goes first there, as in the agent's own runs.
+  await v.f.db
+    .update(schema.vaultItems)
+    .set({ agentIds: [desk] })
+    .where(eq(schema.vaultItems.id, own.id));
+  expect(await given()).toEqual([["calendar", "notes"], [true]]);
 });
 
 describe("a server already running", () => {
