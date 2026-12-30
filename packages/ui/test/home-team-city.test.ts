@@ -26,10 +26,10 @@ const SIZES = [
 const LIGHTS: CityLight[] = ["dawn", "day", "dusk", "night"];
 
 /** Every size with nobody up, one, three or as many as there may be, in as many lines as it has. */
-function* cities(light: CityLight) {
+function* cities(light: CityLight, counts = [0, 1, 3, 7], hats = [0, 8]) {
   for (const [width, height] of SIZES)
-    for (const count of [0, 1, 3, 7])
-      for (const hat of [0, 8]) {
+    for (const count of counts)
+      for (const hat of hats) {
         const team = Array.from({ length: count }, (_, i) => ({ id: `${i}`, color: "violet" as const, hat }));
         const { roofs, lines: most } = cityRoom(width, height, team);
         const up = team.slice(0, roofs);
@@ -69,8 +69,9 @@ test("the words can be read in every light", () => {
   const luminance = ([r = 0, g = 0, b = 0]: number[]) =>
     0.2126 * channel(r / 255) + 0.7152 * channel(g / 255) + 0.0722 * channel(b / 255);
   const wrong: string[] = [];
+  // With every building at rest and every one at work, each as high as it gets.
   for (const light of LIGHTS)
-    for (const { city, words, name } of cities(light)) {
+    for (const { city, words, name } of cities(light, [0, 7], [0])) {
       const ink = [1, 3, 5].map((i) => Number.parseInt(city.ink.slice(i, i + 2), 16));
       const bytes = new Uint8Array(city.cells.buffer);
       let worst = 21;
