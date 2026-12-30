@@ -410,7 +410,7 @@ import { dividerIsFar, earlierKey, firstNewKey, landedKey, pillParts, unseenOf }
 import { ActionCard } from "@/components/ActionCard";
 import { AskAdminButton } from "@/components/AdminAsk";
 import { AgentActionReceipts } from "@/components/AgentActions";
-import { ActorAvatar, AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
+import { ActorAvatar, AgentAvatar, AgentWho, PersonAvatar } from "@/components/AgentAvatar";
 import { AgentPanel } from "@/components/AgentPanel";
 import { ApprovalAsk, ApprovalGroupAsk } from "@/components/ApprovalAsk";
 import { AgentPanelContext, AgentPanelShownContext, useOpenAgentPanel } from "@/components/agent-panel-context";
@@ -4198,6 +4198,7 @@ function ChannelView({
                                     divider={divider}
                                     channelId={channel.id}
                                     runVisible={runVisible}
+                                    dm={isDm}
                                     dmPersonId={thread ? undefined : chrome?.dmPersonId}
                                     consultGroups={consultGroups}
                                     seenId={thread ? null : seenId}
@@ -4774,6 +4775,7 @@ const Timeline = memo(function Timeline({
   divider,
   channelId,
   runVisible,
+  dm,
   dmPersonId,
   consultGroups,
   seenId = null,
@@ -4794,6 +4796,8 @@ const Timeline = memo(function Timeline({
   /** This conversation's channel, and which runs' threads it shows (a held browser card's place). */
   channelId: string;
   runVisible: { current: (r: { threadId: string | null; provisional?: boolean }) => boolean };
+  /** A direct conversation, or a thread of one. */
+  dm: boolean;
   /** A DM with this person: my turns' time lines keep the slot of their face (`SeenMark`). */
   dmPersonId?: string;
   /** The agents' questions to other agents: inside the replies that asked, and how their answers draw. */
@@ -5126,6 +5130,7 @@ const Timeline = memo(function Timeline({
           seen={m.id === seenId}
           codingAction={codingAction?.messageId === m.id ? codingAction.content : null}
           helping={m.agentRunId && !isMediaAfterReply(m.meta) ? consultGroups.helping.get(m.agentRunId) : undefined}
+          wordless={dm && consultGroups.wordless.has(m.id)}
           run={run}
           answer={answers.has(m.id)}
         />
@@ -5787,7 +5792,7 @@ function ActivityBar({
   const ask = asks[0];
   const askName = ask ? (dir.anyAgent(ask.agentId)?.name ?? t("channel.unknownAgent")) : "";
   if (member && !ask && waiting.length) return <WaitingLine items={waiting} onSee={onSeeWaiting} />;
-  // People typing or recording: their words and marks, no faces (the agents' working row is the agents' own).
+  // People typing or recording, apart from the agents' working row, which is the agents' own.
   const typing = !ask && people.length > 0;
   // Nobody at work and nothing waiting on the reader: the soonest return rests in the same box (ADR 0037 addendum).
   const rest = !ask && !typing && entries.length === 0 && returns.length > 0;
@@ -5894,8 +5899,8 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const codeOpen = Boolean(code) && codeOpenFor === solo?.runId;
   if (entries.length === 0) return null;
   // The face's column holds whoever does the work, in its aura while it works: the agent at work, or the one a
-  // question or hand-off went to (its own wait holds it still). The line names both and never repeats a face: the
-  // others in its group are the others at it.
+  // question or hand-off went to (its own wait holds it still). The line gives each of two
+  // names its own face, and the others in the group are the others at it.
   const worker = consult ? { id: consult.to, name: consult.toName } : lead;
   const atWork = consult ? !consult.yours && !consult.wait : Boolean(lead);
   const faces = barFaces(entries).filter((e) => e !== lead);
@@ -6046,6 +6051,7 @@ const MessageLine = memo(function MessageLine({
   seen = false,
   codingAction,
   helping,
+  wordless = false,
   readOnly = false,
   run = "solo",
   answer = false,
@@ -6070,8 +6076,10 @@ const MessageLine = memo(function MessageLine({
   /** My latest message, which they read: their face in that slot. */
   seen?: boolean;
   codingAction?: ReactNode;
-  /** Posted by a run answering another agent's question from here: "ajudando o Theo · Ver conversa". */
+  /** Posted by a run answering another agent's question from here: "a pedido do Theo · Ver conversa". */
   helping?: RunConsultation;
+  /** In a DM, its files alone: its words stay in the two agents' conversation (`ConsultPlaces.wordless`). */
+  wordless?: boolean;
   /** Shown where the person can't act on it (a question opened in the panel): no feedback, reactions or menu. */
   readOnly?: boolean;
   /** Its place in its author’s run (`runPosition`), for the corners on the speaker’s side. */
@@ -6392,7 +6400,8 @@ const MessageLine = memo(function MessageLine({
   // A bubble needs words. A reply in progress shows them all at once when it lands.
   const bodyShown = live
     ? false
-    : !missionCard &&
+    : !wordless &&
+      !missionCard &&
       // A request says its action itself ("Pedido de aprovação: …" would repeat it).
       !approvalId &&
       // A call's recap card is titled with the call: "Call recap: Standup" above it would say it twice.
@@ -6442,7 +6451,8 @@ const MessageLine = memo(function MessageLine({
           label={t("profile.of", { name })}
           className="profile-trigger--name ac-msg__name"
         >
-          {name}
+          {/* A conversation whose rows have no faces: whoever else writes in it has theirs before their name. */}
+          {helpingLook && m.author.type === "agent" ? <AgentWho agentId={m.author.id} name={name} /> : name}
         </ProfileTrigger>
         {/* The author's written status: its emoji, its words on hover (ADR 0084). */}
         {m.author.type === "person" && <AuthorStatus userId={m.author.id} />}
@@ -6462,7 +6472,9 @@ const MessageLine = memo(function MessageLine({
         {routine && (
           <RoutineVia routine={routine} report={report} open={reportOpen} onToggle={() => setReportOpen((o) => !o)} />
         )}
-        {asker && <AskedByTag person={asker} agent={name} mine={askerId === me.user.id} />}
+        {asker && askerId && (
+          <AskedByTag person={asker} personId={askerId} agent={name} mine={askerId === me.user.id} />
+        )}
         {talker && (
           <span
             className="msg-reminder msg-talker"
