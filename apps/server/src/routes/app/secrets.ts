@@ -4,6 +4,7 @@ import {
   deliverSecret,
   getSecretRequest,
   listAgentSecrets,
+  MAX_SECRET_ITEMS,
   NotFoundError,
   removeAgentSecret,
   savedForSecretRequest,
@@ -51,6 +52,10 @@ const SecretItem = z
       .enum(["saved", "skipped", "shared"])
       .nullable()
       .openapi({ description: "`shared`: the Vault already shared it with the agent, so the card skips it." }),
+    trial: z
+      .enum(["worked", "refused"])
+      .optional()
+      .openapi({ description: "`refused` with no `state`: the one given before didn't work, so it is asked again." }),
   })
   .openapi("SecretRequestItem");
 
@@ -91,6 +96,10 @@ export const SecretRequest = z
     replaces: z
       .boolean()
       .openapi({ description: "The agent already held this name on this computer: a delivery replaces that value." }),
+    trial: z.enum(["testing", "worked", "refused"]).nullable().openapi({
+      description:
+        "How the agent's first use of what was given goes: `testing` until it says or its task ends (null again). `refused` while pending: the one given before didn't work.",
+    }),
     username: z
       .string()
       .nullable()
@@ -134,6 +143,7 @@ const SavedItem = z
     id: z.uuid(),
     title: z.string(),
     username: z.string().nullable(),
+    team: z.boolean().openapi({ description: "The workspace's, not the person's own." }),
     index: z.number().int().optional().openapi({ description: "On a card for several items: the one it answers." }),
   })
   .openapi("SecretRequestSaved");
@@ -257,19 +267,31 @@ export function secretRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/secret-requests/{requestId}/share",
       tags,
       security,
-      summary: "Share a saved Vault item with the agent that asked; the agent continues with it",
-      description: "One of the request's `saved` items (404 otherwise). No value is read or sent to the computer.",
-      request: { params: RequestParams, body: body(z.object({ itemId: z.uuid() })) },
+      summary: "Share saved Vault items with the agent that asked; the agent continues with them",
+      description:
+        "Of the request's `saved` items (404 otherwise): one, or one for each it asks for, all or none. No value is read or sent to the computer.",
+      request: {
+        params: RequestParams,
+        body: body(
+          z
+            .object({
+              itemId: z.uuid().optional().openapi({ description: "A single one, as apps from before `itemIds` send." }),
+              itemIds: z.array(z.uuid()).min(1).max(MAX_SECRET_ITEMS).optional(),
+            })
+            .refine((v) => v.itemId ?? v.itemIds, "Give itemIds"),
+        ),
+      },
       responses: { 200: json(SecretRequest), ...errors },
     }),
     async (c) => {
       const { orgId, requestId } = c.req.valid("param");
+      const { itemId, itemIds = itemId ? [itemId] : [] } = c.req.valid("json");
       const view = await shareSavedWithRequest(
         { db, pubsub: adapters.pubsub },
         c.get("user").id,
         orgId,
         requestId,
-        c.req.valid("json").itemId,
+        itemIds,
       );
       deps.wakeWorkers?.();
       return c.json(view, 200);

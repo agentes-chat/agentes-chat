@@ -144,7 +144,7 @@ describe("a secret an agent asks for", () => {
     await answering({});
     expect(words()).not.toContain("·");
     // Nothing else to choose: who may use it is the agent that asked.
-    expect(controls()).toEqual(["Save to the Vault for Ada", "Send", "Not now"]);
+    expect(controls()).toEqual(["Save to your Vault for Ada", "Send", "Not now"]);
   });
 
   test("a username is asked only for a site's login the agent named no account for, and goes with it", async () => {
@@ -164,7 +164,7 @@ describe("a secret an agent asks for", () => {
   test("the Vault keeps it for the agent that asked, unless the person takes the check off", async () => {
     for (const keeps of [true, false]) {
       const { state } = await answering({});
-      if (!keeps) await press("Save to the Vault for Ada");
+      if (!keeps) await press("Save to your Vault for Ada");
       await type("Pages", "correct horse");
       await press("Send");
       await until(() => expect(asked(state, "secrets.deliver")).toHaveLength(1));
@@ -187,7 +187,7 @@ describe("a secret an agent asks for", () => {
     expect(field("Pages").type).toBe("password");
     expect(controls().slice(-2)).toEqual(["Send", "Not now"]);
     await press("ada@example.com. Acme");
-    expect(asked(state, "secrets.share")).toEqual([[ORG_ID, "s1", "v1"]]);
+    expect(asked(state, "secrets.share")).toEqual([[ORG_ID, "s1", ["v1"]]]);
   });
 
   test("Not now tells the agent no, and sends nothing typed", async () => {

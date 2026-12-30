@@ -7,11 +7,13 @@ import type { SecretRequest } from "../api/types";
  */
 export function secretOutcome(
   t: TFunction,
-  r: Pick<SecretRequest, "status" | "withdrawn" | "endReason" | "supersededBy">,
+  r: Pick<SecretRequest, "status" | "withdrawn" | "endReason" | "supersededBy" | "trial">,
   mine: boolean,
   person: string,
   agent: string,
 ): string {
+  const trial = secretTrial(t, r);
+  if (trial) return trial;
   if (r.status === "delivered") return mine ? t("secret.outcomeByYou") : t("secret.outcomeBy", { person });
   if (r.status === "declined") return t("secret.endedDeclined", { agent });
   // Past its deadline before the server's event said so.
@@ -23,6 +25,15 @@ export function secretOutcome(
   if (r.endReason === "person_left") return t("secret.endedPersonLeft", { person });
   return t("secret.endedClosed", { agent });
 }
+
+/** How the first use of what was given goes, in place of who gave it; null when nobody says. */
+export const secretTrial = (t: TFunction, r: Pick<SecretRequest, "status" | "trial">): string | null =>
+  r.status === "delivered" && r.trial ? t(`secret.trial.${r.trial}`) : null;
+
+/** The card asks again for what didn't work: this, or on a card for several, the item it shows. */
+export const secretAskedAgain = (r: Pick<SecretRequest, "status" | "trial" | "items">, index = -1): boolean =>
+  r.status === "pending" &&
+  (r.items ? r.items[index]?.trial === "refused" && !r.items[index].state : r.trial === "refused");
 
 /**
  * Whether the person it was for may have the agent ask again, on a request no longer open: it ran out of time (still

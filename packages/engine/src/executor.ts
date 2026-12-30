@@ -342,6 +342,7 @@ import {
   type TurnEndDecision,
   toolsNamed,
   triedCalls,
+  untestedNudge,
   verdictRecord,
   withLanguageLine,
 } from "./continuation";
@@ -597,6 +598,7 @@ import {
   withoutSaidNow,
 } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
+import { endSecretTrials, untriedSecrets } from "./secret-trials";
 import { savedKeyNames, secretResult } from "./secrets";
 import type { SiteIcons } from "./site-icons";
 import { enabledSkills } from "./skills";
@@ -1039,6 +1041,8 @@ export interface Transcript {
    * worked (ADR 0053 §10): it owes them an answer and can't pass anymore.
    */
   answerOwed?: boolean;
+  /** A person gave it a login or key on a card in this run: its end looks at whether it was used (`secret-trials.ts`). */
+  secretGiven?: true;
   /**
    * A person wrote into this run while it worked and nobody was behind it (an unattended run): they are
    * behind it from then on (`authority.ts`, `steeredByOf`).
@@ -2256,6 +2260,7 @@ async function executeRunInner(
     if (isComputerBrain(brainKind) && !mayBeHeld) await revokeRunToolTokens(db, { runId: run.id }).catch(() => {});
     if (status === "done" || status === "failed" || status === "canceled") {
       await deps.releaseRunPhones?.(run).catch(() => {});
+      if (transcript?.secretGiven) await endSecretTrials({ db, pubsub: deps.pubsub }, run.id).catch(() => {});
     }
     if (status === "done" && standInUsed && !run.background) {
       const line = standInUsed;
@@ -4591,6 +4596,7 @@ async function executeRunInner(
         const [request] = await db.select().from(secretRequests).where(eq(secretRequests.id, call.secretRequestId));
         if (request?.status === "delivered" || request?.status === "declined") {
           byPerson = true;
+          if (request.status === "delivered") transcript.secretGiven = true;
           // Only the person it was asked of can deliver or decline it.
           addDecider(request.requestedForUserId, await deciderName(db, request.requestedForUserId, null));
         }
@@ -9649,6 +9655,10 @@ async function executeRunInner(
           : "";
       // Work a call of this run went on with after its answer: what the reply says of it is only true once it is over.
       const undone = capped ? [] : await Promise.all(granted.map((g) => g.left?.(ctx, text).catch(() => "")));
+      const untested =
+        t.secretGiven && !capped && !state.testNudged
+          ? untestedNudge(await untriedSecrets(db, { orgId: run.orgId, runId: run.id }).catch(() => []))
+          : "";
       const request = t.request ?? triggerMessage?.body ?? triggerText;
       // Only this turn's words, when they are posted: a reply it held back (`held`) was read already. A person who chose
       // technical replies welcomes tool names and paths (ADR 0147), and in a repository's or a mission's work they are
@@ -9708,6 +9718,7 @@ async function executeRunInner(
         waitsForChoice: t.artifacts?.some((a) => a.waitsForChoice === true),
         openRequest,
         undone: undone.filter(Boolean).join("\n"),
+        untested,
         namedTools,
         localPaths,
         language,
@@ -9891,6 +9902,7 @@ async function executeRunInner(
         owed: "owed",
         open_request: "open_request",
         undone: "undone",
+        untested: "untested",
         tool_names: "tool_names",
         local_paths: "local_paths",
         language: "language",
@@ -9972,13 +9984,14 @@ async function executeRunInner(
           decision.rule === "unbacked" ||
           decision.rule === "unposted" ||
           decision.rule === "undone" ||
+          decision.rule === "untested" ||
           wording ||
           decision.rule === "pause"
         ) {
           // Its text is never picked up again as unposted words: as the closing line of a turn that writes nothing, in
           // what a stopped run wrote, or by the restart sweep. A give-up judged untried still goes out if nothing better
           // comes (`held`), and so does a reply held for its wording (`heldWording`).
-          if (wording || ["secret", "unbacked", "unposted", "undone", "pause"].includes(decision.rule))
+          if (wording || ["secret", "unbacked", "unposted", "undone", "untested", "pause"].includes(decision.rule))
             t.postedUpTo = t.messages.length;
           // Held for its wording only, it is still an answer: posted wherever the run ends before its next words. Its
           // text already carries a reply held back before it (`heldWords`). A later reply held for what it says

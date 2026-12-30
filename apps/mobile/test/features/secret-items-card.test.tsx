@@ -60,3 +60,42 @@ test("one that ran out of time is asked again, once, by who it was for and only 
     expect(controls()).not.toContain("Ask again");
   }
 });
+
+test("several saved are one press that shares them all, then the card says it is being tested", async () => {
+  const items = [key("First key"), key("Second key")];
+  const { state } = await show(<SecretItemsCard request={{ ...REQUEST, items }} />, {
+    server: (api) => {
+      api.secrets.saved = async () =>
+        items.map((_, index) => ({ id: `v${index}`, title: `SAVED_${index}`, username: null, team: false, index }));
+      api.secrets.share = async (...args) => {
+        state.calls.push({ method: "secrets.share", args });
+        return {
+          ...REQUEST,
+          items: items.map((item) => ({ ...item, state: "saved" as const })),
+          status: "delivered" as const,
+          trial: "testing" as const,
+          deliveredAt: new Date().toISOString(),
+        };
+      };
+    },
+  });
+  await until(() => expect(words()).toContain("Already in your Vault. Share it with Ada:"));
+  expect(words()).not.toContain("1 of 2");
+  expect(controls()).toEqual(["SAVED_0. First key", "SAVED_1. Second key", "Allow", "Not now"]);
+  await press("Allow");
+  await until(() => expect(words()).toContain("Testing…"));
+  expect(asked(state, "secrets.share").map((args) => args[2])).toEqual([["v0", "v1"]]);
+});
+
+test("one that didn't work has its field open again, and says so", async () => {
+  await show(<SecretCard request={{ ...REQUEST, publicKey: "pk", trial: "refused" }} />);
+  expect(words()).toContain("What you sent didn't work. Send another one.");
+  expect(controls()).toContain("Send");
+  const again = [
+    { ...key("First key"), state: "saved" as const },
+    { ...key("Second key"), trial: "refused" as const },
+  ];
+  await show(<SecretItemsCard request={{ ...REQUEST, trial: "refused", items: again }} />);
+  expect(words()).toContain("2 of 2");
+  expect(words()).toContain("What you sent didn't work. Send another one.");
+});

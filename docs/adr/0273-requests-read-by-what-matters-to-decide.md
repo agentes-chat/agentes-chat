@@ -522,5 +522,7 @@ stays at the height it was asked with, so nothing moves under the person who ans
 4. A secret never shows its value: a row of dots of one fixed length, whatever it is, or the Vault's entry that was
    shared, marked among the ones offered. Declined or expired while on screen, its fields stay, empty and off, and are
    gone the next time the card is drawn.
+5. A secret's last row then says how its first use went ("Testing…", "It worked", "It didn't work"), and a refused one is
+   asked for again on this same card (ADR 0144 §6, amendment of the same date).
 
 An approval keeps its own decided card (point 3 of the 2026-12-03 addendum): it was never replaced by a line.

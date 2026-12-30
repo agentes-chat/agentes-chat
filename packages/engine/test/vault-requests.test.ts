@@ -227,7 +227,9 @@ describe("what the person already keeps answers the card in one press", () => {
     const noAgents = { everyone: true, roleIds: [], userIds: [], allAgents: false, agentIds: [] };
     const team = await login(v.carla.id, { scope: "team", username: "team@example.com", access: noAgents });
     const asked = await open();
-    expect(await saved(asked)).toEqual([{ id: mine.id, title: "github.com", username: "bruno@example.com" }]);
+    expect(await saved(asked)).toEqual([
+      { id: mine.id, title: "github.com", username: "bruno@example.com", team: false },
+    ]);
     await expect(saved(asked, v.dora.id)).rejects.toMatchObject({ name: "NotFoundError" });
     expect(await saved(await open({ username: "other@example.com" }))).toEqual([]);
     // A look-alike site a page may have named: none of the real site's logins.
@@ -243,7 +245,7 @@ describe("what the person already keeps answers the card in one press", () => {
     v = await vaultSetup();
     const mine = await login(v.bruno.id);
     const asked = await open();
-    const share = () => shareSavedWithRequest(v.deps, v.bruno.id, v.f.org.id, asked, mine.id);
+    const share = () => shareSavedWithRequest(v.deps, v.bruno.id, v.f.org.id, asked, [mine.id]);
     const view = await share();
     expect(view).toMatchObject({ status: "delivered", removed: true, username: null });
     expect(JSON.stringify(view)).not.toContain(mine.id);
@@ -286,7 +288,7 @@ describe("what the person already keeps answers the card in one press", () => {
     ]);
     expect(await saved(await open({ ...env, name: "API_KEY" }))).toEqual([]);
 
-    await shareSavedWithRequest(v.deps, v.bruno.id, v.f.org.id, asked, near.id);
+    await shareSavedWithRequest(v.deps, v.bruno.id, v.f.org.id, asked, [near.id]);
     const [row] = await v.f.db.select().from(schema.secretRequests).where(eq(schema.secretRequests.id, asked));
     expect(secretResult(row, await savedKeyNames(v.f.db, row)).content).toContain(
       "the key ACME_TOKEN (you asked for ACME_API_KEY)",
@@ -316,7 +318,7 @@ describe("what the person already keeps answers the card in one press", () => {
     v = await vaultSetup();
     const doras = await login(v.dora.id);
     const asked = await open();
-    await expect(shareSavedWithRequest(v.deps, v.bruno.id, v.f.org.id, asked, doras.id)).rejects.toMatchObject({
+    await expect(shareSavedWithRequest(v.deps, v.bruno.id, v.f.org.id, asked, [doras.id])).rejects.toMatchObject({
       name: "NotFoundError",
     });
     expect((await getSecretRequest(v.f.db, v.bruno.id, v.f.org.id, asked)).status).toBe("pending");

@@ -1,8 +1,9 @@
 import { isReservedSecretName, type PubSub, SECRET_NAME } from "@agenteschat/adapters";
-import { and, eq, gt, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, eq, gt, isNull, or, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { isAbsoluteMachinePath, pathInOwnFolder } from "./machine-access";
 import { type ComputerHandle, requireComputerManager } from "./sandbox";
+import { type GivenSecret, secretRefused, secretsGiven, secretsTried, triedSince } from "./secret-trials";
 import {
   MAX_PENDING_SECRETS,
   REQUEST_SECRET_TOOL,
@@ -53,7 +54,7 @@ export function secretSite(raw: string): string | null {
 
 /** Asking again under a held name is how a refused key gets replaced: the newest delivery wins on the computer. */
 const AGAIN =
-  "If a key you were given is refused (a 401, or a 403 saying the key is invalid or expired), first check you sent it as the API's docs say (header, prefix, test or live address); if you did, ask once for a new one under the same `name`, with a `purpose` that says in one line, in the person's language, what failed: it replaces the old one. If the new one is refused too, don't ask again: say what failed and stop.";
+  "If a key you were given is refused (a 401, or a 403 saying the key is invalid or expired), first check you sent it as the API's docs say (header, prefix, test or live address); if you did, ask once for a new one under the same `name`, with a `purpose` that says in one line, in the person's language, what failed: it replaces the old one. If the new one is refused too, don't ask again: call it with `refused`, say what failed and stop.";
 
 /** When to ask: at once, with the card itself, never as steps or an offer in words. */
 const ASK_NOW =
@@ -138,6 +139,17 @@ export function requestSecretTool(opts: {
     maxLength: 300,
     description: "Why you need it, in one sentence, shown to the person",
   } as const;
+  const worked = {
+    type: "array",
+    minItems: 1,
+    maxItems: MAX_SECRET_ITEMS,
+    items: { type: "string", maxLength: 64 },
+    description: "Alone, and asks nothing: the names you were given on a card and just used with success.",
+  } as const;
+  const refused = {
+    ...worked,
+    description: "As `worked`, for the ones that were refused and you won't ask for again.",
+  };
   const items = {
     type: "array",
     minItems: 2,
@@ -189,8 +201,9 @@ export function requestSecretTool(opts: {
             username,
             code,
             items: logins,
+            worked,
+            refused,
           },
-          required: ["purpose"],
           additionalProperties: false,
         }
       : {
@@ -205,13 +218,25 @@ export function requestSecretTool(opts: {
             username,
             code,
             items,
+            worked,
+            refused,
           },
-          required: ["purpose"],
           additionalProperties: false,
         },
-    describe: (input) => ({ title: `Ask for ${friendlyLabel(input.label) ?? "a secret"}` }),
+    describe: (input) => ({
+      title:
+        input.worked || input.refused
+          ? "Say how what it was given went"
+          : `Ask for ${friendlyLabel(input.label) ?? "a secret"}`,
+    }),
     async execute(input, ctx) {
       try {
+        const deps = { db: ctx.db, pubsub: opts.pubsub };
+        for (const outcome of ["worked", "refused"] as const) {
+          const names = input[outcome];
+          if (Array.isArray(names)) return await secretsTried(deps, ctx, names.map(str), outcome);
+        }
+        if (!str(input.purpose).trim()) return refuse("Give `purpose`: why you need it, in one sentence.");
         const requester = await requesterOfRun(ctx);
         if (!requester) {
           return {
@@ -293,7 +318,7 @@ export function requestSecretTool(opts: {
           };
         }
         const given = mine.find((r) => r.status === "delivered" && !r.replaces && r.deliveredAt);
-        if (given?.deliveredAt && !(await triedSince(ctx, given.deliveredAt))) {
+        if (given?.deliveredAt && !(await triedSince(ctx.db, ctx.runId, given.deliveredAt))) {
           return {
             content: `${name} was already delivered to your computer in this task: use it by name, don't ask again.`,
           };
@@ -323,6 +348,17 @@ export function requestSecretTool(opts: {
         if (open.length >= MAX_PENDING_SECRETS) {
           return { content: `At most ${MAX_PENDING_SECRETS} secret requests at a time.`, isError: true };
         }
+        // What this run was given under this name and couldn't use: asked for once more, on its own card.
+        const before = file
+          ? undefined
+          : (await secretsGiven(ctx.db, ctx)).find(
+              (g) => g.name === name && (g.index !== null || g.row.site === origin),
+            );
+        if (before?.again) {
+          await secretRefused(deps, before, null);
+          return { content: refusedAgain(name), isError: true };
+        }
+        if (before && before.index !== null) return await askItemAgain(ctx, deps, before, str(input.purpose).trim());
         const row = await opts.onComputer(ctx, async (computer) => {
           // A file in a code session's worktree only where git ignores it, never committed (ADR 0215 §3): asked of git
           // there before any key is made.
@@ -355,9 +391,7 @@ export function requestSecretTool(opts: {
             .limit(1);
           // The replacement this run asked for was refused too: a second one would only loop.
           if (held?.replaces && held.runId === ctx.runId) {
-            return {
-              refused: `The ${name} you were just given was refused too. Don't ask for it again: say in one line what failed and stop.`,
-            };
+            return { refused: refusedAgain(name) };
           }
           // A key is shared by every run of the agent: only its giver, the agent's owner or an admin swaps it.
           if (
@@ -404,7 +438,8 @@ export function requestSecretTool(opts: {
               targetPath: file ? path : null,
               machineId: computer.machineId,
               publicKey,
-              replaces: held !== undefined,
+              replaces: held !== undefined || before !== undefined,
+              trial: before ? "refused" : null,
               expiresAt: new Date(Date.now() + SECRET_TTL_MS),
             })
             .returning();
@@ -426,7 +461,8 @@ export function requestSecretTool(opts: {
           return inserted;
         });
         if ("refused" in row) return { content: row.refused, isError: true };
-        await supersedeOlderSecretRequests({ db: ctx.db, pubsub: opts.pubsub }, row);
+        if (before) await secretRefused(deps, before, row.id);
+        await supersedeOlderSecretRequests(deps, row);
         return { content: "", waitForSecret: { requestId: row.id } };
       } catch (error) {
         return failed(error);
@@ -436,6 +472,57 @@ export function requestSecretTool(opts: {
 }
 
 const refuse = (content: string): ToolOutput => ({ content, isError: true });
+
+const refusedAgain = (name: string) =>
+  `The ${name} you were just given was refused too. Don't ask for it again: say in one line what failed and stop.`;
+
+/** One of a card's several was refused: the same card asks for that one again, the others as they were answered. */
+async function askItemAgain(
+  ctx: ToolContext,
+  deps: Parameters<typeof secretRefused>[0],
+  refused: GivenSecret,
+  purpose: string,
+): Promise<ToolOutput> {
+  const { row: before, index } = refused;
+  const id = Bun.randomUUIDv7();
+  await ctx.db.insert(schema.secretRequests).values({
+    id,
+    orgId: ctx.orgId,
+    runId: ctx.runId,
+    agentId: ctx.agentId,
+    channelId: before.channelId,
+    toolUseId: ctx.toolUseId ?? id,
+    requestedForUserId: before.requestedForUserId,
+    name: before.name,
+    label: before.label,
+    purpose: before.purpose,
+    targetKind: before.targetKind,
+    publicKey: "",
+    items: before.items?.map((item, i) =>
+      i === index
+        ? { ...item, purpose: purpose.slice(0, 300), state: null, itemId: null, trial: "refused" as const }
+        : item,
+    ),
+    replaces: true,
+    trial: "refused",
+    expiresAt: new Date(Date.now() + SECRET_TTL_MS),
+  });
+  await recordAudit(ctx.db, {
+    orgId: ctx.orgId,
+    actor: { type: "agent", id: ctx.agentId },
+    action: "secret.requested",
+    target: { type: "agent", id: ctx.agentId },
+    details: {
+      requestId: id,
+      name: secretLabelOf(before.items?.[index ?? 0] ?? before),
+      target: { kind: "vault" },
+      requestedFor: before.requestedForUserId,
+      replaces: true,
+    },
+  });
+  await secretRefused(deps, refused, id);
+  return { content: "", waitForSecret: { requestId: id } };
+}
 
 /** A `help` link as the card opens it (beside its host), or null when it isn't an https address. */
 function helpLink(raw: string): string | null {
@@ -563,24 +650,6 @@ async function askSeveral(ctx: ToolContext, requester: string, input: Record<str
     details: { requestId: id, name: label, target: { kind: "vault" }, items: items.length, requestedFor: requester },
   });
   return { content: "", waitForSecret: { requestId: id } };
-}
-
-/** Whether the run called a tool other than `request_secret` after `since` (so a key given then could have been refused). */
-async function triedSince(ctx: ToolContext, since: Date) {
-  const steps = schema.agentRunSteps;
-  const [call] = await ctx.db
-    .select({ id: steps.id })
-    .from(steps)
-    .where(
-      and(
-        eq(steps.runId, ctx.runId),
-        eq(steps.kind, "tool_call"),
-        gt(steps.createdAt, since),
-        ne(sql`${steps.data}->>'name'`, REQUEST_SECRET_TOOL),
-      ),
-    )
-    .limit(1);
-  return call !== undefined;
 }
 
 /** Whether this run already heard that the Vault has `name` for it. */
