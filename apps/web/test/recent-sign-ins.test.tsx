@@ -56,6 +56,50 @@ test("a long address is short in its line, whole in its detail and when copied; 
   expect(copied).toBe(address);
 });
 
+test("two addresses that look alike when short are copied each as its own", async () => {
+  const state = seedState();
+  const addresses = ["2001:db8:1111:2222:3333:4444:5555:1", "2001:db8:aaaa:bbbb:cccc:dddd:eeee:1"];
+  state.recentSignIns = SIGN_INS.slice(0, 2).map((s, i) => ({ ...s, address: addresses[i] ?? null }));
+  await renderApp(ACCOUNT, { api: createFakeApi(state) });
+  await settle(6);
+  await click(row() as HTMLElement);
+  await settle(6);
+  const list = within(screen().getByRole("dialog")).getByRole("list");
+  expect(list.textContent?.match(/2001:db8:…:1/g)).toHaveLength(2);
+  window.getSelection()?.selectAllChildren(list);
+  let copied = "";
+  fireEvent.copy(list, { clipboardData: { setData: (_: string, text: string) => (copied = text) } });
+  expect(addresses.map((address) => copied.split(address).length - 1)).toEqual([1, 1]);
+});
+
+test("a name with no room takes the addresses', and only then the hours'", async () => {
+  const state = seedState();
+  state.recentSignIns = SIGN_INS;
+  // The last step at which one of the names is still cut.
+  let cutUntil = 0;
+  const cut = (el: Element) => el.matches(".signins__name") && el.textContent === "App de computador";
+  const width = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth") as PropertyDescriptor;
+  Object.defineProperty(Element.prototype, "scrollWidth", {
+    configurable: true,
+    get(this: Element) {
+      return cut(this) && Number(this.closest("ul")?.dataset.step) <= cutUntil ? 120 : 0;
+    },
+  });
+  try {
+    for (cutUntil of [-1, 0, 1, 2]) {
+      await renderApp(ACCOUNT, { api: createFakeApi(state) });
+      await settle(6);
+      await click(row() as HTMLElement);
+      await settle(6);
+      const list = within(screen().getByRole("dialog")).getByRole("list");
+      expect(list.dataset.step).toBe(String(Math.min(cutUntil + 1, 2)));
+      cleanup();
+    }
+  } finally {
+    Object.defineProperty(Element.prototype, "scrollWidth", width);
+  }
+});
+
 test("two-step sign-in and the recent sign-ins stand together, under the password", async () => {
   const state = seedState();
   if (state.me) state.me = { ...state.me, user: { ...state.me.user, twoStep: false } };

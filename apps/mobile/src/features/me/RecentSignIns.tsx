@@ -2,9 +2,9 @@ import { type RecentSignIn, useMe, useSignIns, useSignOutOthers } from "@agentes
 import { errorText } from "@agenteschat/client/lib/errors";
 import { signInLine, signInPlace, signInProgram, signInWhen } from "@agenteschat/client/lib/sign-ins";
 import { anyFlagSvg } from "@agenteschat/ui/brand/all-flags";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { useOrg } from "@/providers/org";
 import {
@@ -27,14 +27,12 @@ import {
   useToast,
 } from "@/ui";
 import { GROUPED_ROW, SPACE } from "@/ui/rhythm";
+import { HIDDEN } from "@/ui/WordCutText";
 import { openWebPath } from "../links/open-web";
 import { LoadFailed } from "../shared/FirstUse";
 import { useCopyText } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { Page } from "./parts";
-
-/** From this text size on the address is only in the row's tray: the flag alone says from where. */
-const LARGE_TEXT = 1.3;
 
 /** The widest of a column's cells, so the list's times and flags start on one line: a row can't see the others'. */
 function useColumn() {
@@ -58,16 +56,35 @@ const Flag = ({ country, width }: { country: string | null; width: number }) => 
 };
 
 /**
- * One sign-in, one line at any width, with the day alone: its time would cost the device its name. What the line
- * doesn't say, or says short, is in the tray a tap opens.
+ * One sign-in, one line at any width, with the day alone: its time would cost the device its name, as an address would
+ * where the name has no room beside it (`onCut`, then `flagOnly` for the whole list). What the line doesn't say, or
+ * says short, is in the tray a tap opens.
  */
-function SignInRow({ signIn: s, when: whenColumn, from }: { signIn: RecentSignIn; when: Column; from: Column }) {
+function SignInRow({
+  signIn: s,
+  when: whenColumn,
+  from,
+  flagOnly,
+  onCut,
+}: {
+  signIn: RecentSignIn;
+  when: Column;
+  from: Column;
+  flagOnly: boolean;
+  onCut: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const fontScale = useFontScale();
   const sheet = useSheet();
   const { icon, words, day, address } = signInLine(t, i18n.language, s);
   const here = s.current ? t("signIns.recent.here") : null;
+  const widths = useRef({ name: 0, room: 0 });
+  const measured = (part: "name" | "room") => (e: LayoutChangeEvent) => {
+    widths.current[part] = e.nativeEvent.layout.width;
+    const { name, room } = widths.current;
+    if (room > 0 && name > room) onCut();
+  };
   return (
     <RowPressable
       style={styles.row}
@@ -78,8 +95,13 @@ function SignInRow({ signIn: s, when: whenColumn, from }: { signIn: RecentSignIn
       onPress={() => sheet.open(<SignInTray signIn={s} />)}
     >
       <Icon name={icon === "phone" ? "phone" : "computerLaptop"} size={18} color={colors.ink2} />
-      {/* The words wrap whole under the row's one line, out of sight, the least telling ones first. */}
-      <View style={[styles.words, { height: textLineOf("subhead", fontScale).height }]}>
+      {/* The words after the name wrap whole under the row's one line, out of sight, the least telling ones first. */}
+      <View style={[styles.words, { height: textLineOf("subhead", fontScale).height }]} onLayout={measured("room")}>
+        <View style={styles.measure} {...HIDDEN}>
+          <Text variant="subhead" numberOfLines={1} onLayout={measured("name")}>
+            {words[0]}
+          </Text>
+        </View>
         <Text variant="subhead" numberOfLines={1}>
           {words[0]}
         </Text>
@@ -96,7 +118,7 @@ function SignInRow({ signIn: s, when: whenColumn, from }: { signIn: RecentSignIn
       </View>
       <View {...from} style={[styles.from, from.style]}>
         <Flag country={s.country} width={18} />
-        {address && fontScale < LARGE_TEXT ? (
+        {address && !flagOnly ? (
           <Text variant="footnote" tone="muted" numberOfLines={1}>
             {address}
           </Text>
@@ -160,6 +182,8 @@ export function RecentSignInsPage() {
   const refused = list.data?.refused ?? 0;
   const when = useColumn();
   const from = useColumn();
+  const { width } = useWindowDimensions();
+  const [cutAt, setCutAt] = useState(0);
   return (
     <SheetHostProvider>
       <Page
@@ -188,7 +212,14 @@ export function RecentSignInsPage() {
           ) : (
             <GroupedList>
               {(list.data.recent ?? []).map((s) => (
-                <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} when={when} from={from} />
+                <SignInRow
+                  key={`${s.at} ${s.client} ${s.program} ${s.address}`}
+                  signIn={s}
+                  when={when}
+                  from={from}
+                  flagOnly={cutAt === width}
+                  onCut={() => setCutAt(width)}
+                />
               ))}
             </GroupedList>
           )}
@@ -219,6 +250,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: GROUPED_ROW.padX,
   },
   words: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
+  measure: { position: "absolute", top: 0, left: 0, width: 4000, alignItems: "flex-start", opacity: 0 },
   from: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   factFlag: { height: FACT_MARK, justifyContent: "center" },
   flag: { borderRadius: 2, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },

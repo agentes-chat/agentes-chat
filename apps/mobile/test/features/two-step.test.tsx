@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
+import { act } from "react";
 import { RECOVERY_CODES } from "../../../web/test/fake-api";
 import { SIGN_INS } from "../../../web/test/sign-ins";
+import { given } from "../native";
 import {
   asked,
   type FakeState,
@@ -154,6 +156,23 @@ test("Recent sign-ins: a tap on a line shows it whole, with its address to copy"
   expect(words()).toContain(`Portugal · ${address}`);
   await press("Copy address");
   expect(phone.copied).toEqual([address]);
+});
+
+test("Recent sign-ins: a device's name with no room beside its address leaves every line its flag alone", async () => {
+  const state = seedState();
+  state.recentSignIns = SIGN_INS;
+  await show(<RecentSignInsPage />, { state });
+  const laidOut = (width: number) => {
+    const name = [...document.querySelectorAll("*")].find(
+      (el) => given.get(el)?.onLayout && el.textContent === "Firefox",
+    );
+    return act(async () => given.get(name as Element)?.onLayout({ nativeEvent: { layout: { width } } }));
+  };
+  await laidOut(100);
+  expect(words()).toContain("198.51.100.9");
+  await laidOut(4000);
+  expect(words()).toContain("Firefox");
+  expect(words()).not.toMatch(/203\.0\.113\.7|198\.51\.100\.9/);
 });
 
 describe("a workspace that asks everybody for it", () => {

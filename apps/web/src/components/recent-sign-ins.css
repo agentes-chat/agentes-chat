@@ -32,7 +32,7 @@
   gap: var(--space-2);
   min-width: 0;
 }
-/* The words wrap whole under the row's one line, out of sight, the least telling ones first. */
+/* The words after the name wrap whole under the row's one line, out of sight, the least telling ones first. */
 .signins__words {
   flex: 1;
   min-width: 0;
@@ -40,9 +40,14 @@
   overflow: hidden;
   white-space: normal;
 }
-.signins__words > b {
+.signins__name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
   color: var(--ink);
   font-weight: 600;
+  white-space: nowrap;
+  vertical-align: top;
 }
 .signins__words > span {
   display: inline-block;
@@ -59,6 +64,15 @@
   /* A white flag's edge on a white page. */
   outline: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   outline-offset: -1px;
+}
+/* `useFitStep`: a name with no room takes the addresses' (the flag still says from where), then the hours'. */
+.signins__rows:is([data-step="1"], [data-step="2"]) .signins__address,
+.signins__rows[data-step="2"] .signins__hour {
+  display: none;
+}
+/* Only here: a name wider than its box by less than a pixel still fits (`scrollWidth` is whole), and would get its "…". */
+.signins__rows[data-step="2"] .signins__name {
+  text-overflow: ellipsis;
 }
 /* A phone's width: this device's time gives its place to the words that say it is this one. */
 @container (max-width: 400px) {

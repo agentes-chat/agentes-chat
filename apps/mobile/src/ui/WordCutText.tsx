@@ -3,7 +3,8 @@ import { StyleSheet, View } from "react-native";
 import { Text, type TextProps } from "./Text";
 import { wordCut } from "./word-cut";
 
-const HIDDEN = {
+/** A text laid out only to measure: unseen, and never read by a screen reader. */
+export const HIDDEN = {
   pointerEvents: "none",
   accessibilityElementsHidden: true,
   importantForAccessibility: "no-hide-descendants",
