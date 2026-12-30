@@ -72,6 +72,11 @@
 .public-drive__pdf .mf-stage {
   touch-action: auto;
 }
+/* One that can't be read says so in the middle, as every other file with nothing to show. */
+.public-drive__pdf .mf-stage--failed {
+  display: grid;
+  place-items: center;
+}
 .public-drive__pdf .mf-pages {
   padding: var(--space-4);
 }

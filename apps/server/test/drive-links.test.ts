@@ -13,7 +13,7 @@ import {
   writePptx,
   writeXlsx,
 } from "@agenteschat/engine";
-import { addElement, addSlide, fontAssetRef, SYSTEM, setDeckFonts } from "@agenteschat/live";
+import { addElement, addSlide, fontAssetRef, SYSTEM, setDeckFonts, setHidden } from "@agenteschat/live";
 import { Hono } from "hono";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
@@ -849,21 +849,32 @@ test("a presentation's pictures reach the anonymous viewer inside its preview", 
           id: "s1",
           index: 0,
           layout: "blank",
-          notes: "",
+          notes: "Ask for the discount",
           elements: [{ id: "e1", type: "image", x: 0, y: 0, w: 100, h: 100, z: "0", asset: "p1" }],
+        },
+        {
+          id: "s2",
+          index: 1,
+          layout: "blank",
+          hidden: true,
+          notes: "",
+          elements: [{ id: "e2", type: "image", x: 0, y: 0, w: 100, h: 100, z: "0", asset: "p2" }],
         },
       ],
     },
-    async () => ({ bytes: png, type: "image/png" }),
+    async (asset) => ({ bytes: asset === "p1" ? png : new Uint8Array([...png, 0]), type: "image/png" }),
   );
   const type = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
   const { api } = await publish({ artifactId: await file("Plan.pptx", type, pptx) });
   const { files } = (await (await visit(api)).json()) as { files: { key: string }[] };
-  const { deck } = (await (await visit(`${api}/${files[0]?.key}/preview`)).json()) as {
-    deck: { media: Record<string, { type: string; url: string }> };
-  };
-  const [picture] = Object.values(deck.media);
-  expect(picture).toEqual({ type: "image/png", url: `data:image/png;base64,${Buffer.from(png).toString("base64")}` });
+  const text = await (await visit(`${api}/${files[0]?.key}/preview`)).text();
+  const { deck } = JSON.parse(text) as { deck: { slides: unknown[]; media: Record<string, unknown> } };
+  // The slide its author hid stays out, with the picture only it draws, and so do the speaker notes.
+  expect(deck.slides).toHaveLength(1);
+  expect(text).not.toContain("Ask for the discount");
+  expect(Object.values(deck.media)).toEqual([
+    { type: "image/png", url: `data:image/png;base64,${Buffer.from(png).toString("base64")}` },
+  ]);
 });
 
 test("a presentation made here opens at the version shared, with its own pictures and font inside", async () => {
@@ -882,15 +893,17 @@ test("a presentation made here opens at the version shared, with its own picture
     resolve(import.meta.dir, "../../../packages/engine/assets/fonts/Onest-Regular.ttf"),
   ).bytes();
   const font = await asset("Brand-Regular.ttf", "font/ttf", ttf);
-  await asset(
+  const hiddenPicture = await asset(
     "never-shown.gif",
     "image/gif",
     Buffer.from("R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBAAA=", "base64"),
   );
   await t.engine.live.edit(orgId, artifactId, SYSTEM, (doc) => {
-    const slide = addSlide(doc, { layout: "title", title: "Launch plan" }, SYSTEM);
+    const slide = addSlide(doc, { layout: "title", title: "Launch plan", notes: "Say it slowly" }, SYSTEM);
     addElement(doc, slide, { type: "image", asset: picture }, SYSTEM);
     setDeckFonts(doc, { heading: fontAssetRef(font) }, SYSTEM);
+    const hidden = addSlide(doc, { title: "Our lowest price", image: { asset: hiddenPicture } }, SYSTEM);
+    setHidden(doc, hidden, true, SYSTEM);
   });
   const saved = await owner(`${base}/artifacts/${artifactId}/live/versions`, { json: {} });
   expect(saved.status).toBe(200);
@@ -902,7 +915,8 @@ test("a presentation made here opens at the version shared, with its own picture
   expect(files[0]?.preview).toBe(true);
   const text = await (await visit(`${api}/${files[0]?.key}/preview`)).text();
   expect(text).toContain("Launch plan");
-  for (const secret of ["Written later", orgId, artifactId]) expect(text).not.toContain(secret);
+  const secrets = ["Written later", "Say it slowly", "Our lowest price", hiddenPicture, orgId, artifactId];
+  for (const secret of secrets) expect(text).not.toContain(secret);
   const { deck } = JSON.parse(text) as { deck: { fonts: unknown; media: Record<string, unknown> } };
   expect(deck.fonts).toEqual({ heading: fontAssetRef(font) });
   const inside = (type: string, bytes: Uint8Array) => ({

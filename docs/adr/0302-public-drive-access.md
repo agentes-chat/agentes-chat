@@ -106,12 +106,16 @@ The viewer showed a presentation uploaded as `.pptx` and left one made in the ap
 download.
 
 - **A presentation made in the app** is drawn from the version the link pinned, never the live file. Its pictures and
-  its own fonts travel inside the preview: the address they have in the app needs a session. A heavy picture goes
+  its own fonts travel inside the preview: the address they have in the app needs a session. A heavy PNG or JPEG goes
   smaller. A font whose licence is restricted stays out and its text falls back to the kind's own; the pictures and
   fonts of one presentation stop at the size an uploaded one may unpack to.
+- **Hidden slides and speaker notes stay out of the page**, for a presentation made in the app and for an uploaded
+  `.pptx`: the author chose not to show them, and the whole preview can be read in the browser. The file the same page
+  downloads is still the whole one, with both.
 - **A PDF** up to the size of an uploaded office file (25 MB) is drawn by the page itself, with pdf.js, from the bytes
   of the link. The file's own address still sends it as an attachment, so no browser opens it as a page of that origin.
-  A larger one, or one the page can't read, is a download.
+  A larger one, or one the page can't read, is a download. It is read in parts of 1 MiB: each part counts to the
+  300 below, and in parts of 64 KB one long PDF spent most of them.
 - **The content address serves `/api/fonts/*`** too: the catalog's fonts are the server's own files, public on the app's
   address already.
 - **Limits.** The built files and those fonts have 3,000 requests a minute per network in place of 300. They are the

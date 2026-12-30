@@ -13,6 +13,11 @@ import "./media.css";
 /** The widest a page is drawn at the zoom of 1 (pixels). */
 const PAGE_MAX_W = 880;
 const PAGE_GAP = 24;
+/**
+ * What one request for a part of the file reads. Each counts to a public link's limit per network (ADR 0302), and
+ * pdf.js's own 64 KB spent most of a minute's on one long PDF.
+ */
+const RANGE_BYTES = 1024 * 1024;
 const SIDE = 40;
 
 export interface PdfPageProps {
@@ -79,7 +84,7 @@ export function PdfPages({
     pdfJs
       .load()
       .then((lib) => {
-        const loading = lib.getDocument({ url: src, ...PDF_FILES });
+        const loading = lib.getDocument({ url: src, rangeChunkSize: RANGE_BYTES, ...PDF_FILES });
         task = loading;
         return loading.promise;
       })
@@ -116,7 +121,7 @@ export function PdfPages({
   const pageW = Math.max(200, Math.min(PAGE_MAX_W, width - side * 2) * zoom);
   if (failed) {
     return (
-      <div className="mf-stage mf-stage--pdf">
+      <div className="mf-stage mf-stage--pdf mf-stage--failed">
         <EmptyState size="panel" icon="file" title={t("files.comments.pdfFailed")} />
       </div>
     );

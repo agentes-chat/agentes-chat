@@ -19,7 +19,7 @@ import { inertText } from "./email/inert";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { queueFeedback } from "./feedback";
 import { writeCheckpoint } from "./live/checkpoints";
-import { officePreview, savedDeckPreview } from "./live/office";
+import { deckForVisitors, officePreview, savedDeckPreview } from "./live/office";
 import { isReadFile } from "./live/read-file";
 import { docOf } from "./live/store";
 import { officeFormatOf } from "./office";
@@ -419,14 +419,16 @@ export async function publicDrivePreview(deps: PublicLinkDeps, token: string, ke
         ? await savedDeckPreview(deps, link.orgId, row.artifactId, row.version)
         : await officePreview(deps, actor, link.orgId, row.artifactId, row.version);
     if (preview.kind !== "deck") return preview;
+    // An uploaded deck's preview is the app's own; a saved one's is made for visitors already.
+    const deck = row.kind === "slides" ? preview.deck : deckForVisitors(preview.deck);
     // JSON carries no bytes, and an address of each picture would be one more to guard: they go inside.
     const media = Object.fromEntries(
-      Object.entries(preview.deck.media).map(([name, { bytes, ...m }]) => [
+      Object.entries(deck.media).map(([name, { bytes, ...m }]) => [
         name,
         bytes ? { ...m, url: `data:${m.type};base64,${Buffer.from(bytes).toString("base64")}` } : m,
       ]),
     );
-    return { ...preview, deck: { ...preview.deck, media } };
+    return { ...preview, deck: { ...deck, media } };
   }
   if (row.kind === "spreadsheet") {
     const doc = docOf(await liveSnapshotOf(deps, link.orgId, row.artifactId, row.version), []);

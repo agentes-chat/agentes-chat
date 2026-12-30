@@ -93,6 +93,13 @@ test("a presentation made in the app shows its slides in its own font, which cam
   expect(title.closest<HTMLElement>('[style*="font-family"]')?.style.fontFamily).toStartWith(family ?? "none");
 });
 
+test("a presentation with every slide hidden says to download it", async () => {
+  const deck = { w: 1920, h: 1080, slides: [], media: {} };
+  globalThis.fetch = (async () => Response.json({ kind: "deck", deck })) as unknown as typeof fetch;
+  const page = show(true, [{ ...file, media: null, preview: true }]);
+  await waitFor(() => expect(page.getByText("Download the file to open it on your device.")).toBeTruthy());
+});
+
 test("a legacy collection with one file or a listing with extra files offers no access", () => {
   for (const single of [false, true]) {
     const page = show(single, single ? [file, { ...file, key: "other" }] : [file]);

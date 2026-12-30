@@ -108,7 +108,8 @@ function FileView({ entry, url }: { entry: Entry; url: string }) {
       </div>
     );
   if (entry.preview && data === undefined) return <Loading />;
-  if (!data)
+  // A presentation whose every slide is hidden has none to show.
+  if (!data || (data.kind === "deck" && !data.deck.slides.length))
     return (
       <EmptyState size="page" icon="file" title={entry.name ?? entry.title}>
         {t("publicLink.noPreview")}

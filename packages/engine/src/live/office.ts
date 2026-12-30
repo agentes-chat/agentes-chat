@@ -210,8 +210,23 @@ export async function officePreview(
 
 /** A picture lighter than this goes into a deck's preview as it is. */
 const LIGHT_PICTURE_BYTES = 300 * 1024;
-/** Formats a smaller copy keeps whole: a GIF would lose its movement, an SVG its lines. */
-const SHRINKS = new Set(["image/png", "image/jpeg", "image/webp"]);
+/** Formats a smaller copy keeps whole: a GIF or a WebP would lose its movement, an SVG its lines. */
+const SHRINKS = new Set(["image/png", "image/jpeg"]);
+
+/**
+ * A deck as a stranger may have it (ADR 0302): the slides its author hid are gone, with the pictures only they draw,
+ * and so are the speaker notes. The whole preview goes to the browser, so what the page doesn't draw can be read too.
+ */
+export function deckForVisitors(deck: DeckData): DeckData {
+  const slides = deck.slides.filter((slide) => !slide.hidden).map(({ notes: _, ...slide }) => slide);
+  const drawn = new Set(
+    slides.flatMap((slide) => [
+      ...(typeof slide.bg === "object" ? [slide.bg.media] : []),
+      ...slide.elements.flatMap((el) => el.media ?? []),
+    ]),
+  );
+  return { ...deck, slides, media: Object.fromEntries(Object.entries(deck.media).filter(([name]) => drawn.has(name))) };
+}
 
 /** The fonts of the file its deck draws with: the deck's own, its boxes' and their words'. */
 function deckFontAssets(deck: DeckData): string[] {
@@ -225,12 +240,12 @@ function deckFontAssets(deck: DeckData): string[] {
 /**
  * A presentation's saved version as an uploaded deck's preview is (ADR 0302), for the anonymous viewer, which has no
  * way to ask for a live file's pictures and fonts: they come inside, heavy pictures as smaller copies, up to
- * `OFFICE_LIMITS.unpackedBytes` in all. No access check: the caller's.
+ * `OFFICE_LIMITS.unpackedBytes` in all, and nothing `deckForVisitors` leaves out. No access check: the caller's.
  */
 export function savedDeckPreview(deps: ArtifactDeps, orgId: string, fileId: string, version: number) {
   return kept(`${orgId}:${fileId}:${version}`, 0, async () => {
     const doc = docOf(await liveSnapshotOf(deps, orgId, fileId, version), []);
-    const deck = slidesToData(doc);
+    const deck = deckForVisitors(slidesToData(doc));
     doc.destroy();
     const pictures = Object.keys(deck.media);
     const media: DeckData["media"] = {};
