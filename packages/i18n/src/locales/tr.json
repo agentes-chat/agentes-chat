@@ -66,10 +66,10 @@
     "unreachable": "agentes.chat'e şu anda ulaşılamıyor. Birazdan tekrar deneyin."
   },
   "reconnect": {
-    "device": "Yeniden bağlanıyor… Bu cihazda internet yok.",
-    "server": "Yeniden bağlanıyor… Sunucuya ulaşılamıyor ya da yeniden başlatılıyor.",
-    "signedOut": "Oturumunuz kapandı.",
-    "retry": "Şimdi yeniden dene",
+    "device": "Bağlanıyor… İnternet yok",
+    "server": "Bağlanıyor… Sunucu yanıt vermiyor",
+    "signedOut": "Oturumunuz kapandı",
+    "retry": "Tekrar dene",
     "signIn": "Giriş yap"
   },
   "roles": {
@@ -22617,7 +22617,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} onayınızı bekliyor",
       "yourAnswer": "{{name}} yanıtınızı bekliyor",
-      "helping": "{{to}}, {{from}} isteğiyle çalışıyor",
+      "helping": "{{to}}, {{from}} için",
       "done": "{{to}} bitirdi. {{from}} yazıyor",
       "notDone": "{{to}} bitiremedi. {{from}} yazıyor",
       "handedOff": "{{to}}, {{from}} ajanının devrettiği iş üzerinde çalışıyor"

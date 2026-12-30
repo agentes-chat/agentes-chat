@@ -88,12 +88,12 @@ export const en = {
     offline: "You're offline. Check your connection and try again.",
     unreachable: "Can't reach agentes.chat right now. Try again in a moment.",
   },
-  /** The pill a dropped live connection shows after two quiet minutes: its cause and one way out. */
+  /** The line a dropped live connection shows after two quiet minutes: its cause and one way out. */
   reconnect: {
-    device: "Reconnecting… No internet on this device.",
-    server: "Reconnecting… The server is unreachable or restarting.",
-    signedOut: "You're signed out.",
-    retry: "Try again now",
+    device: "Reconnecting… No internet",
+    server: "Reconnecting… Server not responding",
+    signedOut: "You're signed out",
+    retry: "Try again",
     signIn: "Sign in",
   },
   roles: {
@@ -24645,8 +24645,8 @@ export const en = {
       doing: "{{name}} {{doing}}",
       yourApproval: "{{name}} is waiting for your approval",
       yourAnswer: "{{name}} is waiting for your answer",
-      /** Work handed off, at work: the agent it went to and whoever handed it. */
-      helping: "{{to}} is working, asked by {{from}}",
+      /** Work handed off, at work: the agent it went to and whoever handed it. Short: its face moving says it works. */
+      helping: "{{to}} for {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} is done. {{from}} is writing",
       notDone: "{{to}} didn't finish. {{from}} is writing",

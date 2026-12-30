@@ -64,10 +64,10 @@
     "unreachable": "agentes.chat tidak bisa dijangkau sekarang. Coba lagi sebentar lagi."
   },
   "reconnect": {
-    "device": "Menghubungkan ulang… Tidak ada internet di perangkat ini.",
-    "server": "Menghubungkan ulang… Server tidak terjangkau atau sedang dimulai ulang.",
-    "signedOut": "Anda sudah keluar.",
-    "retry": "Coba lagi sekarang",
+    "device": "Menyambung… Tidak ada internet",
+    "server": "Menyambung… Server tidak merespons",
+    "signedOut": "Anda sudah keluar",
+    "retry": "Coba lagi",
     "signIn": "Masuk"
   },
   "roles": {
@@ -21968,7 +21968,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} menunggu persetujuanmu",
       "yourAnswer": "{{name}} menunggu jawabanmu",
-      "helping": "{{to}} bekerja, diminta oleh {{from}}",
+      "helping": "{{to}} untuk {{from}}",
       "done": "{{to}} sudah selesai. {{from}} sedang menulis",
       "notDone": "{{to}} tidak selesai. {{from}} sedang menulis",
       "handedOff": "{{to}} mengerjakan yang diserahkan {{from}}"

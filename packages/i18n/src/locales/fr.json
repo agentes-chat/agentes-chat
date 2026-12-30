@@ -68,10 +68,10 @@
     "unreachable": "Impossible de joindre agentes.chat pour le moment. Réessayez dans un instant."
   },
   "reconnect": {
-    "device": "Reconnexion… Pas d'internet sur cet appareil.",
-    "server": "Reconnexion… Le serveur est injoignable ou redémarre.",
-    "signedOut": "Vous êtes déconnecté.",
-    "retry": "Réessayer maintenant",
+    "device": "Reconnexion… Pas d'internet",
+    "server": "Reconnexion… Serveur sans réponse",
+    "signedOut": "Vous êtes déconnecté",
+    "retry": "Réessayer",
     "signIn": "Se connecter"
   },
   "roles": {
@@ -23415,7 +23415,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} attend votre approbation",
       "yourAnswer": "{{name}} attend votre réponse",
-      "helping": "{{to}} travaille à la demande de {{from}}",
+      "helping": "{{to}} pour {{from}}",
       "done": "{{to}} a terminé. {{from}} écrit",
       "notDone": "{{to}} n'a pas terminé. {{from}} écrit",
       "handedOff": "{{to}} travaille sur ce que {{from}} lui a confié"

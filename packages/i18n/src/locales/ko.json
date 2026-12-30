@@ -64,10 +64,10 @@
     "unreachable": "지금은 agentes.chat에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."
   },
   "reconnect": {
-    "device": "다시 연결하는 중… 이 기기에 인터넷 연결이 없습니다.",
-    "server": "다시 연결하는 중… 서버에 연결할 수 없거나 다시 시작하는 중입니다.",
-    "signedOut": "로그아웃되었습니다.",
-    "retry": "지금 다시 시도",
+    "device": "다시 연결하는 중… 인터넷 없음",
+    "server": "다시 연결하는 중… 서버 응답 없음",
+    "signedOut": "로그아웃되었습니다",
+    "retry": "다시 시도",
     "signIn": "로그인"
   },
   "roles": {
@@ -21906,7 +21906,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}}이(가) 내 승인을 기다려요",
       "yourAnswer": "{{name}}이(가) 내 답변을 기다려요",
-      "helping": "{{to}} 작업 중, {{from}} 요청",
+      "helping": "{{to}}, {{from}} 요청으로",
       "done": "{{to}}이(가) 끝냈어요. {{from}}이(가) 작성 중",
       "notDone": "{{to}}이(가) 끝내지 못했어요. {{from}}이(가) 작성 중",
       "handedOff": "{{to}}이(가) {{from}}이(가) 넘긴 일을 하는 중"
