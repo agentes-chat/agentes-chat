@@ -833,17 +833,16 @@ const carriesFiles = (row: RelayRow) =>
   artifactRefs(row.meta).length > 0;
 
 /**
- * Questions whose asker was told how the work ended and not woken to answer (`refs.wake`, one for all the notes of a
- * run): the consulted agent's words are the only answer the person gets.
+ * The runs woken to tell the person what came of the work they handed over (`refs.wake`, one for all the notes of a
+ * run). With `refs.home` the agent is told not to repeat what its colleague already posted here.
  */
-function toldOnly(rows: readonly ConsultRow[]): Set<string> {
-  const notices = rows.flatMap((r) => {
-    const notice = noticeOf(r.meta);
-    return notice?.kind === "consult_reply" && notice.refs.kind === "note" ? [notice.refs] : [];
-  });
-  const woken = new Set(notices.flatMap((r) => (r.wake ? [r.runId] : [])));
-  return new Set(notices.flatMap((r) => (r.consultationId && !woken.has(r.runId) ? [r.consultationId] : [])));
-}
+const tellingRuns = (rows: readonly ConsultRow[]) =>
+  new Set(
+    rows.flatMap((r) => {
+      const notice = noticeOf(r.meta);
+      return notice?.kind === "consult_reply" && notice.refs.wake && !notice.refs.home ? [notice.refs.runId] : [];
+    }),
+  );
 
 /**
  * A consulted agent's words posted here (its run answers a question another agent asked from here,
@@ -852,8 +851,8 @@ function toldOnly(rows: readonly ConsultRow[]): Set<string> {
  * which opens the two agents' conversation (where the words stay whole). With no such message (not yet, or farther
  * away) the first of that question's words is its slim pair row (`standIns`), opening the same conversation, and the
  * rest draw nothing. Requests, files and cards the consulted run posts are for the person and always stay; the words
- * beside files stay between the agents too (`wordless`), unless nobody was woken to give the person the answer
- * (`toldOnly`).
+ * beside files stay between the agents too (`wordless`), but only where the asker answers the person: it asked a
+ * question, or was woken to tell what came of its hand-off (`tellingRuns`).
  * `rows`: the conversation's messages in order. `relays`: by the asker's message id; `relayed`: every folded id;
  * `standIns`: by message id, the question whose pair row takes that message's place.
  */
@@ -871,14 +870,14 @@ export function relayedAnswers<T extends RelayRow>(
   const standIns = new Map<string, RunConsultation>();
   const wordless = new Set<string>();
   if (list.length === 0) return { relays, relayed, standIns, wordless };
-  const told = toldOnly(rows);
+  const telling = tellingRuns(rows);
   // Latest first, as the server lists them: a run answering two questions answers the latest.
   const byRun = new Map<string, RunConsultation>();
   for (const c of list) if (c.consultedRunId && !byRun.has(c.consultedRunId)) byRun.set(c.consultedRunId, c);
   const stood = new Set<string>();
   for (const [at, row] of rows.entries()) {
     const c = row.agentRunId ? byRun.get(row.agentRunId) : undefined;
-    if (c && !told.has(c.id) && carriesFiles(row)) wordless.add(row.id);
+    if (c && (!isNote(c) || telling.has(c.runId)) && carriesFiles(row)) wordless.add(row.id);
     if (!c || !relayable(row)) continue;
     relayed.add(row.id);
     const asker = rows

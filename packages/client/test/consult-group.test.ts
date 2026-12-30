@@ -698,7 +698,7 @@ describe("a consulted agent's words its asker passes on (relayedAnswers)", () =>
     expect(relayOf([row("a", "atlas", "other-run"), row("t", "theo", "r")]).relayed).toEqual([]);
   });
 
-  test("words beside files: the files stay, the words only when nobody was woken to answer the person", () => {
+  test("words beside files: the files stay, the words leave only where the asker answers the person", () => {
     const files = { artifacts: [{ id: "f1", version: 1 }] };
     const told = (over: Record<string, string> = {}) =>
       row("n", "theo", null, "x", {
@@ -708,16 +708,19 @@ describe("a consulted agent's words its asker passes on (relayedAnswers)", () =>
           refs: { consultationId: "q1", runId: "theo-run", kind: "note", ...over },
         },
       });
+    const handed = { ...asked, kind: "note" as const };
     const wordless = (meta: Record<string, unknown>, ...rest: ReturnType<typeof row>[]) => [
-      ...relayedAnswers([row("a", "atlas", "atlas-run", "words", meta), ...rest], [asked]).wordless,
+      ...relayedAnswers([row("a", "atlas", "atlas-run", "words", meta), ...rest], [handed]).wordless,
     ];
-    // Until the result reached the asker, and once it is woken by it, it answers the person itself.
-    expect(wordless(files)).toEqual(["a"]);
+    // Woken to tell the person what came of it; one wake answers for every note of the run.
     expect(wordless(files, told({ wake: "1" }))).toEqual(["a"]);
-    // One wake answers for every note of the run.
     expect(wordless(files, told(), told({ consultationId: "q2", wake: "1" }))).toEqual(["a"]);
-    // Told and not woken: these words are the only answer.
+    // Woken for a step of its own and told not to repeat them, told and not woken, or not back yet: they are the answer.
+    expect(wordless(files, told({ wake: "1", home: "1" }))).toEqual([]);
     expect(wordless(files, told())).toEqual([]);
+    expect(wordless(files)).toEqual([]);
+    // A question's answer goes back to the agent that asked, which writes to the person with it.
+    expect([...relayedAnswers([row("a", "atlas", "atlas-run", "words", files)], [asked]).wordless]).toEqual(["a"]);
     // A card for the person keeps its words, files or not.
     expect(wordless({ ...files, question: {} })).toEqual([]);
     expect(wordless({ approvalId: "ap1" })).toEqual([]);

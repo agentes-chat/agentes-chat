@@ -177,8 +177,10 @@ the message is there.
 - **The file stays, its words don't.** A consulted agent's message that carries files (`files`, `artifacts`) and nothing
   else for the person draws its files alone (`wordless` from `relayedAnswers`), under its own face and name, "asked by
   Theo" and "See conversation", where the words are whole. The pair row before the asking reply says the two talked.
-- **Unless they are the only answer.** The asking agent is told how each note ended, and isn't woken when the work
-  already reported home (ADR 0095, addendum of 2026-11-15). Its `consult_reply` notices then carry no `wake`, for any note
-  of that run: nobody is going to give the person the answer, so the words stay beside the file.
+- **Only where the asking agent gives the person the answer.** It does after a question, and after a note when it is
+  woken to tell what came of it (`wake` on the `consult_reply` notice). It doesn't when the work already reported home
+  (ADR 0095, addendum of 2026-11-15): it isn't woken, or it is woken for a step of its own and told not to repeat what is
+  already here (`wake` with `home`). The words are then the only answer and stay beside the file.
+- **In direct conversations and their threads.** In a channel or a task's conversation the words stay, as before.
 - **Unchanged.** Words alone still draw as the pair row. Approvals, questions, secret requests, media and action cards
   keep their row and their words.
