@@ -14,7 +14,7 @@ import { useOrg } from "./org-context";
  * and the ones added later (a Vault item's "all agents"): while it is on, the agents' own switches show on and can't
  * be turned off one by one.
  *
- * `locked`: an agent whose switch isn't theirs to touch, with why under its name. Every agent leaves it as it is.
+ * `locked`: an agent whose switch isn't theirs to touch, with why under it. Every agent leaves it as it is.
  */
 export function AgentSwitches({
   value,
@@ -93,9 +93,9 @@ export function AgentSwitches({
               <label className="cflow-agent__name" htmlFor={`${ids}-${a.id}`}>
                 <span>{a.name}</span>
                 {all && a.role && <span className="small muted">{a.role}</span>}
-                {a.id === locked?.id && <span className="small muted">{locked.why}</span>}
               </label>
               {toggle}
+              {a.id === locked?.id && <span className="cflow-agent__why small muted">{locked.why}</span>}
             </li>
           );
         })}
