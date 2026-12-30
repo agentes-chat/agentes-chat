@@ -27,14 +27,17 @@ to send it, and only the model's judgement stood in between.
    public suffix's own host) is itself. The agent's own computer and private networks are never an address: a key goes
    there as before.
 4. **One press adds the address**, where the refusal is told: when the person behind the run edits the key, a card with
-   the key, what it is for and the new host, with Undo. It says the key wasn't sent and to apply only for an address the
-   person knows, since the address may be a page's. Anyone else reads who may.
+   the key, what it is for and the new host, with Undo, which never takes away the last address: with none, the key would
+   go anywhere. It says the key wasn't sent and to apply only for an address the person knows, since the address may be a
+   page's. Anyone else reads who may.
 5. **What was seen is only a suggestion.** The page of a key with no address tells whoever may edit it where the key went
-   so far, with one button that makes that its list. Only uses in runs that had read nothing from outside
-   (`runReadOutside`) count, so a page never writes the suggestion. It refuses nothing by itself, and shows nothing when
-   there is nothing to suggest.
-6. **Where the address can't be told, nothing changes**: a program with its own settings, an SDK, ssh, docker. The
-   reading has a budget, and a text past it is not told either: one made to be slow never holds the server.
+   so far, every site of a command that sends it to more than one, with one button that makes that its list. Only uses in
+   runs that had read nothing from outside (`runReadOutside`) count, so a page never writes the suggestion. It refuses
+   nothing by itself, and shows nothing when there is nothing to suggest.
+6. **Where the address can't be told, nothing changes**: a program with its own settings, an SDK, ssh, docker. The text
+   is read before the command runs, while the server waits, so the reading has a budget of characters, none of its
+   patterns looks through the same text again from each place it could start, and a text past the budget is not told
+   either. The test holds texts made to be slow, with ten keys, to under a second each.
 7. **A person who approved the very command on its card**, shown whole, has decided: it isn't refused.
 
 Learning addresses as a rule was tried and left out. To refuse only what a page named, it had to find every address a

@@ -40,6 +40,16 @@ const isUnder = (known: readonly string[], host: string) => {
   return known.some((k) => keyAddressOf(k) === address);
 };
 
+/** A host for each site, the first of it: one more than a list holds is as many as a use tells. */
+export function keySites(hosts: Iterable<string> = []): string[] {
+  const sites: string[] = [];
+  for (const host of hosts) {
+    if (sites.length > VAULT_LIMITS.addresses) break;
+    if (!isUnder(sites, host)) sites.push(host);
+  }
+  return sites;
+}
+
 /** Refuses a key on its way to a host that isn't on its list. */
 export function checkKeyAddress(item: ItemRow, hosts: ReadonlySet<string> | undefined): void {
   if (item.kind !== "key" || item.addresses.length === 0) return;
@@ -63,7 +73,6 @@ export async function addressesSeen(db: Executor, item: ItemRow): Promise<string
     .where(and(eq(vaultUses.orgId, item.orgId), eq(vaultUses.itemId, item.id), eq(vaultUses.action, "key")))
     .orderBy(desc(vaultUses.createdAt))
     .limit(SEEN_USES);
-  const seen: string[] = [];
-  for (const { origin } of uses) if (origin && !isUnder(seen, hostOf(origin))) seen.push(hostOf(origin));
+  const seen = keySites(uses.flatMap(({ origin }) => (origin ? [hostOf(origin)] : [])));
   return seen.length > VAULT_LIMITS.addresses ? [] : seen;
 }

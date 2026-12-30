@@ -189,6 +189,7 @@ import { untrustedBlock } from "./untrusted";
 import { uploadedFile, uploadFromComputer } from "./uploads";
 import {
   keyHostsIn,
+  keySites,
   recordVaultUse,
   releaseVaultKeys,
   restoreMadePassword,
@@ -1047,14 +1048,11 @@ export function createSandboxToolSource(
         }),
       })),
     );
-    const uses = [...new Map(released.map((k) => [k.itemId, k])).values()].map(
-      ({ itemId, name, approvedBy }): VaultKeyUse => {
-        const [host] = hosts.get(name) ?? [];
-        return {
-          itemId,
-          ...(approvedBy ? { approvedBy } : {}),
-          ...(host ? { origin: `https://${host}` } : {}),
-        };
+    const uses = [...new Map(released.map((k) => [k.itemId, k])).values()].flatMap(
+      ({ itemId, name, approvedBy }): VaultKeyUse[] => {
+        const by = { itemId, ...(approvedBy ? { approvedBy } : {}) };
+        const to = keySites(hosts.get(name));
+        return to.length > 0 ? to.map((host) => ({ ...by, origin: `https://${host}` })) : [by];
       },
     );
     return {

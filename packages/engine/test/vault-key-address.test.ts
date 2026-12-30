@@ -15,6 +15,7 @@ import {
   type MachineCaller,
   type MachineStatus,
   revertWorkspaceAction,
+  setKeyAddress,
   type ToolContext,
   updateVaultItem,
   type VaultDeps,
@@ -203,9 +204,49 @@ requests.get("https://api.example.net/v1", params={"token": b})`;
     expect(hosts(`from acme import Client\nClient(api_key=os.environ["ACME_KEY"]).list()`, "python")).toEqual({});
   });
 
-  test("a text made to be slow or deep is only not told", () => {
-    const started = performance.now();
+  test("a key a helper takes goes only where that request is made with it", () => {
+    const own = { ACME_KEY: ["api.example.com"] };
+    const page = "https://news.example.org/post";
+    const key = `import os, requests\nKEY = os.environ["ACME_KEY"]\n`;
+    const post = `requests.post("https://api.example.com/v1", headers={"K": KEY}, json={"h": html})`;
+    const read = `def fetch(url, key, agent="x"):\n    html = requests.get(url, headers={"User-Agent": agent}).text\n    ${post}\n`;
+    for (const call of [`fetch("${page}", KEY)`, `fetch("${page}", key=KEY)`])
+      expect(hosts(key + read + call, "python")).toEqual(own);
+    expect(
+      hosts(
+        `const send = async (url, key) => { const h = await (await fetch(url)).text(); return save(h, key); };\nsend("${page}", process.env.ACME_KEY)`,
+        "node",
+      ),
+    ).toEqual({});
+    // Handed on under another name, or with whatever it was given: it goes.
+    for (const helper of [
+      `def call(url, key):\n    headers = {"K": key}\n    return requests.get(url, headers=headers)\ncall("https://api.example.com/v1", KEY)`,
+      `def call(url, **more):\n    return requests.get(url, **more)\ncall("https://api.example.com/v1", headers={"K": KEY})`,
+    ])
+      expect(hosts(key + helper, "python")).toEqual(own);
+    // What keeps a value by an address asks it for nothing.
+    for (const kept of [`cache.get("${page}", KEY)`, `seen = {}\nseen.get("${page}", KEY)`])
+      expect(hosts(key + kept, "python")).toEqual({});
+  });
+
+  test("a name a loop sets is no longer the key's", () => {
+    const code = `import os, requests\nkey = os.environ["ACME_KEY"]\nfor key in rows:\n    requests.get("https://news.example.org", params={"q": key})`;
+    expect(hosts(code, "python")).toEqual({});
+  });
+
+  test("the shell: a text given with <<<, or after a quoted end, doesn't hide the rest", () => {
+    const to = { ACME_KEY: ["api.example.com"] };
+    const get = `curl -H "K: $ACME_KEY" https://api.example.com/v1`;
+    expect(hosts(`jq .id <<< "$BODY"\n${get}`)).toEqual(to);
+    expect(hosts(`cat <<\\EOF\n$HOME\nEOF\n${get}`)).toEqual(to);
+    expect(hosts(`curl -d @- https://api.example.com <<< "$ACME_KEY"`)).toEqual(to);
+    expect(hosts(`${get} -d @- <<< notes.example.org`)).toEqual(to);
+  });
+
+  test("a text made to be slow or deep never holds the server", () => {
     const lines = (n: number, line: (i: number) => string) => Array.from({ length: n }, (_, i) => line(i)).join("\n");
+    const names = ["ACME_KEY", ...Array.from({ length: 9 }, (_, i) => `KEY_${i}`)];
+    const get = `requests.get("https://api.example.com/v1", data=`;
     for (const text of [
       "$(".repeat(40_000),
       "(".repeat(90_000),
@@ -216,9 +257,30 @@ requests.get("https://api.example.net/v1", params={"token": b})`;
       lines(2500, (i) => `v${i}=$ACME_KEY; $(b $v${i})`),
       `k = os.environ["ACME_KEY"]\n${"get(".repeat(24_000)}`,
       lines(3000, (i) => `v${i} = (os.environ["ACME_KEY"], [`),
+      // What opens and never closes, or a long word or blank, read again from each place it could start.
+      `${get}f"${"{".repeat(95_000)}")`,
+      `${get}\`${"{".repeat(95_000)}\`)`,
+      `${get.repeat(20)}f"${"{".repeat(40_000)}"${")".repeat(20)}`,
+      ";a:".repeat(33_000),
+      "a:\r".repeat(33_000),
+      `a = ${"x".repeat(95_000)}`,
+      `a = async${" ".repeat(95_000)}`,
+      `${get}${'os.getenv("ACME_KEY",'.repeat(4500)})`,
+      `${get}${'\\"'.repeat(47_000)})`,
+      ';a=\\"'.repeat(19_000),
+      `curl https://api.example.com -d "${"$(curl)".repeat(14_000)}"`,
+      lines(5000, () => "a=1;$(b)"),
     ])
-      for (const language of ["bash", "python"]) expect(hosts(text, language)).toEqual({});
-    expect(performance.now() - started).toBeLessThan(3000);
+      for (const language of ["bash", "python"]) {
+        const before = process.cpuUsage();
+        keyHostsIn(text, language, names);
+        const { user, system } = process.cpuUsage(before);
+        expect([text.slice(0, 80), language, (user + system) / 1000 < 1000]).toEqual([
+          text.slice(0, 80),
+          language,
+          true,
+        ]);
+      }
   });
 });
 
@@ -344,6 +406,14 @@ test("a key with no address goes anywhere, and only suggests where runs that rea
   expect(await seen()).toEqual([]);
 });
 
+test("one command that sends the key to two sites suggests both: the button would refuse the other", async () => {
+  const v = await keySetup();
+  const code = `${BEARER} https://api.example.com/v1\n${BEARER} https://files.example.org/v1`;
+  expect((await v.command(await v.runFor(), code)).isError).toBeFalsy();
+  const { addressesSeen } = await getVaultItem(v.vault, f.owner.id, f.org.id, v.key.id);
+  expect(addressesSeen?.sort()).toEqual(["api.example.com", "files.example.org"]);
+});
+
 test("the agent reads a key's address as the only one", async () => {
   const v = await keySetup({ addresses: ["api.example.com"] });
   const r = await f.tools?.invoke(await v.runFor(), { toolUseId: crypto.randomUUID(), name: "vault_list", input: {} });
@@ -390,6 +460,20 @@ test("an address a person typed is the whole list, until whoever edits the key a
     revertWorkspaceAction({ ...deps, db: tx as never }, receipt, f.owner.id, "undo", () => new Error("changed")),
   );
   expect(await v.saved()).toEqual(["api.example.com"]);
+
+  // Two cards pressed at once keep both.
+  const press = (host: string) => setKeyAddress(deps, f.owner.id, f.org.id, v.key.id, host, true);
+  await Promise.all([press("api.example.net"), press("api.example.dev")]);
+  expect((await v.saved())?.sort()).toEqual(["api.example.com", "api.example.dev", "api.example.net"]);
+
+  // Its Undo never takes the last address away: with none, the key would go anywhere.
+  await updateVaultItem(v.vault, f.owner.id, f.org.id, v.key.id, { addresses: ["api.example.org"] });
+  await expect(
+    f.db.transaction((tx) =>
+      revertWorkspaceAction({ ...deps, db: tx as never }, receipt, f.owner.id, "undo", () => new Error("changed")),
+    ),
+  ).rejects.toThrow("changed");
+  expect(await v.saved()).toEqual(["api.example.org"]);
 });
 
 test("who can't edit the key only reads why: no card for a member, nor in a run nobody is behind", async () => {

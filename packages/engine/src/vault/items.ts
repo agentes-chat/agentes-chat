@@ -615,21 +615,24 @@ export async function setKeyAddress(
 ): Promise<{ changed: boolean; name: string }> {
   const viewer = await vaultViewer(deps.db, userId, orgId);
   const { item } = await managedItem(deps.db, orgId, itemId, viewer);
-  const name = item.keyName ?? item.title;
-  const addresses = on
-    ? cleanAddresses([...item.addresses, host])
-    : item.addresses.filter((address) => address !== host);
-  if (item.kind !== "key" || addresses.length === item.addresses.length) return { changed: false, name };
-  await deps.db.transaction(async (tx) => {
+  const mine = and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id));
+  const changed = await deps.db.transaction(async (tx) => {
+    // Read again, held: two presses at once each keep their address.
+    const [now] = await tx.select({ known: vaultItems.addresses }).from(vaultItems).where(mine).for("update");
+    const known = now?.known ?? [];
+    const addresses = on ? cleanAddresses([...known, host]) : known.filter((address) => address !== host);
+    // The last one stays: a key with none goes anywhere.
+    if (item.kind !== "key" || addresses.length === known.length || addresses.length === 0) return false;
     await tx
       .update(vaultItems)
       .set({ addresses, updatedAt: vaultNow(deps) })
-      .where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id)));
+      .where(mine);
     await recordPersonUse(tx, { orgId, itemId: item.id, userId, action: "edit" });
     await auditItem(tx, orgId, userId, "vault.item_changed", item, { fields: ["addresses"], host });
+    return true;
   });
-  await publishVaultChanged(deps.pubsub, orgId);
-  return { changed: true, name };
+  if (changed) await publishVaultChanged(deps.pubsub, orgId);
+  return { changed, name: item.keyName ?? item.title };
 }
 
 /**
