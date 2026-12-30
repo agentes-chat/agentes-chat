@@ -929,16 +929,6 @@ export const ptBR = {
   onboarding: {
     deleteLink: "Apagar este workspace",
     stepDone: "(concluído)",
-    stepNames: {
-      workspace: "Workspace",
-      context: "Contexto",
-      import: "Trazer seus agentes",
-      agents: "Agentes",
-      computer: "Computador",
-      ai: "IA",
-      team: "Time",
-      done: "Pronto",
-    },
     hosts: {
       ada: "Oi, eu sou a Ada. Vou montar tudo com você.",
       lia: "Oi, eu sou a Lia. Cuido de pesquisa.",
@@ -3408,6 +3398,8 @@ export const ptBR = {
     /** Every agent it was for ended without answering. */
     passed_one: "Ninguém respondeu",
     passed_other: "Ninguém respondeu",
+    /** The same for a message that asks for something: beside it, "Mention an agent". */
+    untaken: "Nenhum agente assumiu este pedido",
     failed_one: "{{names}} não conseguiu responder",
     failed_other: "{{names}} não conseguiram responder",
     asking_one: "{{names}} está esperando uma resposta",
@@ -4707,6 +4699,7 @@ export const ptBR = {
     copied: "Endereço copiado",
     settings: "Configurações de e-mail",
     search: "Buscar e-mail",
+    refresh: "Atualizar",
     /** The three views' name to a screen reader. */
     show: "Mostrar",
     folder: { inbox: "Entrada", sent: "Enviados", spam: "Spam" },
@@ -4746,6 +4739,10 @@ export const ptBR = {
       title: "Preparando o endereço de {{name}}",
       text: "Pode demorar quando muitos agentes recebem um ao mesmo tempo.",
     },
+    held: {
+      title: "{{name}} recebe um endereço quando o plano começar",
+      text: "Recebe um endereço quando o plano começar",
+    },
     failed: {
       title: "O endereço de {{name}} ainda não está pronto",
       text: "Continuamos tentando. Você também pode tentar agora.",
@@ -4775,7 +4772,12 @@ export const ptBR = {
     unansweredNotice_one: "{{name}} tem {{count}} conversa por e-mail de fora sem resposta",
     unansweredNotice_other: "{{name}} tem {{count}} conversas por e-mail de fora sem resposta",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
-    state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
+    state: {
+      off: "Desligado",
+      creating: "Preparando",
+      held: "Quando o plano começar",
+      failed: "Ainda não está pronto",
+    },
     /** Why an email was held back, and why one got no answer. */
     reason: {
       sender: "Não conseguimos confirmar quem enviou",
@@ -4812,6 +4814,7 @@ export const ptBR = {
       person: "Alguém daqui moveu os e-mails deste remetente para o spam, então {{name}} não lê.",
       show: "Mostrar texto",
       not: "Não é spam, deixar {{name}} ler",
+      notSpam: "Não é spam",
       textLabel: "O que o e-mail diz",
       noText: "Não tem texto.",
       moved: "Foi para a entrada, onde {{name}} pode ler",
@@ -5904,7 +5907,7 @@ export const ptBR = {
   },
   /**
    * An agent's work in a list's line and on its profile card (ADR 0084 addendum of 2026-11-13), lowercase: where it
-   * works or what it waits on. Its other words are `chat.consultPanel.helping` and `chat.consultPair.*`.
+   * works or what it waits on. Its other words are `chat.consultPanel.asked` and `chat.consultPair.*`.
    */
   agentWork: {
     working: "trabalhando",
@@ -6585,8 +6588,8 @@ export const ptBR = {
   question: {
     answer: "Responder",
     placeholder: "Sua resposta",
-    answered: "Respondida por {{name}}: <b>{{answer}}</b>",
-    answeredByYou: "Você respondeu: <b>{{answer}}</b>",
+    answered: "Respondida por {{name}}",
+    answeredByYou: "Você respondeu",
     chip: "Esperando resposta",
     group: "Pergunta de {{agent}}",
     alreadyAnswered: "Esta pergunta já foi respondida ou encerrada.",
@@ -7082,6 +7085,39 @@ export const ptBR = {
     calm: { title: "Tudo em dia" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "Primeiros passos · {{done}} de {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      open: "Personalizar",
+      title: "Personalizar o Início",
+      show: "Mostrar no Início",
+      widgets: "Widgets",
+      later: "Aparece quando tiver algo",
+      hide: "Ocultar do Início",
+      hidden: "“{{name}}” saiu do Início",
+      organize: "Organizar widgets",
+    },
+  },
+  /** O widget da tela de início do celular enquanto não mostra um widget do painel: duas linhas curtas sobre um desenho. */
+  homeTeam: {
+    nameWorking: "{{name}} trabalhando",
+    working_one: "{{count}} trabalhando",
+    working_other: "{{count}} trabalhando",
+    nameWaits: "{{name}} espera você",
+    waits_one: "{{count}} espera você",
+    waits_other: "{{count}} esperam você",
+    /** O trabalho parou no limite do plano ou do orçamento. */
+    namePaused: "{{name}} em pausa",
+    paused_one: "{{count}} em pausa",
+    paused_other: "{{count}} em pausa",
+    resumes: "Volta às {{time}}",
+    /** Ninguém trabalhando. */
+    quiet: "Tudo quieto",
+    team: "Seu time",
+    finished: "{{name}} terminou às {{time}}",
+    finishedYesterday: "{{name}} terminou ontem às {{time}}",
+    see: "Toque para ver como estão",
+    /** Antes do primeiro agente. */
+    create: "Crie seu primeiro agente",
   },
   notifications: {
     title: "Caixa de entrada",
@@ -11156,22 +11192,8 @@ export const ptBR = {
     pausedToast: "Rotina pausada. Ela não roda até você ligar de novo.",
     resumedToast: "Rotina retomada.",
     horizon: {
-      title: "Próximas {{count}} horas",
-      lanes_one: "{{count}} rotina agendada",
-      lanes_other: "{{count}} rotinas agendadas",
-      later_one: "{{count}} depois disso",
-      later_other: "{{count}} depois disso",
-      now: "agora",
-      lane: "{{name}}: próxima {{when}}",
-      laneNone: "{{name}}: nada nas próximas horas",
       agentRoutines_one: "{{count}} rotina",
       agentRoutines_other: "{{count}} rotinas",
-      andMore: "{{name}} e mais {{count}}",
-      restLater_one: "mais {{count}} agente roda depois",
-      restLater_other: "mais {{count}} agentes rodam depois",
-      restIdle_one: "{{count}} sem nada nas próximas {{hours}} horas",
-      restIdle_other: "{{count}} sem nada nas próximas {{hours}} horas",
-      showAll: "Mostrar todos",
     },
     panel: {
       label: "Detalhes: {{name}}",
@@ -16284,12 +16306,6 @@ export const ptBR = {
     close: "Fechar",
     closed: "{{title}} · fechado",
     reopen: "Mostrar de novo",
-    answeredBy: "{{name}} escolheu",
-    receipt_one: "Você respondeu {{count}} pergunta",
-    receipt_other: "Você respondeu {{count}} perguntas",
-    receiptBy_one: "{{name}} respondeu {{count}} pergunta",
-    receiptBy_other: "{{name}} respondeu {{count}} perguntas",
-    fold: "Recolher",
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
@@ -16915,6 +16931,86 @@ export const ptBR = {
     last: "Esta é sua única forma de entrar. Adicione uma senha ou vincule outra antes.",
     /** A conta do provedor tem outro email: só o mesmo endereço vincula (`email_does_not_match`). */
     emailMismatch: "Essa conta usa outro e-mail. Vincule uma com o endereço desta conta.",
+    recent: {
+      title: "Entradas recentes",
+      refused_one: "{{count, number}} senha ou código errado nos últimos 7 dias.",
+      refused_other: "{{count, number}} senhas ou códigos errados nos últimos 7 dias.",
+      notYou: "Alguma não foi você? Saia dos outros aparelhos e crie uma senha nova.",
+      signOutOthers: "Sair dos outros aparelhos",
+      signedOutOthers: "Você saiu dos outros aparelhos.",
+      desktop: "App de computador",
+      unknown: "Navegador desconhecido",
+      here: "Este aparelho",
+      way: {
+        password: "Senha",
+        email_code: "Código por e-mail",
+        second_step: "Segunda etapa",
+        device: "Por outro aparelho",
+        owner: "Chave do dono",
+      },
+      columns: { program: "Navegador ou app", way: "Como" },
+    },
+  },
+  twoStep: {
+    title: "Verificação em duas etapas",
+    on: "Ligada",
+    off: "Desligada",
+    turnsOff: "Desliga em {{day}}",
+    about:
+      "Depois da senha ou de um código por e-mail, você também digita um código de um app no celular. Google, Apple e GitHub pedem o deles.",
+    scan: "Adicione esta conta a um app autenticador, como o Google Authenticator ou o app Senhas do seu celular.",
+    qr: "Código QR para o seu app autenticador",
+    typeKey: "Ou digite esta chave no app",
+    openApp: "Abrir meu app autenticador",
+    code: "Código do app",
+    turnOn: "Ligar",
+    codesTitle: "Guarde seus códigos de recuperação",
+    codesText: "Cada código deixa você entrar uma vez se perder o celular. Eles não aparecem de novo.",
+    saved: "Já guardei",
+    codesLeft_one: "Resta {{count}} código de recuperação",
+    codesLeft_other: "Restam {{count}} códigos de recuperação",
+    newCodes: "Novos códigos de recuperação",
+    turnOff: "Desligar",
+    anyCode: "Código do app ou um código de recuperação",
+    turnedOff: "Verificação em duas etapas desligada.",
+    ending:
+      "Alguém entrando na sua conta disse que perdeu o app e os códigos de recuperação, então a verificação em duas etapas desliga em {{day}}.",
+    keep: "Manter ligada",
+    kept: "A verificação em duas etapas continua ligada.",
+    startAgain: "Feche e comece de novo.",
+    alreadyOn: "A verificação em duas etapas já está ligada.",
+    codeUsed: "Esse código já foi usado. Espere o próximo do app.",
+    linkFirst:
+      "Esta conta tem verificação em duas etapas. Entre com seu e-mail e depois vincule este login em Sua conta, na web.",
+    signIn: {
+      title: "Qual é o código no seu app?",
+      lead: "Abra seu app autenticador e digite os 6 números.",
+      remember: "Lembrar deste aparelho por 30 dias",
+      useRecovery: "Usar um código de recuperação",
+      recoveryTitle: "Digite um código de recuperação",
+      recoveryLead: "Um dos códigos que você guardou ao ligar a verificação em duas etapas.",
+      recoveryLabel: "Código de recuperação",
+      useApp: "Usar o código do app",
+      lost: "Perdi o app e os códigos",
+      lostTitle: "Perdeu o app e os códigos?",
+      lostLead:
+        "Mandamos um código por e-mail. A verificação em duas etapas desliga 7 dias depois. Ninguém consegue antecipar.",
+      lostNoEmail: "Peça a quem cuida deste servidor para desligar a verificação em duas etapas da sua conta.",
+      turnOff: "Desligar em 7 dias",
+      doneTitle: "Ela desliga em {{day}}",
+      doneLead: "A partir daí você entra sem o segundo código. Se achar o app antes, entre com ele e nada muda.",
+      startOver: "Essa entrada expirou. Comece de novo.",
+    },
+    required: {
+      title: "{{org}} pede verificação em duas etapas",
+      lead: "Configure para continuar. Leva um minuto e um app autenticador.",
+      setUp: "Configurar",
+      setting: "Exigir verificação em duas etapas",
+      settingHelp: "Quem não tem configura na próxima vez que abrir o workspace. Ninguém perde o acesso.",
+      missing_one: "{{count}} pessoa ainda não tem",
+      missing_other: "{{count}} pessoas ainda não têm",
+      yoursFirst: "Ligue primeiro na sua própria conta.",
+    },
   },
   oauthReturn: {
     cancelled: "A conexão foi cancelada. Nada mudou.",
@@ -19374,6 +19470,8 @@ export const ptBR = {
     upload: "Enviar arquivo",
     uploading: "Enviando “{{name}}”…",
     uploaded: "“{{name}}” está no Drive.",
+    uploadedMany_one: "{{count}} arquivo está no Drive.",
+    uploadedMany_other: "{{count}} arquivos estão no Drive.",
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
     tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
@@ -21885,6 +21983,17 @@ export const ptBR = {
       period: "{{from}} a {{to}}",
     },
     change: {
+      twoStep: {
+        on: "Ligou a verificação em duas etapas",
+        off: "Desligou a verificação em duas etapas",
+        codes: "Criou novos códigos de recuperação",
+        recovery: "Entrou com um código de recuperação",
+        ending: "Perdeu o app autenticador: a verificação em duas etapas desliga em 7 dias",
+        kept: "Manteve a verificação em duas etapas ligada",
+        provider: "Vinculou {{provider}} para entrar",
+        required: "Passou a exigir a verificação em duas etapas",
+        notRequired: "Deixou de exigir a verificação em duas etapas",
+      },
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
       approvalRuleAdded: "Aprovou para sempre uma ação de um agente",
       approvalRuleRemoved: "Fez uma ação de um agente voltar a pedir aprovação",
@@ -22265,12 +22374,6 @@ export const ptBR = {
           answer: "Faltam 14. Aviso?",
           go: "Pode avisar.",
           send: "Manda para as 14 clínicas.",
-          sent: "Enviado para as 14.",
-          new1: "9 já confirmaram a agenda.",
-          new2: "Mais 3 agora há pouco.",
-          new3: "Faltam 2, ligo amanhã cedo.",
-          new4: "Relatório atualizado no Drive.",
-          newCount: "4 novas",
         },
         /** A conversation's background (Fundo), mine alone. */
         wallpaper: {
@@ -23261,9 +23364,9 @@ export const ptBR = {
       doing: "{{name}} {{doing}}",
       yourApproval: "{{name}} espera sua aprovação",
       yourAnswer: "{{name}} espera sua resposta",
-      /** Work handed off, at work: the agent it went to and whoever handed it, as the reply that comes after says it. */
-      helping: "{{to}} ajudando o {{from}}",
-      helping_female: "{{to}} ajudando a {{from}}",
+      /** Work handed off, at work: the agent it went to and whoever handed it. */
+      helping: "{{to}} trabalha a pedido do {{from}}",
+      helping_female: "{{to}} trabalha a pedido da {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} terminou. {{from}} está escrevendo",
       notDone: "{{to}} não terminou. {{from}} está escrevendo",
@@ -23280,8 +23383,8 @@ export const ptBR = {
       answering: "Respondendo ao {{name}}",
       answering_female: "Respondendo à {{name}}",
       /** The agent handed work is on it, for whoever handed it. */
-      helping: "Ajudando o {{name}}",
-      helping_female: "Ajudando a {{name}}",
+      helping: "Trabalhando a pedido do {{name}}",
+      helping_female: "Trabalhando a pedido da {{name}}",
       /** It waits on the person reading: the step turns amber. */
       yourApproval: "Espera sua aprovação",
       yourAnswer: "Espera sua resposta",
@@ -23468,9 +23571,7 @@ export const ptBR = {
       missing: "Essa conversa não está mais aqui.",
       /** Under it: why (the server answers the same for both, so neither is told apart). */
       missingWhy: "Foi apagada, ou você não vê mais onde ela foi pedida.",
-      /** On a card the consulted agent posted where the person asked. */
-      helping: "ajudando o {{name}}",
-      helping_female: "ajudando a {{name}}",
+      /** Beside the consulted agent's name, on what it posts where the person asked, and after it in lists: who asked it. */
       asked: "a pedido do {{name}}",
       asked_female: "a pedido da {{name}}",
       see: "Ver conversa",
@@ -23938,6 +24039,9 @@ export const ptBR = {
     sayHiPerson: "Diga oi para {{name}}",
     sayHiChannel: "Diga oi em #{{channel}}",
     sayHiText: "Mencione um agente com @ e ele entra na conversa.",
+    /** An empty channel with no agent in it: its title when I am alone there, and the line over "Add an agent". */
+    noAgentChannel: "Ainda não há agente em #{{channel}}",
+    noAgentText: "Adicione um agente para ter respostas aqui.",
     readOnlyEmpty: "As mensagens aparecem aqui",
     suggestions: "Sugestões para começar",
     suggest: {
@@ -24891,18 +24995,16 @@ export const ptBR = {
       helpingYou: "Você está ajudando",
       watch: "Assistir",
       continue: "Continuar",
-      doneBy: "Feito por {{name}} às {{time}}. O {{agent}} leu a página de novo e seguiu.",
-      doneBy_female: "Feito por {{name}} às {{time}}. A {{agent}} leu a página de novo e seguiu.",
-      doneByYou: "Feito por você às {{time}}. O {{agent}} leu a página de novo e seguiu.",
-      doneByYou_female: "Feito por você às {{time}}. A {{agent}} leu a página de novo e seguiu.",
-      doneAt: "Feito às {{time}}. O {{agent}} leu a página de novo e seguiu.",
-      doneAt_female: "Feito às {{time}}. A {{agent}} leu a página de novo e seguiu.",
-      failed: "Não deu.",
-      expired: "Ninguém abriu a tempo. O {{name}} parou e avisou.",
-      expired_female: "Ninguém abriu a tempo. A {{name}} parou e avisou.",
-      cancelled: "Pedido cancelado.",
-      withdrawn: "O {{name}} não precisa mais disso.",
-      withdrawn_female: "A {{name}} não precisa mais disso.",
+      doneBy: "Feito por {{name}}",
+      doneByYou: "Feito por você",
+      done: "Feito",
+      failed: "Não deu",
+      expired: "Ninguém abriu a tempo",
+      leftBy: "{{name}} abriu e saiu sem devolver",
+      leftByYou: "Você abriu e saiu sem devolver",
+      cancelled: "Pedido cancelado",
+      withdrawn: "O {{name}} não precisa mais disso",
+      withdrawn_female: "A {{name}} não precisa mais disso",
       busy: "Outra pessoa já está ajudando.",
       openFailed: "Não deu para abrir agora. Tente de novo.",
     },
@@ -25751,12 +25853,6 @@ export const ptBR = {
       group_female: "Pedido de ajuda da {{name}} no computador",
       where: "Na tela do {{name}}",
       where_female: "Na tela da {{name}}",
-      doneBy: "Feito por {{name}} às {{time}}. O {{agent}} olhou a tela de novo e seguiu.",
-      doneBy_female: "Feito por {{name}} às {{time}}. A {{agent}} olhou a tela de novo e seguiu.",
-      doneByYou: "Feito por você às {{time}}. O {{agent}} olhou a tela de novo e seguiu.",
-      doneByYou_female: "Feito por você às {{time}}. A {{agent}} olhou a tela de novo e seguiu.",
-      doneAt: "Feito às {{time}}. O {{agent}} olhou a tela de novo e seguiu.",
-      doneAt_female: "Feito às {{time}}. A {{agent}} olhou a tela de novo e seguiu.",
     },
     /** What the agent did on its desktop, on its message after the run (ADR 0062); the rest is the browser card's. */
     after: {
@@ -26404,7 +26500,6 @@ export const ptBR = {
       size: "Tamanho",
       remove: "Tirar",
       drag: "Arraste para mover",
-      fixed: "Fixo",
       role: "widget móvel",
       help: "Espaço ou Enter pega o card, as setas movem, Espaço ou Enter solta e Esc cancela. Só as setas movem uma casa.",
       picked: "Você pegou “{{title}}”. As setas movem, Espaço solta, Esc cancela.",
@@ -26422,13 +26517,6 @@ export const ptBR = {
       lineAny: "Avisar quando algo fugir do normal",
       where: "Em Esperando você",
       none: "Sem avisos",
-    },
-    cost: {
-      day: "≈ {{amount}} por dia do orçamento de {{name}}",
-      week: "≈ {{amount}} por semana do orçamento de {{name}}",
-      manual: "Só gasta quando você pede para atualizar",
-      plan: "Usa o plano de {{name}}",
-      unknown: "Cada atualização usa o orçamento de {{name}}",
     },
     exposure:
       "Quem vê o painel vê o que os agentes trouxeram, mesmo sem acesso às contas de onde veio. Agentes também criam painéis. Para mostrar a mais gente do que quem pediu, eles pedem antes, em Esperando você.",
@@ -29625,6 +29713,14 @@ export const ptBR = {
       inTurn: "Estou terminando outra coisa antes. Faço isso logo em seguida.",
       inChat: "A resposta está no chat.",
       askInChat: "Deixei uma pergunta no chat.",
+      own: {
+        question: "{{question}} Você pode responder na nossa conversa.",
+        approval: "Preciso do seu OK na nossa conversa para continuar.",
+        input: "Preciso de algo seu na nossa conversa para continuar.",
+        noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. A nossa conversa mostra o que falta.",
+        inChat: "A resposta está na nossa conversa.",
+        askInChat: "Deixei uma pergunta na nossa conversa.",
+      },
       wait: {
         plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
         planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",

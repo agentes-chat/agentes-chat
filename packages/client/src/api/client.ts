@@ -409,9 +409,9 @@ import type {
   SignatureOf,
   SignaturePictureInput,
   SignatureShown,
-  SignInMethod,
   SignInOptions,
   SignInProvider,
+  SignIns,
   Skill,
   SkillDetail,
   SkillDraft,
@@ -454,6 +454,8 @@ import type {
   ThreadPatch,
   ToolDecision,
   TrashedArtifact,
+  TwoStep,
+  TwoStepPolicy,
   UndoAllResult,
   UnreadFile,
   UnreadTask,
@@ -646,8 +648,28 @@ export interface ApiClient {
      * `reauth.sign_in` (403) without a sign-in in the last 10 minutes.
      */
     addPassword(password: string): Promise<void>;
-    /** The providers I sign in with, and the ones I may link. */
-    signIns(): Promise<{ providers: SignInMethod[] }>;
+    /** My two-step sign-in (ADR 0352). */
+    twoStep(): Promise<TwoStep>;
+    /**
+     * A secret for my authenticator app. After 10 minutes signed in it asks for proof (403): `reauth.password`,
+     * `reauth.code` (`sendTwoStepCode` emails it) or `reauth.sign_in`.
+     */
+    startTwoStep(proof?: { password?: string; code?: string }): Promise<{ uri: string; secret: string }>;
+    sendTwoStepCode(): Promise<CodeSent>;
+    /** The app's first code turns it on and answers my recovery codes, this once. */
+    confirmTwoStep(code: string): Promise<{ codes: string[] }>;
+    newRecoveryCodes(code: string): Promise<{ codes: string[] }>;
+    turnTwoStepOff(code: string): Promise<void>;
+    /** It was about to go off (`offAt`): it stays. */
+    keepTwoStep(): Promise<void>;
+    /** Whether a workspace asks everybody for it (its owners). */
+    twoStepPolicy(orgId: string): Promise<TwoStepPolicy>;
+    /** `two_step.yours_first` (409) until mine is on. */
+    requireTwoStep(orgId: string, required: boolean): Promise<TwoStepPolicy>;
+    /** The providers I sign in with, the ones I may link, and my last sign-ins. */
+    signIns(): Promise<SignIns>;
+    /** Ends every session of mine but this one. */
+    signOutOthers(): Promise<void>;
     /** Unlinks one; `sign_in.last` (409) when nothing else would sign me in. */
     unlinkSignIn(provider: SignInProvider): Promise<void>;
     /** What deleting my account would close, leave and remove. */
@@ -798,6 +820,11 @@ export interface ApiClient {
     liveActivity(input: LiveActivityInput): Promise<void>;
     /** Stops the agents' Live Activity on this install (its switch turned off, or signing out). */
     liveActivityOff(installId: string): Promise<void>;
+    /**
+     * What this phone's Home Screen widget reads its person's agents with, by itself (ADR 0307): it opens that alone and
+     * ends with this session, which always gets the same one.
+     */
+    homeWidgetKey(): Promise<string>;
     /**
      * Of these notification ids (at most 100), the ones no longer open and unread for me (read, done, snoozed or
      * gone): a browser closes the notifications it still shows for them (clear on read, ADR 0071).
@@ -1103,6 +1130,8 @@ export interface ApiClient {
     denyTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
     /** "Desfazer" on the team's receipt, within a day. */
     undoTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
+    /** "Depois" on the first tasks under a team I created: they don't come back. */
+    putOffTeamTasks(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
     /** "Ajustar": one agent's draft on the open card. */
     adjustTeamAgent(
       orgId: string,

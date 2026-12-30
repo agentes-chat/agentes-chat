@@ -191,11 +191,12 @@ export const LONG_JOB_KINDS = [
   "clis.releases",
   // A file uploaded in parts is read whole, as a stream, for its hash.
   "file.hash",
-  // An agent's inbox at the email provider: a workspace renamed or purged queues one per agent (`agent-mail/`). And
-  // its own domain: looked at there and in DNS, and all its agents moved onto it.
+  // An agent's inbox at the email provider: a workspace renamed, purged or with its agents' email turned off queues one
+  // per agent (`agent-mail/`). And its own domain: looked at there and in DNS, and all its agents moved onto it.
   "agent_mail.provision",
   "agent_mail.release",
   "agent_mail.rename",
+  "agent_mail.receiving",
   "agent_mail.domain",
   "agent_mail.domain_release",
   "agent_mail.move",
@@ -1154,6 +1155,7 @@ export const KEPT_JOB_KINDS = [
 export const UNREPEATABLE_JOB_KINDS = [
   "agent_run.execute",
   "message.posted",
+  "message.route_again",
   "notifications.message",
   "search.index",
   "threads.assess",

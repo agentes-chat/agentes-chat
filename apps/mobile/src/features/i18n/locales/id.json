@@ -435,8 +435,6 @@
     "question": {
       "own": "Jawab dengan kata-kataku sendiri",
       "placeholder": "Jawabanmu",
-      "answered": "{{name}} menjawab: {{answer}}",
-      "answeredByYou": "Kamu menjawab: {{answer}}",
       "taken": "Pertanyaan ini sudah dijawab atau ditutup.",
       "closed": "Ditutup tanpa jawaban."
     },
@@ -1172,6 +1170,10 @@
     "accountNoWorkspace": "Belum ada ruang kerja",
     "teamServerLeadShort": "Sama dengan yang kamu buka di browser.",
     "teamServerQuestion": "Apa alamat servernya?",
+    "twoStep": {
+      "noApp": "Aplikasi autentikator tidak ditemukan. Salin kuncinya ke aplikasimu.",
+      "share": "Simpan di tempat lain"
+    },
     "computerSignIn": {
       "title": "Masuk di komputer",
       "stepOpen": "Di komputer, buka {{server}}.",
@@ -2738,7 +2740,7 @@
       "screenIos": "Sentuh dan tahan area kosong di layar utama. Ketuk Edit lalu Tambah Widget, atau ketuk +. Cari agentes dan tambahkan widget.",
       "screenChoose": "Untuk memilih kontennya, sentuh dan tahan widget lalu ketuk Edit Widget.",
       "screenLatest": "iPhone ini menampilkan widget terakhir yang Anda izinkan.",
-      "screenAndroid": "Sentuh dan tahan area kosong di layar utama. Ketuk Widget, cari agentes, lalu pilih widget Anda."
+      "screenAndroid": "Sentuh dan tahan area kosong di layar utama. Ketuk Widget, cari agentes, lalu tambahkan widget. Untuk memilih kontennya, sentuh dan tahan widget lalu buka setelannya."
     },
     "example": {
       "stats1": "Pengunjung",

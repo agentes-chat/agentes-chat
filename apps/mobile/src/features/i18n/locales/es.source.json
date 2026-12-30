@@ -1078,12 +1078,6 @@
   "chat.question.placeholder": {
     "value": "Your answer"
   },
-  "chat.question.answered": {
-    "value": "{{name}} answered: {{answer}}"
-  },
-  "chat.question.answeredByYou": {
-    "value": "You answered: {{answer}}"
-  },
   "chat.question.taken": {
     "value": "This question was already answered or closed."
   },
@@ -3100,6 +3094,12 @@
   },
   "me.teamServerQuestion": {
     "value": "What's the server's address?"
+  },
+  "me.twoStep.noApp": {
+    "value": "No authenticator app found. Copy the key into yours."
+  },
+  "me.twoStep.share": {
+    "value": "Save somewhere else"
   },
   "me.computerSignIn.title": {
     "value": "Sign in on a computer"
@@ -6984,7 +6984,7 @@
     "value": "This iPhone shows the last widget you allowed."
   },
   "dashboards.widget.screenAndroid": {
-    "value": "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and choose your widget."
+    "value": "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and add the widget. To choose what it shows, touch and hold it and open its settings."
   },
   "dashboards.example.stats1": {
     "value": "Visitors"

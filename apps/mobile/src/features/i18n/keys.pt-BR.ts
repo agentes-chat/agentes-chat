@@ -492,8 +492,6 @@ export const featureKeysPtBR = {
     question: {
       own: "Responder do meu jeito",
       placeholder: "Sua resposta",
-      answered: "{{name}} respondeu: {{answer}}",
-      answeredByYou: "Você respondeu: {{answer}}",
       taken: "Esta pergunta já foi respondida ou encerrada.",
       closed: "Encerrada sem resposta.",
     },
@@ -1355,6 +1353,10 @@ export const featureKeysPtBR = {
     teamServerLeadShort: "O mesmo que você abre no navegador.",
     /** A tela do servidor da equipe: a pergunta é o título, em duas linhas, na régua do login. */
     teamServerQuestion: "Qual é o endereço do servidor?",
+    twoStep: {
+      noApp: "Nenhum app autenticador encontrado. Copie a chave para o seu.",
+      share: "Guardar em outro lugar",
+    },
     computerSignIn: {
       title: "Entrar em um computador",
       stepOpen: "No computador, abra {{server}}.",
@@ -3020,7 +3022,7 @@ export const featureKeysPtBR = {
       screenChoose: "Para escolher o que aparece, toque e segure o widget e toque em Editar Widget.",
       screenLatest: "Este iPhone mostra o último widget que você permitiu.",
       screenAndroid:
-        "Toque e segure um espaço vazio na tela inicial. Toque em Widgets, procure agentes e escolha seu widget.",
+        "Toque e segure um espaço vazio na tela inicial. Toque em Widgets, procure agentes e adicione o widget. Para escolher o que aparece, toque e segure o widget e abra as configurações dele.",
     },
     example: {
       stats1: "Visitantes",

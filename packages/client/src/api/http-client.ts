@@ -302,8 +302,8 @@ import type {
   SidebarView,
   SignatureOf,
   SignatureShown,
-  SignInMethod,
   SignInOptions,
+  SignIns,
   Skill,
   SkillDetail,
   SkillDraft,
@@ -335,6 +335,8 @@ import type {
   ThreadInfo,
   ThreadPage,
   TrashedArtifact,
+  TwoStep,
+  TwoStepPolicy,
   UndoAllResult,
   UnreadFile,
   UnreadTask,
@@ -904,7 +906,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       track: (call, body) => request<unknown>(`/api/app/t/${call}`, { json: body, keepalive: true }),
       phoneSignIn: () => request<PhoneSignIn>("/api/app/phone-sign-in", { json: {} }),
       addPassword: (password) => request<void>("/api/app/me/password", { json: { password } }),
-      signIns: () => request<{ providers: SignInMethod[] }>("/api/app/me/sign-ins"),
+      twoStep: () => request<TwoStep>("/api/app/me/two-step"),
+      startTwoStep: (proof = {}) => request<{ uri: string; secret: string }>("/api/app/me/two-step", { json: proof }),
+      sendTwoStepCode: () => request<CodeSent>("/api/app/me/two-step/code", { json: {} }),
+      confirmTwoStep: (code) => request<{ codes: string[] }>("/api/app/me/two-step/confirm", { json: { code } }),
+      newRecoveryCodes: (code) => request<{ codes: string[] }>("/api/app/me/two-step/codes", { json: { code } }),
+      turnTwoStepOff: (code) => request<void>("/api/app/me/two-step/off", { json: { code } }),
+      keepTwoStep: () => request<void>("/api/app/me/two-step/keep", { json: {} }),
+      twoStepPolicy: (orgId) => request<TwoStepPolicy>(`${org(orgId)}/two-step`),
+      requireTwoStep: (orgId, required) =>
+        request<TwoStepPolicy>(`${org(orgId)}/two-step`, { method: "PUT", json: { required } }),
+      signIns: () => request<SignIns>("/api/app/me/sign-ins"),
+      signOutOthers: () => request<void>("/api/app/me/sessions", { method: "DELETE" }),
       unlinkSignIn: (provider) => request<void>(`/api/app/me/sign-ins/${provider}`, { method: "DELETE" }),
       deletionPlan: () => request<AccountDeletionPlan>("/api/app/account/deletion"),
       deletionCode: () => request<CodeSent>("/api/app/account/deletion/code", { json: {} }),
@@ -1013,6 +1026,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       liveActivity: (input) => request<void>("/api/app/push/live-activity", { json: input }),
       liveActivityOff: (installId) =>
         request<void>("/api/app/push/live-activity", { method: "DELETE", json: { installId } }),
+      homeWidgetKey: async () => (await request<{ key: string }>("/api/app/home-widget/key", { json: {} })).key,
       stale: async (ids) => (await request<{ stale: string[] }>("/api/app/push/stale", { json: { ids } })).stale,
     },
     orgs: {
@@ -1111,7 +1125,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       invitations: async (orgId) =>
         (await request<{ invitations: Invitation[] }>(`${org(orgId)}/invitations`)).invitations,
-      revokeInvitation: (orgId, id) => request<void>(`${org(orgId)}/invitations/${enc(id)}`, { method: "DELETE" }),
+      // The page may be closing: a cancelled invitation waits for its Undo until then.
+      revokeInvitation: (orgId, id) =>
+        request<void>(`${org(orgId)}/invitations/${enc(id)}`, { method: "DELETE", keepalive: true }),
       previewInvitation: (token) => nullOn(404, () => request<InvitationPreview>(`/api/app/invitations/${enc(token)}`)),
       invitationState: (token) =>
         nullOn(404, () => request<InvitationState>(`/api/app/invitations/${enc(token)}/state`)),
@@ -1263,6 +1279,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/deny`, { json: {} }),
       undoTeam: (orgId, messageId) =>
         request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/undo`, { json: {} }),
+      putOffTeamTasks: (orgId, messageId) =>
+        request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/later`, { json: {} }),
       adjustTeamAgent: (orgId, messageId, handle, patch) =>
         request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/agents/${enc(handle)}`, {
           method: "PATCH",

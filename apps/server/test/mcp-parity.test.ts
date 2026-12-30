@@ -584,7 +584,15 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /api/app/me/meeting-google": IDENTITY,
   "POST /api/app/me/meeting-google/skip": IDENTITY,
   "POST /api/app/me/password": IDENTITY,
+  "DELETE /api/app/me/sessions": IDENTITY,
   "DELETE /api/app/me/sign-ins/:provider": IDENTITY,
+  "POST /api/app/me/two-step": IDENTITY,
+  "POST /api/app/me/two-step/code": IDENTITY,
+  "POST /api/app/me/two-step/confirm": IDENTITY,
+  "POST /api/app/me/two-step/codes": IDENTITY,
+  "POST /api/app/me/two-step/off": IDENTITY,
+  "POST /api/app/me/two-step/keep": IDENTITY,
+  "PUT /two-step": IDENTITY,
   "DELETE /api/app/me/surface-links/:id": IDENTITY,
   "POST /api/app/me/surface-links/:id/confirm": IDENTITY,
   "PATCH /api/app/me/surface-links/:id/nudge": IDENTITY,
@@ -626,6 +634,7 @@ const APP_ONLY: Record<string, string> = {
   // OTHER_WORKSPACE
   "POST /api/app/organizations": OTHER_WORKSPACE,
   // PHONE_ONLY
+  "POST /api/app/home-widget/key": PHONE_ONLY,
   "POST /api/app/push/devices": PHONE_ONLY,
   "DELETE /api/app/push/devices/:token": PHONE_ONLY,
   "POST /api/app/push/devices/forget": PHONE_ONLY,
@@ -683,6 +692,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /memories/:memoryId/team": GAP_AGENT_STEPS,
   "PATCH /team-proposals/:messageId/agents/:handle": GAP_AGENT_STEPS,
   "POST /team-proposals/:messageId/deny": GAP_AGENT_STEPS,
+  "POST /team-proposals/:messageId/later": GAP_AGENT_STEPS,
   // GAP_BROWSER
   "POST /agents/:agentId/browser/open": GAP_BROWSER,
   "POST /agents/:agentId/browser/restart": GAP_BROWSER,
