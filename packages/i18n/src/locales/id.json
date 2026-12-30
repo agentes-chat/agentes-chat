@@ -3259,6 +3259,15 @@
       "groupWorkspace": "Untuk seluruh workspace",
       "groupAdmins": "khusus admin"
     },
+    "servers": {
+      "hint": "Percakapanmu dengan {{name}} memakai server alat milik agen yang menjawabmu, dengan kunci dan batas yang sama. Matikan satu hanya untukmu, atau nyalakan satu dari komputermu sendiri.",
+      "from": "Dari {{agent}}",
+      "own": "Di komputermu",
+      "waits": {
+        "room": "Belum dimulai: yang lain sudah memenuhi percakapan. Matikan beberapa untuk memberi ruang.",
+        "key": "Tidak dimulai: kunci yang dibutuhkannya belum dibuka untukmu. Minta kepada yang mengelola Vault."
+      }
+    },
     "computerYours": "Tempat Anda sendiri di komputer workspace. Hanya Anda yang bisa melihat atau mengendalikannya.",
     "sharedName": "{{name}} (bersama)",
     "sharedPlace": "Dipakai di kanal dan untuk pekerjaan yang berjalan sendiri. Seluruh workspace berbagi tempat ini. Jangan simpan apa pun yang pribadi di sini.",

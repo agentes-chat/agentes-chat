@@ -333,6 +333,7 @@
   {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","title":"agentPage.work.brain.account","choices":["aiHub.choice.none","aiHub.choice.empty","aiFlow.title","aiHub.choice.addLine","aiHub.choice.manage"]},
   {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","title":"agentPage.work.brain.planModel","choices":["brain.auto.label"]},
   {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","title":"agentPage.work.brain.effort"},
+  {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","title":"agentPage.toolServers.title"},
   {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","card":"rightHandApprovals.title","hint":"rightHandApprovals.paused"},
   {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","card":"rightHandApprovals.title","title":"rightHandApprovals.newAgents","hint":"rightHandApprovals.newAgentsHelp"},
   {"screen":"right_hand","path":["settings.section.right_hand"],"page":"right_hand","card":"rightHandApprovals.title","title":"rightHandApprovals.agentChanges","hint":"rightHandApprovals.agentChangesHelp"},
