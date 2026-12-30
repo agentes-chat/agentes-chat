@@ -1482,6 +1482,7 @@
       "access": {
         "keep": "Garder qui pouvait utiliser chaque agent",
         "onlyYou": "Toi uniquement",
+        "wider": "Cochez l'agent et ces personnes reçoivent aussi ce que le fichier apporte.",
         "everyone": "Tout le monde ici",
         "people_one": "Toi et {{count}} personne",
         "people_other": "Toi et {{count}} personnes",
@@ -2235,6 +2236,7 @@
     "cantDecide": "Vous ne décidez pas cela aujourd'hui",
     "budget": "Budget en plus, par agent",
     "budgetHelp": "Au-delà, la demande vous revient.",
+    "budgetMax": "Au maximum {{amount}}.",
     "perMonth": "/mois",
     "guidanceLabel": "Comment {{name}} décide pour vous",
     "guidanceHelp": "{{name}} le lit avant de décider. Facultatif.",
@@ -4643,6 +4645,7 @@
       "done": "Terminé"
     },
     "signature": {
+      "ai": "Agent IA chez {{workspace}}",
       "title": "Signature",
       "of": "Signature de {{name}}",
       "everyones": "Signature de tous les agents",
@@ -7321,6 +7324,7 @@
     "budgetDefaultChoice": "Valeur par défaut de l'espace de travail ({{amount}})",
     "budgetOther": "Autre montant",
     "budgetInvalid": "Indiquez une valeur supérieure à zéro.",
+    "amountEither": "{{a}} ou {{b}} ? Saisissez l'un des deux.",
     "notFound": "Cet agent n'existe pas ou a été archivé.",
     "notFoundTeam": "Voir l'équipe"
   },
@@ -18343,7 +18347,8 @@
       "noneAdAccounts": "Aucun compte publicitaire n'a été partagé. Pour en ajouter un, reconnectez et choisissez-le sur la page de Meta.",
       "nonePages": "Aucune Page n'a été partagée. Pour en ajouter une, reconnectez et choisissez-la sur le site de Meta.",
       "failed": "Meta n'a pas envoyé cette liste.",
-      "saved": "Les agents utilisent maintenant {{what}}."
+      "saved": "Les agents utilisent maintenant {{what}}.",
+      "readOnly": "Seules les personnes qui gèrent les applications changent ce choix."
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",
