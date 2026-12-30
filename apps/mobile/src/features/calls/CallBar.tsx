@@ -101,6 +101,9 @@ function HereBar() {
   );
 }
 
+/** The place's line and the one under it, at the default text size: larger, they stop growing at the bar's height. */
+const TWO_LINES = 36;
+
 /** Where the call is, its clock, the microphone and Leave. A tap on the words opens the call. */
 function CallBar({ inside = false, visits = "" }: { inside?: boolean; visits?: string }) {
   const { t } = useTranslation();
@@ -119,6 +122,7 @@ function CallBar({ inside = false, visits = "" }: { inside?: boolean; visits?: s
   const dropWords = callDropWords(session.status, session.onHold);
   const drop = dropWords && t(dropWords);
   const says = drop || visits;
+  const most = says ? Math.min(CHROME_MAX_SCALE, CALL_BAR / TWO_LINES) : CHROME_MAX_SCALE;
   return (
     <View
       style={[
@@ -129,7 +133,7 @@ function CallBar({ inside = false, visits = "" }: { inside?: boolean; visits?: s
       ]}
     >
       <StatusBar style={under && scheme === "light" ? "dark" : "light"} animated />
-      <TextCap max={CHROME_MAX_SCALE}>
+      <TextCap max={most}>
         <Pressable
           onPress={open}
           disabled={!open}
