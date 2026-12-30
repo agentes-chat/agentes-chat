@@ -28,8 +28,7 @@ import "./blocks.css";
  * answer instead, sent with Send (or Enter). Several questions go one at a time: "1 of 2" on the first line, Back, the
  * dots and Next at the footer's end. A click (or its number, or arrows and Enter) answers at once: it goes to the agent
  * as the person's message, and the card stays as it was, on the step it was answered on, for everyone: what was picked
- * marked, who picked it and when in the last line's place (beside Back and Next with several, which still go through
- * the questions).
+ * marked, who picked it and when in the last line's place. Back and Next still go through the questions.
  * The × folds the card for this reader only. The app's own card, like a vote: a pick is an act of the person's, and the
  * card waits on no one in particular, so it never joins the bar of requests waiting for you.
  */
@@ -94,8 +93,8 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const wrote = picked === other;
   // Answered by someone else meanwhile, the field goes with the question.
   const typing = writing && !answered;
-  // One question answered with a click never had a row of buttons: who picked and when take its last line.
-  const told = how && !several && !wrote ? <RequestResult answer={how} /> : undefined;
+  // Who picked and when take "Another answer"'s line, so the steps' row stays as it was; under written words, the buttons'.
+  const told = how && !wrote ? <RequestResult answer={how} /> : undefined;
   const mark = t(a.content.goOn ? "choices.goingWith" : "choices.recommended");
   // Another question's options replace the focused button: the first of them takes the focus, so keys keep working.
   const focusFirst = () =>

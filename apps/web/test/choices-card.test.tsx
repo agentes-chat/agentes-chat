@@ -366,10 +366,9 @@ test("several questions, answered: the card stays on its step, and Voltar goes t
   expect(rows()).toEqual([
     ["Lia", true, false],
     ["2Theo", false, false],
-    ["Outra resposta", false, false],
   ]);
-  // Who and when share the steps' row.
-  expect(document.querySelector(".rq__foot .rq__result-text")?.textContent).toBe("Você respondeu");
+  // Who and when take the last line, the steps' row under it as it was.
+  expect(document.querySelector(".rq__choice-told .rq__result-text")?.textContent).toBe("Você respondeu");
   await act(async () => fireEvent.click(footButton("Voltar") as HTMLElement));
   expect(document.querySelector(".rq__top-words")?.textContent).toBe("Quando? · 1 de 2");
   expect(rows()[1]).toEqual(["Amanhã", true, false]);

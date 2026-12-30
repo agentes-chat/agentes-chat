@@ -1054,13 +1054,13 @@ html:not([data-pointer]) .rq__choice-linked > .rq__choice:focus-visible::after {
 /* An answered card that keeps its size: who answered and when, or whom it waits for, on the buttons' own row, its words
    on the card's edge and the steps of several questions still at its end. */
 .rq__foot--told {
-  flex-flow: row nowrap;
+  flex-flow: row wrap;
   align-items: center;
   min-height: var(--control-h-sm);
   padding-inline-start: calc(var(--rq-x) - var(--space-2));
 }
 .rq__foot--told > :first-child {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
 }
 :is(.rq__foot--told, .rq__choice-told) > .rq__result {

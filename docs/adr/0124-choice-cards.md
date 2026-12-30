@@ -109,8 +109,8 @@ line on hover. An answered card is now the same card, at the same height, on the
 - **Its question, its options and their order stay.** The chosen one wears the kit's chosen look (an ink outline on the
   web, the ink fill on the phone, a tick in its key's place), the others go quiet, and none can be pressed. An answer in
   one's own words stands where its field was, with the same tick.
-- **Who answered and when take the last line's place**: "Another answer" on a card of one question, the buttons' row on
-  the others. Back and Next still go through several questions, each with its own pick. The card opens on the step it was
+- **Who answered and when take the last line's place**, "Another answer"'s; under an answer in one's own words, the place
+  of its field's buttons. Back and Next still go through several questions, each with its own pick. The card opens on the step it was
   answered on, and on the first one after a reload.
 - **It never folds**, however long: six options with three lines each are about 620 points, and a card that changed size
   later would move whatever is read then.
