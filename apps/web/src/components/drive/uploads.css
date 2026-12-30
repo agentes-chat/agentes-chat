@@ -33,13 +33,13 @@
 .drive-uploads__head > button {
   margin-inline-end: calc(-1 * var(--ghost-plate));
 }
-.drive-uploads ul {
+.drive-uploads__list {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* The bars and the × reach the card's padding, where the scrollbar is drawn. */
-  margin: 0 calc(-1 * var(--space-3)) 0 0;
-  padding: 0 var(--space-3) 0 0;
+  /* The scrollbar is drawn in the card's own padding, and a focused link's ring has room over and under the list. */
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-3)) calc(-1 * var(--space-1)) 0;
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
   list-style: none;
   display: flex;
   flex-direction: column;

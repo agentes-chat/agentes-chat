@@ -64,7 +64,7 @@ export function UploadProgress({
         <b>{t(going ? "drive.uploading" : "drive.uploadsFailed", { count: queue.length })}</b>
         <CloseButton label={going ? t("drive.hideUploads") : undefined} onClick={onHide} />
       </div>
-      <ul ref={list}>
+      <ul ref={list} className="drive-uploads__list">
         {queue.map((item) => (
           <li key={item.id} className="drive-uploads__row" data-status={item.status}>
             <Icon name={item.status === "done" ? "check" : fileIcon(item.name)} size={16} />

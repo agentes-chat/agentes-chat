@@ -1629,8 +1629,8 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
     left: 0;
     z-index: var(--z-dialog);
     width: min(300px, 86vw);
+    /* Flush with the page on three sides, its border on the fourth: the scrim sets it apart, no ring to be cut. */
     background: var(--bg);
-    box-shadow: var(--e3);
     transform: translateX(-105%);
     /* Closed, it is out of reach too (no Tab into a drawer off the screen); it hides once it has slid out. */
     visibility: hidden;
