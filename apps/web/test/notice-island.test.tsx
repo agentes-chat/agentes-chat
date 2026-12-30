@@ -4,8 +4,11 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ISLAND_LIFE_MS } from "@agenteschat/client/lib/island";
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { NEW_CHANNEL_EVENT } from "@/components/sidebar-state";
 import { feedIsland, island } from "@/lib/island";
+import { appCss } from "./app-css";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { fakeVoiceCalls } from "./fakes/calls";
 import { notification } from "./fakes/notifications";
@@ -169,6 +172,54 @@ test("an overlay, fresh or a lasting reminder, starts under the conversation's h
   } finally {
     HTMLElement.prototype.getBoundingClientRect = rect;
   }
+});
+
+test("over anything open the notice is a card with no soft edge, on the page it keeps the edge and no card", async () => {
+  const undo = applyStyles(await appCss("components/notice-island.css"));
+  const look = () => {
+    const ni = document.querySelector(".ni") as HTMLElement;
+    const wrap = ni.parentElement as HTMLElement;
+    return { edge: styleOf(wrap, "--ni-veil") !== "none", card: styleOf(ni, "background-color") };
+  };
+  const show = async (path: string) => {
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}${path}`, { api: createFakeApi(seedState()) });
+    await settle(4);
+    await act(async () => island.arrive(reply));
+    await settle(3);
+  };
+  try {
+    await show("");
+    const page = look();
+    expect(page.edge).toBe(true);
+    // It follows what is open: a dialog over the notice already there.
+    await act(async () => window.dispatchEvent(new Event(NEW_CHANNEL_EVENT)));
+    await settle(6);
+    expect(document.querySelector(".ac-dialog")).toBeTruthy();
+    const card = look();
+    expect(card.edge).toBe(false);
+    expect(card.card).not.toBe(page.card);
+    cleanup();
+    island.clear();
+    for (const panel of [`?agent=${ADA_ID}`, "?thread=m-1"]) {
+      await show(panel);
+      expect(document.querySelector(".thread-panel")).toBeTruthy();
+      expect(look()).toEqual(card);
+      cleanup();
+      island.clear();
+    }
+  } finally {
+    undo();
+  }
+});
+
+test("the closed notice stays one line when the message holds paths, whose soft breaks are the open one's", async () => {
+  const notice = notification({ ...reply, latest: { text: "Falta docs/RELEASE_NOTES.md e scripts/check_links.sh." } });
+  await showNotice(undefined, notice);
+  const wbrs = () => document.querySelectorAll(".ni wbr").length;
+  expect(wbrs()).toBe(0);
+  await act(async () => fireEvent.click(document.querySelector(".ni__pill") as HTMLElement));
+  await settle();
+  expect(wbrs()).toBeGreaterThan(0);
 });
 
 async function showNotice(api = createFakeApi(seedState()), notice = reply) {
