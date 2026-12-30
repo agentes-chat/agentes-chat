@@ -190,6 +190,11 @@ html:not([data-pointer]) :is(.agp-mail__asks, .agp-mail__row):focus-visible {
   overflow-wrap: anywhere;
   word-break: break-all;
 }
+/* Room at its ends, given back by its margin: some scripts' letters reach a little past their own width. */
+.agp-mail__name {
+  margin-inline: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+}
 .agp-mail__row[data-unread] > .agp-mail__name {
   font-weight: 700;
 }

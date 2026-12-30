@@ -111,9 +111,9 @@
 }
 @media (max-width: 760px) {
   .drive-uploads {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
     width: auto;
     max-width: none;
   }
