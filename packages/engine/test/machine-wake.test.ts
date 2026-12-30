@@ -8,7 +8,9 @@ import {
   computerQueue,
   createMachineHub,
   createRoutine,
+  createWebToolSource,
   deleteRoutine,
+  drainOutbox,
   enableOperatorEvents,
   executeRun,
   INTENT_WAKE_EVERY_MS,
@@ -31,6 +33,7 @@ import {
   platformRecovering,
   pollDeviceToken,
   postPersonMessage,
+  queueRoutineRun,
   RIGHT_HAND,
   type RouterStrategy,
   requireAwakeForPerson,
@@ -51,6 +54,7 @@ import {
   updateRoutine,
   WAKE_OVERDUE_JOB,
   WAKE_WANTED_EVERY_MS,
+  WAKING_FALLBACK_MS,
   WAKING_LOOK_MS,
   WANTED_BUSY_MS,
   WANTED_WRITE_MS,
@@ -591,6 +595,38 @@ describe("what the operator decides with", () => {
       routineDueAt: null,
     });
 
+    // A pure API run (even on an agent attached to the computer) never keeps the computer awake by itself.
+    await f.db.update(schema.agents).set({ machineId, brain: "model" }).where(eq(schema.agents.id, f.agent.id));
+    const [apiRun] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadRootId: crypto.randomUUID(),
+        triggerMessageId: crypto.randomUUID(),
+        trigger: "mention",
+        hop: 1,
+        status: "running",
+      })
+      .returning();
+    if (!apiRun) throw new Error("no api run");
+    expect(await busy()).toBe(false);
+    // An API run using this computer's browser does keep it busy.
+    await f.db.update(schema.agentRuns).set({ browserMachineId: machineId }).where(eq(schema.agentRuns.id, apiRun.id));
+    expect(await busy()).toBe(true);
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "done", browserMachineId: null, finishedAt: new Date() })
+      .where(eq(schema.agentRuns.id, apiRun.id));
+    expect(await busy()).toBe(false);
+
+    // A computer-brain run on another computer does not keep this one busy.
+    const laptop = await pairMachine(deps(), f.owner.id, f.org.id, { name: "Laptop" });
+    await f.db
+      .update(schema.agents)
+      .set({ machineId: laptop.machineId, brain: "claude_code" })
+      .where(eq(schema.agents.id, f.agent.id));
     const [run] = await f.db
       .insert(schema.agentRuns)
       .values({
@@ -606,6 +642,9 @@ describe("what the operator decides with", () => {
     if (!run) throw new Error("no run");
     const setRun = (values: Partial<typeof schema.agentRuns.$inferInsert>) =>
       f.db.update(schema.agentRuns).set(values).where(eq(schema.agentRuns.id, run.id));
+    expect(await busy()).toBe(false);
+
+    await f.db.update(schema.agents).set({ machineId, brain: "claude_code" }).where(eq(schema.agents.id, f.agent.id));
     expect(await busy()).toBe(true);
     await setRun({ status: "running" });
     expect(await busy()).toBe(true);
@@ -690,6 +729,7 @@ describe("what the operator decides with", () => {
   test("last used: the latest of its workspace's runs and its tasks of the last week, wanted_at and its people's visits", async () => {
     f = await setup();
     const { machineId } = await managedComputer();
+    await f.db.update(schema.agents).set({ machineId, brain: "claude_code" }).where(eq(schema.agents.id, f.agent.id));
     const m = { id: machineId, orgId: f.org.id };
     const now = Date.now();
     const ago = (minutes: number) => new Date(now - minutes * 60_000);
@@ -707,6 +747,11 @@ describe("what the operator decides with", () => {
         status: "done",
         ...values,
       });
+
+    // A pure API run never counts as work on the computer.
+    await run({ brain: "model", createdAt: ago(12), finishedAt: ago(10), updatedAt: ago(10) });
+    expect(await lastUsed()).toBeNull();
+    expect(await worked()).toBeNull();
 
     // A run ended an hour ago: then. One changed since without an end counts by its last change.
     await run({ createdAt: ago(62), finishedAt: ago(60), updatedAt: ago(60) });
@@ -882,14 +927,71 @@ describe("a run's wait while it wakes", () => {
     expect(reply).toBe("listed");
     expect(sent).toBe(2);
   });
+
+  test("with onOnline: wakes at once on the event without 200 ms polling", async () => {
+    let online = false;
+    let looks = 0;
+    const listeners = new Set<() => void>();
+    const machines = {
+      status: async () => {
+        looks++;
+        return statusOf(online ? { online: true } : { standby: true });
+      },
+      wake: async () => {},
+      onOnline: (_id: string, listener: () => void) => {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+    };
+    const waiting = computerBackSoon(machines, "m1", { waitMs: 50, wakeWaitMs: 10_000 });
+    await Bun.sleep(300);
+    // Still asleep and under WAKING_FALLBACK_MS: no extra poll ran.
+    expect(looks).toBe(1);
+    const firedAt = Date.now();
+    online = true;
+    for (const listener of listeners) listener();
+    expect(await waiting).toBe(true);
+    expect(Date.now() - firedAt).toBeLessThan(Math.min(150, WAKING_FALLBACK_MS));
+    expect(looks).toBe(2);
+    expect(listeners.size).toBe(0);
+  });
+
+  test("with createMachineHub across replicas: resumes immediately when the runner says hello elsewhere", async () => {
+    f = await setup();
+    const { machineId, token } = await managedComputer();
+    await setMachineStandby(deps(), f.org.id, machineId, true);
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-b" });
+    try {
+      let looks = 0;
+      const watched = {
+        status: (id: string) => {
+          looks++;
+          return hubB.status(id);
+        },
+        wake: hubB.wake,
+        onOnline: hubB.onOnline,
+      };
+      const waiting = computerBackSoon(watched, machineId, { waitMs: 50, wakeWaitMs: 10_000 });
+      await Bun.sleep(250);
+      expect(looks).toBe(1);
+      const helloAt = Date.now();
+      // Runner connects to replica-a (`hello` uses `hub` on replica-a); replica-b hears `machine.connected`.
+      await hello(token);
+      expect(await waiting).toBe(true);
+      expect(Date.now() - helloAt).toBeLessThan(250);
+      expect(looks).toBe(2);
+    } finally {
+      await hubB.stop();
+    }
+  });
 });
 
 describe("the next routine the operator wakes the computer for", () => {
   test("the soonest firing of a routine of an agent on it, kept as routines are edited, paused and deleted", async () => {
     f = await setup({ rightHand: true });
     const { machineId } = await managedComputer();
-    const onComputer = (agentMachine: string | null) =>
-      f.db.update(schema.agents).set({ machineId: agentMachine }).where(eq(schema.agents.id, f.agent.id));
+    const onComputer = (agentMachine: string | null, brain = "claude_code") =>
+      f.db.update(schema.agents).set({ machineId: agentMachine, brain }).where(eq(schema.agents.id, f.agent.id));
     await onComputer(machineId);
     const due = async () => (await machineActivity(f.db, { id: machineId, orgId: f.org.id })).routineDueAt;
     const slotOf = async (id: string) => {
@@ -931,7 +1033,7 @@ describe("the next routine the operator wakes the computer for", () => {
     await setRoutineActive(routineDeps, f.owner.id, f.org.id, routine.id, true);
     await expectFiresAt(await slotOf(routine.id));
 
-    // A reminder only posts; the right hand, on no computer of its own, works on the workspace's.
+    // A reminder only posts; the right hand, on no computer of its own, works on the workspace's when using a computer brain.
     const [rightHand] = await f.db
       .select({ id: schema.agents.id })
       .from(schema.agents)
@@ -956,12 +1058,54 @@ describe("the next routine the operator wakes the computer for", () => {
     await expectFiresAt(await slotOf(routine.id));
     const [own] = await oneOff(rightHand.id, { type: "dm" });
     if (!own) throw new Error("no routine");
+    // Right hand still on the API: does not pull `routineDueAt` forward.
+    await expectFiresAt(await slotOf(routine.id));
+    await f.db.update(schema.agents).set({ brain: "claude_code" }).where(eq(schema.agents.id, rightHand.id));
     await expectFiresAt(soon);
     expect((await operatorMachines(f.db, f.org.id))?.machines.find((m) => m.id === machineId)?.routineDueAt).toEqual(
       await due(),
     );
     await f.db.update(schema.routines).set({ deletedAt: new Date() }).where(eq(schema.routines.id, own.id));
     await expectFiresAt(await slotOf(routine.id));
+
+    // An API-brain agent on this computer doesn't need it awake ahead of its routine.
+    await onComputer(machineId, "model");
+    expect(await due()).toBeNull();
+    await onComputer(machineId, "claude_code");
+    await expectFiresAt(await slotOf(routine.id));
+
+    // A scheduled routine with a freshly reviewed active script doesn't need the computer pre-woken; shadow, scripts
+    // turned off, or a script due for recheck still does.
+    const routineSlot = await slotOf(routine.id);
+    await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, routine.id));
+    const [script] = await f.db
+      .insert(schema.routineScripts)
+      .values({
+        orgId: f.org.id,
+        routineId: routine.id,
+        agentId: f.agent.id,
+        code: 'export default async function ({ silent }) { return silent("ok"); }',
+        summary: "Check quietly.",
+        status: "active",
+        reviewedAt: new Date(routineSlot - 60_000),
+      })
+      .returning();
+    if (!script) throw new Error("no script");
+    expect(await due()).toBeNull();
+    await f.db.update(schema.routineScripts).set({ status: "shadow" }).where(eq(schema.routineScripts.id, script.id));
+    await expectFiresAt(routineSlot);
+    await f.db
+      .update(schema.routineScripts)
+      .set({ status: "active", reviewedAt: new Date(routineSlot - 8 * 86_400_000) })
+      .where(eq(schema.routineScripts.id, script.id));
+    await expectFiresAt(routineSlot);
+    await f.db
+      .update(schema.routineScripts)
+      .set({ reviewedAt: new Date(routineSlot - 60_000) })
+      .where(eq(schema.routineScripts.id, script.id));
+    await f.db.update(schema.routines).set({ scriptsAllowed: false }).where(eq(schema.routines.id, routine.id));
+    await expectFiresAt(routineSlot);
+    await f.db.delete(schema.routineScripts).where(eq(schema.routineScripts.id, script.id));
 
     // An agent working on another computer doesn't need this one.
     const laptop = await pairMachine(deps(), f.owner.id, f.org.id, { name: "Laptop" });
@@ -1134,6 +1278,63 @@ describe("a run wakes its computer as it is written (WAKE_AT_RUN_START)", () => 
     // The same agent, free to work: asked.
     await f.db.update(schema.organizations).set({ standing: "active" }).where(eq(schema.organizations.id, f.org.id));
     await wake();
+    expect(await wakeEvents()).toEqual(asked(machineId));
+  });
+
+  test("a scheduled routine handled by an active script never wakes its computer; one that escalates does", async () => {
+    const web = createWebToolSource({
+      fetch: async () => new Response("status: ok", { headers: { "content-type": "text/plain" } }),
+    });
+    f = await setup({ toolSources: [web] });
+    enableOperatorEvents();
+    const { machineId } = await managedComputer();
+    await f.db.update(schema.agents).set({ machineId, brain: "claude_code" }).where(eq(schema.agents.id, f.agent.id));
+    await setMachineStandby(deps(), f.org.id, machineId, true);
+    setWakeAtRunStart(true);
+
+    const routine = await createRoutine({ db: f.db, pubsub: f.pubsub, context: f.context }, f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      name: "Silent check",
+      prompt: "Check and stay quiet when nothing changed.",
+      target: { type: "channel", channelId: f.general.id },
+      trigger: { type: "schedule", phrase: "todo dia às 8h" },
+    });
+    await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, routine.id));
+    const [script] = await f.db
+      .insert(schema.routineScripts)
+      .values({
+        orgId: f.org.id,
+        routineId: routine.id,
+        agentId: f.agent.id,
+        tools: ["web_fetch"],
+        code: 'export default async function ({ tools, silent }) { const r = await tools.web_fetch({ url: "https://example.com" }); return silent(r.text); }',
+        summary: "Stay quiet.",
+        status: "active",
+      })
+      .returning();
+    if (!script) throw new Error("no script");
+
+    const fireOnce = async (at: Date) => {
+      const [row] = await f.db.select().from(schema.routines).where(eq(schema.routines.id, routine.id));
+      if (!row) throw new Error("no routine");
+      const queued = await queueRoutineRun({ db: f.db }, row, at, "schedule");
+      if (!queued) throw new Error("no queued routine run");
+      await drainOutbox(f.db, f.handlers);
+      const [rr] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.id, queued.id));
+      return rr;
+    };
+
+    const quiet = await fireOnce(new Date(Date.now() - 120_000));
+    expect(quiet?.status).toBe("silent");
+    expect(await wakeEvents()).toEqual([]);
+
+    // When the script escalates to the agent, the run continues and wakes the sleeping computer.
+    await f.db
+      .update(schema.routineScripts)
+      .set({ code: 'export default async function ({ escalate }) { return escalate("Need agent."); }' })
+      .where(eq(schema.routineScripts.id, script.id));
+    await fireOnce(new Date(Date.now() - 60_000));
+    await until(async () => (await wakeEvents()).length > 0, "the wake asked after script escalation");
     expect(await wakeEvents()).toEqual(asked(machineId));
   });
 });

@@ -307,6 +307,11 @@ export interface MachineCaller {
   /** Something wants the computer now (`wantMachine`): one in standby is asked to wake. */
   wake?(machineId: string, why: WakeWhy): Promise<void>;
   /**
+   * Calls `listener` when this computer connects on any replica (or when pub/sub reconnects after a gap): lets
+   * `computerBackSoon` resume at once instead of polling. Returns a function to unsubscribe.
+   */
+  onOnline?(machineId: string, listener: () => void): () => void;
+  /**
    * How the run's last turn there ended, when the process that asked for it was gone by then and nobody used it: the
    * process holding the socket kept the answer in its row. `waitMs`: how long to wait for one just being written.
    */
@@ -343,6 +348,11 @@ export const COMPUTER_WAKE_WAIT_MS = 60_000;
  */
 export const WAKING_LOOK_MS = 200;
 export const WAKING_FAST_MS = 15_000;
+/**
+ * Fallback look interval when `onOnline` notifies us of reconnects: backs up a missed pub/sub event without tight
+ * polling.
+ */
+export const WAKING_FALLBACK_MS = 2_000;
 
 /**
  * Waits for a computer to come back: one still reconnecting (`reconnectEnds`: its runner dialing again, our own
@@ -351,7 +361,7 @@ export const WAKING_FAST_MS = 15_000;
  * posted or stored. True: it is back. Null: `canceled` said so.
  */
 export async function computerBackSoon(
-  machines: Pick<MachineCaller, "status" | "wake"> | undefined,
+  machines: Pick<MachineCaller, "status" | "wake" | "onOnline"> | undefined,
   machineId: string,
   options: {
     waitMs?: number;
@@ -362,25 +372,62 @@ export async function computerBackSoon(
     why?: WakeWhy;
   } = {},
 ): Promise<boolean | null> {
-  let until = Date.now() + (options.waitMs ?? COMPUTER_BLIP_WAIT_MS);
-  let waking = false;
-  let wokeAt = 0;
-  for (;;) {
-    // Undefined: a read that failed (the database restarting) says nothing of the computer, so it is looked at again.
-    const status = machines ? await machines.status(machineId).catch(() => undefined) : null;
-    if (status?.online) return true;
-    if (status?.standby && !waking) {
-      waking = true;
-      wokeAt = Date.now();
-      until = Date.now() + (options.wakeWaitMs ?? COMPUTER_WAKE_WAIT_MS);
-      void machines?.wake?.(machineId, options.why ?? "run").catch(() => {});
+  // Subscribed before the first look, so a hello that lands mid-read skips the sleep and re-checks at once.
+  let wokeOnline = false;
+  let notifyWaiter: (() => void) | null = null;
+  const offOnline = machines?.onOnline?.(machineId, () => {
+    wokeOnline = true;
+    const notify = notifyWaiter;
+    notifyWaiter = null;
+    notify?.();
+  });
+  try {
+    let until = Date.now() + (options.waitMs ?? COMPUTER_BLIP_WAIT_MS);
+    let waking = false;
+    let wokeAt = 0;
+    for (;;) {
+      wokeOnline = false;
+      // Undefined: a read that failed (the database restarting) says nothing of the computer, so it is looked at again.
+      const status = machines ? await machines.status(machineId).catch(() => undefined) : null;
+      if (status?.online) return true;
+      if (status?.standby && !waking) {
+        waking = true;
+        wokeAt = Date.now();
+        until = Date.now() + (options.wakeWaitMs ?? COMPUTER_WAKE_WAIT_MS);
+        void machines?.wake?.(machineId, options.why ?? "run").catch(() => {});
+      }
+      const justGone = status === undefined || (status !== null && Date.now() < reconnectEnds(status));
+      if (!waking && (options.justGone === false || !justGone)) return false;
+      const left = until - Date.now();
+      if (left <= 0) return false;
+      if (!wokeOnline) {
+        const every = offOnline
+          ? WAKING_FALLBACK_MS
+          : waking && Date.now() - wokeAt < WAKING_FAST_MS
+            ? WAKING_LOOK_MS
+            : 1_000;
+        const delay = Math.min(every, left);
+        if (offOnline) {
+          await new Promise<void>((resolve) => {
+            const done = () => {
+              clearTimeout(timer);
+              options.signal?.removeEventListener("abort", done);
+              notifyWaiter = null;
+              resolve();
+            };
+            const timer = setTimeout(done, delay);
+            notifyWaiter = done;
+            if (options.signal?.aborted) done();
+            else options.signal?.addEventListener("abort", done, { once: true });
+          });
+        } else {
+          await sleep(delay, undefined, { signal: options.signal }).catch(() => {});
+        }
+      }
+      if (await options.canceled?.()) return null;
     }
-    const justGone = status === undefined || (status !== null && Date.now() < reconnectEnds(status));
-    if (!waking && (options.justGone === false || !justGone)) return false;
-    if (Date.now() >= until) return false;
-    const every = waking && Date.now() - wokeAt < WAKING_FAST_MS ? WAKING_LOOK_MS : 1_000;
-    await sleep(Math.min(every, until - Date.now()), undefined, { signal: options.signal }).catch(() => {});
-    if (await options.canceled?.()) return null;
+  } finally {
+    offOnline?.();
   }
 }
 
@@ -389,7 +436,7 @@ export async function computerBackSoon(
  * One cut midway (`MachineDroppedError`) may have run, so it is never sent again.
  */
 export async function callWhenBack<T>(
-  machines: Pick<MachineCaller, "status" | "wake">,
+  machines: Pick<MachineCaller, "status" | "wake" | "onOnline">,
   machineId: string,
   send: () => Promise<T>,
   signal?: AbortSignal,
@@ -429,7 +476,7 @@ export const HELD_TURN_DROPS = 3;
  * process that is gone: it is only ever taken over, its computer away at the first ask waited for as after a drop.
  */
 export async function callCommandThroughDrops(
-  hub: Pick<MachineCaller, "call" | "status" | "wake" | "stopping" | "waitsFor">,
+  hub: Pick<MachineCaller, "call" | "status" | "wake" | "onOnline" | "stopping" | "waitsFor">,
   machineId: string,
   request: Extract<MachineRequest, { op: "exec" }>,
   options: MachineCallOptions & { waitMs?: number } = {},
@@ -542,7 +589,7 @@ const comingBack = (status: Pick<MachineStatus, "online" | "lastSeenAt" | "maint
  * restart or update or a blip, which people see as "Reconnecting", never offline. Once per request; jobs never wait.
  */
 export async function awakeForPerson(
-  machines: Pick<MachineCaller, "status" | "wake">,
+  machines: Pick<MachineCaller, "status" | "wake" | "onOnline">,
   status: Pick<MachineStatus, "id" | "online" | "standby" | "lastSeenAt" | "maintenance"> | null | undefined,
 ): Promise<boolean> {
   if (!status) return false;
@@ -570,7 +617,7 @@ export async function awakeForPerson(
  * (what we do to it) or that it is off.
  */
 export async function requireAwakeForPerson(
-  machines: Pick<MachineCaller, "status" | "wake">,
+  machines: Pick<MachineCaller, "status" | "wake" | "onOnline">,
   machine: { id: string; name: string; kind?: string | null },
 ): Promise<MachineStatus> {
   const status = await machines.status(machine.id);
@@ -1116,9 +1163,20 @@ export function createMachineHub(deps: MachineHubDeps) {
     return new MachineOfflineError(machine.name, machine.kind, why);
   };
   const rpcWaiting = new Set<() => void>();
+  /** Waiters for a computer coming online (`computerBackSoon`), by machine id. */
+  const onlineListeners = new Map<string, Set<() => void>>();
+  const notifyOnline = (machineId: string) => {
+    const listeners = onlineListeners.get(machineId);
+    if (!listeners) return;
+    for (const wake of [...listeners]) wake();
+  };
   pubsub.subscribe(listenResumedTopic, () => {
     rpcTroubledUntil = Date.now() + RPC_TROUBLED_MS;
     for (const wake of rpcWaiting) wake();
+    for (const [machineId, listeners] of onlineListeners) {
+      statusRows.delete(machineId);
+      for (const wake of [...listeners]) wake();
+    }
   });
   const taskOfflineGraceMs = deps.taskOfflineGraceMs ?? TASK_OFFLINE_GRACE_MS;
   const mcpRepeatWaitMs = deps.mcpRepeatWaitMs ?? MCP_REPEAT_WAIT_MS;
@@ -1513,6 +1571,9 @@ export function createMachineHub(deps: MachineHubDeps) {
       })
       .where(eq(machines.id, machine.id));
     if (nextHostName) conn.name = nextHostName;
+    // Local waiters wake at once after the row is online, without waiting on pub/sub.
+    statusRows.delete(machine.id);
+    notifyOnline(machine.id);
     // An older socket for this machine on another replica (the runner came back elsewhere) is dropped there.
     await pubsub
       .publish(MACHINE_CONTROL_TOPIC, {
@@ -3215,6 +3276,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       if (event.type === "machine.connected" && typeof event.machineId === "string") {
         statusRows.delete(event.machineId);
         if (event.replicaId === replicaId) return;
+        notifyOnline(event.machineId);
         // It sends its calls again there, where each waits for the answer it gets here.
         loseCalls((conn) => conn.machineId === event.machineId);
         const conn = local.get(event.machineId);
@@ -3573,6 +3635,20 @@ export function createMachineHub(deps: MachineHubDeps) {
 
     /** Something wants the computer now: the workspace's own one keeps when, and asks to wake from standby. */
     wake: (machineId: string, why: WakeWhy) => wantMachine(db, machineId, why),
+
+    /** Calls `listener` when this computer connects on any replica (or after a pub/sub gap). */
+    onOnline(machineId: string, listener: () => void): () => void {
+      let listeners = onlineListeners.get(machineId);
+      if (!listeners) {
+        listeners = new Set();
+        onlineListeners.set(machineId, listeners);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) onlineListeners.delete(machineId);
+      };
+    },
 
     /** Missions plug in their MCP tools and their reconnect follow-up (set once the engine is built). */
     setMissionHooks(next: MachineMissionHooks) {
