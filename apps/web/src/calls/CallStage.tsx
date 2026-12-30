@@ -61,6 +61,7 @@ import { useToast } from "@/lib/toast";
 import { useCallAiBefore } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallName, CallSeat, CallTile, StagePin, tileFitStyle, useCallName } from "./CallTile";
+import { CallVisits } from "./CallVisits";
 import { CameraPanel } from "./CameraPanel";
 import { useIsGuest, useOpenConversation } from "./conversation";
 import { cameraSupported, screenShareSupported } from "./media";
@@ -166,15 +167,16 @@ export function useStageMembers(channelId: string): { members: CallMember[]; joi
 
 /**
  * What the call alone says of who is in it: its agents' voice time (the media's word for it may lag or be missing) and
- * their AI, and which people are guests, being called too.
+ * their AI, and who is a guest, on their way in too.
  */
 function withSeats(members: CallMember[], call: ReturnType<typeof useChannelCall>, meId: string): CallMember[] {
   const seats = new Map((call?.participants ?? []).map((p) => [callIdentity(p.kind, p.id), p]));
   return members.map((m) => {
     const seat = seats.get(m.identity);
     if (!seat) return m;
-    if (m.kind === "person") return seat.guest ? { ...m, guest: true } : m;
-    return m.waits ? m : { ...m, voice: seat.voice ?? m.voice, ai: callAiFor(seat.ai, meId) };
+    const one: CallMember = seat.guest ? { ...m, guest: true } : m;
+    if (one.kind === "person" || one.waits) return one;
+    return { ...one, voice: seat.voice ?? one.voice, ai: callAiFor(seat.ai, meId) };
   });
 }
 
@@ -465,7 +467,9 @@ function InviteDialog({
                   meta={cantAnswer(a.id) ?? (a.role || undefined)}
                   busy={inviteAgent.isPending && inviteAgent.variables === a.id}
                   onClick={() => inviteAgent.mutate(a.id, done)}
-                />
+                >
+                  {a.visits && <span className="ac-mediarow__meta">{t("call.visit.invite")}</span>}
+                </MediaRowButton>
               ))}
               {headed && here.length > 0 && <h3 className="ac-eyebrow call-invite__group">{t("call.page.inCall")}</h3>}
               {here.map((m) => (
@@ -815,6 +819,7 @@ export function CallStage({
     >
       <CallDrop />
       {controls && <MicTroubleNotice />}
+      {controls && <CallVisits channelId={channelId} />}
       <div className="call-stage__room" data-main={main ? "" : undefined}>
         {shownWork && <StageWork channelId={channelId} work={shownWork} />}
         <CallTiles

@@ -9,6 +9,7 @@ import { useOrg } from "@/components/org-context";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallControls, CallDrop, CallTime, useCallSeats, useStageMembers } from "./CallStage";
 import { useCallName } from "./CallTile";
+import { CallVisits } from "./CallVisits";
 import { useConversationName, useIsDm, useOpenCall } from "./conversation";
 import { RecordingBadge } from "./recording";
 import { MicTroubleNotice } from "./VoicePanel";
@@ -172,6 +173,7 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
       <>
         <CallStrip title={title} channelId={channelId} />
         <MicTroubleNotice />
+        <CallVisits channelId={channelId} />
       </>
     );
   const join = (guestId?: string) => {
