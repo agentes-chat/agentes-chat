@@ -505,10 +505,14 @@ plan never leaves its computer.
   that isn't the model's words or its reasoning, and any request of Codex's to the runner, kills the process, and nothing
   after it is passed on. Measured on 2026-12-30 with codex-cli 0.180.0 and its small model at low effort: the first word
   0.7 to 1.1 seconds after a short question, against 2.4 to 2.8 for a new `codex exec`, and about 500 input tokens
-  against 14,000. Where the sign-in's Codex home has rules or an endpoint of its own, or the app-server doesn't start,
-  answer or isolate the thread within 5 seconds, `codex exec` gives the same answer, and the open process isn't tried
-  again for 10 minutes. That answer says `cold: "exec"`, so the next one has a starting CLI's wait too, and a decision
-  about who answers is refused there instead. An answer that is cut counts no tokens: Codex never says what it used.
+  against 14,000. An answer that is cut counts no tokens: Codex never says what it used.
+- **Where Codex can't keep one open**, `codex exec` gives the same answer. It says `cold: "exec"`, so the next one has a
+  starting CLI's wait too. A decision about who answers is refused there instead. Nothing tries again for 10 minutes
+  where the reason still holds then: the sign-in's Codex home has rules or an endpoint of its own, Codex doesn't isolate
+  the thread, or two processes in a row died before a word. A start that failed or was slow says less, as a computer that
+  just woke is slow: an answer waits 5 seconds for it, and after one that waited in vain, answers alone don't try again
+  for a minute. `brain.warm` and a decision give it 25 seconds and try each time. An answer asked while that one opens
+  waits for it, as for Claude Code's.
 - **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the
   person's limit hold, as for its runs.
 - **Deadlines** are the server's: 5 seconds to the first word on an open process, 8 on a key's model, 15 on a process

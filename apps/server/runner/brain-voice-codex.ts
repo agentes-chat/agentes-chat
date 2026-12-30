@@ -44,9 +44,6 @@ const VOICE_ARGS = [
   ...CODEX_CHAT_OFF.flatMap((feature) => ["--disable", feature]),
 ];
 
-/** An answer waits for it: past this `codex exec` is faster. */
-const START_MS = 5_000;
-
 /** Whether nothing of the home's own would reach the call: rules, or an endpoint `VOICE_CONFIG` can't set back. */
 function plainHome(home: string, cwd: string) {
   if (codexRulesNear(home, cwd)) return false;
@@ -106,7 +103,7 @@ export class CodexVoice {
     });
   }
 
-  /** Null: this Codex can't speak from an open process here, for a reason that will still hold in a while. */
+  /** `never`: this Codex can't speak from an open process here, and still won't in a while. `failed`: this start did. */
   static async start(o: {
     system: string;
     cwd: string;
@@ -115,13 +112,19 @@ export class CodexVoice {
     model?: string;
     effort?: string;
     spawn?: Spawn;
+    /** How long it may take to be ready. */
+    startMs: number;
+    /** Its place is gone: it closes at once. */
+    signal: AbortSignal;
     onRateLimits?: (rateLimits: unknown) => void;
     log: (line: string) => void;
-  }): Promise<CodexVoice | null> {
-    if (!plainHome(codexHomeOf(o.home ? { home: o.home } : undefined), o.cwd)) return null;
+  }): Promise<CodexVoice | "never" | "failed"> {
+    if (!plainHome(codexHomeOf(o.home ? { home: o.home } : undefined), o.cwd)) return "never";
     const launch = codexLaunch(VOICE_ARGS, { pathList: envValue(o.env, "PATH", process.platform) ?? "" });
-    if ("error" in launch) return null;
+    if ("error" in launch) return "failed";
     let client: CodexAppClient | undefined;
+    const close = () => client?.close(0);
+    o.signal.addEventListener("abort", close, { once: true });
     try {
       client = new CodexAppClient(launch.file, launch.args, {
         cwd: o.cwd,
@@ -132,7 +135,7 @@ export class CodexVoice {
       client.onNotification((method, params) => {
         if (method === "account/rateLimits/updated") o.onRateLimits?.(params.rateLimits);
       });
-      const by = Date.now() + START_MS;
+      const by = Date.now() + o.startMs;
       const ask = <T>(method: string, params: unknown) =>
         (client as CodexAppClient).request<T>(method, params, Math.max(1, by - Date.now()));
       await ask("initialize", {
@@ -156,12 +159,18 @@ export class CodexVoice {
           ...(o.model ? { model: o.model } : {}),
         },
       );
-      if (!opened.thread?.id || opened.isolatedDynamicTools !== true) throw new Error("its thread isn't isolated");
+      if (!opened.thread?.id || opened.isolatedDynamicTools !== true) {
+        o.log("codex app-server can't speak: its thread isn't isolated");
+        close();
+        return "never";
+      }
       return new CodexVoice(client, opened.thread.id, opened.model ?? o.model, o.effort);
     } catch (err) {
       o.log(`codex app-server can't speak: ${err instanceof Error ? err.message : String(err)}`);
-      client?.close(0);
-      return null;
+      close();
+      return "failed";
+    } finally {
+      o.signal.removeEventListener("abort", close);
     }
   }
 

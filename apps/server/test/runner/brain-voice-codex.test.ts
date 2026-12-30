@@ -40,7 +40,7 @@ interface Line {
   answer?: { id: string; result?: { decision?: string } };
 }
 
-function setup(mode?: "no_app" | "mute" | "open") {
+function setup(mode?: "no_app" | "mute" | "open" | "slow_first" | "exits_first") {
   const root = tempDir("voice-codex-");
   dirs.push(root);
   const account = path.join(root, "account");
@@ -248,9 +248,13 @@ test.if(posix)("what it says about its work before the answer isn't said", async
   expect((await s.say([them("Ana: hi")], "ASIDE")).words).toBe("answer 1");
 });
 
-for (const mode of ["no_app", "open"] as const)
+for (const [mode, joining] of [
+  // The next one to join may find it well: only answers don't wait for it.
+  ["no_app", ["app-server"]],
+  ["open", []],
+] as const)
   test.if(posix)(
-    `a Codex that can't (${mode}): the same answer comes from codex exec, and it isn't tried again`,
+    `a Codex that can't (${mode}): the same answer comes from codex exec, and the next doesn't wait for it`,
     async () => {
       const s = setup(mode);
       const out = await s.say([them("Ana: hi")]);
@@ -259,7 +263,7 @@ for (const mode of ["no_app", "open"] as const)
       expect(out.frames.filter((f) => f.type === "brain.done")).toHaveLength(1);
       expect((await s.say([them("Ana: hi")])).final).toMatchObject({ type: "done" });
       expect(await s.warm()).toEqual({ open: false, started: false });
-      expect(s.starts().map((l) => l.start)).toEqual(["app-server", "exec", "exec"]);
+      expect(s.starts().map((l) => l.start)).toEqual(["app-server", "exec", "exec", ...joining]);
       expect(s.starts()[1]?.args).toContain("--ignore-user-config");
       expect(readdirSync(s.voiceRoot)).toEqual([]);
     },
@@ -273,6 +277,48 @@ test.if(posix)(
   },
   15_000,
 );
+
+test.if(posix)(
+  "slow to start at the join: it opens all the same, and answers from there, whoever spoke meanwhile too",
+  async () => {
+    const s = setup("slow_first");
+    const warm = s.warm();
+    await waitFor(() => s.starts().length === 1);
+    const first = s.say([them("Ana: hi")]);
+    expect(await warm).toEqual({ open: true, started: true });
+    expect((await first).final).toMatchObject({ text: "answer 1", timings: { warm: true } });
+    expect(s.starts().map((l) => l.start)).toEqual(["app-server"]);
+  },
+  15_000,
+);
+
+test.if(posix)("a start that failed at the join says nothing of the next: the first answer opens one", async () => {
+  const s = setup("exits_first");
+  expect(await s.warm()).toEqual({ open: false, started: false });
+  expect((await s.say([them("Ana: hi")])).final).toMatchObject({ type: "done", text: "answer 1" });
+  expect(s.starts().map((l) => l.start)).toEqual(["app-server", "app-server"]);
+});
+
+test.if(posix)(
+  "after a start that failed an answer, who answers next still opens one, and so do answers then",
+  async () => {
+    const s = setup("exits_first");
+    expect((await s.say([them("Ana: hi")])).final).toMatchObject({ text: "answer by exec" });
+    const who = await s.say([], "Who answers?", { session: 2, voice: { yields: true } });
+    expect(who.final).toMatchObject({ type: "done", text: "answer 1" });
+    expect((await s.say([them("Ana: hi")])).final).toMatchObject({ text: "answer 1" });
+    expect(s.starts().map((l) => l.start)).toEqual(["app-server", "exec", "app-server", "app-server"]);
+  },
+);
+
+test.if(posix)("one still starting as the runner stops is closed at once", async () => {
+  const s = setup("mute");
+  const warm = s.warm();
+  await waitFor(() => s.starts().length === 1);
+  s.v.close();
+  expect(await warm).toEqual({ open: false, started: false });
+  await waitFor(() => !alive(s.starts()[0]?.pid));
+});
 
 for (const [file, text] of [
   ["rules/default.rules", 'prefix_rule(pattern=["ls"], decision="allow")'],
@@ -300,7 +346,9 @@ test.if(posix)("dead before a word: a new process answers once with the whole ca
   const out = await s.say([...hi, me("answer 1"), them("Ana: go")], "CRASH");
   expect(out.final).toMatchObject({ type: "done", text: "answer by exec" });
   expect(s.reads().at(-1)).toContain("Ana: hi\nYou: answer 1\nAna: go");
-  expect(s.starts().map((l) => l.start)).toEqual(["app-server", "app-server", "exec"]);
+  // One that dies at each answer isn't opened for the next ones.
+  await s.say([...hi, me("answer 1"), them("Ana: go on")], "CRASH");
+  expect(s.starts().map((l) => l.start)).toEqual(["app-server", "app-server", "exec", "exec"]);
 });
 
 test.if(posix)(`after ${VOICE_ANSWERS} answers, or a conversation grown big, another process takes over`, async () => {

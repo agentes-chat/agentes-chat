@@ -69,8 +69,14 @@ export class StartsEach extends RunnerError {
     super("unsupported", "This Codex can't answer from an open process");
   }
 }
-/** How long a Codex that couldn't isn't tried again: an answer waits for each try. */
+/** How long a Codex that can't keep one open isn't tried again. */
 const STARTS_EACH_MS = 10 * 60_000;
+/** The same, for answers alone, after one waited for a start that failed: a slow computer may do better in a moment. */
+const START_FAILED_MS = 60_000;
+/** How long an answer waits for Codex's process to open: past this `codex exec` is faster. */
+const CODEX_START_MS = 5_000;
+/** The same where `codex exec` wouldn't answer instead, on a computer that may just be waking: within the server's wait for `brain.warm`. */
+const CODEX_WARM_MS = 25_000;
 
 /** Processes at once per agent: its calls, and the next process of one of them. */
 export const VOICE_MAX_PROCESSES = 3;
@@ -447,7 +453,7 @@ interface Seat {
   /** Takes over from `cur` at the next answer (`worn`). */
   next: Talker | null;
   /** A Codex is on its way: it answers our first requests before it is one of the two. */
-  opening?: boolean;
+  opening?: AbortController;
   /** What waits its turn here, the running one included. */
   queued: number;
   last: Promise<unknown>;
@@ -485,8 +491,8 @@ export class VoiceBrains implements RouteHolder {
   private readonly seats = new Map<string, Seat>();
   /** The accounts each agent thinks with, as root last said (`keepAccount`); `""`: every agent's here. */
   private readonly keeps = new Map<string, ReadonlySet<string>>();
-  /** The Codex homes that start for each answer, and until when. */
-  private readonly startEach = new Map<string, number>();
+  /** The Codex homes that start for each answer, and until when; `answers`: only an answer isn't to try them. */
+  private readonly startEach = new Map<string, { until: number; answers?: true }>();
   private closed = false;
 
   constructor(private readonly o: VoiceBrainsOptions) {
@@ -597,7 +603,10 @@ export class VoiceBrains implements RouteHolder {
       if (this.seats.get(seat.key) === seat && (out.spoke || again)) {
         if (!(proc instanceof CodexVoice))
           return endedError(proc, { secrets: { env: {}, redact: launch.redact, hold: 0 } });
-        if (!out.spoke) throw new StartsEach();
+        if (!out.spoke) {
+          this.startEach.set(launch.signIn.home ?? "", { until: Date.now() + STARTS_EACH_MS });
+          throw new StartsEach();
+        }
         return errorEvent("codex_failed", "Codex ended before its answer did.", true);
       }
       talker = this.open(seat, launch.sig);
@@ -678,7 +687,7 @@ export class VoiceBrains implements RouteHolder {
       if ("type" in launch) return none;
       try {
         if (this.open(seat, launch.sig)) return { open: true, started: false };
-        seat.cur = await this.start(seat, launch);
+        seat.cur = await this.start(seat, launch, true);
         return { open: true, started: true };
       } finally {
         launch.signIn.release?.();
@@ -760,7 +769,7 @@ export class VoiceBrains implements RouteHolder {
   private count(agentId: string) {
     let n = 0;
     for (const s of this.seats.values())
-      if (s.agentId === agentId) n += Number(alive(s.cur)) + Number(alive(s.next)) + Number(s.opening === true);
+      if (s.agentId === agentId) n += Number(alive(s.cur)) + Number(alive(s.next)) + Number(s.opening !== undefined);
     return n;
   }
 
@@ -778,13 +787,17 @@ export class VoiceBrains implements RouteHolder {
     }
   }
 
-  private async start(seat: Seat, launch: Launch): Promise<Talker> {
+  /** `patient`: no CLI that starts for each answer would do instead, so this one has the time it needs. */
+  private async start(seat: Seat, launch: Launch, patient = seat.yields === true): Promise<Talker> {
     const { ctx, signIn } = launch;
-    if (seat.kind === "codex" && Date.now() < (this.startEach.get(signIn.home ?? "") ?? 0)) throw new StartsEach();
+    if (seat.kind === "codex") {
+      const each = this.startEach.get(signIn.home ?? "");
+      if (each && Date.now() < each.until && !(patient && each.answers)) throw new StartsEach();
+    }
     this.makeRoom(seat);
     // Two processes on one sign-in race on its refresh token.
     await yieldRoute(seat.kind, signIn.home);
-    if (seat.kind === "codex") return this.startCodex(seat, launch);
+    if (seat.kind === "codex") return this.startCodex(seat, launch, patient);
     const { delegated } = ctx;
     const id = randomUUID();
     const dir = path.join(delegated?.room ?? this.o.root, id);
@@ -853,14 +866,15 @@ export class VoiceBrains implements RouteHolder {
     }
   }
 
-  private async startCodex(seat: Seat, launch: Launch): Promise<Talker> {
+  private async startCodex(seat: Seat, launch: Launch, patient: boolean): Promise<Talker> {
     const { ctx, signIn } = launch;
     const id = randomUUID();
     const dir = path.join(this.o.root, id);
     const cwd = path.join(dir, "empty");
     const base = withoutContainers(withoutSignIns(process.env));
     const { onRateLimits } = this.o;
-    seat.opening = true;
+    const opening = new AbortController();
+    seat.opening = opening;
     try {
       mkdirSync(cwd, { recursive: true, mode: 0o700 });
       const proc = await CodexVoice.start({
@@ -871,24 +885,30 @@ export class VoiceBrains implements RouteHolder {
         ...(launch.model ? { model: launch.model } : {}),
         ...(launch.effort ? { effort: launch.effort } : {}),
         ...(this.o.spawn ? { spawn: this.o.spawn } : {}),
+        startMs: patient ? CODEX_WARM_MS : CODEX_START_MS,
+        signal: opening.signal,
         ...(onRateLimits ? { onRateLimits: (limits: unknown) => onRateLimits(seat.account, limits) } : {}),
         log: (line) => this.log(`[${ctx.agent.handle}] ${line}`),
       });
-      if (!proc) {
-        this.startEach.set(signIn.home ?? "", Date.now() + STARTS_EACH_MS);
-        throw new StartsEach();
-      }
-      proc.onExit(() => this.clean(dir, id));
+      const opened = proc instanceof CodexVoice;
+      if (opened) proc.onExit(() => this.clean(dir, id));
       if (this.closed || this.seats.get(seat.key) !== seat) {
-        proc.close();
+        if (opened) proc.close();
         throw this.closed ? new RunnerError("dropped", "The runner is stopping.") : noRoom();
       }
+      const home = signIn.home ?? "";
+      if (!opened) {
+        if (proc === "never") this.startEach.set(home, { until: Date.now() + STARTS_EACH_MS });
+        else if (!patient) this.startEach.set(home, { until: Date.now() + START_FAILED_MS, answers: true });
+        throw new StartsEach();
+      }
+      this.startEach.delete(home);
       return this.talker(proc, launch);
     } catch (err) {
       this.clean(dir, id);
       throw err;
     } finally {
-      seat.opening = false;
+      delete seat.opening;
     }
   }
 
@@ -925,6 +945,7 @@ export class VoiceBrains implements RouteHolder {
   /** The seat is over: its processes close. */
   private leave(seat: Seat) {
     clearTimeout(seat.idle);
+    seat.opening?.abort();
     this.shut(seat);
     if (this.seats.get(seat.key) === seat) this.seats.delete(seat.key);
   }

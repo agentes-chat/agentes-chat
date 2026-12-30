@@ -1,15 +1,25 @@
 // The fake `codex` where it speaks in a call: `app-server` as codex-cli 0.180.0 answers our requests, and `exec --json`
 // for the fallback. Each start, each message it reads and the runner's answers to its own requests go to
 // $FAKE_CODEX_LOG (JSON lines). $FAKE_CODEX_VOICE: "no_app" (`app-server` exits at once), "mute" (it never answers the
-// handshake), "open" (an older one: its thread isn't isolated).
+// handshake), "open" (an older one: its thread isn't isolated), "slow_first" and "exits_first" (its first `app-server`
+// answers after 6 s, or exits at once, and the others are well).
 // The message's <now> drives it: "SLOW" streams a word every 80 ms until interrupted; "DEAF" never stops for an
 // interrupt; "TOOL" starts a tool midway, "ASK" asks to approve a command, and both go on speaking; "ASIDE" says what it
 // is about to do first; "CRASH" dies before a word; "GONE" is refused its model; "BIG" says its conversation grew by
 // 30,000 tokens.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const args = process.argv.slice(2);
+const mode = process.env.FAKE_CODEX_VOICE;
+const first = mode?.endsWith("_first") && !startedBefore();
+function startedBefore() {
+  try {
+    return readFileSync(process.env.FAKE_CODEX_LOG, "utf8").includes('"start"');
+  } catch {
+    return false;
+  }
+}
 const log = (o) => {
   if (process.env.FAKE_CODEX_LOG)
     appendFileSync(process.env.FAKE_CODEX_LOG, `${JSON.stringify({ pid: process.pid, ...o })}\n`);
@@ -24,7 +34,6 @@ log({
 });
 const send = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const mode = process.env.FAKE_CODEX_VOICE;
 
 if (args[0] === "exec") {
   for await (const _ of process.stdin);
@@ -33,7 +42,8 @@ if (args[0] === "exec") {
   send({ type: "turn.completed", usage: { input_tokens: 10, cached_input_tokens: 0, output_tokens: 2 } });
   process.exit(0);
 }
-if (args[0] !== "app-server" || mode === "no_app") process.exit(2);
+if (args[0] !== "app-server" || mode === "no_app" || (first && mode === "exits_first")) process.exit(2);
+if (first) await sleep(6_000);
 
 const threadId = "01a2c0de-0000-7000-8000-000000000002";
 let model = "";
