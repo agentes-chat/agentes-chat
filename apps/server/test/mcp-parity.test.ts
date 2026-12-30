@@ -412,6 +412,8 @@ const AGENTS_PAUSE =
 const BILLING = "payment and plan changes stay on the billing pages; workspace_admin billing_link opens them";
 const CODING =
   "a connected coding app can read a task, but choosing a destination and directly steering its sessions stay in chat (ADR 0320)";
+const AD_ACCOUNTS =
+  "a person says which ad accounts and Pages a connection's agents use: no agent widens its own reach (ADR 0170)";
 const CODING_MODE =
   "how much a coding app does without asking, up to full access: a person alone sets it in the app (ADR 0320)";
 const EDITOR_HELP =
@@ -503,6 +505,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /agents/:agentId/approval-rules": APPROVED_AHEAD,
   "PUT /agents/:agentId/approval-rules/:ruleId": APPROVED_AHEAD,
   "PUT /connectors/custom/:serverId/coding-mode": CODING_MODE,
+  "PUT /connectors/:connectionId/resources": AD_ACCOUNTS,
   "PUT /agents/:agentId/coding": CODING,
   "POST /agents/:agentId/coding/projects": CODING,
   "POST /coding-tasks/:id": CODING,
@@ -806,6 +809,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /meetings/:meetingId/file": AT_THE_DEVICE,
   "POST /meeting-invites/:inviteId": AT_THE_DEVICE,
   "POST /calls/:callId/recap/tasks": GAP_STEP,
+  "PUT /calls/:callId/recap/tasks": GAP_STEP,
   "PUT /calls/:callId/agent-call": GAP_STEP,
   "PUT /first-delivery": GAP_STEP,
   "POST /plugins/:pluginId/restart": GAP_STEP,
