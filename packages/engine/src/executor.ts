@@ -599,8 +599,8 @@ import {
   withoutSaidNow,
 } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
-import { endSecretTrials, untriedSecrets } from "./secret-trials";
-import { savedKeyNames, secretResult } from "./secrets";
+import { untriedSecrets } from "./secret-trials";
+import { clearSecretTrials, publishSecret, type SecretRequestRow, savedKeyNames, secretResult } from "./secrets";
 import type { SiteIcons } from "./site-icons";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
@@ -2234,6 +2234,19 @@ async function executeRunInner(
   const lastWords = (m: Pick<Message, "body" | "meta"> | null) => (m && !isConfidential(m.meta) ? m.body : null);
   /** Parked by an admin's pause of all agents (`parkForPause`). */
   let pausedByAdmin = false;
+  /** The cards of what it was given that stopped saying it is being tested as it ended: `finished` tells the apps. */
+  let untested: SecretRequestRow[] = [];
+  /** Its own end. What it was given on a card stops being tested in the same transaction, as however else it ends. */
+  const endRun = async (on: Executor, to: RunStatus, patch: Parameters<typeof transitionRun>[4]) => {
+    // Given and never read here too: the run ended before it went on from it.
+    const given = transcript?.secretGiven || transcript?.pending?.calls.some((c) => c.secretRequestId);
+    if (!given) return transitionRun(on, run.id, "running", to, patch);
+    return on.transaction(async (tx) => {
+      const ended = await transitionRun(tx, run.id, "running", to, patch);
+      if (ended) untested = await clearSecretTrials(tx, run.id);
+      return ended;
+    });
+  };
   /** `outage`: parked on a provider outage (`parkOutage`), the apps say the provider is down, not that it asks. */
   const finished = async (
     status: "done" | "failed" | "waiting_approval" | "waiting_input" | "canceled",
@@ -2261,9 +2274,8 @@ async function executeRunInner(
     if (isComputerBrain(brainKind) && !mayBeHeld) await revokeRunToolTokens(db, { runId: run.id }).catch(() => {});
     if (status === "done" || status === "failed" || status === "canceled") {
       await deps.releaseRunPhones?.(run).catch(() => {});
-      // Given on a card and never read here too: the run ended before it went on from it.
-      if (transcript?.secretGiven || transcript?.pending?.calls.some((c) => c.secretRequestId))
-        await endSecretTrials({ db, pubsub: deps.pubsub }, run.id).catch(() => {});
+      for (const card of untested.splice(0))
+        await publishSecret({ db, pubsub: deps.pubsub }, card, "secret.updated").catch(() => {});
     }
     if (status === "done" && standInUsed && !run.background) {
       const line = standInUsed;
@@ -2569,7 +2581,7 @@ async function executeRunInner(
       reason,
       ...(reason === NO_AI && ledger?.detail ? { code: ledger.detail, ...(model ? { model } : {}) } : {}),
     });
-    const failed = await transitionRun(db, run.id, "running", "failed", {
+    const failed = await endRun(db, "failed", {
       error: reason,
       ...(brainFailure ? { failure: brainFailure } : {}),
     });
@@ -2917,7 +2929,7 @@ async function executeRunInner(
       (error) => addRunStep(db, run, "error", { reason: "background_finish", message: String(error) }),
     );
     if (transcript) transcript.postedUpTo = transcript.messages.length;
-    const done = await transitionRun(db, run.id, "running", "done", {
+    const done = await endRun(db, "done", {
       error: null,
       ...(transcript ? { transcript: storedTranscript(transcript) } : {}),
     });
@@ -3478,7 +3490,7 @@ async function executeRunInner(
           )
           .returning({ id: agentRuns.id });
         if (!cleared) return null;
-        return transitionRun(tx, run.id, "running", "done", {
+        return endRun(tx, "done", {
           error: null,
           transcript: sql`jsonb_set(coalesce(${agentRuns.transcript}, '{}'::jsonb), '{catchUpTriage}', ${JSON.stringify(record)}::jsonb)`,
         });
@@ -5540,7 +5552,7 @@ async function executeRunInner(
   // The final reply, the run's state and any result returned from a hand-off commit together. The coordinator
   // may also leave the delegate's report as its answer by passing or ending with a receipt alone.
   const finishReply = async (tx: Executor, t: Transcript, reply: Message | null) => {
-    const done = await transitionRun(tx, run.id, "running", "done", {
+    const done = await endRun(tx, "done", {
       ...(reply ? { replyMessageId: reply.id } : {}),
       error: null,
       transcript: storedTranscript(t),
@@ -5805,7 +5817,7 @@ async function executeRunInner(
     const refused = await refusedFiring(db, run).catch(() => null);
     if (!refused) return false;
     await deferred;
-    const stopped = await transitionRun(db, run.id, "running", "canceled", {
+    const stopped = await endRun(db, "canceled", {
       error: stopError({ type: "person", id: refused.byUserId }),
     });
     if (!stopped) throw new PermanentJobError("run changed state while executing");
@@ -6913,7 +6925,7 @@ async function executeRunInner(
       t.postedUpTo = t.messages.length;
       t.postedCount++;
       await addRunStep(tx, run, "message", { messageId: m.id });
-      const done = await transitionRun(tx, run.id, "running", ended, {
+      const done = await endRun(tx, ended, {
         replyMessageId: m.id,
         error,
         transcript: storedTranscript(t),

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { SecretRequest, SecretRequestItem } from "@agenteschat/client";
-import { ADA_ID, asked, controls, GENERAL_ID, press, show, until, words } from "../render";
+import { live, message, openChat } from "../chat";
+import { ADA_ID, asked, controls, ENG_ID, GENERAL_ID, press, seedState, show, until, words } from "../render";
 
 const { SecretCard } = await import("../../src/features/chat/SecretCard");
 const { SecretItemsCard } = await import("../../src/features/chat/SecretItemsCard");
@@ -61,30 +62,49 @@ test("one that ran out of time is asked again, once, by who it was for and only 
   }
 });
 
-test("several saved are one press that shares them all, then the card says it is being tested", async () => {
+test("several saved are one press that shares them all: the same rows stay marked while it is tested and after", async () => {
   const items = [key("First key"), key("Second key")];
-  const { state } = await show(<SecretItemsCard request={{ ...REQUEST, items }} />, {
+  const request: SecretRequest = { ...REQUEST, channelId: ENG_ID, items };
+  const given: SecretRequest = {
+    ...request,
+    items: items.map((item) => ({ ...item, state: "saved" as const })),
+    status: "delivered",
+    trial: "testing",
+    deliveredAt: new Date().toISOString(),
+  };
+  const state = seedState();
+  state.messages = [
+    message({ id: "m1", author: { type: "agent", id: ADA_ID }, meta: { secretRequest: request as never } }),
+  ];
+  await openChat({
+    state,
     server: (api) => {
       api.secrets.saved = async () =>
         items.map((_, index) => ({ id: `v${index}`, title: `SAVED_${index}`, username: null, team: false, index }));
       api.secrets.share = async (...args) => {
         state.calls.push({ method: "secrets.share", args });
-        return {
-          ...REQUEST,
-          items: items.map((item) => ({ ...item, state: "saved" as const })),
-          status: "delivered" as const,
-          trial: "testing" as const,
-          deliveredAt: new Date().toISOString(),
-        };
+        return given;
       };
     },
   });
   await until(() => expect(words()).toContain("Already in your Vault. Share it with Ada:"));
   expect(words()).not.toContain("1 of 2");
-  expect(controls()).toEqual(["SAVED_0. First key", "SAVED_1. Second key", "Allow", "Not now"]);
+  const rows = () => controls().filter((name) => /SAVED|First|Second|Allow|Not now|Next|Back/.test(name));
+  expect(rows()).toEqual(["SAVED_0. First key", "SAVED_1. Second key", "Allow", "Not now"]);
   await press("Allow");
   await until(() => expect(words()).toContain("Testing…"));
   expect(asked(state, "secrets.share").map((args) => args[2])).toEqual([["v0", "v1"]]);
+  // In its message, whose own word of it has changed by now: still what was picked, not one of its steps.
+  const picked = ["SAVED_0. First key (off)", "SAVED_1. Second key (off)"];
+  expect(rows()).toEqual(picked);
+  await live(ENG_ID, {
+    type: "secret.updated",
+    channelId: ENG_ID,
+    threadId: null,
+    secretRequest: { ...given, trial: "worked" },
+  } as never);
+  await until(() => expect(words()).toContain("It worked"));
+  expect(rows()).toEqual(picked);
 });
 
 test("one that didn't work has its field open again, and says so", async () => {

@@ -223,6 +223,8 @@ describe("a request for several logins and keys", () => {
     // Answered, the same three stay marked, and it says it is being tested.
     const line = () => card().querySelector(".rq__result-line")?.textContent;
     expect(card().querySelectorAll("[data-chosen]")).toHaveLength(3);
+    // Marked in full, not dimmed as a form that is off.
+    expect(card().querySelectorAll("fieldset:disabled [data-chosen]")).toHaveLength(0);
     expect(line()).toContain("Testando…");
     await hear({ ...secretRequest, trial: "worked" });
     expect(line()).toContain("Funcionou");

@@ -1,7 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gt, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import {
-  clearSecretTrials,
   isCredential,
   publishSecret,
   REQUEST_SECRET_TOOL,
@@ -144,17 +143,38 @@ export async function secretsTried(
   if (idle) return { content: `You haven't used ${idle.name} since it was given: use it first.`, isError: true };
   for (const requestId of new Set(told.map((g) => g.row.id))) {
     const tried = new Set(told.flatMap((g) => (g.row.id === requestId ? (g.index ?? []) : [])));
-    const row = told.find((g) => g.row.id === requestId)?.row;
-    if (!row) continue;
-    const items = row.items?.map((item, i) => (tried.has(i) ? { ...item, trial: outcome } : item));
-    const all =
-      outcome === "refused" || !items || items.every((item) => item.state !== "saved" || item.trial === "worked");
-    const [updated] = await db
-      .update(secretRequests)
-      .set({ ...(items ? { items } : {}), ...(all ? { trial: outcome } : {}) })
-      .where(eq(secretRequests.id, requestId))
-      .returning();
-    if (updated) await cardChanged(deps, updated);
+    const said = (items: SecretRequestRow["items"]) =>
+      items?.map((item, i) => (tried.has(i) && item.state === "saved" ? { ...item, trial: outcome } : item)) ?? null;
+    const changed = await db.transaction(async (tx) => {
+      // Its lock, as `reopenItems` takes it: another of its card asked again in the same turn, before or after this.
+      const [row] = await tx.select().from(secretRequests).where(eq(secretRequests.id, requestId)).for("update");
+      if (!row) return [];
+      const items = said(row.items);
+      const all =
+        outcome === "refused" || !items || items.every((item) => item.state !== "saved" || item.trial === "worked");
+      const own = await tx
+        .update(secretRequests)
+        // Asked again, its card is the next one's: this one keeps that it was refused.
+        .set({ items, ...(all && !row.supersededBy ? { trial: outcome } : {}) })
+        .where(eq(secretRequests.id, requestId))
+        .returning();
+      if (!items || !row.supersededBy) return own;
+      const [next] = await tx
+        .select()
+        .from(secretRequests)
+        .where(eq(secretRequests.id, row.supersededBy))
+        .for("update");
+      if (!next?.items) return own;
+      return [
+        ...own,
+        ...(await tx
+          .update(secretRequests)
+          .set({ items: said(next.items) })
+          .where(eq(secretRequests.id, next.id))
+          .returning()),
+      ];
+    });
+    for (const row of changed) await cardChanged(deps, row);
   }
   return {
     content:
@@ -237,11 +257,6 @@ export async function reopenItems(
   });
   if (joined) await cardChanged(deps, row);
   return row.id;
-}
-
-/** Its run is over: nobody will say how these went, so their cards stop saying they are being tested. */
-export async function endSecretTrials(deps: { db: Database; pubsub?: PubSub }, runId: string) {
-  for (const row of await clearSecretTrials(deps.db, runId)) await cardChanged(deps, row);
 }
 
 /**

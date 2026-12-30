@@ -40,7 +40,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const qc = useQueryClient();
   const asks = useAskStore();
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
-  const r = answered ?? request;
+  // The conversation's word of it once it ended: the card stays the same one through that.
+  const r = request.status === "pending" ? (answered ?? request) : request;
   const expired = useExpired(r.expiresAt);
   const agentName = dir.agentById.get(r.agentId)?.name ?? t("channel.unknownAgent");
   const mine = r.requestedForUserId === meId;
@@ -62,7 +63,9 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   // Several saved at once, one press for all: the ones left out, or a card already past that, go by the steps.
   const [stepped, setStepped] = useState(false);
   const [leftOut, setLeftOut] = useState<readonly string[]>([]);
-  const together = stepped || !mine || !pending ? [] : sharedTogether(r, saved);
+  // What one press answered whole stays as it was picked.
+  const [given, setGiven] = useState<SecretRequestSaved[] | null>(null);
+  const together = given ?? (stepped || !mine || !pending ? [] : sharedTogether(r, saved));
   const chosen = together.filter((s) => !leftOut.includes(s.id));
   useEffect(() => {
     if (!pending) setValue("");
@@ -103,19 +106,20 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
       setBusy(null);
     }
   };
-  const share = async (given: SecretRequestSaved[]) => {
-    if (given.length === 0 || !api.secrets.share) return;
+  const share = async (picks: SecretRequestSaved[]) => {
+    if (picks.length === 0 || !api.secrets.share) return;
     setError(null);
     setBusy("share");
-    setPicked(offers.findIndex((s) => s.id === given[0]?.id));
+    setPicked(offers.findIndex((s) => s.id === picks[0]?.id));
     try {
       const res = await api.secrets.share(
         orgId,
         r.id,
-        given.map((s) => s.id),
+        picks.map((s) => s.id),
       );
       successHaptic();
       setStepped(true);
+      if (together.length > 0 && res.status !== "pending") setGiven(together);
       done(res);
       goTo(res, openItemStep(res, step + 1));
     } catch (err) {
@@ -190,6 +194,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
               })}
               picked={together.flatMap((s, i) => (leftOut.includes(s.id) ? [] : [i]))}
               busy={busy !== null}
+              readOnly={!pending}
               onPick={(i) => {
                 const id = together[i]?.id ?? "";
                 setLeftOut((out) => (out.includes(id) ? out.filter((o) => o !== id) : [...out, id]));
@@ -297,7 +302,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
       }
       foot={
         !pending ? (
-          mine && steps.length > 1 ? (
+          mine && steps.length > 1 && together.length === 0 ? (
             <AskFoot>
               <AskButtons
                 primary={

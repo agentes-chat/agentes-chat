@@ -362,7 +362,7 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
       }
       what={label}
       onSubmit={mine && pending ? save : undefined}
-      locked={busy || !pending}
+      locked={busy || (!pending && !given)}
     />
   );
 }

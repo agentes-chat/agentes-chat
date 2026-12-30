@@ -253,10 +253,48 @@ test("a replacement that was used stays used when another of its card is asked a
   expect((await agentMessages()).at(-1)?.body).toBe("It averaged 19 degrees.");
 });
 
+test("the one that worked is said in the turn that asks the other again: the card they share keeps it", async () => {
+  const v = await start([
+    secret(items([A, B])),
+    read(A, B),
+    calls(["request_secret", { name: A, purpose: REFUSED }], ["request_secret", { worked: [B] }]),
+    read(A),
+    secret({ worked: [A] }),
+    { chunks: ["It averaged 19 degrees."] },
+  ]);
+  await ask();
+  const [first] = await requests();
+  await v.answer(first?.id, 0, { value: BAD });
+  await v.answer(first?.id, 1, { value: GOOD });
+  await drainOutbox(f.db, f.handlers);
+  const [, second] = await requests();
+  expect(await cards()).toMatchObject([
+    { id: second?.id, trial: "refused", items: [{ state: null }, { state: "saved", trial: "worked" }] },
+  ]);
+  await v.answer(second?.id, 0, { value: GOOD });
+  await drainOutbox(f.db, f.handlers);
+  expect(await cards()).toMatchObject([{ status: "delivered", trial: "worked" }]);
+});
+
 const deps = () => ({ db: f.db, pubsub: f.pubsub });
 
 test.each<[string, (run: AgentRun) => Promise<unknown>]>([
-  ["ends without saying how it went", () => drainOutbox(f.db, f.handlers)],
+  [
+    "ends without saying how it went",
+    async (run) => {
+      // Never over with a key still being tested, whatever stops the server from then on.
+      const publish = f.pubsub.publish.bind(f.pubsub);
+      const over: unknown[] = [];
+      f.pubsub.publish = async (...event) => {
+        const [now] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+        if (now?.status === "done") over.push((await requests())[0]?.trial);
+        await publish(...event);
+      };
+      await drainOutbox(f.db, f.handlers);
+      expect(over).not.toBeEmpty();
+      expect(over).not.toContain("testing");
+    },
+  ],
   ["is stopped before it goes on", (run) => cancelRun(deps(), f.owner.id, f.org.id, run.id)],
   [
     "is cut for good by a restart",

@@ -986,19 +986,26 @@ export async function cancelSecretRequests(tx: Executor, runId: string) {
     .set({ status: "canceled", endReason: "run_stopped" })
     .where(and(eq(secretRequests.runId, runId), eq(secretRequests.status, "pending")))
     .returning();
-  for (const row of closed) await enqueueSecretDiscard(tx, row);
-  const rows = [...closed, ...(await clearSecretTrials(tx, runId))];
-  for (const row of rows) await syncSecretMessage(tx, row);
-  return rows;
+  for (const row of closed) {
+    await enqueueSecretDiscard(tx, row);
+    await syncSecretMessage(tx, row);
+  }
+  return [...closed, ...(await clearSecretTrials(tx, runId))];
 }
 
-/** Nobody will say how what this run was given went: its cards stop saying it is being tested. */
-export const clearSecretTrials = (db: Executor, runId: string) =>
-  db
+/**
+ * Nobody will say how what this run was given went: its cards stop saying it is being tested. In the transaction that
+ * ends it; the caller publishes the rows (`publishSecret`).
+ */
+export async function clearSecretTrials(tx: Executor, runId: string) {
+  const rows = await tx
     .update(secretRequests)
     .set({ trial: null })
     .where(and(eq(secretRequests.runId, runId), eq(secretRequests.trial, "testing")))
     .returning();
+  for (const row of rows) await syncSecretMessage(tx, row);
+  return rows;
+}
 
 export interface AgentSecretView {
   /** What removing it goes by; people read `label`. */
