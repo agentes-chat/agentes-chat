@@ -493,9 +493,20 @@ plan never leaves its computer.
   the workspace's key where it chose that. Someone outside the agent's audience is not answered.
 - **Which model.** The one chosen, else the everyday one, never a judge's pick, at the lowest effort.
 - **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
-  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code keeps one process per
-  call, agent and account, opened by `POST /warm` once the service has the prompt and closed by the same with `end`.
-  The other CLIs start at each answer.
+  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, and Codex from
+  protocol 128 on (`VOICE_CODEX_PROTOCOL`), keep one process per call, agent and account, opened by `POST /warm` once the
+  service has the prompt and closed by the same with `end`. The other CLIs start at each answer.
+- **Codex's process** (`brain-voice-codex.ts`) is a `codex app-server` with one ephemeral thread, a Codex turn per
+  answer. Codex isolates the thread (`isolatedDynamicTools`, experimental in codex-cli 0.180.0): the model is given our
+  text and no tool at all, no MCP server and no instructions of the person's. The runner goes on only where Codex says it
+  did, and turns off by name what else a person's config could bring (`notify`, telemetry, another provider). Any item
+  that isn't the model's words or its reasoning, and any request of Codex's to the runner, kills the process, and nothing
+  after it is passed on. Measured on 2026-12-30 with codex-cli 0.180.0 and its small model at low effort: the first word
+  0.7 to 1.1 seconds after a short question, against 2.4 to 2.8 for a new `codex exec`, and about 500 input tokens
+  against 14,000. Where the sign-in's Codex home has rules or an endpoint of its own, or the app-server doesn't start,
+  answer or isolate the thread within 5 seconds, `codex exec` gives the same answer, and the open process isn't tried
+  again for 10 minutes. That answer says `cold: "exec"`, so the next one has a starting CLI's wait too, and a decision
+  about who answers is refused there instead. An answer that is cut counts no tokens: Codex never says what it used.
 - **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the
   person's limit hold, as for its runs.
 - **Deadlines** are the server's: 5 seconds to the first word on an open process, 8 on a key's model, 15 on a process

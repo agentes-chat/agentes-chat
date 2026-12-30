@@ -3,6 +3,7 @@ import {
   brainTopic,
   parseBrainEvent,
   VOICE_BRAIN_PROTOCOL,
+  VOICE_CODEX_PROTOCOL,
   VOICE_YIELDS_PROTOCOL,
   type VoiceTurn,
   type WireBrainEvent,
@@ -258,8 +259,9 @@ export function voiceAi(
   return ai;
 }
 
-/** The one CLI whose process stays open between answers (`brain-voice.ts`); any other starts anew for each. */
-const staysOpen = (plan: ComputerPlan) => plan.kind === "claude_code";
+/** The CLIs whose process stays open between answers there (`brain-voice.ts`); any other starts anew for each. */
+const staysOpen = ({ plan, protocol }: Pick<OnComputer, "plan" | "protocol">) =>
+  plan.kind === "claude_code" || (plan.kind === "codex" && protocol >= VOICE_CODEX_PROTOCOL);
 
 const cannot = (c: Cannot): VoiceAi => ({ on: null, cannot: c });
 const NO_KEY: Cannot = { code: "no_ai", reason: "no_key", line: { key: "chat.body.no_ai" } };
@@ -621,7 +623,7 @@ function starts(
   r: Awaited<ReturnType<typeof requestOf>>,
   standing: VoiceStanding | undefined,
 ) {
-  if (!staysOpen(ai.plan)) return;
+  if (!staysOpen(ai)) return;
   const all = processesOf(agentId);
   const known = s.open.get(r.session.id);
   if (known) {
@@ -720,7 +722,8 @@ async function turnOnComputer(
     if (final?.type !== "done")
       return failed((final as BrainEvent | null) ?? claudeCodeCallError(new Error("The answer has no end")));
     const process = s.open.get(common.session.id);
-    if (process) process.ready = true;
+    // A Codex that couldn't keep one open there started for this answer alone.
+    if (process) process.ready = final.timings?.cold !== "exec";
     return { text: final.text };
   } catch (error) {
     return failed(claudeCodeCallError(error));
@@ -873,7 +876,7 @@ export async function ownVoiceReply(deps: VoiceAiDeps, input: OwnVoiceInput, onD
       throw new ConflictError("The answer stopped midway", typeof ended === "object" ? ended.failed.code : "timeout");
     }
     if (ended === "late" || ended === "silent") {
-      const opening = ai.on === "computer" && staysOpen(ai.plan) && !warm && s.misses === 0;
+      const opening = ai.on === "computer" && staysOpen(ai) && !warm && s.misses === 0;
       if (opening) s.misses++;
       return refuse(deps, input, opening ? GETTING_READY : NO_ANSWER);
     }
@@ -1407,7 +1410,7 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
       const small = await deps.gateway.hasModelCredential(agent, true);
       return { agentId, s, ...place, ai: { ...ai, agent: small ? agent : ai.agent } };
     }
-    if (ai?.on !== "computer" || !staysOpen(ai.plan) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
+    if (ai?.on !== "computer" || !staysOpen(ai) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
@@ -1561,7 +1564,7 @@ async function openProcess(
   standing: VoiceStanding | undefined,
   system: string,
 ) {
-  if (!staysOpen(ai.plan) || !deps.hub) return;
+  if (!staysOpen(ai) || !deps.hub) return;
   const request = await requestOf(deps, call, agentId, ai, standing);
   // It left meanwhile: nothing would close what opens now.
   if (seen.get(`${call.id}:${agentId}`) !== s) return;
@@ -1582,7 +1585,7 @@ async function openProcess(
 
 /**
  * The agent will speak (`system`, `own`: what its answers will be given), or no longer (`end`). Its computer is woken,
- * and Claude Code's process opened; the CLIs that start at each answer have nothing to open. What fails here says
+ * and the process of a CLI that keeps one opened; those that start at each answer have nothing to open. What fails here says
  * nothing: the answer finds out.
  */
 export async function ownVoiceWarm(
@@ -1610,7 +1613,7 @@ export async function ownVoiceWarm(
     if (!on) return;
     // Opened by a process of this server that stopped since: the one who brought the agent is whose AI it most likely is.
     const ai = await findAi(deps, call, agentId, asker, s);
-    if (ai.on !== "computer" || !staysOpen(ai.plan)) return;
+    if (ai.on !== "computer" || !staysOpen(ai)) return;
     for (const as of [standing, "who"] as const) {
       const request = await requestOf(deps, call, agentId, ai, as);
       // Back in the call meanwhile, it may have opened the same again.
