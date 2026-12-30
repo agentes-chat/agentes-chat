@@ -371,7 +371,7 @@ test("starting a process needs its own small room; short of it idle CLIs close f
   expect(t.closed).toEqual([1]);
   // Leaving needs no room, nor does a CLI that opens nothing early.
   void t.runner.start("e", warm(true));
-  void t.runner.start("c", warm(undefined, "codex"));
+  void t.runner.start("c", warm(undefined, "cursor"));
   await waitFor(() => t.ran.length === 3);
 });
 
@@ -379,13 +379,13 @@ test("an answer by a CLI that starts for each takes a coding CLI's room, and onl
   const free = { now: PERSON_TURN_MIN_FREE_BYTES };
   const t = admission(free, { now: false });
   for (let i = 0; i < 3; i++) {
-    const done = t.runner.start(`c${i}`, answer("Answer.", { kind: "codex" }));
+    const done = t.runner.start(`c${i}`, answer("Answer.", { kind: "cursor" }));
     await waitFor(() => t.release.length === i + 1);
     t.release[i]?.();
     await done;
   }
   free.now = VOICE_MIN_FREE_BYTES;
-  await t.runner.start("c3", answer("Answer.", { kind: "codex" }));
+  await t.runner.start("c3", answer("Answer.", { kind: "cursor" }));
   expect(t.sent.at(-1)).toMatchObject({ id: "c3", ok: false, error: { code: "no_slot" } });
   expect(t.sent.filter((f) => f.ok)).toHaveLength(3);
 });
