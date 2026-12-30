@@ -15,8 +15,9 @@ import {
 import { canTalk } from "@agenteschat/client/lib/audience";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { rejoinIsOver } from "@agenteschat/client/lib/call-reconnect";
-import { callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
+import { callSeats, callVisits, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
+import { formatTime } from "@agenteschat/client/lib/format";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type Href, usePathname } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -49,7 +50,16 @@ import {
   stripFaces,
 } from "./logic";
 import { callPageStarts, useCallPageUp } from "./page";
-import { callKeys, readCall, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
+import {
+  callKeys,
+  readCall,
+  useCall,
+  useCallPresence,
+  useCalls,
+  useCallsAvailable,
+  useCallsTakeVisits,
+  useLiveCalls,
+} from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
 import {
@@ -89,6 +99,27 @@ export function useCallElsewhere(session: CallSession | null): boolean {
 export function useSessionCall(session: CallSession | null): CallView | undefined {
   const elsewhere = useCallElsewhere(session);
   return useCall(session && session.status !== "ended" && !elsewhere ? session.callId : null).data;
+}
+
+/**
+ * Who came into this agent's direct call, or is on their way (`callVisits`), and what it says of each all the while they
+ * are there. In the order they came, the server's own being that of its last changes: no line takes another's place.
+ */
+export function useCallVisits(call: CallView | undefined): { id: string; words: string }[] {
+  const { t, i18n } = useTranslation();
+  const dir = useDirectory();
+  const came = (at: string | null) => (at ? Date.parse(at) : Number.POSITIVE_INFINITY);
+  return callVisits(call, useCallsTakeVisits())
+    .sort((a, b) => (a.joinedAt === b.joinedAt ? 0 : came(a.joinedAt) - came(b.joinedAt)))
+    .map(({ id, joinedAt }) => {
+      const name = dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
+      return {
+        id,
+        words: joinedAt
+          ? t("call.visit.here", { name, time: formatTime(i18n.language, joinedAt) })
+          : t("call.visit.coming", { name }),
+      };
+    });
 }
 
 /** Whether this phone is in that call. */

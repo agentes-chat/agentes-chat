@@ -20,7 +20,7 @@ import { useWide } from "@/ui/TwoPane";
 import { leaveHeldScreens } from "../shared/hold-screen";
 import { useMeId } from "../shared/hooks";
 import { CALL_BAR, holdCallBar, useCallBarOff } from "./bar";
-import { openCallNext, useSessionCall } from "./entry";
+import { openCallNext, useCallVisits, useSessionCall } from "./entry";
 import { callDropWords, clockStart, roomIdentities } from "./logic";
 import { useCallPageCovers } from "./page";
 import { Clock } from "./parts";
@@ -75,7 +75,7 @@ export function CallTop({
   const taken = useMemo(() => (up ? { ...edges, topAlreadyApplied: true } : edges), [up, edges]);
   return (
     <View style={styles.fill}>
-      {up ? <CallBar inside={inside} /> : null}
+      {up ? inside ? <HereBar /> : <CallBar /> : null}
       <View style={styles.fill}>
         <Above.Provider value={above || up}>
           <EdgeInsetApplicationContext.Provider value={taken}>
@@ -87,8 +87,22 @@ export function CallTop({
   );
 }
 
+/** The bar in the call's own workspace, which knows who came into it and from when they hear it: the newest first. */
+function HereBar() {
+  const visits = useCallVisits(useSessionCall(useCallOn()));
+  return (
+    <CallBar
+      inside
+      visits={visits
+        .map((v) => v.words)
+        .reverse()
+        .join(" ")}
+    />
+  );
+}
+
 /** Where the call is, its clock, the microphone and Leave. A tap on the words opens the call. */
-function CallBar({ inside }: { inside: boolean }) {
+function CallBar({ inside = false, visits = "" }: { inside?: boolean; visits?: string }) {
   const { t } = useTranslation();
   const session = useCallOn();
   const insets = useSafeAreaInsets();
@@ -104,6 +118,7 @@ function CallBar({ inside }: { inside: boolean }) {
   // where the words have the bar's whole width in every language.
   const dropWords = callDropWords(session.status, session.onHold);
   const drop = dropWords && t(dropWords);
+  const says = drop || visits;
   return (
     <View
       style={[
@@ -120,7 +135,7 @@ function CallBar({ inside }: { inside: boolean }) {
           disabled={!open}
           accessibilityRole={open ? "button" : undefined}
           accessibilityLabel={open ? t("mobile.phoneCall.returnToCallIn", { place }) : undefined}
-          accessibilityValue={drop ? { text: drop } : undefined}
+          accessibilityValue={says ? { text: says } : undefined}
           android_ripple={rippleOf(withAlpha(WORDS, 0.2))}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}
         >
@@ -128,9 +143,9 @@ function CallBar({ inside }: { inside: boolean }) {
             <Text variant="subhead" numberOfLines={1} style={styles.place}>
               {place}
             </Text>
-            {drop ? (
+            {says ? (
               <Text variant="caption" numberOfLines={1} style={styles.clock}>
-                {drop}
+                {says}
               </Text>
             ) : null}
           </View>

@@ -956,11 +956,24 @@ test("Invite says which agent has no AI, in place of its role, and still offers 
 });
 
 /** In a direct call as `people` say, me a guest in it or not. */
-async function direct(o: { guest?: true; people?: CallParticipant[]; guests?: boolean; role?: "member" }) {
+async function direct(o: {
+  guest?: true;
+  people?: CallParticipant[];
+  guests?: boolean;
+  visits?: boolean;
+  role?: "member";
+  server?: Partial<CallsApi>;
+}) {
   connects = async () => ({ disconnect: async () => undefined });
   const s = server("in");
   screenCalls = {
-    available: async () => ({ available: true, recording: true, ...(o.guests ? { guests: true } : {}) }),
+    available: async () => ({
+      available: true,
+      recording: true,
+      ...(o.guests ? { guests: true } : {}),
+      ...(o.visits ? { visits: true } : {}),
+    }),
+    ...o.server,
     get: async () =>
       ({
         id: "call",
@@ -977,13 +990,83 @@ async function direct(o: { guest?: true; people?: CallParticipant[]; guests?: bo
   };
   await join(s.calls, undefined, o.guest);
   room?.onStatus("connected");
-  room?.onMembers([there("u:me"), there(`a:${ADA_ID}`), ...(o.people ?? []).map((p) => there(`u:${p.id}`))]);
+  const came = (o.people ?? []).filter((p) => p.state === "in");
+  room?.onMembers([
+    there("u:me"),
+    there(`a:${ADA_ID}`),
+    ...came.map((p) => there(`${p.kind === "agent" ? "a" : "u"}:${p.id}`)),
+  ]);
   const state = seedState();
   const org = state.me?.organizations[0];
   if (org && o.role) org.role = o.role;
-  await show(<CallScreen callId="call" />, { state });
+  if (o.visits) state.channelMembers.channel = [{ type: "agent", id: ADA_ID }];
+  await show(
+    <CallTop inside>
+      <CallScreen callId="call" />
+    </CallTop>,
+    { state },
+  );
   await settle(4);
 }
+const visitor = (joinedAt: string | null): CallParticipant => ({
+  kind: "agent",
+  id: ATLAS_ID,
+  state: joinedAt ? "in" : "joining",
+  voice: joinedAt ? "on" : null,
+  guest: true,
+  joinedAt,
+});
+const FROM_THEN = "They see and hear only what happens from then on.";
+
+test("an agent on its way into another agent's direct call is said, by name first, on the page and the bar, and can be sent away", async () => {
+  const asked: unknown[][] = [];
+  let answer: (() => void) | undefined;
+  await direct({
+    visits: true,
+    people: [visitor(null)],
+    server: {
+      removeAgent: async (...of: unknown[]) => {
+        asked.push(of);
+        await new Promise<void>((r) => {
+          answer = r;
+        });
+      },
+    } as never,
+  });
+  const says = `Atlas is coming in. ${FROM_THEN}`;
+  expect(words().split(says)).toHaveLength(3);
+  expect(phone.said.at(-1)).toBe(`${says} 2 in the call`);
+  expect(document.querySelector("[aria-label^='Back to the call']")?.getAttribute("aria-valuetext")).toBe(says);
+  await press("Remove from the call");
+  expect(asked).toEqual([[ORG_ID, "call", ATLAS_ID]]);
+  // One press is enough while the server is asked.
+  expect(on().getByRole("button", { name: "Remove from the call" }).getAttribute("aria-disabled")).toBe("true");
+  await act(async () => answer?.());
+  await settle();
+});
+
+test("once there, it says since when, and the people list that the conversation isn't theirs", async () => {
+  await direct({ visits: true, people: [visitor(new Date(2026, 0, 5, 14, 32).toISOString())] });
+  expect(words()).toMatch(/Atlas joined at 2:32\sPM\. They see and hear only/);
+  await press("People");
+  await settle(4);
+  expect(words()).toMatch(/Atlas\s*Not in this conversation, Agent/);
+});
+
+test("nothing is said of it to a guest, nor where the service can't promise it", async () => {
+  await direct({ visits: true, guest: true, people: [visitor(null)] });
+  expect(words()).not.toContain(FROM_THEN);
+  await direct({ people: [visitor(null)] });
+  expect(words()).not.toContain(FROM_THEN);
+});
+
+test("Invite in an agent's direct call says under every other agent from when it sees and hears", async () => {
+  await direct({ visits: true });
+  await press("More");
+  await press("Invite");
+  await settle(4);
+  expect(controls().find((row) => row.startsWith("Atlas"))).toContain("Sees and hears only from when they join");
+});
 
 test("a guest's call says Direct call, has nothing to invite, record or take out, and one line for its chat", async () => {
   await direct({ guest: true });

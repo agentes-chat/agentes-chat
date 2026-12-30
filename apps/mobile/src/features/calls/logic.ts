@@ -292,7 +292,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       screen,
       screenAsked: screen && (kind === "person" || p?.screenAsked === true),
       controlledBy: (member?.marks.screen && p?.controlledBy) || null,
-      guest: kind === "person" && p?.guest === true,
+      guest: p?.guest === true,
       office: kind === "agent" ? (p?.office ?? null) : null,
     });
   };
