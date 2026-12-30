@@ -406,11 +406,11 @@ const ARCHIVE = /^(?:PGDMP|toc\.dat\0)/;
 const DUMP_PARTS = new RegExp(
   [
     /'[^']*'|"[^"]*"|--[^\n]*|(\$\w*\$)[\s\S]*?\1/,
-    /^COPY .+ FROM stdin;\r?$/,
+    /^COPY (?:[^"\n]|"[^"]*")+ FROM stdin;?\r?$/,
     /^SET client_encoding = '[^']*';/,
     /^\\(?:un)?restrict [A-Za-z0-9]+\r?$/,
     /^ALTER (?:[^;\n"']|"[^"]*")* OWNER TO (?:(?:"[^"]*")+|[^\s;"']+);/,
-    /^(?:GRANT|REVOKE|ALTER DEFAULT PRIVILEGES|(?:RE)?SET SESSION AUTHORIZATION)\b(?:[^;"]|"[^"]*")*;/,
+    /^(?:GRANT|REVOKE|ALTER DEFAULT PRIVILEGES|(?:RE)?SET SESSION AUTHORIZATION)\b(?:[^;"']|"[^"]*"|'[^']*')*;/,
   ]
     .map((part) => part.source)
     .join("|"),
@@ -443,7 +443,8 @@ function dumpSteps(dump: string): DumpStep[] {
     const [text] = part;
     if (/^['"$-]/.test(text)) continue;
     if (text.startsWith("SET client_encoding")) {
-      if (!text.includes("'UTF8'")) throw new DumpFormatError("isn't in UTF-8");
+      // The names Postgres takes for it: pg_dump writes 'UTF8', other tools any of them.
+      if (!/'(?:utf-?8|unicode)'/i.test(text)) throw new DumpFormatError("isn't in UTF-8");
       continue;
     }
     steps.push({ sql: dump.slice(start, part.index), start });
@@ -451,7 +452,8 @@ function dumpSteps(dump: string): DumpStep[] {
     if (!text.startsWith("COPY ")) continue;
     // The rows end at a line of only `\.`: a backslash of their own is written as two.
     const end = dump.indexOf("\n\\.", start) + 1;
-    if (!end) throw new DumpFormatError("stops in the middle of a COPY block");
+    // Without its `;`, Postgres would wait for rows without end.
+    if (!end || !/;\r?$/.test(text)) throw new DumpFormatError("stops in the middle of a COPY block");
     // PGlite reads the rows of a COPY from a file it calls /dev/blob.
     const copy = text.replace(/stdin;\r?$/, "'/dev/blob'");
     steps.push({ sql: copy, start: part.index, rows: dump.slice(start + 1, end) });
@@ -463,12 +465,12 @@ function dumpSteps(dump: string): DumpStep[] {
 /** The error with the dump's line it is about, when Postgres tells the row of a COPY or the character of the SQL. */
 function withLine(error: unknown, dump: string, { sql, start, rows }: DumpStep): unknown {
   const { message, position, where } = error as { message?: string; position?: string; where?: string };
-  const row = rows === undefined ? undefined : /^COPY .+?, line (\d+)/m.exec(where ?? "")?.[1];
+  const row = rows === undefined ? undefined : /^COPY [\s\S]+?, line (\d+)/m.exec(where ?? "")?.[1];
   if (!row && !position) return error;
   let line = 1 + Number(row ?? 0);
   for (let at = dump.indexOf("\n"); at !== -1 && at < start; at = dump.indexOf("\n", at + 1)) line++;
   // Postgres counts characters, as this loop does: an emoji is one, not the two units it has in a string.
-  let left = row ? 0 : Number(position) - 1;
+  let left = row ? sql.length : Number(position) - 1;
   for (const character of sql) {
     if (left-- <= 0) break;
     if (character === "\n") line++;
@@ -486,6 +488,8 @@ export async function restorePglite(folder: string, dump: string | Buffer): Prom
   if (ARCHIVE.test(dump.slice(0, 8).toString())) throw new DumpFormatError("is a pg_dump archive (-Fc or -Ft)");
   if (typeof dump !== "string" && !isUtf8(dump)) throw new DumpFormatError("isn't in UTF-8");
   const text = dump.toString();
+  // The file's bytes would stay in memory, beside the text, until the restore ends.
+  dump = "";
   const steps = dumpSteps(text);
   const { pg, ready } = openPglite(folder);
   try {

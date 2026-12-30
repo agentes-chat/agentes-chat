@@ -121,6 +121,7 @@ test("an archive, a dump that isn't in UTF-8 and one cut in its rows are refused
     "SET client_encoding = 'LATIN1';\n",
     Buffer.from("SET client_encoding = 'UTF8';\n-- café\n", "latin1"),
     COPY_BLOCK.replace("\\.\n", ""),
+    `CREATE TABLE public.notes (id integer, body text);\n${COPY_BLOCK}COPY public.notes (id, body) FROM stdin`,
   ];
   for (const dump of refused) {
     const restore = restorePglite(folder, dump);
@@ -172,6 +173,32 @@ ALTER TABLE ONLY public.notes ADD CONSTRAINT notes_pkey PRIMARY KEY (id);
   }
 }, 30_000);
 
+test("a role or a table with an odd name takes nothing else out of the dump", async () => {
+  const dump = `SET client_encoding = 'UTF8';
+SET SESSION AUTHORIZATION 'a"b';
+CREATE TABLE public.first (id integer);
+SET SESSION AUTHORIZATION 'it''s; "';
+CREATE TABLE public."two
+lines" (id integer);
+COPY public."two
+lines" (id) FROM stdin;
+7
+\\.
+SET SESSION AUTHORIZATION DEFAULT;
+`;
+  const query = `SELECT id, to_regclass('public.first')::text AS first FROM public."two\nlines"`;
+  expect(await restored("odd-names", dump, query)).toEqual([{ id: 7, first: "first" }]);
+}, 30_000);
+
+test.each(["utf8", "UTF-8", "UNICODE"])(
+  "a dump that calls its encoding %s restores",
+  async (name) => {
+    const dump = `SET client_encoding = '${name}';\nCREATE TABLE public.notes (body text);\nINSERT INTO public.notes VALUES ('café');\n`;
+    expect(await restored(`encoding-${name}`, dump, "SELECT body FROM public.notes")).toEqual([{ body: "café" }]);
+  },
+  30_000,
+);
+
 test("an error that Postgres places says its line of the dump, and any other stays as it is", async () => {
   const start = `ALTER SCHEMA public OWNER TO agentes;\nCREATE TABLE public.notes (id integer, body text);\n`;
   const party = `INSERT INTO public.notes VALUES (1, '${"🎉".repeat(40)}\n');\n`;
@@ -181,6 +208,8 @@ test("an error that Postgres places says its line of the dump, and any other sta
       'Line 8 of the dump: syntax error at or near "TABEL"',
     [`${start}${COPY_BLOCK.replace("\\.", "two, line 9\tHi\n\\.")}`]:
       'Line 5 of the dump: invalid input syntax for type integer: "two, line 9"',
+    [`CREATE TABLE public."two\nlines" (id integer);\nCOPY public."two\nlines" (id) FROM stdin;\n1\nx\n\\.\n`]:
+      'Line 6 of the dump: invalid input syntax for type integer: "x"',
     [`${start}${COPY_BLOCK}${COPY_BLOCK}ALTER TABLE public.notes ADD PRIMARY KEY (id);\n`]:
       'could not create unique index "notes_pkey"',
   };
