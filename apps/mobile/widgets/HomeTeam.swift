@@ -169,6 +169,7 @@ struct Team: Codable {
 /// The title and the line under it, in the picture's sky.
 struct TeamWords: View {
   let shown: Team.Shown
+  @Environment(\.widgetRenderingMode) private var mode
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
@@ -177,7 +178,7 @@ struct TeamWords: View {
     }
     // The picture leaves this much room, whatever the size the person reads at.
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
-    .foregroundStyle(hexColor(shown.scene.ink))
+    .foregroundStyle(mode == .fullColor ? hexColor(shown.scene.ink) : .white)
     .frame(maxWidth: shown.scene.room, alignment: .leading)
     .padding(.leading, 16).padding(.top, 15)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -208,12 +209,17 @@ private struct Measured: View {
 
 struct TeamPicture: View {
   let shown: Team.Shown
+  @Environment(\.widgetRenderingMode) private var mode
+
+  /// Where the system gives a widget its colours (a clear or tinted Home Screen), words come out white and what is light
+  /// in a picture as well: a city made for dark words is drawn darker, or nobody reads them.
+  private var shaded: Bool { mode != .fullColor && shown.scene.ink != "#ffffff" }
 
   var body: some View {
     let scene = shown.scene
     GeometryReader { box in
       ZStack(alignment: .topLeading) {
-        pixels(scene.cells, scene.width, scene.height)
+        pixels(scene.cells, scene.width, scene.height, shaded: shaded)
         ForEach(scene.faces.indices, id: \.self) { i in
           let face = scene.faces[i]
           pixels(shown.faces[face.face], face.width, face.height).offset(x: face.x, y: face.y)
@@ -231,15 +237,28 @@ struct TeamPicture: View {
     return abs(cover - 1) < 0.02 ? 1 : cover
   }
 
-  @ViewBuilder private func pixels(_ png: Data?, _ width: CGFloat, _ height: CGFloat) -> some View {
+  @ViewBuilder private func pixels(
+    _ png: Data?, _ width: CGFloat, _ height: CGFloat, shaded: Bool = false
+  ) -> some View {
     if let png, let image = UIImage(data: png) {
-      let whole = Image(uiImage: image).resizable().interpolation(.none)
+      let whole = Image(uiImage: shaded ? shade(image) : image).resizable().interpolation(.none)
       Group {
         // On a tinted or clear Home Screen a picture is otherwise one flat shape.
         if #available(iOS 18.0, *) { whole.widgetAccentedRenderingMode(.desaturated) } else { whole }
       }
       .frame(width: width, height: height)
     }
+  }
+}
+
+/// The same pixels, much darker.
+private func shade(_ image: UIImage) -> UIImage {
+  let format = UIGraphicsImageRendererFormat()
+  format.scale = image.scale
+  return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
+    image.draw(at: .zero)
+    UIColor.black.withAlphaComponent(0.6).setFill()
+    context.fill(CGRect(origin: .zero, size: image.size), blendMode: .normal)
   }
 }
 
