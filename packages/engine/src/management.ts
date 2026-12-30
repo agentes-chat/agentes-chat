@@ -55,7 +55,7 @@ import {
   workspaceBudgetPercent,
 } from "./usage";
 import { resumeBudgetWaits } from "./usage-pause";
-import { isWorkspaceMode, WORKSPACE_MODES, type WorkspaceMode, workspaceModeCacheKey } from "./workspace-mode";
+import { isWorkspaceMode, WORKSPACE_MODES, type WorkspaceMode, workspaceSettingsCacheKey } from "./workspace-mode";
 
 const {
   auditLog,
@@ -116,6 +116,8 @@ export interface OrgSettings extends MediaSettings {
   welcomePeople: boolean;
   /** The right hand learns from conversations on its own (each person may also turn it off for themselves). On by default. */
   rightHandLearns: boolean;
+  /** Agents learn on their own: turn-end learning, reflection, memory and skill changes. On by default. */
+  agentsLearn: boolean;
   /** What agents without their own choice ask before acting (ADR 0173). Set with `setWorkspaceApprovalsLevel`. */
   approvalsLevel: ApprovalsLevel;
 }
@@ -145,6 +147,7 @@ export async function getOrgSettings(db: Database, actorId: string, orgId: strin
     teamWatch: s?.teamWatch ?? true,
     welcomePeople: s?.welcomePeople ?? true,
     rightHandLearns: s?.rightHandLearns ?? true,
+    agentsLearn: s?.agentsLearn ?? true,
     approvalsLevel: s?.approvalsLevel ?? NEW_WORKSPACE_APPROVALS_LEVEL,
     ...mediaSettingsFrom(s),
   };
@@ -301,6 +304,7 @@ export async function updateOrgSettings(
       ...(input.teamWatch !== undefined ? { teamWatch: input.teamWatch } : {}),
       ...(input.welcomePeople !== undefined ? { welcomePeople: input.welcomePeople } : {}),
       ...(input.rightHandLearns !== undefined ? { rightHandLearns: input.rightHandLearns } : {}),
+      ...(input.agentsLearn !== undefined ? { agentsLearn: input.agentsLearn } : {}),
       ...(input.autoModels !== undefined
         ? { autoModels: mergeAutoModels(await storedAutoModels(), input.autoModels) }
         : {}),
@@ -332,7 +336,7 @@ export async function updateOrgSettings(
   caches.orgs.delete(`${orgId}:action-check`);
   caches.orgs.delete(`${orgId}:auto-models`);
   caches.orgs.delete(mediaSettingsCacheKey(orgId));
-  caches.orgs.delete(workspaceModeCacheKey(orgId));
+  caches.orgs.delete(workspaceSettingsCacheKey(orgId));
   caches.zones.deletePrefix(`${orgId}:`);
   invalidateDefaults(orgId);
   return getOrgSettings(db, actorId, orgId);

@@ -204,6 +204,7 @@ export const ADMIN_FIELDS = z
         teamWatch: z.boolean(),
         welcomePeople: z.boolean(),
         rightHandLearns: z.boolean(),
+        agentsLearn: z.boolean(),
       })
       .partial()
       .strict()

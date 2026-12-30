@@ -22882,7 +22882,8 @@
         "jev": "Agenci wysyłają naklejki sami tylko z Jev.",
         "jevLink": "Skonfiguruj Jev"
       }
-    }
+    },
+    "agentsLearn": "Pozwól agentom uczyć się automatycznie"
   },
   "personalMode": {
     "toTeam": {

@@ -21561,7 +21561,8 @@
         "jev": "Agents sturen alleen zelf stickers met Jev.",
         "jevLink": "Jev instellen"
       }
-    }
+    },
+    "agentsLearn": "Agents mogen automatisch leren"
   },
   "personalMode": {
     "toTeam": {

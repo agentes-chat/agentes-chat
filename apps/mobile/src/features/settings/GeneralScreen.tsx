@@ -348,6 +348,15 @@ export function GeneralScreen() {
         disabled={!editable || !settings.data}
         onPress={() => save({ actionCheck: !(settings.data?.actionCheck ?? true) })}
       />
+      {editable ? (
+        <GroupedRow
+          label={t("settings.agentsLearn")}
+          labelLines={2}
+          toggle={settings.data?.agentsLearn ?? true}
+          disabled={!settings.data}
+          onPress={() => save({ agentsLearn: !(settings.data?.agentsLearn ?? true) })}
+        />
+      ) : null}
       {personal ? null : captcha}
       {/* Who the workspace is for (ADR 0159 §4): the mode it is in, and for who configures it the screen that switches
           it. */}

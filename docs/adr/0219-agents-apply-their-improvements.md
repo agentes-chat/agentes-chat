@@ -177,3 +177,9 @@ for a click. "Apply anyway" is now "Make the change", under a question.
 - **No verdict on plans.** `PLAN_WAIT_MS` is 90 seconds. When no summary model, judge or plan produces a verdict for a
   non-memory change that needs review (`unreviewed`), `settleProposals` hands it to whoever may decide it
   (`awaitPerson`) instead of leaving it out silently. Memory lessons still stay in memory without a model.
+
+*Addendum 2026-12-26 (automatic learning off):* while automatic learning is off (ADR 0120), pending proposals nobody
+asked for, including memory lessons, an agent's own changes and the weekly card's fixes, are left out with the
+existing left-out line; a person's own request still goes through. An agent's own change stays a person's to apply through
+the existing left-out path, while a memory lesson stays in memory with no button to apply it; turning learning back on
+does not reopen those rows.

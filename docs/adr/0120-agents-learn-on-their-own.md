@@ -191,3 +191,12 @@ This guidance affects future turns. It cannot identify or rewrite old conflicts 
 - When a workspace has no summary-model API key, `context.learn` (`learnRun`) falls back to `answerOnPlan` using the
   plan of the person behind the run (or the agent's owner / thinking agent). While plans are busy it retries for up to
   20 minutes without consuming the daily cap.
+
+## Addendum (2026-12-26): a workspace switch for automatic learning
+
+A workspace can turn automatic learning off without deleting what agents know. The switch is
+`settings.agentsLearn` ("Allow agents to learn automatically"), on `organization_settings.agents_learn`
+(`agentsLearn` on the API, default on), in the workspace's General settings on web and phone, visible only to who
+can configure it (`configure`). Off, turn-end learning and reflection stop, consolidation keeps general decay,
+merges and summaries while skipping promotion, sharing and learned decay, and automatic memory, skill and
+review-proposal writes are refused; a person's request, existing memory and turning it back on still work.

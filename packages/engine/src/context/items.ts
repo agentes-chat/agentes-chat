@@ -28,12 +28,21 @@ import { hasContact } from "../outside";
 import { isRightHandId, rightHandId } from "../right-hand";
 import { isMailRoomKey } from "../routine-brief";
 import { enqueueIndex, userVisibleChannels } from "../search";
+import { workspaceSettings } from "../workspace-mode";
 import { type Plan, planConsolidation } from "./judgments";
 
 const { agentActions, agents, contextItems, messages } = schema;
 
 export type ContextItem = typeof contextItems.$inferSelect;
 export type ContextKind = ContextItem["kind"];
+
+/** A tool's answer while automatic learning is off (ADR 0120 addendum). */
+export const LEARN_OFF = "Automatic learning is off in this workspace. Do it only when a person asks.";
+
+/** Whether agents in this workspace learn on their own (ADR 0120 addendum). On without a row. */
+export async function agentsLearn(db: Executor, orgId: string) {
+  return (await workspaceSettings(db, orgId)).agentsLearn;
+}
 
 /** A refused proposal in its agent's memory (`recordRefusal`): English, for the agent. */
 export const REFUSED_CHANGE = "A person refused this change; don't propose it again: ";
