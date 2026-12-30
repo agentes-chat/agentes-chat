@@ -3479,6 +3479,9 @@
   "onboarding.import.access.onlyYou": {
     "value": "Only you"
   },
+  "onboarding.import.access.wider": {
+    "value": "Check the agent and those people get what the file brings too."
+  },
   "onboarding.import.access.everyone": {
     "value": "Everyone here"
   },
@@ -5314,6 +5317,9 @@
   },
   "rightHandApprovals.budgetHelp": {
     "value": "Above that, the request goes to you."
+  },
+  "rightHandApprovals.budgetMax": {
+    "value": "At most {{amount}}."
   },
   "rightHandApprovals.perMonth": {
     "value": "/month"
@@ -7873,6 +7879,9 @@
       "one": "No one replied",
       "other": "No one replied"
     }
+  },
+  "receipts.untaken": {
+    "value": "No agent took this request"
   },
   "receipts.failed": {
     "value": {
@@ -10610,6 +10619,12 @@
   "agentEmail.creating.text": {
     "value": "This can take a while when many agents get one at once."
   },
+  "agentEmail.held.title": {
+    "value": "{{name}} gets an address when the plan starts"
+  },
+  "agentEmail.held.text": {
+    "value": "Gets an address when the plan starts"
+  },
   "agentEmail.failed.title": {
     "value": "{{name}}'s address isn't ready yet"
   },
@@ -10666,6 +10681,9 @@
   },
   "agentEmail.state.creating": {
     "value": "Setting up"
+  },
+  "agentEmail.state.held": {
+    "value": "When the plan starts"
   },
   "agentEmail.state.failed": {
     "value": "Not ready yet"
@@ -10942,6 +10960,9 @@
   },
   "agentEmail.dialog.done": {
     "value": "Done"
+  },
+  "agentEmail.signature.ai": {
+    "value": "AI agent at {{workspace}}"
   },
   "agentEmail.signature.title": {
     "value": "Signature"
@@ -14895,10 +14916,10 @@
     "value": "Your answer"
   },
   "question.answered": {
-    "value": "Answered by {{name}}: <b>{{answer}}</b>"
+    "value": "Answered by {{name}}"
   },
   "question.answeredByYou": {
-    "value": "You answered: <b>{{answer}}</b>"
+    "value": "You answered"
   },
   "question.chip": {
     "value": "Waiting for an answer"
@@ -15997,6 +16018,30 @@
   },
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
+  },
+  "home.customize.open": {
+    "value": "Customize"
+  },
+  "home.customize.title": {
+    "value": "Customize Home"
+  },
+  "home.customize.show": {
+    "value": "Show on Home"
+  },
+  "home.customize.widgets": {
+    "value": "Widgets"
+  },
+  "home.customize.later": {
+    "value": "Shows up when there's something"
+  },
+  "home.customize.hide": {
+    "value": "Hide from Home"
+  },
+  "home.customize.hidden": {
+    "value": "“{{name}}” is hidden from Home"
+  },
+  "home.customize.organize": {
+    "value": "Organize widgets"
   },
   "notifications.title": {
     "value": "Inbox"
@@ -17428,6 +17473,9 @@
   },
   "agent.budgetInvalid": {
     "value": "Use a value greater than zero."
+  },
+  "agent.amountEither": {
+    "value": "{{a}} or {{b}}? Type one of the two."
   },
   "agent.notFound": {
     "value": "This agent doesn't exist or was archived."
@@ -36995,24 +37043,6 @@
   "choices.reopen": {
     "value": "Show again"
   },
-  "choices.answeredBy": {
-    "value": "{{name}} picked"
-  },
-  "choices.receipt": {
-    "value": {
-      "one": "You answered {{count}} question",
-      "other": "You answered {{count}} questions"
-    }
-  },
-  "choices.receiptBy": {
-    "value": {
-      "one": "{{name}} answered {{count}} question",
-      "other": "{{name}} answered {{count}} questions"
-    }
-  },
-  "choices.fold": {
-    "value": "Collapse"
-  },
   "choices.failed": {
     "value": "Your pick didn't go through. Try again."
   },
@@ -43241,6 +43271,9 @@
   "connectorUse.resources.saved": {
     "value": "Agents now use {{what}}."
   },
+  "connectorUse.resources.readOnly": {
+    "value": "Only whoever manages apps changes it."
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },
@@ -45049,6 +45082,12 @@
   },
   "files.uploaded": {
     "value": "“{{name}}” is in the Drive."
+  },
+  "files.uploadedMany": {
+    "value": {
+      "one": "{{count}} file is in the Drive.",
+      "other": "{{count}} files are in the Drive."
+    }
   },
   "files.uploadVersion": {
     "value": "Upload new version"
@@ -57405,25 +57444,31 @@
     "value": "Continue"
   },
   "browser.card.doneBy": {
-    "value": "Done by {{name}} at {{time}}. {{agent}} read the page again and went on."
+    "value": "Done by {{name}}"
   },
   "browser.card.doneByYou": {
-    "value": "Done by you at {{time}}. {{agent}} read the page again and went on."
+    "value": "Done by you"
   },
-  "browser.card.doneAt": {
-    "value": "Done at {{time}}. {{agent}} read the page again and went on."
+  "browser.card.done": {
+    "value": "Done"
   },
   "browser.card.failed": {
-    "value": "Didn't work."
+    "value": "Didn't work"
   },
   "browser.card.expired": {
-    "value": "Nobody opened it in time. {{name}} stopped and said so."
+    "value": "Nobody opened it in time"
+  },
+  "browser.card.leftBy": {
+    "value": "{{name}} opened it and left without handing it back"
+  },
+  "browser.card.leftByYou": {
+    "value": "You opened it and left without handing it back"
   },
   "browser.card.cancelled": {
-    "value": "Request cancelled."
+    "value": "Request cancelled"
   },
   "browser.card.withdrawn": {
-    "value": "{{name}} no longer needs this."
+    "value": "{{name}} no longer needs this"
   },
   "browser.card.busy": {
     "value": "Someone else is already helping."
@@ -58982,15 +59027,6 @@
   "desktop.card.where": {
     "value": "On {{name}}'s screen"
   },
-  "desktop.card.doneBy": {
-    "value": "Done by {{name}} at {{time}}. {{agent}} looked at the screen again and went on."
-  },
-  "desktop.card.doneByYou": {
-    "value": "Done by you at {{time}}. {{agent}} looked at the screen again and went on."
-  },
-  "desktop.card.doneAt": {
-    "value": "Done at {{time}}. {{agent}} looked at the screen again and went on."
-  },
   "desktop.after.titleNoSite": {
     "value": "Used the screen"
   },
@@ -60442,9 +60478,6 @@
   },
   "widgets.organize.drag": {
     "value": "Drag to move"
-  },
-  "widgets.organize.fixed": {
-    "value": "Fixed"
   },
   "widgets.organize.role": {
     "value": "movable widget"

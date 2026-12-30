@@ -1377,6 +1377,7 @@
       "access": {
         "keep": "Pertahankan siapa yang bisa memakai tiap agen",
         "onlyYou": "Hanya kamu",
+        "wider": "Centang agen itu, dan orang-orang tersebut juga menerima isi filenya.",
         "everyone": "Semua orang di sini",
         "people_other": "Kamu dan {{count}} orang",
         "notHere": "Belum ada di sini: {{names}}",
@@ -2095,6 +2096,7 @@
     "cantDecide": "Saat ini kamu tidak memutuskan ini",
     "budget": "Anggaran tambahan, per agen",
     "budgetHelp": "Di atas itu, permintaan diteruskan kepadamu.",
+    "budgetMax": "Paling banyak {{amount}}.",
     "perMonth": "/bulan",
     "guidanceLabel": "Cara {{name}} memutuskan untukmu",
     "guidanceHelp": "{{name}} membaca ini sebelum memutuskan. Opsional.",
@@ -3084,6 +3086,7 @@
     "waiting_other": "{{names}} menunggu persetujuan",
     "handled_other": "{{names}} sudah menjawab",
     "passed_other": "Tidak ada yang menjawab",
+    "untaken": "Tidak ada agen yang mengambil permintaan ini",
     "failed_other": "{{names}} tidak bisa menjawab",
     "asking_other": "{{names}} menunggu jawaban",
     "outage_other": "{{names}}: AI tidak menjawab · mencoba lagi sendiri",
@@ -4184,6 +4187,10 @@
       "title": "Menyiapkan alamat {{name}}",
       "text": "Ini bisa butuh waktu saat banyak agen mendapatkannya sekaligus."
     },
+    "held": {
+      "title": "{{name}} mendapat alamat saat paket dimulai",
+      "text": "Mendapat alamat saat paket dimulai"
+    },
     "failed": {
       "title": "Alamat {{name}} belum siap",
       "text": "Kami terus mencoba. Kamu juga bisa mencoba sekarang."
@@ -4209,6 +4216,7 @@
     "state": {
       "off": "Nonaktif",
       "creating": "Sedang disiapkan",
+      "held": "Saat paket dimulai",
       "failed": "Belum siap"
     },
     "reason": {
@@ -4316,6 +4324,7 @@
       "done": "Selesai"
     },
     "signature": {
+      "ai": "Agen AI di {{workspace}}",
       "title": "Tanda tangan",
       "of": "Tanda tangan {{name}}",
       "everyones": "Tanda tangan semua agen",
@@ -5857,8 +5866,8 @@
   "question": {
     "answer": "Jawab",
     "placeholder": "Jawabanmu",
-    "answered": "Dijawab oleh {{name}}: <b>{{answer}}</b>",
-    "answeredByYou": "Kamu menjawab: <b>{{answer}}</b>",
+    "answered": "Dijawab oleh {{name}}",
+    "answeredByYou": "Kamu menjawab",
     "chip": "Menunggu jawaban",
     "group": "Pertanyaan dari {{agent}}",
     "alreadyAnswered": "Pertanyaan ini sudah dijawab atau ditutup.",
@@ -6301,7 +6310,17 @@
     "calm": {
       "title": "Semua beres"
     },
-    "firstRun": "Langkah pertama · {{done}} dari {{total}}"
+    "firstRun": "Langkah pertama · {{done}} dari {{total}}",
+    "customize": {
+      "open": "Sesuaikan",
+      "title": "Sesuaikan Beranda",
+      "show": "Tampilkan di Beranda",
+      "widgets": "Widget",
+      "later": "Muncul saat ada isinya",
+      "hide": "Sembunyikan dari Beranda",
+      "hidden": "“{{name}}” sudah tidak ada di Beranda",
+      "organize": "Atur widget"
+    }
   },
   "notifications": {
     "title": "Kotak masuk",
@@ -6805,6 +6824,7 @@
     "budgetDefaultChoice": "Default ruang kerja ({{amount}})",
     "budgetOther": "Jumlah lain",
     "budgetInvalid": "Gunakan nilai lebih dari nol.",
+    "amountEither": "{{a}} atau {{b}}? Ketik salah satunya.",
     "notFound": "Agen ini tidak ada atau sudah diarsipkan.",
     "notFoundTeam": "Lihat tim"
   },
@@ -14662,10 +14682,6 @@
     "close": "Tutup",
     "closed": "{{title}} · ditutup",
     "reopen": "Tampilkan lagi",
-    "answeredBy": "{{name}} memilih",
-    "receipt_other": "Anda menjawab {{count}} pertanyaan",
-    "receiptBy_other": "{{name}} menjawab {{count}} pertanyaan",
-    "fold": "Ciutkan",
     "failed": "Pilihanmu tidak terkirim. Coba lagi.",
     "tooLongFix": "Persingkat jawabannya.",
     "recommended": "Disarankan",
@@ -17111,7 +17127,8 @@
       "noneAdAccounts": "Tidak ada akun iklan yang dibagikan. Untuk menambahkan, hubungkan ulang dan pilih di halaman Meta.",
       "nonePages": "Tidak ada Halaman yang dibagikan. Untuk menambahkan, hubungkan ulang dan pilih di situs Meta.",
       "failed": "Meta tidak mengirim daftar ini.",
-      "saved": "Agen sekarang memakai {{what}}."
+      "saved": "Agen sekarang memakai {{what}}.",
+      "readOnly": "Hanya yang mengelola aplikasi yang mengubah ini."
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",
@@ -17892,6 +17909,7 @@
     "upload": "Unggah file",
     "uploading": "Mengunggah “{{name}}”…",
     "uploaded": "“{{name}}” sudah ada di Drive.",
+    "uploadedMany_other": "{{count}} file ada di Drive.",
     "uploadVersion": "Unggah versi baru",
     "uploadingVersion": "Mengunggah…",
     "tooLarge": "“{{name}}” melebihi {{max}}, batas per file.",
@@ -22908,13 +22926,15 @@
       "helpingYou": "Kamu sedang membantu",
       "watch": "Tonton",
       "continue": "Lanjutkan",
-      "doneBy": "Diselesaikan oleh {{name}} pukul {{time}}. {{agent}} membaca halamannya lagi lalu lanjut.",
-      "doneByYou": "Diselesaikan olehmu pukul {{time}}. {{agent}} membaca halamannya lagi lalu lanjut.",
-      "doneAt": "Diselesaikan pukul {{time}}. {{agent}} membaca halamannya lagi lalu lanjut.",
-      "failed": "Tidak berhasil.",
-      "expired": "Tidak ada yang membukanya tepat waktu. {{name}} berhenti dan memberi tahu.",
-      "cancelled": "Permintaan dibatalkan.",
-      "withdrawn": "{{name}} tidak membutuhkan ini lagi.",
+      "doneBy": "Diselesaikan oleh {{name}}",
+      "doneByYou": "Diselesaikan olehmu",
+      "done": "Selesai",
+      "failed": "Tidak berhasil",
+      "expired": "Tidak ada yang membukanya tepat waktu",
+      "leftBy": "{{name}} membukanya lalu pergi tanpa mengembalikannya",
+      "leftByYou": "Kamu membukanya lalu pergi tanpa mengembalikannya",
+      "cancelled": "Permintaan dibatalkan",
+      "withdrawn": "{{name}} tidak membutuhkan ini lagi",
       "busy": "Orang lain sudah membantu.",
       "openFailed": "Tidak bisa membukanya sekarang. Coba lagi."
     },
@@ -23610,12 +23630,7 @@
       "group": "Permintaan bantuan {{name}} di komputer",
       "group_female": "Permintaan bantuan {{name}} di komputer",
       "where": "Di layar {{name}}",
-      "where_female": "Di layar {{name}}",
-      "doneBy": "Diselesaikan oleh {{name}} pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneBy_female": "Diselesaikan oleh {{name}} pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneByYou": "Kamu selesaikan pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneByYou_female": "Kamu selesaikan pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan.",
-      "doneAt": "Diselesaikan pukul {{time}}. {{agent}} melihat layar lagi lalu melanjutkan."
+      "where_female": "Di layar {{name}}"
     },
     "after": {
       "titleNoSite": "Memakai layar",
@@ -24205,7 +24220,6 @@
       "size": "Ukuran",
       "remove": "Hapus",
       "drag": "Seret untuk memindahkan",
-      "fixed": "Tetap",
       "role": "widget yang bisa dipindah",
       "help": "Spasi atau Enter mengambil kartu, tombol panah memindahkannya, Spasi atau Enter menjatuhkannya, dan Esc membatalkan. Tombol panah saja memindahkannya satu tempat.",
       "picked": "Kamu mengambil “{{title}}”. Tombol panah memindahkannya, Spasi menjatuhkannya, Esc membatalkan.",

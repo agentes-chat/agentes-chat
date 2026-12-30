@@ -1699,6 +1699,8 @@ export interface TeamProposalCard {
   /** The last try failed at `step`, creating nothing: `reason` in English, `status`/`code`/`params` to translate. */
   error?: { step: string; reason: string; status?: number; code?: string; params?: Record<string, unknown> } | null;
   undoneAt?: string;
+  /** Whoever created it put its first tasks off ("Depois"). */
+  tasksLaterAt?: string;
 }
 
 /** A team template by business type ("Ver modelos de time"), in the person's language. */
@@ -2228,6 +2230,8 @@ export interface MessageReceipts {
   decidedBy?: DecidedBy;
   /** No step could read it and no rule fit: only a mention reaches an agent. */
   reason?: "mention_needed";
+  /** Every agent it went to passed, and it does ask them for something. */
+  request?: true;
 }
 
 /**
@@ -2817,6 +2821,8 @@ export type ChannelEvent =
       reason?: string;
       /** Who picked (ADR 0074). */
       decidedBy?: DecidedBy;
+      /** Read again after every agent passed, it does ask them for something. */
+      request?: true;
       /** With `no_ai`: the Connect step the message asked for, and whether it opens by itself (Jev ≥ 0.9). */
       intent?: ConnectIntent;
       provider?: string;

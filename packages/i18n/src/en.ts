@@ -1574,6 +1574,8 @@ export const en = {
         keep: "Keep who could use each agent",
         /** On a line of its own under an agent's role, after an icon for it. */
         onlyYou: "Only you",
+        /** After `why.wider_here`, on an agent the person may still check: what checking it does. */
+        wider: "Check the agent and those people get what the file brings too.",
         /** Same place: the whole workspace. */
         everyone: "Everyone here",
         /** Same place: {{count}} is the other people. */
@@ -2441,6 +2443,7 @@ export const en = {
     cantDecide: "You can't decide this right now",
     budget: "Extra budget, per agent",
     budgetHelp: "Above that, the request goes to you.",
+    budgetMax: "At most {{amount}}.",
     perMonth: "/month",
     guidanceLabel: "How {{name}} decides for you",
     guidanceHelp: "{{name}} reads this before deciding. Optional.",
@@ -3685,6 +3688,8 @@ export const en = {
     /** Every agent it was for ended without answering. */
     passed_one: "No one replied",
     passed_other: "No one replied",
+    /** The same for a message that asks for something: beside it, "Mention an agent". */
+    untaken: "No agent took this request",
     failed_one: "{{names}} couldn't answer",
     failed_other: "{{names}} couldn't answer",
     asking_one: "{{names}} is waiting for an answer",
@@ -5065,6 +5070,11 @@ export const en = {
       title: "Setting up {{name}}'s address",
       text: "This can take a while when many agents get one at once.",
     },
+    /** The workspace has no plan in force: its addresses are made once it does, with nothing to do. */
+    held: {
+      title: "{{name}} gets an address when the plan starts",
+      text: "Gets an address when the plan starts",
+    },
     failed: { title: "{{name}}'s address isn't ready yet", text: "We keep trying. You can also try now." },
     /** The clock on a conversation in the list: the person reading decides what waits in it. */
     waitingYou: "Waiting for you",
@@ -5096,7 +5106,7 @@ export const en = {
     unansweredNotice_one: "{{name}} has {{count}} unanswered email conversation from outside",
     unansweredNotice_other: "{{name}} has {{count}} unanswered email conversations from outside",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
-    state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
+    state: { off: "Off", creating: "Setting up", held: "When the plan starts", failed: "Not ready yet" },
     /** Why an email got no answer. */
     reason: {
       sender: "We couldn't confirm who sent it",
@@ -5236,9 +5246,11 @@ export const en = {
     },
     /**
      * What stands under an agent's emails: a picture the server draws of the agent with its name, a picture of the
-     * person's own, or words alone. "AI agent at Acme" is under all three, always in English, and nobody changes it.
+     * person's own, or words alone. `ai` is under all three, and nobody changes it.
      */
     signature: {
+      /** The last line of an agent's every email, in its workspace's language: by law it says an AI wrote it, and for whom. */
+      ai: "AI agent at {{workspace}}",
       title: "Signature",
       of: "{{name}}'s signature",
       /** The same for all of the workspace's agents at once. */
@@ -6999,8 +7011,9 @@ export const en = {
   question: {
     answer: "Answer",
     placeholder: "Your answer",
-    answered: "Answered by {{name}}: <b>{{answer}}</b>",
-    answeredByYou: "You answered: <b>{{answer}}</b>",
+    /** On the answered card, whose chosen option shows the answer; the time follows both. */
+    answered: "Answered by {{name}}",
+    answeredByYou: "You answered",
     chip: "Waiting for an answer",
     group: "Question from {{agent}}",
     alreadyAnswered: "This question was already answered or closed.",
@@ -7518,6 +7531,23 @@ export const en = {
     calm: { title: "All caught up" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "First steps · {{done}} of {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      /** The button in Home's header. */
+      open: "Customize",
+      title: "Customize Home",
+      /** Over the list of Home's parts, each with its switch. */
+      show: "Show on Home",
+      /** The person's widgets, as that list calls them. */
+      widgets: "Widgets",
+      /** Under a part that is on, with nothing in it now. */
+      later: "Shows up when there's something",
+      /** In a part's own menu, and the toast after it (with Undo). {{name}}: the part's title. */
+      hide: "Hide from Home",
+      hidden: "“{{name}}” is hidden from Home",
+      /** In Home's own menu: moves and resizes its widgets. */
+      organize: "Organize widgets",
+    },
   },
   notifications: {
     title: "Inbox",
@@ -8112,6 +8142,8 @@ export const en = {
     budgetDefaultChoice: "Workspace default ({{amount}})",
     budgetOther: "Other amount",
     budgetInvalid: "Use a value greater than zero.",
+    /** Under a money field whose text can be two amounts ("1.500"): the two, each as the field takes it ("1,500", "1.50"). */
+    amountEither: "{{a}} or {{b}}? Type one of the two.",
     notFound: "This agent doesn't exist or was archived.",
     /** Its one way out: the workspace's agents. */
     notFoundTeam: "See the team",
@@ -16735,17 +16767,6 @@ export const en = {
     close: "Close",
     closed: "{{title}} · closed",
     reopen: "Show again",
-    answeredBy: "{{name}} picked",
-    /**
-     * An answered card of several questions in a conversation, folded to one line (a click opens it): who answered how
-     * many. The time follows it.
-     */
-    receipt_one: "You answered {{count}} question",
-    receipt_other: "You answered {{count}} questions",
-    receiptBy_one: "{{name}} answered {{count}} question",
-    receiptBy_other: "{{name}} answered {{count}} questions",
-    /** The chevron that folds an opened answered card back to its one line. */
-    fold: "Collapse",
     failed: "Your pick didn't go through. Try again.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Shorten the answer.",
@@ -19115,6 +19136,8 @@ export const en = {
       failed: "Meta didn't send this list.",
       /** `what`: "1 of 3 Pages". */
       saved: "Agents now use {{what}}.",
+      /** After `help`, to who may only read the checks. */
+      readOnly: "Only whoever manages apps changes it.",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",
@@ -19922,6 +19945,8 @@ export const en = {
     upload: "Upload file",
     uploading: "Uploading “{{name}}”…",
     uploaded: "“{{name}}” is in the Drive.",
+    uploadedMany_one: "{{count}} file is in the Drive.",
+    uploadedMany_other: "{{count}} files are in the Drive.",
     uploadVersion: "Upload new version",
     uploadingVersion: "Uploading…",
     tooLarge: "“{{name}}” is over {{max}}, the limit per file.",
@@ -25783,14 +25808,18 @@ export const en = {
       helpingYou: "You're helping",
       watch: "Watch",
       continue: "Continue",
-      doneBy: "Done by {{name}} at {{time}}. {{agent}} read the page again and went on.",
-      doneByYou: "Done by you at {{time}}. {{agent}} read the page again and went on.",
+      /** How a request for help on the agent's browser or computer ended; the time follows it: "Done by Ana · today 14:02". */
+      doneBy: "Done by {{name}}",
+      doneByYou: "Done by you",
       /** Done by someone the screen can't name (no longer in the workspace, or the agent itself). */
-      doneAt: "Done at {{time}}. {{agent}} read the page again and went on.",
-      failed: "Didn't work.",
-      expired: "Nobody opened it in time. {{name}} stopped and said so.",
-      cancelled: "Request cancelled.",
-      withdrawn: "{{name}} no longer needs this.",
+      done: "Done",
+      failed: "Didn't work",
+      expired: "Nobody opened it in time",
+      /** Someone took control and left without pressing "Hand back" (`browser.inCard.handBack`), so nobody said it is done. */
+      leftBy: "{{name}} opened it and left without handing it back",
+      leftByYou: "You opened it and left without handing it back",
+      cancelled: "Request cancelled",
+      withdrawn: "{{name}} no longer needs this",
       busy: "Someone else is already helping.",
       openFailed: "Couldn't open it now. Try again.",
     },
@@ -26605,10 +26634,6 @@ export const en = {
     card: {
       group: "{{name}}'s request for help on the computer",
       where: "On {{name}}'s screen",
-      doneBy: "Done by {{name}} at {{time}}. {{agent}} looked at the screen again and went on.",
-      doneByYou: "Done by you at {{time}}. {{agent}} looked at the screen again and went on.",
-      /** Done by someone the screen can't name (no longer in the workspace, or the agent itself). */
-      doneAt: "Done at {{time}}. {{agent}} looked at the screen again and went on.",
     },
     /** What the agent did on its desktop, on its message after the run (ADR 0062); the rest is the browser card's. */
     after: {
@@ -27297,7 +27322,6 @@ export const en = {
       size: "Size",
       remove: "Remove",
       drag: "Drag to move",
-      fixed: "Fixed",
       role: "movable widget",
       help: "Space or Enter picks the card up, the arrows move it, Space or Enter drops it and Esc cancels. The arrows alone move it one place.",
       picked: "You picked up “{{title}}”. The arrows move it, Space drops it, Esc cancels.",
