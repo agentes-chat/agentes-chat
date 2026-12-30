@@ -30,9 +30,12 @@ export {
   getVaultItem,
   listVault,
   moveVaultItem,
+  setKeyAddress,
   setVaultItemsAccess,
   updateVaultItem,
 } from "./items";
+export { keySites } from "./key-address";
+export { keyHostsIn } from "./key-hosts";
 export { importVaultKeys } from "./keys";
 export {
   VAULT_APPROVED_CODE_MAX,

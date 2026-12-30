@@ -11,7 +11,13 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { CERTIFICATE_NAME_MAX, canMoveVaultItem, deleteWords, ownKeyFirst } from "@agenteschat/client/lib/vault";
+import {
+  CERTIFICATE_NAME_MAX,
+  canMoveVaultItem,
+  deleteWords,
+  KEY_ADDRESS_EXAMPLE,
+  ownKeyFirst,
+} from "@agenteschat/client/lib/vault";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -128,6 +134,19 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
       },
     );
   };
+  const keepAddress = (addresses: string[]) =>
+    update.mutate(
+      { itemId: item.id, addresses },
+      {
+        onSuccess: (saved) => {
+          successHaptic();
+          // What the person typed meanwhile stays.
+          setForm((f) => (f.address.trim() ? f : { ...f, address: formOf(saved).address }));
+          toast({ title: t("common.saved") });
+        },
+        onError: failed,
+      },
+    );
   const followConnection = () =>
     update.mutate(
       { itemId: item.id, accessFromConnection: true },
@@ -174,6 +193,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
   const scopeName = item.scope === "personal" ? t("mobile.vault.tab.personal") : t("mobile.vault.tab.team");
   const valueLabel = item.kind === "key" ? t("mobile.vault.field.value") : t("mobile.vault.field.password");
   const hasValue = item.kind === "login" || item.kind === "key";
+  const seen = item.addressesSeen ?? [];
 
   return (
     <SettingsPage
@@ -250,6 +270,39 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
           />
         ) : null}
         {hasValue && item.hasSecret ? <SavedValue label={valueLabel} /> : null}
+        {/* An older server keeps no address. */}
+        {item.kind === "key" && item.addresses && (editable || form.address) ? (
+          <InputField
+            label={t("vault.field.address")}
+            {...(editable
+              ? {
+                  hint: {
+                    name: t("common.about", { label: t("vault.field.address") }),
+                    text: t("vault.field.addressHelp"),
+                  },
+                }
+              : {})}
+            value={form.address}
+            onChange={(address) => set({ address })}
+            editable={editable}
+            keyboardType="url"
+            autoCapitalize="none"
+            placeholder={KEY_ADDRESS_EXAMPLE}
+            returnKeyType="done"
+          />
+        ) : null}
+        {seen.length > 0 && !item.addresses?.length && !form.address.trim() ? (
+          <GroupedRow
+            label={t("vault.field.addressSeen", { address: seen.join(", ") })}
+            labelTone="quiet"
+            labelLines={0}
+            action={{
+              label: t("vault.field.addressOnly"),
+              disabled: update.isPending,
+              onPress: () => keepAddress(seen),
+            }}
+          />
+        ) : null}
         {item.kind === "contact"
           ? CONTACT_FIELDS.map((field, i) => (
               <InputField

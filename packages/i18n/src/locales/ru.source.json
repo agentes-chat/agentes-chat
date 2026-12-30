@@ -9128,6 +9128,12 @@
   "rightHand.action.set_workspace_email_new_off": {
     "value": "Leave new agents' email off"
   },
+  "rightHand.action.add_key_address": {
+    "value": "Let <b>{{name}}</b>, the key for {{known}}, also go to <b>{{address}}</b>"
+  },
+  "rightHand.action.keyAddressStopped": {
+    "value": "The key wasn't sent there. Apply only if you know this address."
+  },
   "rightHand.action.computer_rename": {
     "value": "Rename the computer <b>{{name}}</b>"
   },
@@ -12482,6 +12488,9 @@
   "agentActions.workspace.changed_set_workspace_email_new_off": {
     "value": "New agents' email starts off"
   },
+  "agentActions.workspace.changed_add_key_address": {
+    "value": "Let the key <b>{{name}}</b> also go to <b>{{address}}</b>"
+  },
   "agentActions.workspace.changed_computer_rename": {
     "value": "Renamed the computer <b>{{name}}</b>"
   },
@@ -14062,6 +14071,18 @@
   },
   "vault.field.keyNamePlaceholder": {
     "value": "ACME_API_KEY"
+  },
+  "vault.field.address": {
+    "value": "Address"
+  },
+  "vault.field.addressHelp": {
+    "value": "Where agents may send this key. Left empty, anywhere."
+  },
+  "vault.field.addressSeen": {
+    "value": "Sent so far to {{address}}."
+  },
+  "vault.field.addressOnly": {
+    "value": "Allow only there"
   },
   "vault.field.value": {
     "value": "Value"
@@ -46829,6 +46850,9 @@
   "errors.vault.notHttps": {
     "value": "Use an address that starts with https://"
   },
+  "errors.vault.addressInvalid": {
+    "value": "Use an internet address, like api.example.com"
+  },
   "errors.vault.keyNameInvalid": {
     "value": "Use capital letters, digits and _ in the name, like `ACME_API_KEY`."
   },
@@ -54778,6 +54802,9 @@
   },
   "chat.work.refusal.repo": {
     "value": "That repository isn't on the agent's list"
+  },
+  "chat.work.refusal.keyAddress": {
+    "value": "It sends a key to another address"
   },
   "chat.work.gave": {
     "value": "given"

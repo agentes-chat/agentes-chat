@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ApiClient, VaultItem } from "@agenteschat/client";
 import { ADA_ID } from "../../../web/test/fake-api";
-import { controls, field, press, show, type, words } from "../render";
+import { controls, field, press, pressAction, show, type, words } from "../render";
 
 const { VaultAccessScreen } = await import("../../src/features/vault/VaultAccessScreen");
 const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScreen");
@@ -52,6 +52,30 @@ test("a team's key with a personal one of the same name says whose agents use", 
   expect(words()).not.toContain(line);
   await show(<VaultItemScreen id={team.id} />, vault([team, { ...team, id: "vi-mine", scope: "personal" }]));
   expect(words()).toContain(line);
+});
+
+test("a key with no address says where it went so far, and one press makes that its address", async () => {
+  const saved: unknown[] = [];
+  let addresses: string[] = [];
+  await show(<VaultItemScreen id={team.id} />, {
+    server: (api: ApiClient) => {
+      vault([team]).server(api);
+      const item = async () => ({ ...team, addresses, addressesSeen: ["api.example.com"], uses: [] });
+      Object.assign(api.vault as object, {
+        item,
+        update: async (_org: string, _id: string, patch: { addresses: string[] }) => {
+          saved.push(patch);
+          addresses = patch.addresses;
+          return item();
+        },
+      });
+    },
+  });
+  expect(words()).toContain("Sent so far to api.example.com.");
+  await pressAction("Sent so far to api.example.com.", "Allow only there");
+  expect(saved).toEqual([{ addresses: ["api.example.com"] }]);
+  expect(field("Address").value).toBe("api.example.com");
+  expect(words()).not.toContain("Sent so far to");
 });
 
 test("what an item is for keeps to one line of text, and whoever can't change it reads it only when there is one", async () => {

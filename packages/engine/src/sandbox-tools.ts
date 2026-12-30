@@ -28,6 +28,7 @@ import {
   TASKS_PROTOCOL,
   type TaskExecutor,
   VAULT_PROTOCOL,
+  type VaultKeyUse,
   vaultAad,
   workspacePath,
 } from "@agenteschat/adapters";
@@ -79,6 +80,7 @@ import { clockOf, cutMarked, cutText, formatBytes, textOfBytes } from "./format"
 import { mergeReposOfCall } from "./git/repos";
 import { saveTable, saveVersion } from "./live/create";
 import type { LiveDocs } from "./live/docs";
+import { offerKeyAddress } from "./lodi-actions/vault";
 import { fullMachinePath, pathInOwnFolder, requestFolderAccess } from "./machine-access";
 import {
   HOLD_MAX_MS,
@@ -186,6 +188,8 @@ import type { LeftCommand, ToolContext, ToolDefinition, ToolOutput, ToolSource }
 import { untrustedBlock } from "./untrusted";
 import { uploadedFile, uploadFromComputer } from "./uploads";
 import {
+  keyHostsIn,
+  keySites,
   recordVaultUse,
   releaseVaultKeys,
   restoreMadePassword,
@@ -980,7 +984,12 @@ export function createSandboxToolSource(
    * keys that routine's creator listed for it (ADR 0144 §2; ADR 0053 §3: a command holding a key could send it anywhere, so no
    * other key goes where what woke the run may come from outside).
    */
-  const vaultKeysFor = async (ctx: ToolContext, computer: ComputerHandle, names: string[], code: string) => {
+  const vaultKeysFor = async (
+    ctx: ToolContext,
+    computer: ComputerHandle,
+    names: string[],
+    { code, language }: { code: string; language: string },
+  ) => {
     const vault = deps.vault;
     const hub = deps.machines?.hub;
     if (!vault || !hub) throw new Error("The Vault isn't available on this server.");
@@ -1017,7 +1026,8 @@ export function createSandboxToolSource(
     const approvedBy = byCard && code.length <= VAULT_APPROVED_CODE_MAX ? (ctx.approvedBy ?? null) : null;
     // Looked for again now: what a name finds may have changed since the card, or be the approver's own.
     const certificates = byCard ? (ctx.certificatesApproved ?? []) : true;
-    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates });
+    const hosts = keyHostsIn(code, language, names);
+    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates, hosts });
     if (released.some((k) => k.file) && status.protocol < CERTIFICATE_PROTOCOL)
       throw new Error(vaultUpdateText(status, "use a certificate or a server key from the Vault"));
     // The computer opens a value as who it takes the agent for: the right hand's seat there (ADR 0175).
@@ -1038,10 +1048,13 @@ export function createSandboxToolSource(
         }),
       })),
     );
-    const uses = [...new Map(released.map((k) => [k.itemId, k.approvedBy])).entries()].map(([itemId, approvedBy]) => ({
-      itemId,
-      ...(approvedBy ? { approvedBy } : {}),
-    }));
+    const uses = [...new Map(released.map((k) => [k.itemId, k])).values()].flatMap(
+      ({ itemId, name, approvedBy }): VaultKeyUse[] => {
+        const by = { itemId, ...(approvedBy ? { approvedBy } : {}) };
+        const to = keySites(hosts.get(name));
+        return to.length > 0 ? to.map((host) => ({ ...by, origin: `https://${host}` })) : [by];
+      },
+    );
     return {
       vault: { keyId: key.keyId, keys },
       uses,
@@ -1049,7 +1062,7 @@ export function createSandboxToolSource(
       used: () => keysUsed(ctx, uses),
     };
   };
-  const keysUsed = async (ctx: ToolContext, uses: { itemId: string; approvedBy?: string }[]) => {
+  const keysUsed = async (ctx: ToolContext, uses: VaultKeyUse[]) => {
     const { vault } = deps;
     if (!vault) return;
     const run = { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId };
@@ -1258,7 +1271,10 @@ export function createSandboxToolSource(
                   "Vault keys never go to someone else's device: its owner could read them. Run it without `keys` there, or on your own computer.",
                 );
               // Sealed right before the command: the computer's one-use key lives two minutes (ADR 0144).
-              const keys = names.length > 0 ? await vaultKeysFor(ctx, computer, names, str(input.code)) : null;
+              const keys =
+                names.length > 0
+                  ? await vaultKeysFor(ctx, computer, names, { code: str(input.code), language: lang })
+                  : null;
               let r: ExecResult;
               try {
                 // In a code session the command runs in the worktree, the script reached from there.
@@ -1296,7 +1312,10 @@ export function createSandboxToolSource(
           return execOutput(`run_code ${lang}`, result, Math.round((Date.now() - started) / 1000), timeout);
         } catch (error) {
           return (
-            vaultRefusalOutput(error) ?? heldForApproval(error, "Not run") ?? failed(error, ctx.codeSession?.place?.cwd)
+            (await offerKeyAddress(deps, ctx, error)) ??
+            vaultRefusalOutput(error) ??
+            heldForApproval(error, "Not run") ??
+            failed(error, ctx.codeSession?.place?.cwd)
           );
         }
       },

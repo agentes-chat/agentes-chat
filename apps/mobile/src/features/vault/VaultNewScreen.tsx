@@ -7,7 +7,12 @@ import {
   type VaultScope,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { CERTIFICATE_NAME_MAX, certificateKeyName, defaultAccess } from "@agenteschat/client/lib/vault";
+import {
+  CERTIFICATE_NAME_MAX,
+  certificateKeyName,
+  defaultAccess,
+  KEY_ADDRESS_EXAMPLE,
+} from "@agenteschat/client/lib/vault";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
@@ -84,6 +89,7 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
     form.secret,
     form.certificate.fileName,
     form.keyName,
+    form.address,
     form.description,
     ...Object.values(form.contact),
   ].some((v) => (v ?? "").trim() !== "");
@@ -118,7 +124,9 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
       ? t(PROBLEM_KEY.keyName)
       : keyName && reservedKeyName(keyName)
         ? t(PROBLEM_KEY.keyReserved)
-        : t(form.kind === "certificate" ? "vault.field.certificateNameHelp" : "mobile.vault.field.keyNameHelp");
+        : problem === "address"
+          ? t(PROBLEM_KEY.address)
+          : t(form.kind === "certificate" ? "vault.field.certificateNameHelp" : "mobile.vault.field.keyNameHelp");
 
   return (
     <SettingsPage
@@ -219,6 +227,19 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
               textContentType="none"
               autoComplete="off"
               autoCapitalize="none"
+              {...NEXT_FIELD}
+            />
+            <InputField
+              label={t("vault.field.address")}
+              hint={{
+                name: t("common.about", { label: t("vault.field.address") }),
+                text: t("vault.field.addressHelp"),
+              }}
+              value={form.address}
+              onChange={(address) => set({ address })}
+              keyboardType="url"
+              autoCapitalize="none"
+              placeholder={KEY_ADDRESS_EXAMPLE}
               {...NEXT_FIELD}
             />
             <DescriptionField value={form.description} onChange={(description) => set({ description })} />

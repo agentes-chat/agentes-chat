@@ -7,6 +7,7 @@ import { vaultOrigin } from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { UUID } from "../authority";
+import { runReadOutsideById } from "../outside";
 import { type VaultRunPerson, vaultPersonOfRun } from "./access";
 import {
   VAULT_USE_ACTIONS,
@@ -83,6 +84,8 @@ export async function recordVaultUse(
   const person = await vaultPersonOfRun(db, run);
   const forWhom = use.approvedBy ?? person.personId;
   const origin = use.origin ? vaultOrigin(use.origin) : null;
+  // Where a key went is suggested as its address (`addressesSeen`): never what a page may have named.
+  const told = origin && use.action === "key" && (await runReadOutsideById(db, run.orgId, run.runId)) ? null : origin;
   const now = vaultNow(deps);
   await db.transaction(async (tx) => {
     await tx.insert(vaultUses).values({
@@ -93,7 +96,7 @@ export async function recordVaultUse(
       onBehalfOfUserId: forWhom,
       runId: run.runId,
       routineId: routineRef(run.orgId, person.routineId),
-      origin,
+      origin: told,
       createdAt: now,
     });
     await tx.update(vaultItems).set({ lastUsedAt: now }).where(eq(vaultItems.id, itemId));

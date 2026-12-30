@@ -27,6 +27,13 @@ export interface ExecRequest {
   answers?: ExecAnswers;
 }
 
+/** One key a command was given: whose approval released it, and where it plainly goes. */
+export interface VaultKeyUse {
+  itemId: string;
+  approvedBy?: string;
+  origin?: string;
+}
+
 /**
  * What the call a command answers needs besides its result, kept with the request: when the process that asked is gone
  * by the time the command ends, another gives the answer in its place, without running it again.
@@ -40,7 +47,7 @@ export interface ExecAnswers {
   /** What the audit log says ran, masked. */
   command: string;
   /** The Vault keys it was given, by name and item, never a value. */
-  keys?: { names: string[]; uses: { itemId: string; approvedBy?: string }[] };
+  keys?: { names: string[]; uses: VaultKeyUse[] };
 }
 
 export interface ExecResult {

@@ -106,6 +106,8 @@ export interface VaultItem {
   keyName: string | null;
   /** A key's last characters, a certificate's file name, or a server key's public half. */
   keyHint: string | null;
+  /** The only hosts a key may go to (ADR 0353); empty, anywhere. */
+  addresses: string[];
   /** A server key: the line to paste on each server, and the words it ends with there. */
   serverLine: { paste: string; ending: string } | null;
   hasSecret: boolean;
@@ -143,6 +145,8 @@ export interface VaultUse {
 export interface VaultItemDetail extends VaultItem {
   /** The newest 30. */
   uses: VaultUse[];
+  /** A key with no address, for whoever may edit it: where it went so far (`addressesSeen`), to make its list. */
+  addressesSeen: string[];
   /**
    * A contact whose saved fields can't be read here (sealed with a key this server no longer has, or a row moved):
    * `contact` is null and a person saves its fields again.
@@ -212,6 +216,7 @@ export interface VaultItemInput {
   /** Login password or key value. */
   secret?: string;
   keyName?: string;
+  addresses?: string[];
   certificate?: VaultCertificateInput;
   contact?: VaultContactFields;
   access?: VaultAccess;
@@ -226,6 +231,8 @@ export interface VaultItemPatch {
   /** A new value; absent keeps the saved one. */
   secret?: string;
   keyName?: string;
+  /** Keys: every host it may go to; an empty list, anywhere. */
+  addresses?: string[];
   /** A new file with its password, in place of the saved one. */
   certificate?: VaultCertificateInput;
   contact?: VaultContactFields;
@@ -319,6 +326,8 @@ export interface VaultItemForAgent {
   match: VaultMatch;
   username: string | null;
   keyName: string | null;
+  /** The only hosts a key may go to, when it has any. */
+  addresses?: string[];
   /** A certificate's file name, as whoever saved it called it. */
   fileName?: string;
   contact: VaultContactFields | null;
@@ -375,6 +384,8 @@ export const VAULT_LIMITS = {
   csvBytes: 2 * 1024 * 1024,
   csvRows: 5000,
   importKeys: 200,
+  /** Hosts one key goes to. */
+  addresses: 10,
 } as const;
 
 export const vaultNow = (deps: Pick<VaultDeps, "now">) => deps.now?.() ?? new Date();

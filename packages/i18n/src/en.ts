@@ -4268,6 +4268,9 @@ export const en = {
       set_workspace_email_some_off: "Turn off email for <b>{{agents}}</b>",
       set_workspace_email_new_on: "Give new agents an email address that is on",
       set_workspace_email_new_off: "Leave new agents' email off",
+      add_key_address: "Let <b>{{name}}</b>, the key for {{known}}, also go to <b>{{address}}</b>",
+      /** Under the change above, until someone decides. */
+      keyAddressStopped: "The key wasn't sent there. Apply only if you know this address.",
       computer_rename: "Rename the computer <b>{{name}}</b>",
       computer_pause: "Pause the computer <b>{{name}}</b>",
       computer_resume: "Resume the computer <b>{{name}}</b>",
@@ -5934,6 +5937,7 @@ export const en = {
       changed_set_workspace_email_some_off: "Turned off email for <b>{{agents}}</b>",
       changed_set_workspace_email_new_on: "New agents get an email address that is on",
       changed_set_workspace_email_new_off: "New agents' email starts off",
+      changed_add_key_address: "Let the key <b>{{name}}</b> also go to <b>{{address}}</b>",
       changed_computer_rename: "Renamed the computer <b>{{name}}</b>",
       changed_computer_pause: "Paused the computer <b>{{name}}</b>",
       changed_computer_resume: "Resumed the computer <b>{{name}}</b>",
@@ -6625,6 +6629,11 @@ export const en = {
       keyName: "Variable name",
       keyNameHelp: "Your agents use the key by this name in a command.",
       keyNamePlaceholder: "ACME_API_KEY",
+      address: "Address",
+      addressHelp: "Where agents may send this key. Left empty, anywhere.",
+      /** Under it while empty: where the key went, and the button that makes it the list. */
+      addressSeen: "Sent so far to {{address}}.",
+      addressOnly: "Allow only there",
       value: "Value",
       /** A certificate (.pfx, .p12, .pem): its file, the password that opens it, and its variable's ⓘ. */
       certificateFile: "Certificate file",
@@ -20809,6 +20818,7 @@ export const en = {
       titleRequired: "Give it a name.",
       tooLong: "That's too long. The limit is {{max}}.",
       notHttps: "Use an address that starts with https://",
+      addressInvalid: "Use an internet address, like api.example.com",
       keyNameInvalid: "Use capital letters, digits and _ in the name, like `ACME_API_KEY`.",
       keyNameReserved: "This name is reserved. Pick another one.",
       keyNameTaken: "This name is already used here.",
@@ -24457,6 +24467,8 @@ export const en = {
         outsideFed: "Started by a webhook or an app's message, so it can't do this",
         credential: "It sends what looks like a key",
         repo: "That repository isn't on the agent's list",
+        /** A command that would send a Vault key to another address than its own. */
+        keyAddress: "It sends a key to another address",
       },
       gave: "given",
       answered: "answered",

@@ -342,6 +342,10 @@ describe("an item's form", () => {
     ).toEqual({ description: "For CI" });
     const key = item({ id: "k", kind: "key", website: null, username: null, keyName: "OLD_KEY", connectionId: "c1" });
     expect(itemPatch(key, { ...formOf(key), keyName: "NEW_KEY" })).toEqual({ keyName: "NEW_KEY" });
+    expect(itemPatch(key, { ...formOf(key), address: "api.example.com/v1" })).toEqual({
+      addresses: ["api.example.com"],
+    });
+    expect(editProblem(key, { ...formOf(key), address: "the Acme one" })).toBe("address");
     const contact = item({ id: "p", kind: "contact", website: null, username: null, contact: { fullName: "Ana" } });
     expect(itemPatch(contact, { ...formOf(contact), contact: { fullName: "Ana", city: "Recife" } })).toEqual({
       contact: { fullName: "Ana", city: "Recife" },

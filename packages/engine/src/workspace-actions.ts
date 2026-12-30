@@ -73,6 +73,7 @@ import {
   sameSet,
   str,
 } from "./lodi-actions/shared";
+import { keyAddressAction } from "./lodi-actions/vault";
 import { WORKSPACE_ADMIN_ACTIONS } from "./lodi-actions/workspace";
 import type { MailDeps } from "./mail/accounts";
 import { isEmailAddress } from "./mail/text";
@@ -2565,6 +2566,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   ...WORKSPACE_ADMIN_ACTIONS,
   ...KNOWLEDGE_ACTIONS,
   ...EMAIL_ACTIONS,
+  keyAddressAction,
 ];
 
 export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.id === id) ?? null;

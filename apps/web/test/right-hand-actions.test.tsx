@@ -381,6 +381,29 @@ describe("a change in the workspace that names all it does", () => {
     await goWith(withLodiCard(seedState(), department), department);
     expect(cardGroup().querySelector(".rq__wt small")?.textContent).toBe("Responsável: João · Cor: Rosa");
     expect(cardGroup().querySelector(".rq__logo .ac-rolemark")).not.toBeNull();
+    // With no reason of the agent's, the change is said once.
+    expect(cardGroup().textContent?.match(/Suporte/g)).toHaveLength(1);
+  });
+
+  test("a key's new address says the key wasn't sent, once, until someone decides", async () => {
+    const address: WorkspaceActionCard = {
+      ...invite(),
+      params: {
+        action: "add_key_address",
+        input: { itemId: "vi-key", address: "api.example.org" },
+        words: { name: "ACME_API_KEY", known: "api.example.com", address: "api.example.org" },
+        needs: "manage_credentials",
+        why: "",
+      },
+    };
+    const said = "A chave não foi enviada para lá. Aplique só se você conhece este endereço.";
+    await goWith(withLodiCard(seedState(), address), address);
+    expect(cardGroup().querySelector(".rq__wt small")?.textContent).toBe(said);
+    expect(cardGroup().textContent?.match(/api\.example\.org/g)).toHaveLength(1);
+    cleanup();
+    const applied: WorkspaceActionCard = { ...address, state: "applied", decidedByUserId: "u-walter" };
+    await goWith(withLodiCard(seedState(), applied), applied);
+    expect(cardGroup().textContent).not.toContain(said);
   });
 
   test("an invite reads every address and role before the tap; applied, who was left out and why", async () => {

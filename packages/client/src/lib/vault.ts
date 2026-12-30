@@ -60,6 +60,35 @@ export const ownKeyFirst = (item: Pick<VaultItem, "keyName">, items: readonly Va
 /** A key's variable name, as the computer takes it (`SECRET_NAME` in `packages/adapters/src/secret-box.ts`). */
 export const VAULT_KEY_NAME = /^[A-Z][A-Z0-9_]{0,63}$/;
 
+/** What a key's address field shows while it is empty. */
+export const KEY_ADDRESS_EXAMPLE = "api.example.com";
+
+/**
+ * A key's hosts as its field takes them (`api.example.com, https://uploads.example.net/v1`), or null when one isn't an
+ * address. The server decides what is one on the internet.
+ */
+export function keyAddresses(typed: string): string[] | null {
+  const hosts = typed
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((part) =>
+      part
+        .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+        .replace(/^(\[[^\]]*\]|[^/?#:]*).*$/, "$1")
+        .toLowerCase(),
+    );
+  return hosts.every((host) => /^(\[[\da-f:]+\]|[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+)$/u.test(host))
+    ? [...new Set(hosts)]
+    : null;
+}
+
+/** A key's address in a change to it, when `typed` differs from what it has (no address: as typed, for the form to refuse). */
+export const addressPatch = (item: Pick<VaultItem, "kind" | "addresses">, typed: string) => {
+  if (item.kind !== "key") return {};
+  const addresses = keyAddresses(typed) ?? [typed];
+  return addresses.join() === (item.addresses ?? []).join() ? {} : { addresses };
+};
+
 /**
  * Names a key can't have: they decide where an AI tool's sign-in or requests go. Mirrors `isReservedSecretName`
  * (`packages/adapters/src/secret-box.ts`), so a form says it before the server refuses.

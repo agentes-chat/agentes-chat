@@ -32,6 +32,7 @@ import {
   viewerManages,
   viewerSees,
 } from "./access";
+import { addressesSeen, cleanAddresses } from "./key-address";
 import { openItemValue, sealItemValue } from "./seal";
 import {
   CONTACT_FIELDS,
@@ -385,8 +386,10 @@ export async function getVaultItem(
   const { item, connection } = await visibleItem(deps.db, orgId, itemId, viewer);
   const view = await itemView(deps, item, connection, viewer, { contact: false });
   const { contact, unreadable } = await readContact(deps, item);
-  const uses = viewerManages(item.ownerUserId, viewer) ? await listUses(deps.db, orgId, item.id) : [];
-  return { ...view, contact, uses, unreadable };
+  const manages = viewerManages(item.ownerUserId, viewer);
+  const uses = manages ? await listUses(deps.db, orgId, item.id) : [];
+  const seen = manages ? await addressesSeen(deps.db, item) : [];
+  return { ...view, contact, uses, addressesSeen: seen, unreadable };
 }
 
 /** Saves a new built-in item: personal for anyone, team for who manages credentials. */
@@ -412,6 +415,7 @@ export async function createVaultItem(
   let contact: VaultContactFields | null = null;
   let plaintext: string | null = null;
   let keyHint: string | null = null;
+  let addresses: string[] = [];
   if (kind === "login") {
     website = cleanWebsite(input.website);
     match = cleanMatch(input.match);
@@ -421,6 +425,7 @@ export async function createVaultItem(
     keyName = cleanKeyName(input.keyName);
     plaintext = input.secret ? cleanSecret(input.secret, kind) : null;
     keyHint = plaintext && keyHintOf(plaintext);
+    addresses = cleanAddresses(input.addresses);
   } else if (kind === "certificate") {
     keyName = cleanKeyName(input.keyName, kind);
     ({ value: plaintext, fileName: keyHint } = cleanCertificate(input.certificate));
@@ -450,6 +455,7 @@ export async function createVaultItem(
         username,
         keyName,
         keyHint,
+        addresses,
         ...(sealed ?? {}),
         ...access,
         createdByUserId: userId,
@@ -518,6 +524,11 @@ export async function updateVaultItem(
     if (!external) await assertKeyNameFree(db, { ...item, keyName }, item.id);
     set.keyName = keyName;
     changed.push("keyName");
+  }
+  if (patch.addresses !== undefined) {
+    if (kind !== "key") throw wrongField("address");
+    set.addresses = cleanAddresses(patch.addresses);
+    changed.push("addresses");
   }
   if (patch.title !== undefined) {
     // An emptied name falls back as on creation: a contact's goes by its (new or saved) fields (ADR 0144).
@@ -588,6 +599,40 @@ export async function updateVaultItem(
   });
   await publishVaultChanged(deps.pubsub, orgId);
   return itemView(deps, row, connection, viewer);
+}
+
+/**
+ * One more host a key may go to, or one it no longer may (`on` false), by whoever edits the key: the one press where
+ * its refusal is told (ADR 0353), and that press's Undo. Whether anything changed, and the key's name.
+ */
+export async function setKeyAddress(
+  deps: Pick<VaultDeps, "db" | "pubsub" | "now">,
+  userId: string,
+  orgId: string,
+  itemId: string,
+  host: string,
+  on: boolean,
+): Promise<{ changed: boolean; name: string }> {
+  const viewer = await vaultViewer(deps.db, userId, orgId);
+  const { item } = await managedItem(deps.db, orgId, itemId, viewer);
+  const mine = and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id));
+  const changed = await deps.db.transaction(async (tx) => {
+    // Read again, held: two presses at once each keep their address.
+    const [now] = await tx.select({ known: vaultItems.addresses }).from(vaultItems).where(mine).for("update");
+    const known = now?.known ?? [];
+    const addresses = on ? cleanAddresses([...known, host]) : known.filter((address) => address !== host);
+    // The last one stays: a key with none goes anywhere.
+    if (item.kind !== "key" || addresses.length === known.length || addresses.length === 0) return false;
+    await tx
+      .update(vaultItems)
+      .set({ addresses, updatedAt: vaultNow(deps) })
+      .where(mine);
+    await recordPersonUse(tx, { orgId, itemId: item.id, userId, action: "edit" });
+    await auditItem(tx, orgId, userId, "vault.item_changed", item, { fields: ["addresses"], host });
+    return true;
+  });
+  if (changed) await publishVaultChanged(deps.pubsub, orgId);
+  return { changed, name: item.keyName ?? item.title };
 }
 
 /**

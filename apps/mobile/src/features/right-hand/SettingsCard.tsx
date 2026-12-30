@@ -368,7 +368,7 @@ function WorkspaceActionView({
       agentId={agentId ?? ""}
       waitsFor={may ? "you" : t("rightHand.action.only")}
       answer={answer}
-      lead={card.params.why || plain}
+      lead={card.params.why}
       well={{
         // A department's own mark, once it has one.
         tile: words.icon ? (

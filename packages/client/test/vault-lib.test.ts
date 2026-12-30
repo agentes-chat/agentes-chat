@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { VaultItem } from "../src";
 import {
+  addressPatch,
   CERTIFICATE_NAME_MAX,
   canMoveVaultItem,
   certificateNameOf,
@@ -9,6 +10,7 @@ import {
   envImportInput,
   envReview,
   isReservedKeyName,
+  keyAddresses,
   ownKeyFirst,
   parseEnvFile,
   savedKeyNames,
@@ -181,6 +183,23 @@ test("a person's own key goes before the team's of the same name, only while age
   const certificate: VaultItem = { ...team, id: "certificate", kind: "certificate" };
   expect(ownKeyFirst(certificate, [certificate, own])).toBe(true);
   expect(ownKeyFirst(certificate, [certificate, { ...certificate, id: "mine", scope: "personal" }])).toBe(true);
+});
+
+test("a key's address: hosts as people write them, and only what changed is sent", () => {
+  expect(keyAddresses(" https://API.example.com/v1?x=1, uploads.example.net:8443  api.example.com ")).toEqual([
+    "api.example.com",
+    "uploads.example.net",
+  ]);
+  expect(keyAddresses("")).toEqual([]);
+  expect(keyAddresses("[2001:DB8::1]:8443, my_app.example.com/v1")).toEqual(["[2001:db8::1]", "my_app.example.com"]);
+  expect(keyAddresses("api.example.com, the Acme one")).toBeNull();
+  const key = item({ addresses: ["api.example.com"] });
+  expect(addressPatch(key, "https://api.example.com")).toEqual({});
+  expect(addressPatch(key, "")).toEqual({ addresses: [] });
+  expect(addressPatch(item({}), "")).toEqual({});
+  // Still a change, for Save to say what is wrong.
+  expect(addressPatch(key, "the Acme one")).toEqual({ addresses: ["the Acme one"] });
+  expect(addressPatch(item({ kind: "login" }), "api.example.com")).toEqual({});
 });
 
 describe("the review list", () => {

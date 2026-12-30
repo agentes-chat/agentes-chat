@@ -52,6 +52,7 @@ import {
   cleanWebsite,
   connectionRow,
 } from "./items";
+import { checkKeyAddress } from "./key-address";
 import { named, refuse, VaultRefusal, vaultItemName, vaultPlaceName } from "./refusals";
 import { openItemValue, readItemValue, sealItemValue, sourceCall, sourceConnection, sourceOf } from "./seal";
 import {
@@ -516,6 +517,8 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
  * call came through a card, so calling again brings another (unset for a rule's call, a never-asking agent's, an MCP
  * server's): only then does a refusal point at one. `certificates`: the caller is a command, which takes them as files
  * (a list: only these, the ones its card named), and server keys too; anywhere else the name of either finds nothing.
+ * `hosts`: where the command plainly sends each key (`keyHostsIn`), refused when that isn't on its list, unless
+ * `approvedBy` saw the command whole and said yes.
  */
 export async function releaseVaultKeys(
   deps: VaultDeps,
@@ -525,7 +528,13 @@ export async function releaseVaultKeys(
     approvedBy = null,
     byCard = false,
     certificates = false,
-  }: { approvedBy?: string | null; byCard?: boolean; certificates?: boolean | string[] } = {},
+    hosts,
+  }: {
+    approvedBy?: string | null;
+    byCard?: boolean;
+    certificates?: boolean | string[];
+    hosts?: ReadonlyMap<string, ReadonlySet<string>>;
+  } = {},
 ): Promise<VaultReleasedKey[]> {
   const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
   if (wanted.length === 0) return [];
@@ -584,6 +593,7 @@ export async function releaseVaultKeys(
     }
     const connection = connectionOf(state, item);
     const source = connection ? sourceNameOf(deps.sources, connection.kind) : "the Vault";
+    if (!approvedBy) checkKeyAddress(item, hosts?.get(name));
     const value = await valueForRun(deps, item, connection, source, person.mayAsk);
     const byApproval = !ready.includes(item) && approvedBy ? { approvedBy } : {};
     const file = item.kind !== "key" ? { file: certificateType(item.keyHint ?? "") ?? ("pem" as const) } : {};

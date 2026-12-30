@@ -14,11 +14,14 @@ import { relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
 import {
+  addressPatch,
   CERTIFICATE_NAME_MAX,
   type CertificateDraft,
   canMoveVaultItem,
   certificateInput,
   deleteWords,
+  KEY_ADDRESS_EXAMPLE,
+  keyAddresses,
   NO_CERTIFICATE,
   ownKeyFirst,
 } from "@agenteschat/client/lib/vault";
@@ -130,6 +133,8 @@ export interface ItemDraft {
   match: VaultMatch;
   username: string;
   keyName: string;
+  /** A key's hosts, as typed. */
+  address: string;
   contact: VaultContactFields;
 }
 
@@ -140,6 +145,7 @@ export const draftOf = (i: VaultItem): ItemDraft => ({
   match: i.match,
   username: i.username ?? "",
   keyName: i.keyName ?? "",
+  address: (i.addresses ?? []).join(", "),
   contact: { ...(i.contact ?? {}) },
 });
 
@@ -153,7 +159,7 @@ export function cleanContact(c: VaultContactFields): VaultContactFields {
   return out;
 }
 
-export type DraftErrors = Partial<Record<"title" | "website" | "keyName" | "secret" | "contact", string>>;
+export type DraftErrors = Partial<Record<"title" | "website" | "keyName" | "address" | "secret" | "contact", string>>;
 
 /**
  * What is wrong with a draft before the server says so, in the person's words. `secret`: the value typed, or a
@@ -172,6 +178,7 @@ export function draftErrors(
   if (kind === "login" && !vaultOrigin(d.website)) e.website = t("vault.error.website");
   if ((kind === "key" || kind === "certificate" || kind === "server_key") && !KEY_NAME.test(d.keyName.trim()))
     e.keyName = t("vault.error.keyName");
+  if (kind === "key" && !keyAddresses(d.address)) e.address = t("errors.vault.addressInvalid");
   if (kind === "contact" && Object.keys(cleanContact(d.contact)).length === 0) e.contact = t("vault.error.contact");
   if (kind === "certificate") {
     if (needsSecret && !secret) {
@@ -189,7 +196,8 @@ export function draftErrors(
 
 /**
  * The fields of an item by kind, in the order a person fills them. `secret` is the value's own block (a field in a
- * new item, Show / Copy / Change in a saved one); `locked` are the fields a password manager keeps.
+ * new item, Show / Copy / Change in a saved one); `addressNote` stands under a key's address; `locked` are the fields a
+ * password manager keeps.
  */
 export function ItemFields({
   kind,
@@ -199,6 +207,7 @@ export function ItemFields({
   locked = false,
   errors,
   secret,
+  addressNote,
 }: {
   kind: VaultItemKind;
   draft: ItemDraft;
@@ -207,6 +216,7 @@ export function ItemFields({
   locked?: boolean;
   errors: DraftErrors;
   secret: ReactNode;
+  addressNote?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -339,6 +349,28 @@ export function ItemFields({
           />
         </Field>
         {!file && secret}
+        {!file && filled(draft.address) && (
+          <Field
+            label={t("vault.field.address")}
+            error={errors.address}
+            hint={{
+              name: t("common.about", { label: t("vault.field.address") }),
+              text: errors.address || readOnly ? undefined : t("vault.field.addressHelp"),
+            }}
+          >
+            <Input
+              value={draft.address}
+              readOnly={readOnly}
+              inputMode="url"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={readOnly ? undefined : KEY_ADDRESS_EXAMPLE}
+              onChange={(e) => onDraft({ address: e.target.value })}
+            />
+            {addressNote}
+          </Field>
+        )}
         {title}
         {description}
       </div>
@@ -525,6 +557,7 @@ export function VaultItemDialog({
       key={fieldsPending ? "listed" : "detail"}
       item={item}
       uses={detail.data?.uses}
+      addressesSeen={detail.data?.addressesSeen}
       usesFailed={detail.isError}
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
@@ -539,6 +572,7 @@ export function VaultItemDialog({
 function ItemDialog({
   item,
   uses,
+  addressesSeen,
   usesFailed,
   fieldsPending,
   unreadable,
@@ -549,6 +583,7 @@ function ItemDialog({
 }: {
   item: VaultItem;
   uses: VaultUse[] | undefined;
+  addressesSeen: string[] | undefined;
   /** The item's details didn't load: its uses are unknown, not none. */
   usesFailed: boolean;
   /** A contact whose fields haven't come yet (or didn't load): no form until they do. */
@@ -595,6 +630,13 @@ function ItemDialog({
     if (!saved) return;
     toast.show(t("vault.item.saved"));
     onClose();
+  };
+  const keepAddress = async (addresses: string[]) => {
+    const saved = await actions.update(item.id, { addresses });
+    if (!saved) return;
+    // What the person typed meanwhile stays.
+    setDraft((d) => (d.address.trim() ? d : { ...d, address: draftOf(saved).address }));
+    toast.show(t("vault.item.saved"));
   };
   // Who has access shows at once and its dialog closes; a refusal puts it back and says why.
   const setAccess = (next: VaultItem["access"]) => {
@@ -691,6 +733,20 @@ function ItemDialog({
                 readOnly={!editable}
                 locked={external}
                 errors={errors}
+                addressNote={
+                  addressesSeen?.length && !item.addresses?.length && !draft.address.trim() ? (
+                    <SettingNote
+                      icon="globe"
+                      action={
+                        <Button size="sm" loading={actions.updating} onClick={() => void keepAddress(addressesSeen)}>
+                          {t("vault.field.addressOnly")}
+                        </Button>
+                      }
+                    >
+                      {t("vault.field.addressSeen", { address: addressesSeen.join(", ") })}
+                    </SettingNote>
+                  ) : null
+                }
                 secret={
                   item.kind === "contact" ? null : item.kind === "server_key" ? (
                     <ServerKeyLine item={item} />
@@ -811,6 +867,7 @@ function patchOf(
   if (d.description.trim() !== item.description) p.description = d.description.trim();
   if (item.kind !== "login" && item.kind !== "contact" && d.keyName.trim() !== (item.keyName ?? ""))
     p.keyName = d.keyName.trim();
+  Object.assign(p, addressPatch(item, d.address));
   if (external) return p;
   // A login with no name goes by its site's, a key or a certificate by its variable's.
   const title =

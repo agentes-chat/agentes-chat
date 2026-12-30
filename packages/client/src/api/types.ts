@@ -4552,6 +4552,7 @@ export const WORKSPACE_ACTION_IDS = [
   "calendar_event",
   "set_agent_email",
   "set_workspace_email",
+  "add_key_address",
 ] as const;
 
 /** What the change was made to (link it: issue → Issues, wiki_page → Wiki, routine → Rotinas…). */

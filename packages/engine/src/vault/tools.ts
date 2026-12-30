@@ -111,7 +111,7 @@ function itemLine(item: VaultItemForAgent, owner: string): string {
     case "key":
     case "server_key":
       // The variable name goes in run_code's `keys`; the id in vault_save, to change its description.
-      return `- ${item.keyName ?? "(no variable name)"} (${at}):\n${itemBlock([quoted(item.title), ...about])}`;
+      return `- ${item.keyName ?? "(no variable name)"} (${at})${item.addresses ? `, only for ${item.addresses.join(", ")}` : ""}:\n${itemBlock([quoted(item.title), ...about])}`;
     case "certificate":
       return `- ${item.keyName} (${at}):\n${itemBlock([
         `${quoted(item.title)}, file ${quoted(item.fileName ?? "")}`,

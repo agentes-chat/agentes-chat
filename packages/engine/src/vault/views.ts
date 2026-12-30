@@ -172,6 +172,7 @@ export async function itemView(
       item.kind === "server_key" && item.keyHint
         ? { paste: serverKeyLine(item.keyHint), ending: serverKeyEnding(item.keyHint) }
         : null,
+    addresses: [...item.addresses],
     hasSecret: value,
     contact: options.contact === false ? null : await contactOf(deps, item),
     connectionId: item.connectionId,
@@ -208,6 +209,7 @@ export function agentView(
     match: item.match as VaultMatch,
     username: item.username,
     keyName: item.keyName,
+    ...(item.addresses.length > 0 ? { addresses: [...item.addresses] } : {}),
     ...(item.kind === "certificate" && item.keyHint ? { fileName: item.keyHint } : {}),
     contact: item.kind === "contact" ? (contact ?? {}) : null,
     place,
