@@ -494,9 +494,9 @@ describe("work asked out loud in a call, asked for more as its answer is written
   });
 });
 
-/** Rui asked out loud in a call, as the voice service hands it over (`voiceHandoff`). */
 /** Every ask of a test is of one call. */
 const CALL_ID = crypto.randomUUID();
+/** Rui asked out loud in a call, as the voice service hands it over (`voiceHandoff`). */
 const askInCall = (w: World, words = "Como fechou novembro?") =>
   w.db.transaction((tx) =>
     deliverNotice(tx, {

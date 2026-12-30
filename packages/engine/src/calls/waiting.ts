@@ -1,7 +1,7 @@
 import { and, type Database, desc, type Executor, eq, isNotNull, schema, sql } from "@agenteschat/db";
 import { audienceSql } from "../audience";
 import { threadIsConfidential } from "../confidential";
-import { headsUpSql } from "../consultations";
+import { headsUpSql, reportsItselfSql } from "../consultations";
 import { getChannelCached } from "../context";
 import { isAgentOnlyDm } from "../dms";
 import { runReadOutsideById } from "../outside";
@@ -23,7 +23,12 @@ export async function askingCallOf(db: Executor, run: { id: string; orgId: strin
   const channel = await getChannelCached(db as Database, run.orgId, run.channelId);
   if (!channel || !isAgentOnlyDm(channel)) return null;
   const askers = await db
-    .select({ orgId: agentRuns.orgId, agentId: agentRuns.agentId, triggerMessageId: agentRuns.triggerMessageId })
+    .select({
+      orgId: agentRuns.orgId,
+      agentId: agentRuns.agentId,
+      triggerMessageId: agentRuns.triggerMessageId,
+      threadRootId: agentRuns.threadRootId,
+    })
     .from(agentConsultations)
     .innerJoin(agentRuns, eq(agentRuns.id, agentConsultations.askerRunId))
     .where(
@@ -32,15 +37,15 @@ export async function askingCallOf(db: Executor, run: { id: string; orgId: strin
         eq(agentConsultations.targetRunId, run.id),
         eq(agentConsultations.status, "open"),
         sql`not ${headsUpSql(sql`${agentConsultations}`)}`,
-        // Work that reports to the people itself (`handOverWork`): nothing of it comes back for the call to say.
-        sql`not exists (select 1 from ${agentRuns} t where t.id = ${run.id}::uuid and t.work_id is not null)`,
+        sql`not ${reportsItselfSql}`,
       ),
     )
     .orderBy(desc(agentConsultations.createdAt));
   for (const asker of askers) {
     const call = await askedCallOf(db, asker);
     const personId = call && (await callAskBehind(db, asker))?.personId;
-    if (call && personId) return { callId: call.id, speakerId: asker.agentId, personId };
+    if (call && personId)
+      return { callId: call.id, speakerId: asker.agentId, personId, threadRootId: asker.threadRootId };
   }
   return null;
 }
@@ -50,16 +55,26 @@ export interface WaitingCall {
   callId: string;
   speakerId: string;
   personId: string | null;
+  /** The thread that agent was asked in. */
+  threadRootId: string;
 }
 
 /** The live call that waits on the run: the one its own work was asked in, or another agent's (`askingCallOf`). */
 export async function waitingCallOf(
   db: Executor,
-  run: { id: string; orgId: string; channelId: string; agentId: string; triggerMessageId: string },
+  run: {
+    id: string;
+    orgId: string;
+    channelId: string;
+    agentId: string;
+    triggerMessageId: string;
+    threadRootId: string;
+  },
 ): Promise<WaitingCall | null> {
   const callId = await callOfRun(db, run);
   if (!callId) return askingCallOf(db, run);
-  return { callId, speakerId: run.agentId, personId: (await callAskBehind(db, run))?.personId ?? null };
+  const personId = (await callAskBehind(db, run))?.personId ?? null;
+  return { callId, speakerId: run.agentId, personId, threadRootId: run.threadRootId };
 }
 
 /**
@@ -73,7 +88,8 @@ export async function unsayable(
   call: WaitingCall,
   now = new Date(),
 ): Promise<"heard" | "kept" | null> {
-  if (await threadIsConfidential(db, run.orgId, run.threadRootId)) return "kept";
+  for (const thread of new Set([run.threadRootId, call.threadRootId]))
+    if (await threadIsConfidential(db, run.orgId, thread)) return "kept";
   if (call.speakerId === run.agentId) return (await askedBeforeGuest(db, call.callId, run, now)) ? "heard" : null;
   if (await outsideMeetingOf(db, { id: call.callId, orgId: run.orgId })) return "heard";
   if (await guestHere(db, call.callId, now)) return "heard";

@@ -79,6 +79,11 @@ beforeAll(async () => {
           : { chunks: [], toolUses: [{ name: "say_now", input: { text: ownLine } }] };
       if (last.includes("tool_result")) return { chunks: ["I asked them."] };
       const ask = (agent: string, question: string) => ({ name: "ask_agent", input: { agent, question } });
+      if (last.includes("shelf"))
+        return {
+          chunks: [],
+          toolUses: [{ name: "tell_agent", input: { agent: "@stock", message: "Tidy the shelf in the back." } }],
+        };
       const asks = [
         ...(last.includes("lamps") ? [ask("@stock", "How many lamps are left?")] : []),
         ...(last.includes("chairs") ? [ask("@yard", "How many chairs are left?")] : []),
@@ -536,6 +541,25 @@ test("work handed over whose result comes back waits in the call as a question d
   expect(await askingCallOf(f.db, run)).toBeNull();
 });
 
+test("work handed on that reports by itself is none of the call's: no wait shown, and stop leaves it alone", async () => {
+  const call = await directCall();
+  await ask(call.id, "Have the shelf in the back tidied.");
+  const [theirs] = held;
+  const [work] = await f.db.select().from(schema.agentWorks);
+  expect(work).toMatchObject({ status: "live" });
+  expect(heard()).toEqual([["I asked them.", false]]);
+  expect(voice.nows.some((n) => n.step === "Waiting for another agent's answer")).toBe(false);
+  await stop(call.id);
+  await drain();
+  expect((await runOf(theirs ?? "")).status).toBe("queued");
+  expect(await asked()).toMatchObject([{ kind: "note", status: "open" }]);
+  // A question that joins that very run is the call's all the same: the colleague knows that a person waits.
+  await ask(call.id, "How many lamps are left?");
+  expect(await asked()).toMatchObject([{ kind: "note" }, { kind: "question", targetRunId: theirs }]);
+  expect(await askingCallOf(f.db, await runOf(theirs ?? ""))).toMatchObject({ callId: call.id });
+  expect(heard().at(-1)).toEqual(["I asked them.", true]);
+});
+
 /** Asked out loud and not started: the agent's own run, and the line it says as the voice service hears it. */
 async function ownWork(callId: string) {
   await voiceHandoff(calls, { callId, agentId: f.agent.id, speaker: `u:${f.owner.id}`, text: "Are you there?" });
@@ -606,6 +630,12 @@ test("a line is refused once the colleague read something outside, in a confiden
   // The tool gateway refuses it there already; a line taken just before is looked at as it is said.
   expect((await say(LINE)).isError).toBe(true);
   const waits = await askingCallOf(f.db, run);
+  expect(waits && (await unsayable(f.db, run, waits))).toBe("kept");
+  await f.db.delete(schema.confidentialThreads);
+  // Nor when it is the thread of the agent that asked that turned confidential meanwhile.
+  await f.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: f.org.id, channelId: call.channelId, rootMessageId: waits?.threadRootId ?? "" });
   expect(waits && (await unsayable(f.db, run, waits))).toBe("kept");
   await f.db.delete(schema.confidentialThreads);
   await addRunStep(f.db, run, "tool_result", { name: "web_fetch", content: "A page", data: { outside: true } });
