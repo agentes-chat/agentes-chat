@@ -182,8 +182,8 @@ async function readOutsideItself(db: Executor, run: OutsideRun): Promise<boolean
 /**
  * One of the run's tool results came from outside, a computer turn still at work began a call of its own that reads
  * there (`readOutside` on its trail: `harnessTried` has it only once the turn ended), or a message carrying outside
- * content (`carriesOutside`: a forwarded one, say) was steered into it while it worked. One statement: every run asks
- * this.
+ * content (`carriesOutside`: a forwarded one, say) was steered into it while it worked, or heard of while it waited
+ * (`whileHeld`). One statement: every run asks this.
  */
 async function stepReadOutside(db: Executor, run: OutsideRun): Promise<boolean> {
   const [step] = await db
@@ -198,7 +198,8 @@ async function stepReadOutside(db: Executor, run: OutsideRun): Promise<boolean> 
             eq(agentRunSteps.kind, "context"),
             sql`(${agentRunSteps.data}->>'readOutside' = 'true' or exists (select 1 from messages m
               where m.org_id = ${run.orgId} and ${carriesOutsideSql(sql.raw("m.meta"))}
-                and m.id in (select jsonb_array_elements_text(${agentRunSteps.data}->'steeredMessageIds')::uuid)))`,
+                and m.id in (select jsonb_array_elements_text(
+                  coalesce(${agentRunSteps.data}->'steeredMessageIds', ${agentRunSteps.data}->'heardMessageIds'))::uuid)))`,
           ),
         ),
       ),

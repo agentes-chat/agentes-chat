@@ -370,7 +370,9 @@ test("a restart wakes the agent once to start its programs again, where it kept 
   if (!notice) throw new Error("not told");
   const { text, refs } = notice.meta.notice as { text: string; refs: Record<string, string> };
   expect(refs.runId).toBe(t.ctx.runId);
-  expect(text).toContain(`"${BOT.what}" (${BOT.why})`);
+  // Its own work going on, as good as the runs that kept what it names.
+  expect([refs.goesOn, refs.alsoRunIds?.split(",").includes(t.ctx.runId)]).toEqual(["1", true]);
+  expect(text).toContain(`"${BOT.what}" ("${BOT.why}")`);
   // The message is served to whoever reads the conversation: the command is the agent's alone.
   const served = JSON.stringify(await listMessages(f.db, f.owner.id, f.org.id, f.general.id, { includeReplies: true }));
   expect(served).toContain(notice.id);

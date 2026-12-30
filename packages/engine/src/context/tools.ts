@@ -71,7 +71,7 @@ import { forwardedThrough, surfaceOfMessage } from "../surfaces/config";
 import { outsideContextNote, promptName } from "../surfaces/outside-posts";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
-import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
+import { neutralizeUntrusted, quotedName, untrustedBlock } from "../untrusted";
 import { wikiHitsForAgent } from "../wiki";
 import { inWorkspaceWords } from "../workspace-mode";
 import { answeredProposal, placeRows, settleRequested } from "./asked";
@@ -172,7 +172,7 @@ export async function speakersOf(db: Database, items: ContextItem[]): Promise<Ma
     .select({ id: schema.users.id, name: schema.users.name })
     .from(schema.users)
     .where(inArray(schema.users.id, [...new Set(said.map((i) => i.createdById as string))]));
-  const names = new Map(rows.map((r) => [r.id, r.name]));
+  const names = new Map(rows.map((r) => [r.id, r.name && quotedName(r.name)]));
   return new Map(
     said.flatMap((i) => (names.get(i.createdById ?? "") ? [[i.id, names.get(i.createdById ?? "") as string]] : [])),
   );

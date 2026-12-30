@@ -580,7 +580,10 @@ export const wentOnSql = (runId: SQL) =>
   sql`exists (select 1 from ${agentRunSteps} go where go.run_id = ${runId} and go.kind = 'context'
     and go.data->>'continuedRunId' is not null)`;
 
-/** On a run's `context` step: the run whose conversation it was given to start from (`continuedTranscript`). */
+/**
+ * On a run's `context` step: the run whose conversation it was given to start from (`continuedTranscript`), or that left
+ * it words of its own (why it took a request of this one back).
+ */
 export const CARRIES_ON = "carriesOn";
 
 /**

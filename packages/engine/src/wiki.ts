@@ -38,7 +38,7 @@ import {
   searchVisible,
 } from "./search";
 import { type Audience, adminChannelSql, taskSeenSql } from "./task-access";
-import { quotedUntrusted } from "./untrusted";
+import { asOneEntry, quotedUntrusted } from "./untrusted";
 import {
   pagesBySlug,
   parseWikiLinks,
@@ -3047,7 +3047,7 @@ export async function retrieveWikiForRun(
     const body = p.body.trim();
     const where = `${p.folder ? `${p.folder}/` : ""}${p.slug}, v${p.version}`;
     const text = full.has(p.id)
-      ? `## [[${p.title}]] (${where})\n${body.length > room ? `${cutText(body, room)}\n[… continues: read it with read_wiki_page]` : body}`
+      ? `## [[${p.title}]] (${where})\n${asOneEntry(cutText(body, room))}${body.length > room ? "\n[… continues: read it with read_wiki_page]" : ""}`
       : `- [[${p.title}]] (${where}): ${cutText(body.replace(/\s+/g, " "), room)}${body.length > room ? "… [read it with read_wiki_page]" : ""}`;
     lines.push(text);
     ids.push(p.id);

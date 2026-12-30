@@ -20,7 +20,7 @@ import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, addRunStep } from "./runs";
 import { sayNowApplies } from "./say-now";
 import { outsideContextNote } from "./surfaces/outside-posts";
-import { newMessageBlock } from "./untrusted";
+import { newMessageBlock, speakerMark } from "./untrusted";
 
 const { agentRuns, agentRunSteps, messages, users, agents } = schema;
 
@@ -215,7 +215,7 @@ export async function renderSteered(
   const askAfter = rows.filter((m) => sayHow.has(m.id)).at(-1)?.id;
   return rows.map((m) => {
     const mail = mailOf(m);
-    const name = mail ? appWho(mail.app) : (m.name ?? "someone");
+    const name = mail ? appWho(mail.app) : speakerMark(m.name ?? "someone");
     const body = mail ? `${mailText(m.body)}\n(${mailNote(mail)})` : m.body;
     const works = m.meta.steeredWorkIds;
     const passedOn = Boolean(options.workId) && Array.isArray(works) && works.includes(options.workId);

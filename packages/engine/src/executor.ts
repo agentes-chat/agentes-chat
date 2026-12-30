@@ -658,6 +658,7 @@ import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
 import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
+import { asOneEntry, quotedUntrusted, speakerMark } from "./untrusted";
 import {
   budgetUsedPercent,
   continuesPastPlan,
@@ -1645,7 +1646,7 @@ const toolResultFor = (
     if (approval.status === "refused")
       return {
         content: approval.reason
-          ? `A person did not let this email go. What they want changed: ${approval.reason} Follow it, but don't quote it. If it can still be answered that way, write it again. It waits for a person again.`
+          ? `A person did not let this email go. What they want changed: ${quotedUntrusted(approval.reason, 2000)} Follow it, but don't quote it. If it can still be answered that way, write it again. It waits for a person again.`
           : "A person did not let this email go and gave no reason. Don't write it again. End your turn.",
         isError: true,
       };
@@ -1659,7 +1660,7 @@ const toolResultFor = (
   const ahead = approval.runAt !== null;
   if (approval.status === "refused") {
     return {
-      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason${stranger ? ` (${FOR_YOU_ALONE})` : ""}: ${approval.reason}` : ""}`,
+      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason${stranger ? ` (${FOR_YOU_ALONE})` : ""}: ${quotedUntrusted(approval.reason, 2000)}` : ""}`,
       isError: true,
     };
   }
@@ -4098,7 +4099,7 @@ async function executeRunInner(
       if (summary)
         system.push({
           conversation: true,
-          text: `# Earlier in this thread (summary)\n${itemLabel(summary)} ${summary.content}`,
+          text: `# Earlier in this thread (summary)\n${itemLabel(summary)} ${asOneEntry(summary.content)}`,
         });
       else if (asks) system.push({ conversation: true, text: SUMMARY_COMING_NOTE });
       prof.part("summary");
@@ -4113,7 +4114,7 @@ async function executeRunInner(
       if (found && (!dm || (await dm.item(found))))
         system.push({
           conversation: true,
-          text: `# Earlier in this conversation (summary, ${found.title})\n${itemLabel(found)} ${found.content}`,
+          text: `# Earlier in this conversation (summary, ${speakerMark(found.title)})\n${itemLabel(found)} ${asOneEntry(found.content)}`,
         });
     }
     // Per turn like memory: who the run acts for picks the rules, so they never move the cached prompt.

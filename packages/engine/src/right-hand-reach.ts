@@ -11,6 +11,7 @@ import {
 } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { guestHere } from "./calls/seats";
+import { forwardedOf } from "./forwarded";
 import { asksAsPerson, wordsOf } from "./message-origin";
 import type { Notice, NoticeKind } from "./notices";
 import { passedOnAsks } from "./reply-policy";
@@ -18,7 +19,7 @@ import { personBehindCall, routineCreatorOf } from "./requester";
 import { isRightHandId, rightHandAwayRun, rightHandReader, routineCreatorReader } from "./right-hand";
 import { routineBriefOf } from "./routine-brief";
 import type { RoutineTrigger } from "./routines";
-import { askedOfRuns } from "./run-inbox";
+import { askedMessages, askedOfRuns } from "./run-inbox";
 import { outsideText } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
 
@@ -41,11 +42,14 @@ export interface RightHandReach {
 }
 
 /**
- * Whether words of somebody besides its person may be behind a run in their own conversation with the right hand. What
- * it leaves for its later runs to read (a memory, a rule, a skill) is then no more theirs than the run was, or those
- * runs would take from it what this one may not do.
+ * Whether words of somebody besides its person may be behind a run. What it leaves for later runs to read (a memory, a
+ * rule, a skill) is then no more theirs than the run was, or those runs would take from it what this one may not do.
+ * For any agent: a message passed on inside the app, whose words are its author's. For the right hand in their own
+ * conversation: all that keeps it from their reach.
  */
 export async function othersWordsBehind(db: Executor, run: Parameters<typeof rightHandReach>[1]): Promise<boolean> {
+  const { asked } = await askedMessages(db, run, [run.runId]);
+  if (asked.some((m) => forwardedOf((asWritten(m) ?? m).meta))) return true;
   const reach = await rightHandReach(db, run);
   return reach?.alone === true && !reach.full;
 }

@@ -146,8 +146,8 @@ export const readsOutside = (c: RunCall) =>
  * How far what a run learns is trusted (ADR 0120): high only with a person behind it whose request they typed in our
  * apps (`typedPersonBehindCall`, ADR 0250: not one posted with a token or bridged in) and no outside content read so far (the web, a page, mail, a connected app, a computer brain's own fetches, a screen, or
  * a conversation relaying any of these: `runReadOutside`, ADR 0117). Everything else stays low: data, never shared,
- * never promoted. `others`: the right hand's run may hold somebody else's words (`othersWordsBehind`), which count as
- * read outside: its later runs may do more than this one.
+ * never promoted. `others`: somebody else's words are behind the run (`othersWordsBehind`: a message passed on, or
+ * anything that keeps the right hand from its person's reach), which count as read outside.
  */
 export async function learnTrust(
   ctx: Pick<ToolContext, "orgId" | "agentId" | "runId" | "triggerMessageId"> & { db: Database },

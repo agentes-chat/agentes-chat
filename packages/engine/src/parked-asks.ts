@@ -51,6 +51,7 @@ import {
 } from "./runs";
 import { withdrawSecretRequest } from "./secrets";
 import type { ToolDefinition, ToolSource } from "./tools/types";
+import { quotedName } from "./untrusted";
 import { lineHeadLooks, usageNoteHandOn, usageWaitClosed, wakeNextInLine } from "./usage-pause";
 
 const { agentRuns, agents, messages, outbox, users } = schema;
@@ -720,7 +721,7 @@ export async function parkedOnBlock(
   if (rows.length === 0) return null;
   return [
     "# Also waiting on these messages",
-    ...rows.map((p) => `- ${p.name} (@${p.handle}) ${waitWords(p, now)}: it answers them when it is back.`),
+    ...rows.map((p) => `- ${quotedName(p.name)} (@${p.handle}) ${waitWords(p, now)}: it answers them when it is back.`),
     `Once you took care of what one of them waits to answer, release it with \`${RELEASE_TOOL}\` (the agent, and why): it won't answer it again later, and who asked can still ask it to.`,
   ].join("\n");
 }
