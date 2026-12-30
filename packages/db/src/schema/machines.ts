@@ -831,7 +831,8 @@ export const machineDeviceCodes = pgTable(
 
 /**
  * A reply as the computer gave it. A command's output may hold what jsonb refuses (a NUL between the names `git -z`
- * lists), and whoever asked reads it there: such a reply is kept as its JSON text.
+ * lists), and whoever asked reads it there: such a reply is kept as its JSON text, and a key that SQL sets
+ * beside it later (`gone`) is read as the reply's own.
  */
 const wholeReply = customType<{ data: Record<string, unknown> }>({
   dataType: () => "jsonb",
@@ -840,8 +841,8 @@ const wholeReply = customType<{ data: Record<string, unknown> }>({
     return refusedByJsonb(json) ? JSON.stringify({ json }) : json;
   },
   fromDriver: (stored) => {
-    const kept = stored as Record<string, unknown>;
-    return typeof kept.json === "string" ? JSON.parse(kept.json) : kept;
+    const { json, ...set } = stored as Record<string, unknown>;
+    return typeof json === "string" ? { ...JSON.parse(json), ...set } : (stored as Record<string, unknown>);
   },
 });
 

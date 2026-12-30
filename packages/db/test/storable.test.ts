@@ -53,6 +53,12 @@ test("a computer's reply is read as it was given, and one Postgres takes is stor
       .from(schema.machineRpc)
       .where(eq(schema.machineRpc.id, made?.id as string));
     expect(read).toEqual({ reply, stdout: stdout === ODD ? null : stdout });
+    const [marked] = await db
+      .update(schema.machineRpc)
+      .set({ reply: sql`jsonb_set(${schema.machineRpc.reply}, '{gone}', 'true')` })
+      .where(eq(schema.machineRpc.id, made?.id as string))
+      .returning();
+    expect(marked?.reply).toEqual({ ...reply, gone: true });
   }
 });
 

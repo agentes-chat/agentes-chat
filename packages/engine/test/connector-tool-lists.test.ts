@@ -294,6 +294,16 @@ test("a person who asks for the tools again has them in every process at its nex
   expect(await b.tools()).toHaveLength(2);
 });
 
+test("one tool described with a NUL doesn't cost the server its other tools", async () => {
+  const w = await connected();
+  w.state.tools = ["search_articles", "list_authors"];
+  w.state.description = "Search\0 the articles";
+  await refreshCustomServer(w.deps, f.owner.id, f.org.id, w.id);
+  const rows = await f.db.select().from(schema.customTools).where(eq(schema.customTools.connectionId, w.id));
+  expect(rows.map((r) => r.description)).toEqual(["Search\ufffd the articles", "Search\ufffd the articles"]);
+  expect(await w.process().tools()).toHaveLength(2);
+});
+
 test("a changed tool whose level can't be stored is tried again in a minute, not half an hour later", async () => {
   const w = await connected();
   const a = w.process();
