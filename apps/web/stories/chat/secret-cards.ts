@@ -45,7 +45,7 @@ const ITEMS = [
 ];
 const SAVED: Omit<SecretRequestSaved, "index">[] = [
   { id: "v-1", title: "ACME_TRACKER_TOKEN", username: null, team: false },
-  { id: "v-2", title: "ACME_TRACKER_SERVER_ADDRESS_FOR_THE_STORE_AND_ITS_CHECKOUT_EU", username: null, team: false },
+  { id: "v-2", title: "ACME_TRACKER_SERVER_ADDRESS", username: null, team: false },
   { id: "v-3", title: "ACME_TRACKER_PROJECT", username: null, team: false },
 ];
 

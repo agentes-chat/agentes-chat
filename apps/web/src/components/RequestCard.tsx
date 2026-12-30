@@ -1170,7 +1170,8 @@ export function RequestChoices({
                 </span>
               )}
               <span className="rq__choice-text">
-                {words ? words(c.label, `l${i}`) : c.label}
+                {/* A saved key's name wraps between its words. */}
+                {words ? words(c.label, `l${i}`) : softBreaks(c.label, "_")}
                 {c.description && !linked && (
                   <small className="rq__choice-detail">{words ? words(c.description, `d${i}`) : c.description}</small>
                 )}
