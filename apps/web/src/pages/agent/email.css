@@ -20,7 +20,7 @@
    side. */
 .agp-mail__head > h2 {
   margin: 0;
-  padding-block-start: calc((var(--control-h-sm) - 1lh) / 2);
+  padding-block-start: calc((var(--control-h-sm) - 20px) / 2);
   font-size: var(--text-base);
   line-height: 20px;
   font-weight: 650;
