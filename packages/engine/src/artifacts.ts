@@ -39,7 +39,7 @@ import * as Y from "yjs";
 import { type AgentsDmReads, agentsDmReads, readerOfRun } from "./agents-dm-reads";
 import { ownsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
-import { runAuthorityById, runPerson, UUID } from "./authority";
+import { mailFed, runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { closedToRun, onVisitStage } from "./calls/asked";
 import { confidentialThreadSql, threadIsConfidential } from "./confidential";
@@ -343,7 +343,15 @@ export interface ArtifactVersionView {
  */
 export type ArtifactActor =
   | { type: "person"; userId: string; runId?: string | null }
-  | { type: "agent"; agentId: string; channelId: string; threadId?: string | null; runId?: string | null };
+  | {
+      type: "agent";
+      agentId: string;
+      channelId: string;
+      threadId?: string | null;
+      runId?: string | null;
+      /** A background task's call: `runId` started it, and that run's steps don't say what the task read. */
+      offRun?: true;
+    };
 
 export interface ArtifactDeps {
   db: Database;
@@ -1489,7 +1497,8 @@ async function keptFromRun(
 
 /**
  * Whether the right hand only views a file it could change: one agent answers everyone, each as themselves (ADR 0137),
- * so a file it made for one person isn't changed for a colleague who only views it, nor by a routine of theirs.
+ * so a file it made for one person isn't changed for a colleague who only views it, nor by a routine or an email of
+ * theirs.
  */
 async function viewsForItsPerson(
   db: Database,
@@ -1499,7 +1508,8 @@ async function viewsForItsPerson(
 ) {
   if (!a.editorsLimited || !actor.runId || !(await isRightHandId(db, orgId, actor.agentId))) return false;
   const authority = await runAuthorityById(db, orgId, actor.runId);
-  const person = authority.personId ?? routineCreatorOf(authority);
+  const person =
+    authority.personId ?? (mailFed(authority) ? (authority.memberId ?? null) : routineCreatorOf(authority));
   return person !== null && !(await personEdits(db, person, orgId, a));
 }
 
@@ -2510,7 +2520,7 @@ async function sharedDriveRefusal(
       ? null
       : "a person changed this file where it is, so only a person can ask to move it";
   }
-  return (await runItselfReadOutside(db, orgId, runId))
+  return actor.offRun || (await runItselfReadOutside(db, orgId, runId))
     ? "this run read content from outside and didn't make this file. It moves when the person asks for it in a new message"
     : null;
 }

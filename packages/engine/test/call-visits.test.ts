@@ -125,7 +125,7 @@ async function say(callId: string, speaker: string, text: string) {
 }
 const me = () => `u:${f.owner.id}`;
 
-const ctxOf = (run: { id: string; agentId: string; channelId: string; triggerMessageId: string }) =>
+const ctxOf = (run: { id: string; agentId: string; channelId: string; triggerMessageId: string; task?: true }) =>
   ({
     db: f.db,
     orgId: f.org.id,
@@ -134,7 +134,15 @@ const ctxOf = (run: { id: string; agentId: string; channelId: string; triggerMes
     channelId: run.channelId,
     threadRootId: run.triggerMessageId,
     triggerMessageId: run.triggerMessageId,
+    ...(run.task && {
+      runId: "",
+      triggerMessageId: "",
+      bridge: { machineId: crypto.randomUUID(), taskId: crypto.randomUUID(), startedByRunId: run.id },
+    }),
   }) as unknown as ToolContext;
+
+/** A background task that run started, which has no run of its own. */
+const taskOf = <R extends object>(run: R) => ({ ...run, task: true as const });
 
 /** Work asked aloud of an agent of the call: its run. */
 async function handoff(callId: string, text: string, agentId: string) {
@@ -558,7 +566,10 @@ test("nor anything kept in it: its files, its tasks, the work going on there", a
   const leos = await handoff(callId, "Where is the ladder?", leo.id);
   const { run: ninas } = await ask(leos, "nina");
   if (!ninas) throw new Error("a third agent may be asked");
-  for (const run of [lodis, leos, ninas]) expect(await knows(run)).toEqual([]);
+  for (const run of [lodis, leos, ninas]) {
+    expect(await knows(run)).toEqual([]);
+    expect(await knows(taskOf(run))).toEqual([]);
+  }
 
   // What is shared past it, or given to the agent, it reads that way.
   for (const run of [lodis, leos]) {
@@ -580,7 +591,9 @@ test("nor anything kept in it: its files, its tasks, the work going on there", a
   // Asked in their own conversation, both read for the person as ever.
   await f.db.update(schema.agentRuns).set({ status: "done" });
   expect(await knows(await typed(lodi))).toEqual(["search", "open", "share", "tasks", "task", "comment", "team"]);
-  expect(await knows(await typed(leo.id))).toEqual(expect.arrayContaining(["search", "open", "tasks", "task", "team"]));
+  const theirs = expect.arrayContaining(["search", "open", "tasks", "task", "team"]);
+  expect(await knows(await typed(leo.id))).toEqual(theirs);
+  for (const id of [lodi, leo.id]) expect(await knows(taskOf(await typed(id)))).toEqual(theirs);
   await f.db.update(schema.agents).set({ reportsToAgentId: null }).where(eq(schema.agents.id, f.agent.id));
 }, 60_000);
 
@@ -713,6 +726,7 @@ test("nor what was set up in it: routines, reminders, approvals, events, and the
   if (!ninas) throw new Error("a third agent may be asked");
   for (const run of [lodis, leos, ninas]) {
     expect(await knows(run)).toEqual([]);
+    expect(await knows(taskOf(run))).toEqual([]);
     expect(await user(run)("cancel_reminder", { id: reminder.id })).toContain("Reminder not found");
     expect(await user(run)("list_reminders", {})).toContain("that you can read from here");
     // What reports elsewhere it knows as ever.
@@ -737,6 +751,7 @@ test("nor what was set up in it: routines, reminders, approvals, events, and the
   ];
   expect(await knows(await typed(lodi))).toEqual([...all, "why", "actRoutine", "actFile", "actEvent"]);
   expect(await knows(await typed(leo.id))).toEqual(expect.arrayContaining(["routines", "routine", "reminders"]));
+  expect(await knows(taskOf(await typed(lodi)))).toEqual(expect.arrayContaining(all));
 }, 60_000);
 
 test("what a run may read costs an ordinary run no query more, and the call's own agent one", async () => {

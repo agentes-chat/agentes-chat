@@ -12,6 +12,7 @@ import { appPageLink } from "./message-links";
 import { getMembership } from "./organizations";
 import { personBehindCall } from "./requester";
 import { isRightHandId, readsAlone, rightHandReader } from "./right-hand";
+import { askedByRunOf } from "./runs";
 import { loadTeam } from "./team";
 import type { ToolDefinition, ToolSource } from "./tools/types";
 import { cleanOutside } from "./untrusted";
@@ -286,7 +287,7 @@ export function createTeamStatusToolSource(): ToolSource {
     async execute(_input, ctx) {
       const person = await rightHandReader(ctx);
       if (!person) return { content: ONLY_ONE_READER, isError: true };
-      return { content: await teamStatus(ctx.db, ctx.orgId, person, undefined, undefined, ctx.runId) };
+      return { content: await teamStatus(ctx.db, ctx.orgId, person, undefined, undefined, askedByRunOf(ctx)) };
     },
   };
   const supervisorTool: ToolDefinition = {
@@ -306,7 +307,7 @@ export function createTeamStatusToolSource(): ToolSource {
         channelId: ctx.channelId,
         shared: !(await readsAlone(ctx.db, ctx.channelId, person)),
       };
-      return { content: await teamStatus(ctx.db, ctx.orgId, person, undefined, scope, ctx.runId) };
+      return { content: await teamStatus(ctx.db, ctx.orgId, person, undefined, scope, askedByRunOf(ctx)) };
     },
   };
   const personalTool: ToolDefinition = {

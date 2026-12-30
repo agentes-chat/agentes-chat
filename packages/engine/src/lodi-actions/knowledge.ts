@@ -20,6 +20,7 @@ import { ConflictError, NotFoundError } from "../errors";
 import { deleteIssue } from "../issue-deletion";
 import { findVisible } from "../issues";
 import { rightHandId } from "../right-hand";
+import { askedByRunOf } from "../runs";
 import { setSkillAutoUpdate } from "../skill-updates";
 import { deleteSkill, restoreSkill, setSkillLocked } from "../skills";
 import { deleteWikiPages, moveWikiPage, renameWikiPage, restoreWikiPages } from "../wiki";
@@ -181,7 +182,7 @@ const driveFileAction: WorkspaceAction = {
   async resolve(ctx, _person, input) {
     const op = str(input.op);
     const key = str(input.file);
-    const closed = await closedToRun(ctx.db, ctx.orgId, ctx.runId);
+    const closed = await closedToRun(ctx.db, ctx.orgId, askedByRunOf(ctx));
     const rows = await ctx.db
       .select({ id: artifacts.id, title: artifacts.title, channelId: artifacts.channelId, share: artifacts.share })
       .from(artifacts)
@@ -390,7 +391,7 @@ const deleteIssueAction: WorkspaceAction = {
   needs: null,
   async resolve(ctx, person, input) {
     // Only a task they see: a limited one's title never reaches the card.
-    const row = await findVisible(ctx.db, { type: "person", userId: person, runId: ctx.runId }, ctx.orgId, {
+    const row = await findVisible(ctx.db, { type: "person", userId: person, runId: askedByRunOf(ctx) }, ctx.orgId, {
       number: Number(input.number),
     }).catch((error) => {
       if (error instanceof NotFoundError) return null;
@@ -528,7 +529,8 @@ const calendarEventAction: WorkspaceAction = {
     // Only one of theirs (as it says): someone else's event, and its title, never reach the card.
     const event = await eventRow(ctx, ctx.orgId, str(input.event));
     const theirs = event?.createdByType === "person" && event.createdById === person;
-    const closed = event?.channelId && (await closedToRun(ctx.db, ctx.orgId, ctx.runId)).includes(event.channelId);
+    const closed =
+      event?.channelId && (await closedToRun(ctx.db, ctx.orgId, askedByRunOf(ctx))).includes(event.channelId);
     if (!event || event.deletedAt || !theirs || closed)
       return `No event of theirs ${str(input.event)}: list_events gives their ids.`;
     if (op !== "update") return { input: { op, eventId: event.id }, words: { title: event.title, variant: op } };

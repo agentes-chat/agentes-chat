@@ -7,6 +7,7 @@ import { operatorExplainMessage } from "./operator-runs";
 import { ROUTED_AGAIN } from "./reply-policy";
 import { personBehindCall } from "./requester";
 import { DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
+import { askedByRunOf } from "./runs";
 import { stopsWork } from "./standing";
 import type { ToolDefinition } from "./tools/types";
 
@@ -53,7 +54,7 @@ export function whyNoAnswerTool(deps: { ai?: Pick<AiStatusDeps, "gateway" | "mac
       const id = messageIdOf(String(input.message ?? ""), ctx.orgId);
       const [m] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
       if (!m || !(await readableChannelIds(ctx.db, ctx.orgId, person, [m.channelId])).has(m.channelId)) return notFound;
-      if ((await closedToRun(ctx.db, ctx.orgId, ctx.runId)).includes(m.channelId)) return notFound;
+      if ((await closedToRun(ctx.db, ctx.orgId, askedByRunOf(ctx))).includes(m.channelId)) return notFound;
       const found = await operatorExplainMessage(ctx.db, m.id, { maxHops: MAX_HOPS });
       if (!found || found.message.orgId !== ctx.orgId) return notFound;
       const ai = deps.ai
