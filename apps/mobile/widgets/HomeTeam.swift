@@ -106,28 +106,11 @@ struct Team: Codable {
 
   /// What to show from now on, and when to ask again. With no answer it is the last one, whose words age by themselves.
   static func ahead(_ context: TimelineProviderContext) async -> (moments: [(at: Date, shown: Shown)], again: Date) {
-    if let held = burst(context.displaySize) { return held }
     let team = await read(context.displaySize)
     let now = Date()
     let moments = team?.from(now) ?? []
     guard let team, !moments.isEmpty else { return ([(now, still(context.family))], now + 1_800) }
     return (moments, max(Date(timeIntervalSince1970: team.at / 1_000) + team.next, now + 900))
-  }
-
-  /// A push came within a minute of the last reading (`HomeTeam.look`, NotificationService): it stays as it is until that
-  /// minute is over, when one reading does for all that came meanwhile.
-  private static func burst(_ size: CGSize) -> (moments: [(at: Date, shown: Shown)], again: Date)? {
-    guard let place = file(size), let last = written(place), let push = written(sharedFile("HomeTeam.soon")), push > last,
-      last.timeIntervalSinceNow > -60, let way = Way.read(), let team = kept(place, way)
-    else { return nil }
-    let moments = team.from(Date())
-    guard !moments.isEmpty else { return nil }
-    return (moments: moments, again: last.addingTimeInterval(60))
-  }
-
-  private static func written(_ file: URL?) -> Date? {
-    guard let file else { return nil }
-    return (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
   }
 
   /// The moment that is on, then each one to come.

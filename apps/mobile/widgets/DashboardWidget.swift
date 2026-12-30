@@ -282,6 +282,9 @@ private struct CardView: View {
   /// through it there, or nobody reads them.
   private func plate(_ color: Color) -> Color { mode == .fullColor ? color : .white.opacity(0.2) }
 
+  /// The line a flap folds on: in one colour it strikes the number out.
+  private var folds: Bool { mode == .fullColor }
+
   /// Its reading's voice in the system's nearest design (ADR 0324 §7).
   private var design: Font.Design {
     switch card.look?.voice {
@@ -426,13 +429,15 @@ private struct CardView: View {
                 Text(verbatim: score.value)
                   .font(.system(size: side * fontRatio, weight: .semibold, design: design)).monospacedDigit()
                   .minimumScaleFactor(0.24).lineLimit(1).foregroundStyle(ground).frame(width: side * 0.86)
-                Rectangle().fill(ground).frame(height: max(1, side * fontRatio * 0.04))
-                HStack(spacing: 0) {
-                  Rectangle().fill(ground).frame(width: side * 0.055)
-                  Spacer(minLength: 0)
-                  Rectangle().fill(ground).frame(width: side * 0.055)
+                if folds {
+                  Rectangle().fill(ground).frame(height: max(1, side * fontRatio * 0.04))
+                  HStack(spacing: 0) {
+                    Rectangle().fill(ground).frame(width: side * 0.055)
+                    Spacer(minLength: 0)
+                    Rectangle().fill(ground).frame(width: side * 0.055)
+                  }
+                  .frame(height: side * 0.11)
                 }
-                .frame(height: side * 0.11)
               }
               .frame(width: side, height: side)
             }
@@ -487,7 +492,7 @@ private struct CardView: View {
         }
       }
       .overlay {
-        if score, let tones {
+        if score, folds, let tones {
           Rectangle().fill(hexColor(tones.ground).opacity(0.44)).frame(height: 1)
         }
       }
