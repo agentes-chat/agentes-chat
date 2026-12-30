@@ -5829,6 +5829,21 @@ html:not([data-pointer]) .msg-reminder--link:focus-visible {
   border-radius: 2px;
   box-shadow: var(--focus-ring);
 }
+/* The room between a name and what follows it is the name's: wrapped under it, that starts where the name does. */
+.ac-msg__name:has(+ .msg-reminder) {
+  margin-inline-end: var(--space-1h);
+}
+.ac-msg__name + .msg-reminder {
+  margin-inline-start: 0;
+}
+/* Who asked it, then "See conversation" as far from that as that is from what is before it; short of room, under it. */
+.msg-talker {
+  flex-wrap: wrap;
+  gap: 0 var(--space-1h);
+}
+.ac-msg__tags > .msg-talker {
+  column-gap: var(--space-2);
+}
 .msg-reminder--then {
   margin-left: var(--space-1);
 }
@@ -6990,6 +7005,26 @@ p.run-canceled {
     flex: 1 1000 0;
     max-width: max-content;
   }
+}
+/* One agent at work for another ("Atlas for Ada…"): short of room both names give way on the one line, a short one
+   last, so neither is ever cut away whole. */
+.working-tail .ac-turn__in:has(> b):has(> :is(.ac-who, .ac-typing__last)) {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: baseline;
+  white-space: pre;
+}
+.working-tail .ac-turn__in:has(> :is(.ac-who, .ac-typing__last)) > :is(b, .ac-who, .ac-typing__last) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.working-tail .ac-turn__in:has(> b) .ac-who > b {
+  white-space: inherit;
+}
+/* First in its own box, never in the line: its face keeps the room a face has after a word. */
+.working-tail .ac-turn__in:has(> b) .ac-who > .ac-avatar {
+  margin-inline-start: 0.2em;
 }
 /* The name keeps its width whatever the step says (a share of the step's shrinking made it wrap and unwrap), up to
    half the line, past which it ends in "…". */
