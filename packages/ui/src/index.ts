@@ -659,8 +659,13 @@ export {
 } from "./sky/workspace";
 export {
   ACCENT_ATTR,
+  DARK_TONE_ATTR,
+  DARK_TONES,
+  type DarkTone,
+  DEFAULT_DARK_TONE,
   onThemeChange,
   PAINT_ATTRS,
+  switchDarkTone,
   switchTheme,
   THEME_SWITCHING_ATTR,
   type Theme,

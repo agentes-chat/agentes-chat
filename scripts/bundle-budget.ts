@@ -22,9 +22,10 @@ export const BUDGET = {
   startJs: 797,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
-   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121: a
-   * list of who has access told in sections, a text with its changes marked in place, and a settings row whose control
-   * goes under its words from their edge).
+   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121:
+   * the dark theme's three tones, ADR 0339: the grounds of the other two and what each adds to a fill that is a share
+   * of the ink, a quarter of a KiB on styles that already filled 120, and a list of who has access told in sections, a
+   * text with its changes marked in place, and a settings row whose control goes under its words from their edge).
    */
   startCss: 121,
   /**
