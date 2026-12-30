@@ -484,7 +484,8 @@ function Text({ ref, children, onPress, ...p }: Props) {
       onTouchStart={onPress ? (e) => p.onResponderGrant?.(lands(e, e.currentTarget)) : undefined}
       onClick={onPress && !p.disabled ? pressed : undefined}
     >
-      {children}
+      {/* Where a line may break (`dotEndsLine`) changes no word people read. */}
+      {typeof children === "string" ? children.replaceAll("\u00a0· ", " · ") : children}
     </span>
   );
 }

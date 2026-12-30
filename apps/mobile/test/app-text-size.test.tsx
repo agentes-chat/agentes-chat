@@ -99,3 +99,13 @@ test("a small button's touch target is a finger's 44 points, held or pressed", a
   expect(controls()).toEqual(["Small", "Held"]);
   expect(reach).toEqual({ Small: { top: 5, bottom: 5 }, Held: { top: 5, bottom: 5 } });
 });
+
+test("a line joined by dots is drawn to break after one, never before; what can be selected is drawn as written", async () => {
+  await show(
+    <>
+      <Text>Ada · Due tomorrow</Text>
+      <Text selectable>copied · as is</Text>
+    </>,
+  );
+  expect(Object.keys(texts)).toEqual(["Ada\u00a0· Due tomorrow", "copied · as is"]);
+});
