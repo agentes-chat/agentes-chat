@@ -148,6 +148,8 @@ test("Recent sign-ins: a tap on a line shows it whole, with its address to copy"
   await show(<RecentSignInsPage />, { state });
   expect(words()).toContain("2001:db8:…:a4b6");
   expect(words()).not.toContain(address);
+  expect(words()).toContain("Yesterday");
+  expect(words()).not.toMatch(/\d:\d\d/);
   await press(/^Firefox · Windows/);
   expect(words()).toContain(`Portugal · ${address}`);
   await press("Copy address");

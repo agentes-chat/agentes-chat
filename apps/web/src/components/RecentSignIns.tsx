@@ -13,7 +13,7 @@ import "./recent-sign-ins.css";
 /** One sign-in, one line at any width; whole in its tip (a resting pointer, the keys' focus, a tap). */
 function SignInRow({ signIn: s }: { signIn: RecentSignIn }) {
   const { t, i18n } = useTranslation();
-  const { icon, words, when, address } = signInLine(t, i18n.language, s);
+  const { icon, words, day, time, address } = signInLine(t, i18n.language, s);
   const title = signInProgram(t, s);
   const detail = [signInWhen(t, i18n.language, s), signInPlace(s)].filter(Boolean);
   const flag = anyFlagUrl(s.country);
@@ -36,7 +36,7 @@ function SignInRow({ signIn: s }: { signIn: RecentSignIn }) {
         {s.current && <span className="signins__here">{t("signIns.recent.here")}</span>}
       </span>
       <time className="signins__when" dateTime={s.at}>
-        {when}
+        {`${day} ${time}`}
       </time>
       <span className="signins__from">
         {flag && <img src={flag} alt={s.countryName ?? s.country ?? ""} width={18} height={12} />}

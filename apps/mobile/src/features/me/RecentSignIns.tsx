@@ -9,6 +9,7 @@ import { SvgXml } from "react-native-svg";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  FACT_MARK,
   Fact,
   Facts,
   GroupedFooter,
@@ -56,13 +57,16 @@ const Flag = ({ country, width }: { country: string | null; width: number }) => 
   ) : null;
 };
 
-/** One sign-in, one line at any width: what it doesn't say, or says short, is in the tray a tap opens. */
+/**
+ * One sign-in, one line at any width, with the day alone: its time would cost the device its name. What the line
+ * doesn't say, or says short, is in the tray a tap opens.
+ */
 function SignInRow({ signIn: s, when: whenColumn, from }: { signIn: RecentSignIn; when: Column; from: Column }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const fontScale = useFontScale();
   const sheet = useSheet();
-  const { icon, words, when, address } = signInLine(t, i18n.language, s);
+  const { icon, words, day, address } = signInLine(t, i18n.language, s);
   const here = s.current ? t("signIns.recent.here") : null;
   return (
     <RowPressable
@@ -87,7 +91,7 @@ function SignInRow({ signIn: s, when: whenColumn, from }: { signIn: RecentSignIn
       </View>
       <View {...whenColumn}>
         <Text variant="footnote" tone="muted" numberOfLines={1}>
-          {here ?? when}
+          {here ?? day}
         </Text>
       </View>
       <View {...from} style={[styles.from, from.style]}>
@@ -115,7 +119,14 @@ function SignInTray({ signIn: s }: { signIn: RecentSignIn }) {
         <Fact icon="clock" label={signInWhen(t, i18n.language, s)} />
         {place ? (
           anyFlagSvg(s.country) ? (
-            <Fact mark={<Flag country={s.country} width={20} />} label={place} />
+            <Fact
+              mark={
+                <View style={styles.factFlag}>
+                  <Flag country={s.country} width={FACT_MARK} />
+                </View>
+              }
+              label={place}
+            />
           ) : (
             <Fact icon="globe" label={place} />
           )
@@ -209,5 +220,6 @@ const styles = StyleSheet.create({
   },
   words: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
   from: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  factFlag: { height: FACT_MARK, justifyContent: "center" },
   flag: { borderRadius: 2, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
 });

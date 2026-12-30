@@ -62,7 +62,8 @@ export function shortAddress(address: string): string {
 export const signInLine = (t: TFunction, locale: string, s: RecentSignIn) => ({
   icon: s.client === "phone" || s.os === "iOS" || s.os === "Android" ? ("phone" as const) : ("computer" as const),
   words: [...programParts(t, s), signInWay(t, s.way)].filter((part) => !!part) as string[],
-  when: `${dayLabel(t, locale, s.at)} ${formatTime(locale, s.at)}`,
+  day: dayLabel(t, locale, s.at),
+  time: formatTime(locale, s.at),
   address: s.address && shortAddress(s.address),
 });
 
