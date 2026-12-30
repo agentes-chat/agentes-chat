@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ApiError, type ApprovalRule, type MachineAccount } from "@agenteschat/client";
+import { type AgentComputer, ApiError, type ApprovalRule, type MachineAccount } from "@agenteschat/client";
 import { AGENT_PAGE, toolServersOn } from "@agenteschat/i18n/agent-page";
 import { type createFakeApi, fakeAgentBrain, fakeMachinesOf } from "../../../web/test/fake-api";
 import {
@@ -220,12 +220,9 @@ describe("what it thinks and works with", () => {
 
 test("its tool servers have a row only where the help gives a path to one", async () => {
   const machine = { kind: "machine" as const, machineId: "m1", name: "Studio", online: true };
-  const each = { on: true, blocked: null, canAdd: true, vaultKeys: [], plan: null, servers: [] };
   const every = { on: true, blocked: null };
-  const drawn = async (pc: {
-    target: typeof machine | { kind: "none" };
-    ownMcp: typeof each | typeof every | null;
-  }) => {
+  const each = { ...every, canAdd: true, vaultKeys: [], plan: null, servers: [] };
+  const drawn = async (pc: AgentComputer) => {
     const server = (api: ReturnType<typeof createFakeApi>) => {
       api.sandbox.computer = async () => pc;
     };
