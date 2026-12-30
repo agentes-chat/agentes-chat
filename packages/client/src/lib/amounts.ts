@@ -32,6 +32,8 @@ export function readNumber(
   }
   const before = typed.slice(0, at);
   const after = typed.slice(at + 1);
+  // A sign with nothing after it says nothing yet: "1.500," is still the "1.500" that English is asked about.
+  if (after === "" && WHOLE.test(before)) return readNumber(`${minus}${before}`, locale, { money });
   const digits = before === "" && after ? "0" : whole(before);
   if (digits === null || !/^\d*$/.test(after)) return null;
   const decimal = signed(`${digits}.${after}`);

@@ -37,6 +37,11 @@ describe("an amount typed the person's own way", () => {
   test("what can be two amounts is asked, and each answer is read as it was offered", () => {
     expect(amountProblem(t, "pt-BR", "1,500")).toBe("agent.amountEither 1.500|1,50");
     expect(amountProblem(t, "en", "1.500")).toBe("agent.amountEither 1,500|1.50");
+    // A last sign with no digits after it adds nothing.
+    expect(amountProblem(t, "en", "1.500,")).toBe("agent.amountEither 1,500|1.50");
+    expect(amountProblem(t, "pt-BR", "1,500.")).toBe("agent.amountEither 1.500|1,50");
+    expect(parseAmount("1.500,", "pt-BR")).toBe(1500);
+    expect(parseAmount("1500,", "pt-BR")).toBe(1500);
     expect(amountProblem(t, "en", "1.234")).toBe("agent.amountEither 1,234|1.2340");
     expect(amountProblem(t, "pt-BR", "1.5000")).toBe("agent.amountEither 15.000|1,50");
     expect(amountProblem(t, "en", "12,5000")).toBe("agent.amountEither 125,000|12.50");
