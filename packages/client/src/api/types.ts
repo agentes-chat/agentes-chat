@@ -1705,6 +1705,8 @@ export interface TeamProposalCard {
   /** The last try failed at `step`, creating nothing: `reason` in English, `status`/`code`/`params` to translate. */
   error?: { step: string; reason: string; status?: number; code?: string; params?: Record<string, unknown> } | null;
   undoneAt?: string;
+  /** Whoever created it put its first tasks off ("Depois"). */
+  tasksLaterAt?: string;
 }
 
 /** A team template by business type ("Ver modelos de time"), in the person's language. */
