@@ -9,7 +9,7 @@ import {
   type SkyPair,
 } from "@agenteschat/ui/agent/engine";
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
-import { type CityAgent, cityPicture, cityRoom, FACE } from "@agenteschat/ui/home-team/city";
+import { FACE, type HorizonAgent, horizonPicture, horizonRoom } from "@agenteschat/ui/home-team/horizon";
 import { workspaceSky } from "@agenteschat/ui/sky/accent";
 import { rasterOwnSvg } from "../live/svg";
 import { rgbaPng } from "../site-icon-picture";
@@ -17,12 +17,12 @@ import { svgPen } from "../svg-pen";
 import type { Light, TeamAgent } from "./moments";
 
 /**
- * The picture behind the words of the widget on a phone's Home Screen: the team's city (`cityPicture`), one PNG pixel
- * per drawn pixel, which the phone enlarges whole, and each agent up there as a PNG of its own, which it lays over.
- * Both are named by what they show, so a phone asks for each once.
+ * The picture behind the words of the widget on a phone's Home Screen: the sky over the team (`horizonPicture`), one PNG
+ * pixel per drawn pixel, which the phone enlarges whole, and each agent under it as a PNG of its own, which it lays
+ * over. Both are named by what they show, so a phone asks for each once.
  */
 export interface TeamScene {
-  /** The city's PNG, base64. */
+  /** The sky's PNG, base64. */
   cells: string;
   /** How large the phone draws it, in points from the top left; it may pass the widget's edges by less than a pixel. */
   width: number;
@@ -30,7 +30,10 @@ export interface TeamScene {
   ink: string;
   /** How wide the words may be, in points, from 16 points at the left. */
   room: number;
-  /** Each agent's picture (`TeamFace.key`) and where it goes, in points. */
+  /**
+   * Each agent's picture (`faces` of the answer) and where it goes, in points: it passes the widget's lower edge, and
+   * the last ones go over the others.
+   */
   faces: { face: string; x: number; y: number; width: number; height: number }[];
 }
 
@@ -39,10 +42,12 @@ const BOX = { left: 2, top: 9, width: 22, height: 29 };
 /** Pixels to the point, on the sharpest phones. */
 const DENSITY = 3;
 /**
- * The largest city pixel an agent is drawn for, in points. Over it (a widget that fills a tablet) the phone enlarges the
- * agent as it does the city: drawing one takes this process as long as it has pixels.
+ * The largest cell of a body an agent is drawn for, in points. Over it (a widget that fills a tablet) the phone enlarges
+ * the agent as it does the sky: drawing one takes this process as long as it has pixels.
  */
 const LARGEST = 6;
+/** The words' width is known to about this many points: scenes are shared by the ones that stand clear of as much. */
+const CLEAR = 40;
 /** Changes with the drawing: a phone keeps what it has under the same name. */
 const DRAWN = 1;
 
@@ -53,13 +58,13 @@ const nameOf = (what: unknown) =>
     .slice(0, 20);
 
 /** The scenes and the faces drawn lately: people with the same team, and the same phone asking again, share them. */
-const scenes = new BoundedMap<string, City>(200);
+const scenes = new BoundedMap<string, Drawn>(200);
 const faces = new BoundedMap<string, Promise<string | null>>(400);
 
-interface City {
+interface Drawn {
   scene: TeamScene;
-  /** Who is up there, by its picture's name, and how many pixels that has to the city's one. */
-  looks: Map<string, Look>;
+  /** Who is in it, by its picture's name, and how many pixels that has to a cell of its body. */
+  looks: Map<string, Look & { asleep: boolean }>;
   unit: number;
 }
 
@@ -75,18 +80,18 @@ function drawnAs(agent: TeamAgent): Look {
   return { color: !color || color === "sky" ? workspaceSky(agent.accent) : color, eyes, accessory };
 }
 
-const onRoof = ({ color, accessory }: Look, i: number): CityAgent => ({
+const seated = ({ accessory }: Look, i: number): HorizonAgent => ({
   id: `${i}`,
-  color,
   hat: Math.ceil(accessoryTop(accessory) * FACE),
 });
 
-async function drawFace(look: Look, dark: boolean, unit: number): Promise<string | null> {
+async function drawFace(look: Look & { asleep: boolean }, dark: boolean, unit: number): Promise<string | null> {
   const [width, height] = [BOX.width * unit, BOX.height * unit];
   const { ctx, svg } = svgPen();
   drawAgent(ctx, BOX.left * unit, BOX.top * unit, FACE * unit, {
     color: look.color,
     eyes: look.eyes,
+    pose: look.asleep ? { expression: "closed" } : undefined,
     cells: FACE,
     after: (c, side, frame) => drawAccessory(c, side, look.accessory, frame, 0, false, dark),
   });
@@ -106,33 +111,37 @@ export interface TeamPictures {
 }
 
 /**
- * How wide the words over a city this large may be, in points, and how many lines go under the title with `up` on its
- * roofs.
+ * How wide the words over a sky this large may be, in points, and how many lines go under the title with `up` awake
+ * under them.
  */
-export const teamRoom = (width: number, height: number, up: readonly TeamAgent[]) =>
-  cityRoom(width, height, up.map(drawnAs).map(onRoof));
+export const teamRoom = (width: number, height: number, up: readonly TeamAgent[] = []) =>
+  horizonRoom(width, height, up.map(drawnAs).map(seated));
 
 /**
- * The city `width` by `height` points large, in this light, with `up` on its roofs as far as it has them, clear of a
- * title and `lines` lines under it.
+ * The sky `width` by `height` points large, in this light, over `up` and, in the places left, over `low` asleep: all of
+ * them clear of a title and the lines under it, as wide as `words`.
  */
 export async function teamPictures(o: {
   width: number;
   height: number;
   light: Light;
   up: readonly TeamAgent[];
-  lines: 1 | 2;
+  low: readonly TeamAgent[];
+  words: { width: number; lines: 1 | 2 };
 }): Promise<TeamPictures> {
-  const { width, height, light, lines } = o;
+  const { width, height, light } = o;
   const dark = light !== "day";
-  const up = o.up.slice(0, teamRoom(width, height, o.up).roofs).map(drawnAs);
-  const key = nameOf([width, height, light, up, lines]);
-  let city = scenes.get(key);
-  if (!city) {
-    city = drawCity({ width, height, light, up, lines, dark });
-    scenes.set(key, city);
+  const { seats } = teamRoom(width, height);
+  const up = o.up.slice(0, seats).map(drawnAs);
+  const low = o.low.slice(0, seats - up.length).map(drawnAs);
+  const words = { width: Math.ceil(o.words.width / CLEAR) * CLEAR, lines: o.words.lines };
+  const key = nameOf([width, height, light, up, low, words]);
+  let sky = scenes.get(key);
+  if (!sky) {
+    sky = drawScene({ width, height, light, up, low, words, dark });
+    scenes.set(key, sky);
   }
-  const { scene, looks, unit } = city;
+  const { scene, looks, unit } = sky;
   const drawn = new Map<string, string>();
   await Promise.all(
     [...looks].map(async ([face, look]) => {
@@ -149,20 +158,30 @@ export async function teamPictures(o: {
   return { key, scene, faces: drawn };
 }
 
-function drawCity(o: { width: number; height: number; light: Light; up: Look[]; lines: 1 | 2; dark: boolean }): City {
-  const city = cityPicture({ ...o, up: o.up.map(onRoof) });
-  const { cell, cols, rows } = city;
-  const unit = Math.min(cell, LARGEST) * DENSITY;
-  const looks = new Map<string, Look>();
-  const placed = city.faces.flatMap(({ id, x, y }) => {
-    const look = o.up[Number(id)];
+function drawScene(o: {
+  width: number;
+  height: number;
+  light: Light;
+  up: Look[];
+  low: Look[];
+  words: { width: number; lines: 1 | 2 };
+  dark: boolean;
+}): Drawn {
+  const all = [...o.up, ...o.low];
+  const row = all.map(seated);
+  const sky = horizonPicture({ ...o, up: row.slice(0, o.up.length), low: row.slice(o.up.length) });
+  const { cell, cols, rows, side, ink, room } = sky;
+  const point = side / FACE;
+  const unit = Math.round(Math.min(point, LARGEST) * DENSITY);
+  const looks: Drawn["looks"] = new Map();
+  const placed = sky.faces.flatMap(({ id, x, y, asleep }) => {
+    const look = all[Number(id)];
     if (!look) return [];
-    const face = nameOf([look, o.dark, unit]);
-    looks.set(face, look);
-    const [left, top] = [(x - BOX.left) * cell, (y - BOX.top) * cell];
-    return [{ face, x: left, y: top, width: BOX.width * cell, height: BOX.height * cell }];
+    const face = nameOf([look, asleep, o.dark, unit]);
+    looks.set(face, { ...look, asleep });
+    const [left, top] = [x - BOX.left * point, y - BOX.top * point];
+    return [{ face, x: left, y: top, width: BOX.width * point, height: BOX.height * point }];
   });
-  const cells = Buffer.from(rgbaPng(new Uint8Array(city.cells.buffer), cols, rows)).toString("base64");
-  const { ink, room } = city;
+  const cells = Buffer.from(rgbaPng(new Uint8Array(sky.cells.buffer), cols, rows)).toString("base64");
   return { scene: { cells, width: cols * cell, height: rows * cell, ink, room, faces: placed }, looks, unit };
 }

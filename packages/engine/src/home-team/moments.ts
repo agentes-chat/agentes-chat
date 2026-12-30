@@ -31,8 +31,8 @@ export interface TeamNow {
   paused: { agent: TeamAgent; line: string; url: string | null; until: Date | null }[];
   /** The last one that finished something the person sees. */
   last: { name: string; at: Date } | null;
-  /** Whether the person has an agent at all. */
-  any: boolean;
+  /** Every agent the person can talk to, whoever was active last first. */
+  team: TeamAgent[];
 }
 
 export interface TeamMoment {
@@ -40,11 +40,13 @@ export interface TeamMoment {
   from: number;
   title: string;
   line: string;
-  /** How many lines `line` has: the picture leaves room for no more. */
+  /** How wide the two are, in points, and how many lines `line` has: the picture leaves room for no more. */
+  width: number;
   lines: 1 | 2;
   light: Light;
-  /** Who is up, in the picture. */
+  /** Who is up, in the picture, and who rests in the places left. */
   up: TeamAgent[];
+  low: TeamAgent[];
   /** Where a tap goes. */
   url: string;
 }
@@ -123,10 +125,18 @@ export function teamMoments(
     return key ? say(key, { name, time: clock.format(now.last.at) }) : say("see");
   };
 
+  /** Whoever isn't up, the ones there was something to say of first. */
+  const resting = (up: readonly TeamAgent[]) => {
+    const told = [...now.waiting, ...now.working, ...now.paused].map((w) => w.agent);
+    const all = new Map([...told, ...now.team].map((a) => [a.id, a]));
+    for (const { id } of up) all.delete(id);
+    return [...all.values()];
+  };
+
   // From the first limit's reset on, one of them may be back at work.
   const back = Math.min(...now.paused.map((p) => p.until?.getTime() ?? read + KNOWN));
 
-  const saying = (at: number): Omit<TeamMoment, "from" | "light" | "lines"> => {
+  const saying = (at: number): Pick<TeamMoment, "title" | "line" | "up" | "url"> => {
     const age = at - read;
     const { waiting, working, paused } = now;
     const [asker] = waiting;
@@ -185,8 +195,8 @@ export function teamMoments(
       const line = soon ? say("resumes", { time: clock.format(stopped.until as Date) }) : stopped.line;
       return { title, line, up: [], url: stopped.url ?? AGENTS };
     }
-    if (!now.any) return { title: say("team"), line: say("create"), up: [], url: AGENTS };
     const quiet = !asker && !first && !stopped;
+    if (quiet && now.team.length === 0) return { title: say("team"), line: say("create"), up: [], url: AGENTS };
     return {
       title: say(quiet && age < FRESH ? "quiet" : "team"),
       line: quiet ? rest(at) : say("see"),
@@ -204,8 +214,9 @@ export function teamMoments(
   const out: TeamMoment[] = [];
   for (const from of [...turns].sort((a, b) => a - b)) {
     const said = saying(from);
+    const width = Math.min(room, Math.max(widthOf(said.title, TITLE), widthOf(said.line, LINE)));
     const lines = widthOf(said.line, LINE) > room ? o.linesWith(said.up) : 1;
-    const next = { ...said, lines, light: light(from) };
+    const next = { ...said, width, lines, light: light(from), low: resting(said.up) };
     const before = out.at(-1);
     const same =
       before &&

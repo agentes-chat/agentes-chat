@@ -12,7 +12,8 @@ const working = (name: string, line: string | null = null) => ({ agent: agent(na
 
 /** A quarter past nine at night in São Paulo. */
 const at = new Date("2026-12-30T00:15:00Z");
-const quiet: TeamNow = { at, waiting: [], working: [], paused: [], last: null, any: true };
+const team = [agent("Lodi"), agent("Ada"), agent("Bento")];
+const quiet: TeamNow = { at, waiting: [], working: [], paused: [], last: null, team };
 /** A widget four columns wide, and one of two. */
 const ptBR = { locale: "pt-BR", timeZone: "America/Sao_Paulo", room: 178, linesWith: (): 1 | 2 => 2 } as const;
 const small = { ...ptBR, room: 140 } as const;
@@ -124,5 +125,20 @@ test("many names are cut to what a line holds", () => {
 });
 
 test("before the first agent, it says where one comes from", () => {
-  expect(shown({ ...quiet, any: false }, "21:15")).toBe("Seu time / Crie seu primeiro agente");
+  expect(shown({ ...quiet, team: [] }, "21:15")).toBe("Seu time / Crie seu primeiro agente");
+});
+
+test("whoever isn't at work rests beside the ones who are, and all of them do once nobody knows", () => {
+  const faces = (now: TeamNow, from = 0) => {
+    const { up = [], low = [] } = teamMoments(now, ptBR)[from] ?? {};
+    return [up, low].map((agents) => agents.map((a) => a.name));
+  };
+  const now = { ...quiet, working: [working("Ada")] };
+  expect(faces(now)).toEqual([["Ada"], ["Lodi", "Bento"]]);
+  // Half an hour on it is still said, with its time; three hours on, no more.
+  expect(faces(now, 1)).toEqual([["Ada"], ["Lodi", "Bento"]]);
+  expect(faces(now, 2)).toEqual([[], ["Ada", "Lodi", "Bento"]]);
+  // The one stopped at a limit comes first of the ones at rest.
+  const stopped = { agent: agent("Bento"), line: "Esperando o plano", url: null, until: null };
+  expect(faces({ ...quiet, paused: [stopped] })).toEqual([[], ["Bento", "Lodi", "Ada"]]);
 });

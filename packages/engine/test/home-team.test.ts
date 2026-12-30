@@ -35,14 +35,16 @@ const read = (userId: string, options: Partial<Parameters<typeof homeTeam>[2]> =
     ...options,
   });
 
-test("an agent at work is on its roof, and one the person can't talk to is never told", async () => {
+test("an agent at work is told, and one the person can't talk to neither told nor drawn", async () => {
   f = await setup();
   const colleague = await addMember(f.db, f.org.id, "member", "bia");
   await ownerAsksDev();
   expect((await read(f.owner.id)).moments[0]).toMatchObject({ title: "Dev trabalhando", lines: 1 });
   expect((await read(colleague.id)).moments[0]?.title).toBe("Dev trabalhando");
   await f.db.update(agents).set({ audienceMode: "owner", ownerUserId: f.owner.id }).where(eq(agents.id, f.agent.id));
-  expect((await read(colleague.id)).moments[0]?.title).toBe("Seu time");
+  const hidden = await read(colleague.id);
+  expect(hidden.moments[0]?.title).toBe("Seu time");
+  expect(Object.values(hidden.scenes).flatMap((scene) => scene.faces)).toEqual([]);
   expect((await read(f.owner.id)).moments[0]?.title).toBe("Dev trabalhando");
 });
 
@@ -93,9 +95,9 @@ test("a phone that keeps the pictures gets only the ones it lacks", async () => 
   const first = await read(f.owner.id);
   const drawn = new Set(first.moments.map((m) => m.scene));
   expect(new Set(Object.keys(first.scenes))).toEqual(drawn);
-  const stood = Object.values(first.scenes).flatMap((s) => s.faces.map((face) => face.face));
-  expect(stood.length).toBeGreaterThan(0);
-  expect(new Set(Object.keys(first.faces))).toEqual(new Set(stood));
+  const placed = Object.values(first.scenes).flatMap((s) => s.faces.map((face) => face.face));
+  expect(placed.length).toBeGreaterThan(0);
+  expect(new Set(Object.keys(first.faces))).toEqual(new Set(placed));
 
   const [lost = "", ...kept] = pictures(first);
   const again = await read(f.owner.id, { have: new Set(kept) });
@@ -103,7 +105,7 @@ test("a phone that keeps the pictures gets only the ones it lacks", async () => 
   expect(pictures(again)).toEqual([lost]);
 });
 
-test("where the system draws widgets in one colour, the same agents stand under light words at noon too", async () => {
+test("where the system draws widgets in one colour, the same agents are under light words at noon too", async () => {
   f = await setup();
   const noon = new Date("2026-12-30T15:00:00Z");
   await ownerAsksDev(noon);

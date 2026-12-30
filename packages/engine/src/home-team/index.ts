@@ -62,14 +62,14 @@ export async function homeTeam(
   const moments = teamMoments(now, {
     locale,
     timeZone,
-    room: teamRoom(width, height, []).words,
+    room: teamRoom(width, height).words,
     linesWith: (up) => teamRoom(width, height, up).lines,
   });
   const scenes: HomeTeam["scenes"] = {};
   const faces: HomeTeam["faces"] = {};
   const shown: HomeTeam["moments"] = [];
-  const draw = async ({ up, lines }: TeamMoment, light: Light) => {
-    const picture = await teamPictures({ width, height, light, up, lines });
+  const draw = async ({ up, low, width: wide, lines }: TeamMoment, light: Light) => {
+    const picture = await teamPictures({ width, height, light, up, low, words: { width: wide, lines } });
     if (!have?.has(picture.key)) scenes[picture.key] = picture.scene;
     for (const [name, png] of picture.faces) if (!have?.has(name)) faces[name] = png;
     return picture.key;

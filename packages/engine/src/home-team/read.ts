@@ -16,7 +16,7 @@ const LAST_MS = 48 * 3600_000;
  * in `locale` and only as they may read it.
  */
 export async function teamNow(db: Database, userId: string, locale: PushLocale, now = new Date()): Promise<TeamNow> {
-  const none: TeamNow = { at: now, waiting: [], working: [], paused: [], last: null, any: false };
+  const none: TeamNow = { at: now, waiting: [], working: [], paused: [], last: null, team: [] };
   if (await accountClosed(db, userId)) return none;
   const memberships = (await listMemberships(db, userId)).filter((m) => m.permissions.has("read"));
   if (memberships.length === 0) return none;
@@ -26,7 +26,7 @@ export async function teamNow(db: Database, userId: string, locale: PushLocale, 
     watchTeams(db, userId, memberships, locale, now),
     Promise.all(memberships.map((m) => lastDoneSeen(db, userId, m.orgId, since))),
   ]);
-  const team = teams.flat();
+  const team = teams.flat().sort((a, b) => (b.activeAt ?? 0) - (a.activeAt ?? 0));
   const accents = new Map(memberships.map((m) => [m.orgId, m.orgAccent ?? null]));
   const agents = new Map<string, TeamAgent>(
     team.map((a) => [a.id, { id: a.id, name: a.name, look: a.look, accent: accents.get(a.orgId) ?? null }]),
@@ -60,6 +60,6 @@ export async function teamNow(db: Database, userId: string, locale: PushLocale, 
     working: [...own, ...others],
     paused,
     last: done.reduce((l, d) => (d && (!l || d.at > l.at) ? d : l), null),
-    any: team.length + items.length > 0,
+    team: [...agents.values()],
   };
 }
