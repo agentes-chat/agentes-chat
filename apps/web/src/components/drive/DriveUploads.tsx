@@ -1,6 +1,7 @@
 import { fileIcon } from "@agenteschat/client/lib/files";
 import { numberFormat } from "@agenteschat/client/lib/format";
 import { Button, CloseButton, Icon, Spinner } from "@agenteschat/ui";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { UploadItem } from "@/components/artifacts/Upload";
@@ -40,6 +41,13 @@ export function UploadProgress({
   onRetry: (id: number) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const list = useRef<HTMLUListElement>(null);
+  const sending = queue.find((item) => item.status === "sending")?.id;
+  // A long list keeps the file on its way in sight, but never moves under a pointer on its way to an ×.
+  useEffect(() => {
+    if (sending === undefined || list.current?.matches(":hover")) return;
+    list.current?.querySelector('[data-status="sending"]')?.scrollIntoView({ block: "nearest" });
+  }, [sending]);
   const going = queue.some((item) => item.status === "waiting" || item.status === "sending");
   const statusOf = ({ status, progress }: UploadItem) => {
     if (status === "waiting") return t("drive.uploadWaiting");
@@ -56,7 +64,7 @@ export function UploadProgress({
         <b>{t(going ? "drive.uploading" : "drive.uploadsFailed", { count: queue.length })}</b>
         <CloseButton label={going ? t("drive.hideUploads") : undefined} onClick={onHide} />
       </div>
-      <ul>
+      <ul ref={list}>
         {queue.map((item) => (
           <li key={item.id} className="drive-uploads__row" data-status={item.status}>
             <Icon name={item.status === "done" ? "check" : fileIcon(item.name)} size={16} />
