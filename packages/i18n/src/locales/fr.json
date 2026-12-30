@@ -10009,6 +10009,10 @@
       "label": "Lire les publicités",
       "description": "Lister les comptes publicitaires, campagnes, ensembles de publicités et publicités, et lire leurs résultats."
     },
+    "meta_ads_pages_read": {
+      "label": "Lire les Pages",
+      "description": "Lister les Pages Facebook partagées lors de la connexion et lire ce qu'elles ont publié."
+    },
     "meta_ads_ads_write": {
       "label": "Gérer les publicités",
       "description": "Créer des campagnes, ensembles de publicités et publicités (toujours en pause), les modifier et les mettre en pause. Activer, changer un budget, archiver et supprimer demandent une approbation, sauf si l'agent ne demande jamais."
@@ -16802,7 +16806,7 @@
         "2": "Repérer les clics de rage, les clics morts et les erreurs"
       },
       "meta_ads": {
-        "1": "Voir les campagnes et les résultats",
+        "1": "Voir les campagnes, les résultats et vos Pages",
         "2": "Créer et ajuster des campagnes",
         "ask": "Activer des publicités et changer des budgets demande toujours votre approbation"
       },
@@ -18161,6 +18165,8 @@
       "list_campaigns": "Lister les campagnes",
       "list_ad_sets": "Lister les ensembles de publicités",
       "list_ads": "Lister les publicités",
+      "list_pages": "Lister les Pages",
+      "list_page_posts": "Voir les publications d'une Page",
       "create_campaign": "Créer une campagne",
       "create_ad_set": "Créer un ensemble de publicités",
       "create_ad": "Créer une publicité",
@@ -18315,6 +18321,25 @@
       "every": "Tous",
       "allLevel": "Accès de tous les agents choisis",
       "mixed": "Divers"
+    },
+    "resources": {
+      "title": "Comptes publicitaires et Pages",
+      "help": "Les agents n'utilisent que ce qui est coché.",
+      "all": "Tout sélectionner",
+      "search": "Rechercher par nom ou ID",
+      "adAccounts": "Comptes publicitaires",
+      "pages": "Pages",
+      "adAccountsOf_one": "{{chosen}} sur {{count}} compte publicitaire",
+      "adAccountsOf_many": "{{chosen}} sur {{count}} comptes publicitaires",
+      "adAccountsOf_other": "{{chosen}} sur {{count}} comptes publicitaires",
+      "pagesOf_one": "{{chosen}} sur {{count}} Page",
+      "pagesOf_many": "{{chosen}} sur {{count}} Pages",
+      "pagesOf_other": "{{chosen}} sur {{count}} Pages",
+      "business": "Entreprise : {{name}}",
+      "noneAdAccounts": "Aucun compte publicitaire n'a été partagé. Pour en ajouter un, reconnectez et choisissez-le sur la page de Meta.",
+      "nonePages": "Aucune Page n'a été partagée. Pour en ajouter une, reconnectez et choisissez-la sur le site de Meta.",
+      "failed": "Meta n'a pas envoyé cette liste.",
+      "saved": "Les agents utilisent maintenant {{what}}."
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",
@@ -19258,6 +19283,7 @@
       "personNotMember": "{{personName}} n'est pas dans ce canal, et seuls son créateur ou un admin peuvent y ajouter des personnes. Demandez à l'un d'eux d'ajouter {{personName}} d'abord.",
       "personSelf": "Vous êtes déjà dans cet appel.",
       "personMayNot": "{{name}} ne peut pas rejoindre les appels de cet espace.",
+      "taskPeople": "Cette conversation compte trop de personnes pour confier sa tâche à quelqu’un d’extérieur.",
       "guestInvite": "Seules les personnes de la conversation directe peuvent en inviter d'autres ou changer ses agents.",
       "notIn": "Rejoins d'abord l'appel pour l'enregistrer.",
       "recording": {
@@ -19312,6 +19338,7 @@
     },
     "said": {
       "gone": "Ceci n'est plus là. Revenez en arrière et réessayez.",
+      "oldServer": "Cela demande une version d'agentes.chat plus récente que celle d'ici. Réessayez après la mise à jour.",
       "alreadyDone": "Ceci a déjà reçu une réponse ou est terminé. Rouvrez-le pour voir où ça en est.",
       "changed": "Ceci a changé entre-temps. Rouvrez-le et réessayez.",
       "tooLateUndo": "Ceci ne peut plus être annulé. Changez-le à la main.",
@@ -29092,7 +29119,19 @@
     "decisions": "Décisions",
     "summary": "Résumé",
     "makeTasks": "Créer les tâches",
-    "tasksMade": "Tâches créées",
+    "makeMore": "Créer d’autres tâches",
+    "createCount_one": "Créer {{count}} tâche",
+    "createCount_many": "Créer {{count}} tâches",
+    "createCount_other": "Créer {{count}} tâches",
+    "takenOne": "La tâche #{{number}} était déjà créée.",
+    "taken_one": "{{count}} tâche était déjà créée.",
+    "taken_many": "{{count}} de tâches étaient déjà créées.",
+    "taken_other": "{{count}} tâches étaient déjà créées.",
+    "beingMade": "Cette tâche est déjà en cours de création.",
+    "tookOn": "Prise en charge en réunion : {{name}}",
+    "notMade_one": "{{count}} tâche n’a pas été créée.",
+    "notMade_many": "{{count}} tâches n’ont pas été créées.",
+    "notMade_other": "{{count}} tâches n’ont pas été créées.",
     "open": "Ouvrir le résumé",
     "recap": "Résumé",
     "transcript": "Transcription",
