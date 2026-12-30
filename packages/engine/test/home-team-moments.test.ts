@@ -7,7 +7,7 @@ import { type TeamNow, teamMoments } from "../src/home-team/moments";
  */
 
 const look = { color: "sky", eyes: "round", accessory: "none" };
-const agent = (name: string) => ({ id: name.toLowerCase(), name, look });
+const agent = (name: string) => ({ id: name.toLowerCase(), name, look, accent: null });
 const working = (name: string, line: string | null = null) => ({ agent: agent(name), line, url: null });
 
 /** A quarter past nine at night in São Paulo. */
@@ -21,7 +21,9 @@ const small = { ...ptBR, room: 140 } as const;
 function shown(now: TeamNow, time: string, options: Parameters<typeof teamMoments>[1] = ptBR) {
   const [day, clock] = time.startsWith("+") ? ["2026-12-30", time.slice(1)] : ["2026-12-29", time];
   const when = Date.parse(`${day}T${clock}:00-03:00`);
-  const found = teamMoments(now, options).findLast((m) => m.from <= when);
+  const found = teamMoments(now, options)
+    .filter((m) => m.from <= when)
+    .at(-1);
   return found && `${found.title} / ${found.line}`;
 }
 
