@@ -52,7 +52,7 @@ export function OfferShell({
       words={title}
       actions={
         done && asks ? (
-          <EventPillResult key="done" words={done} time={time} />
+          <EventPillResult key="done" words={done} time={time} over={action ?? ask?.label} />
         ) : action ? (
           <EventPillAction key="act" primary={!aside} label={action} onPress={onAction} loading={loading} />
         ) : ask ? (

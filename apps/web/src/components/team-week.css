@@ -250,8 +250,17 @@ label.tw__mark {
 .rq__state.tw__away {
   color: var(--muted);
 }
+.tw__put {
+  display: grid;
+}
+.tw__put > * {
+  grid-area: 1 / 1;
+}
+.tw__held {
+  visibility: hidden;
+}
 /* "Not now" was pressed: its words on the buttons' row, from the card's edge. */
-.tw__dismissed {
+.rq__foot > .tw__dismissed {
   display: flex;
   flex: 1 1 16ch;
   align-items: center;

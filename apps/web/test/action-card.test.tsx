@@ -43,7 +43,7 @@ const click = async (el: HTMLElement, rounds = 6) => {
 /** An offer taken: nothing waits, how it ended stands where its button did, and what it said is all still there. */
 const taken = (row: HTMLElement, result: string, ...kept: string[]) => {
   expect(row.querySelector(".rq-wait")).toBeNull();
-  expect(row.querySelector(".ac-eventpill__actions")?.textContent).toBe(result);
+  expect(row.querySelector(".ac-eventpill__actions .ac-eventpill__told")?.textContent).toBe(result);
   for (const words of kept) expect(row.textContent).toContain(words);
 };
 /** The message with this card: a waiting pill while it can be acted on, a decided one once done. */

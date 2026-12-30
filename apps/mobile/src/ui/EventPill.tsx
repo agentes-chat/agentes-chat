@@ -12,6 +12,7 @@ import {
 import {
   ActivityIndicator,
   type LayoutChangeEvent,
+  Text as RNText,
   type StyleProp,
   StyleSheet,
   View,
@@ -19,7 +20,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { ACT_TEXT_MIN } from "./ActLine";
-import { BUTTON_SIZES, Button } from "./Button";
+import { BUTTON_SIZES, Button, buttonLabel } from "./Button";
 import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
@@ -325,20 +326,28 @@ export function EventPillAction({
 
 /**
  * How a waiting line ended, where its `primary` action stood and as tall as it, as the web's: "Connected", and when
- * under it. What the line says and what stands under it never move. `quiet`: still on its way.
+ * under it. `over`: that action's words, whose width it keeps, so what the line says and what stands under it never move.
+ * `quiet`: still on its way.
  */
 export function EventPillResult({
   words,
   time,
+  over,
   quiet = false,
 }: {
   words: string;
   time?: string | undefined;
+  over?: string | undefined;
   quiet?: boolean;
 }) {
   const under = useContext(UnderContext);
   return (
     <View style={[under ? styles.primaryUnder : styles.primary, styles.resultSlot]}>
+      {over ? (
+        <View aria-hidden style={styles.resultRoom}>
+          <RNText style={buttonLabel(BUTTON_SIZES.sm)}>{over}</RNText>
+        </View>
+      ) : null}
       <View style={styles.result}>
         <Text variant="footnote" tone={quiet ? "muted" : "ok"}>
           {words}
@@ -433,6 +442,7 @@ const styles = StyleSheet.create({
   // As tall as the small button it takes the place of.
   result: { minHeight: BUTTON_SIZES.sm.height, justifyContent: "center" },
   resultSlot: { flexShrink: 1 },
+  resultRoom: { height: 0, overflow: "hidden", paddingHorizontal: BUTTON_SIZES.sm.padding },
   // Smaller letters on the sentence's middle end half a point over its baseline.
   onBaseline: { transform: [{ translateY: 0.5 }] },
   onLine: { height: 18, justifyContent: "center" },

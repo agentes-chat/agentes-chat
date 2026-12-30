@@ -2769,6 +2769,16 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 /* How a waiting line ended, in its small button's place and height: the words, and when under them. */
 .ac-eventpill__result {
+  display: inline-grid;
+  align-items: center;
+}
+.ac-eventpill__result > * {
+  grid-area: 1 / 1;
+}
+.ac-eventpill__held {
+  visibility: hidden;
+}
+.ac-eventpill__told {
   display: inline-flex;
   flex-direction: column;
   justify-content: center;
@@ -2777,13 +2787,13 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   color: var(--ok);
 }
 /* Compacta keeps one line a row. */
-[data-look="compact"] .ac-eventpill__result {
+[data-look="compact"] .ac-eventpill__told {
   flex-direction: row;
   gap: var(--space-2);
   min-height: 0;
   line-height: inherit;
 }
-.ac-eventpill__result[data-quiet] {
+.ac-eventpill__result[data-quiet] > .ac-eventpill__told {
   color: var(--muted);
 }
 .ac-eventpill__result-time {
@@ -2794,7 +2804,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 /* A request waiting for someone: its words in ink, what it asks for the kit's small button. Its words start on one
    edge whichever mark it has (the waiting square is 12, an icon 14). */
 .ac-eventpill--waiting .ac-eventpill__mark {
-  justify-content: center;
   min-width: 14px;
 }
 .ac-eventpill--waiting .ac-eventpill__text {

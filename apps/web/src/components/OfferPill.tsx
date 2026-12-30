@@ -35,7 +35,11 @@ export function OfferPill({
   children: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
-  const result = done && <EventPillResult time={at && whenAt(t, i18n.language, at)}>{done}</EventPillResult>;
+  const result = done && (
+    <EventPillResult time={at && whenAt(t, i18n.language, at)} over={!who && action}>
+      {done}
+    </EventPillResult>
+  );
   return (
     <RequestOpen
       {...pill}

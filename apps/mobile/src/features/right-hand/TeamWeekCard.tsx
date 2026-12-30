@@ -540,10 +540,16 @@ export function PlaceRow({
   );
 }
 
-/** How a row put away ended, where its actions stood and as tall as one. */
+/** How a row put away ended, where "Less of this" stood and in its room, so the row's own words never wrap anew. */
 function PutAway({ words }: { words: string }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.putAway}>
+      <View aria-hidden style={styles.putAwayRoom}>
+        <Text variant="footnote" style={styles.semibold}>
+          {t("teamWeek.less")}
+        </Text>
+      </View>
       <Text variant="footnote" tone="muted">
         {words}
       </Text>
@@ -850,6 +856,7 @@ const styles = StyleSheet.create({
   // A place's "Less of this", under its words on their edge (RowAction pads its word 4).
   placeLess: { flexDirection: "row", marginLeft: INDENT - 4, marginTop: REACH },
   putAway: { height: 32, justifyContent: "center", paddingHorizontal: 4 },
+  putAwayRoom: { height: 0, overflow: "hidden" },
   dismissed: { minHeight: BUTTON_SIZES.ask.height, justifyContent: "center" },
   // A fix's "Less of this", under its words on their edge.
   fixLess: { flexDirection: "row", marginLeft: -4 },

@@ -564,7 +564,15 @@ function MarkRow({
           )}
         </span>
       </div>
-      {putAway && <span className="tw__ends tw__line">{endedText}</span>}
+      {putAway && (
+        // Its words over the room of the action they take the place of: the row's own words never wrap anew.
+        <span className="tw__ends tw__put">
+          <span className="tw__line">{endedText}</span>
+          <span className="tw__held" aria-hidden="true" inert>
+            <LessButton onLess={onLess} busy />
+          </span>
+        </span>
+      )}
       {undoable && (
         <Button
           variant="link"

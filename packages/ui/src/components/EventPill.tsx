@@ -103,27 +103,37 @@ export function EventPillMore({
 }
 
 /**
- * How a waiting line ended, where its `primary` action stood and as tall as it: "Connected", and when under it. What
- * the line says and what stands under it never move. `quiet`: still on its way ("Downloading the voice model").
+ * How a waiting line ended, where its action stood and as tall as it: "Connected", and when under it. `over`: that
+ * action, unseen, so the line keeps the room it took and nothing it says or holds under it moves. `quiet`: still on its
+ * way ("Downloading the voice model").
  */
 export function EventPillResult({
   children,
   time,
+  over,
   quiet = false,
 }: {
   children: ReactNode;
   time?: string | undefined;
+  over?: ReactNode;
   quiet?: boolean;
 }) {
   return (
     <span className="ac-eventpill__result" data-quiet={quiet || undefined}>
-      <span>{children}</span>
-      {time && (
-        <>
-          {" "}
-          <span className="ac-eventpill__result-time">{time}</span>
-        </>
+      {over && (
+        <span className="ac-eventpill__held" aria-hidden="true" inert>
+          {over}
+        </span>
       )}
+      <span className="ac-eventpill__told">
+        <span>{children}</span>
+        {time && (
+          <>
+            {" "}
+            <span className="ac-eventpill__result-time">{time}</span>
+          </>
+        )}
+      </span>
     </span>
   );
 }
