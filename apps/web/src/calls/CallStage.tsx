@@ -2,6 +2,7 @@ import {
   type CallWork,
   useAgents,
   useCallsTakeGuests,
+  useCallsTakeVisits,
   useChannelCall,
   useChannelMembers,
   useChannels,
@@ -385,6 +386,7 @@ function InviteDialog({
   const channel = useChannels(org.id).data?.find((c) => c.id === channelId);
   const call = useChannelCall(org.id, channelId);
   const guests = useCallsTakeGuests(org.id);
+  const visits = useCallsTakeVisits(org.id);
   const { seats } = useCallSeats(channelId);
   const inviteAgent = useInviteAgentToCall(org.id, callId);
   const invitePerson = useInvitePersonToCall(org.id, callId);
@@ -399,6 +401,7 @@ function InviteDialog({
     mayAdd: channel?.can?.manage === true,
     dm: call?.kind === "dm",
     guests,
+    visits,
     seats,
   });
   const people = choices.people.filter((p) => matchesWords(p.name, query));

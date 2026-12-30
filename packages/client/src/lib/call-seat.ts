@@ -4,7 +4,7 @@ import { callIdentity, parseCallIdentity } from "./call-card";
 /**
  * Where someone's seat in a call stands on this device, for the web and the phone. Nobody looks in before they hear:
  * `calling`: not there yet, never was, so they ring as anyone called does; `connecting`: the same, but this agent
- * placed the call; `back`: they were in and their connection is on its way back, which never rings; `in`.
+ * placed the call, or comes into another agent's (`callVisits`); `back`: they were in and their connection is on its way back, which never rings; `in`.
  */
 export type CallSeatState = "calling" | "connecting" | "back" | "in";
 
@@ -62,7 +62,7 @@ function seatOf(
     if (p.state === "in" && o.here !== false) return "in";
     // `in` for the server and not in the room yet: its picture is on its way, or it dropped a moment ago.
     if (o.seen || (p.state === "joining" && p.joinedAt)) return "back";
-    return o.placed ? "connecting" : "calling";
+    return o.placed || p.guest ? "connecting" : "calling";
   }
   if (o.here) return "in";
   if (p.state === "ringing") return "calling";
@@ -135,6 +135,22 @@ export const seatedIn = (call: Call, meId: string) =>
   });
 
 /**
+ * The agents someone brought into this agent's direct call, there or on their way (`joinedAt` null): what one of them
+ * sees and hears begins when it joined, and everyone of the conversation is told so all the while it is there
+ * (`call.visit`). None for a guest, who may not take it out, nor where the voice service can't promise it (`visits`:
+ * `CallsAvailability.visits`).
+ */
+export const callVisits = (
+  call: Call | null | undefined,
+  visits: boolean,
+): { id: string; joinedAt: string | null }[] =>
+  !visits || !call || call.guest
+    ? []
+    : call.participants.flatMap((p) =>
+        p.kind === "agent" && p.guest && !GONE.has(p.state) ? [{ id: p.id, joinedAt: p.joinedAt ?? null }] : [],
+      );
+
+/**
  * Who a direct call rang and never got, once it is over: of one I placed that nobody came to, or the guest whose silence
  * ended the one I was left alone in. Someone taken out while they rang is neither. Null for any other call.
  */
@@ -143,7 +159,10 @@ export function whoDidNotPickUp(call: Call | null | undefined, meId: string): Ca
   const seen = seenOf(call.id);
   const cameNever = (p: Seat) => !p.joinedAt && !seen.in.has(callIdentity(p.kind, p.id));
   const others = call.participants.filter(
-    (p) => !(p.kind === "person" && p.id === meId) && !(p.state === "left" && p.joinedAt === null && cameNever(p)),
+    (p) =>
+      !(p.kind === "person" && p.id === meId) &&
+      !(p.kind === "agent" && p.guest) &&
+      !(p.state === "left" && p.joinedAt === null && cameNever(p)),
   );
   const answer = (p: Seat | undefined) =>
     p ? { kind: p.kind, id: p.id, ...(p.guest ? { guest: true as const } : {}) } : null;

@@ -26,7 +26,7 @@ import { plainLine } from "@agenteschat/ui/markdown";
 import { getAgentCached } from "../agents";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { cancelRun } from "../cancel";
-import { findMember, plainName } from "../chat-tools";
+import { findMember, personNames, plainName, textNames } from "../chat-tools";
 import { isConfidential, stubOf, threadIsConfidential } from "../confidential";
 import { outInCall } from "../consultations";
 import { nowLine, safeZone, zoneOf } from "../context";
@@ -40,7 +40,7 @@ import {
   publishRecorderEvent,
   publishUserEvent,
 } from "../events";
-import { clockOf, firstName, splitAtRule } from "../format";
+import { clockOf, firstName, looseName, saysYes, splitAtRule } from "../format";
 import type { ModelGateway, ServerModel } from "../gateway";
 import type { Judge } from "../judge";
 import { deliverLive } from "../live-steer";
@@ -1477,10 +1477,76 @@ export async function voicePace(
 }
 
 /**
- * Rings or brings in whoever `said` names, as `userId` and with their permissions. Someone in the call already is said
- * back as such: an agent that says it is calling them would leave people waiting.
+ * Whether `personId` called an agent of these `names` into the call in its last `lines`, oldest first: they said its
+ * name, in any spelling, or a yes right after an agent asked them about it by name. Nobody else's words do it.
  */
-export async function inviteByName(deps: CallsDeps, userId: string, call: { orgId: string; id: string }, said: string) {
+export function calledIn(
+  lines: { userId: string | null; agentId: string | null; text: string }[],
+  names: (string | null)[],
+  personId: string,
+) {
+  // Shorter ones, spelt loosely, are common words ("Ann" as "an").
+  const loose = names.flatMap((n) => (n && looseName(n).length > 2 ? [looseName(n)] : []));
+  const named = (text: string) => textNames(text, names, { unspaced: true }) || textNames(looseName(text), loose);
+  let asked = false;
+  for (const { userId, agentId, text } of lines) {
+    if (userId === personId && (named(text) || (asked && saysYes(text)))) return true;
+    asked = agentId !== null && /[?？]/.test(text) && named(text);
+  }
+  return false;
+}
+
+/** A name counts as called when it was said this long before the ask, or since. */
+const CALLED_BEFORE_MS = 60_000;
+/** The line that says it may still be on its way from the voice service: looked for again this often, this many times. */
+const HEARD_LOOK_MS = 300;
+const HEARD_LOOKS = 6;
+
+/** Whether the person whose direct call this is called that agent in aloud (`calledIn`), since it last left the call. */
+async function calledAloud(
+  db: CallsDeps["db"],
+  callId: string,
+  target: { id: string; name: string; handle: string | null },
+  personId: string,
+  askedAt: Date,
+) {
+  const [seat] = await db
+    .select({ state: callParticipants.state, leftAt: callParticipants.leftAt })
+    .from(callParticipants)
+    .where(and(eq(callParticipants.callId, callId), eq(callParticipants.agentId, target.id)));
+  const left = seat?.state === "left" ? (seat.leftAt?.getTime() ?? 0) : 0;
+  const since = new Date(Math.max(askedAt.getTime() - CALLED_BEFORE_MS, left)).toISOString();
+  for (let look = 1; ; look++) {
+    const lines = await db
+      .select({ userId: callUtterances.userId, agentId: callUtterances.agentId, text: callUtterances.text })
+      .from(callUtterances)
+      .innerJoin(calls, eq(calls.id, callUtterances.callId))
+      .where(
+        and(
+          eq(callUtterances.callId, callId),
+          sql`${calls.startedAt} + ${callUtterances.startMs} * interval '1 millisecond' > ${since}::timestamptz`,
+          or(isNull(callUtterances.mark), eq(callUtterances.mark, "cut")),
+        ),
+      )
+      .orderBy(callUtterances.startMs);
+    if (calledIn(lines, personNames(target), personId)) return true;
+    if (look === HEARD_LOOKS) return false;
+    await Bun.sleep(HEARD_LOOK_MS);
+  }
+}
+
+/**
+ * Rings or brings in whoever `said` names, as `userId` and with their permissions. Someone in the call already is said
+ * back as such: an agent that says it is calling them would leave people waiting. An agent comes into another agent's
+ * direct call only once its person called it in aloud (`calledAloud`). `askedAt`: when this was asked for.
+ */
+export async function inviteByName(
+  deps: CallsDeps,
+  userId: string,
+  call: { orgId: string; id: string },
+  said: string,
+  askedAt = nowOf(deps),
+) {
   const target = await callInvitee(deps.db, call.orgId, said);
   const [there] = await deps.db
     .select({ id: callParticipants.id })
@@ -1493,6 +1559,12 @@ export async function inviteByName(deps: CallsDeps, userId: string, call: { orgI
       ),
     );
   if (there) throw new ConflictError(`${target.name} is already in this call`, "call.already_in");
+  const visited = target.kind === "agent" ? await visitedPerson(deps.db, call.id, target.id) : null;
+  if (visited && !(await calledAloud(deps.db, call.id, target, visited, askedAt)))
+    throw new ForbiddenError(
+      `${target.name}'s name wasn't heard in the call: ask them to say whom to call in`,
+      "call.not_named",
+    );
   if (target.kind === "agent") await inviteAgent(deps, userId, call.orgId, call.id, target.id);
   else await invitePerson(deps, userId, call.orgId, call.id, target.id);
   return target;

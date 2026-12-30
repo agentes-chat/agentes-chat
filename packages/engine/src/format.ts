@@ -61,6 +61,37 @@ export const plainWords = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** Words a yes opens with, in the languages the app speaks. */
+const YES = (
+  "yes,yeah,yep,yup,sure,ok,okay,please,alright,all right,absolutely,definitely,of course,go ahead,go for it,do it," +
+  "sounds good,sim,claro,pode,isso,beleza,blz,bora,aham,uhum,com certeza,por favor,quero,ta bom,fechado,si,dale,vale," +
+  "bueno,adelante,hazlo,por supuesto,oui,ouais,d accord,bien sur,vas y,allez y,volontiers,ja,jo,klar,gerne,bitte,genau," +
+  "naturlich,certo,va bene,volentieri,d accordo,graag,prima,goed,natuurlijk,zeker,tak,jasne,pewnie,dobrze,prosze,poprosze," +
+  "да,ага,давай,давайте,конечно,хорошо,ладно,можно,evet,tamam,olur,tabii,lutfen,peki,ya,iya,boleh,oke,baik,silakan,tentu"
+).split(",");
+/** The same in scripts written without spaces, where the words that follow stand against it. */
+const YES_UNSPACED =
+  "はい,うん,ええ,お願い,いいよ,いいですよ,どうぞ,ぜひ,네,예,응,그래,좋아,부탁,好,是的,可以,行,嗯,对,当然,没问题".split(
+    ",",
+  );
+
+/** Turns such an opening around ("of course not", "claro que não"). */
+const NO = "no,not,don t,nao,non,nicht,nein,kein,niet,geen,nie,не,нет,hayır,degil,bukan,tidak,jangan,usah,perlu".split(
+  ",",
+);
+const NO_UNSPACED = "不,别,ない,ません,いいえ,아니,하지 마,필요 없".split(",");
+
+/** Whether what someone said opens with a yes, and holds no "no". */
+export const saysYes = (text: string) => {
+  const said = ` ${plainWords(text)} `;
+  if (NO.some((no) => said.includes(` ${plainWords(no)} `)) || NO_UNSPACED.some((no) => said.includes(plainWords(no))))
+    return false;
+  return (
+    YES.some((yes) => said.startsWith(` ${plainWords(yes)} `)) ||
+    YES_UNSPACED.some((yes) => said.startsWith(` ${plainWords(yes)}`))
+  );
+};
+
 /**
  * Whether `text` holds `quote` as whole sentences or lines of its own, in a row, as `plainWords` compares them: never as
  * part of one, which may say the opposite ("don't call me"). A `@name` a line opens with may be left out.

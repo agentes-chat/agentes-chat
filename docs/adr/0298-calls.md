@@ -941,6 +941,19 @@ pressed Leave, or never arrived, makes them forget again. While a guest is there
 chat, title or parked work. What a guest asks runs in their own DM with that agent, by the rules of writing to it there, and so with
 their reach. Work asked before they came answers in the conversation, and the call hears only that it did.
 
+**Another agent in an agent's direct call.** A person may bring any agent they may talk to into their direct call with an
+agent, where the voice service says `visits`; the right hand always. It sees and hears only what happens from the moment it
+joins, and gets nothing of that conversation. That is one fact on its seat (`call_participants.guest`, `visitedPerson`),
+which everything that reads the call for it asks: its context and notes have no chat, title or parked work, and it neither
+decides who answers nor writes the recap. The join says `visit`, and the voice service gives it only what begins once it is
+there. What is asked of it runs in the person's own DM with it, and reads nothing of the call's conversation
+(`visitedBehindRun`).
+
+It comes in from the call's invite list, or asked aloud once the conversation's person named it in the call, or said yes
+right after an agent asked about it by name (`calledIn`). Everyone of the conversation is told all the while it is there,
+and may take it out at any moment, which stops what it was asked there; it comes back once its name is said again or it is
+picked in the list. In two people's direct call nothing changes: only the right hand joins it.
+
 **Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
 by asking it. Asked by someone who may not, it holds for that call alone.
 

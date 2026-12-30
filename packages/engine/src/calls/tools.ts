@@ -661,7 +661,9 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       const userId = await typedPersonBehindCall(ctx);
       if (!userId) return { content: "Nobody asked for this in the call, so nobody was called.", isError: true };
       try {
-        const { name } = await inviteByName(deps, userId, { orgId: ctx.orgId, id: live.id }, String(input.name ?? ""));
+        const askedAt = (await callAskBehind(ctx.db, ctx))?.askedAt;
+        const call = { orgId: ctx.orgId, id: live.id };
+        const { name } = await inviteByName(deps, userId, call, String(input.name ?? ""), askedAt);
         return { content: `Calling ${name} now. They aren't in the call until they answer.` };
       } catch (error) {
         // What the person may not do, or a name that is nobody's or already there: the agent says it.

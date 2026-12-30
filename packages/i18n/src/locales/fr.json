@@ -28763,6 +28763,11 @@
     "inviteGuest": "Hors de cette conversation, rejoint seulement l'appel",
     "guestName": "Appel direct",
     "guestMark": "Hors de cette conversation",
+    "visit": {
+      "coming": "{{name}} arrive et ne voit et n'entend que la suite.",
+      "here": "{{name}} est là depuis {{time}} et ne voit et n'entend que la suite.",
+      "invite": "Voit et entend seulement à partir de son arrivée"
+    },
     "guestChat": "Ce chat, la transcription et l'enregistrement restent dans la conversation directe.",
     "inviteIn": "Déjà dans l'appel",
     "ringing": "Ça sonne",

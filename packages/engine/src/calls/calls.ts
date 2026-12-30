@@ -58,7 +58,7 @@ import { callControls } from "./control";
 import { agentRingLine, leaveAgentWords, writeMissedLine } from "./missed-line";
 import { openCallRecap } from "./recap";
 import { liveRecordingOf, type RecordingDeps, stopCallRecording } from "./recordings";
-import { isGuest, JOIN_GRACE_MS, present, REJOIN_GRACE_MS, visitedPerson } from "./seats";
+import { isGuest, JOIN_GRACE_MS, present, REJOIN_GRACE_MS, visitedIn, visitedPerson } from "./seats";
 import {
   type CallAgentAi,
   type CallEndReason,
@@ -1610,8 +1610,9 @@ export async function callActivity(deps: CallsDeps, userId: string, orgId: strin
 
 /**
  * Whether this person may bring the agent into a call here: the same rules as talking to it in the conversation (its
- * audience, `talk_to_agents`, `dm_agents` in a DM). An agent that isn't a member of the channel joins it only when
- * the person may place it there.
+ * audience, `talk_to_agents`, `dm_agents` in a DM). Only the right hand comes into two people's DM; into another agent's,
+ * any agent too where the voice service gives it only what happens from then on (`visitsAvailable`). An agent that isn't
+ * a member of the channel joins it only when the person may place it there.
  */
 export async function requireAgentCaller(
   deps: CallsDeps,
@@ -1632,7 +1633,9 @@ export async function requireAgentCaller(
   if (channel.kind === "dm") {
     const refusal = noDmRefusal(membership, agent);
     if (refusal) throw refusal;
-    if (!isRightHand(agent) && !(channel.dmKey ?? "").split("|").includes(`a:${agentId}`)) {
+    const own = (channel.dmKey ?? "").split("|").includes(`a:${agentId}`);
+    const mayVisit = visitedIn(channel.dmKey, agentId) !== null && (await visitsAvailable(deps));
+    if (!own && !isRightHand(agent) && !mayVisit) {
       throw new ForbiddenError("Only the agent of this conversation joins its call", "call.agent_not_here");
     }
     return agent;

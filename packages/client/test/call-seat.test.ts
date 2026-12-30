@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { CallParticipant, CallView } from "../src/calls/types";
-import { callSeats, forgetCallSeats, whoDidNotPickUp } from "../src/lib/call-seat";
+import { callSeats, callVisits, forgetCallSeats, whoDidNotPickUp } from "../src/lib/call-seat";
 
 const ME = "me";
 const T0 = "2026-12-01T10:00:00.000Z";
@@ -207,6 +207,41 @@ describe("a direct call's line and tone", () => {
     const there = call("dm", [person(ME, "in"), agent("in")], { startedBy: undefined });
     expect(callSeats(there, room("a:ada"), ME)).toMatchObject({ ringing: false, tone: false, since: null });
     expect(callSeats(there, room("a:ada"), ME).seats.get("a:ada")).toBe("in");
+  });
+});
+
+describe("an agent brought into another agent's direct call", () => {
+  const visitor = (state: CallParticipant["state"], joinedAt: string | null = null): CallParticipant => ({
+    ...agent(state, joinedAt, "leo"),
+    guest: true,
+  });
+
+  test("connects, and rings for nobody", () => {
+    const c = call("dm", [me, agent("in", T6), visitor("joining")]);
+    expect(seat(c, room("a:ada"), "a:leo")).toBe("connecting");
+    expect(callSeats(c, room("a:ada"), ME)).toMatchObject({ ringing: false, tone: false });
+  });
+
+  test("is told of from when it is called until it is gone, never to a guest", () => {
+    const visits = (p: CallParticipant, patch: Partial<CallView> = {}) =>
+      callVisits(call("dm", [me, agent("in", T6), p], patch), true);
+    expect(visits(visitor("joining"))).toEqual([{ id: "leo", joinedAt: null }]);
+    expect(visits(visitor("in", T9))).toEqual([{ id: "leo", joinedAt: T9 }]);
+    for (const state of ["left", "missed"] as const) expect(visits(visitor(state, T9))).toEqual([]);
+    expect(visits(visitor("in", T9), { guest: true })).toEqual([]);
+    expect(visits({ ...person("gil", "in", T9), guest: true })).toEqual([]);
+    expect(callVisits(null, true)).toEqual([]);
+    expect(callVisits(call("dm", [me, agent("in", T6), visitor("in", T9)]), false)).toEqual([]);
+  });
+
+  test("is never the one who didn't pick up", () => {
+    expect(
+      whoDidNotPickUp(call("dm", [me, agent("left", T6), visitor("missed")], { endReason: "empty" }), ME),
+    ).toBeNull();
+    expect(whoDidNotPickUp(call("dm", [me, visitor("missed"), agent("missed", null)]), ME)).toEqual({
+      kind: "agent",
+      id: "ada",
+    });
   });
 });
 

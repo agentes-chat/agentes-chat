@@ -27879,6 +27879,11 @@
     "inviteGuest": "Nicht in dieser Unterhaltung, nimmt nur am Anruf teil",
     "guestName": "Direktanruf",
     "guestMark": "Nicht in dieser Unterhaltung",
+    "visit": {
+      "coming": "{{name}} kommt dazu und sieht und hört nur, was ab dann passiert.",
+      "here": "{{name}} ist seit {{time}} dabei und sieht und hört nur, was ab dann passiert.",
+      "invite": "Sieht und hört nur, was ab dem Beitritt passiert"
+    },
     "guestChat": "Dieser Chat, das Transkript und jede Aufnahme bleiben in der direkten Unterhaltung.",
     "inviteIn": "Schon im Anruf",
     "ringing": "Klingelt",
