@@ -1367,6 +1367,7 @@
       "access": {
         "keep": "保留每个智能体原来的可用人员",
         "onlyYou": "仅你自己",
+        "wider": "勾选该智能体后，这些人也会收到文件带来的内容。",
         "everyone": "这里的所有人",
         "people_other": "你和另外 {{count}} 人",
         "notHere": "还不在这里：{{names}}",
@@ -2085,6 +2086,7 @@
     "cantDecide": "你目前不能决定这个",
     "budget": "每个智能体的额外预算",
     "budgetHelp": "超过这个金额，请求会交给你。",
+    "budgetMax": "最多 {{amount}}。",
     "perMonth": "/月",
     "guidanceLabel": "{{name}} 如何替你决定",
     "guidanceHelp": "{{name}} 决定前会先读这些。可选。",
@@ -3077,6 +3079,7 @@
     "waiting_other": "{{names}} 正在等待审批",
     "handled_other": "{{names}} 已回答",
     "passed_other": "没有人回答",
+    "untaken": "没有智能体接手这个请求",
     "failed_other": "{{names}} 无法回答",
     "asking_other": "{{names}} 正在等待回答",
     "outage_other": "{{names}}：AI 没有响应 · 会自动重试",
@@ -4291,6 +4294,7 @@
       "done": "完成"
     },
     "signature": {
+      "ai": "{{workspace}} 的 AI 智能体",
       "title": "签名",
       "of": "{{name}} 的签名",
       "everyones": "所有智能体的签名",
@@ -6273,7 +6277,17 @@
     "calm": {
       "title": "全部处理完了"
     },
-    "firstRun": "入门步骤 · {{done}}/{{total}}"
+    "firstRun": "入门步骤 · {{done}}/{{total}}",
+    "customize": {
+      "open": "自定义",
+      "title": "自定义首页",
+      "show": "在首页显示",
+      "widgets": "小组件",
+      "later": "有内容时显示",
+      "hide": "在首页隐藏",
+      "hidden": "已在首页隐藏“{{name}}”",
+      "organize": "整理小组件"
+    }
   },
   "notifications": {
     "title": "收件箱",
@@ -6783,6 +6797,7 @@
     "budgetDefaultChoice": "工作区默认值（{{amount}}）",
     "budgetOther": "其他金额",
     "budgetInvalid": "请输入大于零的值。",
+    "amountEither": "{{a}} 还是 {{b}}？请输入其中一个。",
     "notFound": "该智能体不存在或已归档。",
     "notFoundTeam": "查看团队"
   },
@@ -9672,7 +9687,6 @@
     "askButton_female": "请 {{name}} 处理",
     "askSection": "询问智能体",
     "asked": "请求已发送。{{name}} 在任务的对话里工作，能看到这个任务的人都能跟进。",
-    "asked_female": "请求已发送。{{name}} 在任务的对话里工作，能看到这个任务的人都能跟进。",
     "notStarted": "{{name}} 没有开始。",
     "activity": "动态",
     "noActivity": "还没有内容。",
@@ -17176,7 +17190,8 @@
       "noneAdAccounts": "没有共享广告账户。如需添加，请重新连接并在 Meta 页面上选择。",
       "nonePages": "没有共享公共主页。如需添加，请重新连接并在 Meta 页面上选择。",
       "failed": "Meta 没有返回此列表。",
-      "saved": "智能体现在使用 {{what}}。"
+      "saved": "智能体现在使用 {{what}}。",
+      "readOnly": "只有管理应用的人可以更改。"
     },
     "adjust": "调整",
     "opening": "正在打开{{name}}的页面…",
@@ -21714,6 +21729,7 @@
       "missingWhy": "它已被删除，或者你已无法查看它被提出的地方。",
       "helping": "正在协助 {{name}}",
       "helping_female": "正在协助 {{name}}",
+      "asked": "应 {{name}} 的要求",
       "see": "查看对话",
       "whole": "查看完整对话",
       "relay": "{{name}} 的回答：{{excerpt}}。查看对话"
@@ -24342,7 +24358,6 @@
       "size": "大小",
       "remove": "移除",
       "drag": "拖动以移动",
-      "fixed": "固定",
       "role": "可移动的小组件",
       "help": "按空格或 Enter 拿起卡片，用方向键移动，再按空格或 Enter 放下，按 Esc 取消。只按方向键会一次移动一格。",
       "picked": "你拿起了“{{title}}”。方向键移动，空格放下，Esc 取消。",

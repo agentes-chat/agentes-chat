@@ -1472,6 +1472,7 @@
       "access": {
         "keep": "Mantener quién podía usar cada agente",
         "onlyYou": "Solo tú",
+        "wider": "Marca el agente y esas personas también reciben lo que trae el archivo.",
         "everyone": "Todos aquí",
         "people_one": "Tú y {{count}} persona",
         "people_other": "Tú y {{count}} personas",
@@ -2224,6 +2225,7 @@
     "cantDecide": "Hoy no decides esto",
     "budget": "Presupuesto extra, por agente",
     "budgetHelp": "Por encima de eso, el pedido va a ti.",
+    "budgetMax": "Como máximo {{amount}}.",
     "perMonth": "/mes",
     "guidanceLabel": "Cómo decide {{name}} por ti",
     "guidanceHelp": "{{name}} lo lee antes de decidir. Opcional.",
@@ -3321,6 +3323,7 @@
     "passed_one": "Nadie respondió",
     "passed_many": "Nadie respondió",
     "passed_other": "Nadie respondió",
+    "untaken": "Ningún agente se hizo cargo de esta petición",
     "failed_one": "{{names}} no pudo responder",
     "failed_many": "{{names}} no pudieron responder",
     "failed_other": "{{names}} no pudieron responder",
@@ -4627,6 +4630,7 @@
       "done": "Listo"
     },
     "signature": {
+      "ai": "Agente de IA de {{workspace}}",
       "title": "Firma",
       "of": "Firma de {{name}}",
       "everyones": "Firma de todos los agentes",
@@ -6712,7 +6716,17 @@
     "calm": {
       "title": "Todo al día"
     },
-    "firstRun": "Primeros pasos · {{done}} de {{total}}"
+    "firstRun": "Primeros pasos · {{done}} de {{total}}",
+    "customize": {
+      "open": "Personalizar",
+      "title": "Personalizar Inicio",
+      "show": "Mostrar en Inicio",
+      "widgets": "Widgets",
+      "later": "Aparece cuando hay algo",
+      "hide": "Ocultar de Inicio",
+      "hidden": "“{{name}}” ya no está en Inicio",
+      "organize": "Organizar widgets"
+    }
   },
   "notifications": {
     "title": "Bandeja de entrada",
@@ -7296,6 +7310,7 @@
     "budgetDefaultChoice": "Predeterminado del espacio de trabajo ({{amount}})",
     "budgetOther": "Otro monto",
     "budgetInvalid": "Usa un valor mayor que cero.",
+    "amountEither": "¿{{a}} o {{b}}? Escribe uno de los dos.",
     "notFound": "Este agente no existe o fue archivado.",
     "notFoundTeam": "Ver el equipo"
   },
@@ -10311,7 +10326,6 @@
     "askButton_female": "Pedírselo a {{name}}",
     "askSection": "Pedírselo a un agente",
     "asked": "Solicitud enviada. {{name}} trabaja en la conversación de la tarea, que siguen todos los que ven la tarea.",
-    "asked_female": "Solicitud enviada. {{name}} trabaja en la conversación de la tarea, que siguen todos los que ven la tarea.",
     "notStarted": "{{name}} no empezó.",
     "activity": "Actividad",
     "noActivity": "Nada todavía.",
@@ -18319,7 +18333,8 @@
       "noneAdAccounts": "No se compartió ninguna cuenta publicitaria. Para añadir una, vuelve a conectar y elígela en la página de Meta.",
       "nonePages": "No se compartió ninguna página. Para añadir una, vuelve a conectar y elígela en la web de Meta.",
       "failed": "Meta no envió esta lista.",
-      "saved": "Ahora los agentes usan {{what}}."
+      "saved": "Ahora los agentes usan {{what}}.",
+      "readOnly": "Solo quien administra las aplicaciones cambia esto."
     },
     "adjust": "Ajustar",
     "opening": "Abriendo la página de {{name}}…",
@@ -23006,6 +23021,7 @@
       "missing": "Esta conversación ya no está aquí.",
       "missingWhy": "Se eliminó, o ya no ves dónde se pidió.",
       "helping": "ayudando a {{name}}",
+      "asked": "a pedido de {{name}}",
       "see": "Ver conversación",
       "whole": "Ver la conversación completa",
       "relay": "Respuesta de {{name}}: {{excerpt}}. Ver la conversación"
@@ -25662,7 +25678,6 @@
       "size": "Tamaño",
       "remove": "Quitar",
       "drag": "Arrastra para mover",
-      "fixed": "Fijo",
       "role": "widget movible",
       "help": "Espacio o Enter toma la tarjeta, las flechas la mueven, Espacio o Enter la suelta y Esc cancela. Solo con las flechas, se mueve un lugar.",
       "picked": "Tomaste “{{title}}”. Las flechas lo mueven, Espacio lo suelta, Esc cancela.",

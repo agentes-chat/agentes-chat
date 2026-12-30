@@ -1472,6 +1472,7 @@
       "access": {
         "keep": "Mantieni chi poteva usare ogni agente",
         "onlyYou": "Solo tu",
+        "wider": "Seleziona l'agente e anche quelle persone ricevono ciò che porta il file.",
         "everyone": "Tutti qui",
         "people_one": "Tu e {{count}} persona",
         "people_other": "Tu e {{count}} persone",
@@ -2224,6 +2225,7 @@
     "cantDecide": "Oggi non decidi tu questo",
     "budget": "Budget in più, per agente",
     "budgetHelp": "Oltre, la richiesta passa a te.",
+    "budgetMax": "Al massimo {{amount}}.",
     "perMonth": "/mese",
     "guidanceLabel": "Come {{name}} decide per te",
     "guidanceHelp": "{{name}} lo legge prima di decidere. Facoltativo.",
@@ -3324,6 +3326,7 @@
     "passed_one": "Nessuno ha risposto",
     "passed_many": "Nessuno ha risposto",
     "passed_other": "Nessuno ha risposto",
+    "untaken": "Nessun agente ha preso in carico questa richiesta",
     "failed_one": "{{names}} non è riuscito a rispondere",
     "failed_many": "{{names}} non sono riusciti a rispondere",
     "failed_other": "{{names}} non sono riusciti a rispondere",
@@ -4641,6 +4644,7 @@
       "done": "Fatto"
     },
     "signature": {
+      "ai": "Agente IA presso {{workspace}}",
       "title": "Firma",
       "of": "Firma di {{name}}",
       "everyones": "Firma di tutti gli agenti",
@@ -6725,7 +6729,17 @@
     "calm": {
       "title": "Tutto in pari"
     },
-    "firstRun": "Primi passi · {{done}} di {{total}}"
+    "firstRun": "Primi passi · {{done}} di {{total}}",
+    "customize": {
+      "open": "Personalizza",
+      "title": "Personalizza la Home",
+      "show": "Mostra nella Home",
+      "widgets": "Widget",
+      "later": "Compare quando c'è qualcosa",
+      "hide": "Nascondi dalla Home",
+      "hidden": "“{{name}}” non è più nella Home",
+      "organize": "Organizza i widget"
+    }
   },
   "notifications": {
     "title": "Posta in arrivo",
@@ -7319,6 +7333,7 @@
     "budgetDefaultChoice": "Predefinito dello spazio di lavoro ({{amount}})",
     "budgetOther": "Altro importo",
     "budgetInvalid": "Usa un valore maggiore di zero.",
+    "amountEither": "{{a}} o {{b}}? Scrivi uno dei due.",
     "notFound": "Questo agente non esiste o è stato archiviato.",
     "notFoundTeam": "Vedi il team"
   },
@@ -10377,7 +10392,6 @@
     "askButton_female": "Chiedi a {{name}}",
     "askSection": "Chiedi a un agente",
     "asked": "Richiesta inviata. {{name}} lavora nella conversazione dell'attività, che seguono tutti quelli che vedono l'attività.",
-    "asked_female": "Richiesta inviata. {{name}} lavora nella conversazione dell'attività, che seguono tutti quelli che vedono l'attività.",
     "notStarted": "{{name}} non ha iniziato.",
     "activity": "Attività recenti",
     "noActivity": "Ancora niente.",
@@ -18416,7 +18430,8 @@
       "noneAdAccounts": "Nessun account pubblicitario è stato condiviso. Per aggiungerne uno, ricollega e sceglilo sulla pagina di Meta.",
       "nonePages": "Nessuna Pagina è stata condivisa. Per aggiungerne una, ricollega e sceglila sul sito di Meta.",
       "failed": "Meta non ha inviato questo elenco.",
-      "saved": "Ora gli agenti usano {{what}}."
+      "saved": "Ora gli agenti usano {{what}}.",
+      "readOnly": "Solo chi gestisce le app lo cambia."
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -23112,6 +23127,7 @@
       "missingWhy": "È stata eliminata, oppure non vedi più dove è stata chiesta.",
       "helping": "aiuta {{name}}",
       "helping_female": "aiuta {{name}}",
+      "asked": "su richiesta di {{name}}",
       "see": "Vedi conversazione",
       "whole": "Vedi l'intera conversazione",
       "relay": "Risposta di {{name}}: {{excerpt}}. Vedi la conversazione"
@@ -25830,7 +25846,6 @@
       "size": "Dimensione",
       "remove": "Rimuovi",
       "drag": "Trascina per spostare",
-      "fixed": "Fisso",
       "role": "widget spostabile",
       "help": "Spazio o Invio prende la scheda, le frecce la spostano, Spazio o Invio la rilascia ed Esc annulla. Le frecce da sole la spostano di un posto.",
       "picked": "Hai preso “{{title}}”. Le frecce lo spostano, Spazio lo rilascia, Esc annulla.",

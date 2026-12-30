@@ -1499,6 +1499,7 @@ export const ptBR = {
       access: {
         keep: "Manter quem podia usar cada agente",
         onlyYou: "Só você",
+        wider: "Marque o agente e essa gente recebe também o que o arquivo traz.",
         everyone: "Todos daqui",
         people_one: "Você e {{count}} pessoa",
         people_other: "Você e {{count}} pessoas",
@@ -2310,6 +2311,7 @@ export const ptBR = {
     cantDecide: "Você não decide isso hoje",
     budget: "Orçamento a mais, por agente",
     budgetHelp: "Acima disso, o pedido vai para você.",
+    budgetMax: "No máximo {{amount}}.",
     perMonth: "/mês",
     guidanceLabel: "Como {{name}} decide por você",
     guidanceHelp: "{{name}} lê isto antes de decidir. Opcional.",
@@ -3396,6 +3398,8 @@ export const ptBR = {
     /** Every agent it was for ended without answering. */
     passed_one: "Ninguém respondeu",
     passed_other: "Ninguém respondeu",
+    /** The same for a message that asks for something: beside it, "Mention an agent". */
+    untaken: "Nenhum agente assumiu este pedido",
     failed_one: "{{names}} não conseguiu responder",
     failed_other: "{{names}} não conseguiram responder",
     asking_one: "{{names}} está esperando uma resposta",
@@ -4890,6 +4894,7 @@ export const ptBR = {
       done: "Pronto",
     },
     signature: {
+      ai: "Agente de IA da {{workspace}}",
       title: "Assinatura",
       of: "Assinatura de {{name}}",
       everyones: "Assinatura de todos os agentes",
@@ -7069,6 +7074,17 @@ export const ptBR = {
     calm: { title: "Tudo em dia" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "Primeiros passos · {{done}} de {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      open: "Personalizar",
+      title: "Personalizar o Início",
+      show: "Mostrar no Início",
+      widgets: "Widgets",
+      later: "Aparece quando tiver algo",
+      hide: "Ocultar do Início",
+      hidden: "“{{name}}” saiu do Início",
+      organize: "Organizar widgets",
+    },
   },
   notifications: {
     title: "Caixa de entrada",
@@ -7655,6 +7671,7 @@ export const ptBR = {
     budgetDefaultChoice: "Padrão do workspace ({{amount}})",
     budgetOther: "Outro valor",
     budgetInvalid: "Use um valor maior que zero.",
+    amountEither: "{{a}} ou {{b}}? Escreva um dos dois.",
     notFound: "Este agente não existe ou foi arquivado.",
     notFoundTeam: "Ver a equipe",
   },
@@ -18660,6 +18677,7 @@ export const ptBR = {
       nonePages: "Nenhuma Página foi compartilhada. Para adicionar, reconecte e escolha na página da Meta.",
       failed: "A Meta não enviou esta lista.",
       saved: "Agora os agentes usam {{what}}.",
+      readOnly: "Só quem gerencia os aplicativos muda isto.",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -23526,6 +23544,8 @@ export const ptBR = {
       /** On a card the consulted agent posted where the person asked. */
       helping: "ajudando o {{name}}",
       helping_female: "ajudando a {{name}}",
+      asked: "a pedido do {{name}}",
+      asked_female: "a pedido da {{name}}",
       see: "Ver conversa",
       /** Over one exchange: everything the two agents said to each other from this conversation. */
       whole: "Ver a conversa inteira",
@@ -26457,7 +26477,6 @@ export const ptBR = {
       size: "Tamanho",
       remove: "Tirar",
       drag: "Arraste para mover",
-      fixed: "Fixo",
       role: "widget móvel",
       help: "Espaço ou Enter pega o card, as setas movem, Espaço ou Enter solta e Esc cancela. Só as setas movem uma casa.",
       picked: "Você pegou “{{title}}”. As setas movem, Espaço solta, Esc cancela.",

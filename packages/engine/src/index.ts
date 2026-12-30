@@ -224,6 +224,7 @@ export * from "./device-tools";
 export * from "./device-waits";
 export * from "./device-wifi";
 export * from "./devices";
+export * from "./disk-note";
 export * from "./dispatch";
 export * from "./dms";
 export * from "./docx";
