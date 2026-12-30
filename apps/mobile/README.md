@@ -224,9 +224,10 @@ choice from the gallery and clears its data. Remove the placement on the Home Sc
 placement alone leaves the card available in the gallery.
 
 The time on the card belongs to the last reading. The app follows dashboard updates, checks again when opened
-and asks for background time while this workspace has enabled widgets. The OS may defer background work. These
-reads never run an agent or change a refresh schedule. Switching workspaces or accounts hides the previous
-workspace's cards. A configured placement that loses its card stays empty.
+and asks for background time while a widget is allowed. The OS may defer background work. These reads never run
+an agent or change a refresh schedule. A card stays whichever workspace or account the app has open, until its
+account signs out. A placement whose card is gone shows the person's agents, and the card again once its widget is
+allowed once more.
 
 Use a native build to test placement. The iOS app and its existing WidgetKit extension must share their app
 group. Use a physical iPhone for background refresh. [ADR 0307](../../docs/adr/0307-home-screen-widgets.md)
