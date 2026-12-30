@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MISSIONS_RETIRED } from "../lib/missions";
+import { MISSIONS_RETIRED } from "../lib/missions-retired";
 import { type CacheEdit, edit, editAll, optimistic, patchIn } from "../lib/optimistic";
 import { useApi } from "./context";
 import { ApiError } from "./http";

@@ -14,7 +14,7 @@ import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audienc
 import { DEFAULT_TEXT_SIZE } from "@agenteschat/client/lib/chat-look";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import type { WorkMove } from "@agenteschat/client/lib/long-work";
-import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";

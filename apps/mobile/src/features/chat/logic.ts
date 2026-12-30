@@ -37,7 +37,7 @@ import { issueWorkOf } from "@agenteschat/client/lib/issues";
 import { replyToWorkHere, type WorkLineView } from "@agenteschat/client/lib/long-work";
 import { detailsAt, indentOf, MENTION, nestLevel, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
 import { messageMediaOf } from "@agenteschat/client/lib/media";
-import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import {
   answeredNotices,
   isAgentOnlyNotice,
@@ -652,10 +652,12 @@ export type ChatRow =
       continued?: boolean;
       /** The message it groups under (what hangs under that one ends the run: `runAround`). */
       above?: Message;
-      /** A consulted agent's words no message of its asker quotes: its question's pair row in their place. */
+      /** A consulted agent's folded words: its question's pair row in their place. */
       standIn?: RunConsultation;
       /** A consulted agent's files alone: its words stay in the two agents' conversation (`ConsultPlaces.wordless`). */
       wordless?: true;
+      /** In a DM, right after another agent's message: its name, which the DM leaves out otherwise. */
+      named?: true;
       /** The works its run handed over whose cards it draws (`placeConsults`). */
       works?: readonly WorkView[];
       /** Its run's questions drawn elsewhere here, space-joined: its pair row leaves them out. */
@@ -1269,7 +1271,10 @@ export const refLook = (colors: Pick<AppColors, "ink" | "sunken" | "plate">, ink
     ? { backgroundColor: `${ink}26`, color: ink }
     : { backgroundColor: bubble ? colors.plate : colors.sunken, color: colors.ink };
 
-/** A DM names the person or agent in the header. A second agent helping there needs its own byline. */
+/**
+ * A DM names the person or agent in the header. A second agent helping there needs its own byline, and so does the DM's
+ * agent right after it (`helping`: either).
+ */
 export const showBubbleAuthor = (names: boolean, helping: boolean) => names || helping;
 
 /** A flat, opaque surface, including over wallpaper and behind clipped words. */

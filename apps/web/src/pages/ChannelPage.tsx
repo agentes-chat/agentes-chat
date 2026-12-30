@@ -208,7 +208,6 @@ import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/me
 import { messagePages } from "@agenteschat/client/lib/message-pages";
 import {
   isOpenMission,
-  MISSIONS_RETIRED,
   missionCommandOf,
   missionLinkOf,
   missionPlanChangeOf,
@@ -219,6 +218,7 @@ import {
   parseMissionCommand,
   taskNoticeOf,
 } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { noAiCardOf } from "@agenteschat/client/lib/no-ai";
 import {
   isSystemLine,
@@ -3579,6 +3579,11 @@ function ChannelView({
       : [];
   }, [chrome?.suggestions, suggestedAgent, t]);
 
+  // An empty channel with no agent in it: nobody answers there, so it says so and offers an agent, not a hello alone.
+  const noAgentHere =
+    !chrome && !groupConversation && channel.can?.post !== false && members.data !== undefined && !channelAgents.length;
+  const aloneHere = channelPeople.every((p) => p.userId === me.user.id);
+
   // "Ajustar trecho": the channel's messages that can be in the range (and the moved ones, back in
   // their place), with the selection band in place of the timeline and its bar in place of the composer.
   const adjustInfo = useThreadInfo(org.id, adjustThreadId);
@@ -4144,10 +4149,18 @@ function ChannelView({
                                     title={
                                       channel.can?.post === false
                                         ? t("chat.readOnlyEmpty")
-                                        : (chrome?.emptyTitle ?? t("chat.sayHiChannel", { channel: channel.name }))
+                                        : (chrome?.emptyTitle ??
+                                          t(noAgentHere && aloneHere ? "chat.noAgentChannel" : "chat.sayHiChannel", {
+                                            channel: channel.name,
+                                          }))
                                     }
                                     actions={
-                                      emptySuggestions.length > 0 && channel.can?.post !== false ? (
+                                      noAgentHere ? (
+                                        <NoAgentActions
+                                          rightHandId={rightHandId}
+                                          {...(addsMembers ? { onAdd: addMembers } : {})}
+                                        />
+                                      ) : emptySuggestions.length > 0 && channel.can?.post !== false ? (
                                         <fieldset className="channel__suggestions">
                                           <legend className="ac-visually-hidden">{t("chat.suggestions")}</legend>
                                           {emptySuggestions.map((s) => (
@@ -4168,7 +4181,11 @@ function ChannelView({
                                   >
                                     {channel.can?.post === false
                                       ? undefined
-                                      : (chrome?.emptyText ?? (chrome?.dmPersonId ? undefined : t("chat.sayHiText")))}
+                                      : noAgentHere
+                                        ? addsMembers
+                                          ? t("chat.noAgentText")
+                                          : undefined
+                                        : (chrome?.emptyText ?? (chrome?.dmPersonId ? undefined : t("chat.sayHiText")))}
                                   </EmptyState>
                                 </div>
                               )}
@@ -5014,14 +5031,16 @@ const Timeline = memo(function Timeline({
       />
     );
   };
-  // A row after a consulted agent's words folded into its asker's quote doesn't group under them.
+  // A row after a consulted agent's folded words doesn't group under them.
   let afterRelayed = false;
+  // Who spoke last here, when an agent: a DM names no one, so its agent is named again after a colleague's message.
+  let agentBefore: string | null = null;
   for (const [at, item] of items.entries()) {
     if (at < from) continue;
     const blocks = blocksBefore.get(at);
     for (const slot of blocks ?? []) rows.push(blockRow(slot));
-    // A consulted agent's words: the quote at the top of its asker's message right below, else its question's pair
-    // row in their place (agents' talk never takes a row of its own here).
+    // A consulted agent's words: its question's pair row in their place, or nothing (agents' talk never takes a row of
+    // its own here; the report of handed work isn't among them).
     if (item.kind === "message" && consultGroups.relayed.has(item.message.id)) {
       const standIn = consultGroups.standIns.get(item.message.id);
       if (standIn) rows.push(<ConsultAnswerLine key={item.key} message={item.message} consultation={standIn} />);
@@ -5102,6 +5121,9 @@ const Timeline = memo(function Timeline({
     }
     const entering = initial !== null && entersWithMotion(item.key, m.createdAt, initial, mountedAt);
     const blockKey = m.agentRunId && blockRows.get(m.agentRunId) === item.key ? runKeys.get(m.agentRunId) : undefined;
+    const speaker = m.author.type === "agent" ? m.author.id : null;
+    const named = dm && speaker !== null && agentBefore !== null && agentBefore !== speaker;
+    agentBefore = speaker;
     rows.push(
       blockKey && m.agentRunId ? (
         // Seen live: the same block, grouped as it was while it worked.
@@ -5114,6 +5136,7 @@ const Timeline = memo(function Timeline({
           modelLabels={modelLabels}
           replyContext={item.context}
           lastOfRun={lastByRun.get(m.agentRunId) === item.key}
+          named={named}
           run={run}
           answer={answers.has(m.id)}
         />
@@ -5132,6 +5155,7 @@ const Timeline = memo(function Timeline({
           codingAction={codingAction?.messageId === m.id ? codingAction.content : null}
           helping={m.agentRunId && !isMediaAfterReply(m.meta) ? consultGroups.helping.get(m.agentRunId) : undefined}
           wordless={dm && consultGroups.wordless.has(m.id)}
+          named={named}
           run={run}
           answer={answers.has(m.id)}
         />
@@ -5234,6 +5258,7 @@ function RunBlock({
   modelLabels: Map<string, string>;
   replyContext?: ReplyRef;
   lastOfRun?: boolean;
+  named?: boolean;
   run?: RunPosition;
   answer?: boolean;
 }) {
@@ -6053,6 +6078,7 @@ const MessageLine = memo(function MessageLine({
   codingAction,
   helping,
   wordless = false,
+  named = false,
   readOnly = false,
   run = "solo",
   answer = false,
@@ -6081,6 +6107,8 @@ const MessageLine = memo(function MessageLine({
   helping?: RunConsultation;
   /** In a DM, its files alone: its words stay in the two agents' conversation (`ConsultPlaces.wordless`). */
   wordless?: boolean;
+  /** In a DM, right after another agent's message: its name, which the DM leaves out otherwise. */
+  named?: boolean;
   /** Shown where the person can't act on it (a question opened in the panel): no feedback, reactions or menu. */
   readOnly?: boolean;
   /** Its place in its author’s run (`runPosition`), for the corners on the speaker’s side. */
@@ -6147,8 +6175,9 @@ const MessageLine = memo(function MessageLine({
   const choiceReply = Boolean(m.meta?.choiceReply);
   // My own message with a code block or a table: the bubble takes the row's whole width.
   const wide = useMemo(() => own && hasWideBlock(body), [own, body]);
-  // A long message from one agent to another (ADR 0034): its first paragraph and "Ver mais", which opens the rest in
-  // place. In a thread view (no panel), where it is already read, it stays whole.
+  // A long message from one agent to another, or the report of work another agent handed it (ADR 0034): its first
+  // paragraph and "Ver mais", which opens the rest in place. In a thread view (no panel), where it is already read, it
+  // stays whole.
   const foldsTalk = !live && !m.local && !readOnly && Boolean(actions?.openThread);
   const talk = useMemo(
     () =>
@@ -6324,11 +6353,12 @@ const MessageLine = memo(function MessageLine({
   const over = pair !== null || missedCall !== null;
   // My words that asked for that call, over its own.
   const askedWords = missedCall?.to?.id === me.user.id ? missedCall.words : undefined;
-  // Another agent's message in an agent's DM (it helps that agent): its name on its first line, the DM names only one.
+  // Another agent's message in an agent's DM (it helps that agent), and that agent's own right after it: the name on
+  // its first line, the DM names only one.
   const look = useContext(MessageLookContext);
   const helpingLook = useMemo(
-    () => ((helping || forwarded !== null) && look && !look.names ? { ...look, names: true } : null),
-    [helping, forwarded, look],
+    () => ((helping || named || forwarded !== null) && look && !look.names ? { ...look, names: true } : null),
+    [helping, named, forwarded, look],
   );
   // Nobody called it: it joined the conversation on its own (`meta.joined`).
   const joined = m.author.type === "agent" && meta.joined === true;
@@ -7696,6 +7726,35 @@ function ChannelDetails({
         onAdded={refresh}
       />
     </>
+  );
+}
+
+/** An empty channel with no agent: add one (who may), or go to the right hand's own conversation. */
+function NoAgentActions({ rightHandId, onAdd }: { rightHandId: string | undefined; onAdd?: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const navigate = useNavigate();
+  const rightHand = dir.agentById.get(rightHandId ?? "");
+  if (!onAdd && !rightHand) return null;
+  return (
+    <div className="channel__suggestions">
+      {onAdd && (
+        <Button variant="primary" onClick={onAdd}>
+          {t("invites.addAgent")}
+        </Button>
+      )}
+      {rightHand && (
+        <Button
+          onClick={() =>
+            void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: rightHand.id } })
+          }
+        >
+          <AgentAvatar agent={rightHand} name={rightHand.name} size="xs" />
+          {t("members.arrival.talkTo", { name: rightHand.name })}
+        </Button>
+      )}
+    </div>
   );
 }
 

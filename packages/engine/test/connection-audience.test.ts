@@ -134,6 +134,25 @@ for (const [what, reply, once] of [
   });
 
 describe("an agent that has the app uses it only for the people it is for", () => {
+  test("a background task has the apps of whoever the run that started it was for", async () => {
+    const { partner, seller, gateway } = await office();
+    const answer = async (who: string | null) => {
+      const started = who === null ? "" : (await runOf(who)).runId;
+      const task: ToolContext = {
+        ...(await runOf(partner.id)),
+        runId: "",
+        triggerMessageId: "",
+        bridge: { machineId: crypto.randomUUID(), taskId: crypto.randomUUID(), startedByRunId: started },
+      };
+      const listed = (await gateway.granted(task)).map((t) => t.name);
+      const ran = await gateway.invoke(task, call("sentry_search_issues"));
+      return [listed.includes("sentry_search_issues"), ran.type === "result" && ran.output.content.includes("90.000")];
+    };
+    expect(await answer(partner.id)).toEqual([true, true]);
+    expect(await answer(seller.id)).toEqual([false, false]);
+    expect(await answer(null)).toEqual([false, false]);
+  });
+
   test("one app open to a role's people and closed to the rest, the other open to all, on the same agent", async () => {
     const { partner, seller, admin, gateway } = await office();
     const has = async (who: string | null) => {

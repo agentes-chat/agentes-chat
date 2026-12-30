@@ -7,7 +7,7 @@ import {
   useThreadMutation,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { stopThreadWork } from "@agenteschat/client/lib/threads";
 import { Fragment, useCallback, useMemo, useState } from "react";

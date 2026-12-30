@@ -4339,6 +4339,7 @@
     "copied": "Adres kopyalandı",
     "settings": "E-posta ayarları",
     "search": "E-posta ara",
+    "refresh": "Yenile",
     "show": "Göster",
     "folder": {
       "inbox": "Gelen",
@@ -4447,6 +4448,7 @@
       "person": "Buradan biri bu gönderenin e-postalarını spama taşıdı, bu yüzden {{name}} okumuyor.",
       "show": "Metni göster",
       "not": "Spam değil, {{name}} okusun",
+      "notSpam": "Spam değil",
       "textLabel": "E-postada yazanlar",
       "noText": "Metin içermiyor.",
       "moved": "Gelenlere taşındı, {{name}} artık okuyabilir",
@@ -22537,14 +22539,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} onayınızı bekliyor",
       "yourAnswer": "{{name}} yanıtınızı bekliyor",
-      "helping": "{{to}}, {{from}} ajanına yardım ediyor",
+      "helping": "{{to}}, {{from}} isteğiyle çalışıyor",
       "done": "{{to}} bitirdi. {{from}} yazıyor",
       "notDone": "{{to}} bitiremedi. {{from}} yazıyor",
       "handedOff": "{{to}}, {{from}} ajanının devrettiği iş üzerinde çalışıyor"
     },
     "consultLine": {
       "answering": "{{name}} ajanına yanıt veriyor",
-      "helping": "{{name}} ajanına yardım ediyor",
+      "helping": "{{name}} isteğiyle çalışıyor",
       "yourApproval": "Onayınızı bekliyor",
       "yourAnswer": "Yanıtınızı bekliyor",
       "waitingApproval": "Bir onay bekliyor",
@@ -22664,7 +22666,6 @@
       "talk": "{{name}} ile konuş",
       "missing": "Bu konuşma artık burada değil.",
       "missingWhy": "Silindi ya da istendiği yeri artık göremiyorsun.",
-      "helping": "{{name}} ajanına yardım ediyor",
       "asked": "{{name}} isteğiyle",
       "see": "Konuşmayı gör",
       "whole": "Konuşmanın tamamını gör",
@@ -23094,6 +23095,8 @@
     "sayHiPerson": "{{name}} kişisine merhaba deyin",
     "sayHiChannel": "#{{channel}} kanalında merhaba deyin",
     "sayHiText": "Bir ajandan @ ile bahsedin, sohbete katılsın.",
+    "noAgentChannel": "#{{channel}} kanalında henüz ajan yok",
+    "noAgentText": "Burada yanıt almak için bir ajan ekleyin.",
     "readOnlyEmpty": "Mesajlar burada görünür",
     "suggestions": "Başlamak için öneriler",
     "suggest": {
@@ -28408,6 +28411,14 @@
       "inTurn": "Önce başka bir şeyi bitiriyorum. Bunu hemen ardından yapacağım.",
       "inChat": "Yanıt sohbette.",
       "askInChat": "Sohbete bir soru bıraktım.",
+      "own": {
+        "question": "{{question}} İkimizin konuşmasından yanıtlayabilirsin.",
+        "approval": "Devam etmeden önce ikimizin konuşmasında onayına ihtiyacım var.",
+        "input": "Devam etmeden önce ikimizin konuşmasında senden bir şeye ihtiyacım var.",
+        "noAi": "Şu anda çalışabileceğim bir yapay zekâ yok, bu yüzden bunu henüz yapamıyorum. Eksik olan ikimizin konuşmasında görünüyor.",
+        "inChat": "Yanıt ikimizin konuşmasında.",
+        "askInChat": "İkimizin konuşmasına bir soru bıraktım."
+      },
       "wait": {
         "plan": "Planım sınırına ulaştı. Sıfırlanır sıfırlanmaz bunu yapacağım.",
         "planAt": "Planım sınırına ulaştı. Sıfırlandığında, {{when}}, bunu yapacağım.",

@@ -4522,6 +4522,7 @@
     "copied": "Indirizzo copiato",
     "settings": "Impostazioni email",
     "search": "Cerca nelle email",
+    "refresh": "Aggiorna",
     "show": "Mostra",
     "folder": {
       "inbox": "In arrivo",
@@ -4633,6 +4634,7 @@
       "person": "Qualcuno qui ha spostato nello spam le email di questo mittente, quindi {{name}} non le legge.",
       "show": "Mostra testo",
       "not": "Non è spam, lascia che {{name}} la legga",
+      "notSpam": "Non è spam",
       "textLabel": "Cosa dice l'email",
       "noText": "Non ha testo.",
       "moved": "Spostata tra quelle in arrivo, dove {{name}} può leggerla",
@@ -23351,15 +23353,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} aspetta la tua approvazione",
       "yourAnswer": "{{name}} aspetta la tua risposta",
-      "helping": "{{to}} aiuta {{from}}",
-      "helping_female": "{{to}} aiuta {{from}}",
+      "helping": "{{to}} lavora su richiesta di {{from}}",
       "done": "{{to}} ha finito. {{from}} sta scrivendo",
       "notDone": "{{to}} non ha finito. {{from}} sta scrivendo",
       "handedOff": "{{to}} lavora su ciò che {{from}} gli ha passato"
     },
     "consultLine": {
       "answering": "Risponde a {{name}}",
-      "helping": "Aiuta {{name}}",
+      "helping": "Al lavoro su richiesta di {{name}}",
       "yourApproval": "Aspetta la tua approvazione",
       "yourAnswer": "Aspetta la tua risposta",
       "waitingApproval": "Aspetta un'approvazione",
@@ -23491,8 +23492,6 @@
       "talk_female": "Parla con {{name}}",
       "missing": "Questa conversazione non c'è più.",
       "missingWhy": "È stata eliminata, oppure non vedi più dove è stata chiesta.",
-      "helping": "aiuta {{name}}",
-      "helping_female": "aiuta {{name}}",
       "asked": "su richiesta di {{name}}",
       "see": "Vedi conversazione",
       "whole": "Vedi l'intera conversazione",
@@ -23929,6 +23928,8 @@
     "sayHiPerson": "Saluta {{name}}",
     "sayHiChannel": "Saluta in #{{channel}}",
     "sayHiText": "Menziona un agente con @ e si unisce alla conversazione.",
+    "noAgentChannel": "Ancora nessun agente in #{{channel}}",
+    "noAgentText": "Aggiungi un agente per avere risposte qui.",
     "readOnlyEmpty": "I messaggi compaiono qui",
     "suggestions": "Suggerimenti per iniziare",
     "suggest": {
@@ -29414,6 +29415,14 @@
       "inTurn": "Prima finisco un'altra cosa. Faccio questo subito dopo.",
       "inChat": "La risposta è nella chat.",
       "askInChat": "Ho lasciato una domanda nella chat.",
+      "own": {
+        "question": "{{question}} Puoi rispondere nella nostra conversazione.",
+        "approval": "Mi serve il tuo OK nella nostra conversazione prima di andare avanti.",
+        "input": "Mi serve qualcosa da te nella nostra conversazione prima di andare avanti.",
+        "noAi": "Al momento non ho un'IA con cui lavorare, quindi non posso ancora farlo. La nostra conversazione mostra cosa manca.",
+        "inChat": "La risposta è nella nostra conversazione.",
+        "askInChat": "Ho lasciato una domanda nella nostra conversazione."
+      },
       "wait": {
         "plan": "Il mio piano ha raggiunto il limite. Lo farò appena si azzera.",
         "planAt": "Il mio piano ha raggiunto il limite. Lo farò {{when}}, quando si azzera.",

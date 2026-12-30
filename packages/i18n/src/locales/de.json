@@ -4363,6 +4363,7 @@
     "copied": "Adresse kopiert",
     "settings": "E-Mail-Einstellungen",
     "search": "E-Mails suchen",
+    "refresh": "Aktualisieren",
     "show": "Anzeigen",
     "folder": {
       "inbox": "Posteingang",
@@ -4471,6 +4472,7 @@
       "person": "Jemand hier hat E-Mails dieses Absenders in den Spam verschoben, deshalb liest {{name}} sie nicht.",
       "show": "Text anzeigen",
       "not": "Kein Spam, {{name}} darf sie lesen",
+      "notSpam": "Kein Spam",
       "textLabel": "Was in der E-Mail steht",
       "noText": "Sie enthält keinen Text.",
       "moved": "In den Posteingang verschoben, wo {{name}} sie lesen kann",
@@ -22617,14 +22619,14 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} wartet auf deine Freigabe",
       "yourAnswer": "{{name}} wartet auf deine Antwort",
-      "helping": "{{to}} hilft {{from}}",
+      "helping": "{{to}} arbeitet auf Wunsch von {{from}}",
       "done": "{{to}} ist fertig. {{from}} schreibt",
       "notDone": "{{to}} ist nicht fertig geworden. {{from}} schreibt",
       "handedOff": "{{to}} arbeitet an dem, was {{from}} übergeben hat"
     },
     "consultLine": {
       "answering": "Antwortet {{name}}",
-      "helping": "Hilft {{name}}",
+      "helping": "Arbeitet auf Wunsch von {{name}}",
       "yourApproval": "Wartet auf deine Freigabe",
       "yourAnswer": "Wartet auf deine Antwort",
       "waitingApproval": "Wartet auf eine Freigabe",
@@ -22744,7 +22746,6 @@
       "talk": "Mit {{name}} sprechen",
       "missing": "Diese Unterhaltung ist nicht mehr da.",
       "missingWhy": "Sie wurde gelöscht, oder du siehst nicht mehr, wo sie angefragt wurde.",
-      "helping": "hilft {{name}}",
       "asked": "auf Wunsch von {{name}}",
       "see": "Unterhaltung ansehen",
       "whole": "Ganze Unterhaltung ansehen",
@@ -23174,6 +23175,8 @@
     "sayHiPerson": "Sag {{name}} Hallo",
     "sayHiChannel": "Sag Hallo in #{{channel}}",
     "sayHiText": "Erwähne einen Agenten mit @, und er steigt ein.",
+    "noAgentChannel": "Noch kein Agent in #{{channel}}",
+    "noAgentText": "Füge einen Agenten hinzu, um hier Antworten zu bekommen.",
     "readOnlyEmpty": "Nachrichten erscheinen hier",
     "suggestions": "Vorschläge für den Start",
     "suggest": {
@@ -28490,6 +28493,14 @@
       "inTurn": "Ich mache erst noch etwas anderes fertig. Das hier kommt direkt danach.",
       "inChat": "Die Antwort steht im Chat.",
       "askInChat": "Ich habe eine Frage im Chat hinterlassen.",
+      "own": {
+        "question": "{{question}} Du kannst in unserer Unterhaltung antworten.",
+        "approval": "Ich brauche dein OK in unserer Unterhaltung, bevor ich weitermache.",
+        "input": "Ich brauche etwas von dir in unserer Unterhaltung, bevor ich weitermache.",
+        "noAi": "Ich habe gerade keine KI, mit der ich arbeiten kann, deshalb geht das noch nicht. Unsere Unterhaltung zeigt, was fehlt.",
+        "inChat": "Die Antwort steht in unserer Unterhaltung.",
+        "askInChat": "Ich habe eine Frage in unserer Unterhaltung hinterlassen."
+      },
       "wait": {
         "plan": "Mein Abo hat sein Limit erreicht. Ich mache das, sobald es sich zurücksetzt.",
         "planAt": "Mein Abo hat sein Limit erreicht. Ich mache das {{when}}, wenn es sich zurücksetzt.",

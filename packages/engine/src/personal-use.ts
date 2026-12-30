@@ -23,6 +23,7 @@ import { auditLabel } from "./connectors/personal";
 import { getMembership } from "./organizations";
 import { routineCreatorOf } from "./requester";
 import { isRightHandId, rightHandReader } from "./right-hand";
+import { askedByRunOf } from "./runs";
 import { outsideText } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
 import { vaultPersonOfRun } from "./vault/access";
@@ -67,7 +68,7 @@ export async function ownerApprovers(
 const personOfRun = (authority: RunAuthority | null) =>
   authority && !actsForNobody(authority) ? (accountablePerson(authority) ?? routineCreatorOf(authority)) : null;
 
-type RunRef = Pick<ToolContext, "db" | "orgId" | "agentId" | "runId">;
+type RunRef = Pick<ToolContext, "db" | "orgId" | "agentId" | "runId" | "bridge">;
 
 /**
  * Who a person's own connection serves in a run (ADR 0099 addendum): the person a personal Vault item or skill serves
@@ -114,13 +115,15 @@ const NOTHING_CLOSED: ReadonlyMap<string, ConnectorConnection> = new Map();
  * The team connections a run may not use, by id: those for some people only (`connectors/audience.ts`) when one of the
  * people behind it isn't one of them. Behind it are the person it works for (as the Vault reads them,
  * `vaultPersonOfRun`: who asked, else a routine's creator, and for the right hand only in their own DM with it) and
- * whoever else wrote into it or answered a question of its; with nobody, every one of them is closed. Reads nothing
- * more than the cached connections while all of them are for everyone.
+ * whoever else wrote into it or answered a question of its; with nobody, every one of them is closed. A background task
+ * is for whoever the run that started it was for (`askedByRunOf`). Reads nothing more than the cached connections while
+ * all of them are for everyone.
  */
 export async function closedToRun(ctx: RunRef): Promise<ReadonlyMap<string, ConnectorConnection>> {
   const limited = (await activeConnections(ctx.db, ctx.orgId)).filter(isLimited);
   if (limited.length === 0) return NOTHING_CLOSED;
-  const people = ctx.runId ? await everyoneBehind({ ...ctx, runId: ctx.runId }) : null;
+  const runId = askedByRunOf(ctx);
+  const people = runId ? await everyoneBehind({ ...ctx, runId }) : null;
   return new Map(limited.filter((c) => !people?.every((p) => isFor(c, p))).map((c) => [c.id, c]));
 }
 

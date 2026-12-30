@@ -1,5 +1,5 @@
 import type { ThreadTab } from "@agenteschat/client";
-import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 
 // Apart from the threads page so the route's search check doesn't load the page itself.
 

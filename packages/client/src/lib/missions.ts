@@ -15,18 +15,13 @@ import type {
   MissionSummary,
   PlanItem,
 } from "../api/types";
+import { MISSIONS_RETIRED } from "./missions-retired";
 
 /**
  * Missions (ADR 0029): the pure
  * pieces the thread, the pinned card and the Missões tab share. The plan is a
  * living checklist (no phases, no gates), drawn as one pixel cell per item.
  */
-
-/**
- * Missions are retired (ADR 0029, addendum of 2026-12-29; the server's own `MISSIONS_RETIRED` refuses a new one): the
- * apps list none, count none and offer none. One that is open is read, answered, concluded and canceled in its thread.
- */
-export const MISSIONS_RETIRED: boolean = true;
 
 /** One cell of the plan strip: done (filled), doing (moving), waiting for you (outlined), stopped with the computer (dim outline), dropped (faint diagonal), to do (faint solid). */
 export type PlanCell = "done" | "doing" | "waiting" | "stopped" | "dropped" | "todo";

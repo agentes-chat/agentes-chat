@@ -13,7 +13,8 @@ import {
   useThreadMission,
 } from "@agenteschat/client";
 import { plainInline } from "@agenteschat/client/lib/markdown";
-import { lastLines, MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { lastLines } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import {

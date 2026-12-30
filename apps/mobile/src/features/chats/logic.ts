@@ -14,7 +14,7 @@ import { hiddenAgentIds, hiddenDm, opensDm } from "@agenteschat/client/lib/audie
 import type { ChatAgentList } from "@agenteschat/client/lib/chat-look";
 import { latestFirst } from "@agenteschat/client/lib/format";
 import { type GroupFaceMembers, groupFaceOf } from "@agenteschat/client/lib/group-conversations";
-import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
 import { toggleFavorite } from "@agenteschat/client/lib/sidebar-view";
@@ -197,7 +197,8 @@ export function buildConversations(input: {
       with: d.with,
       last: d.lastMessage
         ? {
-            author: d.lastMessage.authorType === "agent" ? { type: "agent", id: d.with.id } : null,
+            author:
+              d.lastMessage.authorType === "agent" ? { type: "agent", id: d.lastMessage.authorId ?? d.with.id } : null,
             text: previewOf(d.lastMessage.body),
             ...(d.lastMessage.threadId && { threadId: d.lastMessage.threadId }),
             ...(d.lastMessage.meta ? { meta: d.lastMessage.meta } : {}),

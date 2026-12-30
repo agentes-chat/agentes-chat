@@ -40,7 +40,6 @@ import {
   findingsRepo,
   formatSpan,
   lastLines,
-  MISSIONS_RETIRED,
   machineTaskOf,
   missionAutoApprovedOf,
   missionCardRef,
@@ -51,6 +50,7 @@ import {
   taskNoticeOf,
   viaText,
 } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { edit, patchIn } from "@agenteschat/client/lib/optimistic";
 import {
   AvatarStack,

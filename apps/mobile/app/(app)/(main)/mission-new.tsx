@@ -1,4 +1,4 @@
-import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { useLocalSearchParams } from "expo-router";
 import { NewMissionScreen } from "@/features/chat/NewMissionScreen";
 import { isSafeId } from "@/features/shared/logic";

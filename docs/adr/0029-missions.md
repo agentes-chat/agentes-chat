@@ -346,7 +346,7 @@ connected coding app. A mission was a second way to ask for the same thing, with
 And the Threads screen listed every thread the person could read, so the ones that were theirs drowned.
 
 **1. No new mission opens. The ones that exist stay readable.** One constant holds it on each side: `MISSIONS_RETIRED`
-in `packages/engine/src/missions-retired.ts` and in `packages/client/src/lib/missions.ts`. No code or data is deleted.
+in `packages/engine/src/missions-retired.ts` and in `packages/client/src/lib/missions-retired.ts`. No code or data is deleted.
 
 - **The server refuses.** Creating a mission and starting a proposed one answer 409 `mission.retired`, for an app
   installed before this too. Every read keeps working.
