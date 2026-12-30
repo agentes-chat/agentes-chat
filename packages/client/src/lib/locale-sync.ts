@@ -35,7 +35,8 @@ export function localeSync(input: {
 
 /**
  * Runs `localeSync` once per signed-in person, when their `/me` arrives from the server. While the one this device kept
- * of its last opening is read again (`reading`) it waits: that one knows of no language picked elsewhere since.
+ * of its last opening is read again (`reading`) it waits: that one knows of no language picked elsewhere since. One
+ * picked here during that wait stays, for the answer may be from before it: whoever took the pick sent it.
  */
 export function useLocaleSync(opts: {
   user: { id: string; locale?: string | null; localeAuto?: boolean } | null | undefined;
@@ -46,14 +47,22 @@ export function useLocaleSync(opts: {
   send: (patch: { locale: AppLocale; auto: boolean }) => Promise<unknown>;
 }) {
   const done = useRef<string | null>(null);
+  /** Who is being read again, and the language this device kept as that began. */
+  const began = useRef<{ id: string; stored: LocaleState["stored"] } | null>(null);
   const latest = useRef(opts);
   latest.current = opts;
   const { user, reading } = opts;
   useEffect(() => {
-    if (!user || reading || done.current === user.id) return;
-    done.current = user.id;
+    if (!user || done.current === user.id) return;
     const { read, detected, apply, send } = latest.current;
-    const next = localeSync({ state: read(), detected: detected(), server: user });
+    const state = read();
+    if (reading) {
+      if (began.current?.id !== user.id) began.current = { id: user.id, stored: state.stored };
+      return;
+    }
+    done.current = user.id;
+    if (began.current?.id === user.id && began.current.stored !== state.stored) return;
+    const next = localeSync({ state, detected: detected(), server: user });
     apply(next.use, next.store);
     // Not sent: the next sign-in tries again (emails stay in the last language the server heard).
     if (next.patch) send(next.patch).catch(() => {});
