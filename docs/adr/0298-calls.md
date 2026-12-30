@@ -458,7 +458,8 @@ voice service that doesn't know `more` ends the work at that line.
 
 **The colleague asked** has a person waiting on it, one hop from the call (`askingCallOf`): a question (`ask_agent`)
 starts its run at once, and the run goes first in its computer's line, as a person's. It is told so. Work handed with
-`tell_agent` counts too, though it may wait its turn to start, unless it reports to the people itself.
+`tell_agent` counts too, though it may wait its turn to start, unless it reports to the people itself. While the
+call waits, such a run doesn't move to the background by itself (`workEligible`): it could say no line from there.
 
 **One line before the answer.** Any run a live call waits on (`waitingCallOf`: work asked there, or asked of a colleague
 for it) may say one, once: `say_now`, which there posts nothing and is spoken at once with `more` (`call.line`), so the

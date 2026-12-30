@@ -24,6 +24,7 @@ import {
 import { sayCallLine } from "../src/calls/bridge";
 import { askingCallOf, unsayable } from "../src/calls/waiting";
 import { executeRun } from "../src/executor";
+import { moveToBackground, workEligible } from "../src/works";
 import { inAgentDm, lastText } from "./consultation-fixtures";
 import { computerAgent, post, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -558,6 +559,31 @@ test("work handed on that reports by itself is none of the call's: no wait shown
   expect(await asked()).toMatchObject([{ kind: "note" }, { kind: "question", targetRunId: theirs }]);
   expect(await askingCallOf(f.db, await runOf(theirs ?? ""))).toMatchObject({ callId: call.id });
   expect(heard().at(-1)).toEqual(["I asked them.", true]);
+});
+
+test("a question whose colleague moved to the background is still the call's: it waits, and stop reaches it", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const id = held[0] ?? "";
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, id));
+  await moveToBackground({ db: f.db, pubsub: f.pubsub }, id, { title: "Lamps", how: "auto" });
+  expect((await f.db.select().from(schema.agentWorks)).at(-1)).toMatchObject({ how: "handed", status: "live" });
+  expect(await askingCallOf(f.db, await runOf(id))).toMatchObject({ callId: call.id });
+  await stop(call.id);
+  await drain();
+  expect((await runOf(id)).status).toBe("canceled");
+  expect(await asked()).toMatchObject([{ kind: "question", status: "failed" }]);
+  expect(heard().at(-1)).toEqual(["", false]);
+});
+
+test("a question a live call waits on does not move to the background by itself", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const { run } = await atWork();
+  expect(await workEligible(f.db, run)).toBe(false);
+  // The call over, nobody waits to hear it there.
+  await f.db.update(schema.calls).set({ state: "ended", endedAt: new Date() }).where(eq(schema.calls.id, call.id));
+  expect(await workEligible(f.db, run)).toBe(true);
 });
 
 /** Asked out loud and not started: the agent's own run, and the line it says as the voice service hears it. */

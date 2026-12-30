@@ -1253,10 +1253,11 @@ async function endCallWork(db: Database, asker: AgentRun) {
 
 /**
  * For a select over `agent_consultations`: work handed on that reports to the people itself (`handOverWork`), so nothing
- * of it comes back to the agent that handed it.
+ * of it comes back to the agent that handed it. Never a question: one whose run moved to the background has a work too,
+ * and its answer still goes to the agent that asked.
  */
-export const reportsItselfSql = sql<boolean>`exists (select 1 from ${agentWorks}
-  where ${agentWorks.consultationId} = ${agentConsultations.id})`;
+export const reportsItselfSql = sql<boolean>`(${agentConsultations.kind} = 'note' and exists (select 1 from ${agentWorks}
+  where ${agentWorks.consultationId} = ${agentConsultations.id}))`;
 
 /**
  * For a select over `agent_consultations` (`row` names it): a heads-up (`tell_agent` with `heads_up`), which the
