@@ -5403,10 +5403,17 @@
       "stop": "到此为止",
       "help": "在 {{host}} 获取的方法",
       "keyPlaceholder": "粘贴密钥",
-      "where": "保存在你的 Vault 中，仅供 {{agent}} 使用。",
-      "saved": "已保存到你的 Vault。",
+      "where": "保存在你的 Vault 中，供 {{agent}} 使用。",
+      "allow": "允许",
+      "saved": "{{agent}} 可以使用。",
       "skipped": "已跳过。",
-      "kept": "已为 {{agent}} 在你的 Vault 中保存 {{saved}} 项，共 {{total}} 项"
+      "kept": "{{agent}} 可以使用 {{saved}} 项，共 {{total}} 项"
+    },
+    "trial": {
+      "testing": "正在测试…",
+      "worked": "可以使用",
+      "refused": "无法使用",
+      "again": "你发送的内容无法使用。请发送另一个。"
     }
   },
   "agentSecrets": {
@@ -5829,8 +5836,10 @@
     "card": {
       "save": "保存到 Vault",
       "already": "已在 Vault 中。共享给 {{agent}}：",
+      "alreadyOwn": "已在你的 Vault 中。共享给 {{agent}}：",
+      "alreadyTeam": "已在工作区的 Vault 中。共享给 {{agent}}：",
       "another": "输入其他的",
-      "saveFor": "为 {{agent}} 保存到 Vault",
+      "saveFor": "为 {{agent}} 保存到你的 Vault",
       "saveText": "下次，你的智能体会直接使用，无需再问你。",
       "scope": "保存为",
       "personalText": "只有你能看到",

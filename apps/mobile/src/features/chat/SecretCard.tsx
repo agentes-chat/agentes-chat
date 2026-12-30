@@ -8,6 +8,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { secretAad } from "@agenteschat/client/lib/secret-box";
+import { savedWhere } from "@agenteschat/client/lib/secret-items";
 import {
   asksUsername,
   CODE_DIGITS,
@@ -18,7 +19,7 @@ import {
   secretValueProblem,
   siteHost,
 } from "@agenteschat/client/lib/secret-requests";
-import { secretAsksAgain, secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
+import { secretAskedAgain, secretAsksAgain, secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -206,7 +207,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
     setBusy("share");
     setPicked(index);
     try {
-      const res = await api.secrets.share(orgId, r.id, item.id);
+      const res = await api.secrets.share(orgId, r.id, [item.id]);
       successHaptic();
       done(res);
     } catch (err) {
@@ -231,7 +232,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const label = secretLabel(t, r, agentName);
   const already = (
     <Text variant="footnote" tone="muted">
-      {t("vault.card.already", { agent: agentName })}
+      {savedWhere(t, offers.current, agentName)}
     </Text>
   );
   // What it is and, only where that's a place the person knows, where it's typed: a site, a file, the account. Never
@@ -249,7 +250,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const answer: AskAnswer | null = pending
     ? null
     : {
-        done: r.status === "delivered",
+        done: r.status === "delivered" && r.trial !== "refused",
         refused: r.status === "declined",
         words: secretOutcome(t, r, mine, person, agentName),
         time: endedAt ? when.short(endedAt) : undefined,
@@ -282,6 +283,11 @@ export function SecretCard({ request }: { request: SecretRequest }) {
         body={
           mine && (pending || (wasOpen.current && r.status !== "delivered")) ? (
             <Locked when={busy !== null || looking || !pending} style={styles.body}>
+              {secretAskedAgain(r) && !error ? (
+                <Text variant="footnote" tone="danger">
+                  {t("secret.trial.again")}
+                </Text>
+              ) : null}
               {offers.current.length > 0 ? (
                 <>
                   {already}

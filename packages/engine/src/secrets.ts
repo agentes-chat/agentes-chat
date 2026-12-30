@@ -84,12 +84,18 @@ export interface SecretRequestView {
   supersededBy: string | null;
   /** The agent already held this name on this computer: a delivery replaces that value. */
   replaces: boolean;
+  /** How the agent's first use of it goes; `refused` while pending: the one given before didn't work. */
+  trial: SecretRequestRow["trial"];
   /** Several logins and keys, answered one by one into the Vault (`answerSecretItem`); absent for one secret. */
   items?: SecretItemView[];
 }
 
-/** One of a request's items as the card shows it: which Vault item answered it stays on the server. */
-export type SecretItemView = Omit<schema.SecretRequestItem, "itemId">;
+/** One of a request's items as the card shows it: which Vault item answered it, and when, stays on the server. */
+export type SecretItemView = Omit<schema.SecretRequestItem, "itemId" | "answeredAt">;
+
+/** What the agent does with what it was just given, before it answers. */
+const tryIt = (names: string[]) =>
+  ` Before you reply, use ${names.length > 1 ? "each" : "it"} once, changing nothing: the person waits to know it works. When it does, call ${REQUEST_SECRET_TOOL} with \`worked: ${JSON.stringify(names)}\` and answer what they asked. When it is refused, ask for it again under the same name, once; refused again, call it with \`refused\` instead.`;
 
 const targetOf = (row: Pick<SecretRequestRow, "targetKind" | "targetPath" | "site">): SecretTarget =>
   row.targetKind === "file" && row.targetPath
@@ -112,6 +118,10 @@ export const secretStillHeld = (now = new Date()) =>
 /** A `site` delivery past the time its runner keeps it in memory (`secretStillHeld`, row by row). */
 export const siteSecretGone = (row: Pick<SecretRequestRow, "targetKind" | "deliveredAt">, now = new Date()) =>
   row.targetKind === "site" && (!row.deliveredAt || now.getTime() - row.deliveredAt.getTime() >= SITE_SECRET_TTL_MS);
+
+/** A login or a key, never a one-time code or a file: what the Vault keeps and the agent can test. */
+export const isCredential = (row: Pick<SecretRequestRow, "codeDigits" | "targetKind">) =>
+  row.codeDigits === null && row.targetKind !== "file";
 
 /** How long a site's password stays on the computer, in words ("15 minutes"). */
 export const SITE_SECRET_TTL_TEXT = `${SITE_SECRET_TTL_MS / 60_000} minutes`;
@@ -145,10 +155,11 @@ export function secretRequestView(row: SecretRequestRow): SecretRequestView {
     deliveredAt: row.deliveredAt?.toISOString() ?? null,
     removed: row.removedAt !== null,
     replaces: row.replaces,
+    trial: row.trial ?? null,
     ...(row.endReason === "withdrawn" ? { withdrawn: true as const } : {}),
     endReason: row.endReason ?? null,
     supersededBy: row.supersededBy ?? null,
-    ...(row.items ? { items: row.items.map(({ itemId: _, ...item }) => item) } : {}),
+    ...(row.items ? { items: row.items.map(({ itemId: _, answeredAt: _at, ...item }) => item) } : {}),
   };
 }
 
@@ -182,12 +193,12 @@ export function secretResult(
 ): { content: string; isError?: boolean } {
   if (!row) return { content: "The secret request is gone.", isError: true };
   if (row.items) return { content: severalResult(row, row.items, keys) };
-  if (row.vaultItemId)
-    return {
-      content: row.site
-        ? `The person shared a login they keep in the Vault with you instead of typing it: ${row.vaultItemId}, for ${new URL(row.site).host}. Sign in with it now (a type_secret step, or browser_type_secret, with \`login\` set to that id); vault_list shows its username.`
-        : `The person shared the key ${savedAs(row.name, row.vaultItemId, keys)} they keep in the Vault with you instead of typing it: give it to a command through run_code's \`keys\`, by that name. It isn't in your commands' environment otherwise.`,
-    };
+  if (row.vaultItemId) {
+    const how = row.site
+      ? `The person shared a login they keep in the Vault with you instead of typing it: ${row.vaultItemId}, for ${new URL(row.site).host}. Sign in with it now (a type_secret step, or browser_type_secret, with \`login\` set to that id); vault_list shows its username.`
+      : `The person shared the key ${savedAs(row.name, row.vaultItemId, keys)} they keep in the Vault with you instead of typing it: give it to a command through run_code's \`keys\`, by that name. It isn't in your commands' environment otherwise.`;
+    return { content: how + tryIt([row.site ? row.name : (keys.get(row.vaultItemId) ?? row.name)]) };
+  }
   if (row.status === "delivered" && row.removedAt)
     return {
       content: `${row.name} was replaced or removed before this run could use it. Ask the person for it again if needed.`,
@@ -207,7 +218,7 @@ export function secretResult(
           ? ` The account is ${JSON.stringify(account)}: type that yourself (a \`fill\` step) where the site asks for it.`
           : "";
         return {
-          content: `${row.name} was delivered to your computer for ${host}${row.replaces ? ", replacing the one you had" : ""}: your browser types it there (browser_type_secret, or a type_secret step), only into a password or code field on that site, within ${SITE_SECRET_TTL_TEXT} (it is kept in your computer's memory only). It isn't in your commands' environment; for a command, ask for it again without \`site\`.${code}${user}`,
+          content: `${row.name} was delivered to your computer for ${host}${row.replaces ? ", replacing the one you had" : ""}: your browser types it there (browser_type_secret, or a type_secret step), only into a password or code field on that site, within ${SITE_SECRET_TTL_TEXT} (it is kept in your computer's memory only). It isn't in your commands' environment; for a command, ask for it again without \`site\`.${code}${user}${row.codeDigits ? "" : tryIt([row.name])}`,
         };
       }
       return {
@@ -215,7 +226,7 @@ export function secretResult(
           target.kind === "file"
             ? `written to ${target.path} (mode 600)`
             : `available as the environment variable ${row.name} in your commands`
-        }. Use it by name; never print, echo or show its value (outputs show it as [secret:${row.name}]).`,
+        }. Use it by name; never print, echo or show its value (outputs show it as [secret:${row.name}]).${target.kind === "env" ? tryIt([row.name]) : ""}`,
       };
     case "declined":
       return {
@@ -258,7 +269,9 @@ function severalResult(row: SecretRequestRow, items: schema.SecretRequestItem[],
         : row.status === "expired"
           ? "Nobody finished it within 15 minutes:"
           : "The request closed:";
-  return severalItemsText(head, items, keys);
+  const given = row.status === "delivered" ? items.filter((it) => it.state === "saved" && it.trial !== "worked") : [];
+  const names = given.map((item) => (item.kind === "key" && keys.get(item.itemId ?? "")) || item.name);
+  return severalItemsText(head, items, keys) + (names.length > 0 ? `\n${tryIt(names).trim()}` : "");
 }
 
 /** Each item's outcome, one line each; what wasn't given is not asked for again. */
@@ -634,7 +647,13 @@ export async function deliverSecret(
       const now = new Date(Math.max(Date.now(), (previous?.deliveredAt?.getTime() ?? 0) + 1));
       const [updated] = await tx
         .update(secretRequests)
-        .set({ status: "delivered", deliveredAt: now, deliveredSize: reply.size ?? null, typedUsername })
+        .set({
+          status: "delivered",
+          deliveredAt: now,
+          deliveredSize: reply.size ?? null,
+          typedUsername,
+          trial: isCredential(row) ? "testing" : null,
+        })
         .where(
           and(
             eq(secretRequests.id, row.id),
@@ -786,7 +805,7 @@ export async function settleWithVaultItem(tx: Executor, row: SecretRequestRow, v
   const now = new Date();
   const [settled] = await tx
     .update(secretRequests)
-    .set({ status: "delivered", deliveredAt: now, removedAt: now, vaultItemId })
+    .set({ status: "delivered", deliveredAt: now, removedAt: now, vaultItemId, trial: "testing" })
     .where(
       and(
         eq(secretRequests.id, row.id),
@@ -812,7 +831,12 @@ export async function settleSeveral(tx: Executor, row: SecretRequestRow) {
   const kept = row.items?.some((item) => item.state === "saved");
   const [settled] = await tx
     .update(secretRequests)
-    .set({ status: kept ? "delivered" : "declined", deliveredAt: now, removedAt: now })
+    .set({
+      status: kept ? "delivered" : "declined",
+      deliveredAt: now,
+      removedAt: now,
+      trial: kept ? "testing" : null,
+    })
     .where(and(eq(secretRequests.id, row.id), eq(secretRequests.status, "pending")))
     .returning();
   if (!settled) return null;
@@ -952,14 +976,34 @@ export async function cancelSecretRequestsFor(tx: Executor, orgId: string, userI
   return rows;
 }
 
-/** A run canceled while waiting: its requests close too. */
+/**
+ * A run ended before it was done: its open requests close, and what it was given is no longer being tested. In the
+ * transaction that ends it, their cards too; the caller publishes the rows (`publishSecret`).
+ */
 export async function cancelSecretRequests(tx: Executor, runId: string) {
-  const rows = await tx
+  const closed = await tx
     .update(secretRequests)
     .set({ status: "canceled", endReason: "run_stopped" })
     .where(and(eq(secretRequests.runId, runId), eq(secretRequests.status, "pending")))
     .returning();
-  for (const row of rows) await enqueueSecretDiscard(tx, row);
+  for (const row of closed) {
+    await enqueueSecretDiscard(tx, row);
+    await syncSecretMessage(tx, row);
+  }
+  return [...closed, ...(await clearSecretTrials(tx, runId))];
+}
+
+/**
+ * Nobody will say how what this run was given went: its cards stop saying it is being tested. In the transaction that
+ * ends it; the caller publishes the rows (`publishSecret`).
+ */
+export async function clearSecretTrials(tx: Executor, runId: string) {
+  const rows = await tx
+    .update(secretRequests)
+    .set({ trial: null })
+    .where(and(eq(secretRequests.runId, runId), eq(secretRequests.trial, "testing")))
+    .returning();
+  for (const row of rows) await syncSecretMessage(tx, row);
   return rows;
 }
 

@@ -5583,10 +5583,17 @@
       "stop": "Burada dur",
       "help": "{{host}} üzerinden nasıl alınır",
       "keyPlaceholder": "Anahtarı yapıştır",
-      "where": "Vault'unda kalır, yalnızca {{agent}} için.",
-      "saved": "Vault'una kaydedildi.",
+      "where": "Vault'unda kalır, {{agent}} kullanabilir.",
+      "allow": "İzin ver",
+      "saved": "{{agent}} bunu kullanabilir.",
       "skipped": "Atlandı.",
-      "kept": "{{total}} öğeden {{saved}} tanesi {{agent}} için Vault'una kaydedildi"
+      "kept": "{{agent}}, {{total}} öğeden {{saved}} tanesini kullanabilir"
+    },
+    "trial": {
+      "testing": "Deneniyor…",
+      "worked": "İşe yaradı",
+      "refused": "İşe yaramadı",
+      "again": "Gönderdiğin işe yaramadı. Başka bir tane gönder."
     }
   },
   "agentSecrets": {
@@ -6037,8 +6044,10 @@
     "card": {
       "save": "Vault'a kaydet",
       "already": "Zaten Vault'ta. {{agent}} ile paylaş:",
+      "alreadyOwn": "Zaten Vault'unda. {{agent}} ile paylaş:",
+      "alreadyTeam": "Zaten çalışma alanının Vault'unda. {{agent}} ile paylaş:",
       "another": "Başka birini yaz",
-      "saveFor": "{{agent}} için Vault'a kaydet",
+      "saveFor": "{{agent}} için Vault'una kaydet",
       "saveText": "Bir dahaki sefere ajanlarınız size sormadan kullanır.",
       "scope": "Şu şekilde kaydet",
       "personalText": "Yalnızca siz görürsünüz",

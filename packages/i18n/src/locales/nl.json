@@ -5607,10 +5607,17 @@
       "stop": "Hier stoppen",
       "help": "Zo krijg je het op {{host}}",
       "keyPlaceholder": "Plak de sleutel",
-      "where": "Blijft in je Vault, alleen voor {{agent}}.",
-      "saved": "Opgeslagen in je Vault.",
+      "where": "Blijft in je Vault, zodat {{agent}} het kan gebruiken.",
+      "allow": "Toestaan",
+      "saved": "{{agent}} kan het gebruiken.",
       "skipped": "Overgeslagen.",
-      "kept": "{{saved}} van {{total}} opgeslagen in je Vault voor {{agent}}"
+      "kept": "{{agent}} kan {{saved}} van {{total}} gebruiken"
+    },
+    "trial": {
+      "testing": "Wordt getest…",
+      "worked": "Het werkte",
+      "refused": "Het werkte niet",
+      "again": "Wat je stuurde werkte niet. Stuur een andere."
     }
   },
   "agentSecrets": {
@@ -6061,8 +6068,10 @@
     "card": {
       "save": "Opslaan in de Vault",
       "already": "Staat al in de Vault. Delen met {{agent}}:",
+      "alreadyOwn": "Staat al in je Vault. Delen met {{agent}}:",
+      "alreadyTeam": "Staat al in de Vault van de workspace. Delen met {{agent}}:",
       "another": "Iets anders typen",
-      "saveFor": "Opslaan in de Vault voor {{agent}}",
+      "saveFor": "Opslaan in je Vault voor {{agent}}",
       "saveText": "De volgende keer gebruiken je agenten het zonder het jou te vragen.",
       "scope": "Opslaan als",
       "personalText": "Alleen jij ziet het",

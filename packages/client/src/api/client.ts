@@ -2111,8 +2111,8 @@ export interface ApiClient {
     deliver(orgId: string, requestId: string, box: SecretBox, username?: string): Promise<SecretRequest>;
     /** What the person already keeps in the Vault that answers it. Optional so older fakes type-check. */
     saved?(orgId: string, requestId: string): Promise<SecretRequestSaved[]>;
-    /** Shares one of `saved` with the agent that asked, which goes on with it. */
-    share?(orgId: string, requestId: string, itemId: string): Promise<SecretRequest>;
+    /** Shares some of `saved` with the agent that asked, all in one save: one, or one for each it asks for. */
+    share?(orgId: string, requestId: string, itemIds: string[]): Promise<SecretRequest>;
     decline(orgId: string, requestId: string): Promise<SecretRequest>;
     /** Names on the agent's computers (its owner or an admin). */
     list(orgId: string, agentId: string): Promise<AgentSecret[]>;

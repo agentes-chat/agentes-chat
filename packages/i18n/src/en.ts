@@ -6501,10 +6501,19 @@ export const en = {
       /** A link the agent gave, with the site it opens. */
       help: "How to get it on {{host}}",
       keyPlaceholder: "Paste the key",
-      where: "Kept in your Vault, only for {{agent}}.",
-      saved: "Saved in your Vault.",
+      where: "Kept in your Vault for {{agent}} to use.",
+      /** One press for every saved login and key the card offers. */
+      allow: "Allow",
+      saved: "{{agent}} can use it.",
       skipped: "Skipped.",
-      kept: "{{saved}} of {{total}} saved in your Vault for {{agent}}",
+      kept: "{{agent}} can use {{saved}} of {{total}}",
+    },
+    /** How the agent's first use of what was given goes, on the card that gave it. */
+    trial: {
+      testing: "Testing…",
+      worked: "It worked",
+      refused: "It didn't work",
+      again: "What you sent didn't work. Send another one.",
     },
   },
   agentSecrets: {
@@ -6988,10 +6997,12 @@ export const en = {
       save: "Save to the Vault",
       /** Over the saved logins or keys an agent's request offers, each a button that shares it with that agent. */
       already: "Already in the Vault. Share it with {{agent}}:",
+      alreadyOwn: "Already in your Vault. Share it with {{agent}}:",
+      alreadyTeam: "Already in the workspace's Vault. Share it with {{agent}}:",
       /** Under them: opens the fields instead. */
       another: "Type another one",
       /** The one line on a secret request's card (ADR 0273): the agent that asked, the one that will use it. */
-      saveFor: "Save to the Vault for {{agent}}",
+      saveFor: "Save to your Vault for {{agent}}",
       /** Under “Save to the Vault” on the request card: why it helps. */
       saveText: "Next time your agents use it without asking you.",
       scope: "Save as",

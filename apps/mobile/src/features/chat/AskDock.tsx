@@ -530,7 +530,7 @@ function DockedAsks({ message: m }: { message: Message }) {
         />
       ) : null}
       {secret?.items ? (
-        <SecretItemsCard key={`${secret.id}:${secret.status}`} request={secret} />
+        <SecretItemsCard key={secret.id} request={secret} />
       ) : secret ? (
         <SecretCard key={secret.id} request={secret} />
       ) : null}

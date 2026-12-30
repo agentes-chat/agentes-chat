@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
 import type { SecretRequest, SecretRequestItem } from "../api/types";
+import type { SecretRequestSaved } from "../vault/types";
 import { siteHost } from "./secret-requests";
-import { secretOutcome } from "./secret-words";
+import { secretOutcome, secretTrial } from "./secret-words";
 
 /**
  * A request for several logins and keys (`request_secret` with `items`), as the web's card and the phone's both walk
@@ -22,6 +23,25 @@ export function openItemStep(r: Pick<SecretRequest, "items">, from = 0): number 
   return Math.max(0, Math.min(from, steps.length - 1));
 }
 
+/**
+ * What one press shares: the saved one of each open item that has a single one to offer. Fewer than two, or an item with
+ * several to choose from, goes by the steps.
+ */
+export function sharedTogether(r: Pick<SecretRequest, "items">, saved: SecretRequestSaved[]): SecretRequestSaved[] {
+  const one = saved.filter(
+    (s) => s.index !== undefined && !r.items?.[s.index]?.state && saved.filter((o) => o.index === s.index).length === 1,
+  );
+  return one.length > 1 ? one : [];
+}
+
+/** Over what the Vault offers: whose Vault it is in, and the agent it would be shared with. */
+export function savedWhere(t: TFunction, offers: Pick<SecretRequestSaved, "team">[], agent: string): string {
+  const all = (team: boolean) => offers.length > 0 && offers.every((o) => o.team === team);
+  return t(all(false) ? "vault.card.alreadyOwn" : all(true) ? "vault.card.alreadyTeam" : "vault.card.already", {
+    agent,
+  });
+}
+
 /** What people read for one item: the agent's label, else a login's site, else its name in plain words. */
 export function secretItemLabel(item: Pick<SecretRequestItem, "label" | "kind" | "site" | "name">): string {
   if (item.label) return item.label;
@@ -30,7 +50,7 @@ export function secretItemLabel(item: Pick<SecretRequestItem, "label" | "kind" |
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
-/** How a request for several ended, in one line: how many the Vault kept, or how it ended with none. */
+/** How a request for several ended, in one line: how their first use goes, how many the agent has, or how it ended with none. */
 export function secretItemsOutcome(
   t: TFunction,
   r: SecretRequest,
@@ -40,5 +60,5 @@ export function secretItemsOutcome(
 ): string {
   const saved = (r.items ?? []).filter((item) => item.state === "saved").length;
   if (saved === 0) return secretOutcome(t, r, mine, person, agent);
-  return t("secret.items.kept", { saved, total: secretItemSteps(r).length, agent });
+  return secretTrial(t, r) ?? t("secret.items.kept", { saved, total: secretItemSteps(r).length, agent });
 }

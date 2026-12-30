@@ -1353,9 +1353,9 @@ test("request_secret with items: what the person keeps in the Vault is offered, 
     [v.items.hidden.id, 1],
   ]);
   // Another person's item is never offered, nor shared.
-  await expect(shareSavedWithRequest(v.vault, f.owner.id, f.org.id, id, v.items.brunos.id)).rejects.toThrow();
+  await expect(shareSavedWithRequest(v.vault, f.owner.id, f.org.id, id, [v.items.brunos.id])).rejects.toThrow();
 
-  const one = await shareSavedWithRequest(v.vault, f.owner.id, f.org.id, id, mine.id);
+  const one = await shareSavedWithRequest(v.vault, f.owner.id, f.org.id, id, [mine.id]);
   expect(one.status).toBe("pending");
   expect(one.items?.map((i) => i.state)).toEqual(["saved", null, null]);
   // Shared as it is: its value stays, and Dev may use it now.

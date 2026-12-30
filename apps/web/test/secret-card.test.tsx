@@ -296,7 +296,7 @@ describe("secret requests (ADR 0027)", () => {
     expect(within(card).getByLabelText("Senha de shop.example.com")).not.toBeNull();
     await click(within(card).getByRole("button", { name: /walter@example\.com/ }));
     await settle(4);
-    expect(state.calls.find((c) => c.method === "secrets.share")?.args[2]).toBe("v-1");
+    expect(state.calls.find((c) => c.method === "secrets.share")?.args[2]).toEqual(["v-1"]);
     expect(state.calls.some((c) => c.method === "secrets.deliver")).toBe(false);
     expect(screen().getByRole("group", { name: "Pedido de segredo de Ada" }).textContent).toContain(
       "Entregue por você",

@@ -76,6 +76,18 @@ export function latestSecret(live: SecretRequest | undefined, message: SecretReq
 }
 
 /**
+ * The request a message's card shows now: one that asks again for what didn't work takes the card of the first, and
+ * the message this page loaded still carries that one.
+ */
+export function secretOnCard(message: SecretRequest, heard: Iterable<SecretRequest>): SecretRequest {
+  let shown = message;
+  for (const r of heard)
+    if (r.messageId && r.messageId === message.messageId && r.id !== shown.id && r.expiresAt > shown.expiresAt)
+      shown = r;
+  return shown;
+}
+
+/**
  * Why sending was refused while the request itself may still be open: its computer can't take it now (the request
  * waits, and the person can send again), as the i18n key that says so. Null: the request ended.
  */

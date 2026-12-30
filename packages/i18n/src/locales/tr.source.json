@@ -13761,16 +13761,31 @@
     "value": "Paste the key"
   },
   "secret.items.where": {
-    "value": "Kept in your Vault, only for {{agent}}."
+    "value": "Kept in your Vault for {{agent}} to use."
+  },
+  "secret.items.allow": {
+    "value": "Allow"
   },
   "secret.items.saved": {
-    "value": "Saved in your Vault."
+    "value": "{{agent}} can use it."
   },
   "secret.items.skipped": {
     "value": "Skipped."
   },
   "secret.items.kept": {
-    "value": "{{saved}} of {{total}} saved in your Vault for {{agent}}"
+    "value": "{{agent}} can use {{saved}} of {{total}}"
+  },
+  "secret.trial.testing": {
+    "value": "Testing…"
+  },
+  "secret.trial.worked": {
+    "value": "It worked"
+  },
+  "secret.trial.refused": {
+    "value": "It didn't work"
+  },
+  "secret.trial.again": {
+    "value": "What you sent didn't work. Send another one."
   },
   "agentSecrets.title": {
     "value": "Secrets"
@@ -14864,11 +14879,17 @@
   "vault.card.already": {
     "value": "Already in the Vault. Share it with {{agent}}:"
   },
+  "vault.card.alreadyOwn": {
+    "value": "Already in your Vault. Share it with {{agent}}:"
+  },
+  "vault.card.alreadyTeam": {
+    "value": "Already in the workspace's Vault. Share it with {{agent}}:"
+  },
   "vault.card.another": {
     "value": "Type another one"
   },
   "vault.card.saveFor": {
-    "value": "Save to the Vault for {{agent}}"
+    "value": "Save to your Vault for {{agent}}"
   },
   "vault.card.saveText": {
     "value": "Next time your agents use it without asking you."

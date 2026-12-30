@@ -64,6 +64,7 @@ import { type RunRow, runColumns } from "./run-state";
 import { type BridgeIdentity, runTokenRevoked } from "./run-tool-tokens";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { isSayNow, isWorkCall, type SaidNow } from "./say-now";
+import { takeCard } from "./secret-trials";
 import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView, syncSecretMessage } from "./secrets";
 import type { SurfaceViewRef } from "./surfaces/views";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
@@ -1342,6 +1343,11 @@ export async function postPauseCards(
       .where(and(eq(secretRequests.id, requestId), isNull(secretRequests.messageId)))
       .returning();
     if (!request) continue;
+    const taken = await takeCard(tx, request);
+    if (taken) {
+      out.secrets.push(taken);
+      continue;
+    }
     // The card names the key itself: this text is for previews and notifications, a sentence of its own.
     const what = secretLabelOf(request);
     const message = await card(asked, `${agentName} asked for a key: ${what}`, {

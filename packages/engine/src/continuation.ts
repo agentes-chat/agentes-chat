@@ -69,6 +69,8 @@ export interface ContinuationState {
   requestNudged?: boolean;
   /** It was told once to ask for a secret securely: the next secret verdict ends the run as it is. */
   secretNudged?: boolean;
+  /** It was told once to use what a person gave it on a card (`untestedNudge`): the next reply stands. */
+  testNudged?: boolean;
   /** It was told once to write a reply that named its tools again (`toolNamesNudge`): the next one is posted. */
   toolsNudged?: boolean;
   /** It was told once to write its English reply again in their language (`languageNudge`): the next one is posted. */
@@ -387,6 +389,15 @@ export function blockedAskNudge(tools: ReadonlySet<string>) {
  */
 export const SECRET_NUDGE =
   "Not posted: never ask for a secret (a key, a token, a password) in the chat, where it stays in plain text. If the work they asked you to do needs it now and you have request_secret, call it: the person types it into a secure card. If it is only for a step you offer (they asked for information or advice, not for that step), ask for no key at all: give your answer, offer the step, and ask for the key securely once they want it. Otherwise say which key is needed and where it is set up, without asking for it here.";
+
+/**
+ * What a run reads, once, when it would answer with a login or key a person just gave it never used (`untriedSecrets`).
+ * "" with none.
+ */
+export const untestedNudge = (names: string[]) =>
+  names.length === 0
+    ? ""
+    : `Not posted: a person gave you ${names.join(", ")} on a card and you never used ${names.length > 1 ? "them" : "it"}. Use ${names.length > 1 ? "each" : "it"} once now, changing nothing, then write your whole reply: the answer to what they asked, or in one line what failed. If you can't use it yet, say that plainly.`;
 
 /** The end of a host's name (`Outlook.com`, `Amazon.com.br`, `name.github.io`): a word with one is an address. */
 const TLD = "com|net|org|io|br|dev|app|co|ai|gov|edu";
@@ -1183,6 +1194,8 @@ export interface TurnEnd {
   openRequest?: string;
   /** What came to nothing of the work its calls had left under way (`ToolDefinition.left`, "" none). */
   undone?: string;
+  /** Logins and keys it was given on a card and never used (`untestedNudge`, "" none). */
+  untested?: string;
   /** A widget's run whose data `update_widget` hasn't taken (ADR 0135 §5): it is told once (`WIDGET_NUDGE`). */
   widgetOwed?: boolean;
   /** Something durable other than its own returns brings it back (`wakesLater`), read only when the judgment would run. */
@@ -1257,6 +1270,7 @@ const UNPOSTED = new Set([
   "unposted",
   "ask_elsewhere",
   "undone",
+  "untested",
 ]);
 
 /** A person's conversation only: another agent may use a tool's name, read its computer's shared folder, or English. */
@@ -1281,6 +1295,8 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   if (t.widgetOwed && canNudge) return { outcome: "continue", rule: "widget", nudge: WIDGET_NUDGE };
   if (t.undone && canNudge) return { outcome: "continue", rule: "undone", nudge: undoneNudge(t.undone) };
   if (t.quiet) return { outcome: "done", rule: "quiet" };
+  if (t.untested && canNudge && !t.state.testNudged)
+    return { outcome: "continue", rule: "untested", nudge: t.untested };
   if (t.decided && canNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
   // Its work went on past its promise and reached nobody. Asked once for the answer, whatever nudges it had before: each
   // of them needed new work, and this is where that work is told. Still none, the run failed, never done, unless people
@@ -1480,6 +1496,7 @@ export function advance(state: ContinuationState, d: TurnEndDecision, executed: 
     ...(d.rule === "unbacked" ? { unbackedNudged: true } : {}),
     ...(d.rule === "unposted" ? { unpostedNudged: true } : {}),
     ...(d.rule === "uncalled" ? { callNudged: true } : {}),
+    ...(d.rule === "untested" ? { testNudged: true } : {}),
     ...(d.rule === "pause" || d.rule === "meanwhile" ? { paused: (state.paused ?? 0) + 1 } : {}),
   };
 }

@@ -14,6 +14,7 @@ import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { accessLines, appLabel, cardProposalIds, settingLineText } from "@agenteschat/client/lib/proposals";
 import { sealSecret, secretAad } from "@agenteschat/client/lib/secret-box";
+import { savedWhere } from "@agenteschat/client/lib/secret-items";
 import {
   asksUsername,
   CODE_DIGITS,
@@ -21,10 +22,11 @@ import {
   latestSecret,
   secretClosedBy,
   secretLabel,
+  secretOnCard,
   secretRefusalKey,
   secretValueProblem,
 } from "@agenteschat/client/lib/secret-requests";
-import { secretAsksAgain, secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
+import { secretAskedAgain, secretAsksAgain, secretEndedAt, secretOutcome } from "@agenteschat/client/lib/secret-words";
 import { Button, Chip, CodeInput, Icon, Input, overLimit, Textarea } from "@agenteschat/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -44,7 +46,7 @@ import { ChangeInChat } from "./ChangeLine";
 import { useOrg } from "./org-context";
 import { type RequestAnswer, RequestCard, RequestChoices, showRequest, useExpired } from "./RequestCard";
 import { SecretInput } from "./SecretInput";
-import { AskSecretAgain } from "./SecretItemsCard";
+import { AskSecretAgain, SecretItemsCard } from "./SecretItemsCard";
 import { savesToVault, VaultSaveLine, vaultSaveInput } from "./vault/VaultSave";
 import "./proposals.css";
 
@@ -670,13 +672,20 @@ function LocationCard({ question, asker }: { question: AgentQuestion; asker?: st
   );
 }
 
+/** The card of a secret request, for one or several: one that asks again for what didn't work opens where that was. */
+export function SecretRequestCard({ request, runId }: { request: SecretRequest; runId?: string | null }) {
+  const shown = useLive((s) => secretOnCard(request, Object.values(s.secrets)));
+  const Card = shown.items ? SecretItemsCard : SecretCard;
+  return <Card key={shown.id} request={shown} runId={runId} />;
+}
+
 /**
  * An agent asks for a secret for its computer (`request_secret`, ADR 0027).
  * Only the person asked sees the field; the value is sealed here, in the
  * browser, to the key the computer made, so it never reaches our server, the
  * chat or the agent. Everyone else sees who was asked.
  */
-export function SecretCard({
+function SecretCard({
   request,
   runId = null,
 }: {
@@ -815,7 +824,7 @@ export function SecretCard({
     meta: { silent: true },
     mutationFn: async (itemId: string) => {
       if (!api.secrets.share) throw new Error("This server has no Vault");
-      return api.secrets.share(org.id, current.id, itemId);
+      return api.secrets.share(org.id, current.id, [itemId]);
     },
     onMutate: () => setError(null),
     onSuccess: (res) => live.secretAnswered(res),
@@ -846,7 +855,7 @@ export function SecretCard({
   const how: RequestAnswer | undefined = pending
     ? undefined
     : {
-        done: current.status === "delivered",
+        done: current.status === "delivered" && current.trial !== "refused",
         refused: current.status === "declined",
         text: (
           <>
@@ -902,9 +911,14 @@ export function SecretCard({
         body={
           mine && (pending || (wasOpen.current && current.status !== "delivered")) ? (
             <>
+              {secretAskedAgain(current) && !error && (
+                <p className="rq__error" role="alert">
+                  {t("secret.trial.again")}
+                </p>
+              )}
               {offered.current.length > 0 && (
                 <>
-                  <p className="rq__note">{t("vault.card.already", { agent: agentName })}</p>
+                  <p className="rq__note">{savedWhere(t, offered.current, agentName)}</p>
                   <RequestChoices
                     choices={choices(offered.current)}
                     onPick={(i) => saved[i] && share.mutate(saved[i].id)}
@@ -976,7 +990,7 @@ export function SecretCard({
           ) : mine && current.status === "delivered" ? (
             share.isSuccess ? (
               <>
-                <p className="rq__note">{t("vault.card.already", { agent: agentName })}</p>
+                <p className="rq__note">{savedWhere(t, offered.current, agentName)}</p>
                 <RequestChoices
                   choices={choices(offered.current)}
                   other={another ? undefined : { label: t("vault.card.another") }}

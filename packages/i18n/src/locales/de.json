@@ -5611,10 +5611,17 @@
       "stop": "Hier aufhören",
       "help": "So bekommst du es auf {{host}}",
       "keyPlaceholder": "Schlüssel einfügen",
-      "where": "Bleibt in deinem Vault, nur für {{agent}}.",
-      "saved": "In deinem Vault gespeichert.",
+      "where": "Bleibt in deinem Vault, damit {{agent}} es nutzen kann.",
+      "allow": "Erlauben",
+      "saved": "{{agent}} kann es nutzen.",
       "skipped": "Übersprungen.",
-      "kept": "{{saved}} von {{total}} in deinem Vault für {{agent}} gespeichert"
+      "kept": "{{agent}} kann {{saved}} von {{total}} nutzen"
+    },
+    "trial": {
+      "testing": "Wird getestet…",
+      "worked": "Hat funktioniert",
+      "refused": "Hat nicht funktioniert",
+      "again": "Was du gesendet hast, hat nicht funktioniert. Sende etwas anderes."
     }
   },
   "agentSecrets": {
@@ -6065,8 +6072,10 @@
     "card": {
       "save": "Im Vault speichern",
       "already": "Schon im Vault. Mit {{agent}} teilen:",
+      "alreadyOwn": "Schon in deinem Vault. Mit {{agent}} teilen:",
+      "alreadyTeam": "Schon im Vault des Workspace. Mit {{agent}} teilen:",
       "another": "Etwas anderes eingeben",
-      "saveFor": "Im Vault für {{agent}} speichern",
+      "saveFor": "In deinem Vault für {{agent}} speichern",
       "saveText": "Beim nächsten Mal verwenden deine Agenten es, ohne dich zu fragen.",
       "scope": "Speichern als",
       "personalText": "Nur du siehst es",

@@ -5402,10 +5402,17 @@
       "stop": "여기서 멈추기",
       "help": "{{host}}에서 받는 방법",
       "keyPlaceholder": "키 붙여넣기",
-      "where": "내 Vault에 보관되고 {{agent}}만 써요.",
-      "saved": "내 Vault에 저장했어요.",
+      "where": "내 Vault에 보관되고 {{agent}}도 쓸 수 있어요.",
+      "allow": "허용",
+      "saved": "{{agent}}도 쓸 수 있어요.",
       "skipped": "건너뛰었어요.",
-      "kept": "{{total}}개 중 {{saved}}개를 {{agent}}용으로 내 Vault에 저장했어요"
+      "kept": "{{agent}}: {{total}}개 중 {{saved}}개를 쓸 수 있어요"
+    },
+    "trial": {
+      "testing": "확인하는 중…",
+      "worked": "잘 돼요",
+      "refused": "안 됐어요",
+      "again": "보낸 값이 안 됐어요. 다른 값을 보내세요."
     }
   },
   "agentSecrets": {
@@ -5828,8 +5835,10 @@
     "card": {
       "save": "Vault에 저장",
       "already": "이미 Vault에 있어요. {{agent}}에게 공유:",
+      "alreadyOwn": "이미 내 Vault에 있어요. {{agent}}에게 공유:",
+      "alreadyTeam": "이미 워크스페이스 Vault에 있어요. {{agent}}에게 공유:",
       "another": "다른 것 입력",
-      "saveFor": "{{agent}}용으로 Vault에 저장",
+      "saveFor": "{{agent}}용으로 내 Vault에 저장",
       "saveText": "다음부터는 에이전트가 나에게 묻지 않고 사용해요.",
       "scope": "저장 방식",
       "personalText": "나만 볼 수 있어요",

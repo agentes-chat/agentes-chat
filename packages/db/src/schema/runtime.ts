@@ -1250,6 +1250,10 @@ export interface SecretRequestItem {
   state: "saved" | "skipped" | "shared" | null;
   /** The Vault item that answered it. */
   itemId: string | null;
+  /** When the person answered it (ISO): only a later use of the item is a use of what they gave. */
+  answeredAt?: string;
+  /** How the agent's first use of it went; `refused` stays once it is asked for again: a second refusal is the last. */
+  trial?: "worked" | "refused";
 }
 
 export const secretRequests = pgTable(
@@ -1311,6 +1315,11 @@ export const secretRequests = pgTable(
     removedAt: timestamp({ withTimezone: true }),
     /** When asked, the agent already held this name on this computer: a delivery replaces that value. */
     replaces: boolean().notNull().default(false),
+    /**
+     * How the agent's first use of what was given goes, for the card to say: `testing` from the answer until the agent
+     * reports or its run ends (null again). `refused` on an open request: it asks again for what didn't work.
+     */
+    trial: text().$type<"testing" | "worked" | "refused">(),
     /** Why a `canceled` request closed; null on what closed before this was kept. */
     endReason: text().$type<"run_stopped" | "withdrawn" | "person_left" | "superseded" | "computer_changed">(),
     /** The newer request that took this one's place (`endReason: superseded`). */

@@ -249,6 +249,8 @@ export interface SecretRequestSaved {
   id: string;
   title: string;
   username: string | null;
+  /** The workspace's, not the person's own. Absent on servers from before it. */
+  team?: boolean;
   /** On a card for several items: the one it answers. */
   index?: number;
 }

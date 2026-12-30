@@ -4861,6 +4861,11 @@ export interface SecretRequest {
   /** The agent already held this name on this computer: a delivery replaces that value. */
   replaces?: boolean;
   /**
+   * How the agent's first use of what was given goes. `refused` while pending: the one given before didn't work.
+   * Absent on servers from before it.
+   */
+  trial?: "testing" | "worked" | "refused" | null;
+  /**
    * A site's password: the username the agent will type with it, prefilled in the card's "Save to the Vault"
    * (ADR 0144). Absent on cards from before the Vault.
    */
@@ -4884,6 +4889,8 @@ export interface SecretRequestItem {
   help: string | null;
   /** `shared`: the Vault already shared it with the agent, so the card leaves it out. */
   state: "saved" | "skipped" | "shared" | null;
+  /** `refused` with no `state`: the one given before didn't work, so it is asked again. */
+  trial?: "worked" | "refused";
 }
 
 /** A secret on an agent's computer, by name (the agent page). */

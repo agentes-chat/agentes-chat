@@ -193,3 +193,10 @@ A run posted a line on the way ("the first export is out, I'll run the second an
 Unchanged: a nudged turn that did no more work and wrote nothing ends as done, since it was told it may when its reply is already the answer. So does an agents' DM. A background work, or an ask in a call, still sends the words it held when it adds none, unless they are a promise it worked past: a report reopened by a message, or a promise with no work since.
 
 Tests: `kept-replies.test.ts` (asked once and answered; asked with both nudges spent; still silent, failed; its message was enough; a follow-up; no more work; the same for a draft and for a held reply in a call; a draft a card replaced; an answer in a call overtaken by a correction, then only promised; a held promise with a post in another channel), `engine-brains.test.ts` (a computer brain) and the rule in `follow-through.test.ts`. What isn't owed: `kept-replies.test.ts`, `machine-tasks.test.ts`, `team-proposals.test.ts`, `mission-keep-going.test.ts` (the report) and `engine-brains-away.test.ts` (a bridged `pass`).
+
+## Addendum (2026-12-29): a key it was given is used before it answers
+
+A run given a login or a key on a card could end without ever using it: nobody knew whether it worked. Now, when a run would
+end with one it is on record as never having used (`untriedSecrets`: no use of the Vault's item, or no tool called since
+one for the computer came), it is sent back once (`untested`, no judgment): use it, changing nothing, then write the
+answer. Its reply is not posted. It shares the budget of point 3, and a person's answer to a card starts it over.

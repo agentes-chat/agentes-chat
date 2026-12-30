@@ -5965,10 +5965,17 @@
       "stop": "Zakończ tutaj",
       "help": "Jak to zdobyć na {{host}}",
       "keyPlaceholder": "Wklej klucz",
-      "where": "Zostaje w Twoim Vault, tylko dla {{agent}}.",
-      "saved": "Zapisano w Twoim Vault.",
+      "where": "Zostaje w Twoim Vault, a {{agent}} może z tego korzystać.",
+      "allow": "Zezwól",
+      "saved": "{{agent}} może z tego korzystać.",
       "skipped": "Pominięto.",
-      "kept": "Zapisano {{saved}} z {{total}} w Twoim Vault dla {{agent}}"
+      "kept": "{{agent}} może korzystać z {{saved}} z {{total}}"
+    },
+    "trial": {
+      "testing": "Sprawdzanie…",
+      "worked": "Zadziałało",
+      "refused": "Nie zadziałało",
+      "again": "To, co wysłano, nie zadziałało. Wyślij inne."
     }
   },
   "agentSecrets": {
@@ -6476,8 +6483,10 @@
     "card": {
       "save": "Zapisz w Vault",
       "already": "Już jest w Vault. Udostępnij agentowi {{agent}}:",
+      "alreadyOwn": "Już jest w Twoim Vault. Udostępnij agentowi {{agent}}:",
+      "alreadyTeam": "Już jest w Vault przestrzeni roboczej. Udostępnij agentowi {{agent}}:",
       "another": "Wpisz inne",
-      "saveFor": "Zapisz w Vault dla {{agent}}",
+      "saveFor": "Zapisz w swoim Vault dla {{agent}}",
       "saveText": "Następnym razem twoi agenci użyją tego bez pytania cię.",
       "scope": "Zapisz jako",
       "personalText": "Widzisz to tylko ty",

@@ -1034,7 +1034,8 @@ export function AskChoices({
   told,
 }: {
   options: AskOption[];
-  picked: number | null;
+  /** A list: any of them may be on, each press turning one on or off. */
+  picked: number | readonly number[] | null;
   busy?: boolean;
   readOnly?: boolean;
   onPick?: (index: number) => void;
@@ -1060,7 +1061,7 @@ export function AskChoices({
   return (
     <View style={[styles.opts, edges ? { marginHorizontal: DECISION_CLEAR - edges.x } : null, ends]}>
       {options.map((o, i) => {
-        const on = picked === i;
+        const on = Array.isArray(picked) ? picked.includes(i) : picked === i;
         const ink = on ? c.bg : readOnly ? c.muted : c.ink;
         return (
           <PressScale
@@ -1096,7 +1097,9 @@ export function AskChoices({
                 ) : null}
               </View>
               {/* With no number to give way, the tick ends the row. */}
-              {readOnly && on && !o.mark ? <LineIcon variant="subhead" name="check" size={14} color={c.bg} /> : null}
+              {(readOnly || Array.isArray(picked)) && on && !o.mark ? (
+                <LineIcon variant="subhead" name="check" size={14} color={c.bg} />
+              ) : null}
             </View>
           </PressScale>
         );

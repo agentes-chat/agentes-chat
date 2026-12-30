@@ -485,6 +485,7 @@ export * from "./schedule-reader";
 export * from "./schedule-tools";
 export * from "./screen";
 export * from "./search";
+export { MAX_SECRET_ITEMS } from "./secret-request-tool";
 export * from "./secrets";
 export * from "./send-file-tools";
 export * from "./server-id";

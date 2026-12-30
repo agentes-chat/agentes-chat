@@ -6101,10 +6101,18 @@ export const ptBR = {
       stop: "Parar aqui",
       help: "Como conseguir em {{host}}",
       keyPlaceholder: "Cole a chave",
-      where: "Fica no seu Cofre, só para {{agent}}.",
-      saved: "Salvo no seu Cofre.",
+      where: "Fica no seu Cofre para {{agent}} usar.",
+      allow: "Permitir",
+      saved: "{{agent}} pode usar.",
       skipped: "Pulado.",
-      kept: "{{saved}} de {{total}} salvos no seu Cofre para {{agent}}",
+      kept: "{{agent}} pode usar {{saved}} de {{total}}",
+    },
+    /** How the agent's first use of what was given goes, on the card that gave it. */
+    trial: {
+      testing: "Testando…",
+      worked: "Funcionou",
+      refused: "Não funcionou",
+      again: "O que você enviou não funcionou. Envie outro.",
     },
   },
   agentSecrets: {
@@ -6575,10 +6583,12 @@ export const ptBR = {
       saveText: "Da próxima vez, seus agentes usam sem pedir a você.",
       /** Over the saved logins or keys an agent's request offers, each a button that shares it with that agent. */
       already: "Já está no Cofre. Compartilhar com {{agent}}:",
+      alreadyOwn: "Já está no seu Cofre. Compartilhar com {{agent}}:",
+      alreadyTeam: "Já está no Cofre do workspace. Compartilhar com {{agent}}:",
       /** Under them: opens the fields instead. */
       another: "Digitar outro acesso",
       /** The one line on a secret request's card (ADR 0273): the agent that asked, the one that will use it. */
-      saveFor: "Guardar no Cofre para {{agent}}",
+      saveFor: "Guardar no seu Cofre para {{agent}}",
       scope: "Salvar como",
       personalText: "Só você vê",
       teamText: "O workspace vê",

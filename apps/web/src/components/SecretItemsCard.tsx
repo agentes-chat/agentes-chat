@@ -1,11 +1,13 @@
-import { type SecretRequest, useSavedForSecret } from "@agenteschat/client";
+import { type SecretRequest, type SecretRequestSaved, useSavedForSecret } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import {
   openItemStep,
+  savedWhere,
   secretItemLabel,
   secretItemSteps,
   secretItemsOutcome,
+  sharedTogether,
 } from "@agenteschat/client/lib/secret-items";
 import {
   latestSecret,
@@ -14,7 +16,7 @@ import {
   secretValueProblem,
   siteHost,
 } from "@agenteschat/client/lib/secret-requests";
-import { secretAsksAgain, secretEndedAt } from "@agenteschat/client/lib/secret-words";
+import { secretAskedAgain, secretAsksAgain, secretEndedAt } from "@agenteschat/client/lib/secret-words";
 import { Button, Input } from "@agenteschat/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -45,8 +47,9 @@ export function AskSecretAgain({ request, title }: { request: SecretRequest; tit
  * An agent asks for several logins and keys at once (`request_secret` with `items`): one card that walks the person
  * through them, one a step ("2 of 3"), with Back and Skip. Each value is kept in their Vault as they save it, shared
  * with the agent that asked, which never sees it. What the Vault already shared with the agent isn't asked; what the
- * person keeps there but hasn't shared with it is offered first, as on the card for one. Everyone else sees who was
- * asked. Over, it keeps its size and its steps, each saying what was done with it, never a value.
+ * person keeps there but hasn't shared with it is offered first: several are one press, each marked and free to leave
+ * out, then the rest goes by the steps. Everyone else sees who was asked. Over, it keeps its size and its steps, each
+ * saying what was done with it, never a value.
  */
 export function SecretItemsCard({ request, runId = null }: { request: SecretRequest; runId?: string | null }) {
   const { t, i18n } = useTranslation();
@@ -75,6 +78,13 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
   const offers = item && !item.state ? saved.filter((s) => s.index === index) : [];
   const [another, setAnother] = useState(false);
   const typing = offers.length === 0 || another;
+  // Several saved at once, one press for all: the ones left out, or a card already past that, go by the steps.
+  const [stepped, setStepped] = useState(false);
+  const [leftOut, setLeftOut] = useState<readonly string[]>([]);
+  // What one press answered whole stays as it was picked.
+  const [given, setGiven] = useState<SecretRequestSaved[] | null>(null);
+  const together = given ?? (stepped || !pending ? [] : sharedTogether(current, saved));
+  const picked = together.filter((s) => !leftOut.includes(s.id));
   // Each step starts clean: its own username, no value or error of another.
   const goTo = (r: SecretRequest, next: number) => {
     setStep(next);
@@ -111,13 +121,17 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
   });
   const share = useMutation({
     meta: { silent: true },
-    mutationFn: (itemId: string) => {
+    mutationFn: (itemIds: string[]) => {
       if (!api.secrets.share) throw new Error("This server has no Vault");
-      return api.secrets.share(org.id, current.id, itemId);
+      return api.secrets.share(org.id, current.id, itemIds);
     },
     onMutate: () => setError(null),
     onSuccess: (res) => {
       live.secretAnswered(res);
+      if (together.length > 0) {
+        setStepped(true);
+        if (res.status !== "pending") setGiven(together);
+      }
       goTo(res, openItemStep(res, step + 1));
     },
     onError: failed,
@@ -131,6 +145,7 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
   });
   const busy = answer.isPending || share.isPending || decline.isPending;
   const save = () => {
+    if (together.length > 0) return picked.length > 0 ? share.mutate(picked.map((s) => s.id)) : setStepped(true);
     if (!item || item.state) return goTo(current, openItemStep(current, step + 1));
     if (!typing || looking) return;
     const problem = secretValueProblem(value);
@@ -145,7 +160,7 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
   const how: RequestAnswer | undefined = pending
     ? undefined
     : {
-        done: current.status === "delivered",
+        done: current.status === "delivered" && current.trial !== "refused",
         refused: current.status === "declined",
         text: secretItemsOutcome(t, current, mine, person, agentName),
         time: ended ? whenAt(t, i18n.language, ended) : undefined,
@@ -154,6 +169,12 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
   const host = item?.kind === "login" && item.site ? siteHost(item.site) : null;
   const itemLabel = item ? secretItemLabel(item) : label;
   const answered = current.items?.some((i) => i.state === "saved" || i.state === "skipped");
+  const known = (s: SecretRequestSaved) => {
+    const asked = current.items?.[s.index ?? -1];
+    const name = s.username || s.title;
+    const what = asked && secretItemLabel(asked);
+    return { id: s.id, label: name, description: what === name ? undefined : what };
+  };
   return (
     <RequestCard
       id={current.id}
@@ -167,7 +188,7 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
       lead={current.purpose}
       // The step's item and where it stands ("2 of 3 · site").
       heading={
-        item
+        item && together.length === 0
           ? {
               mark: host ? <SiteIcon host={host} /> : undefined,
               title: itemLabel,
@@ -176,7 +197,25 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
           : { title: label }
       }
       body={
-        mine && item ? (
+        mine && together.length > 0 ? (
+          <>
+            <p className="rq__note">{savedWhere(t, together, agentName)}</p>
+            <RequestChoices
+              choices={together.map((s) => ({ ...known(s), picked: !leftOut.includes(s.id) }))}
+              onPick={(i) => {
+                const id = together[i]?.id ?? "";
+                setLeftOut((out) => (out.includes(id) ? out.filter((o) => o !== id) : [...out, id]));
+              }}
+              disabled={busy}
+              readOnly={!pending}
+            />
+            {error && (
+              <p className="rq__error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        ) : mine && item ? (
           <>
             <p className="rq__note">
               {item.purpose}
@@ -189,24 +228,33 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
                 </>
               )}
             </p>
+            {secretAskedAgain(current, index) && !error && (
+              <p className="rq__error" role="alert">
+                {t("secret.trial.again")}
+              </p>
+            )}
             {offers.length > 0 && (
               <>
-                <p className="rq__note">{t("vault.card.already", { agent: agentName })}</p>
+                <p className="rq__note">{savedWhere(t, offers, agentName)}</p>
                 <RequestChoices
                   choices={offers.map((s) => ({
                     id: s.id,
                     label: s.username || s.title,
                     description: s.username && s.title !== host ? s.title : undefined,
-                    busy: share.isPending && share.variables === s.id,
+                    busy: share.isPending && share.variables.includes(s.id),
                   }))}
-                  onPick={(i) => offers[i] && share.mutate(offers[i].id)}
+                  onPick={(i) => offers[i] && share.mutate([offers[i].id])}
                   disabled={busy}
                   other={another ? undefined : { label: t("vault.card.another"), onClick: () => setAnother(true) }}
                 />
               </>
             )}
             {item.state === "saved" ? (
-              <RequestChoices choices={[]} other={{ label: t("secret.items.saved"), picked: true }} readOnly />
+              <RequestChoices
+                choices={[]}
+                other={{ label: t("secret.items.saved", { agent: agentName }), picked: true }}
+                readOnly
+              />
             ) : item.state ? (
               <p className="rq__note">{t("secret.items.skipped")}</p>
             ) : (
@@ -241,14 +289,18 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
                 {error}
               </p>
             )}
-            {(pending || item.state === "saved") && (
+            {pending && !item.state && typing && (
               <p className="rq__note">{t("secret.items.where", { agent: agentName })}</p>
             )}
           </>
         ) : undefined
       }
       actions={
-        mine && pending && item ? (
+        mine && pending && together.length > 0 ? (
+          <Button type="submit" variant="primary" size="sm" loading={share.isPending} disabled={decline.isPending}>
+            {t(picked.length > 0 ? "secret.items.allow" : "secret.items.next")}
+          </Button>
+        ) : mine && pending && item ? (
           <>
             {(item.state || typing) && (
               <Button
@@ -291,7 +343,7 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
           >
             {t(answered ? "secret.items.stop" : "secret.decline")}
           </Button>
-        ) : mine && steps.length > 1 ? (
+        ) : mine && steps.length > 1 && together.length === 0 ? (
           <>
             <Button type="button" size="sm" variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
               {t("secret.items.back")}
@@ -310,7 +362,7 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
       }
       what={label}
       onSubmit={mine && pending ? save : undefined}
-      locked={busy || !pending}
+      locked={busy || (!pending && !given)}
     />
   );
 }

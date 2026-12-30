@@ -5404,10 +5404,17 @@
       "stop": "ここでやめる",
       "help": "{{host}} での取得方法",
       "keyPlaceholder": "キーを貼り付け",
-      "where": "あなたのVaultに保存され、{{agent}}だけが使います。",
-      "saved": "あなたのVaultに保存しました。",
+      "where": "あなたのVaultに保存され、{{agent}}が使えます。",
+      "allow": "許可",
+      "saved": "{{agent}}が使えます。",
       "skipped": "スキップしました。",
-      "kept": "{{total}}件中{{saved}}件を{{agent}}用にあなたのVaultへ保存しました"
+      "kept": "{{agent}}は{{total}}件中{{saved}}件を使えます"
+    },
+    "trial": {
+      "testing": "確認中…",
+      "worked": "使えました",
+      "refused": "使えませんでした",
+      "again": "送信したものは使えませんでした。別のものを送ってください。"
     }
   },
   "agentSecrets": {
@@ -5830,8 +5837,10 @@
     "card": {
       "save": "Vaultに保存",
       "already": "すでにVaultにあります。{{agent}}と共有:",
+      "alreadyOwn": "すでにあなたのVaultにあります。{{agent}}と共有:",
+      "alreadyTeam": "すでにワークスペースのVaultにあります。{{agent}}と共有:",
       "another": "別のものを入力",
-      "saveFor": "{{agent}}用にVaultに保存",
+      "saveFor": "{{agent}}用にあなたのVaultに保存",
       "saveText": "次回からは、あなたに聞かずにエージェントが使います。",
       "scope": "保存先",
       "personalText": "あなただけに表示",

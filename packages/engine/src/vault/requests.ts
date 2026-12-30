@@ -14,6 +14,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { publishVaultChanged } from "../events";
 import {
   closedNow,
+  isCredential,
   loadForRequester,
   publishSecret,
   type SecretRequestRow,
@@ -130,11 +131,11 @@ export interface SecretRequestSaved {
   id: string;
   title: string;
   username: string | null;
+  /** The team's, not the person's own: the card says whose Vault it is in. */
+  team: boolean;
   /** On a card for several items: the one it answers. */
   index?: number;
 }
-
-const offerable = (row: SecretRequestRow) => !row.codeDigits && row.targetKind !== "file";
 
 /** A request's unanswered item, as the Vault could have it. */
 const askedItem = (row: SecretRequestRow, item: schema.SecretRequestItem): Asked => ({
@@ -149,7 +150,7 @@ const askedItem = (row: SecretRequestRow, item: schema.SecretRequestItem): Asked
  * each saved item once, on the first it answers, since a press names only the saved item.
  */
 async function offersOf(db: Database, row: SecretRequestRow) {
-  if (!offerable(row)) return [];
+  if (!isCredential(row)) return [];
   if (!row.items) return [{ index: null, offered: (await savedFor(db, row)).offered.slice(0, MAX_OFFERED) }];
   const offers: { index: number; offered: Awaited<ReturnType<typeof savedFor>>["offered"] }[] = [];
   for (const [index, asked] of row.items.entries()) {
@@ -183,80 +184,101 @@ export async function savedForSecretRequest(
       id: item.id,
       title: savedTitle(item, (index === null ? undefined : row.items?.[index]?.name) ?? row.name),
       username: item.username,
+      team: item.ownerUserId === null,
       ...(index === null ? {} : { index }),
     })),
   );
 }
 
-/** Which of a request's unanswered items `itemId` answers, and the access that shares it with the agent (null: it has it). */
-async function offeredItem(db: Database, row: SecretRequestRow, itemId: string) {
-  for (const { index, offered } of await offersOf(db, row)) {
-    const found = offered.find((o) => o.item.id === itemId);
-    if (found) return { ...found, index };
-  }
-  return undefined;
-}
-
 /**
- * The card's one press: the saved item is shared with the agent that asked (the Vault's own rules go on deciding each
- * use), and the request is answered with it. No value is read or sent.
+ * The card's one press: the saved items, one or one for each it asks for, are shared with the agent that asked in one
+ * save (the Vault's own rules go on deciding each use), and the request is answered with them. No value is read or sent.
  */
 export async function shareSavedWithRequest(
   deps: Pick<VaultDeps, "db" | "pubsub" | "now">,
   userId: string,
   orgId: string,
   requestId: string,
-  itemId: string,
+  itemIds: string[],
 ): Promise<SecretRequestView> {
   const { db } = deps;
   const row = await loadForRequester(db, userId, orgId, requestId);
   if (secretRequestView(row).status !== "pending") throw await closedNow(db, row);
-  const found = await offeredItem(db, row, itemId);
-  if (!found) throw new NotFoundError("Not found", "vault.not_found");
-  const { item, access, index } = found;
-  const settled = await db.transaction(async (tx) => {
-    const done = index === null ? await settleWithVaultItem(tx, row, item.id) : await markItem(tx, row, index, item.id);
-    if (!done || !access) return done;
-    await tx
-      .update(vaultItems)
-      .set({
-        // Only the agent is added, on the row as it is now: two cards answered at once each add theirs, and a change
-        // of audience made meanwhile stays. An item on its connection's access takes that access as its own first.
-        ...(item.accessFromConnection
-          ? {
-              audienceEveryone: access.audienceEveryone,
-              audienceRoleIds: access.audienceRoleIds,
-              audienceUserIds: access.audienceUserIds,
-              allAgents: access.allAgents,
-              agentIds: access.agentIds,
-              accessFromConnection: false,
-            }
-          : {
-              agentIds: sql`array_append(array_remove(${vaultItems.agentIds}, ${row.agentId}::uuid), ${row.agentId}::uuid)`,
-            }),
-        updatedAt: deps.now?.() ?? new Date(),
-      })
-      .where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id)));
-    await recordPersonUse(tx, { orgId, itemId: item.id, userId, action: "edit" });
-    await recordAudit(tx, {
-      orgId,
-      actor: { type: "person", id: userId },
-      action: "vault.item_changed",
-      target: { type: "vault_item", id: item.id },
-      details: {
-        kind: item.kind,
-        title: item.title,
-        scope: item.ownerUserId ? "personal" : "team",
-        fields: ["access"],
-        requestId,
-      },
-    });
-    return done;
+  const offers = await offersOf(db, row);
+  const picked = [...new Set(itemIds)].map((id) => {
+    for (const { index, offered } of offers) {
+      const found = offered.find((o) => o.item.id === id);
+      if (found) return { ...found, index };
+    }
+    throw new NotFoundError("Not found", "vault.not_found");
   });
+  let settled: SecretRequestRow | null = null;
+  try {
+    settled = await db.transaction(async (tx) => {
+      let done: SecretRequestRow | null = null;
+      for (const { item, access, index } of picked) {
+        done = index === null ? await settleWithVaultItem(tx, row, item.id) : await markItem(tx, row, index, item.id);
+        // All or none: one that can't be answered any more takes the others back.
+        if (!done) throw CLOSED;
+        if (access) await shareItem(tx, deps, { row, userId, item, access });
+      }
+      return done;
+    });
+  } catch (error) {
+    if (error !== CLOSED) throw error;
+  }
   if (!settled) throw await closedNow(db, row);
   await publishSecret(deps, settled, "secret.updated");
   await publishVaultChanged(deps.pubsub, orgId);
   return secretRequestView(settled);
+}
+
+/** The agent that asked may use the item from now on, with who did it and for which request. */
+async function shareItem(
+  tx: Executor,
+  deps: Pick<VaultDeps, "now">,
+  {
+    row,
+    userId,
+    item,
+    access,
+  }: { row: SecretRequestRow; userId: string; item: ItemRow; access: ReturnType<typeof effectiveColumns> },
+) {
+  const { orgId } = row;
+  await tx
+    .update(vaultItems)
+    .set({
+      // Only the agent is added, on the row as it is now: two cards answered at once each add theirs, and a change
+      // of audience made meanwhile stays. An item on its connection's access takes that access as its own first.
+      ...(item.accessFromConnection
+        ? {
+            audienceEveryone: access.audienceEveryone,
+            audienceRoleIds: access.audienceRoleIds,
+            audienceUserIds: access.audienceUserIds,
+            allAgents: access.allAgents,
+            agentIds: access.agentIds,
+            accessFromConnection: false,
+          }
+        : {
+            agentIds: sql`array_append(array_remove(${vaultItems.agentIds}, ${row.agentId}::uuid), ${row.agentId}::uuid)`,
+          }),
+      updatedAt: deps.now?.() ?? new Date(),
+    })
+    .where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id)));
+  await recordPersonUse(tx, { orgId, itemId: item.id, userId, action: "edit" });
+  await recordAudit(tx, {
+    orgId,
+    actor: { type: "person", id: userId },
+    action: "vault.item_changed",
+    target: { type: "vault_item", id: item.id },
+    details: {
+      kind: item.kind,
+      title: item.title,
+      scope: item.ownerUserId ? "personal" : "team",
+      fields: ["access"],
+      requestId: row.id,
+    },
+  });
 }
 
 const notSavable = (why: string) => new ValidationError(why, "vault.request_not_savable");
@@ -430,7 +452,11 @@ async function keepInVault(
  * open and the item unanswered; the last answer closes the request. Null: it closed or was answered meanwhile.
  */
 async function markItem(tx: Executor, row: SecretRequestRow, index: number, itemId: string | null) {
-  const patch = JSON.stringify({ state: itemId ? "saved" : "skipped", itemId });
+  const patch = JSON.stringify({
+    state: itemId ? "saved" : "skipped",
+    itemId,
+    answeredAt: new Date().toISOString(),
+  });
   const [marked] = await tx
     .update(secretRequests)
     .set({

@@ -7,6 +7,7 @@ import { ADA_ID, ENG_ID, NOW, ORG_ID, screen, storyI18n } from "../app";
 import { answeredCards, serveCards } from "./answered-cards";
 import { codingConversation } from "./coding-task";
 import { said } from "./said";
+import { secretCards, serveSecrets } from "./secret-cards";
 
 const meta = {
   title: "Web/Chat/Requests",
@@ -235,6 +236,19 @@ export const DockedInBubbles: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_I
 
 /** Every card an agent asks with, answered: each keeps its size, its answers and what was chosen. */
 export const Answered: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, { state: answeredCards, prepare: serveCards });
+
+/** Secrets: several saved in one press, the first use tested, how it went, and the refused one asked for again. */
+export const Secrets: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: secretCards,
+    prepare: serveSecrets,
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      await within(document.body).findByRole("button", { name: t("secret.items.allow") }, { timeout: 5000 });
+    },
+  }),
+  tags: ["long-text"],
+};
 
 /** One open question over the composer, with bold words: its tray follows the field, its stub reads without the marks. */
 export const DockedQuestion: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {

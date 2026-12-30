@@ -2655,8 +2655,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       saved: async (orgId, requestId) =>
         (await request<{ items: SecretRequestSaved[] }>(`${org(orgId)}/secret-requests/${enc(requestId)}/saved`)).items,
-      share: (orgId, requestId, itemId) =>
-        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/share`, { json: { itemId } }),
+      // `itemId`: a server from before `itemIds` shares the first and leaves the others on the card.
+      share: (orgId, requestId, itemIds) =>
+        request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/share`, {
+          json: { itemId: itemIds[0], itemIds },
+        }),
       decline: (orgId, requestId) =>
         request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}/decline`, { json: {} }),
       list: async (orgId, agentId) =>

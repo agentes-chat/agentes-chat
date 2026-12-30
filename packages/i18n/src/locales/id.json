@@ -5421,10 +5421,17 @@
       "stop": "Berhenti di sini",
       "help": "Cara mendapatkannya di {{host}}",
       "keyPlaceholder": "Tempel kuncinya",
-      "where": "Disimpan di Vault kamu, hanya untuk {{agent}}.",
-      "saved": "Tersimpan di Vault kamu.",
+      "where": "Disimpan di Vault kamu untuk dipakai {{agent}}.",
+      "allow": "Izinkan",
+      "saved": "{{agent}} bisa memakainya.",
       "skipped": "Dilewati.",
-      "kept": "{{saved}} dari {{total}} tersimpan di Vault kamu untuk {{agent}}"
+      "kept": "{{agent}} bisa memakai {{saved}} dari {{total}}"
+    },
+    "trial": {
+      "testing": "Sedang diuji…",
+      "worked": "Berhasil",
+      "refused": "Tidak berhasil",
+      "again": "Yang kamu kirim tidak berhasil. Kirim yang lain."
     }
   },
   "agentSecrets": {
@@ -5847,8 +5854,10 @@
     "card": {
       "save": "Simpan ke Vault",
       "already": "Sudah ada di Vault. Bagikan ke {{agent}}:",
+      "alreadyOwn": "Sudah ada di Vault kamu. Bagikan ke {{agent}}:",
+      "alreadyTeam": "Sudah ada di Vault workspace. Bagikan ke {{agent}}:",
       "another": "Ketik yang lain",
-      "saveFor": "Simpan ke Vault untuk {{agent}}",
+      "saveFor": "Simpan ke Vault kamu untuk {{agent}}",
       "saveText": "Lain kali agenmu menggunakannya tanpa bertanya kepadamu.",
       "scope": "Simpan sebagai",
       "personalText": "Hanya kamu yang melihatnya",

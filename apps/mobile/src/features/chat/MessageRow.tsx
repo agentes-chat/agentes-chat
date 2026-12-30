@@ -1818,7 +1818,7 @@ function RowBody({
                   {secret
                     ? cardAt(
                         secret.items ? (
-                          <SecretItemsCard key={`${secret.id}:${secret.status}`} request={secret} />
+                          <SecretItemsCard key={secret.id} request={secret} />
                         ) : (
                           <SecretCard key={secret.id} request={secret} />
                         ),

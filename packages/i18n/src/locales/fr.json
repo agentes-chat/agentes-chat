@@ -5781,10 +5781,17 @@
       "stop": "Arrêter ici",
       "help": "Comment l’obtenir sur {{host}}",
       "keyPlaceholder": "Collez la clé",
-      "where": "Gardé dans votre Vault, seulement pour {{agent}}.",
-      "saved": "Enregistré dans votre Vault.",
+      "where": "Gardé dans votre Vault pour que {{agent}} l’utilise.",
+      "allow": "Autoriser",
+      "saved": "{{agent}} peut l’utiliser.",
       "skipped": "Passé.",
-      "kept": "{{saved}} sur {{total}} enregistrés dans votre Vault pour {{agent}}"
+      "kept": "{{agent}} peut en utiliser {{saved}} sur {{total}}"
+    },
+    "trial": {
+      "testing": "Test en cours…",
+      "worked": "Ça a marché",
+      "refused": "Ça n’a pas marché",
+      "again": "Ce que vous avez envoyé n’a pas marché. Envoyez-en un autre."
     }
   },
   "agentSecrets": {
@@ -6245,8 +6252,10 @@
     "card": {
       "save": "Enregistrer dans le Vault",
       "already": "Déjà dans le Vault. Partager avec {{agent}} :",
+      "alreadyOwn": "Déjà dans votre Vault. Partager avec {{agent}} :",
+      "alreadyTeam": "Déjà dans le Vault de l’espace de travail. Partager avec {{agent}} :",
       "another": "En saisir un autre",
-      "saveFor": "Enregistrer dans le Vault pour {{agent}}",
+      "saveFor": "Enregistrer dans votre Vault pour {{agent}}",
       "saveText": "La prochaine fois, vos agents l'utilisent sans vous le demander.",
       "scope": "Enregistrer en tant que",
       "personalText": "Vous seul le voyez",

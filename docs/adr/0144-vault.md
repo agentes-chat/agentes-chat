@@ -234,6 +234,19 @@ TOKEN, SECRET, ACCESS: `ACME_TOKEN` for `ACME_API_KEY`), including one the agent
 key's own name, since it may be the other half of a pair. It is never used without the press, and the agent then hears
 that name.
 
+*Amended 2026-12-29:* **one press, then tested.** On a card for several, the saved ones that answer it are one press:
+each open item with a single one to offer is listed and marked, free to leave out, and "Allow" shares them all in one
+save, all or none (`itemIds` on `POST …/share`). What is left goes by the steps. The words over them say whose Vault it
+is, the person's or the workspace's, and what is typed "is kept in your Vault for the agent to use": never "only for"
+it, since a name saved before keeps the agents it already had.
+
+A given login or key is then tested (`secret_requests.trial`, `secret-trials.ts`). The card says "Testing…" until the
+agent reports `worked` or `refused` on `request_secret`, which counts only for what the run is on record as having
+used, or until its run ends, however it does, when the card goes back to who gave it. A refused one is asked for again as before, under the same
+name: the new request takes the old one's card (`takeCard`), with the reason, the field open and the others as they
+were given. Several refused on one card open again together on it, asked one by one or with `items` (`reopenItems`). Refused twice, the card says it didn't work and nothing more is asked. A code and a file are not tested.
+A run that would answer without having used what it was given is sent back once to use it (ADR 0097).
+
 *Amended 2026-12-08:* a value now gets in a third way, besides Settings, Vault and the request card: a page opened
 from a link in an outside chat (ADR 0187 §12, the `secret` view). For the Vault, the right hand names what is saved
 (a login or a key, its site or variable name, personal or the team's, the agents) and the person types only the value

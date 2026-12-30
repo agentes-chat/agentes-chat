@@ -5647,8 +5647,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return structuredClone(r);
       },
       // Like the server: only the person asked answers, once; the fake keeps the box to check it was sealed.
-      share: async (orgId, requestId, itemId) => {
-        log("secrets.share", orgId, requestId, itemId);
+      share: async (orgId, requestId, itemIds) => {
+        log("secrets.share", orgId, requestId, itemIds);
         const msg = state.messages.find((m) => (m.meta?.secretRequest as SecretRequest | undefined)?.id === requestId);
         const r = msg?.meta?.secretRequest as SecretRequest | undefined;
         if (r?.status !== "pending") throw new ApiError(404, "not_found", "Secret request not found");

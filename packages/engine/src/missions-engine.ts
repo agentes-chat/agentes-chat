@@ -32,6 +32,7 @@ import { enqueue } from "./outbox";
 import { resumeRunWithResult } from "./run-resume";
 import { revokeRunToolTokens } from "./run-tool-tokens";
 import { isTerminal, type RunStatus, stopError, transitionRun } from "./runs";
+import { cancelSecretRequests, publishSecret } from "./secrets";
 import { runStretchOf } from "./stretch";
 
 const {
@@ -693,10 +694,11 @@ async function cancelThreadRuns(
             sql`${outbox.payload}->>'runId' = ${run.id}`,
           ),
         );
-      return { row, closed };
+      return { row, closed, secrets: await cancelSecretRequests(tx, run.id) };
     });
     // Their cards say canceled and they leave the inbox of whoever they waited on.
     for (const a of moved?.closed ?? []) await publishApproval(deps, a, "approval.decided").catch(() => {});
+    for (const r of moved?.secrets ?? []) await publishSecret(deps, r, "secret.updated").catch(() => {});
     if (!moved) continue;
     ids.push(run.id);
     abortLocalRun(run.id);

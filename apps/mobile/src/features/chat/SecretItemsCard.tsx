@@ -1,13 +1,15 @@
-import { type SecretRequest, useApi, useSavedForSecret } from "@agenteschat/client";
+import { type SecretRequest, type SecretRequestSaved, useApi, useSavedForSecret } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   openItemStep,
+  savedWhere,
   secretItemLabel,
   secretItemSteps,
   secretItemsOutcome,
+  sharedTogether,
 } from "@agenteschat/client/lib/secret-items";
 import { secretClosedBy, secretLabel, secretValueProblem, siteHost } from "@agenteschat/client/lib/secret-requests";
-import { secretAsksAgain, secretEndedAt } from "@agenteschat/client/lib/secret-words";
+import { secretAskedAgain, secretAsksAgain, secretEndedAt } from "@agenteschat/client/lib/secret-words";
 import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
@@ -25,7 +27,8 @@ import { useRowDirectory, useRowMeId } from "./row-data";
  * An agent asks for several logins and keys at once (`request_secret` with `items`), as the request card: one item a
  * step ("2 of 3"), with Back and Skip. Each value is kept in the person's Vault as they save it, shared with the agent
  * that asked, which never sees it. What the Vault already shared with the agent isn't asked; what the person keeps there
- * but hasn't shared with it is offered first, as on the card for one. The web's card is the same (`SecretItemsCard.tsx`).
+ * but hasn't shared with it is offered first: several are one press, each marked and free to leave out, then the rest
+ * goes by the steps. The web's card is the same (`SecretItemsCard.tsx`).
  */
 export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const { t, i18n } = useTranslation();
@@ -37,7 +40,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const qc = useQueryClient();
   const asks = useAskStore();
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
-  const r = answered ?? request;
+  // The conversation's word of it once it ended: the card stays the same one through that.
+  const r = request.status === "pending" ? (answered ?? request) : request;
   const expired = useExpired(r.expiresAt);
   const agentName = dir.agentById.get(r.agentId)?.name ?? t("channel.unknownAgent");
   const mine = r.requestedForUserId === meId;
@@ -56,6 +60,13 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const [another, setAnother] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const typing = offers.length === 0 || another;
+  // Several saved at once, one press for all: the ones left out, or a card already past that, go by the steps.
+  const [stepped, setStepped] = useState(false);
+  const [leftOut, setLeftOut] = useState<readonly string[]>([]);
+  // What one press answered whole stays as it was picked.
+  const [given, setGiven] = useState<SecretRequestSaved[] | null>(null);
+  const together = given ?? (stepped || !mine || !pending ? [] : sharedTogether(r, saved));
+  const chosen = together.filter((s) => !leftOut.includes(s.id));
   useEffect(() => {
     if (!pending) setValue("");
   }, [pending]);
@@ -95,15 +106,20 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
       setBusy(null);
     }
   };
-  const share = async (i: number) => {
-    const offer = offers[i];
-    if (!offer || !api.secrets.share) return;
+  const share = async (picks: SecretRequestSaved[]) => {
+    if (picks.length === 0 || !api.secrets.share) return;
     setError(null);
     setBusy("share");
-    setPicked(i);
+    setPicked(offers.findIndex((s) => s.id === picks[0]?.id));
     try {
-      const res = await api.secrets.share(orgId, r.id, offer.id);
+      const res = await api.secrets.share(
+        orgId,
+        r.id,
+        picks.map((s) => s.id),
+      );
       successHaptic();
+      setStepped(true);
+      if (together.length > 0 && res.status !== "pending") setGiven(together);
       done(res);
       goTo(res, openItemStep(res, step + 1));
     } catch (err) {
@@ -140,7 +156,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const outcome: AskAnswer | null = pending
     ? null
     : {
-        done: r.status === "delivered",
+        done: r.status === "delivered" && r.trial !== "refused",
         refused: r.status === "declined",
         words: secretItemsOutcome(t, r, mine, person, agentName),
         time: endedAt ? when.short(endedAt) : undefined,
@@ -155,7 +171,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
       answer={outcome}
       // The step's item and where it stands ("2 of 3 · site").
       heading={
-        item
+        item && together.length === 0
           ? {
               title: itemLabel,
               where: [t("secret.items.step", { n: step + 1, total: steps.length }), host].filter(Boolean).join(" · "),
@@ -164,7 +180,33 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
       }
       lead={r.purpose}
       body={
-        mine && item ? (
+        mine && together.length > 0 ? (
+          <Locked when={busy !== null} style={styles.body}>
+            <Text variant="footnote" tone="muted">
+              {savedWhere(t, together, agentName)}
+            </Text>
+            <AskChoices
+              options={together.map((s) => {
+                const asked = r.items?.[s.index ?? -1];
+                const name = s.username || s.title;
+                const what = asked && secretItemLabel(asked);
+                return { label: name, detail: what && what !== name ? what : null };
+              })}
+              picked={together.flatMap((s, i) => (leftOut.includes(s.id) ? [] : [i]))}
+              busy={busy !== null}
+              readOnly={!pending}
+              onPick={(i) => {
+                const id = together[i]?.id ?? "";
+                setLeftOut((out) => (out.includes(id) ? out.filter((o) => o !== id) : [...out, id]));
+              }}
+            />
+            {error ? (
+              <Text variant="footnote" tone="danger">
+                {error}
+              </Text>
+            ) : null}
+          </Locked>
+        ) : mine && item ? (
           <Locked when={busy !== null} style={styles.body}>
             <Text variant="footnote" tone="ink2">
               {item.purpose}
@@ -177,10 +219,15 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                 onPress={() => void WebBrowser.openBrowserAsync(item.help ?? "")}
               />
             ) : null}
+            {secretAskedAgain(r, index) && !error ? (
+              <Text variant="footnote" tone="danger">
+                {t("secret.trial.again")}
+              </Text>
+            ) : null}
             {offers.length > 0 ? (
               <>
                 <Text variant="footnote" tone="muted">
-                  {t("vault.card.already", { agent: agentName })}
+                  {savedWhere(t, offers, agentName)}
                 </Text>
                 <AskChoices
                   options={offers.map((s) => ({
@@ -189,7 +236,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                   }))}
                   picked={picked}
                   busy={busy !== null}
-                  onPick={(i) => void share(i)}
+                  onPick={(i) => void share(offers.slice(i, i + 1))}
                   // Their last line, as the web's: typing another one instead, until its field is open.
                   other={another ? null : { label: t("vault.card.another"), onPress: () => setAnother(true) }}
                 />
@@ -200,7 +247,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                 options={[]}
                 picked={null}
                 readOnly
-                other={{ label: t("secret.items.saved"), picked: true }}
+                other={{ label: t("secret.items.saved", { agent: agentName }), picked: true }}
               />
             ) : item.state ? (
               <Text variant="footnote" tone="muted">
@@ -245,7 +292,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                 {error}
               </Text>
             ) : null}
-            {pending ? (
+            {pending && !item.state && typing ? (
               <Text variant="footnote" tone="muted">
                 {t("secret.items.where", { agent: agentName })}
               </Text>
@@ -255,7 +302,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
       }
       foot={
         !pending ? (
-          mine && steps.length > 1 ? (
+          mine && steps.length > 1 && together.length === 0 ? (
             <AskFoot>
               <AskButtons
                 primary={
@@ -283,7 +330,31 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
           ) : null
         ) : (
           <AskFoot>
-            {mine && item ? (
+            {together.length > 0 ? (
+              <AskButtons
+                primary={
+                  <Button
+                    variant="primary"
+                    size="ask"
+                    label={t(chosen.length > 0 ? "secret.items.allow" : "secret.items.next")}
+                    loading={busy === "share"}
+                    disabled={busy !== null}
+                    onPress={() => (chosen.length > 0 ? void share(chosen) : setStepped(true))}
+                  />
+                }
+                secondary={
+                  <Button
+                    variant="ghost"
+                    size="ask"
+                    muted
+                    label={t("secret.decline")}
+                    loading={busy === "decline"}
+                    disabled={busy !== null}
+                    onPress={() => void decline()}
+                  />
+                }
+              />
+            ) : mine && item ? (
               // The request cards' decision, as the web's: "Save" (or "Next" once this one is done), the card's one
               // strong button, then Skip, Back and Decline (Stop once one is answered), two to a line.
               <AskButtons

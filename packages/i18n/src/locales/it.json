@@ -5789,10 +5789,17 @@
       "stop": "Fermati qui",
       "help": "Come ottenerlo su {{host}}",
       "keyPlaceholder": "Incolla la chiave",
-      "where": "Resta nel tuo Vault, solo per {{agent}}.",
-      "saved": "Salvato nel tuo Vault.",
+      "where": "Resta nel tuo Vault perché {{agent}} lo usi.",
+      "allow": "Consenti",
+      "saved": "{{agent}} può usarlo.",
       "skipped": "Saltato.",
-      "kept": "{{saved}} di {{total}} salvati nel tuo Vault per {{agent}}"
+      "kept": "{{agent}} può usarne {{saved}} su {{total}}"
+    },
+    "trial": {
+      "testing": "Prova in corso…",
+      "worked": "Ha funzionato",
+      "refused": "Non ha funzionato",
+      "again": "Quello che hai inviato non ha funzionato. Inviane un altro."
     }
   },
   "agentSecrets": {
@@ -6253,8 +6260,10 @@
     "card": {
       "save": "Salva nel Vault",
       "already": "Già nel Vault. Condividi con {{agent}}:",
+      "alreadyOwn": "Già nel tuo Vault. Condividi con {{agent}}:",
+      "alreadyTeam": "Già nel Vault del workspace. Condividi con {{agent}}:",
       "another": "Scrivine un altro",
-      "saveFor": "Salva nel Vault per {{agent}}",
+      "saveFor": "Salva nel tuo Vault per {{agent}}",
       "saveText": "La prossima volta i tuoi agenti lo usano senza chiedertelo.",
       "scope": "Salva come",
       "personalText": "Lo vedi solo tu",

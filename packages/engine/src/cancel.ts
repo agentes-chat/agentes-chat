@@ -38,7 +38,7 @@ import {
   stopNote,
   transitionRun,
 } from "./runs";
-import { cancelSecretRequests, publishSecret, type SecretRequestRow, syncSecretMessage } from "./secrets";
+import { cancelSecretRequests, publishSecret, type SecretRequestRow } from "./secrets";
 import { standingErrorDetail } from "./standing";
 import { endWork } from "./works";
 
@@ -564,7 +564,6 @@ export async function stopRun(
       for (const q of closedQuestions) await syncQuestionMessage(tx, q);
       // Its secret requests close too; each terminal row queues runner key cleanup.
       closedSecrets = await cancelSecretRequests(tx, run.id);
-      for (const r of closedSecrets) await syncSecretMessage(tx, r);
       // Jobs of this run that haven't started never will.
       await tx.delete(outbox).where(and(jobsOfRun(run.id), eq(outbox.status, "pending")));
       // Its code session closed (ADR 0215 §17): nothing runs there any more, so what it was sent and didn't read goes

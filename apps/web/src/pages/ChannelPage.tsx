@@ -430,7 +430,7 @@ import { ScreenPanelContext } from "@/components/browser/screen-panel";
 import { ChannelHeader } from "@/components/ChannelHeader";
 import { ChannelPermissions } from "@/components/ChannelPermissions";
 import { ChannelPinnedBar } from "@/components/ChannelPins";
-import { InlineProposal, MemoryChangeCard, QuestionCard, SecretCard } from "@/components/ChatCards";
+import { InlineProposal, MemoryChangeCard, QuestionCard, SecretRequestCard } from "@/components/ChatCards";
 import {
   AppAuthorTags,
   AppViaMark,
@@ -560,7 +560,6 @@ import {
 } from "@/components/RequestCard";
 import { createRequestDock, type RequestDock, RequestDockHost, RequestDockProvider } from "@/components/RequestDock";
 import { ReturnLine } from "@/components/ReturnLine";
-import { SecretItemsCard } from "@/components/SecretItemsCard";
 import { SectorSelect } from "@/components/SectorSelect";
 import { SideSheet } from "@/components/SideColumn";
 import { SidePanel } from "@/components/SidePanel";
@@ -6975,12 +6974,7 @@ const MessageLine = memo(function MessageLine({
                   why={typeof meta.why === "string" ? meta.why : undefined}
                 />
               )}
-              {secretRequest &&
-                (secretRequest.items ? (
-                  <SecretItemsCard request={secretRequest} runId={m.agentRunId} />
-                ) : (
-                  <SecretCard request={secretRequest} runId={m.agentRunId} />
-                ))}
+              {secretRequest && <SecretRequestCard request={secretRequest} runId={m.agentRunId} />}
               {browserHandoff && <BrowserHandoffCard handoff={browserHandoff} />}
               {missionDecision && <MissionDecisionCard message={missionDecision} />}
               {missionDelivery && <MissionDeliveryCard message={missionDelivery} />}
