@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import type { AgentSkill } from "@agenteschat/client";
 import { act } from "react";
-import { GENERAL_ID, seedDm } from "../../../web/test/fake-api";
+import { ENG_ID, GENERAL_ID, seedDm } from "../../../web/test/fake-api";
 import { draft, openChat, pass } from "../chat";
-import { ADA_ID, controls, field, press, seedState, settle, show, type } from "../render";
+import { ADA_ID, agentFor, controls, field, on, press, seedState, settle, show, type } from "../render";
 
 const { Composer } = await import("../../src/ui/Composer");
 const { insertRef, refQuery } = await import("../../src/features/chat/mentions");
@@ -23,13 +23,14 @@ const skill = (id: string, name: string, over: Partial<AgentSkill> = {}) =>
 
 test('"/" lists the skills the agent can use for me, and a tap starts the message with a request to use one', async () => {
   const listed = () => controls().filter((name) => name.startsWith("/"));
+  const agents = [await agentFor(seedState(), ADA_ID)];
   await show(
     <Composer
       placeholder="Message"
       onSend={() => undefined}
       mentionAt={refQuery}
       insertMention={insertRef}
-      mention={({ query, pick }) => <SkillPicker query={query} agentId={ADA_ID} prefix="@ada " pick={pick} />}
+      mention={({ query, pick }) => <SkillPicker text={query} agents={agents} pick={pick} />}
     />,
     {
       server: (api) => {
@@ -57,30 +58,49 @@ test('"/" lists the skills the agent can use for me, and a tap starts the messag
   expect(refQuery("/notes now", 10)).toBeNull();
 });
 
-test("a conversation lists the skills of the one agent spoken to in it, and none where that is nobody or several", async () => {
+test("a conversation lists the skills of the agents that answer me in it, or of the one named before the slash", async () => {
   const state = seedState();
   const dm = seedDm(state, { type: "agent", id: ADA_ID });
-  const slash = async (channelId?: string) => {
+  const card = () => on(on().getByLabelText("Skills"));
+  const slash = async (channelId?: string, words = "/rep") => {
     await openChat({
       state,
       ...(channelId ? { channelId } : {}),
       server: (api) => {
-        api.skills.forAgent = async () => [skill("report", "report")];
+        api.skills.forAgent = async (_org, id) => [
+          skill(state.agents.find((a) => a.id === id)?.name ?? "", "report", { title: "Report" }),
+        ];
       },
     });
     await act(async () => field(/^Message/).focus());
-    await type(/^Message/, "/rep");
+    await type(/^Message/, words);
     await pass();
     return controls().filter((name) => name.startsWith("/"));
   };
   expect(await slash(GENERAL_ID)).toEqual([]);
-  expect(await slash()).toEqual([]);
-  expect(await slash(dm)).toEqual(["/report, What report does"]);
+  expect(await slash(dm)).toEqual(["/report, What Ada does"]);
   await press("/report");
-  expect(draft()).toBe("use the skill “report” to ");
+  expect(draft()).toBe("use the skill “Report” to ");
   // One agent in the channel: the request names them.
   state.channelMembers[GENERAL_ID]?.push({ type: "agent", id: ADA_ID });
   expect(await slash(GENERAL_ID)).toHaveLength(1);
+  expect(card().queryByText("Ada")).toBeNull();
   await press("/report");
-  expect(draft()).toBe("@ada use the skill “report” to ");
+  expect(draft()).toBe("@ada use the skill “Report” to ");
+  // Several: each one's under its name, and the request names whose it is.
+  expect(await slash(ENG_ID)).toEqual(["/report, What Ada does", "/report, What Atlas does"]);
+  expect(card().getByText("Ada")).toBeTruthy();
+  expect(card().getByText("Atlas")).toBeTruthy();
+  await press("/report, What Atlas does");
+  expect(draft()).toBe("@atlas use the skill “Report” to ");
+  // One named first: theirs alone, and the pick takes the whole field.
+  expect(await slash(ENG_ID, "@Atlas /rep")).toEqual(["/report, What Atlas does"]);
+  expect(card().queryByText("Atlas")).toBeNull();
+  await press("/report");
+  expect(draft()).toBe("@atlas use the skill “Report” to ");
+  // Who answers only their owner is left out, named or not.
+  const atlas = state.agents.find((a) => a.name === "Atlas");
+  if (atlas) atlas.audience = { mode: "owner", userIds: [] };
+  expect(await slash(ENG_ID)).toEqual(["/report, What Ada does"]);
+  expect(await slash(ENG_ID, "@atlas /rep")).toEqual([]);
 });

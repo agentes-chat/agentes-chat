@@ -331,7 +331,10 @@ export function useChatSend({
   const channelAgents = (roster.data ?? []).filter((r) => r.type === "agent").map((r) => r.id);
   const soleAgent = dmAgentId ?? (channelAgents.length === 1 ? (channelAgents[0] ?? null) : null);
   // An empty channel says hi through one of its agents that answers me, by a handle people can read (as the web).
-  const talkable = channelAgents.map((id) => dir.agentById.get(id)).filter((a): a is Agent => Boolean(a) && canTalk(a));
+  const talkable = useMemo(
+    () => (roster.data ?? []).map((r) => dir.agentById.get(r.id)).filter((a): a is Agent => Boolean(a) && canTalk(a)),
+    [roster.data, dir.agentById],
+  );
   const helloAgent = talkable.find((a) => !isIdHandle(a.handle)) ?? talkable[0];
 
   // A form, so a screen pushed over the conversation (its place kept for the way back), from wherever it is asked: the
@@ -1087,15 +1090,13 @@ export function useChatSend({
   );
   const everyoneOffered = offersEveryone(org, Boolean(dm));
   const peopleOnly = dm?.with.type === "person";
-  // The one agent spoken to here, whose skills "/" lists: its own conversation's, or the only one of the channel.
-  const spokenTo = dmAgentId ?? (talkable.length === 1 ? talkable[0]?.id : undefined);
-  const spokenPrefix = dmAgentId ? "" : `@${talkable[0]?.handle} `;
+  const dmAgent = dmAgentId ? dir.agentById.get(dmAgentId) : undefined;
   const mentionCard = useCallback<NonNullable<ComposerProps["mention"]>>(
     ({ query, sigil, pick }) =>
       sigil === "#" ? (
         <ChannelPicker query={query} pick={pick} />
       ) : sigil === "/" ? (
-        spokenTo && <SkillPicker query={query} agentId={spokenTo} prefix={spokenPrefix} pick={pick} />
+        <SkillPicker text={query} agents={talkable} dmAgent={dmAgent} pick={pick} />
       ) : (
         <MentionPicker
           query={query}
@@ -1110,7 +1111,7 @@ export function useChatSend({
           }}
         />
       ),
-    [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent, spokenTo, spokenPrefix],
+    [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent, talkable, dmAgent],
   );
   const onType = useCallback((text: string) => sendTyping(threadId, text), [sendTyping, threadId]);
   const onFocusField = useCallback(() => sendIntent("focus"), [sendIntent]);

@@ -15,6 +15,8 @@ const PEOPLE: ComposerSuggestion[] = [
 ];
 const CHANNELS: ComposerSuggestion[] = [{ key: "eng", insert: "eng", label: "#eng" }];
 
+const COMMANDS = ["notes", "report"].map((name) => ({ key: name, label: `/${name}`, insert: `use ${name}` }));
+
 function Box({ sent }: { sent: string[] }) {
   const [value, setValue] = useState("");
   return (
@@ -30,6 +32,7 @@ function Box({ sent }: { sent: string[] }) {
       sendLabel="Enviar"
       mentions={{ search: (q) => PEOPLE.filter((p) => p.insert.startsWith(q)), listLabel: "Pessoas e agentes" }}
       channels={{ search: (q) => CHANNELS.filter((c) => c.insert.startsWith(q)), listLabel: "Canais" }}
+      commands={{ list: COMMANDS, listLabel: "Comandos" }}
     />
   );
 }
@@ -83,6 +86,29 @@ test("the # list too: Enter on a name typed in full picks it first", async () =>
   await enter();
   expect(sent).toEqual([]);
   expect(box.value).toBe("veja #eng ");
+});
+
+test('a "/" after a picked "@handle " opens the commands at the first; the pick takes the whole box', async () => {
+  const { box, type, enter } = setup();
+  await type("@hel");
+  await act(async () => void fireEvent.keyDown(box, { key: "ArrowDown" }));
+  await enter();
+  expect(box.value).toBe("@helena ");
+  await type("@helena /");
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["/notes", "/report"]);
+  await enter();
+  expect(box.value).toBe("use notes");
+});
+
+test('Esc closes the "/" list after "@handle " until the "/" goes', async () => {
+  const { box, type } = setup();
+  await type("@helga /");
+  await act(async () => void fireEvent.keyDown(box, { key: "Escape" }));
+  await type("@helga /no");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await type("@helga ");
+  await type("@helga /");
+  expect(screen.getByRole("listbox", { name: "Comandos" })).toBeTruthy();
 });
 
 /** The browser's text editing as far as these tests need it: typing over the selection, its undo and redo. */

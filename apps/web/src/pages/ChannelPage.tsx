@@ -69,7 +69,6 @@ import {
   UNTYPED,
   useAddChannelMember,
   useAgentGroups,
-  useAgentSkills,
   useAiStatus,
   useArtifact,
   useCachedMessages,
@@ -99,6 +98,7 @@ import {
   useRoster,
   useSendVoice,
   useSettings,
+  useSkillsInRun,
   useSteerStore,
   usesBrowser,
   useTakesReports,
@@ -271,7 +271,7 @@ import { ConversationSeat } from "@agenteschat/client/lib/seat-context";
 import { seenMessageId } from "@agenteschat/client/lib/seen";
 import { sameSet } from "@agenteschat/client/lib/sets";
 import { shownReceipts } from "@agenteschat/client/lib/shown-receipts";
-import { skillsInRun } from "@agenteschat/client/lib/skills";
+import { skillAgents, skillAsk } from "@agenteschat/client/lib/skills";
 import { type TalkNotice, talkFolds, talkSides } from "@agenteschat/client/lib/talk-line";
 import { hiddenCount, tasksOf, todayStart } from "@agenteschat/client/lib/task-manager";
 import { closedByItself, hiddenByThreads, rangeCandidates, threadStartOf } from "@agenteschat/client/lib/threads";
@@ -2874,20 +2874,18 @@ function ChannelView({
         })),
     );
   }
-  // The skills on for the one agent spoken to here, read once a "/" starts the box.
-  const spokenTo = dmAgent ?? (talkable.length === 1 ? talkable[0] : undefined);
-  const typesCommand = useSyncExternalStore(draft.subscribe, () => draft.get().startsWith("/"));
-  const spokenSkills = useAgentSkills(org.id, spokenTo?.id ?? "", Boolean(spokenTo) && typesCommand);
-  if (spokenTo)
-    commands.push(
-      ...skillsInRun(spokenSkills.data ?? [], me.user.id).map((s) => ({
-        key: `skill:${s.id}`,
-        label: `/${s.name}`,
-        description: skillLine(s),
-        leading: <Icon name="bolt" size={16} />,
-        insert: `${commandPrefix}${t("composer.skillInsert", { name: skillTitle(s) })}`,
-      })),
-    );
+  // The skills of the agents asked, read once a "/" starts the box. After "@handle " they are the whole list.
+  const askedHandle = useSyncExternalStore(draft.subscribe, () => skillAsk(draft.get())?.handle);
+  const asked = skillAgents(askedHandle, talkable, dmAgent);
+  const skillCommands = useSkillsInRun(org.id, asked, me.user.id).map(({ agent, skill }) => ({
+    key: `skill:${agent.id}:${skill.id}`,
+    label: `/${skill.name}`,
+    description: skillLine(skill),
+    leading: <Icon name="bolt" size={16} />,
+    insert: `${agent === dmAgent ? "" : `@${agent.handle} `}${t("composer.skillInsert", { name: skillTitle(skill) })}`,
+    group: asked.length > 1 ? agent.name : undefined,
+  }));
+  const slashList = askedHandle ? skillCommands : [...commands, ...skillCommands];
   const createMission = useCreateMission(org.id);
   const missionControl = useMissionControl(org.id);
   /** `/mission`, `/stop`, `/pause`, `/resume`, `/summary`, `/plan`: nothing is posted. True when handled. */
@@ -4517,8 +4515,8 @@ function ChannelView({
                                         })),
                                   }}
                                   commands={
-                                    commands.length > 0
-                                      ? { listLabel: t("composer.commands"), list: commands }
+                                    slashList.length > 0
+                                      ? { listLabel: t("composer.commands"), list: slashList }
                                       : undefined
                                   }
                                   channels={{ search: channelSearch, listLabel: t("channelRefs.list") }}

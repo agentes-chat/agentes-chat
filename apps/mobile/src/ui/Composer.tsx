@@ -93,7 +93,7 @@ export interface ComposerToken {
 }
 
 export interface ComposerMentionState {
-  /** What follows "@" ("th"), or "#" or "/" when `sigil` says so. */
+  /** What follows "@" ("th"), or "#" when `sigil` says so; for "/", the whole message ("/no", "@ada /no"). */
   query: string;
   sigil?: "#" | "/";
   /** Replaces "@th" with "@handle " and puts the caret after it. */

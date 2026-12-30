@@ -408,6 +408,57 @@ describe("attachments", () => {
     expect(box.value).toBe(`use a skill “${skill.title ?? skill.name}” para `);
   });
 
+  test('"/" in a channel lists the skills of each agent that answers me; after "@handle " only that agent\'s', async () => {
+    const state = seedState();
+    const [ada] = state.agents;
+    if (!ada) throw new Error("no agents");
+    // In the channel too, but it answers only its owner.
+    const audience = { mode: "owner" as const, userIds: [] };
+    state.agents.push({ ...ada, id: "agent-theo", name: "Theo", handle: "theo", ownerUserId: "u-joao", audience });
+    state.channelMembers[ENG_ID]?.push({ type: "agent", id: "agent-theo" });
+    const api = createFakeApi(state);
+    const [skill] = await api.skills.list(ORG_ID);
+    if (!skill) throw new Error("no skills");
+    // One skill everybody has and one of each agent's own.
+    api.skills.forAgent = async (_org, id) => {
+      const own = `only-${state.agents.find((a) => a.id === id)?.handle}`;
+      return [
+        { ...skill, id: "notes", name: "notes", title: "Notes" },
+        { ...skill, id: own, name: own },
+      ].map((s) => ({ ...s, ownerUserId: null, enabled: true, agentWeekUses: 0 }));
+    };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(8);
+    const write = async (value: string) => {
+      await act(async () => fireEvent.change(composer(), { target: { value } }));
+      await settle(4);
+    };
+    const list = () => screen().getByRole("listbox", { name: "Comandos" });
+    const names = () =>
+      within(list())
+        .getAllByRole("option")
+        .map((o) => o.querySelector(".ac-menu__label > span")?.textContent);
+
+    await write("/");
+    expect(names()).toContain("/relatório");
+    expect(names().slice(-4)).toEqual(["/notes", "/only-ada", "/notes", "/only-atlas"]);
+    expect(within(list()).getByText("Ada")).toBeTruthy();
+    expect(within(list()).getByText("Atlas")).toBeTruthy();
+    await write("/not");
+    expect(names()).toEqual(["/notes", "/notes"]);
+    const second = within(list()).getAllByRole("option")[1] as HTMLElement;
+    await act(async () => fireEvent.click(second));
+    expect(composer().value).toBe("@atlas use a skill “Notes” para ");
+
+    await write("@Atlas /");
+    expect(names()).toEqual(["/notes", "/only-atlas"]);
+    expect(within(list()).queryByText("Atlas")).toBeNull();
+    await act(async () => fireEvent.keyDown(composer(), { key: "Enter" }));
+    expect(composer().value).toBe("@atlas use a skill “Notes” para ");
+    await write("@theo /");
+    expect(screen().queryByRole("listbox")).toBeNull();
+  });
+
   test("the chat hints only for files, clears on leave and takes a compositor drop once", async () => {
     const { state } = await open();
     const box = composer();
