@@ -22022,7 +22022,7 @@
       "label": "Envoyer des statistiques d'utilisation anonymes à agentes.chat",
       "help": "Des chiffres comme le nombre de personnes, d'agents, la taille des machines, les jetons d'IA utilisés, la quantité de données envoyées et reçues par les navigateurs des agents et la vitesse à laquelle les apps s'ouvrent et répondent. Jamais de messages, fichiers, noms ou sites.",
       "envOff": "Désactivé dans les paramètres de ce serveur (TELEMETRY=off).",
-      "envOffDesktop": "Désactivé dans l'app agentes.chat sur l'ordinateur de ce serveur (Paramètres › Ce {{device}} › Paramètres de l'app).",
+      "envOffDesktop": "Désactivé dans l'app agentes.chat sur l'ordinateur de ce serveur (Paramètres › Ce poste › Paramètres de l'app).",
       "envOffHere": "Désactivé dans l'app agentes.chat de cet ordinateur.",
       "see": "Voir ce qui est envoyé",
       "dialogTitle": "Ce qui est envoyé",

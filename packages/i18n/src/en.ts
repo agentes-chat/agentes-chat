@@ -23204,7 +23204,7 @@ export const en = {
       help: "Counts such as people, agents, machine sizes, AI tokens used, how much data the agents' browsers send and receive, and how fast the apps open and run. Never messages, files, names or sites.",
       envOff: "Turned off in this server's settings (TELEMETRY=off).",
       envOffDesktop:
-        "Turned off in the agentes.chat app on this server's computer (Settings\u00a0›\u00a0This {{device}}\u00a0›\u00a0App settings).",
+        "Turned off in the agentes.chat app on this server's computer (Settings\u00a0›\u00a0This computer\u00a0›\u00a0App settings).",
       envOffHere: "Turned off in the agentes.chat app on this computer.",
       see: "See what is sent",
       dialogTitle: "What is sent",

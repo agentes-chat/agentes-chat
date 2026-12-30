@@ -22045,7 +22045,7 @@
       "label": "Invia statistiche di utilizzo anonime ad agentes.chat",
       "help": "Conteggi come persone, agenti, dimensioni delle macchine, token IA usati, quanti dati inviano e ricevono i browser degli agenti e quanto velocemente si aprono e rispondono le app. Mai messaggi, file, nomi o siti.",
       "envOff": "Disattivate nelle impostazioni di questo server (TELEMETRY=off).",
-      "envOffDesktop": "Disattivate nell'app agentes.chat sul computer di questo server (Impostazioni › Questo {{device}} › Impostazioni dell'app).",
+      "envOffDesktop": "Disattivate nell'app agentes.chat sul computer di questo server (Impostazioni › Questo computer › Impostazioni dell'app).",
       "envOffHere": "Disattivate nell'app agentes.chat di questo computer.",
       "see": "Vedi cosa viene inviato",
       "dialogTitle": "Cosa viene inviato",

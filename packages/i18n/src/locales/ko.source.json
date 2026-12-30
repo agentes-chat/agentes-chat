@@ -52140,7 +52140,7 @@
     "value": "Turned off in this server's settings (TELEMETRY=off)."
   },
   "settings.telemetry.envOffDesktop": {
-    "value": "Turned off in the agentes.chat app on this server's computer (Settings › This {{device}} › App settings)."
+    "value": "Turned off in the agentes.chat app on this server's computer (Settings › This computer › App settings)."
   },
   "settings.telemetry.envOffHere": {
     "value": "Turned off in the agentes.chat app on this computer."

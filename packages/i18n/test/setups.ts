@@ -355,6 +355,8 @@ export const ANYWHERE: readonly string[] = [
   // The billing wall's ⓘ on what the plan brings, shown only on a hold: a computer connected here against one's own
   // server, which is free, each named.
   "noAi.kept.plan",
+  // The help's list of Settings (`settingsList`): each page with the setup that has it, or where another has it, named.
+  "help.any.overview.sections.5.blocks.1.list.",
   // People connect their own computers and phones in every setup, the Cloud included.
   "devices.",
   "mobile.devices.",

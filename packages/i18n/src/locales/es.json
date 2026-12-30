@@ -21948,7 +21948,7 @@
       "label": "Enviar estadísticas de uso anónimas a agentes.chat",
       "help": "Conteos como personas, agentes, tamaños de máquina, tokens de IA usados, cuántos datos envían y reciben los navegadores de los agentes y qué tan rápido abren y funcionan las apps. Nunca mensajes, archivos, nombres ni sitios.",
       "envOff": "Desactivado en la configuración de este servidor (TELEMETRY=off).",
-      "envOffDesktop": "Desactivado en la app agentes.chat de la computadora de este servidor (Configuración › Esta {{device}} › Configuración de la app).",
+      "envOffDesktop": "Desactivado en la app agentes.chat de la computadora de este servidor (Configuración › Esta computadora › Configuración de la app).",
       "envOffHere": "Desactivado en la app agentes.chat de esta computadora.",
       "see": "Ver lo que se envía",
       "dialogTitle": "Lo que se envía",

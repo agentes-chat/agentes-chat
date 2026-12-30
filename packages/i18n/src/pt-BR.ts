@@ -22386,7 +22386,7 @@ export const ptBR = {
       help: "Contagens como pessoas, agentes, tamanho das máquinas, tokens de IA usados, o volume de dados que os navegadores dos agentes enviam e recebem e com que rapidez os apps abrem e respondem. Nunca mensagens, arquivos, nomes ou sites.",
       envOff: "Desligado nas configurações deste servidor (TELEMETRY=off).",
       envOffDesktop:
-        "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Este {{device}}\u00a0›\u00a0Ajustes do app).",
+        "Desligado no app do agentes.chat no computador deste servidor (Configurações\u00a0›\u00a0Este computador\u00a0›\u00a0Ajustes do app).",
       envOffHere: "Desligado no app do agentes.chat deste computador.",
       see: "Ver o que é enviado",
       dialogTitle: "O que é enviado",
