@@ -8,8 +8,11 @@
     "Localizable.strings": {
       "Dashboard widget": "ダッシュボードのウィジェット",
       "Choose a widget": "ウィジェットを選択",
-      "See the latest data from a dashboard.": "ダッシュボードの最新データを確認できます。",
-      "Open a widget in agentes and add it to your Home Screen.": "agentes でウィジェットを開いてホーム画面に追加してください。"
+      "Your team and dashboards": "チームとダッシュボード",
+      "Your agents at work, or the latest data from a dashboard.": "エージェントの作業の様子やダッシュボードの最新データを表示します。",
+      "Your team": "あなたのチーム",
+      "Your team shows up here": "チームはここに表示されます",
+      "Open the app to get started": "アプリを開いて始めましょう"
     }
   }
 }

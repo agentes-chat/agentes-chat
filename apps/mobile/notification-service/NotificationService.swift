@@ -1,6 +1,7 @@
 import Intents
 import UIKit
 import UserNotifications
+import WidgetKit
 
 /// A push from someone, with their face in place of the app's icon (ADR 0071, addendum of 2026-12-10). The server
 /// sends who it is from beside the push's data (`from`, with `mutable-content`); this extension finds their face,
@@ -24,6 +25,7 @@ final class NotificationService: UNNotificationServiceExtension {
       finish(request.content)
       return
     }
+    if from.agent { HomeTeam.look() }
     Faces.face(of: from) { [weak self] face in
       Messages.present(request.content, from: from, face: face) { content in
         self?.finish(content)
@@ -157,6 +159,23 @@ enum Faces {
   private static func firstLetter(_ name: String) -> String {
     let letter = name.first { $0.isLetter || $0.isNumber }
     return letter.map { String($0).uppercased() } ?? "?"
+  }
+}
+
+/// The widget with the person's agents (ADR 0307, addendum of 2026-12-30): one of them just finished something or needs
+/// them, so what it says may be old. The system gives a widget some tens of readings a day: a burst of pushes is one.
+enum HomeTeam {
+  static func look() {
+    guard let group = Bundle.main.object(forInfoDictionaryKey: "AgentesAppGroup") as? String,
+      let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+      let files = try? FileManager.default.contentsOfDirectory(
+        at: container, includingPropertiesForKeys: [.contentModificationDateKey])
+    else { return }
+    // One answer for each size on the Home Screen (widgets/HomeTeam.swift); none, and it isn't there.
+    let read = files.filter { $0.lastPathComponent.hasPrefix("HomeTeam-") }
+      .compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+    guard let last = read.max(), last.timeIntervalSinceNow < -300 else { return }
+    WidgetCenter.shared.reloadTimelines(ofKind: "DashboardWidget")
   }
 }
 

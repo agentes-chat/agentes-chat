@@ -8,8 +8,11 @@
     "Localizable.strings": {
       "Dashboard widget": "Widżet pulpitu",
       "Choose a widget": "Wybierz widżet",
-      "See the latest data from a dashboard.": "Zobacz najnowsze dane z pulpitu.",
-      "Open a widget in agentes and add it to your Home Screen.": "Otwórz widżet w agentes i dodaj go do ekranu początkowego."
+      "Your team and dashboards": "Twój zespół i pulpity",
+      "Your agents at work, or the latest data from a dashboard.": "Twoi agenci przy pracy albo najnowsze dane z pulpitu.",
+      "Your team": "Twój zespół",
+      "Your team shows up here": "Tu pojawi się twój zespół",
+      "Open the app to get started": "Otwórz aplikację, aby zacząć"
     }
   }
 }

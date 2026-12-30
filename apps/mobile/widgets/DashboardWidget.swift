@@ -63,9 +63,7 @@ private struct Card: Decodable {
   }
 
   static func read() -> [Card] {
-    guard let group = Bundle.main.object(forInfoDictionaryKey: "ExpoWidgetsAppGroupIdentifier") as? String,
-      let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-      let data = try? Data(contentsOf: root.appendingPathComponent("HomeCards.json")),
+    guard let file = sharedFile("HomeCards.json"), let data = try? Data(contentsOf: file),
       let cards = try? JSONDecoder().decode([Card].self, from: data)
     else { return [] }
     return cards
@@ -78,6 +76,8 @@ private struct Card: Decodable {
 struct DashboardChoice: AppEntity {
   static var typeDisplayRepresentation: TypeDisplayRepresentation = "Dashboard widget"
   static var defaultQuery = DashboardChoices()
+  /// The person's agents, chosen over a widget they allowed.
+  static var team: DashboardChoice { DashboardChoice(id: "team", title: String(localized: "Your team")) }
   let id: String
   let title: String
 
@@ -90,13 +90,14 @@ struct DashboardChoices: EntityQuery {
   func entities(for identifiers: [String]) async throws -> [DashboardChoice] {
     let cards = Card.read()
     return identifiers.map { id in
+      if id == DashboardChoice.team.id { return .team }
       let title = cards.first { $0.key == id }?.title ?? String(localized: "Choose a widget")
       return DashboardChoice(id: id, title: title)
     }
   }
 
   func suggestedEntities() async throws -> [DashboardChoice] {
-    Card.read().map { DashboardChoice(id: $0.key, title: $0.title) }
+    [DashboardChoice.team] + Card.read().map { DashboardChoice(id: $0.key, title: $0.title) }
   }
 }
 
@@ -107,55 +108,66 @@ struct ChooseDashboardWidget: WidgetConfigurationIntent {
 }
 
 private struct Entry: TimelineEntry {
+  enum Content {
+    case card(Card)
+    case team(Team.Shown)
+  }
+
   var date = Date()
-  let card: Card?
+  let content: Content
 }
 
 /// The system clock fits while the hours have at most two digits (ADR 0324 §7).
 private let clockWindow: TimeInterval = 100 * 3_600 - 1
 
-/// An empty placement looks again by itself: the cards may only have been out of reach (a phone not unlocked since it
-/// started).
-private let emptyFor: TimeInterval = 1_800
-
-private func turning(_ entry: Entry) -> Timeline<Entry> {
-  guard let card = entry.card else {
-    return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(emptyFor)))
+/// A card changes as the app writes it and as its countdown turns. With none, the person's agents are read again.
+private func ahead(_ card: Card?, _ context: TimelineProviderContext) async -> Timeline<Entry> {
+  guard let card else {
+    let (moments, again) = await Team.ahead(context)
+    return Timeline(entries: moments.map { Entry(date: $0.at, content: .team($0.shown)) }, policy: .after(again))
   }
-  guard let to = card.countdownDate else { return Timeline(entries: [entry], policy: .never) }
-  let turns = [to.addingTimeInterval(-clockWindow), to].filter { $0 > entry.date }
-  return Timeline(entries: [entry] + turns.map { Entry(date: $0, card: card) }, policy: .never)
+  let now = Date()
+  let turns = card.countdownDate.map { to in [to.addingTimeInterval(-clockWindow), to].filter { $0 > now } } ?? []
+  return Timeline(entries: ([now] + turns).map { Entry(date: $0, content: .card(card)) }, policy: .never)
+}
+
+private func glance(_ card: Card?, _ context: TimelineProviderContext) -> Entry {
+  Entry(content: card.map(Entry.Content.card) ?? .team(Team.kept(context)))
 }
 
 @available(iOS 17.0, *)
 private struct ChosenCard: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> Entry { Entry(card: nil) }
+  func placeholder(in context: Context) -> Entry { Entry(content: .team(.still(context.family))) }
 
   func snapshot(for configuration: ChooseDashboardWidget, in context: Context) async -> Entry {
-    let cards = Card.read()
-    // Nothing chosen on this placement yet: the latest widget the person allowed.
-    guard let key = configuration.card?.id else { return Entry(card: cards.first) }
-    let card = cards.first { $0.key == key }
-    // The same widget allowed again comes back under its own key (`keyOf`). The keys from before were random, and one
-    // that is gone never came back.
-    return Entry(card: card ?? (key.hasPrefix("w-") ? nil : cards.first))
+    glance(card(configuration), context)
   }
 
   func timeline(for configuration: ChooseDashboardWidget, in context: Context) async -> Timeline<Entry> {
-    turning(await snapshot(for: configuration, in: context))
+    await ahead(card(configuration), context)
+  }
+
+  private func card(_ configuration: ChooseDashboardWidget) -> Card? {
+    let cards = Card.read()
+    // Nothing chosen on this placement yet: the latest widget the person allowed.
+    guard let key = configuration.card?.id else { return cards.first }
+    if key == DashboardChoice.team.id { return nil }
+    // The same widget allowed again comes back under its own key (`keyOf`). The keys from before were random, and one
+    // that is gone never came back.
+    return cards.first { $0.key == key } ?? (key.hasPrefix("w-") ? nil : cards.first)
   }
 }
 
 // Before iOS 17 a single choice, the one most recently made on the phone.
 private struct LatestCard: TimelineProvider {
-  func placeholder(in context: Context) -> Entry { Entry(card: nil) }
+  func placeholder(in context: Context) -> Entry { Entry(content: .team(.still(context.family))) }
 
   func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-    completion(Entry(card: Card.read().first))
+    completion(glance(Card.read().first, context))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-    completion(turning(Entry(card: Card.read().first)))
+    Task { completion(await ahead(Card.read().first, context)) }
   }
 }
 
@@ -166,17 +178,20 @@ struct DashboardWidget: Widget {
         Dressed(entry: entry)
       }
       .contentMarginsDisabled()
-      .configurationDisplayName("Dashboard widget")
-      .description("See the latest data from a dashboard.")
+      .configurationDisplayName("Your team and dashboards")
+      .description("Your agents at work, or the latest data from a dashboard.")
       .supportedFamilies([.systemSmall, .systemMedium])
     } else {
       return StaticConfiguration(kind: "DashboardWidget", provider: LatestCard()) { entry in
-        CardView(card: entry.card, now: entry.date).background {
-          if let look = entry.card?.look { Ground(look: look) }
+        switch entry.content {
+        case .card(let card):
+          CardView(card: card, now: entry.date).background { if let look = card.look { Ground(look: look) } }
+        case .team(let shown):
+          TeamWords(shown: shown).background { TeamPicture(shown: shown) }
         }
       }
-      .configurationDisplayName("Dashboard widget")
-      .description("See the latest data from a dashboard.")
+      .configurationDisplayName("Your team and dashboards")
+      .description("Your agents at work, or the latest data from a dashboard.")
       .supportedFamilies([.systemSmall, .systemMedium])
     }
   }
@@ -188,10 +203,16 @@ private struct Dressed: View {
   let entry: Entry
 
   var body: some View {
-    if let look = entry.card?.look {
-      CardView(card: entry.card, now: entry.date).containerBackground(for: .widget) { Ground(look: look) }
-    } else {
-      CardView(card: entry.card, now: entry.date).containerBackground(.background, for: .widget)
+    switch entry.content {
+    case .card(let card):
+      let view = CardView(card: card, now: entry.date)
+      if let look = card.look {
+        view.containerBackground(for: .widget) { Ground(look: look) }
+      } else {
+        view.containerBackground(.background, for: .widget)
+      }
+    case .team(let shown):
+      TeamView(shown: shown)
     }
   }
 }
@@ -233,13 +254,13 @@ private let checker: UIImage = UIGraphicsImageRenderer(size: CGSize(width: 2, he
   context.fill(CGRect(x: 1, y: 1, width: 1, height: 1))
 }.withRenderingMode(.alwaysTemplate)
 
-private func hexColor(_ hex: String) -> Color {
+func hexColor(_ hex: String) -> Color {
   guard let rgb = UInt32(hex.dropFirst(), radix: 16) else { return .accentColor }
   return Color(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
 }
 
 private struct CardView: View {
-  let card: Card?
+  let card: Card
   let now: Date
   @Environment(\.colorScheme) private var scheme
   @Environment(\.widgetFamily) private var family
@@ -249,12 +270,12 @@ private struct CardView: View {
   private var inset: CGFloat { small ? 12 : 16 }
 
   /// A look's colours in the system's theme.
-  private var tones: Card.Tones? { card?.look.map { scheme == .dark ? $0.dark : $0.light } }
+  private var tones: Card.Tones? { card.look.map { scheme == .dark ? $0.dark : $0.light } }
   private var quiet: Color { tones.map { hexColor($0.muted) } ?? .secondary }
 
   /// Its reading's voice in the system's nearest design (ADR 0324 §7).
   private var design: Font.Design {
-    switch card?.look?.voice {
+    switch card.look?.voice {
     case "display": return .rounded
     case "mono", "dots": return .monospaced
     default: return .default
@@ -262,88 +283,78 @@ private struct CardView: View {
   }
 
   var body: some View {
-    if let card {
-      let ink = tones.map { hexColor($0.accent) } ?? hexColor(scheme == .dark ? card.dark : card.light)
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 6) {
-          Text(verbatim: card.title).font(.subheadline.weight(.medium))
-            .lineLimit(1).minimumScaleFactor(0.8)
-          if !small && !card.stamp.isEmpty {
-            Spacer(minLength: 0)
-            stamp(card.stamp)
-          }
+    let ink = tones.map { hexColor($0.accent) } ?? hexColor(scheme == .dark ? card.dark : card.light)
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 6) {
+        Text(verbatim: card.title).font(.subheadline.weight(.medium))
+          .lineLimit(1).minimumScaleFactor(0.8)
+        if !small && !card.stamp.isEmpty {
+          Spacer(minLength: 0)
+          stamp(card.stamp)
         }
-        .foregroundStyle(quiet)
-        .padding(.horizontal, inset)
-        .layoutPriority(2)
-        if small && !card.stamp.isEmpty {
-          stamp(card.stamp).padding(.horizontal, inset).layoutPriority(2)
-        }
-        if !card.status.isEmpty {
-          Text(verbatim: card.status).font(.caption.weight(.medium)).lineLimit(1)
-            .foregroundStyle(tones.map { hexColor($0.ink) } ?? .primary)
-            .padding(.horizontal, inset).layoutPriority(2)
-        }
-        if let chart = card.chart, canLabelBars(chart) {
-          Bars(chart: chart, ink: ink, text: tones.map { hexColor($0.ink) } ?? .primary, quiet: quiet)
-            .padding(.horizontal, inset).padding(.top, 2)
-          let byline = [chart.unit, chart.note ?? card.agent].compactMap { $0 }.joined(separator: " · ")
-          if !byline.isEmpty && !textSize.isAccessibilitySize && card.status.isEmpty {
-            caption(card, byline).padding(.horizontal, inset).padding(.bottom, 12)
-          } else {
-            Spacer().frame(height: 8)
-          }
-        } else if card.layout == "score", let scores = card.scores, let tones, !scores.isEmpty,
-                  !textSize.isAccessibilitySize, scores.count <= (small ? 3 : 6),
-                  scores.allSatisfy({ $0.value.count <= (small ? 5 : 10) }) {
-          scoreboard(card, scores, tones)
-        } else if card.layout == "agent", let tones, !small, textSize <= .large,
-                  let png = card.portrait, let bytes = Data(base64Encoded: png), let face = UIImage(data: bytes) {
-          HStack(alignment: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-              reading(card, ink, withPortrait: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 16) {
-              if let note = card.note, !note.isEmpty {
-                Text(verbatim: note).font(.caption.weight(.medium)).lineLimit(3).minimumScaleFactor(0.85)
-                  .multilineTextAlignment(.center).foregroundStyle(hexColor(tones.ground))
-                  .padding(.horizontal, 10).padding(.vertical, 7)
-                  .background(hexColor(tones.ink), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                  .overlay(alignment: .bottom) {
-                    Path { p in
-                      p.move(to: .zero)
-                      p.addLine(to: CGPoint(x: 12, y: 0))
-                      p.addLine(to: CGPoint(x: 9, y: 8))
-                      p.closeSubpath()
-                    }
-                    .fill(hexColor(tones.ink)).frame(width: 12, height: 8).offset(x: 6, y: 7)
-                  }
-                  .layoutPriority(1)
-              }
-              Image(uiImage: face).resizable().interpolation(.none).scaledToFit()
-                .frame(maxWidth: 102, maxHeight: 102).rotationEffect(.degrees(-11)).padding(.bottom, -21)
-                .accessibilityLabel(Text(verbatim: card.agent ?? ""))
-            }
-            .frame(width: 112).padding(.trailing, 12)
-          }
+      }
+      .foregroundStyle(quiet)
+      .padding(.horizontal, inset)
+      .layoutPriority(2)
+      if small && !card.stamp.isEmpty {
+        stamp(card.stamp).padding(.horizontal, inset).layoutPriority(2)
+      }
+      if !card.status.isEmpty {
+        Text(verbatim: card.status).font(.caption.weight(.medium)).lineLimit(1)
+          .foregroundStyle(tones.map { hexColor($0.ink) } ?? .primary)
+          .padding(.horizontal, inset).layoutPriority(2)
+      }
+      if let chart = card.chart, canLabelBars(chart) {
+        Bars(chart: chart, ink: ink, text: tones.map { hexColor($0.ink) } ?? .primary, quiet: quiet)
+          .padding(.horizontal, inset).padding(.top, 2)
+        let byline = [chart.unit, chart.note ?? card.agent].compactMap { $0 }.joined(separator: " · ")
+        if !byline.isEmpty && !textSize.isAccessibilitySize && card.status.isEmpty {
+          caption(card, byline).padding(.horizontal, inset).padding(.bottom, 12)
         } else {
-          reading(card, ink)
+          Spacer().frame(height: 8)
         }
+      } else if card.layout == "score", let scores = card.scores, let tones, !scores.isEmpty,
+                !textSize.isAccessibilitySize, scores.count <= (small ? 3 : 6),
+                scores.allSatisfy({ $0.value.count <= (small ? 5 : 10) }) {
+        scoreboard(card, scores, tones)
+      } else if card.layout == "agent", let tones, !small, textSize <= .large,
+                let png = card.portrait, let bytes = Data(base64Encoded: png), let face = UIImage(data: bytes) {
+        HStack(alignment: .bottom, spacing: 0) {
+          VStack(alignment: .leading, spacing: 4) {
+            reading(card, ink, withPortrait: true)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          VStack(spacing: 16) {
+            if let note = card.note, !note.isEmpty {
+              Text(verbatim: note).font(.caption.weight(.medium)).lineLimit(3).minimumScaleFactor(0.85)
+                .multilineTextAlignment(.center).foregroundStyle(hexColor(tones.ground))
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .background(hexColor(tones.ink), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(alignment: .bottom) {
+                  Path { p in
+                    p.move(to: .zero)
+                    p.addLine(to: CGPoint(x: 12, y: 0))
+                    p.addLine(to: CGPoint(x: 9, y: 8))
+                    p.closeSubpath()
+                  }
+                  .fill(hexColor(tones.ink)).frame(width: 12, height: 8).offset(x: 6, y: 7)
+                }
+                .layoutPriority(1)
+            }
+            Image(uiImage: face).resizable().interpolation(.none).scaledToFit()
+              .frame(maxWidth: 102, maxHeight: 102).rotationEffect(.degrees(-11)).padding(.bottom, -21)
+              .accessibilityLabel(Text(verbatim: card.agent ?? ""))
+          }
+          .frame(width: 112).padding(.trailing, 12)
+        }
+      } else {
+        reading(card, ink)
       }
-      .padding(.top, inset)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .privacySensitive()
-      .widgetURL(URL(string: "agenteschat://home-widget/\(card.key)"))
-    } else {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(verbatim: "agentes.chat").font(.headline)
-        Text("Open a widget in agentes and add it to your Home Screen.").font(.caption).foregroundStyle(.secondary)
-      }
-      .padding(inset)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .widgetURL(URL(string: "agenteschat://dashboards"))
     }
+    .padding(.top, inset)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .privacySensitive()
+    .widgetURL(URL(string: "agenteschat://home-widget/\(card.key)"))
   }
 
   private func stamp(_ text: String) -> some View {

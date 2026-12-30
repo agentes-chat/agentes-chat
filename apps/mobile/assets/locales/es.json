@@ -8,8 +8,11 @@
     "Localizable.strings": {
       "Dashboard widget": "Widget del panel",
       "Choose a widget": "Elige un widget",
-      "See the latest data from a dashboard.": "Consulta los últimos datos de un panel.",
-      "Open a widget in agentes and add it to your Home Screen.": "Abre un widget en agentes y añádelo a la pantalla de inicio."
+      "Your team and dashboards": "Tu equipo y paneles",
+      "Your agents at work, or the latest data from a dashboard.": "Tus agentes trabajando o los últimos datos de un panel.",
+      "Your team": "Tu equipo",
+      "Your team shows up here": "Tu equipo aparece aquí",
+      "Open the app to get started": "Abre la app para empezar"
     }
   }
 }
