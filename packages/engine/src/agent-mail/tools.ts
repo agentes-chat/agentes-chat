@@ -29,6 +29,7 @@ import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/pr
 import { isEmailAddress, oneLine, withoutHalfLink } from "../mail/text";
 import { getMembership } from "../organizations";
 import { runReadOutsideById } from "../outside";
+import { workspaceLocale } from "../requester";
 import { isRightHandId } from "../right-hand";
 import { lodiReach } from "../right-hand-reach";
 import { approvalsLevelOf } from "../tools/run-policy";
@@ -237,7 +238,7 @@ export function createAgentMailToolSource({
       return ownMailTools({
         reader: { ctx, authority, stranger, ...(await reachOf(ctx, authority)) },
         address: own.address,
-        signer: { ...own, orgId: ctx.orgId },
+        signer: { ...own, orgId: ctx.orgId, locale: await workspaceLocale(ctx.db, ctx.orgId) },
         signature: signaturesOn(ctx.orgId) ? signatureSettings(own.address.signature, own.everyone).used : null,
         artifacts,
         pubsub,
@@ -432,8 +433,7 @@ function ownMailTools(o: {
    */
   const toAttach = (input: Record<string, unknown>, ctx: ToolContext, taken = 0) =>
     files ? filesToAttach(files, ctx, input, AGENT_MAIL_FILES_MAX_BYTES - taken, stranger) : [];
-  const words = (input: Record<string, unknown>) =>
-    signed(str(input.body), signer.agent, signer.workspace, ownLines(signature));
+  const words = (input: Record<string, unknown>) => signed(str(input.body), signer, ownLines(signature));
 
   /** `ctx`: the call's own, whose card says word for word what leaves, whatever the names and the settings are by now. */
   const plan = async (

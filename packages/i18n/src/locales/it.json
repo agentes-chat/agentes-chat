@@ -1482,6 +1482,7 @@
       "access": {
         "keep": "Mantieni chi poteva usare ogni agente",
         "onlyYou": "Solo tu",
+        "wider": "Seleziona l'agente e anche quelle persone ricevono ciò che porta il file.",
         "everyone": "Tutti qui",
         "people_one": "Tu e {{count}} persona",
         "people_other": "Tu e {{count}} persone",
@@ -2234,6 +2235,7 @@
     "cantDecide": "Oggi non decidi tu questo",
     "budget": "Budget in più, per agente",
     "budgetHelp": "Oltre, la richiesta passa a te.",
+    "budgetMax": "Al massimo {{amount}}.",
     "perMonth": "/mese",
     "guidanceLabel": "Come {{name}} decide per te",
     "guidanceHelp": "{{name}} lo legge prima di decidere. Facoltativo.",
@@ -4660,6 +4662,7 @@
       "done": "Fatto"
     },
     "signature": {
+      "ai": "Agente IA presso {{workspace}}",
       "title": "Firma",
       "of": "Firma di {{name}}",
       "everyones": "Firma di tutti gli agenti",
@@ -7339,6 +7342,7 @@
     "budgetDefaultChoice": "Predefinito dello spazio di lavoro ({{amount}})",
     "budgetOther": "Altro importo",
     "budgetInvalid": "Usa un valore maggiore di zero.",
+    "amountEither": "{{a}} o {{b}}? Scrivi uno dei due.",
     "notFound": "Questo agente non esiste o è stato archiviato.",
     "notFoundTeam": "Vedi il team"
   },
@@ -10399,7 +10403,6 @@
     "askButton_female": "Chiedi a {{name}}",
     "askSection": "Chiedi a un agente",
     "asked": "Richiesta inviata. {{name}} lavora nella conversazione dell'attività, che seguono tutti quelli che vedono l'attività.",
-    "asked_female": "Richiesta inviata. {{name}} lavora nella conversazione dell'attività, che seguono tutti quelli che vedono l'attività.",
     "notStarted": "{{name}} non ha iniziato.",
     "activity": "Attività recenti",
     "noActivity": "Ancora niente.",
@@ -18378,7 +18381,8 @@
       "noneAdAccounts": "Nessun account pubblicitario è stato condiviso. Per aggiungerne uno, ricollega e sceglilo sulla pagina di Meta.",
       "nonePages": "Nessuna Pagina è stata condivisa. Per aggiungerne una, ricollega e sceglila sul sito di Meta.",
       "failed": "Meta non ha inviato questo elenco.",
-      "saved": "Ora gli agenti usano {{what}}."
+      "saved": "Ora gli agenti usano {{what}}.",
+      "readOnly": "Solo chi gestisce le app lo cambia."
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -23070,6 +23074,7 @@
       "missingWhy": "È stata eliminata, oppure non vedi più dove è stata chiesta.",
       "helping": "aiuta {{name}}",
       "helping_female": "aiuta {{name}}",
+      "asked": "su richiesta di {{name}}",
       "see": "Vedi conversazione",
       "whole": "Vedi l'intera conversazione",
       "relay": "Risposta di {{name}}: {{excerpt}}. Vedi la conversazione"

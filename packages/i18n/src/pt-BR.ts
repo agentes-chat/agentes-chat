@@ -1509,6 +1509,7 @@ export const ptBR = {
       access: {
         keep: "Manter quem podia usar cada agente",
         onlyYou: "Só você",
+        wider: "Marque o agente e essa gente recebe também o que o arquivo traz.",
         everyone: "Todos daqui",
         people_one: "Você e {{count}} pessoa",
         people_other: "Você e {{count}} pessoas",
@@ -2320,6 +2321,7 @@ export const ptBR = {
     cantDecide: "Você não decide isso hoje",
     budget: "Orçamento a mais, por agente",
     budgetHelp: "Acima disso, o pedido vai para você.",
+    budgetMax: "No máximo {{amount}}.",
     perMonth: "/mês",
     guidanceLabel: "Como {{name}} decide por você",
     guidanceHelp: "{{name}} lê isto antes de decidir. Opcional.",
@@ -4911,6 +4913,7 @@ export const ptBR = {
       done: "Pronto",
     },
     signature: {
+      ai: "Agente de IA da {{workspace}}",
       title: "Assinatura",
       of: "Assinatura de {{name}}",
       everyones: "Assinatura de todos os agentes",
@@ -7677,6 +7680,7 @@ export const ptBR = {
     budgetDefaultChoice: "Padrão do workspace ({{amount}})",
     budgetOther: "Outro valor",
     budgetInvalid: "Use um valor maior que zero.",
+    amountEither: "{{a}} ou {{b}}? Escreva um dos dois.",
     notFound: "Este agente não existe ou foi arquivado.",
     notFoundTeam: "Ver a equipe",
   },
@@ -18619,6 +18623,7 @@ export const ptBR = {
       nonePages: "Nenhuma Página foi compartilhada. Para adicionar, reconecte e escolha na página da Meta.",
       failed: "A Meta não enviou esta lista.",
       saved: "Agora os agentes usam {{what}}.",
+      readOnly: "Só quem gerencia os aplicativos muda isto.",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -23481,6 +23486,8 @@ export const ptBR = {
       /** On a card the consulted agent posted where the person asked. */
       helping: "ajudando o {{name}}",
       helping_female: "ajudando a {{name}}",
+      asked: "a pedido do {{name}}",
+      asked_female: "a pedido da {{name}}",
       see: "Ver conversa",
       /** Over one exchange: everything the two agents said to each other from this conversation. */
       whole: "Ver a conversa inteira",

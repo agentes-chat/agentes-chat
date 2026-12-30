@@ -1536,6 +1536,7 @@
       "access": {
         "keep": "Zachowaj, kto mógł używać każdego agenta",
         "onlyYou": "Tylko ty",
+        "wider": "Zaznacz agenta, a te osoby też dostaną to, co jest w pliku.",
         "everyone": "Wszyscy tutaj",
         "people_one": "Ty i {{count}} osoba",
         "people_few": "Ty i {{count}} osoby",
@@ -2306,6 +2307,7 @@
     "cantDecide": "Obecnie o tym nie decydujesz",
     "budget": "Dodatkowy budżet na agenta",
     "budgetHelp": "Powyżej tego prośba trafia do ciebie.",
+    "budgetMax": "Najwyżej {{amount}}.",
     "perMonth": "/mies.",
     "guidanceLabel": "Jak {{name}} decyduje za ciebie",
     "guidanceHelp": "{{name}} czyta to przed każdą decyzją. Opcjonalnie.",
@@ -4820,6 +4822,7 @@
       "done": "Gotowe"
     },
     "signature": {
+      "ai": "Agent AI w {{workspace}}",
       "title": "Podpis",
       "of": "Podpis agenta {{name}}",
       "everyones": "Podpis wszystkich agentów",
@@ -7616,6 +7619,7 @@
     "budgetDefaultChoice": "Domyślny dla przestrzeni roboczej ({{amount}})",
     "budgetOther": "Inna kwota",
     "budgetInvalid": "Podaj wartość większą od zera.",
+    "amountEither": "{{a}} czy {{b}}? Wpisz jedno z dwóch.",
     "notFound": "Ten agent nie istnieje albo został zarchiwizowany.",
     "notFoundTeam": "Zobacz zespół"
   },
@@ -19004,7 +19008,8 @@
       "noneAdAccounts": "Nie udostępniono żadnego konta reklamowego. Aby je dodać, połącz ponownie i wybierz je na stronie Meta.",
       "nonePages": "Nie udostępniono żadnej strony. Aby ją dodać, połącz ponownie i wybierz ją w oknie Meta.",
       "failed": "Meta nie przysłała tej listy.",
-      "saved": "Agenci używają teraz: {{what}}."
+      "saved": "Agenci używają teraz: {{what}}.",
+      "readOnly": "Zmienia to tylko osoba, która zarządza aplikacjami."
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",
@@ -23783,6 +23788,7 @@
       "missingWhy": "Została usunięta albo nie widzisz już miejsca, w którym o nią poproszono.",
       "helping": "pomaga agentowi {{name}}",
       "helping_female": "pomaga agentce {{name}}",
+      "asked": "na prośbę: {{name}}",
       "see": "Zobacz rozmowę",
       "whole": "Zobacz całą rozmowę",
       "relay": "Odpowiedź od {{name}}: {{excerpt}}. Zobacz rozmowę"
