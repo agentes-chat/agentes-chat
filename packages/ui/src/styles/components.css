@@ -2588,9 +2588,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 :root[data-bulkbar] .ac-bulkbar-room {
   padding-bottom: var(--bulkbar-room);
 }
-:root[data-bulkbar] .ac-toasts {
-  bottom: var(--bulkbar-room);
-}
 @media (max-width: 640px) {
   .ac-bulkbar {
     inset-inline: var(--space-3);
@@ -5301,6 +5298,9 @@ html:not([data-pointer]) .ac-row:focus-visible {
   z-index: var(--z-toast);
   width: min(420px, calc(100% - 32px));
   height: 0;
+  /* Above what stands at the window's foot (`holdFoot`) and the call's small window in their corner, never on a button
+     of theirs. */
+  translate: 0 calc(-1 * max(var(--foot-room, 0px), var(--call-room, 0px)));
 }
 /* A dialog whose one button closes it saves each change as it is made: its toasts take the room beside it, never over
    that button. In a narrower window there is no such room, and on a phone they stand over the button (below). */

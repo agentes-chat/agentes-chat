@@ -1,6 +1,7 @@
 import { splitAtNames } from "@agenteschat/client/lib/text";
-import { type AgentAppearance, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
+import { type AgentAppearance, codeAndBold, Icon, type IconName, useFootRoom } from "@agenteschat/ui";
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useCallback,
@@ -165,6 +166,7 @@ export function ToastProvider({
   // Stable: a toast appearing must not re-render everything that can show one.
   const value = useMemo(() => ({ show }), [show]);
   const stack = useRef<HTMLDivElement>(null);
+  const foot = useFootRoom();
   // biome-ignore lint/correctness/useExhaustiveDependencies: other toasts are other boxes to lift
   useLayoutEffect(() => {
     const el = stack.current;
@@ -188,7 +190,12 @@ export function ToastProvider({
       {children}
       {/* In <body>, beside any side panel (also there): everything else goes inert under one, and a Desfazer must not. */}
       {createPortal(
-        <div ref={stack} className="ac-toasts" aria-live="polite">
+        <div
+          ref={stack}
+          className="ac-toasts"
+          aria-live="polite"
+          style={{ "--foot-room": `${foot}px` } as CSSProperties}
+        >
           {toasts.map((toast) => (
             <div
               key={toast.id}

@@ -4,6 +4,7 @@ import {
   clampMini,
   MINI_CHROME,
   MINI_GAP,
+  MINI_SNAP,
   type MiniBox,
   miniFit,
   miniGrip,
@@ -14,7 +15,16 @@ import {
   snapMini,
 } from "@agenteschat/client/lib/call-mini";
 import { speakerOrder } from "@agenteschat/client/lib/call-room";
-import { Avatar, agentGradient, Button, Dialog, DialogBody, DialogFooter } from "@agenteschat/ui";
+import {
+  Avatar,
+  agentGradient,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  footRoom,
+  useFootRoom,
+} from "@agenteschat/ui";
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -152,21 +162,30 @@ function useBackToCall() {
   return { label: t("call.back"), run: () => channelId && openCall(channelId) };
 }
 
-const view = () => ({ width: window.innerWidth, height: window.innerHeight });
+const page = () => ({ width: window.innerWidth, height: window.innerHeight });
+/** The page less the app's own title bar (`--window-top`) and what stands at its foot. */
+const view = () => ({
+  ...page(),
+  top: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--window-top")) || 0,
+  foot: footRoom(),
+});
+/** As far in from the window's right edge as the notices reach (`.ac-toasts`). */
+const NOTICES_W = 436;
 
 function savedBox(): MiniBox {
   try {
     const raw = JSON.parse(storage.get(STORAGE_KEYS.callMini) ?? "null") as Partial<MiniBox> | null;
     if (raw && [raw.x, raw.y, raw.w, raw.h].every((n) => typeof n === "number" && Number.isFinite(n)))
-      return clampMini(raw as MiniBox, view());
+      return clampMini(raw as MiniBox, page());
   } catch {}
-  return miniStart(view());
+  return miniStart(page());
 }
 
 /**
  * The call over the pages while the person reads elsewhere: dragged anywhere by its body and, let go, pulled to the
  * nearer side (into a corner near the top or the bottom); resized from the corner facing the page's middle, showing
- * more faces as it grows. Where it was left is kept for the next call.
+ * more faces as it grows. Where it was left is kept for the next call. In <body>, over the side panes there and in
+ * reach while one is open (`useModalSheet`), under every dialog and menu.
  */
 function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const { t } = useTranslation();
@@ -185,7 +204,10 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   // Its height follows its faces, whatever the grip asked for: the box as it shows, kept whole on the page.
   const fitOf = (b: MiniBox) => miniFit(b.w, b.h, people, miniMax(view()).h);
   const placed = (b: MiniBox) => clampMini({ ...b, h: fitOf(b).h }, view());
-  const shown = placed(box);
+  const foot = useFootRoom();
+  // Held, it stays where the pointer took it from, whatever comes to stand at the foot meanwhile.
+  const held = gesture.current;
+  const shown = held?.kind === "move" ? held.from : placed(box);
   const fitted = fitOf(box);
   const latest = useRef(placed);
   latest.current = placed;
@@ -194,6 +216,15 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
+  // In the notices' corner it lifts them over its bar.
+  const corner =
+    shown.y + shown.h > window.innerHeight - foot - MINI_SNAP && shown.x + shown.w > window.innerWidth - NOTICES_W;
+  const lift = corner ? window.innerHeight - shown.y : 0;
+  useEffect(() => {
+    const notices = document.querySelector<HTMLElement>(".ac-toasts");
+    notices?.style.setProperty("--call-room", `${lift}px`);
+    return () => void notices?.style.removeProperty("--call-room");
+  }, [lift]);
   const begin = (kind: "move" | "size") => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
     if (kind === "move" && e.target instanceof Element && e.target.closest("button, a, input, [role='menu']")) return;
@@ -237,14 +268,14 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
       // Written here too: React skips a side that snaps back to its old value, which would keep the spot let go.
       delete node.dataset.moving;
       node.style.left = `${next.x}px`;
-      node.style.top = `${next.y}px`;
+      node.style.top = `${placed(next).y}px`;
     }
     setMoving(false);
     storage.set(STORAGE_KEYS.callMini, JSON.stringify(next));
     setBox(next);
   };
   const grip = miniGrip(shown, view());
-  return (
+  return createPortal(
     <aside
       ref={el}
       className="call-mini"
@@ -270,7 +301,8 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
           begin("size")(e);
         }}
       />
-    </aside>
+    </aside>,
+    document.body,
   );
 }
 

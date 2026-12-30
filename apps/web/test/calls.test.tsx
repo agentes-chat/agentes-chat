@@ -362,6 +362,80 @@ describe("calls in a conversation", () => {
     expect(document.querySelector(".call-mini")).toBeTruthy();
   });
 
+  test("the small window and the notices keep over the message box on top, and a thread leaves the window in reach", async () => {
+    // The conversation's message box takes 100 at the window's foot, a thread's 160.
+    const tall = (el: HTMLElement) => (!el.matches(".channel__composer") ? 0 : el.closest(".thread-panel") ? 160 : 100);
+    const layout = (name: "offsetHeight" | "offsetTop", of: (el: HTMLElement) => number) => {
+      const real = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name) as PropertyDescriptor;
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        get(this: HTMLElement) {
+          return of(this);
+        },
+      });
+      return () => Object.defineProperty(HTMLElement.prototype, name, real);
+    };
+    const restore = [
+      layout("offsetHeight", tall),
+      layout("offsetTop", (el) => (tall(el) ? window.innerHeight - tall(el) : 0)),
+    ];
+    const Observer = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class extends Observer {
+      constructor(private readonly seen: ResizeObserverCallback) {
+        super(seen);
+      }
+      override observe(el: Element) {
+        if (el.matches(".channel__composer")) this.seen([], this);
+      }
+    };
+    const state = withCall(seedState());
+    state.messages.push({
+      id: "m-general",
+      channelId: GENERAL_ID,
+      threadId: null,
+      author: { type: "person", id: "u-joao" },
+      body: "Bom dia",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: NOW.toISOString(),
+    });
+    const { router } = await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const go = (thread?: string) =>
+      act(async () => {
+        await router.navigate({
+          to: "/org/$orgId/c/$channelId",
+          params: { orgId: ORG_ID, channelId: GENERAL_ID },
+          search: { thread },
+        });
+      });
+    const mini = () => document.querySelector("body > .call-mini") as HTMLElement;
+    const foot = () =>
+      window.innerHeight - Number.parseFloat(mini().style.top) - Number.parseFloat(mini().style.height);
+    const notices = () => (document.querySelector(".ac-toasts") as HTMLElement).style;
+    await go();
+    await settle(4);
+    expect(foot()).toBe(100 + 16);
+    expect(notices().getPropertyValue("--foot-room")).toBe("100px");
+    // In their corner, it lifts them over its own bar.
+    expect(notices().getPropertyValue("--call-room")).toBe(
+      `${window.innerHeight - Number.parseFloat(mini().style.top)}px`,
+    );
+    await go("m-general");
+    await settle(4);
+    const pane = document.querySelector("body > .thread-panel") as HTMLElement;
+    expect(foot()).toBe(160 + 16);
+    // One layer, the later on top.
+    expect(pane.compareDocumentPosition(mini()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(mini().closest("[inert]")).toBeNull();
+    await go();
+    await settle(4);
+    expect(foot()).toBe(100 + 16);
+    cleanup();
+    globalThis.ResizeObserver = Observer;
+    for (const put of restore) put();
+  });
+
   test("raised hands show on their tiles with their place in line, and an agent stopped from speaking", async () => {
     await open(
       withCall(
