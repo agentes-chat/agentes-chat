@@ -31,7 +31,7 @@ test("a member turns one off for themselves, reading which agent each comes from
   await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api: createFakeApi(state) });
   await settle(8);
   const row = screen().getByRole("button", { name: /^Servidores de ferramentas em Studio/ });
-  expect(row.closest(".ac-setrow")?.textContent).toContain("1 de 4");
+  expect(row.closest(".ac-setrow")?.textContent).toContain("3 de 4");
   await act(async () => fireEvent.click(row));
   const dialog = screen().getByRole("dialog");
   expect(dialog.textContent).toContain("De Ada");

@@ -72,11 +72,11 @@ describe("the tool servers of the person's own right hand", () => {
       },
     } satisfies Partial<FakeState>);
 
-  test("a member's page has the row, with how many start, and none where it has no server", async () => {
+  test("a member's page has the row, with how many are on, and none where it has no server", async () => {
     await show(<RightHandSettingsScreen />, { state: team([]) });
     expect(words()).not.toContain("Tool servers on");
     await show(<RightHandSettingsScreen />, { state: withServers() });
-    await press(/^Tool servers on Studio, .*1 of 3/);
+    await press(/^Tool servers on Studio, .*2 of 3/);
     expect(phone.opened.at(-1)).toEqual({ pathname: "/agent-tools/[id]", params: { id: LODI_ID } });
   });
 

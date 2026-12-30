@@ -22,7 +22,7 @@ export function RightHandServersRow({ agentId }: { agentId: string }) {
           icon="plug"
           label={t("agentPage.toolServers.title", { machine: value.computer })}
           value={t("agentPage.overview.builtinCount", {
-            count: value.servers.filter((s) => s.on && !s.waits).length,
+            count: value.servers.filter((s) => s.on).length,
             total: value.servers.length,
           })}
           chevron

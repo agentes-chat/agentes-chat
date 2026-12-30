@@ -28,7 +28,7 @@ export function RightHandServersRow({ agent }: { agent: Agent }) {
         id="rh-tool-servers"
         title={title}
         value={t("agentPage.overview.builtinCount", {
-          count: value.servers.filter((s) => s.on && !s.waits).length,
+          count: value.servers.filter((s) => s.on).length,
           total: value.servers.length,
         })}
         onOpen={() => setOpen(true)}
