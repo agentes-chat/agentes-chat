@@ -1,6 +1,7 @@
 import { type CallPace, type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, isNull, ne, schema } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNotNull, isNull, ne, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
+import { audienceSql } from "../audience";
 import { UUID } from "../authority";
 import { agentUsesScreen, browserOnDesktop, endCallControls, openHandoffOn } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
@@ -8,9 +9,9 @@ import { agentBrowserPage, openAgentBrowser } from "../browser/tools";
 import { caches } from "../cache";
 import { dmsSpent, oneMember } from "../chat-tools";
 import { threadIsConfidential } from "../confidential";
-import { answersAgentsOnly } from "../consultations";
+import { headsUpSql } from "../consultations";
 import { getChannelCached } from "../context";
-import { isAgentOnlyDm, personAgentDmKey } from "../dms";
+import { isAgentOnlyDm } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { clockOf } from "../format";
 import { callWhenBack, type MachineCaller } from "../machine-hub";
@@ -43,7 +44,7 @@ import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
 import { changedAs, keepPace } from "./pace";
 import { callOfRecap, callTranscript, markedLine, rosterOf } from "./recap";
-import { guestHere } from "./seats";
+import { guestHere, JOIN_GRACE_MS, present } from "./seats";
 import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 const { agentConsultations, agents, agentRuns, calls, callParticipants } = schema;
@@ -121,8 +122,8 @@ export const callOfRun = async (db: Executor, run: Parameters<typeof askedCallOf
   (await askedCallOf(db, run))?.id ?? null;
 
 /**
- * The live call that waits on what another agent asked this run (`ask_agent`), one hop back: that agent's work is the
- * call's. `channelId`: the call's conversation. Null for a run that answers none, with no read outside an agents' DM.
+ * The live call that waits on what another agent asked or handed this run (`ask_agent`, `tell_agent`), one hop back:
+ * that agent's work is the call's. Null for a run that answers none, with no read outside an agents' DM.
  */
 export async function askingCallOf(db: Executor, run: { id: string; orgId: string; channelId: string }) {
   const channel = await getChannelCached(db as Database, run.orgId, run.channelId);
@@ -135,41 +136,68 @@ export async function askingCallOf(db: Executor, run: { id: string; orgId: strin
       and(
         eq(agentConsultations.orgId, run.orgId),
         eq(agentConsultations.targetRunId, run.id),
-        eq(agentConsultations.kind, "question"),
         eq(agentConsultations.status, "open"),
+        sql`not ${headsUpSql(sql`${agentConsultations}`)}`,
+        // Work that reports to the people itself (`handOverWork`): nothing of it comes back for the call to say.
+        sql`not exists (select 1 from ${agentRuns} t where t.id = ${run.id}::uuid and t.work_id is not null)`,
       ),
     )
     .orderBy(desc(agentConsultations.createdAt));
   for (const asker of askers) {
     const call = await askedCallOf(db, asker);
     const personId = call && (await callAskBehind(db, asker))?.personId;
-    if (call && personId) return { callId: call.id, channelId: call.channelId, askerAgentId: asker.agentId, personId };
+    if (call && personId) return { callId: call.id, speakerId: asker.agentId, personId };
   }
   return null;
 }
 
-export type AskingCall = NonNullable<Awaited<ReturnType<typeof askingCallOf>>>;
+/** The live call that waits on a run, the agent whose voice it hears there (`speakerId`) and who asked. */
+export interface WaitingCall {
+  callId: string;
+  speakerId: string;
+  personId: string | null;
+}
+
+/** The live call that waits on the run: the one its own work was asked in, or another agent's (`askingCallOf`). */
+export async function waitingCallOf(
+  db: Executor,
+  run: { id: string; orgId: string; channelId: string; agentId: string; triggerMessageId: string },
+): Promise<WaitingCall | null> {
+  const callId = await callOfRun(db, run);
+  if (!callId) return askingCallOf(db, run);
+  return { callId, speakerId: run.agentId, personId: (await callAskBehind(db, run))?.personId ?? null };
+}
 
 /**
- * Why a line of the run may not be said in the call that waits on it, null when it may. Nobody checks it first, so only
- * the person it works for may hear it, in their own conversation with the agent that asked (`heard`), and never what it
- * read outside, a confidential thread, or what isn't that person's to know (`kept`).
+ * Why a line of the run may not be said in the call that waits on it before its answer, null when it may. Its own
+ * work's goes where its answer does. Another agent's is checked by nobody, so everyone who hears it must be someone that
+ * agent talks to (`heard`), and it is never of what it read outside (`kept`).
  */
 export async function unsayable(
   db: Executor,
-  run: { id: string; orgId: string; threadRootId: string },
-  call: AskingCall,
+  run: { id: string; orgId: string; agentId: string; triggerMessageId: string; threadRootId: string },
+  call: WaitingCall,
   now = new Date(),
 ): Promise<"heard" | "kept" | null> {
-  const channel = await getChannelCached(db as Database, run.orgId, call.channelId);
-  if (channel?.dmKey !== personAgentDmKey(call.personId, call.askerAgentId)) return "heard";
+  if (await threadIsConfidential(db, run.orgId, run.threadRootId)) return "kept";
+  if (call.speakerId === run.agentId) return (await askedBeforeGuest(db, call.callId, run, now)) ? "heard" : null;
   if (await outsideMeetingOf(db, { id: call.callId, orgId: run.orgId })) return "heard";
   if (await guestHere(db, call.callId, now)) return "heard";
-  const kept =
-    (await threadIsConfidential(db, run.orgId, run.threadRootId)) ||
-    (await answersAgentsOnly(db, run.orgId, run.id)) ||
-    (await runReadOutsideById(db, run.orgId, run.id));
-  return kept ? "kept" : null;
+  const [stranger] = await db
+    .select({ id: callParticipants.userId })
+    .from(callParticipants)
+    .innerJoin(agents, eq(agents.id, run.agentId))
+    .where(
+      and(
+        eq(callParticipants.callId, call.callId),
+        isNotNull(callParticipants.userId),
+        present(now, JOIN_GRACE_MS),
+        sql`not ${audienceSql("agents", sql`${callParticipants.userId}`, { plan: false })}`,
+      ),
+    )
+    .limit(1);
+  if (stranger) return "heard";
+  return (await runReadOutsideById(db, run.orgId, run.id)) ? "kept" : null;
 }
 
 async function askedCallOf(db: Executor, run: { orgId: string; agentId: string; triggerMessageId: string }) {

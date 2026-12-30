@@ -21,6 +21,7 @@ import {
   voiceControl,
   voiceHandoff,
 } from "../src";
+import { sayCallLine } from "../src/calls/bridge";
 import { askingCallOf, unsayable } from "../src/calls/tools";
 import { executeRun } from "../src/executor";
 import { inAgentDm, lastText } from "./consultation-fixtures";
@@ -48,6 +49,8 @@ let judged: string | undefined;
 let requests: { from: "asker" | "colleague"; read: string; system: string; tools: string[] }[] = [];
 /** The colleague says this in the call before its answer. */
 let line: string | undefined;
+/** The agent itself does, and answers with the same words. */
+let ownLine: string | undefined;
 
 beforeAll(async () => {
   f = await setup({
@@ -70,6 +73,10 @@ beforeAll(async () => {
       }
       const heard = /your question to @\w+\]: ([^"\\]+)/.exec(last);
       if (heard) return { chunks: [`They say: ${heard[1]}`] };
+      if (ownLine)
+        return last.includes("tool_result")
+          ? { chunks: [ownLine] }
+          : { chunks: [], toolUses: [{ name: "say_now", input: { text: ownLine } }] };
       if (last.includes("tool_result")) return { chunks: ["I asked them."] };
       const ask = (agent: string, question: string) => ({ name: "ask_agent", input: { agent, question } });
       const asks = [
@@ -120,6 +127,7 @@ beforeEach(async () => {
   requests = [];
   judged = undefined;
   line = undefined;
+  ownLine = undefined;
 });
 
 const jobDeps = () => ({ ...f.jobDeps, calls });
@@ -410,10 +418,9 @@ test("a guest's call isn't told of an answer waited for since before they came",
   expect(voice.nows.map((n) => (n as { step?: unknown }).step)).not.toContain(WAITING.step);
 });
 
-/** The colleague's run at work, and `say_now` called in it as the engine calls it. */
-async function atWork() {
-  const [id] = held;
-  if (!id) throw new Error("no colleague at work");
+/** The colleague's run at work, or another, and `say_now` called in it as the engine calls it. */
+async function atWork(id = held[0]) {
+  if (!id) throw new Error("no run at work");
   await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, id));
   const run = await runOf(id);
   const { orgId, agentId, channelId, threadRootId, triggerMessageId } = run;
@@ -472,7 +479,7 @@ test("a colleague is told that a person waits in a call, and has the line, only 
   const [told] = requests.filter((r) => r.from === "colleague");
   expect(told?.tools).toContain("say_now");
   expect(told?.system).toContain("is in a live voice call with Dev right now, waiting for this answer in silence.");
-  expect(told?.system).toContain("`say_now` is spoken to them in the call at once");
+  expect(told?.system).toContain("`say_now` is spoken in the call at once, to everyone there");
 
   requests = [];
   held = [];
@@ -484,41 +491,106 @@ test("a colleague is told that a person waits in a call, and has the line, only 
   expect(untold?.system).not.toContain("live voice call");
 });
 
-test("a line is refused where someone else hears the call", async () => {
-  const room = await createChannel(
-    f.db,
-    f.owner.id,
-    f.org.id,
-    { name: "line-room", visibility: "public" },
-    { pubsub: f.pubsub },
-  );
-  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
-  const others = { content: expect.stringContaining("people other than who asked hear that call"), isError: true };
-  await ask((await join(room.id)).id, "How many lamps are left?");
-  expect(await (await atWork()).say(LINE)).toMatchObject(others);
+const UNHEARD = { content: expect.stringContaining("not everyone who hears that call may hear this"), isError: true };
+const reach = (set: Partial<typeof schema.agents.$inferInsert>) =>
+  f.db.update(schema.agents).set(set).where(eq(schema.agents.id, stock.id));
 
-  held = [];
+test("in a channel's call a colleague's line is said when it talks to everyone there, and refused when it doesn't", async () => {
+  const { call } = await sharedCall("line-room");
+  await ask(call.id, "How many lamps are left?");
+  const { say } = await atWork();
+  await reach({ audienceMode: "people", audienceUserIds: [f.owner.id] });
+  expect(await say(LINE)).toMatchObject(UNHEARD);
+  await reach({ audienceMode: "everyone", audienceUserIds: [] });
+  expect((await say(LINE)).isError).toBeFalsy();
+  await drain();
+  expect(heard()).toEqual([["I asked them.", true], SPOKEN]);
+});
+
+test("a colleague's line is refused with a guest there, and in an outside meeting", async () => {
   const call = await directCall();
   await ask(call.id, "How many lamps are left?");
   const { say } = await atWork();
   const guest = await addMember(f.db, f.org.id, "member", "line-guest");
-  const seat = {
-    orgId: f.org.id,
-    callId: call.id,
-    kind: "person",
-    userId: guest.id,
-    guest: true,
-    state: "in",
-  } as const;
-  await f.db.insert(schema.callParticipants).values(seat);
-  expect(await say(LINE)).toMatchObject(others);
+  await f.db
+    .insert(schema.callParticipants)
+    .values({ orgId: f.org.id, callId: call.id, kind: "person", userId: guest.id, guest: true, state: "in" });
+  expect(await say(LINE)).toMatchObject(UNHEARD);
   await f.db.delete(schema.callParticipants).where(eq(schema.callParticipants.userId, guest.id));
   await f.db
     .insert(schema.callMeetings)
     .values({ orgId: f.org.id, callId: call.id, agentId: f.agent.id, platform: "meet", state: "in" });
-  expect(await say(LINE)).toMatchObject(others);
+  expect(await say(LINE)).toMatchObject(UNHEARD);
   await f.db.delete(schema.callMeetings);
   expect((await say(LINE)).isError).toBeFalsy();
+});
+
+test("work handed over whose result comes back waits in the call as a question does", async () => {
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  const { run } = await atWork();
+  await f.db.update(schema.agentConsultations).set({ kind: "note" });
+  expect(await askingCallOf(f.db, run)).toMatchObject({ callId: call.id, speakerId: f.agent.id });
+  const news = { agentNote: { runId: run.id, headsUp: true } };
+  await f.db.update(schema.messages).set({ meta: news }).where(eq(schema.messages.id, run.triggerMessageId));
+  expect(await askingCallOf(f.db, run)).toBeNull();
+});
+
+/** Asked out loud and not started: the agent's own run, and the line it says as the voice service hears it. */
+async function ownWork(callId: string) {
+  await voiceHandoff(calls, { callId, agentId: f.agent.id, speaker: `u:${f.owner.id}`, text: "Are you there?" });
+  const run = (await f.db.select().from(schema.agentRuns)).find((r) => r.status === "queued");
+  const { say } = await atWork(run?.id);
+  return {
+    say,
+    spoken: async () => {
+      const [job] = await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "call.line")).returning();
+      if (job) await sayCallLine(calls, job.payload as { runId: string; text: string });
+    },
+    finish: async () => {
+      await f.db
+        .update(schema.agentRuns)
+        .set({ status: "queued" })
+        .where(eq(schema.agentRuns.id, run?.id ?? ""));
+      await drain();
+    },
+  };
+}
+
+test("the agent's own line is said once in its voice as it works, and posted nowhere; its answer ends the work", async () => {
+  const call = await directCall();
+  const { say, spoken, finish } = await ownWork(call.id);
+  const first = await say("I'm going through 30 orders now.");
+  expect(first).toMatchObject({ content: expect.stringContaining("Said in the call.") });
+  expect(first.data?.saidNow).toBeUndefined();
+  expect((await say("Nearly there.")).content).toContain("You already said a line");
+  await spoken();
+  expect(voice.said).toMatchObject([{ agentId: f.agent.id, voiceId: "v1", askedBy: `u:${f.owner.id}`, more: true }]);
+  await finish();
+  expect(requests[0]?.read).toContain("say one true line right after that look with say_now");
+  expect(heard()).toEqual([
+    ["I'm going through 30 orders now.", true],
+    ["Sure.", false],
+  ]);
+  expect(await chat(call.channelId)).toEqual([]);
+});
+
+test("the agent's own line cuts nothing from its answer, and is never said after it", async () => {
+  const call = await directCall();
+  ownLine = "Nine orders came in.";
+  await ask(call.id, "Are you there?");
+  expect(heard()).toEqual([["Nine orders came in.", false]]);
+});
+
+test("the agent's own line on what was asked before a guest came is refused", async () => {
+  const call = await directCall();
+  const { say } = await ownWork(call.id);
+  const guest = await addMember(f.db, f.org.id, "member", "own-guest");
+  await f.db
+    .insert(schema.callParticipants)
+    .values({ orgId: f.org.id, callId: call.id, kind: "person", userId: guest.id, guest: true, state: "in" });
+  await f.db.update(schema.calls).set({ freshAt: new Date() }).where(eq(schema.calls.id, call.id));
+  expect(await say("Nine so far.")).toMatchObject(UNHEARD);
 });
 
 test("a line is refused once the colleague read something outside, in a confidential thread, or for who may not reach it", async () => {
@@ -538,10 +610,8 @@ test("a line is refused once the colleague read something outside, in a confiden
   expect(await say(LINE)).toMatchObject(kept);
   await f.db.delete(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, run.id));
   const other = await addMember(f.db, f.org.id, "member", "line-owner");
-  const reach = (set: Partial<typeof schema.agents.$inferInsert>) =>
-    f.db.update(schema.agents).set(set).where(eq(schema.agents.id, stock.id));
   await reach({ audienceMode: "owner", ownerUserId: other.id });
-  expect(await say(LINE)).toMatchObject(kept);
+  expect(await say(LINE)).toMatchObject(UNHEARD);
   await reach({ audienceMode: "everyone", ownerUserId: f.owner.id });
   expect((await say(LINE)).isError).toBeFalsy();
 });
@@ -600,7 +670,7 @@ test("a colleague asked from a call has a person waiting on it: no wait before i
     const [id] = held;
     expect(await askingCallOf(f.db, await runOf(id ?? ""))).toMatchObject({
       callId: call.id,
-      askerAgentId: f.agent.id,
+      speakerId: f.agent.id,
       personId: f.owner.id,
     });
     await f.db.update(schema.agentRuns).set({ status: "canceled", waitingMachineId: null }).where(waiting);

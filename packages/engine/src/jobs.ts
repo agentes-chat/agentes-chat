@@ -28,12 +28,12 @@ import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
 import { sayAgentOpening } from "./calls/agent-rings";
-import { sayColleagueLine, sayRunAnswer } from "./calls/bridge";
+import { sayCallLine, sayRunAnswer } from "./calls/bridge";
 import { runCalendarJoins } from "./calls/calendar-joins";
 import {
   CALENDAR_JOINS_JOB,
   CALL_AI_JOB,
-  CALL_COLLEAGUE_JOB,
+  CALL_LINE_JOB,
   CALL_RECAP_JOB,
   CALL_RING_TIMEOUT_JOB,
   CALL_SAY_JOB,
@@ -1219,9 +1219,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         ...(handBack === true ? { handBack } : {}),
       });
     },
-    [CALL_COLLEAGUE_JOB]: async (job) => {
+    [CALL_LINE_JOB]: async (job) => {
       const { runId, text } = job.payload;
-      if (deps.calls) await sayColleagueLine(deps.calls, { runId: String(runId), text: String(text) });
+      if (deps.calls) await sayCallLine(deps.calls, { runId: String(runId), text: String(text) });
     },
     [CALL_WAIT_JOB]: async (job) => {
       if (!deps.calls) return;

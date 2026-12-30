@@ -2,8 +2,8 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gte, schema, sql } from "@agenteschat/db";
 import { runAuthority } from "./authority";
 import { callAskBehind } from "./calls/asked";
-import { CALL_COLLEAGUE_JOB } from "./calls/calls";
-import { type AskingCall, askingCallOf, unsayable } from "./calls/tools";
+import { CALL_LINE_JOB } from "./calls/calls";
+import { askingCallOf, unsayable, type WaitingCall, waitingCallOf } from "./calls/tools";
 import { threadIsConfidential } from "./confidential";
 import { answersQuestion } from "./consultations";
 import { getChannelCached } from "./context";
@@ -86,7 +86,7 @@ export async function sayNowApplies(
     if (thread && (await missionOfThread(db, run.orgId, thread))) return false;
     return (await runAuthority(db, run)).kind === "person";
   }
-  // Asked out loud in a call (`call_ask`): the call already heard it take the ask, and hears its answer.
+  // Asked out loud in a call (`call_ask`): its line is said there (`sayInCall`), never posted.
   const meta =
     triggerMeta !== undefined
       ? triggerMeta
@@ -125,8 +125,8 @@ const REFUSED = {
   words:
     "Not posted: write one short line for a person, in their language, saying what you'll do. No tool or function names, no file paths, no code.",
   empty: "Not posted: the line is empty.",
-  heard: "Not said: people other than who asked hear that call. Finish: your answer goes through the agent that asked.",
-  kept: "Not said: what you read isn't for the call as it is. Finish: your answer goes through the agent that asked.",
+  heard: "Not said: not everyone who hears that call may hear this. Go on, and end with your answer.",
+  kept: "Not said: what you read isn't for the call as it is. Go on, and end with your answer.",
 } as const;
 
 const refused = (content: string, isError = true): ToolOutput => ({ content, isError });
@@ -261,7 +261,7 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
       const run = await runOf(ctx);
       if (!run || run.background) return refused(REFUSED.nobody);
       if (run.workId) return refused(REFUSED.work);
-      const call = await askingCallOf(ctx.db, run);
+      const call = await waitingCallOf(ctx.db, run);
       if (call) return sayInCall(ctx.db, run, call, text);
       if (!(await sayNowApplies(ctx.db, run))) return refused(REFUSED.nobody);
       const outcome = await ctx.db.transaction(async (tx) => {
@@ -350,18 +350,18 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
 }
 
 /**
- * The line of a run another agent asked, to the call that waits on it: once a run, queued for `sayColleagueLine`. It
- * returns no `saidNow`: that would cut the same words from the run's answer, which the agent that asked needs whole.
+ * The line of a run a live call waits on: once a run, queued for `sayCallLine`. It returns no `saidNow`: that would cut
+ * the same words from the run's answer, which the call, or the agent that asked, needs whole.
  */
-async function sayInCall(db: Database, run: RunRow, call: AskingCall, text: string): Promise<ToolOutput> {
+async function sayInCall(db: Database, run: RunRow, call: WaitingCall, text: string): Promise<ToolOutput> {
   const why = await unsayable(db, run, call);
   if (why) return refused(REFUSED[why]);
   const queued = await enqueueBatch(db, [
     {
       orgId: run.orgId,
-      kind: CALL_COLLEAGUE_JOB,
+      kind: CALL_LINE_JOB,
       payload: { runId: run.id, text },
-      dedupeKey: `${CALL_COLLEAGUE_JOB}:${run.id}`,
+      dedupeKey: `${CALL_LINE_JOB}:${run.id}`,
       maxAttempts: 3,
     },
   ]);

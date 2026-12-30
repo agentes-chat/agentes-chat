@@ -1254,7 +1254,7 @@ async function endCallWork(db: Database, asker: AgentRun) {
  * For a select over `agent_consultations` (`row` names it): a heads-up (`tell_agent` with `heads_up`), which the
  * sender's answer neither waits for nor carries.
  */
-const headsUpSql = (row: SQL) => sql<boolean>`exists (select 1 from ${messages} hm
+export const headsUpSql = (row: SQL) => sql<boolean>`exists (select 1 from ${messages} hm
   where hm.org_id = ${row}.org_id and hm.id = ${row}.message_id and hm.meta -> 'agentNote' ->> 'headsUp' = 'true')`;
 
 /** Whether a run (one in an agents' DM) still owes an answer to a question or a note. */
@@ -1277,7 +1277,7 @@ export async function answersOpen(db: Executor, run: Pick<AgentRun, "id" | "orgI
  * Whether the run answers another agent's question (`ask_agent`): its answer is all that goes out, through the agent
  * that asked, so it gets no tool that posts on its own (`post_message`, `say_now`). In place of the last it gets one
  * that posts nothing, while a person waits for the answer in a live call: a line said there by the agent that asked
- * (`askingCallOf`). A handed task (`tell_agent`) keeps them: posting can be the work. Such a run is always in the two
+ * (`waitingCallOf`). A handed task (`tell_agent`) keeps them: posting can be the work. Such a run is always in the two
  * agents' DM, so no other run reads the table.
  */
 export async function answersQuestion(ctx: Pick<ToolContext, "orgId" | "channelId" | "runId"> & { db: Executor }) {

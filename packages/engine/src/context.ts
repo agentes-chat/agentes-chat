@@ -2782,12 +2782,12 @@ async function liveCallLine(db: Database, run: AgentRun) {
   if (!call) return null;
   const [person, asker, unsaid] = await Promise.all([
     userNameOf(db, call.personId),
-    getAgentCached(db, run.orgId, call.askerAgentId),
+    getAgentCached(db, run.orgId, call.speakerId),
     unsayable(db, run, call),
   ]);
   const first = unsaid
     ? ""
-    : ` \`say_now\` is spoken to them in the call at once: call it once, alone, right after your first look and before any long reading, with what you know for certain by then about what they asked, in their language. A figure only when you counted it for exactly their question; a list's length or another day's number is not their answer, so then say what you are going through and how much there is ("I'm going through 30 orders now"). Never a guess, and never how long it will take.`;
+    : ` \`say_now\` is spoken in the call at once, to everyone there: call it once, alone, right after your first look and before any long reading, with what you know for certain by then about what they asked, in their language. A figure only when you counted it for exactly their question; a list's length or another day's number is not their answer, so then say what you are going through and how much there is ("I'm going through 30 orders now"). Never a guess, and never how long it will take.`;
   return `${person ?? "A person"} is in a live voice call with ${asker?.name ?? "that agent"} right now, waiting for this answer in silence.${first} Finish, and end with the exact answer in one or two sentences that can be said aloud.`;
 }
 

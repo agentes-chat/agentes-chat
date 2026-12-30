@@ -52,7 +52,7 @@ import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import { toolMachineId } from "../right-hand-seats";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
-import { NO_AI } from "../runs";
+import { isTerminal, NO_AI } from "../runs";
 import { AgentsPausedError, accountInUse, assertCanWork } from "../standing";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { untrustedBlock } from "../untrusted";
@@ -107,7 +107,6 @@ import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import { guestHere, guestsHere, JOIN_GRACE_MS, present } from "./seats";
 import {
-  askingCallOf,
   CALL_SCREEN_EMPTY_NOTE,
   CALL_SCREEN_OFF_NOTE,
   callScreenOff,
@@ -115,6 +114,7 @@ import {
   callScreenShows,
   showAskedScreen,
   unsayable,
+  waitingCallOf,
 } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
@@ -984,7 +984,7 @@ export async function stageNote(
 
 /** What the agent's run reads with work asked out loud: it is the same agent, in a conversation people hear. */
 export const CALL_ASK_GUIDANCE =
-  "You are in this call with them, as yourself: your tools and what you know here are all yours, as in any conversation. Do what they asked now. If it changes or corrects something they asked you before in this call, even when only your voice had it wrong, it takes that one's place: stop what you were doing for it, start nothing more for it, withdraw a request of yours still waiting for it, and never tell its result. Of it, your answer says only what you had already done that can't be undone, like a message sent or an order placed. If it is something else, do both, and your one reply answers both. When only another agent can find it, ask_agent is your very first step, nothing before it, and then your turn ends, whatever that tool says to do meanwhile: one short sentence saying you are finding out, and nothing you don't know yet. Its answer reaches you here and you say it then. When you finish, your reply here is spoken aloud in the call in your voice: write it the way you would say it, in their language, one or two short sentences with the answer itself (the number, the name, what you found), with no headings, lists, links or emoji. That is the whole answer: leave out what they didn't ask for, they ask when they want more. Nothing goes to the call's chat unless they asked you to write or send something there, or the answer is a link, a list or code, which can't be said: then write a line with only --- after your spoken lines and, under it, exactly what goes in the chat, as short as it can be, and your spoken lines say it is there in a few words. Never post progress or what you are doing there. Don't post in other conversations unless they asked for that. If you can't do it, say why in one sentence.";
+  "You are in this call with them, as yourself: your tools and what you know here are all yours, as in any conversation. Do what they asked now. If it changes or corrects something they asked you before in this call, even when only your voice had it wrong, it takes that one's place: stop what you were doing for it, start nothing more for it, withdraw a request of yours still waiting for it, and never tell its result. Of it, your answer says only what you had already done that can't be undone, like a message sent or an order placed. If it is something else, do both, and your one reply answers both. When only another agent can find it, ask_agent is your very first step, nothing before it, and then your turn ends, whatever that tool says to do meanwhile: one short sentence saying you are finding out, and nothing you don't know yet. Its answer reaches you here and you say it then. When you find out yourself and it takes more than a first look, say one true line right after that look with say_now, which is spoken here at once, and go on: a figure only when you counted it for exactly what they asked, else what you are going through and how much there is; never a guess, and never how long it will take. For a quick answer, no line. When you finish, your reply here is spoken aloud in the call in your voice: write it the way you would say it, in their language, one or two short sentences with the answer itself (the number, the name, what you found), with no headings, lists, links or emoji. That is the whole answer: leave out what they didn't ask for, they ask when they want more. Nothing goes to the call's chat unless they asked you to write or send something there, or the answer is a link, a list or code, which can't be said: then write a line with only --- after your spoken lines and, under it, exactly what goes in the chat, as short as it can be, and your spoken lines say it is there in a few words. Never post progress or what you are doing there. Don't post in other conversations unless they asked for that. If you can't do it, say why in one sentence.";
 
 /** What it reads besides, asked in a meeting with people from outside. */
 const meetingAskGuidance = (callId: string) =>
@@ -1878,32 +1878,45 @@ export async function sayRunAnswer(
 }
 
 /**
- * The `call.colleague_line` job: a line of an agent another one asked, before its answer (`say_now`, `sayInCall`),
- * said in that one's voice with the name of who found it, to the person waiting there, and posted nowhere. Looked at
- * again as it is said: over once the answer came, the call ended or someone else hears it. One that can't be said is
- * dropped, for the answer follows.
+ * The `call.line` job: a line of work still going on (`say_now`, `sayInCall`), posted nowhere: the agent's own, or, after
+ * its name, that of one it asked (`waitingCallOf`). Looked at again as it is said: over once the run ended, its answer
+ * came or the call ended, or someone else hears it. One that can't be said is dropped, for the answer follows.
  */
-export async function sayColleagueLine(deps: CallsDeps, input: { runId: string; text: string }) {
+export async function sayCallLine(deps: CallsDeps, input: { runId: string; text: string }) {
   const { db } = deps;
   const [run] = await db
     .select({
       id: agentRuns.id,
       orgId: agentRuns.orgId,
+      agentId: agentRuns.agentId,
       channelId: agentRuns.channelId,
       threadRootId: agentRuns.threadRootId,
+      triggerMessageId: agentRuns.triggerMessageId,
+      status: agentRuns.status,
       name: agents.name,
     })
     .from(agentRuns)
     .innerJoin(agents, eq(agents.id, agentRuns.agentId))
     .where(eq(agentRuns.id, input.runId));
-  const call = run && (await askingCallOf(db, run));
+  const call = run && !isTerminal(run.status) && (await waitingCallOf(db, run));
   if (!call || (await unsayable(db, run, call, nowOf(deps)))) return;
-  const asker = await getAgentCached(db, run.orgId, call.askerAgentId);
+  let askedBy = call.personId ? `u:${call.personId}` : undefined;
+  let voiceId = (await getAgentCached(db, run.orgId, call.speakerId))?.voiceId;
+  const at = { id: call.callId, orgId: run.orgId };
+  const meeting = await outsideMeetingOf(db, at);
+  if (meeting) {
+    // As its answer there (`sayRunAnswer`): only while who asked is there, and in the voice it has there.
+    const { speaker, tile } =
+      meeting.state === "in" && call.personId
+        ? await memberThere(deps, at, call.personId)
+        : { speaker: null, tile: undefined };
+    if (!speaker) return;
+    askedBy = `${meetingIdentity(meeting.id)}#${tile}`;
+    voiceId = null;
+  }
+  const text = call.speakerId === run.agentId ? input.text : `${plainLine(run.name)}: ${input.text}`;
   await deps.voice
-    .say(run.orgId, call.callId, call.askerAgentId, `${plainLine(run.name)}: ${input.text}`, asker?.voiceId, {
-      askedBy: `u:${call.personId}`,
-      more: true,
-    })
+    .say(run.orgId, call.callId, call.speakerId, text, voiceId, { ...(askedBy ? { askedBy } : {}), more: true })
     .catch(() => {});
 }
 
