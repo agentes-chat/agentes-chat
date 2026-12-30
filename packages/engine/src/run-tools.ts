@@ -69,7 +69,7 @@ import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, to
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
 import {
   type Approval,
-  emailLine,
+  emailOnCard,
   type InvokeResult,
   isSensitive,
   TASK_CANT_ASK,
@@ -1237,7 +1237,8 @@ export async function postPauseCards(
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
-  const email = fromEmail ? inertLinks(await emailLine(tx, run.orgId, authority)) : "";
+  const email = fromEmail ? await emailOnCard(tx, run.orgId, authority) : null;
+  const emailLine = inertLinks(email?.line ?? "");
   // Whoever wrote it can steer the agent's words on the card: no address in them is a link, and each text is one line
   // with nothing hidden, so none of them passes for the server's line about the email.
   const shown = (text: string) => (fromEmail ? inertLinks(stripInvisible(text)) : text);
@@ -1342,10 +1343,13 @@ export async function postPauseCards(
           )
           .returning();
     if (!question) continue;
-    const why = [email, shown(ask.why ?? "")].filter(Boolean).join("\n\n");
+    const why = [emailLine, shown(ask.why ?? "")].filter(Boolean).join("\n\n");
     const message = await card(asked, question.text, {
       ...questionCardMeta(question, why),
-      ...(email ? { emailLine: email } : {}),
+      // The line in its parts too, which the card shows apart (`questionEmailOf`).
+      ...(email && emailLine
+        ? { emailLine, emailFrom: inertLinks(email.from), emailSubject: inertLinks(email.subject) }
+        : {}),
       ...(fromEmail ? { readOutside: true } : {}),
     });
     const [linked] = await tx

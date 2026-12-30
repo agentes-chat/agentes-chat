@@ -722,18 +722,30 @@ const heldForPerson = (output: ToolOutput) =>
   output.data?.code === "command.approval_needed" && heldMessage(output.content);
 
 /**
- * Who wrote the email behind a run, and its subject, in one line of a card: outside words, quoted. "" for any other.
+ * Who wrote the email behind a run (their name and address) and its subject, for a card: outside words, one line each
+ * with nothing hidden. `line`: both in one, quoted. Null for any other run.
  */
-export async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAuthority | null): Promise<string> {
-  if (!mailFed(authority) || !authority.mail) return "";
+export async function emailOnCard(
+  db: ToolContext["db"],
+  orgId: string,
+  authority: RunAuthority | null,
+): Promise<{ from: string; subject: string; line: string } | null> {
+  if (!mailFed(authority) || !authority.mail) return null;
   const [row] = await db
     .select({ meta: messages.meta })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, authority.mail.messageId)));
   const subject = (row?.meta.mail as { subject?: unknown } | undefined)?.subject;
-  return [appAuthorOf(row?.meta)?.sender, subject]
-    .flatMap((part) => (typeof part === "string" && part ? [quotedUntrusted(stripInvisible(part), 200)] : []))
-    .join(": ");
+  // `plainLines` after it: no gap of blank characters before the address, no pile of accents over the question.
+  const plain = (text: string) => plainLines(stripInvisible(text)).trim();
+  const from = plain(appAuthorOf(row?.meta)?.sender ?? "");
+  const about = cutMarked(typeof subject === "string" ? plain(subject) : "", 200);
+  return {
+    from,
+    subject: about,
+    // Wide enough for the longest name and address: the address ends it, and the name before it is whatever they typed.
+    line: [from, about].flatMap((part) => (part ? [quotedUntrusted(part, 400)] : [])).join(": "),
+  };
 }
 
 /** Whether every text of a call's input is as a person sees it on a card (`plainLines`): nothing hidden in one. */
@@ -960,7 +972,7 @@ export type InvokeResult =
  * 3. the input is validated against the tool's JSON Schema;
  * 4. the run's policy (`run-policy.ts`: who is behind the run) refuses it,
  *    lets it run, or makes it ask a person;
- * 5. a call that asks a person (an approval, `ask_user`) must say why: the
+ * 5. a call that asks a person (an approval, `ask_user` but in an email's run) must say why: the
  *    `why` is taken out of the input and kept on the approval or question;
  * 6. sensitive tools (and a `whyAsks` tool's command the computer held) create an
  *    `approvals` row bound to the action hash and stop there, unless a rule
@@ -2480,8 +2492,11 @@ export function createToolGateway(deps: {
       // `askedNobody`: listed as a tool that asks, it came with the reason its schema required.
       if (asksPerson(tool, decision) || saysWhy(tool, call.input) || askedNobody) {
         const taken = takeWhy(tool.inputSchema, call.input);
-        why = onCard(taken.why ?? "");
-        whyMissing = !taken.why && !unasked && asksPerson(tool, decision);
+        // An email's question may stand without one, or with a few words: its card says who wrote and about what.
+        const optional = tool.name === ASK_USER && isBuiltIn(tool) && mailFed(authority);
+        const given = optional && typeof call.input.why === "string" ? call.input.why.trim() : "";
+        why = onCard(taken.why ?? given);
+        whyMissing = !taken.why && !unasked && !optional && asksPerson(tool, decision);
         call = { ...call, input: taken.input };
       }
       // Team actions (ADR 0064): an outside call repeated after the agent was told the team already did it
@@ -2877,7 +2892,8 @@ export function createToolGateway(deps: {
           return finish({ content, data: { code: "approval.already_pending", approvalId: twin.id } }, "refused");
         }
         // The email itself stays in a room nobody opens: its card says whose it is.
-        const said = onCard([await emailLine(ctx.db, ctx.orgId, authority), why].filter(Boolean).join("\n\n"));
+        const email = await emailOnCard(ctx.db, ctx.orgId, authority);
+        const said = onCard([email?.line, why].filter(Boolean).join("\n\n"));
         const ask = (db: Executor) =>
           db
             .insert(approvals)

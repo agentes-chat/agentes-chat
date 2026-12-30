@@ -650,7 +650,7 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
     .select({
       kind: channels.kind,
       name: channels.name,
-      email: sql<string | null>`(select ${messages.meta}->>'emailLine' from ${messages}
+      card: sql<Record<string, string | undefined> | null>`(select ${messages.meta} from ${messages}
         where ${messages.orgId} = ${q.orgId}::uuid and ${messages.id} = ${q.messageId}::uuid)`,
     })
     .from(channels)
@@ -658,8 +658,22 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   // Asked in a confidential thread (ADR 0190): what the agent typed stays on its card there.
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
   // Asked for an email: whose it is comes first, wherever the question is read or answered from.
-  const text = channel?.email ? `${cutMarked(channel.email, EMAIL_LINE_LENGTH)} ${q.text}` : q.text;
-  const latest = sealed ? { text: "" } : { text: notificationSnippet(text), suggestions: q.choices ?? undefined };
+  const { emailLine, emailFrom, emailSubject, why } = channel?.card ?? {};
+  // Whoever wrote picked their name: one that would push the address out of the line leaves it instead.
+  const crowded = emailFrom && JSON.stringify(emailFrom).length > EMAIL_LINE_LENGTH;
+  const lead = crowded ? emailFrom.slice(Math.max(0, emailFrom.lastIndexOf("<"))) : emailLine;
+  const text = lead ? `${cutMarked(lead, EMAIL_LINE_LENGTH)} ${q.text}` : q.text;
+  const email = emailLine
+    ? {
+        question: q.text,
+        ...(emailFrom ? { emailFrom, emailSubject } : { emailLine }),
+        // Without the line its card's opens with, and cut: past `MAX_NOTIFY_BYTES` no open inbox hears of the question.
+        why: cutMarked((why ?? "").replace(emailLine, "").trim(), EMAIL_WHY_LENGTH) || undefined,
+      }
+    : undefined;
+  const latest = sealed
+    ? { text: "" }
+    : { text: notificationSnippet(text), suggestions: q.choices ?? undefined, email };
   const context = sealed ? "" : await questionContext(deps, q);
   // The message before it only for who reads its channel: an owner it falls back to may not.
   const readers = new Set<string>();
@@ -691,6 +705,9 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
 
 /** How much of the line about the email behind a question goes before it: a push shows 180 characters of both. */
 const EMAIL_LINE_LENGTH = 90;
+
+/** How much of the agent's reason an email's question carries to the inbox. Its card has it whole. */
+const EMAIL_WHY_LENGTH = 500;
 
 /** How much of the message before a question its inbox entry carries, line breaks kept. */
 const QUESTION_CONTEXT_LENGTH = 1500;
