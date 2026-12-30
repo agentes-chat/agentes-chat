@@ -250,6 +250,27 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
           />
         ) : null}
         {hasValue && item.hasSecret ? <SavedValue label={valueLabel} /> : null}
+        {/* An older server keeps no address. */}
+        {item.kind === "key" && item.addresses && (editable || form.address) ? (
+          <InputField
+            label={t("vault.field.address")}
+            {...(editable
+              ? {
+                  hint: {
+                    name: t("common.about", { label: t("vault.field.address") }),
+                    text: t("vault.field.addressHelp"),
+                  },
+                }
+              : {})}
+            value={form.address}
+            onChange={(address) => set({ address })}
+            editable={editable}
+            keyboardType="url"
+            autoCapitalize="none"
+            placeholder={t("mobile.vault.field.websitePlaceholder")}
+            returnKeyType="done"
+          />
+        ) : null}
         {item.kind === "contact"
           ? CONTACT_FIELDS.map((field, i) => (
               <InputField

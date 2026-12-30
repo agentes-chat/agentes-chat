@@ -88,6 +88,9 @@ const KeyName = z
     description: `An environment variable name (\`ACME_API_KEY\`, \`${SECRET_NAME.source}\`), not one the computer reserves.`,
   });
 
+/** Each one's format is the engine's check (400 `vault.address_invalid`). */
+const Addresses = z.array(z.string().trim().min(1).max(300)).max(VAULT_LIMITS.addresses);
+
 /** Its format, type and size are the engine's checks (`vault.certificate_*`), codes the apps say in words. */
 const Certificate = z
   .object({
@@ -151,6 +154,10 @@ export const VaultItem = z
     keyName: z.string().nullable().openapi({ description: "Key, certificate or server key: the variable name." }),
     keyHint: z.string().nullable().openapi({
       description: "Key: its last 4 characters. Certificate: its file's name. Server key: its public half.",
+    }),
+    addresses: z.array(z.string()).openapi({
+      description:
+        "Key: the hosts it may go to, typed or learned from its uses. A command that plainly sends it elsewhere is refused. Empty: none yet.",
     }),
     serverLine: z.object({ paste: z.string(), ending: z.string() }).nullable().openapi({
       description: "Server key: the line to paste on each server, and the words it ends with there.",
@@ -274,6 +281,7 @@ const ItemInput = z
     username: Username.optional(),
     secret: SecretValue.optional().openapi({ description: "Login password or key value. Never sent back." }),
     keyName: KeyName.optional(),
+    addresses: Addresses.optional(),
     certificate: Certificate.optional().openapi({
       description: "A certificate: a command gets its path as `$NAME` and its password as `$NAME_PASSWORD`.",
     }),
@@ -294,6 +302,7 @@ const ItemPatch = z
     username: Username.optional(),
     secret: SecretValue.optional().openapi({ description: "A new value; absent keeps the saved one." }),
     keyName: KeyName.optional(),
+    addresses: Addresses.optional(),
     certificate: Certificate.optional().openapi({ description: "A new file and password, in place of the saved." }),
     contact: VaultContactFields.optional(),
     access: VaultAccess.optional(),

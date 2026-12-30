@@ -4,6 +4,7 @@ import {
   certificateInput,
   certificateKeyName,
   defaultAccess,
+  keyAddresses,
   NO_CERTIFICATE,
 } from "@agenteschat/client/lib/vault";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -44,6 +45,7 @@ const EMPTY: ItemDraft = {
   match: DEFAULT_MATCH,
   username: "",
   keyName: "",
+  address: "",
   contact: {},
 };
 
@@ -110,7 +112,7 @@ export function VaultNewDialog({
             secret,
           }
         : kind === "key"
-          ? { keyName: draft.keyName.trim(), secret }
+          ? { keyName: draft.keyName.trim(), secret, addresses: keyAddresses(draft.address) ?? undefined }
           : kind === "certificate"
             ? { keyName: draft.keyName.trim(), certificate: certificateInput(certificate) }
             : { contact: cleanContact(draft.contact) }),

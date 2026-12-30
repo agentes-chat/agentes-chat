@@ -1114,7 +1114,11 @@ const listed = (word: string | undefined) => (word ? word.split(", ").filter(Boo
 export const actionCardMark = (card: WorkspaceActionCard): "channel" | "members" | "key" | "shield" => {
   const { action } = card.params;
   if (action.includes("channel")) return "channel";
-  return action === "invite_people" ? "members" : action === "remove_ai_key" ? "key" : "shield";
+  return action === "invite_people"
+    ? "members"
+    : action === "remove_ai_key" || action === "add_key_address"
+      ? "key"
+      : "shield";
 };
 
 /** A change nothing brings back (a role, a channel or a key deleted): its button reads as a danger. */

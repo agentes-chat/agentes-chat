@@ -17,9 +17,11 @@ import type {
 } from "@agenteschat/client";
 import { joinNames, keepWhole, namesText, relativeTime } from "@agenteschat/client/lib/format";
 import {
+  addressPatch,
   type CertificateDraft,
   certificateInput,
   isReservedKeyName,
+  keyAddresses,
   NO_CERTIFICATE,
   VAULT_KEY_NAME,
 } from "@agenteschat/client/lib/vault";
@@ -272,6 +274,8 @@ export interface VaultForm {
   /** A certificate's new file and its password; no file keeps the saved one. */
   certificate: CertificateDraft;
   keyName: string;
+  /** A key's hosts, as typed. */
+  address: string;
   description: string;
   contact: VaultContactFields;
 }
@@ -285,6 +289,7 @@ export const emptyForm = (kind: VaultItemKind): VaultForm => ({
   secret: "",
   certificate: NO_CERTIFICATE,
   keyName: "",
+  address: "",
   description: "",
   contact: {},
 });
@@ -299,6 +304,7 @@ export const formOf = (item: VaultItem): VaultForm => ({
   secret: "",
   certificate: NO_CERTIFICATE,
   keyName: item.keyName ?? "",
+  address: (item.addresses ?? []).join(", "),
   description: item.description,
   contact: { ...(item.contact ?? {}) },
 });
@@ -321,7 +327,15 @@ export function titleOf(form: VaultForm): string {
   return form.contact.fullName?.trim() || form.contact.company?.trim() || "";
 }
 
-export type FormProblem = "website" | "secret" | "certificate" | "keyName" | "keyReserved" | "contact" | "title";
+export type FormProblem =
+  | "website"
+  | "secret"
+  | "certificate"
+  | "keyName"
+  | "keyReserved"
+  | "address"
+  | "contact"
+  | "title";
 
 /** Each problem's words: the server's own refusal for the same thing (`errors.vault.*`), but a missing value. */
 export const PROBLEM_KEY: Record<FormProblem, string> = {
@@ -330,6 +344,7 @@ export const PROBLEM_KEY: Record<FormProblem, string> = {
   certificate: "vault.error.certificate",
   keyName: "errors.vault.keyNameInvalid",
   keyReserved: "errors.vault.keyNameReserved",
+  address: "errors.vault.addressInvalid",
   contact: "errors.vault.contactEmpty",
   title: "errors.vault.titleRequired",
 };
@@ -345,6 +360,7 @@ export function formProblem(form: VaultForm, isNew: boolean): FormProblem | null
     const name = form.keyName.trim();
     if (!SECRET_NAME.test(name)) return "keyName";
     if (reservedKeyName(name)) return "keyReserved";
+    if (form.kind === "key" && !keyAddresses(form.address)) return "address";
     if (form.kind !== "certificate" && isNew && !form.secret) return "secret";
   }
   if (form.kind === "contact" && Object.keys(trimmedContact(form.contact)).length === 0) return "contact";
@@ -362,6 +378,7 @@ export function editProblem(
 ): FormProblem | null {
   if (!item.connectionId) return formProblem(form, false);
   const name = form.keyName.trim();
+  if (item.kind === "key" && !keyAddresses(form.address)) return "address";
   if (item.kind !== "key" || name === (item.keyName ?? "")) return null;
   if (!SECRET_NAME.test(name)) return "keyName";
   return reservedKeyName(name) ? "keyReserved" : null;
@@ -381,6 +398,8 @@ export function itemInput(form: VaultForm, scope: VaultScope, access: VaultAcces
   } else if (form.kind === "key") {
     base.keyName = form.keyName.trim();
     base.secret = form.secret;
+    const addresses = keyAddresses(form.address);
+    if (addresses?.length) base.addresses = addresses;
   } else if (form.kind === "certificate") {
     base.keyName = form.keyName.trim();
     base.certificate = certificateInput(form.certificate);
@@ -403,6 +422,7 @@ export function itemPatch(item: VaultItem, form: VaultForm): VaultItemPatch {
     form.keyName.trim() !== (item.keyName ?? "")
   )
     patch.keyName = form.keyName.trim();
+  Object.assign(patch, addressPatch(item, form.address));
   if (item.connectionId) return patch;
   const title = titleOf(form);
   if (title && title !== item.title) patch.title = title;

@@ -14,11 +14,13 @@ import { relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
 import {
+  addressPatch,
   CERTIFICATE_NAME_MAX,
   type CertificateDraft,
   canMoveVaultItem,
   certificateInput,
   deleteWords,
+  keyAddresses,
   NO_CERTIFICATE,
   ownKeyFirst,
 } from "@agenteschat/client/lib/vault";
@@ -130,6 +132,8 @@ export interface ItemDraft {
   match: VaultMatch;
   username: string;
   keyName: string;
+  /** A key's hosts, as typed. */
+  address: string;
   contact: VaultContactFields;
 }
 
@@ -140,6 +144,7 @@ export const draftOf = (i: VaultItem): ItemDraft => ({
   match: i.match,
   username: i.username ?? "",
   keyName: i.keyName ?? "",
+  address: (i.addresses ?? []).join(", "),
   contact: { ...(i.contact ?? {}) },
 });
 
@@ -153,7 +158,7 @@ export function cleanContact(c: VaultContactFields): VaultContactFields {
   return out;
 }
 
-export type DraftErrors = Partial<Record<"title" | "website" | "keyName" | "secret" | "contact", string>>;
+export type DraftErrors = Partial<Record<"title" | "website" | "keyName" | "address" | "secret" | "contact", string>>;
 
 /**
  * What is wrong with a draft before the server says so, in the person's words. `secret`: the value typed, or a
@@ -172,6 +177,7 @@ export function draftErrors(
   if (kind === "login" && !vaultOrigin(d.website)) e.website = t("vault.error.website");
   if ((kind === "key" || kind === "certificate" || kind === "server_key") && !KEY_NAME.test(d.keyName.trim()))
     e.keyName = t("vault.error.keyName");
+  if (kind === "key" && !keyAddresses(d.address)) e.address = t("errors.vault.addressInvalid");
   if (kind === "contact" && Object.keys(cleanContact(d.contact)).length === 0) e.contact = t("vault.error.contact");
   if (kind === "certificate") {
     if (needsSecret && !secret) {
@@ -339,6 +345,27 @@ export function ItemFields({
           />
         </Field>
         {!file && secret}
+        {!file && filled(draft.address) && (
+          <Field
+            label={t("vault.field.address")}
+            error={errors.address}
+            hint={{
+              name: t("common.about", { label: t("vault.field.address") }),
+              text: errors.address || readOnly ? undefined : t("vault.field.addressHelp"),
+            }}
+          >
+            <Input
+              value={draft.address}
+              readOnly={readOnly}
+              inputMode="url"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={readOnly ? undefined : t("vault.field.websitePlaceholder")}
+              onChange={(e) => onDraft({ address: e.target.value })}
+            />
+          </Field>
+        )}
         {title}
         {description}
       </div>
@@ -811,6 +838,7 @@ function patchOf(
   if (d.description.trim() !== item.description) p.description = d.description.trim();
   if (item.kind !== "login" && item.kind !== "contact" && d.keyName.trim() !== (item.keyName ?? ""))
     p.keyName = d.keyName.trim();
+  Object.assign(p, addressPatch(item, d.address));
   if (external) return p;
   // A login with no name goes by its site's, a key or a certificate by its variable's.
   const title =

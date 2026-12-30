@@ -536,6 +536,41 @@ describe("Settings › Vault (ADR 0144)", () => {
     // Nothing on the page asks for it: the client has no way to.
     expect(state.calls.some((c) => /reveal/i.test(c.method))).toBe(false);
   });
+
+  test("a key's address: checked in place, saved as hosts, and only read by who can't edit", async () => {
+    const addresses = ["api.example.com", "uploads.eu-central-1.storage.northwind-industries-holdings.example.net"];
+    const readOnly = { ...KEY, addresses, title: "Read only", can: { edit: false, delete: false } };
+    const items = [
+      { ...KEY, addresses },
+      { ...readOnly, id: "vi-read" },
+      { ...readOnly, id: "vi-none", title: "None yet", addresses: [] },
+    ];
+    const { state, t } = await openVault(seedState(), overviewOf({ items }));
+    const open = async (title: string) => {
+      await click(rows().find((r) => r.textContent?.includes(title)) as HTMLElement);
+      await settle(3);
+      return within(screen().getByRole("dialog", { name: title }));
+    };
+    const address = (dialog: ReturnType<typeof within>) =>
+      dialog.queryByLabelText(t("vault.field.address")) as HTMLInputElement | null;
+    const editing = await open(KEY.title);
+    const field = address(editing) as HTMLInputElement;
+    expect(field.value).toBe(addresses.join(", "));
+    const save = () => click(editing.getByRole("button", { name: t("common.save") }));
+    await type(field, "the Acme one");
+    await save();
+    expect(editing.getByText(t("errors.vault.addressInvalid"))).toBeTruthy();
+    await type(field, "https://api.example.com/v1");
+    await save();
+    await settle(3);
+    expect(state.calls.filter((c) => c.method === "vault.update").map((c) => c.args[2])).toEqual([
+      { addresses: ["api.example.com"] },
+    ]);
+    const reading = await open("Read only");
+    expect(address(reading)?.readOnly).toBe(true);
+    await click(reading.getAllByRole("button", { name: t("common.close") })[0] as Element);
+    expect(address(await open("None yet"))).toBeNull();
+  });
 });
 
 /** Opens the header's Import menu (Radix: keyboard) and picks one of its two files. */

@@ -8,6 +8,7 @@ import { and, desc, type Executor, eq, inArray, type SQL, schema, sql } from "@a
 import { recordAudit } from "../audit";
 import { UUID } from "../authority";
 import { type VaultRunPerson, vaultPersonOfRun } from "./access";
+import { learnAddresses } from "./key-address";
 import {
   VAULT_USE_ACTIONS,
   type VaultDeps,
@@ -70,8 +71,8 @@ export async function recordVaultUse(
   deps: Pick<VaultDeps, "db" | "now">,
   run: VaultRun,
   itemId: string,
-  /** `approvedBy`: the key's owner, whose approval of this one call released it (`releaseVaultKeys`). */
-  use: { action: "fill" | "key"; origin?: string; approvedBy?: string },
+  /** `learn`: the hosts it teaches the key (`checkKeyAddress`). `approvedBy`: the key's owner, whose approval of this one call released it (`releaseVaultKeys`). */
+  use: { action: "fill" | "key"; origin?: string; approvedBy?: string; learn?: string[] },
 ): Promise<void> {
   if (!UUID.test(itemId)) return;
   const { db } = deps;
@@ -97,6 +98,7 @@ export async function recordVaultUse(
       createdAt: now,
     });
     await tx.update(vaultItems).set({ lastUsedAt: now }).where(eq(vaultItems.id, itemId));
+    if (use.learn?.length) await learnAddresses(tx, run.orgId, itemId, use.learn);
     await recordAudit(tx, {
       orgId: run.orgId,
       actor: { type: "agent", id: run.agentId },

@@ -1,4 +1,4 @@
-import { and, desc, type Executor, eq, inArray, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gt, inArray, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
 import { type AuthorityRun, fedByRoutine, type RunAuthority, runAuthority, transcriptKeys } from "./authority";
 import { caches, cachesEnabled } from "./cache";
 import { forwardedOf } from "./forwarded";
@@ -291,6 +291,89 @@ async function outsideRun(db: Executor, orgId: string, runId: string) {
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
   return run ?? null;
+}
+
+/** How far back, and how many runs, an agent may still have a page in mind from (`outsideNames`). */
+const EARLIER_DAYS = 7;
+const EARLIER_RUNS = 20;
+
+/**
+ * Whether text from outside that a run has in front of it names one of these addresses (`keyAddressOf`): what it read,
+ * what the agent's last runs in the conversation read, or a message there that carries some. True too when one of
+ * those runs read the web on its own computer: those words never reach the server.
+ */
+export async function outsideNames(
+  db: Executor,
+  at: { orgId: string; agentId: string; runId: string },
+  addresses: string[],
+): Promise<boolean> {
+  const run = await outsideRun(db, at.orgId, at.runId);
+  if (!run) return true;
+  const tried = run.transcript?.harnessTried;
+  if (Array.isArray(tried) && tried.some((l) => typeof l === "string" && harnessReadsOutside(l))) return true;
+  const named = `(^|[^a-z0-9-])(${addresses.map((a) => a.replaceAll(".", "\\.")).join("|")})([^a-z0-9-]|$)`;
+  // As `refang` reads a defanged one.
+  const names = (text: SQL) =>
+    sql`regexp_replace(${text}, '\\s?[[({]\\s?(\\.|dot)\\s?[])}]\\s?', '.', 'gi') ~* ${named}`;
+  const [here] = await db
+    .select({ createdAt: agentRuns.createdAt, channelId: agentRuns.channelId })
+    .from(agentRuns)
+    .where(eq(agentRuns.id, run.id));
+  const earlier = here
+    ? await db
+        .select({ id: agentRuns.id })
+        .from(agentRuns)
+        .where(
+          and(
+            eq(agentRuns.orgId, at.orgId),
+            eq(agentRuns.agentId, at.agentId),
+            eq(agentRuns.channelId, here.channelId),
+            lt(agentRuns.createdAt, here.createdAt),
+            gt(agentRuns.createdAt, new Date(here.createdAt.getTime() - EARLIER_DAYS * 86_400_000)),
+          ),
+        )
+        .orderBy(desc(agentRuns.createdAt))
+        .limit(EARLIER_RUNS)
+    : [];
+  const [read] = await db
+    .select({ id: agentRunSteps.id })
+    .from(agentRunSteps)
+    .where(
+      and(
+        inArray(agentRunSteps.runId, [run.id, ...earlier.map((r) => r.id)]),
+        or(
+          and(eq(agentRunSteps.kind, "context"), sql`${agentRunSteps.data}->>'readOutside' = 'true'`),
+          and(
+            eq(agentRunSteps.kind, "tool_result"),
+            sql`${agentRunSteps.data}->'data'->>'outside' = 'true'`,
+            names(sql`${agentRunSteps.data}->>'content'`),
+          ),
+        ),
+      ),
+    )
+    .limit(1);
+  if (read) return true;
+  const scope = await conversationScope(db, run);
+  if (!scope) return false;
+  const [told] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        or(
+          scope.where,
+          eq(messages.id, run.triggerMessageId),
+          sql`${messages.id} in (select jsonb_array_elements_text(s.data->'steeredMessageIds')::uuid
+            from agent_run_steps s where s.run_id = ${run.id} and s.kind = 'context')`,
+        ),
+        eq(messages.orgId, at.orgId),
+        carriesOutsideSql(messages.meta),
+        // A line break is two characters in JSON, its letter not one of the address.
+        names(sql`${messages.body} || ' ' || replace(${messages.meta}::text, '\\n', ' ')`),
+      ),
+    )
+    .limit(1);
+  return Boolean(told);
 }
 
 /** The refusal code of a remembered rule naming an address no person wrote (`remember`). */
