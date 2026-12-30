@@ -449,15 +449,18 @@ already kept out of the chat for the call is posted when the call ends first.
 What such a run says before the reply ends no work: while anything the person asked for is out with a colleague
 (`outInCall`: any of the agent's runs for that person in the call, never a heads-up), `say` carries `more`, the line is
 spoken and the work goes on, its step "Waiting for another agent's answer". The run the reply wakes (an answer, a
-failure or an expiry) ends it; a reply that wakes nobody ends it with no words. "Stop" stops the colleagues too, those of
-runs that already ended included. A voice service that doesn't know `more` ends the work at that line.
+failure or an expiry) ends it; a reply that wakes nobody ends it with no words. That run is always one of the call's own:
+what a live call asked never joins a run on a typed message (`startOrJoinRun`), whose answer goes to the chat alone.
+"Stop" stops the colleagues too, those of runs that already ended included, and drops their answers not read yet. A voice service that doesn't know `more` ends the work at that line.
 
 **The colleague asked** has a person waiting on it, one hop from the call (`askingCallOf`): its run starts at once and
 goes first in its computer's line, as a person's. It is told so, and may say one line before its answer: `say_now`,
 which in the agents' conversation posts nothing and is said by the agent that asked, after the colleague's name. Nobody
 checks that line, so it is refused, when taken and again as it is said (`unsayable`), unless only the person who asked
 hears it, in their own conversation with that agent (no guest, no outside meeting), and once the colleague read
-something outside, in a confidential thread, or for a person it doesn't answer. Its words stay in its answer.
+something outside, in a confidential thread, or for a person it doesn't answer. What a computer brain reads outside by
+itself counts from the moment its call begins (a step with `readOutside`), not from the end of its turn. Its words stay
+in its answer.
 
 **The call's chat, for the voice.** The service gets the last messages as it brings an agent in (`recentChat`). What is
 written after that rides, with who wrote it and when, in the notes the server adds to each spoken answer: at most 10

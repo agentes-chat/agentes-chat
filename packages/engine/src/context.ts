@@ -2787,7 +2787,7 @@ async function liveCallLine(db: Database, run: AgentRun) {
   ]);
   const first = unsaid
     ? ""
-    : ` \`say_now\` is spoken to them in the call at once: call it once, in the first step where you know something true about what they asked, in their language. A figure only when you counted it for exactly their question, said as what it is ("8 so far, I'm checking the last ones"); a list's length or another day's number is not their answer. When the count itself takes reading, say in the same step as that reading what you are doing and how much there is ("I'm going through this week's 30 orders now"). Never a guess, and never how long it will take.`;
+    : ` \`say_now\` is spoken to them in the call at once: call it once, alone, right after your first look and before any long reading, with what you know for certain by then about what they asked, in their language. A figure only when you counted it for exactly their question; a list's length or another day's number is not their answer, so then say what you are going through and how much there is ("I'm going through 30 orders now"). Never a guess, and never how long it will take.`;
   return `${person ?? "A person"} is in a live voice call with ${asker?.name ?? "that agent"} right now, waiting for this answer in silence.${first} Finish, and end with the exact answer in one or two sentences that can be said aloud.`;
 }
 

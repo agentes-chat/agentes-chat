@@ -984,7 +984,7 @@ export async function stageNote(
 
 /** What the agent's run reads with work asked out loud: it is the same agent, in a conversation people hear. */
 export const CALL_ASK_GUIDANCE =
-  "You are in this call with them, as yourself: your tools and what you know here are all yours, as in any conversation. Do what they asked now. If it changes or corrects something they asked you before in this call, even when only your voice had it wrong, it takes that one's place: stop what you were doing for it, start nothing more for it, withdraw a request of yours still waiting for it, and never tell its result. Of it, your answer says only what you had already done that can't be undone, like a message sent or an order placed. If it is something else, do both, and your one reply answers both. When only another agent can find it, ask_agent is your very first step, nothing before it, and then your turn ends, whatever that tool says to do meanwhile: one short sentence saying whom you asked, and nothing you don't know yet. Its answer reaches you here and you say it then. When you finish, your reply here is spoken aloud in the call in your voice: write it the way you would say it, in their language, one or two short sentences with the answer itself (the number, the name, what you found), with no headings, lists, links or emoji. That is the whole answer: leave out what they didn't ask for, they ask when they want more. Nothing goes to the call's chat unless they asked you to write or send something there, or the answer is a link, a list or code, which can't be said: then write a line with only --- after your spoken lines and, under it, exactly what goes in the chat, as short as it can be, and your spoken lines say it is there in a few words. Never post progress or what you are doing there. Don't post in other conversations unless they asked for that. If you can't do it, say why in one sentence.";
+  "You are in this call with them, as yourself: your tools and what you know here are all yours, as in any conversation. Do what they asked now. If it changes or corrects something they asked you before in this call, even when only your voice had it wrong, it takes that one's place: stop what you were doing for it, start nothing more for it, withdraw a request of yours still waiting for it, and never tell its result. Of it, your answer says only what you had already done that can't be undone, like a message sent or an order placed. If it is something else, do both, and your one reply answers both. When only another agent can find it, ask_agent is your very first step, nothing before it, and then your turn ends, whatever that tool says to do meanwhile: one short sentence saying you are finding out, and nothing you don't know yet. Its answer reaches you here and you say it then. When you finish, your reply here is spoken aloud in the call in your voice: write it the way you would say it, in their language, one or two short sentences with the answer itself (the number, the name, what you found), with no headings, lists, links or emoji. That is the whole answer: leave out what they didn't ask for, they ask when they want more. Nothing goes to the call's chat unless they asked you to write or send something there, or the answer is a link, a list or code, which can't be said: then write a line with only --- after your spoken lines and, under it, exactly what goes in the chat, as short as it can be, and your spoken lines say it is there in a few words. Never post progress or what you are doing there. Don't post in other conversations unless they asked for that. If you can't do it, say why in one sentence.";
 
 /** What it reads besides, asked in a meeting with people from outside. */
 const meetingAskGuidance = (callId: string) =>
@@ -1485,8 +1485,8 @@ export async function inviteByName(deps: CallsDeps, userId: string, call: { orgI
 
 /**
  * Stops the agent's runs that work asked out loud in this call started, as `userId` would from the app: theirs, and
- * anyone's when they may stop that agent (`cancelRun`), with what those asked other agents. What they asked and it
- * hasn't read goes too, or the stop would hand it on to a run of its own. Refused only when nothing of it was theirs to
+ * anyone's when they may stop that agent (`cancelRun`), with what those asked other agents. What they asked, or another
+ * agent answered for them, and it hasn't read goes too, or the stop would hand it on to a run of its own. Refused only when nothing of it was theirs to
  * stop. `theirs`: only what they asked.
  */
 export async function stopCallWork(
@@ -1504,24 +1504,29 @@ export async function stopCallWork(
     .select({ id: channels.id })
     .from(channels)
     .where(and(eq(channels.orgId, call.orgId), eq(channels.dmKey, personAgentDmKey(userId, agentId))));
-  const askedHere = and(
-    eq(messages.orgId, call.orgId),
-    inArray(messages.channelId, [call.channelId, ...(own ? [own.id] : [])]),
-    gte(messages.createdAt, call.startedAt),
-    eq(messages.authorAgentId, agentId),
-    sql`${messages.meta}->'notice'->>'kind' = 'call_ask'`,
-    sql`${messages.meta}->'notice'->'refs'->>'callId' = ${call.id}`,
-  );
   const active = and(
     eq(agentRuns.orgId, call.orgId),
     eq(agentRuns.agentId, agentId),
     inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
   );
-  const asked = await db
-    .select({ id: messages.id })
+  const notices = await db
+    .select({ id: messages.id, meta: messages.meta })
     .from(messages)
-    .where(and(askedHere, sql`${messages.meta}->'notice'->'refs'->>'personId' = ${userId}`));
-  const mine = sql`${`{${asked.map((m) => m.id).join(",")}}`}::uuid[]`;
+    .where(
+      and(
+        eq(messages.orgId, call.orgId),
+        inArray(messages.channelId, [call.channelId, ...(own ? [own.id] : [])]),
+        gte(messages.createdAt, call.startedAt),
+        eq(messages.authorAgentId, agentId),
+        sql`${messages.meta}->'notice'->>'kind' in ('call_ask', 'consult_reply')`,
+      ),
+    );
+  const asked: string[] = [];
+  for (const m of notices) {
+    const ask = await callAskBehind(db, { orgId: call.orgId, agentId, triggerMessageId: m.id }, m.meta);
+    if (ask?.callId === call.id && ask.personId === userId) asked.push(m.id);
+  }
+  const mine = sql`${`{${asked.join(",")}}`}::uuid[]`;
   const without = (ids: typeof agentRuns.pendingMessageIds | typeof agentRuns.afterMessageIds) =>
     sql`array(select p from unnest(${ids}) with ordinality u(p, n) where p <> all(${mine}) order by n)`;
   // What waits for the end of someone else's work (`startOrJoinRun`) is theirs to stop, though that work isn't.
@@ -1730,8 +1735,8 @@ async function outsideCall(db: Executor, callId: string) {
  * included), if the call and the agent are still there. Done: its answer. Stopped on a question: the question, answered
  * in the chat. Waiting on an approval or something else from them, or failed: a line saying so, in the language of who
  * asked. What it wrote as it stopped comes before either. Canceled: nothing, someone stopped it. Every one of them ends
- * the agent's work there, but an answer said while another agent's is still to come (`outInCall`): that work goes on
- * until the run its reply wakes ends. `parked` (`call.wait`): what its work waits on and until when, unless it went on
+ * the agent's work there, but while another agent's answer to who asked is still to come (`outInCall`): that work goes
+ * on until the run its reply wakes ends. `parked` (`call.wait`): what its work waits on and until when, unless it went on
  * meanwhile; the agent stops showing it works until it does. People in an
  * outside meeting hear an answer or a question, or only that the rest is in the app: why it failed or waits is for who
  * asked, in the conversation it was asked in. With who asked gone, or their tile no longer theirs, they hear nothing. A
@@ -1764,11 +1769,14 @@ export async function sayRunAnswer(
         .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, input.agentId)))
     : [];
   const status = input.status ?? "done";
-  const out =
-    call && status === "done"
-      ? await outInCall(db, { orgId: call.orgId, agentId: input.agentId, callId: call.id })
-      : [];
-  const goesOn = out.some((o) => o.personId === (input.personId ?? null));
+  const ended = status === "done" || status === "failed" || status === "canceled";
+  const at = call && ended ? { orgId: call.orgId, agentId: input.agentId, callId: call.id, runId: input.runId } : null;
+  // What a run that failed or was stopped asked itself holds its work open no more.
+  const out = at ? (await outInCall(db, at)).filter((o) => status === "done" || o.run.id !== input.runId) : [];
+  const personId = input.personId ?? null;
+  // A reply that came as this one ended already has a run of its own, which ends the work.
+  const goesOn =
+    out.some((o) => o.personId === personId) || !!(at && (await otherWork(db, at, { personId, later: true })));
   const more = goesOn ? { more: true } : {};
   const asker = { ...(input.personId ? { askedBy: `u:${input.personId}` } : {}), ...more };
   const meeting = call && (await outsideMeetingOf(db, call));
@@ -1780,7 +1788,7 @@ export async function sayRunAnswer(
       : { speaker: null, tile: undefined };
     const words = speaker && (await saidInMeeting(deps, call, input, status));
     // With no words it still ends the work there.
-    if (!words && (goesOn || (status !== "done" && status !== "canceled" && status !== "failed"))) return;
+    if (!words && (goesOn || !ended)) return;
     // The voice service knows who asked by their tile alone.
     const by = { ...(tile ? { askedBy: `${meetingIdentity(meeting.id)}#${tile}` } : {}), ...more };
     // `null`: the voice it has there, never the one this workspace gave it.
@@ -1788,11 +1796,7 @@ export async function sayRunAnswer(
     return;
   }
   // Its work for the call is over: its screen leaves its tile a moment later, said or not (a failed `say` included).
-  if (
-    call?.state === "live" &&
-    p?.state === "in" &&
-    (status === "done" || status === "failed" || status === "canceled")
-  )
+  if (call?.state === "live" && p?.state === "in" && ended)
     await enqueue(
       db,
       callScreenOffJob({ orgId: call.orgId, callId: call.id, agentId: input.agentId, runId: input.runId }, nowOf(deps)),
@@ -1814,7 +1818,10 @@ export async function sayRunAnswer(
   const hushed = call?.state === "live" && (await askedBeforeGuest(db, call.id, run ?? null, nowOf(deps)));
   if (call?.state === "live" && p?.state === "in") {
     const at = { ...input, orgId: call.orgId };
-    const step = (await otherWork(db, at)) ? {} : { step: out.length ? "Waiting for another agent's answer" : null };
+    // Nor is a step told of work asked before a guest came (`tellNow` knows that of this run alone).
+    let waits = false;
+    for (const o of out) waits ||= !(await askedBeforeGuest(db, call.id, o.run, nowOf(deps)));
+    const step = (await otherWork(db, at)) ? {} : { step: waits ? "Waiting for another agent's answer" : null };
     const paused = await pausedWork(db, call, { id: input.runId, agentId: input.agentId });
     await tellNow(deps, at, run ?? null, { ...step, paused }, nowOf(deps));
   }

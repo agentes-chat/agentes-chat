@@ -1245,7 +1245,7 @@ async function endCallWork(db: Database, asker: AgentRun) {
   if (!ask) return;
   const at = { orgId: asker.orgId, agentId: asker.agentId, callId: ask.callId };
   if ((await outInCall(db, at)).some((o) => o.personId === ask.personId)) return;
-  if (await otherWork(db, { ...at, runId: asker.id })) return;
+  if (await otherWork(db, { ...at, runId: asker.id }, { personId: ask.personId })) return;
   // Loaded here: the call engine stops runs, and what they asked, through this module.
   await (await import("./calls/bridge")).spokenRunEnded(db, asker, "canceled");
 }

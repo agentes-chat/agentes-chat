@@ -433,7 +433,7 @@ export async function callScreenIdle(
   shownRuns.delete(input.runId);
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
   if (live?.screenBy !== "work" || (await callControls(deps.db, live.id)).has(input.agentId)) return;
-  if (await otherWork(deps.db, input, true)) return;
+  if (await otherWork(deps.db, input, { any: true })) return;
   await deps.voice.shareAgent(input.orgId, input.callId, input.agentId, false);
   await setScreenBy(deps.db, input.callId, input.agentId, null);
 }
