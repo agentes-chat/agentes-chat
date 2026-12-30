@@ -41,6 +41,8 @@ export function storedStrings(key: string): string[] {
 
 export const STORAGE_KEYS = {
   theme: "agentes.theme",
+  /** The dark theme's tone on this device ("graphite" or "black"; nothing: the default). index.html reads it too. */
+  darkTone: "agentes.darkTone",
   /** The support chat's conversation token, with whose it is (`@agenteschat/client/lib/support-chat`). */
   supportChat: "agentes.supportChat",
   /** JSON list of user ids: who has seen the microphone's first-press dialog where voice doesn't become text yet. */
@@ -90,8 +92,6 @@ export const STORAGE_KEYS = {
   sidebarCollapsed: "agentes.sidebar.collapsed",
   /** Prefix (`.<user id>.<org id>`): the sidebar categories that person closed in that workspace (JSON array of ids). */
   sidebarSections: "agentes.sidebar.sections",
-  /** Prefix (`.<user id>.<org id>`): which Home sections this person folded in this browser. */
-  homeFolded: "agentes.home.folded",
   /** The widgets each person views in color in this browser (ADR 0324 §3). */
   colorfulWidgets: "agentes.widgets.colorful",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed a channel's members column there. */
