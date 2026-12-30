@@ -35,8 +35,9 @@ export function localeSync(input: {
 
 /**
  * Runs `localeSync` once per signed-in person, when their `/me` arrives from the server. While the one this device kept
- * of its last opening is read again (`reading`) it waits: that one knows of no language picked elsewhere since. One
- * picked here during that wait stays, for the answer may be from before it: whoever took the pick sent it.
+ * of its last opening is read again (`reading`) it waits: that one knows of no language picked elsewhere since. A
+ * language this device came to keep during that wait shows instead of the answer's, which may be from before it: it was
+ * picked here, and sent by whoever took the pick, or another tab matched it with the server first.
  */
 export function useLocaleSync(opts: {
   user: { id: string; locale?: string | null; localeAuto?: boolean } | null | undefined;
@@ -61,7 +62,13 @@ export function useLocaleSync(opts: {
       return;
     }
     done.current = user.id;
-    if (began.current?.id === user.id && began.current.stored !== state.stored) return;
+    const before = began.current;
+    began.current = null;
+    const { stored, pending } = state;
+    if (before?.id === user.id && stored && stored !== before.stored && !pending) {
+      apply(stored === "auto" ? detected() : stored, stored);
+      return;
+    }
     const next = localeSync({ state, detected: detected(), server: user });
     apply(next.use, next.store);
     // Not sent: the next sign-in tries again (emails stay in the last language the server heard).
