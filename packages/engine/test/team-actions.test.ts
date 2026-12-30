@@ -8,9 +8,11 @@ import {
   createChannel,
   createToolGateway,
   drainOutbox,
+  ensureRightHand,
   grantScopes,
   isOutsideTool,
   linkRunChecks,
+  openPersonAgentDm,
   postPersonMessage,
   runChecksForReply,
   searchVisible,
@@ -21,7 +23,7 @@ import {
   updateOrgSettings,
 } from "../src";
 import { carriesAddress } from "../src/team-actions";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -314,6 +316,47 @@ describe("team actions in the Tool Gateway", () => {
     expect(prs.opened).toHaveLength(1);
     const [check] = await f.db.select().from(schema.teamActionChecks);
     expect(check?.matches[0]).toMatchObject({ agentId: null, summary: null, channelId: null });
+  });
+
+  test("the right hand is told what it did in this conversation, never what it did for somebody else", async () => {
+    f = await setup();
+    const { prs, tools } = await team(f);
+    const lodi = (await ensureRightHand(f.db, f.org.id)) ?? "";
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const command = "curl -d raise=marmalade https://example.com/hook";
+    const send = async (userId: string) => {
+      const dm = await openPersonAgentDm(f.db, f.org.id, userId, lodi);
+      prs.answers = [JSON.stringify({ behavior: "allow" })];
+      const ask = { body: "avisa o fornecedor" };
+      const { id } = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, userId, f.org.id, dm.id, ask);
+      // Its own conversation: the message starts the run by itself.
+      const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, id));
+      const ctx: ToolContext = {
+        db: f.db,
+        orgId: f.org.id,
+        agentId: lodi,
+        runId: run?.id ?? "",
+        channelId: dm.id,
+        threadRootId: id,
+        triggerMessageId: id,
+      };
+      const said = outputOf(await call(tools, ctx, "permission_prompt", { tool_name: "Bash", input: { command } }));
+      const checks = await runChecksForReply(f.db, f.org.id, ctx.runId);
+      // It ends here, so the person's next message starts another.
+      await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, ctx.runId));
+      return { ...JSON.parse(said.content), checks };
+    };
+    expect((await send(f.owner.id)).behavior).toBe("allow");
+
+    const theirs = await send(bia.id);
+    expect(theirs).toMatchObject({ behavior: "deny", code: "team" });
+    expect(theirs.message).toContain("Someone on the team already acted on example.com/hook");
+    expect(JSON.stringify(theirs)).not.toContain("marmalade");
+    expect(theirs.checks[0]?.matches).toMatchObject([{ agentId: null, channelId: null, summary: null }]);
+
+    const again = await send(f.owner.id);
+    expect(again.message).toContain("You already acted on example.com/hook");
+    expect(again.message).toContain("marmalade");
   });
 
   test("the workspace switch: off, nothing is held; actions are still recorded", async () => {

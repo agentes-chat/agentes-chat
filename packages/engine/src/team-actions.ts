@@ -14,6 +14,7 @@ import {
   schema,
 } from "@agenteschat/db";
 import { caches } from "./cache";
+import { isRightHandId } from "./right-hand";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder, registerReindexSource } from "./search";
 import { maskCredentials } from "./tool-detail";
 import { opensPullRequest, toolKind } from "./tools/run-policy";
@@ -384,8 +385,11 @@ export async function checkTeamAction(
     .limit(MAX_MATCHES);
   if (rows.length === 0) return GO;
   const visible = new Set(await agentSearchChannels(db, ctx.orgId, ctx.agentId, ctx.channelId));
+  // The right hand is one agent for everyone: what it did for one person isn't told in another's conversation.
+  const rightHand = await isRightHandId(db, ctx.orgId, ctx.agentId);
   const matches: TeamActionMatch[] = rows.map((r) => {
-    const shown = r.agentId === ctx.agentId || (r.channelId !== null && visible.has(r.channelId));
+    const own = r.agentId === ctx.agentId && !rightHand;
+    const shown = own || (r.channelId !== null && visible.has(r.channelId));
     return {
       actionId: r.id,
       agentId: shown ? r.agentId : null,
