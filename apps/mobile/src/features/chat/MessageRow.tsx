@@ -1171,20 +1171,19 @@ function RowBody({
   // name, and keeps it when a long source wraps onto a second line.
   const relayFace =
     (source !== null || helping) && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
+  const centred = (source !== null || relayFace) && styles.relayRow;
   // In channels each turn gets one byline: the name, then its time. DMs keep just the tags that carry information.
   // Compact names every turn, on its words' first line.
   const named = source !== null || showBubbleAuthor(look.names, Boolean(helping));
   const who = () => (
-    <View
-      style={[styles.who, source !== null && styles.relayRow, m.author.type === "person" && page && styles.whoRoom]}
-    >
+    <View style={[styles.who, centred, m.author.type === "person" && page && styles.whoRoom]}>
       {compact ? (
         <>
           {relayFace}
           {authorName}
         </>
       ) : named ? (
-        <View style={[styles.byline, source !== null && styles.relayRow]}>
+        <View style={[styles.byline, centred]}>
           {relayFace}
           {authorName}
           {routineName}
