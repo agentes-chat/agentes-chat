@@ -41,6 +41,7 @@ import {
   sharedWithAgent,
   type VaultRunPerson,
   vaultPersonOfRun,
+  viewerSees,
 } from "./access";
 import {
   assertKeyNameFree,
@@ -198,6 +199,20 @@ export async function listUsableVault(
     ),
     ...(item.keyName && !item.ownerUserId && ownNames.has(item.keyName) ? { behindOwn: true as const } : {}),
   }));
+}
+
+/** The names of the keys shared with an agent that `userId` sees in the app: what they may hand its tool servers. */
+export async function sharedKeyNames(db: Executor, orgId: string, agentId: string, userId: string): Promise<string[]> {
+  const membership = await getMembership(db, userId, orgId);
+  if (!membership) return [];
+  const viewer = { userId, roleIds: membership.roleIds, manages: can(membership, "manage_credentials") };
+  const state = await keysNamed(db, orgId, null, ["key"]);
+  const names = state.items.flatMap((item) => {
+    const columns = effectiveColumns(item, connectionOf(state, item));
+    const seen = viewerSees(item.ownerUserId, columns, viewer) && sharedWithAgent(columns, agentId);
+    return item.keyName && seen ? [item.keyName] : [];
+  });
+  return [...new Set(names)].sort();
 }
 
 /**
@@ -446,14 +461,25 @@ const keyOrder = (personId: string | null) => (a: ItemRow, b: ItemRow) => {
 };
 
 /**
- * The workspace's keys (`kinds`) with these variable names and their connections: only those rows, never the whole
- * Vault (a command asks for a few names).
+ * The workspace's keys (`kinds`) with these variable names (null: any) and their connections: only those rows, never
+ * the whole Vault (a command asks for a few names).
  */
-async function keysNamed(db: Executor, orgId: string, names: string[], kinds: VaultItemKind[]): Promise<VaultState> {
+async function keysNamed(
+  db: Executor,
+  orgId: string,
+  names: string[] | null,
+  kinds: VaultItemKind[],
+): Promise<VaultState> {
   const items = await db
     .select()
     .from(vaultItems)
-    .where(and(eq(vaultItems.orgId, orgId), inArray(vaultItems.kind, kinds), inArray(vaultItems.keyName, names)));
+    .where(
+      and(
+        eq(vaultItems.orgId, orgId),
+        inArray(vaultItems.kind, kinds),
+        names ? inArray(vaultItems.keyName, names) : undefined,
+      ),
+    );
   const ids = [...new Set(items.flatMap((item) => (item.connectionId ? [item.connectionId] : [])))];
   const connections =
     ids.length === 0

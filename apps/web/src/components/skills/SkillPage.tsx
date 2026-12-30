@@ -16,6 +16,7 @@ import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-h
 import {
   changedByText,
   changesSinceLink,
+  rightHandFollows,
   SKILL_UPDATE_TOAST,
   skillBodyToRead,
   skillChangedMeanwhile,
@@ -26,6 +27,7 @@ import {
   skillUpdateErrorText,
   skillUpdateWords,
 } from "@agenteschat/client/lib/skills";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Alert,
   Avatar,
@@ -197,7 +199,9 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
   const nameOf = (agentId: string) => dir.agentById.get(agentId)?.name ?? t("channel.unknownAgent");
   const personName = (userId: string) => dir.memberById.get(userId)?.name ?? t("channel.unknownPerson");
   // A personal skill is its person's to change; a team one, who manages agents'. Everyone else reads it.
-  const manages = s.ownerUserId ? s.ownerUserId === me.user.id : can(org, "manage_agents");
+  // One the right hand follows with everyone, only administrators.
+  const adminsOnly = rightHandFollows(s, rightHandOf(dir.agents)?.id) && !can(org, "administrator");
+  const manages = s.ownerUserId ? s.ownerUserId === me.user.id : can(org, "manage_agents") && !adminsOnly;
   const agentIds = s.agentIds ?? [];
   const weekUses = s.weekUses ?? 0;
   const history = s.history ?? [];
@@ -505,6 +509,13 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
           </div>
         </div>
       </header>
+
+      {adminsOnly && can(org, "manage_agents") && (
+        <p className="muted ac-iconline">
+          <Icon name="lock" size={16} />
+          <span>{t(modeKey(org, "agentPage.lock.rightHand"), { name: lodi.name })}</span>
+        </p>
+      )}
 
       {manages && waiting && (
         <section className="sk-choice" aria-label={t("skills.waitingChip")}>

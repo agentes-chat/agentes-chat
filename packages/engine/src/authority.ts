@@ -1,4 +1,4 @@
-import { and, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gte, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { briefOfMessage } from "./background";
 import { caches, cachesEnabled } from "./cache";
 import { threadIsConfidential } from "./confidential";
@@ -491,16 +491,35 @@ export async function runChain(
   return id ? null : { agentIds: [...seen], runIds, rootMessageId: null };
 }
 
-/**
- * Whether someone else wrote into a run of the chain while it worked (`meta.steeredRunIds`): a person other than
- * `forUserId`, or an agent whose message isn't theirs. Their words reached the run outside the request it roots in.
- */
-export async function steeredByOthers(db: Executor, orgId: string, forUserId: string, runIds: string[]) {
+/** What says whose words a message that asks something of a run carries. */
+const ASKED_COLUMNS = {
+  id: messages.id,
+  authorType: messages.authorType,
+  authorUserId: messages.authorUserId,
+  agentRunId: messages.agentRunId,
+  origin: messages.origin,
+  meta: messages.meta,
+};
+
+/** These messages, as what a run was asked is read (`writtenInto`). */
+export const messagesAsked = (db: Executor, orgId: string, ids: string[] | SQL) =>
+  db
+    .select(ASKED_COLUMNS)
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        Array.isArray(ids) ? inArray(messages.id, ids) : sql`${messages.id} = any(array(${ids}))`,
+      ),
+    );
+
+/** The messages written into these runs while they worked (`meta.steeredRunIds`). */
+export async function writtenInto(db: Executor, orgId: string, runIds: string[]) {
   const runs = await db
     .select({ channelId: agentRuns.channelId, createdAt: agentRuns.createdAt, triggerId: agentRuns.triggerMessageId })
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, runIds)));
-  if (runs.length === 0) return false;
+  if (runs.length === 0) return [];
   const since = new Date(Math.min(...runs.map((r) => r.createdAt.getTime())));
   // Where they were asked too: a run sent on elsewhere (`moveRun`) keeps what reached it there.
   const asked = await db
@@ -515,8 +534,8 @@ export async function steeredByOthers(db: Executor, orgId: string, forUserId: st
         ),
       ),
     );
-  const written = await db
-    .select({ id: messages.id, authorType: messages.authorType, authorUserId: messages.authorUserId })
+  return db
+    .select(ASKED_COLUMNS)
     .from(messages)
     .where(
       and(
@@ -526,7 +545,14 @@ export async function steeredByOthers(db: Executor, orgId: string, forUserId: st
         sql`${messages.meta} -> 'steeredRunIds' ?| ${`{${runIds.join(",")}}`}::text[]`,
       ),
     );
-  for (const m of written) {
+}
+
+/**
+ * Whether someone else wrote into a run of the chain while it worked (`writtenInto`): a person other than
+ * `forUserId`, or an agent whose message isn't theirs. Their words reached the run outside the request it roots in.
+ */
+export async function steeredByOthers(db: Executor, orgId: string, forUserId: string, runIds: string[]) {
+  for (const m of await writtenInto(db, orgId, runIds)) {
     if (m.authorType === "person") {
       if (m.authorUserId !== forUserId) return true;
       continue;

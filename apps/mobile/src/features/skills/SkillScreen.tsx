@@ -15,6 +15,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
+  rightHandFollows,
   SKILL_UPDATE_TOAST,
   skillBodyToRead,
   skillLine,
@@ -23,6 +24,7 @@ import {
   skillTitle,
 } from "@agenteschat/client/lib/skills";
 import { excerpt } from "@agenteschat/client/lib/text";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useIsFocused } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -110,7 +112,9 @@ function OneSkill({ id, teach }: { id: string; teach: boolean }) {
   // Taken out from here, the page is on its way back: it doesn't say so of itself.
   const out = useRef(false);
   const acts = useSkillActs();
-  const manages = s ? (s.ownerUserId ? s.ownerUserId === meId : can(org, "manage_agents")) : false;
+  // One the right hand follows with everyone, only administrators change.
+  const adminsOnly = rightHandFollows(s, rightHandOf(dir.agents)?.id) && !can(org, "administrator");
+  const manages = s ? (s.ownerUserId ? s.ownerUserId === meId : can(org, "manage_agents") && !adminsOnly) : false;
   const title = s ? skillTitle(s) : "";
   const more = useMore(s, manages, () => {
     out.current = true;
@@ -194,6 +198,11 @@ function OneSkill({ id, teach }: { id: string; teach: boolean }) {
     >
       {skill.data ? (
         <Loaded>
+          {adminsOnly && can(org, "manage_agents") ? (
+            <Text variant="footnote" tone="muted" style={styles.words}>
+              {t(modeKey(org, "agentPage.lock.rightHand"), { name })}
+            </Text>
+          ) : null}
           <Inside s={skill.data} manages={manages} onEdit={() => acts.edit(s)} />
         </Loaded>
       ) : skill.isError ? (

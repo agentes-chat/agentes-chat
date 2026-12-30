@@ -26,7 +26,7 @@ import { nextRoutineTime, requireHearingsOwner, requireTrustSetter, updateRoutin
 import { enqueueIndex } from "./search";
 import { revertSettings } from "./settings-proposals";
 import { restoreSkillSnapshot, type SkillSnapshot } from "./skill-updates";
-import { sameSkillScope, writeSkillBody } from "./skills";
+import { requireRightHandWriter, sameSkillScope, writeSkillBody } from "./skills";
 import { closeThread, getThread, reopenThread, updateThread } from "./threads";
 import { canonicalJson } from "./tools/json-schema";
 import { deleteWikiPage, getWikiPage, getWikiVersion, restoreWikiPage, updateWikiPage } from "./wiki";
@@ -743,6 +743,13 @@ async function requireMayUndo(db: Database, userId: string, a: Row) {
   const subjectId =
     a.kind === "agent.settings_changed" && a.targetType === "agent" && a.targetId ? a.targetId : a.agentId;
   const agent = await getAgent(db, a.orgId, subjectId);
+  if (a.kind === "skill.created" || a.kind === "skill.updated") {
+    const [skill] = await db
+      .select()
+      .from(schema.skills)
+      .where(and(eq(schema.skills.orgId, a.orgId), eq(schema.skills.id, a.targetId)));
+    if (skill) await requireRightHandWriter(db, membership, skill);
+  }
   if (agent ? managesAgent(agent, userId, membership) : can(membership, "manage_agents")) return;
   // Which skills it has is who edits it (`SETTING_GROUP`), as `setAgentSkills` takes.
   const fields = (a.params as { fields?: unknown }).fields;
