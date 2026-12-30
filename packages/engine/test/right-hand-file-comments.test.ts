@@ -4,7 +4,10 @@ import {
   type ArtifactActor,
   createContextToolSource,
   createLiveFile,
+  createLiveFileToolSource,
+  createLiveImages,
   createToolGateway,
+  deleteArtifact,
   insertMessage,
   liveFileAccess,
   openFileConversation,
@@ -17,8 +20,10 @@ import {
   runPerson,
   setFileAccess,
   type ToolContext,
+  updateArtifact,
 } from "../src";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
+import { liveDocsFor } from "./live-fixtures";
 
 /**
  * A comment on a file the right hand made (ADR 0199, addendum of 2026-12-30): it is an agent of that file's
@@ -156,6 +161,50 @@ describe("a comment on a file the right hand made, that names nobody", () => {
       .set({ editorUserIds: [bia.id] })
       .where(eq(schema.artifacts.id, file[0]?.id ?? ""));
     expect(await modeOf(actor)).toBe("edit");
+  });
+
+  test("a teammate who only views it: the refusal says that, and who can change it", async () => {
+    const { comment, runOf, file } = await anasFile("view");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const live = liveDocsFor(f, "a");
+    const images = createLiveImages({ artifacts: f.artifactDeps, live, gateway: f.gateway });
+    const gateway = createToolGateway({
+      sources: [createLiveFileToolSource({ artifacts: f.artifactDeps, live, images })],
+    });
+    const edit = async (ctx: ToolContext) => {
+      const done = await gateway.invoke(ctx, {
+        toolUseId: "tu_1",
+        name: "edit_spreadsheet",
+        input: { ops: [{ op: "set", range: "A1", values: [[42]] }] },
+      });
+      if (done.type !== "result") throw new Error(`not a result: ${done.type}`);
+      return done.output;
+    };
+    try {
+      const { ctx, actor } = runOf(await comment(bia.id, "put 42 in the first cell"));
+      const refused = await edit(ctx);
+      expect(refused.isError).toBe(true);
+      expect(refused.content).toContain("the person who asked you only views it");
+      expect(refused.content).toContain("give them edit access");
+      // Not where the file is, nor a copy of it: neither is why, nor the way out.
+      expect(refused.content).not.toMatch(/a conversation you aren't in|the Drive|Make your own/);
+      await expect(updateArtifact(f.artifactDeps, actor, f.org.id, file.id, { content: {} })).rejects.toThrow(
+        /only views it\. Say so: someone who edits it/,
+      );
+      await expect(deleteArtifact(f.artifactDeps, actor, f.org.id, file.id)).rejects.toThrow(
+        /only views it\. Say so: who made it, who asked an agent for it or an admin can/,
+      );
+
+      // Where the file's own list keeps the agent to viewing, that is the reason, whoever asks.
+      await f.db
+        .update(schema.artifacts)
+        .set({ createdByType: "person", createdById: f.owner.id, agentBase: "view" })
+        .where(eq(schema.artifacts.id, file.id));
+      const listed = await edit(ctx);
+      expect(listed.content).toContain("its access lets you read it, not change it");
+    } finally {
+      await live.stop();
+    }
   });
 
   test("somebody who can't open the file, a link's visitor included: no comment, so no answer", async () => {

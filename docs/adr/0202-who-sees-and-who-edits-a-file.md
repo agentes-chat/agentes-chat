@@ -63,7 +63,9 @@ itself reached every agent.
    an agents' DM). It still widens nobody: those readers see the file anyway. See ADR 0053 §2.
    *Amended 2026-12-30:* the right hand answers everyone, each as themselves (ADR 0137), so on a file with limited
    editors it only views while the person behind its run only views (`viewsForItsPerson`), also a file it made or one
-   that names it to edit. A run nobody is behind keeps the level of the list.
+   that names it to edit. A run nobody is behind keeps the level of the list. The refusal says which of the two it is
+   (`whyAgentViews`): the person who asked only views the file, and who can change it or give them edit access; or the
+   agent's own level, and what it can do instead.
 6. **Who changes it.** `PUT …/artifacts/{id}/access` (`setFileAccess`): someone who reads the file where it lives and
    edits it; for a Drive file, its maker or an administrator. Others get 403 `artifact.sharing_forbidden`, and the
    apps show them the list as it is, read-only. Levels outside the three are 400 `artifact.access_invalid`; people,

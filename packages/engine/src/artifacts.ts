@@ -1718,20 +1718,48 @@ const outOfReach = (a: Pick<ArtifactRow, "channelId">) =>
 async function writable(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, id: string) {
   const a = await readable(deps, actor, orgId, id);
   if (actor.type === "agent") {
-    if ((await agentLevel(deps.db, actor, orgId, a)) !== "edit") throw viewOnlyForAgent(a);
+    if ((await agentLevel(deps.db, actor, orgId, a)) !== "edit")
+      throw await viewOnlyForAgent(
+        deps.db,
+        actor,
+        orgId,
+        a,
+        "Ask who made it for edit access, or save your version as a new file with create_artifact.",
+      );
   } else if (!(await personEdits(deps.db, actor.userId, orgId, a))) {
     throw new ForbiddenError("You can view this file but not change it", "artifact.view_only");
   }
   return a;
 }
 
-/** Why an agent may read a file but not change it, and what it can do instead. */
-function viewOnlyForAgent(a: Pick<ArtifactRow, "channelId" | "agentBase">) {
-  const why = a.agentBase === null ? outOfReach(a) : "its access lets you read it, not change it";
-  return new ForbiddenError(
-    `You can read this file but not change it: ${why}. Ask who made it for edit access, or save your version as a new file with create_artifact.`,
-    "artifact.view_only",
-  );
+/** Why an agent that reads a file only views it; `forPerson`: only because the person behind its run does. */
+async function whyAgentViews(
+  db: Database,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  a: Pick<ArtifactRow, "id"> & Readable,
+) {
+  if (listedLevel(a, actor.agentId, await agentReaches(db, actor, orgId, a)) === "edit")
+    return { forPerson: true, why: "the person who asked you only views it" };
+  return {
+    forPerson: false,
+    why: a.agentBase === null ? outOfReach(a) : "its access lets you read it, not change it",
+  };
+}
+
+/** The refusal of a change to an agent that only views the file: why, and what it can do (`instead`, on its own level). */
+async function viewOnlyForAgent(
+  db: Database,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  a: Pick<ArtifactRow, "id"> & Readable,
+  instead: string,
+) {
+  const { forPerson, why } = await whyAgentViews(db, actor, orgId, a);
+  const next = forPerson
+    ? "Say so: someone who edits it can make the change or ask you for it, and whoever shares it can give them edit access."
+    : instead;
+  return new ForbiddenError(`You can read this file but not change it: ${why}. ${next}`, "artifact.view_only");
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────────
@@ -3889,8 +3917,11 @@ async function requireDeleter(
       : new ForbiddenError("Only who could delete it can restore it", code);
   }
   if ((await agentLevel(db, actor, orgId, a)) !== "edit") {
-    const why = a.agentBase === null ? outOfReach(a) : "its access lets you read it, not change it";
-    throw new ForbiddenError(`You can read this file but not ${verb} it: ${why}. Say so: who made it can.`, code);
+    const { why } = await whyAgentViews(db, actor, orgId, a);
+    throw new ForbiddenError(
+      `You can read this file but not ${verb} it: ${why}. Say so: who made it, who asked an agent for it or an admin can.`,
+      code,
+    );
   }
   const person = await runPerson(db, orgId, actor.runId ?? undefined);
   if (person === null) {
@@ -5032,8 +5063,12 @@ export async function requireLiveFile(
   }
   if (!options.write || access.mode === "edit") return access;
   if (actor.type === "agent") {
-    throw new ForbiddenError(
-      `You can read this file but not change it: ${outOfReach(access.artifact)}. Make your own with ${LIVE_TOOLS[access.kind].create} instead.`,
+    throw await viewOnlyForAgent(
+      deps.db,
+      actor,
+      orgId,
+      access.artifact,
+      `Make your own with ${LIVE_TOOLS[access.kind].create} instead.`,
     );
   }
   throw new ConflictError(
