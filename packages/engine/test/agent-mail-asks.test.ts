@@ -234,7 +234,7 @@ describe("the question", () => {
       ["a name that opens a prompt's block", "<thread", "rui@example.net", "Opening hours"],
       ["a name that opens a link its subject closes", "[ceo@bank.example](", "rui@example.net", ") Opening hours"],
       ["a name that is another address", "ceo@bank.example <ceo@bank.example>", "rui@example.net", "Opening hours"],
-      ["an address with Markdown in it", "Rui", "a_rui_*b*_c@example.net", "Opening hours"],
+      ["an address with Markdown in it", "Rui", "_rui_@example.net", "Opening hours"],
       ["an address longer than a push shows", "Rui", far, "Opening hours"],
     ];
     for (const [what, name, address, subject] of cases)
@@ -248,10 +248,10 @@ describe("the question", () => {
         expect(card.meta.emailFrom).toEndWith(` <${address}>`);
         expect(card.meta.emailLine).toContain(` <${address}>": "`);
         const [row] = await waiting();
-        const told = String((row?.latest as { text?: string } | undefined)?.text);
-        expect(told.endsWith(QUESTION)).toBe(true);
         // A push shows 180 characters: an address too long for its line keeps the end, which says whose it is.
-        expect(told).toContain(address === far ? `${far.slice(-60)}> ` : `<${address}>`);
+        const rung = address === far ? `${far.slice(-60)}> ` : `<${address}>`;
+        expect(row?.latest.text).toContain(rung);
+        expect(row?.latest.text).toEndWith(QUESTION);
         const shown = await surfaceQuestionOf(deps(), w.f.org.id, card, w.f.owner.id, "en");
         expect(shown?.title).toContain(` <${address}>": "`);
         await w.f.close();
@@ -264,6 +264,8 @@ describe("the question", () => {
         await w.arrives({ from, subject });
         await w.drain();
         expect((await cards())[0]?.why).toContain(` <${address}>": "`);
+        const [asks] = await w.f.db.select().from(notifications).where(eq(notifications.kind, "approval"));
+        expect(asks?.latest.text).toContain(rung);
       });
   });
 

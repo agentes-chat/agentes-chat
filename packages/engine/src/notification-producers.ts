@@ -661,17 +661,7 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
   // Asked for an email: whose it is comes first, wherever the question is read or answered from.
   const { emailLine, emailFrom, emailSubject, why } = channel?.card ?? {};
-  // Whoever wrote picked their name: one that would push the address out of the line leaves it instead. An address too
-  // long for it keeps its end, which says whose it is.
-  const crowded = emailFrom && JSON.stringify(emailFrom).length > EMAIL_LINE_LENGTH;
-  const address = crowded ? `<${senderParts(emailFrom).address}>` : "";
-  const lead = !crowded
-    ? cutMarked(emailLine ?? "", EMAIL_LINE_LENGTH)
-    : address.length > EMAIL_LINE_LENGTH
-      ? `…${cutTextEnd(address, EMAIL_LINE_LENGTH - 1)}`
-      : address;
-  // The question alone is cleaned of its Markdown: the lead's address has to come out as it is.
-  const asks = notificationSnippet(q.text, SNIPPET_LENGTH - (lead ? lead.length + 1 : 0));
+  const lead = emailLead(emailLine, emailFrom);
   const email = emailLine
     ? {
         question: q.text,
@@ -682,7 +672,7 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
     : undefined;
   const latest = sealed
     ? { text: "" }
-    : { text: lead ? `${lead} ${asks}` : asks, suggestions: q.choices ?? undefined, email };
+    : { text: afterLead(lead, q.text, SNIPPET_LENGTH), suggestions: q.choices ?? undefined, email };
   const context = sealed ? "" : await questionContext(deps, q);
   // The message before it only for who reads its channel: an owner it falls back to may not.
   const readers = new Set<string>();
@@ -714,6 +704,39 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
 
 /** How much of the line about the email behind a question goes before it: a push shows 180 characters of both. */
 const EMAIL_LINE_LENGTH = 90;
+
+const QUOTED = /"(?:[^"\\]|\\.)*"/.source;
+/** A request's reason after the line on whose email it is for (`emailOnCard`). */
+const FOR_EMAIL = new RegExp(`^(${QUOTED}(?:: ${QUOTED})?)\\n\\n([^]*)$`);
+
+/** What the quote a text opens with holds; "" when it isn't one of ours (an agent's own reason may open with any). */
+function firstQuoted(text: string): string {
+  try {
+    return String(JSON.parse(new RegExp(`^${QUOTED}`).exec(text)?.[0] ?? '""'));
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The line on whose email it is as a notification opens with it. Whoever wrote picked their name: one that would push
+ * the address out of it leaves it instead. An address too long for it keeps its end, which says whose it is.
+ */
+function emailLead(line = "", from = firstQuoted(line)): string {
+  if (JSON.stringify(from).length <= EMAIL_LINE_LENGTH) return cutMarked(line, EMAIL_LINE_LENGTH);
+  const address = `<${senderParts(from).address}>`;
+  return address.length > EMAIL_LINE_LENGTH ? `…${cutTextEnd(address, EMAIL_LINE_LENGTH - 1)}` : address;
+}
+
+/** `text` cleaned of its Markdown behind the lead, which is not: an address has to come out as it is. */
+const afterLead = (lead: string, text: string, max: number) =>
+  lead ? `${lead} ${notificationSnippet(text, max - lead.length - 1)}` : notificationSnippet(text, max);
+
+/** Why an approval is asked for, for its notification. */
+function reasonSnippet(why: string, max: number): string {
+  const [, line, reason = ""] = FOR_EMAIL.exec(why) ?? [];
+  return line && firstQuoted(line) ? afterLead(emailLead(line), reason, max) : notificationSnippet(why, max);
+}
 
 /** How much of the agent's reason an email's question carries to the inbox. Its card has it whole. */
 const EMAIL_WHY_LENGTH = 500;
@@ -890,7 +913,7 @@ export async function notifyApproval(deps: NotificationDeps, approval: ApprovalR
 /** `sealed`: asked in a confidential thread (ADR 0190), so neither its title nor its why leaves its card. */
 const approvalLatest = (approval: ApprovalRow, sealed: boolean) => ({
   title: sealed ? "" : notificationSnippet(approval.title, 200),
-  text: sealed ? "" : notificationSnippet(approval.why, 200),
+  text: sealed ? "" : reasonSnippet(approval.why, 200),
   origin: approvalOriginOf(approval.origin) ?? undefined,
   expiresAt: approval.expiresAt.toISOString(),
 });
