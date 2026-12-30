@@ -1482,6 +1482,7 @@
       "access": {
         "keep": "Garder qui pouvait utiliser chaque agent",
         "onlyYou": "Toi uniquement",
+        "wider": "Cochez l'agent et ces personnes reçoivent aussi ce que le fichier apporte.",
         "everyone": "Tout le monde ici",
         "people_one": "Toi et {{count}} personne",
         "people_other": "Toi et {{count}} personnes",
@@ -2235,6 +2236,7 @@
     "cantDecide": "Vous ne décidez pas cela aujourd'hui",
     "budget": "Budget en plus, par agent",
     "budgetHelp": "Au-delà, la demande vous revient.",
+    "budgetMax": "Au maximum {{amount}}.",
     "perMonth": "/mois",
     "guidanceLabel": "Comment {{name}} décide pour vous",
     "guidanceHelp": "{{name}} le lit avant de décider. Facultatif.",
@@ -3336,6 +3338,7 @@
     "passed_one": "Personne n'a répondu",
     "passed_many": "Personne n'a répondu",
     "passed_other": "Personne n'a répondu",
+    "untaken": "Aucun agent n'a pris cette demande en charge",
     "failed_one": "{{names}} n'a pas pu répondre",
     "failed_many": "{{names}} n'ont pas pu répondre",
     "failed_other": "{{names}} n'ont pas pu répondre",
@@ -4506,6 +4509,10 @@
       "title": "Préparation de l'adresse de {{name}}",
       "text": "Cela peut prendre du temps quand beaucoup d'agents en reçoivent une à la fois."
     },
+    "held": {
+      "title": "{{name}} reçoit une adresse quand l'abonnement commence",
+      "text": "Reçoit une adresse quand l'abonnement commence"
+    },
     "failed": {
       "title": "L'adresse de {{name}} n'est pas encore prête",
       "text": "Nous continuons d'essayer. Vous pouvez aussi essayer maintenant."
@@ -4533,6 +4540,7 @@
     "state": {
       "off": "Désactivé",
       "creating": "En préparation",
+      "held": "Quand l'abonnement commence",
       "failed": "Pas encore prêt"
     },
     "reason": {
@@ -4642,6 +4650,7 @@
       "done": "Terminé"
     },
     "signature": {
+      "ai": "Agent IA chez {{workspace}}",
       "title": "Signature",
       "of": "Signature de {{name}}",
       "everyones": "Signature de tous les agents",
@@ -6256,8 +6265,8 @@
   "question": {
     "answer": "Répondre",
     "placeholder": "Votre réponse",
-    "answered": "Répondu par {{name}} : <b>{{answer}}</b>",
-    "answeredByYou": "Vous avez répondu : <b>{{answer}}</b>",
+    "answered": "Répondu par {{name}}",
+    "answeredByYou": "Vous avez répondu",
     "chip": "En attente d'une réponse",
     "group": "Question de {{agent}}",
     "alreadyAnswered": "Cette question a déjà reçu une réponse ou a été fermée.",
@@ -6728,7 +6737,17 @@
     "calm": {
       "title": "Vous êtes à jour"
     },
-    "firstRun": "Premiers pas · {{done}} sur {{total}}"
+    "firstRun": "Premiers pas · {{done}} sur {{total}}",
+    "customize": {
+      "open": "Personnaliser",
+      "title": "Personnaliser l'accueil",
+      "show": "Afficher sur l'accueil",
+      "widgets": "Widgets",
+      "later": "Apparaît dès qu'il y a quelque chose",
+      "hide": "Masquer de l'accueil",
+      "hidden": "« {{name}} » n'est plus sur l'accueil",
+      "organize": "Organiser les widgets"
+    }
   },
   "homeTeam": {
     "nameWorking": "{{name}} au travail",
@@ -7341,6 +7360,7 @@
     "budgetDefaultChoice": "Valeur par défaut de l'espace de travail ({{amount}})",
     "budgetOther": "Autre montant",
     "budgetInvalid": "Indiquez une valeur supérieure à zéro.",
+    "amountEither": "{{a}} ou {{b}} ? Saisissez l'un des deux.",
     "notFound": "Cet agent n'existe pas ou a été archivé.",
     "notFoundTeam": "Voir l'équipe"
   },
@@ -10390,7 +10410,6 @@
     "askButton_female": "Demander à {{name}}",
     "askSection": "Demander à un agent",
     "asked": "Demande envoyée. {{name}} travaille dans la conversation de la tâche, que suivent tous ceux qui voient la tâche.",
-    "asked_female": "Demande envoyée. {{name}} travaille dans la conversation de la tâche, que suivent tous ceux qui voient la tâche.",
     "notStarted": "{{name}} n’a pas commencé.",
     "activity": "Activité",
     "noActivity": "Rien pour l'instant.",
@@ -15823,14 +15842,6 @@
     "close": "Fermer",
     "closed": "{{title}} · fermé",
     "reopen": "Afficher à nouveau",
-    "answeredBy": "{{name}} a choisi",
-    "receipt_one": "Vous avez répondu à {{count}} question",
-    "receipt_many": "Vous avez répondu à {{count}} questions",
-    "receipt_other": "Vous avez répondu à {{count}} questions",
-    "receiptBy_one": "{{name}} a répondu à {{count}} question",
-    "receiptBy_many": "{{name}} a répondu à {{count}} questions",
-    "receiptBy_other": "{{name}} a répondu à {{count}} questions",
-    "fold": "Replier",
     "failed": "Votre choix n'a pas été envoyé. Réessayez.",
     "tooLongFix": "Raccourcissez la réponse.",
     "recommended": "Recommandée",
@@ -18364,7 +18375,8 @@
       "noneAdAccounts": "Aucun compte publicitaire n'a été partagé. Pour en ajouter un, reconnectez et choisissez-le sur la page de Meta.",
       "nonePages": "Aucune Page n'a été partagée. Pour en ajouter une, reconnectez et choisissez-la sur le site de Meta.",
       "failed": "Meta n'a pas envoyé cette liste.",
-      "saved": "Les agents utilisent maintenant {{what}}."
+      "saved": "Les agents utilisent maintenant {{what}}.",
+      "readOnly": "Seules les personnes qui gèrent les applications changent ce choix."
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",
@@ -19183,6 +19195,9 @@
     "upload": "Importer un fichier",
     "uploading": "Importation de « {{name}} »…",
     "uploaded": "« {{name}} » est dans le Drive.",
+    "uploadedMany_one": "{{count}} fichier est dans le Drive.",
+    "uploadedMany_many": "{{count}} fichiers sont dans le Drive.",
+    "uploadedMany_other": "{{count}} fichiers sont dans le Drive.",
     "uploadVersion": "Importer une nouvelle version",
     "uploadingVersion": "Importation…",
     "tooLarge": "« {{name}} » dépasse {{max}}, la limite par fichier.",
@@ -23060,6 +23075,7 @@
       "missingWhy": "Elle a été supprimée, ou vous ne voyez plus l’endroit où elle a été demandée.",
       "helping": "aide {{name}}",
       "helping_female": "aide {{name}}",
+      "asked": "à la demande de {{name}}",
       "see": "Voir la conversation",
       "whole": "Voir toute la conversation",
       "relay": "Réponse de {{name}} : {{excerpt}}. Voir la conversation"
@@ -24366,17 +24382,15 @@
       "helpingYou": "Vous aidez",
       "watch": "Regarder",
       "continue": "Continuer",
-      "doneBy": "Fait par {{name}} à {{time}}. {{agent}} a relu la page et a continué.",
-      "doneBy_female": "Fait par {{name}} à {{time}}. {{agent}} a relu la page et a continué.",
-      "doneByYou": "Fait par vous à {{time}}. {{agent}} a relu la page et a continué.",
-      "doneByYou_female": "Fait par vous à {{time}}. {{agent}} a relu la page et a continué.",
-      "doneAt": "Fait à {{time}}. {{agent}} a relu la page et a continué.",
-      "failed": "Cela n'a pas fonctionné.",
-      "expired": "Personne ne l'a ouverte à temps. {{name}} s'est arrêté et l'a signalé.",
-      "expired_female": "Personne ne l'a ouverte à temps. {{name}} s'est arrêtée et l'a signalé.",
-      "cancelled": "Demande annulée.",
-      "withdrawn": "{{name}} n'en a plus besoin.",
-      "withdrawn_female": "{{name}} n'en a plus besoin.",
+      "doneBy": "Fait par {{name}}",
+      "doneByYou": "Fait par vous",
+      "done": "Fait",
+      "failed": "Cela n'a pas fonctionné",
+      "expired": "Personne ne l'a ouverte à temps",
+      "leftBy": "{{name}} l'a ouverte sans rendre la main",
+      "leftByYou": "Vous l'avez ouverte sans rendre la main",
+      "cancelled": "Demande annulée",
+      "withdrawn": "{{name}} n'en a plus besoin",
       "busy": "Quelqu'un d'autre aide déjà.",
       "openFailed": "Impossible de l'ouvrir pour le moment. Réessayez."
     },
@@ -25115,12 +25129,7 @@
       "group": "Demande d'aide de {{name}} sur l'ordinateur",
       "group_female": "Demande d'aide de {{name}} sur l'ordinateur",
       "where": "Sur l'écran de {{name}}",
-      "where_female": "Sur l'écran de {{name}}",
-      "doneBy": "Fait par {{name}} à {{time}}. {{agent}} a regardé l'écran à nouveau et a continué.",
-      "doneBy_female": "Fait par {{name}} à {{time}}. {{agent}} a regardé l'écran à nouveau et a continué.",
-      "doneByYou": "Fait par vous à {{time}}. {{agent}} a regardé l'écran à nouveau et a continué.",
-      "doneByYou_female": "Fait par vous à {{time}}. {{agent}} a regardé l'écran à nouveau et a continué.",
-      "doneAt": "Fait à {{time}}. {{agent}} a regardé l'écran à nouveau et a continué."
+      "where_female": "Sur l'écran de {{name}}"
     },
     "after": {
       "titleNoSite": "A utilisé l'écran",
@@ -25776,7 +25785,6 @@
       "size": "Taille",
       "remove": "Retirer",
       "drag": "Faites glisser pour déplacer",
-      "fixed": "Fixe",
       "role": "widget déplaçable",
       "help": "Espace ou Entrée prend la carte, les flèches la déplacent, Espace ou Entrée la dépose et Échap annule. Les flèches seules la déplacent d'une place.",
       "picked": "Vous avez pris « {{title}} ». Les flèches le déplacent, Espace le dépose, Échap annule.",

@@ -1509,6 +1509,7 @@ export const ptBR = {
       access: {
         keep: "Manter quem podia usar cada agente",
         onlyYou: "Só você",
+        wider: "Marque o agente e essa gente recebe também o que o arquivo traz.",
         everyone: "Todos daqui",
         people_one: "Você e {{count}} pessoa",
         people_other: "Você e {{count}} pessoas",
@@ -2320,6 +2321,7 @@ export const ptBR = {
     cantDecide: "Você não decide isso hoje",
     budget: "Orçamento a mais, por agente",
     budgetHelp: "Acima disso, o pedido vai para você.",
+    budgetMax: "No máximo {{amount}}.",
     perMonth: "/mês",
     guidanceLabel: "Como {{name}} decide por você",
     guidanceHelp: "{{name}} lê isto antes de decidir. Opcional.",
@@ -3406,6 +3408,8 @@ export const ptBR = {
     /** Every agent it was for ended without answering. */
     passed_one: "Ninguém respondeu",
     passed_other: "Ninguém respondeu",
+    /** The same for a message that asks for something: beside it, "Mention an agent". */
+    untaken: "Nenhum agente assumiu este pedido",
     failed_one: "{{names}} não conseguiu responder",
     failed_other: "{{names}} não conseguiram responder",
     asking_one: "{{names}} está esperando uma resposta",
@@ -4744,6 +4748,10 @@ export const ptBR = {
       title: "Preparando o endereço de {{name}}",
       text: "Pode demorar quando muitos agentes recebem um ao mesmo tempo.",
     },
+    held: {
+      title: "{{name}} recebe um endereço quando o plano começar",
+      text: "Recebe um endereço quando o plano começar",
+    },
     failed: {
       title: "O endereço de {{name}} ainda não está pronto",
       text: "Continuamos tentando. Você também pode tentar agora.",
@@ -4773,7 +4781,12 @@ export const ptBR = {
     unansweredNotice_one: "{{name}} tem {{count}} conversa por e-mail de fora sem resposta",
     unansweredNotice_other: "{{name}} tem {{count}} conversas por e-mail de fora sem resposta",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
-    state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
+    state: {
+      off: "Desligado",
+      creating: "Preparando",
+      held: "Quando o plano começar",
+      failed: "Ainda não está pronto",
+    },
     /** Why an email was held back, and why one got no answer. */
     reason: {
       sender: "Não conseguimos confirmar quem enviou",
@@ -4900,6 +4913,7 @@ export const ptBR = {
       done: "Pronto",
     },
     signature: {
+      ai: "Agente de IA da {{workspace}}",
       title: "Assinatura",
       of: "Assinatura de {{name}}",
       everyones: "Assinatura de todos os agentes",
@@ -6582,8 +6596,8 @@ export const ptBR = {
   question: {
     answer: "Responder",
     placeholder: "Sua resposta",
-    answered: "Respondida por {{name}}: <b>{{answer}}</b>",
-    answeredByYou: "Você respondeu: <b>{{answer}}</b>",
+    answered: "Respondida por {{name}}",
+    answeredByYou: "Você respondeu",
     chip: "Esperando resposta",
     group: "Pergunta de {{agent}}",
     alreadyAnswered: "Esta pergunta já foi respondida ou encerrada.",
@@ -7079,6 +7093,17 @@ export const ptBR = {
     calm: { title: "Tudo em dia" },
     /** One line back to the right hand's first-run checklist while a row is left (ADR 0155 §6). */
     firstRun: "Primeiros passos · {{done}} de {{total}}",
+    /** What Home shows and in what order, each person's own (ADR 0135, addendum of 2026-12-30). */
+    customize: {
+      open: "Personalizar",
+      title: "Personalizar o Início",
+      show: "Mostrar no Início",
+      widgets: "Widgets",
+      later: "Aparece quando tiver algo",
+      hide: "Ocultar do Início",
+      hidden: "“{{name}}” saiu do Início",
+      organize: "Organizar widgets",
+    },
   },
   /** O widget da tela de início do celular enquanto não mostra um widget do painel: duas linhas curtas sobre um desenho. */
   homeTeam: {
@@ -7687,6 +7712,7 @@ export const ptBR = {
     budgetDefaultChoice: "Padrão do workspace ({{amount}})",
     budgetOther: "Outro valor",
     budgetInvalid: "Use um valor maior que zero.",
+    amountEither: "{{a}} ou {{b}}? Escreva um dos dois.",
     notFound: "Este agente não existe ou foi arquivado.",
     notFoundTeam: "Ver a equipe",
   },
@@ -16302,12 +16328,6 @@ export const ptBR = {
     close: "Fechar",
     closed: "{{title}} · fechado",
     reopen: "Mostrar de novo",
-    answeredBy: "{{name}} escolheu",
-    receipt_one: "Você respondeu {{count}} pergunta",
-    receipt_other: "Você respondeu {{count}} perguntas",
-    receiptBy_one: "{{name}} respondeu {{count}} pergunta",
-    receiptBy_other: "{{name}} respondeu {{count}} perguntas",
-    fold: "Recolher",
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
@@ -18627,6 +18647,7 @@ export const ptBR = {
       nonePages: "Nenhuma Página foi compartilhada. Para adicionar, reconecte e escolha na página da Meta.",
       failed: "A Meta não enviou esta lista.",
       saved: "Agora os agentes usam {{what}}.",
+      readOnly: "Só quem gerencia os aplicativos muda isto.",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -19391,6 +19412,8 @@ export const ptBR = {
     upload: "Enviar arquivo",
     uploading: "Enviando “{{name}}”…",
     uploaded: "“{{name}}” está no Drive.",
+    uploadedMany_one: "{{count}} arquivo está no Drive.",
+    uploadedMany_other: "{{count}} arquivos estão no Drive.",
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
     tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
@@ -23488,6 +23511,8 @@ export const ptBR = {
       /** On a card the consulted agent posted where the person asked. */
       helping: "ajudando o {{name}}",
       helping_female: "ajudando a {{name}}",
+      asked: "a pedido do {{name}}",
+      asked_female: "a pedido da {{name}}",
       see: "Ver conversa",
       /** Over one exchange: everything the two agents said to each other from this conversation. */
       whole: "Ver a conversa inteira",
@@ -24906,18 +24931,16 @@ export const ptBR = {
       helpingYou: "Você está ajudando",
       watch: "Assistir",
       continue: "Continuar",
-      doneBy: "Feito por {{name}} às {{time}}. O {{agent}} leu a página de novo e seguiu.",
-      doneBy_female: "Feito por {{name}} às {{time}}. A {{agent}} leu a página de novo e seguiu.",
-      doneByYou: "Feito por você às {{time}}. O {{agent}} leu a página de novo e seguiu.",
-      doneByYou_female: "Feito por você às {{time}}. A {{agent}} leu a página de novo e seguiu.",
-      doneAt: "Feito às {{time}}. O {{agent}} leu a página de novo e seguiu.",
-      doneAt_female: "Feito às {{time}}. A {{agent}} leu a página de novo e seguiu.",
-      failed: "Não deu.",
-      expired: "Ninguém abriu a tempo. O {{name}} parou e avisou.",
-      expired_female: "Ninguém abriu a tempo. A {{name}} parou e avisou.",
-      cancelled: "Pedido cancelado.",
-      withdrawn: "O {{name}} não precisa mais disso.",
-      withdrawn_female: "A {{name}} não precisa mais disso.",
+      doneBy: "Feito por {{name}}",
+      doneByYou: "Feito por você",
+      done: "Feito",
+      failed: "Não deu",
+      expired: "Ninguém abriu a tempo",
+      leftBy: "{{name}} abriu e saiu sem devolver",
+      leftByYou: "Você abriu e saiu sem devolver",
+      cancelled: "Pedido cancelado",
+      withdrawn: "O {{name}} não precisa mais disso",
+      withdrawn_female: "A {{name}} não precisa mais disso",
       busy: "Outra pessoa já está ajudando.",
       openFailed: "Não deu para abrir agora. Tente de novo.",
     },
@@ -25766,12 +25789,6 @@ export const ptBR = {
       group_female: "Pedido de ajuda da {{name}} no computador",
       where: "Na tela do {{name}}",
       where_female: "Na tela da {{name}}",
-      doneBy: "Feito por {{name}} às {{time}}. O {{agent}} olhou a tela de novo e seguiu.",
-      doneBy_female: "Feito por {{name}} às {{time}}. A {{agent}} olhou a tela de novo e seguiu.",
-      doneByYou: "Feito por você às {{time}}. O {{agent}} olhou a tela de novo e seguiu.",
-      doneByYou_female: "Feito por você às {{time}}. A {{agent}} olhou a tela de novo e seguiu.",
-      doneAt: "Feito às {{time}}. O {{agent}} olhou a tela de novo e seguiu.",
-      doneAt_female: "Feito às {{time}}. A {{agent}} olhou a tela de novo e seguiu.",
     },
     /** What the agent did on its desktop, on its message after the run (ADR 0062); the rest is the browser card's. */
     after: {
@@ -26419,7 +26436,6 @@ export const ptBR = {
       size: "Tamanho",
       remove: "Tirar",
       drag: "Arraste para mover",
-      fixed: "Fixo",
       role: "widget móvel",
       help: "Espaço ou Enter pega o card, as setas movem, Espaço ou Enter solta e Esc cancela. Só as setas movem uma casa.",
       picked: "Você pegou “{{title}}”. As setas movem, Espaço solta, Esc cancela.",

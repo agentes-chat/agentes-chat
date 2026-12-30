@@ -1430,6 +1430,7 @@
       "access": {
         "keep": "Behouden wie elke agent kon gebruiken",
         "onlyYou": "Alleen jij",
+        "wider": "Vink de agent aan en die mensen krijgen ook wat het bestand meebrengt.",
         "everyone": "Iedereen hier",
         "people_one": "Jij en {{count}} persoon",
         "people_other": "Jij en {{count}} personen",
@@ -2165,6 +2166,7 @@
     "cantDecide": "Dit beslis je nu niet",
     "budget": "Extra budget voor elke agent",
     "budgetHelp": "Daarboven gaat het verzoek naar jou.",
+    "budgetMax": "Maximaal {{amount}}.",
     "perMonth": "/maand",
     "guidanceLabel": "Hoe {{name}} voor je beslist",
     "guidanceHelp": "{{name}} leest dit voor elke beslissing. Optioneel.",
@@ -3211,6 +3213,7 @@
     "handled_other": "{{names}} hebben geantwoord",
     "passed_one": "Niemand heeft geantwoord",
     "passed_other": "Niemand heeft geantwoord",
+    "untaken": "Geen agent heeft dit verzoek opgepakt",
     "failed_one": "{{names}} kon niet antwoorden",
     "failed_other": "{{names}} konden niet antwoorden",
     "asking_one": "{{names}} wacht op een antwoord",
@@ -4352,6 +4355,10 @@
       "title": "Adres van {{name}} wordt ingesteld",
       "text": "Dit kan even duren als veel agents er tegelijk een krijgen."
     },
+    "held": {
+      "title": "{{name}} krijgt een adres als het abonnement begint",
+      "text": "Krijgt een adres als het abonnement begint"
+    },
     "failed": {
       "title": "Het adres van {{name}} is nog niet klaar",
       "text": "We blijven het proberen. Je kunt het ook nu proberen."
@@ -4378,6 +4385,7 @@
     "state": {
       "off": "Uit",
       "creating": "Wordt ingesteld",
+      "held": "Als het abonnement begint",
       "failed": "Nog niet klaar"
     },
     "reason": {
@@ -4486,6 +4494,7 @@
       "done": "Klaar"
     },
     "signature": {
+      "ai": "AI-agent bij {{workspace}}",
       "title": "Handtekening",
       "of": "Handtekening van {{name}}",
       "everyones": "Handtekening van alle agents",
@@ -6072,8 +6081,8 @@
   "question": {
     "answer": "Antwoorden",
     "placeholder": "Je antwoord",
-    "answered": "Beantwoord door {{name}}: <b>{{answer}}</b>",
-    "answeredByYou": "Jij antwoordde: <b>{{answer}}</b>",
+    "answered": "Beantwoord door {{name}}",
+    "answeredByYou": "Je hebt geantwoord",
     "chip": "Wacht op een antwoord",
     "group": "Vraag van {{agent}}",
     "alreadyAnswered": "Deze vraag is al beantwoord of gesloten.",
@@ -6530,7 +6539,17 @@
     "calm": {
       "title": "Je bent helemaal bij"
     },
-    "firstRun": "Eerste stappen · {{done}} van {{total}}"
+    "firstRun": "Eerste stappen · {{done}} van {{total}}",
+    "customize": {
+      "open": "Aanpassen",
+      "title": "Start aanpassen",
+      "show": "Tonen op Start",
+      "widgets": "Widgets",
+      "later": "Verschijnt zodra er iets is",
+      "hide": "Verbergen op Start",
+      "hidden": "“{{name}}” staat niet meer op Start",
+      "organize": "Widgets ordenen"
+    }
   },
   "homeTeam": {
     "nameWorking": "{{name}} is bezig",
@@ -7101,6 +7120,7 @@
     "budgetDefaultChoice": "Standaard van de werkruimte ({{amount}})",
     "budgetOther": "Ander bedrag",
     "budgetInvalid": "Gebruik een waarde groter dan nul.",
+    "amountEither": "{{a}} of {{b}}? Typ een van de twee.",
     "notFound": "Deze agent bestaat niet of is gearchiveerd.",
     "notFoundTeam": "Bekijk het team"
   },
@@ -10080,7 +10100,6 @@
     "askButton_female": "Vraag {{name}}",
     "askSection": "Vraag het een agent",
     "asked": "Verzoek verstuurd. {{name}} werkt in het gesprek over de taak, dat iedereen die de taak ziet kan volgen.",
-    "asked_female": "Verzoek verstuurd. {{name}} werkt in het gesprek over de taak, dat iedereen die de taak ziet kan volgen.",
     "notStarted": "{{name}} is niet begonnen.",
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
@@ -15320,12 +15339,6 @@
     "close": "Sluiten",
     "closed": "{{title}} · gesloten",
     "reopen": "Opnieuw tonen",
-    "answeredBy": "{{name}} koos",
-    "receipt_one": "Je hebt {{count}} vraag beantwoord",
-    "receipt_other": "Je hebt {{count}} vragen beantwoord",
-    "receiptBy_one": "{{name}} heeft {{count}} vraag beantwoord",
-    "receiptBy_other": "{{name}} heeft {{count}} vragen beantwoord",
-    "fold": "Inklappen",
     "failed": "Je keuze is niet verstuurd. Probeer het opnieuw.",
     "tooLongFix": "Maak het antwoord korter.",
     "recommended": "Aanbevolen",
@@ -17811,7 +17824,8 @@
       "noneAdAccounts": "Er is geen advertentieaccount gedeeld. Koppel opnieuw en kies er een op de site van Meta om het toe te voegen.",
       "nonePages": "Er is geen pagina gedeeld. Koppel opnieuw en kies er een op de site van Meta om die toe te voegen.",
       "failed": "Meta heeft deze lijst niet gestuurd.",
-      "saved": "Agents gebruiken nu {{what}}."
+      "saved": "Agents gebruiken nu {{what}}.",
+      "readOnly": "Alleen wie de apps beheert, verandert dit."
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -18612,6 +18626,8 @@
     "upload": "Bestand uploaden",
     "uploading": "“{{name}}” uploaden…",
     "uploaded": "“{{name}}” staat in de Drive.",
+    "uploadedMany_one": "{{count}} bestand staat in de Drive.",
+    "uploadedMany_other": "{{count}} bestanden staan in de Drive.",
     "uploadVersion": "Nieuwe versie uploaden",
     "uploadingVersion": "Uploaden…",
     "tooLarge": "“{{name}}” is groter dan {{max}}, de limiet per bestand.",
@@ -22425,6 +22441,7 @@
       "missingWhy": "Het is verwijderd, of je ziet niet meer waar het gevraagd is.",
       "helping": "helpt {{name}}",
       "helping_female": "helpt {{name}}",
+      "asked": "gevraagd door {{name}}",
       "see": "Gesprek bekijken",
       "whole": "Hele gesprek bekijken",
       "relay": "Antwoord van {{name}}: {{excerpt}}. Gesprek bekijken"
@@ -23719,17 +23736,15 @@
       "helpingYou": "Jij helpt",
       "watch": "Meekijken",
       "continue": "Doorgaan",
-      "doneBy": "Gedaan door {{name}} om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneBy_female": "Gedaan door {{name}} om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneByYou": "Gedaan door jou om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneByYou_female": "Gedaan door jou om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "doneAt": "Gedaan om {{time}}. {{agent}} las de pagina opnieuw en ging verder.",
-      "failed": "Lukte niet.",
-      "expired": "Niemand opende het op tijd. {{name}} stopte en liet het weten.",
-      "expired_female": "Niemand opende het op tijd. {{name}} stopte en liet het weten.",
-      "cancelled": "Verzoek geannuleerd.",
-      "withdrawn": "{{name}} heeft dit niet meer nodig.",
-      "withdrawn_female": "{{name}} heeft dit niet meer nodig.",
+      "doneBy": "Gedaan door {{name}}",
+      "doneByYou": "Gedaan door jou",
+      "done": "Gedaan",
+      "failed": "Lukte niet",
+      "expired": "Niemand opende het op tijd",
+      "leftBy": "{{name}} opende het en ging weg zonder het terug te geven",
+      "leftByYou": "Je opende het en ging weg zonder het terug te geven",
+      "cancelled": "Verzoek geannuleerd",
+      "withdrawn": "{{name}} heeft dit niet meer nodig",
       "busy": "Iemand anders helpt al.",
       "openFailed": "Kon het nu niet openen. Probeer het opnieuw."
     },
@@ -24462,12 +24477,7 @@
       "group": "Hulpvraag van {{name}} op de computer",
       "group_female": "Hulpvraag van {{name}} op de computer",
       "where": "Op het scherm van {{name}}",
-      "where_female": "Op het scherm van {{name}}",
-      "doneBy": "Gedaan door {{name}} om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneBy_female": "Gedaan door {{name}} om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneByYou": "Gedaan door jou om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneByYou_female": "Gedaan door jou om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder.",
-      "doneAt": "Gedaan om {{time}}. {{agent}} keek opnieuw naar het scherm en ging verder."
+      "where_female": "Op het scherm van {{name}}"
     },
     "after": {
       "titleNoSite": "Het scherm gebruikt",
@@ -25097,7 +25107,6 @@
       "size": "Grootte",
       "remove": "Verwijderen",
       "drag": "Sleep om te verplaatsen",
-      "fixed": "Vast",
       "role": "verplaatsbare widget",
       "help": "Spatie of Enter pakt de kaart op, de pijltjes verplaatsen hem, Spatie of Enter zet hem neer en Esc annuleert. Alleen de pijltjes verplaatsen hem één plek.",
       "picked": "Je hebt “{{title}}” opgepakt. De pijltjes verplaatsen hem, Spatie zet hem neer, Esc annuleert.",

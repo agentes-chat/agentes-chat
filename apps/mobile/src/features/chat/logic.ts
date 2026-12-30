@@ -27,7 +27,7 @@ import {
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import { type RunPosition, runPosition } from "@agenteschat/client/lib/chat";
 import { CHAT_RHYTHM, type ChatStyle, type ChatTextSize, type ChatTone } from "@agenteschat/client/lib/chat-look";
-import { choiceAnsweredBelow } from "@agenteschat/client/lib/choices";
+import { pickedOnCardAbove } from "@agenteschat/client/lib/choices";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { capitalize } from "@agenteschat/client/lib/format";
@@ -653,13 +653,16 @@ export type ChatRow =
       above?: Message;
       /** A consulted agent's words no message of its asker quotes: its question's pair row in their place. */
       standIn?: RunConsultation;
+      /** A consulted agent's files alone: its words stay in the two agents' conversation (`ConsultPlaces.wordless`). */
+      wordless?: true;
       /** The works its run handed over whose cards it draws (`placeConsults`). */
       works?: readonly WorkView[];
       /** Its run's questions drawn elsewhere here, space-joined: its pair row leaves them out. */
       elsewhere?: string;
       /** Its tasks (`meta.tasks`) a hand-off card here follows, space-joined: no chip says them again. */
       linedTasks?: string;
-      answeredChoiceId?: string;
+      /** A pick on the choice card of the row above, which says it already (`pickedOnCardAbove`). */
+      onCard?: true;
       /** The exchanges right above that its first hand-off card stands for (`ConsultPlaces.earlier`). */
       before?: readonly ConsultPairItem[];
       /** Talk rows right before it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
@@ -758,10 +761,7 @@ export function buildRows(
       (continuesReply(prev, m) ||
         (prev !== null && !alone && !lastAlone && !isTalkerReply(m.meta) && groupsAcross(prev, m, gap)));
     const last = rows.at(-1);
-    if (m.meta?.choiceReply && last?.kind === "message") {
-      const id = choiceAnsweredBelow(last.message, m);
-      if (id) last.answeredChoiceId = id;
-    }
+    const onCard = last?.kind === "message" && pickedOnCardAbove(last.message, m);
     const above = grouped && last?.kind === "message" ? last : undefined;
     if (above) above.continued = true;
     rows.push({
@@ -771,10 +771,12 @@ export function buildRows(
       grouped,
       ...(at !== m.createdAt && { placed: at }),
       ...(above && { above: above.message }),
+      ...(onCard && { onCard }),
     });
     lastAt = at;
     lastAlone = alone;
-    prev = m;
+    // It draws no name, so what its author writes next shows theirs, never read as the agent's words over it.
+    prev = onCard ? null : m;
   }
   return rows;
 }
@@ -1352,11 +1354,6 @@ export function askTitleOf(card: {
   if (card.heading) return "heading";
   if (ASKING.has(card.kind) && card.lead) return "lead";
   return card.headless ? null : "kind";
-}
-
-/** Answered in a conversation, a card with a receipt shows only it until opened; in the dock or a sheet it stays whole. */
-export function foldsToReceipt(receipt: unknown, answer: unknown, inRow: boolean) {
-  return Boolean(receipt && answer && inRow);
 }
 
 /** Keep the complete reason with an approval's decision, even when its sheet can show more. */

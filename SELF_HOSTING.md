@@ -821,7 +821,7 @@ them unreadable.
 | `agentes-server service install` | Starts it with this computer: at login on macOS (launchd), from boot on Linux (a systemd user unit, kept after you log out). `uninstall` and `status` too. |
 | `agentes-server migrate` | Updates the database to this version, then exits (every start does it too). |
 | `agentes-server db dump --out agentes.sql` | The whole database as SQL. |
-| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). A Postgres server's dump must be made with `pg_dump --inserts --no-owner --no-privileges`. If it fails, the folder stays as it was. |
+| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). It also takes a Postgres server's plain `pg_dump` in UTF-8, whose owners and grants are left out, but not an archive (`-Fc`, `-Ft`). If it fails, the folder stays as it was. |
 | `agentes-server db check` | Opens the database and prints what wrote it. |
 | `agentes-server telemetry` | Prints the next usage report, exactly, and sends nothing. |
 | `agentes-server version` | Its version, and its PGlite's and Postgres's. |
@@ -1135,7 +1135,7 @@ on where it can't, which may take hours to see a new record. Each domain is adde
 it, or after 30 days without its DNS records, so its emails count for that team like all the others. A domain whose email already goes somewhere else is refused:
 a name under it, such as `agents.example.com`, works.
 
-An agent's emails end with its name and `AI agent at <workspace>`. List a workspace in `AGENT_MAIL_SIGNATURE_ORGS` (ids, or
+An agent's emails end with its name and `AI agent at <workspace>`, in the workspace's language. List a workspace in `AGENT_MAIL_SIGNATURE_ORGS` (ids, or
 `*` for every one) and the first email of each conversation also carries a picture the server draws of the agent, with
 its name and the workspace's. People can pick its background, or have the agent sign with a picture or a text of their
 own. Jev checks what they write or upload before it is saved: without a Jev key the workspace's small model reads the
@@ -2478,7 +2478,7 @@ where it can reach them (`S3_*`, or Postgres without `FILES_DIR`), and one on th
 outside Docker a `PORT` of its own. The built-in database (on this computer, without Docker) belongs
 to one process and takes no worker.
 
-Each process brakes before the kernel stops it: its job slots stop growing past 70% of its container's
+Each process brakes before the kernel stops it: its job slots stop growing past 80% of its container's
 memory limit and its long jobs shed past 85%, so the limit is what decides when. Once workers take
 the runs, the app mostly holds the open apps' connections: give it `AGENTES_MEMORY=4g` and
 `OUTBOX_MAX_IN_FLIGHT_CEILING=32`, and each worker its own `AGENTES_WORKER_MEMORY` (`8g`, as above).
@@ -2487,7 +2487,8 @@ reconnects to the others, instead of the whole machine swapping.
 
 A worker whose memory keeps it from taking the runs that wait, for two minutes, stops on its own as for a
 deploy (its log says `starts over`) and hands its work back: `restart: unless-stopped`, as above, starts
-it again. Elsewhere, have your supervisor start it again after any exit, a clean one too.
+it again. Beside another worker it does so earlier, one at a time: once its memory only grew and passes 70%
+of its limit, at a minute when no run waits. Elsewhere, have your supervisor start it again after any exit, a clean one too.
 
 When a process is overloaded (its event loop late by over `LOAD_SHED_EVENT_LOOP_MS`, or a database
 connection slower than `LOAD_SHED_DB_WAIT_MS` to come), it turns new connections and the apps' reads
