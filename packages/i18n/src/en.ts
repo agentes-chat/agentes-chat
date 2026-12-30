@@ -5020,6 +5020,7 @@ export const en = {
     copied: "Address copied",
     settings: "Email settings",
     search: "Search email",
+    refresh: "Refresh",
     /** The folders' name to a screen reader. */
     show: "Show",
     /** The folders of the agent's email, as every mail app names them. */

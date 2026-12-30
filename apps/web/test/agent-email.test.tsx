@@ -428,6 +428,57 @@ test("a server older than the folders offers nothing it doesn't have, and Spam c
   for (const name of ["Not spam", "More options"]) expect(screen().queryAllByRole("button", { name })).toEqual([]);
 });
 
+test("Refresh reads the list again, once a press, and keeps it on screen and the keyboard on the button", async () => {
+  const { api, fake, services } = await open(TAB);
+  if (!api.agentEmail) throw new Error("no email");
+  const list = api.agentEmail.list;
+  let reads = 0;
+  let answer = () => {};
+  api.agentEmail.list = async (...args) => {
+    reads++;
+    await new Promise<void>((ok) => {
+      answer = ok;
+    });
+    return list(...args);
+  };
+  const answered = async () => {
+    await act(async () => answer());
+    await settle(6);
+  };
+  const refresh = button("Refresh") as HTMLButtonElement;
+  // The list's own reads don't turn it.
+  await act(
+    async () => void services.queryClient.invalidateQueries({ queryKey: keys.agentEmailLists(ORG_ID, ADA_ID) }),
+  );
+  await settle(2);
+  expect([reads, refresh.disabled]).toEqual([1, false]);
+  await answered();
+  const rows = fake.threads.get(ADA_ID) ?? [];
+  if (!rows[0]) throw new Error("no sample");
+  fake.threads.set(ADA_ID, [{ ...rows[0], id: "new", name: "Fresh Mail" }, ...rows]);
+  await click(refresh);
+  await click(refresh);
+  expect([reads, refresh.disabled]).toEqual([2, true]);
+  expect(
+    screen()
+      .getAllByRole("status")
+      .map((s) => s.textContent),
+  ).toContain("Loading…");
+  expect(names()).toContain("Priya Nair");
+  // A browser takes the focus off a button that is off.
+  refresh.blur();
+  await answered();
+  expect(names()[0]).toBe("Fresh Mail");
+  expect(refresh.disabled).toBe(false);
+  expect(document.activeElement).toBe(refresh);
+  api.agentEmail.list = async () => {
+    throw new ApiError(403, "forbidden", "no");
+  };
+  await click(refresh);
+  expect(document.querySelector(".ac-toast--error")).not.toBeNull();
+  expect(names()[0]).toBe("Fresh Mail");
+});
+
 test("one folder's rows are never under another, and no connection is never an empty inbox", async () => {
   const { api } = await open(TAB);
   if (!api.agentEmail) throw new Error("no email");

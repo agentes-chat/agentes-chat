@@ -4709,6 +4709,7 @@ export const ptBR = {
     copied: "Endereço copiado",
     settings: "Configurações de e-mail",
     search: "Buscar e-mail",
+    refresh: "Atualizar",
     /** The three views' name to a screen reader. */
     show: "Mostrar",
     folder: { inbox: "Entrada", sent: "Enviados", spam: "Spam" },

@@ -10526,6 +10526,9 @@
   "agentEmail.search": {
     "value": "Search email"
   },
+  "agentEmail.refresh": {
+    "value": "Refresh"
+  },
   "agentEmail.show": {
     "value": "Show"
   },

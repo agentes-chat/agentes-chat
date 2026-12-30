@@ -215,8 +215,8 @@ export function EmailThread({
       },
     });
   return (
-    <Card as="section" className="agp-card" aria-labelledby="agent-mail-subject">
-      <div className="agp-mail__bar" ref={bar}>
+    <Card as="section" className="agp-card agp-mailbox" aria-labelledby="agent-mail-subject">
+      <div className="ac-acts agp-mail__bar" ref={bar}>
         <Button ref={back} size="sm" variant="ghost" icon="chevronLeft" onClick={goBack}>
           {t(`agentEmail.folder.${from}`)}
         </Button>
@@ -255,7 +255,7 @@ export function EmailThread({
           ) : (
             <ol className="agp-list agp-mail__thread" ref={emails} tabIndex={-1}>
               {older > 0 ? (
-                <li className="agp-mail__bar">
+                <li className="ac-acts">
                   <Button size="sm" variant="ghost" icon="chevronDown" onClick={() => setWhole(true)}>
                     {t("agentEmail.showEarlier", { count: older })}
                   </Button>
@@ -398,7 +398,7 @@ function EmailItem({
       />
     );
   return (
-    <li className="ac-mediarow ac-mediarow--row ac-mediarow--dense">
+    <li className="ac-mediarow ac-mediarow--row ac-mediarow--dense agp-mail__email">
       <span className="ac-mediarow__face">
         {ours ? (
           <AgentAvatar agentId={agent.id} name={agent.name} size="sm" />
