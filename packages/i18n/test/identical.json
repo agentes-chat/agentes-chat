@@ -2372,6 +2372,8 @@
       "publicLink.reportLink"
     ],
     "nl": [
+      "jev.model",
+      "jev.local.model",
       "call.voice.camera",
       "call.camera.device",
       "call.camera.numbered",
@@ -3697,6 +3699,8 @@
       "format.tokensBillions"
     ],
     "id": [
+      "jev.model",
+      "jev.local.model",
       "connectAi.chatgptCode.where",
       "call.page.chat",
       "artifacts.versionShort",
@@ -4073,6 +4077,8 @@
       "agentEmail.domain.field"
     ],
     "tr": [
+      "jev.model",
+      "jev.local.model",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "live.canvas.inspector.model",
@@ -4311,6 +4317,8 @@
       "agentEmail.folder.spam"
     ],
     "pl": [
+      "jev.model",
+      "jev.local.model",
       "connectAi.chatgptCode.where",
       "call.page.agent",
       "artifacts.versionShort",

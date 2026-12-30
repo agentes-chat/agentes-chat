@@ -126,7 +126,7 @@ import { wakeForRestartedHolds } from "./holds-restarted";
 import { FILE_JOIN_REQUEST_JOB, fileJoinRequest } from "./invite-requests";
 import { TASK_WORK_ENDED_JOB } from "./issue-work";
 import { announceTaskConversation, closeHeldTask, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
-import type { JevKey, JevKeySource } from "./jev-key";
+import type { JevEndpoint, JevKey, JevKeySource } from "./jev-key";
 import { DEEP_MENTION_THRESHOLD, DEEP_WAKE_HOP, MENTION_WAKE_THRESHOLD, mentionNeedsNothing } from "./judge";
 import { platformCapReached, platformCapRouter } from "./limits";
 import { messageSites } from "./link-preview-scope";
@@ -327,8 +327,8 @@ export interface JobDeps extends RunExecutorDeps {
     mentionThreshold?: number;
     /** Replaces the core small-model step (e.g. an optional external classifier). */
     strategy?: RouterStrategy;
-    /** TypeSafe Jev as the chain's first step (the installation's key, never per org). */
-    jev?: { key: JevKeySource; model?: string; timeoutMs?: number; fetch?: typeof fetch; baseURL?: string };
+    /** Jev (or Clef, ADR 0314) as the chain's first step (the installation's, never per org). TypeSafe's by default. */
+    jev?: { key: JevKeySource; timeoutMs?: number; fetch?: typeof fetch; endpoint?: JevEndpoint };
     /**
      * The author's own plan as a step (ADR 0074 §3): the computers it picks on, and this server's address. Off
      * on the Cloud (`isAgentesCloud`), where Jev is ours. Absent: no plan step.
@@ -364,15 +364,14 @@ export function messageRouter(deps: JobDeps): RouterDeps | null {
             deps.db,
             createJevRouterStrategy({
               key: jev.key,
-              model: jev.model,
               timeoutMs: jev.timeoutMs,
               fetch: jev.fetch,
-              baseURL: jev.baseURL,
+              endpoint: jev.endpoint,
               recordUsage: async (u) => {
                 await deps.gateway.recordExternalUsage({
                   orgId: u.orgId,
                   kind: "router",
-                  provider: "typesafe",
+                  provider: u.provider,
                   model: u.model,
                   requestedModel: "route",
                   inputTokens: u.inputTokens,

@@ -160,6 +160,7 @@ import {
   isAgentesCloud,
   type JobDeps,
   type Judge,
+  jevEndpoint,
   keepAgentPicture,
   type LiveDeps,
   type MailDeps,
@@ -360,12 +361,25 @@ export function buildEngine(o: EngineOptions) {
       skillAfter: config.LEARN_SKILL_AFTER,
     },
   };
-  // The installation's Jev key (ADR 0073): `TYPESAFE_API_KEY`, else the one its owner adds in Settings.
+  // Who answers Jev's questions (ADR 0314): TypeSafe's Jev, or Cloudflare's Clef on Workers AI or a local server.
+  const jev = jevEndpoint({
+    provider: config.JEV_PROVIDER ?? "typesafe",
+    baseURL: config.JEV_BASE_URL,
+    accountId: config.CLOUDFLARE_ACCOUNT_ID,
+    model: config.JEV_MODEL,
+    routerModel: config.JEV_ROUTER_MODEL,
+    memoryModel: config.JEV_MEMORY_MODEL,
+    visionModel: config.JEV_VISION_MODEL,
+  });
+  // The installation's Jev key (ADR 0073): `TYPESAFE_API_KEY`, else the one its owner adds in Settings, where the owner
+  // may choose Clef or a server of their own instead (ADR 0314). Cloudflare's token from the environment, and a local
+  // server needs none. Every call asks the key who answers.
   const jevKey = createJevKey({
     db,
     keyWrapper: adapters.keyWrapper,
     keyWrappers,
-    envKey: config.TYPESAFE_API_KEY,
+    envKey: jev.provider === "cloudflare" ? config.CLOUDFLARE_API_TOKEN : config.TYPESAFE_API_KEY,
+    endpoint: jev,
     fetch: o.jevFetch,
   });
   // The small model that routes and judges on an organization's keys (ADR 0074): the deployment's own on a
@@ -387,10 +401,8 @@ export function buildEngine(o: EngineOptions) {
         createJevJudge({
           key: jevKey,
           gateway,
-          model: config.JEV_MODEL,
-          memoryModel: config.JEV_MEMORY_MODEL,
+          endpoint: jev,
           timeoutMs: config.JEV_TIMEOUT_MS,
-          visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
         }),
       ),
@@ -408,8 +420,8 @@ export function buildEngine(o: EngineOptions) {
     o.intents === undefined
       ? createLlmIntentWriter({ gateway, resolveModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels) })
       : (o.intents ?? undefined);
-  // Screenshots go only to Jev's vision model: with a fake judge (tests) nothing looks at them.
-  const vision = o.judge ? undefined : () => jevKey.usable();
+  // Screenshots go only to Jev's vision model, which Clef has none of: with a fake judge (tests) nothing looks at them.
+  const vision = o.judge ? undefined : () => jevKey.sees();
   // Nothing is judged for a workspace on hold or suspended: Jev bills the server, not the workspace.
   context.judge = standingJudge(db, context.judge);
   // The agents' conversation layer: a fast reply on the org's cheap model while a task works or waits.
@@ -1307,7 +1319,7 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, model: config.JEV_ROUTER_MODEL, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? { jev: { key: jevKey, endpoint: jev, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
         : {}),
     },
   };

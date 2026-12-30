@@ -20,6 +20,7 @@ import {
   JevOffError,
   jevCostNanoUsd,
   jevCostOf,
+  jevEndpoint,
   loadReplyPolicy,
   messageRouter,
   postPersonMessage,
@@ -934,7 +935,7 @@ describe("Jev strategy end to end", () => {
       router: {
         enabled: true,
         model: "claude-haiku-5-5",
-        jev: { key: "ts_secret", model: "jev-9.0.0", fetch: jev.fetcher },
+        jev: { key: "ts_secret", endpoint: jevEndpoint({ routerModel: "jev-9.0.0" }), fetch: jev.fetcher },
       },
     });
     await post(f, "is the deploy green?");

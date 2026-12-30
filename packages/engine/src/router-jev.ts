@@ -1,6 +1,15 @@
 import { usdToNanoUsd } from "@agenteschat/providers";
 import { cutText } from "./format";
-import { callJev, DEFAULT_JEV_ROUTER_MODEL, type JevKeySource, JevOffError } from "./jev-key";
+import {
+  callJev,
+  JEV_NANO_USD_PER_INPUT_TOKEN,
+  type JevEndpoint,
+  type JevKeySource,
+  JevOffError,
+  type JevProvider,
+  jevEndpointOf,
+  TYPESAFE_JEV,
+} from "./jev-key";
 import {
   asksAddressee,
   GO_AHEAD,
@@ -17,8 +26,8 @@ import {
 } from "./router";
 
 /**
- * TypeSafe Jev (System One) as a router strategy (docs/adr/0013-router.md):
- * one request to `POST https://api.typesafe.ai/v1/systemone` with the
+ * TypeSafe Jev (System One) as a router strategy (docs/adr/0013-router.md), or Cloudflare's Clef, which speaks the
+ * same API (`JEV_PROVIDER`, ADR 0314): one decision request (`POST https://api.typesafe.ai/v1/systemone`) with the
  * conversation as `state` and, in parallel, one Noul per candidate ("should
  * <agent> answer?"), a Noul for "does this need any agent?", and, with two or
  * more candidates, a Noul for "is it for every agent?", a Choice over the
@@ -34,6 +43,8 @@ import {
  */
 export interface JevUsage {
   orgId: string;
+  /** Who answered (ADR 0314). */
+  provider: JevProvider;
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -41,21 +52,17 @@ export interface JevUsage {
   costNanoUsd: number;
 }
 
-/**
- * Jev price: $0.042 per million input tokens ($42 per billion); output tokens are free
- * (docs.typesafe.ai/models, 2026-10). In nano-USD per token like the catalog (USD per million × 1000): 42.
- */
-export const JEV_NANO_USD_PER_INPUT_TOKEN = 42;
+/** What a TypeSafe Jev call costs for its input tokens. */
 export const jevCostNanoUsd = (inputTokens: number) => Math.round(inputTokens * JEV_NANO_USD_PER_INPUT_TOKEN);
 
 /**
  * What a Jev call cost: OpenRouter's charge for it (`usage.cost`, in USD, as its models' calls record it, ADR 0087
- * §6), else Jev's price for its input tokens (TypeSafe reports no cost).
+ * §6), else the endpoint's price for its input tokens (TypeSafe and Clef report no cost; a local server is free).
  */
-export const jevCostOf = (usage?: { input_tokens?: number; cost?: unknown }) =>
+export const jevCostOf = (usage?: { input_tokens?: number; cost?: unknown }, endpoint: JevEndpoint = TYPESAFE_JEV) =>
   typeof usage?.cost === "number" && Number.isFinite(usage.cost) && usage.cost >= 0
     ? usdToNanoUsd(usage.cost)
-    : jevCostNanoUsd(usage?.input_tokens ?? 0);
+    : Math.round((usage?.input_tokens ?? 0) * endpoint.nanoUsdPerInputToken);
 
 const NONE = "none";
 
@@ -83,9 +90,11 @@ interface JevAnswer {
 export function createJevRouterStrategy(options: {
   /** Read on every call (`jev-key.ts`): without one it throws `JevOffError`. */
   key: JevKeySource;
-  /** Records the call's usage (kind `router`, provider `typesafe`). */
+  /** Records the call's usage (kind `router`, the endpoint's provider). */
   recordUsage(usage: JevUsage): Promise<void>;
-  baseURL?: string;
+  /** Who answers when the key doesn't say (TypeSafe's Jev by default): Clef speaks the same API. */
+  endpoint?: JevEndpoint;
+  /** In place of the endpoint's (evals). */
   model?: string;
   timeoutMs?: number;
   fetch?: typeof fetch;
@@ -94,6 +103,8 @@ export function createJevRouterStrategy(options: {
     name: "jev",
     on: () => typeof options.key === "string" || options.key.usable(),
     async decide(input: RoutingInput): Promise<RoutingResult> {
+      const endpoint = await jevEndpointOf(options.key, options.endpoint);
+      const model = options.model ?? endpoint.routerModel;
       const handles = input.candidates.map((c) => c.handle);
       const state = {
         channel: { name: input.channel.name, topic: input.channel.topic || null, direct_message: false },
@@ -198,17 +209,18 @@ export function createJevRouterStrategy(options: {
         usage?: { input_tokens?: number; output_tokens?: number; cost?: number };
       }>(options.key, {
         fetch: options.fetch,
-        baseURL: options.baseURL,
-        body: { state, model: options.model ?? DEFAULT_JEV_ROUTER_MODEL, questions },
+        endpoint,
+        body: { state, model, questions },
         timeoutMs: options.timeoutMs ?? 2000,
       });
       await options
         .recordUsage({
           orgId: input.orgId,
-          model: body.model ?? options.model ?? DEFAULT_JEV_ROUTER_MODEL,
+          provider: endpoint.provider,
+          model: body.model ?? model,
           inputTokens: body.usage?.input_tokens ?? 0,
           outputTokens: body.usage?.output_tokens ?? 0,
-          costNanoUsd: jevCostOf(body.usage),
+          costNanoUsd: jevCostOf(body.usage, endpoint),
         })
         .catch(() => {});
       const answers = body.answers ?? {};

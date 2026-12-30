@@ -80,10 +80,10 @@ function isOrigin(value: string): boolean {
 
 /** Claude model ids accepted as defaults. Prices live in `@agenteschat/providers` (`MODEL_CATALOG`). */
 const modelId = z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, "must be a model id such as claude-sonnet-5-5");
-/** A Jev release such as `jev-1.16.0`; unset, the engine's pinned `DEFAULT_JEV_MODEL` (`jev-key.ts`). */
+/** A Jev release such as `jev-1.16.0`, or another service's model (`clef:27b`); unset, the engine's (`jevEndpoint`). */
 const jevModel = z
   .string()
-  .regex(/^[a-z0-9][a-z0-9._-]{0,63}$/)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/)
   .optional();
 
 /** A comma-separated list, trimmed and normalized, empty entries dropped; each entry checked by `ok`. */
@@ -566,29 +566,57 @@ export const envVars = {
       "Timeout for each Jev call: picking who answers and its judgments (memory, stops, hand-offs, the tools a turn loads). Screen judgments wait at least 6 s. After it, the next step decides, as without Jev.",
     section: "Agents",
   },
+  JEV_PROVIDER: {
+    schema: z.enum(["typesafe", "cloudflare", "local"]).optional(),
+    description:
+      "Who answers Jev's questions (ADR 0314): `typesafe` (TypeSafe's Jev, with `TYPESAFE_API_KEY` or the key in Settings), `cloudflare` (Cloudflare's Clef on Workers AI, which speaks Jev's API: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`) or `local` (a server of your own that answers `POST /v1/systemone`, such as Clef on Ollama: `JEV_BASE_URL`, no key, nothing leaves your network). Unset: the installation's owner chooses in Settings › AI accounts, TypeSafe's Jev until then. Set to `cloudflare` or `local`, Settings shows it read-only.",
+    section: "Agents",
+  },
+  JEV_BASE_URL: {
+    schema: z.url().optional(),
+    description:
+      "With `JEV_PROVIDER=local`, the server that answers (default `http://localhost:11434`, Ollama on the same machine; from the compose file's container, `http://host.docker.internal:11434`). With `typesafe`, another address for TypeSafe's API.",
+    section: "Agents",
+    example: "http://host.docker.internal:11434",
+  },
   JEV_MODEL: {
     schema: jevModel,
     description:
-      "Jev release for its judgments (stops, hand-offs, what a message asks, catching up), except picking who answers (JEV_ROUTER_MODEL) and memory (JEV_MEMORY_MODEL). Pinned so a new release never changes them unannounced; set it to roll back to another release without a new version. Default: jev-1.16.0.",
+      "Jev release for its judgments (stops, hand-offs, what a message asks, catching up), except picking who answers (JEV_ROUTER_MODEL) and memory (JEV_MEMORY_MODEL). Pinned so a new release never changes them unannounced; set it to roll back to another release without a new version. Default: jev-1.16.0. With JEV_PROVIDER, the one model for every text question: clef-flash by default on `cloudflare` (it runs clef-flash, clef, clef-2 and clef-omni, and the server doesn't start with another name) and clef on `local` (on Ollama, the tag you pulled).",
     section: "Agents",
   },
   JEV_ROUTER_MODEL: {
     schema: jevModel,
     description:
-      "Jev release for picking who answers a message nobody @mentioned. Pinned apart from JEV_MODEL: it moves only after the router eval scores a release at least as well. Default: jev-1.14.0.",
+      "Jev release for picking who answers a message nobody @mentioned. Pinned apart from JEV_MODEL: it moves only after the router eval scores a release at least as well. Default: jev-1.14.0. TypeSafe's Jev only: ignored on Clef or a server of your own.",
     section: "Agents",
   },
   JEV_MEMORY_MODEL: {
     schema: jevModel,
     description:
-      "Jev release for how a new memory relates to the ones already saved (same, updates, contradicts...). Pinned apart from JEV_MODEL: it moves only after the memory eval scores a release at least as well. Default: jev-1.14.0.",
+      "Jev release for how a new memory relates to the ones already saved (same, updates, contradicts...). Pinned apart from JEV_MODEL: it moves only after the memory eval scores a release at least as well. Default: jev-1.14.0. TypeSafe's Jev only: ignored on Clef or a server of your own.",
     section: "Agents",
   },
   JEV_VISION_MODEL: {
     schema: jevModel,
     description:
-      "Jev release for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images and Box questions (1.14 or later). Default: jev-1.16.0.",
+      "Jev release for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images and Box questions (1.14 or later). Default: jev-1.16.0. Clef takes neither: ignored with JEV_PROVIDER=cloudflare, and with `local` nothing is read from images unless you set it, for a server that does.",
     section: "Agents",
+  },
+  CLOUDFLARE_ACCOUNT_ID: {
+    schema: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/, "must be a Cloudflare account ID (32 hex characters)")
+      .optional(),
+    description: "With `JEV_PROVIDER=cloudflare`, the Cloudflare account whose Workers AI runs Clef.",
+    section: "Agents",
+  },
+  CLOUDFLARE_API_TOKEN: {
+    schema: z.string().optional(),
+    description:
+      "With `JEV_PROVIDER=cloudflare`, a Cloudflare API token with Workers AI read and edit. Never sent to a browser. Calls are billed to that Cloudflare account.",
+    section: "Agents",
+    secret: true,
   },
   OPENAI_CHEAP_MODEL: {
     schema: modelId.default("gpt-6-luna"),

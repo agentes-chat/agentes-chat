@@ -4,7 +4,7 @@ import { isConfidentialRun } from "./confidential";
 import { sha256 } from "./crypto";
 import { cutText } from "./format";
 import type { ModelGateway } from "./gateway";
-import { callJev, DEFAULT_JEV_MEMORY_MODEL, DEFAULT_JEV_MODEL, type JevKeySource } from "./jev-key";
+import { callJev, type JevEndpoint, type JevKeySource, jevEndpointOf } from "./jev-key";
 import { firstWord, fold, namesIn } from "./names-in";
 import { jevCostOf } from "./router-jev";
 
@@ -163,25 +163,30 @@ export function createJevJudge(options: {
   /** Read on every call (`jev-key.ts`): without one it throws `JevOffError`. */
   key: JevKeySource;
   gateway: Pick<ModelGateway, "recordExternalUsage">;
-  baseURL?: string;
+  /** Who answers when the key doesn't say (TypeSafe's Jev by default, ADR 0314), and its models. */
+  endpoint?: JevEndpoint;
   model?: string;
-  /** For memory relations (`memory_relation`), pinned apart from `model` (`DEFAULT_JEV_MEMORY_MODEL`). */
+  /** For memory relations (`memory_relation`), in place of the endpoint's. */
   memoryModel?: string;
   timeoutMs?: number;
-  /** For images and `box`; the header below turns them on for each request. */
+  /** For images and `box` (the endpoint's: none on Clef, which then isn't asked). */
   visionModel?: string;
   /** Images make a request bigger and slower: its own timeout (default 6 s). */
   visionTimeoutMs?: number;
   fetch?: typeof fetch;
 }): Judge {
-  const modelFor = (request: JudgeRequest, vision: boolean) =>
-    vision
-      ? (options.visionModel ?? DEFAULT_JEV_MODEL)
-      : request.kind === "memory_relation"
-        ? (options.memoryModel ?? DEFAULT_JEV_MEMORY_MODEL)
-        : (options.model ?? DEFAULT_JEV_MODEL);
-  const call = async (request: JudgeRequest, vision: boolean): Promise<Record<string, JudgeAnswer>> => {
-    const model = modelFor(request, vision);
+  const textModel = (request: JudgeRequest, endpoint: JevEndpoint) =>
+    request.kind === "memory_relation"
+      ? (options.memoryModel ?? endpoint.memoryModel)
+      : (options.model ?? endpoint.model);
+  const call = async (
+    request: JudgeRequest,
+    vision: boolean,
+    endpoint: JevEndpoint,
+  ): Promise<Record<string, JudgeAnswer>> => {
+    const model = vision ? (options.visionModel ?? endpoint.visionModel) : textModel(request, endpoint);
+    // Refused before anything leaves, so the caller does what it does without Jev's images.
+    if (model === null) throw new Error(`judge: ${endpoint.provider} answers no images or boxes`);
     const assets = Object.fromEntries(
       Object.entries(request.images ?? {}).map(([key, image]) => [
         key,
@@ -194,9 +199,9 @@ export function createJevJudge(options: {
       usage?: { input_tokens?: number; output_tokens?: number; cost?: number };
     }>(options.key, {
       fetch: options.fetch,
-      baseURL: options.baseURL,
-      // Images and Box questions are off unless asked for on each request.
-      headers: vision ? { "TypeSafe-Danger-Zone-Images": "true" } : undefined,
+      endpoint,
+      // TypeSafe's images and Box questions are off unless asked for on each request.
+      headers: vision && endpoint.provider === "typesafe" ? { "TypeSafe-Danger-Zone-Images": "true" } : undefined,
       body: {
         state: request.state,
         model,
@@ -207,7 +212,7 @@ export function createJevJudge(options: {
         ? (options.visionTimeoutMs ?? Math.max(6000, options.timeoutMs ?? 0))
         : (request.timeoutMs ?? options.timeoutMs ?? 2000),
     }).catch((error: unknown) => {
-      throw withJudgeCall(error, model, "typesafe");
+      throw withJudgeCall(error, model, endpoint.provider);
     });
     const inputTokens = body.usage?.input_tokens ?? 0;
     request.onUsage?.({ inputTokens, outputTokens: body.usage?.output_tokens ?? 0 });
@@ -217,17 +222,17 @@ export function createJevJudge(options: {
         agentId: request.agentId,
         runId: request.runId,
         kind: "router",
-        provider: "typesafe",
+        provider: endpoint.provider,
         model: body.model ?? model,
         requestedModel: request.kind,
         inputTokens,
         outputTokens: body.usage?.output_tokens ?? 0,
-        costNanoUsd: jevCostOf(body.usage),
+        costNanoUsd: jevCostOf(body.usage, endpoint),
         forServer: request.forServer,
       })
       .catch(() => {});
     if (request.whole && !answersAll(request, body.answers, (a) => (a as JudgeAnswer | null)?.noul))
-      throw withJudgeCall(unanswered(), model, "typesafe");
+      throw withJudgeCall(unanswered(), model, endpoint.provider);
     const out: Record<string, JudgeAnswer> = {};
     for (const [id, q] of Object.entries(request.questions)) {
       const a = body.answers?.[id];
@@ -250,16 +255,21 @@ export function createJevJudge(options: {
     }
     return out;
   };
-  const textCall = (request: JudgeRequest) =>
-    caches.jevAnswers.getOrLoad(
-      `${request.orgId}:${sha256(JSON.stringify([modelFor(request, false), request.state, request.questions]))}`,
-      () => call(request, false),
+  const answers = () => jevEndpointOf(options.key, options.endpoint);
+  const textCall = async (request: JudgeRequest) => {
+    const endpoint = await answers();
+    const model = textModel(request, endpoint);
+    // By address too: an answer given before the owner chose another service is not that one's.
+    return caches.jevAnswers.getOrLoad(
+      `${request.orgId}:${sha256(JSON.stringify([endpoint.url(model), model, request.state, request.questions]))}`,
+      () => call(request, false, endpoint),
     ) as Promise<Record<string, JudgeAnswer>>;
+  };
   return {
     name: "jev",
     async ask(request) {
       refuseConfidential(request);
-      if (judgeSeesImages(request)) return call(request, true);
+      if (judgeSeesImages(request)) return call(request, true, await answers());
       // Without a key it fails at once (`JevOffError`): nothing waits on a group for that.
       const on = typeof options.key === "string" || options.key.usable();
       return request.group && on ? request.group.join(request, textCall) : textCall(request);
