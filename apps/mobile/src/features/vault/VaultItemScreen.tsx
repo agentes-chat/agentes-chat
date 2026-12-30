@@ -294,6 +294,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
         {seen.length > 0 && !item.addresses?.length && !form.address.trim() ? (
           <GroupedRow
             label={t("vault.field.addressSeen", { address: seen.join(", ") })}
+            labelTone="quiet"
             labelLines={0}
             action={{
               label: t("vault.field.addressOnly"),
