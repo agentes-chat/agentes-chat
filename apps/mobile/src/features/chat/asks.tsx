@@ -677,6 +677,7 @@ export function AskCard({
   waitsFor,
   mine: forMe,
   lead,
+  about,
   why: found,
   heading,
   notice,
@@ -718,6 +719,8 @@ export function AskCard({
   mine?: boolean;
   /** The agent's own words: what it asks (the title) or why (under the title). */
   lead: string;
+  /** One quiet line under its words, the server's, drawn as typed: who wrote the email a question is about. */
+  about?: string | undefined;
   /** Why it asks, whole under its words when they are the title themselves (a question's: what it found or weighs). */
   why?: string | undefined;
   /** What it asks for: the action and where it acts, a secret's label and its site. */
@@ -906,8 +909,8 @@ export function AskCard({
     titleText
   );
   const reasonLines = askReasonLines(kind, ended, told, Boolean(see));
-  const whereLine =
-    told && heading?.where ? <WhereLine where={heading.where} mark={heading.mark} text={quietSize} /> : null;
+  const where = heading ? heading.where : about;
+  const whereLine = told && where ? <WhereLine where={where} mark={heading?.mark} text={quietSize} /> : null;
   const whyWords = heading ? lead : found?.trim();
   const whyLines = heading ? reasonLines : undefined;
   const why =
@@ -987,7 +990,7 @@ export function AskCard({
               accessibilityLabel: spokenAsk([
                 dir.anyAgent(agentId)?.name,
                 titleWords || lead,
-                heading?.where,
+                where,
                 whyWords,
                 heading?.terms,
               ]),
