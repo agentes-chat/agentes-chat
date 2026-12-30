@@ -325,6 +325,9 @@ and nobody could keep an agent's direct messages and quiet its routines.
    holds. A message an agent writes for a person is from either of the two (`latest.onBehalfOfId`). A call is its
    caller's: a person left out doesn't ring the devices, and an agent left out rings only when asked to call. What waits
    on the person, a routine that stopped and a computer's news come from nobody and notify whoever was picked.
+   A conversation still notifies once while unread, and what counts is the first thing the person hears of: someone they
+   didn't pick writing before or after never takes the place of who they did. If those later words are the newest when
+   the push goes, it names who was picked and quotes nobody.
    They are picked in one list, people, roles and agents together, each with a check: a search and their kind narrow it,
    and the ones picked before lead their group. Under everyone, or every agent, the rows it covers show as in and can't
    be left out alone. The same list on the phone.

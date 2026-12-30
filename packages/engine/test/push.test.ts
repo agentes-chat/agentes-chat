@@ -36,6 +36,7 @@ import {
   drainOutbox,
   invitePerson,
   type JobHandler,
+  joinRunFailure,
   leaveCall,
   listMembers,
   listPushDevices,
@@ -730,6 +731,81 @@ describe("push delivery", () => {
     const back = await setNoticeLevel(f.db, f.org.id, bia.id, "agents");
     expect([back.level, back.from]).toEqual(["agents", from]);
     expect(await pushed(tell(user(duda.id)), tell(agent(f.agent.id), "dm"))).toBe(2);
+  });
+
+  test("picked by name, in one thread: whoever else wrote before or after them never takes their push", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const [caio, duda] = [
+      await addMember(f.db, f.org.id, "member", "caio"),
+      await addMember(f.db, f.org.id, "member", "duda"),
+    ];
+    await setNoticePref(f.db, f.org.id, bia.id, "threads", true);
+    const from = { allPeople: false, allAgents: false, roleIds: [], userIds: [caio.id], agentIds: [] };
+    await setNoticeFrom(f.db, f.org.id, bia.id, from);
+    const reply = (thread: string, actor: NotificationActor, text: string) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind: "thread_reply",
+        groupKey: `thread:${thread}`,
+        actor,
+        source: { channelId: f.general.id, label: "#general" },
+        latest: { text },
+      });
+    const pushed = async () => {
+      await drain();
+      return push.sent.splice(0).map((m) => `${m.title} ${m.body}`);
+    };
+    const [theirs, other] = [{ type: "user", id: caio.id } as const, { type: "user", id: duda.id } as const];
+
+    // Someone else and an agent answered first: theirs is the first she hears, and the one after it says no more.
+    await reply("before", other, "cedo");
+    await reply("before", { type: "agent", id: f.agent.id }, "feito");
+    expect(await pushed()).toEqual([]);
+    await reply("before", theirs, "o contrato");
+    expect(await pushed()).toEqual([expect.stringMatching(/caio.*o contrato/i)]);
+    await reply("before", theirs, "de novo");
+    expect(await pushed()).toEqual([]);
+
+    // Someone else answers while theirs is on its way: it still goes, as theirs, with nobody else's words.
+    await reply("after", theirs, "a proposta");
+    await reply("after", other, "segredo");
+    const [late, ...more] = await pushed();
+    expect(late).toMatch(/caio/i);
+    expect(late).not.toMatch(/duda|segredo/i);
+    expect(more).toEqual([]);
+  });
+
+  test("picked by name: their agent's failure is told, though another agent's of the same cause is still unread", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Other", handle: "other", role: "Tests" },
+      { model: "claude-sonnet-5-5" },
+    );
+    const from = { allPeople: false, allAgents: false, roleIds: [], userIds: [], agentIds: [other.id] };
+    await setNoticeFrom(f.db, f.org.id, bia.id, from);
+    const failed = async (agentId: string) => {
+      const failure = { key: `run_failed:${agentId}`, agentId, channelId: f.general.id, messageId: agentId };
+      const cause = { reason: "no_credit" };
+      if (!(await joinRunFailure(deps(), f.org.id, bia.id, failure, cause)))
+        await notify(deps(), {
+          orgId: f.org.id,
+          userIds: [bia.id],
+          kind: "run_failed",
+          groupKey: failure.key,
+          actor: { type: "agent", id: agentId },
+          source: { channelId: f.general.id },
+          latest: { ...cause, failures: [failure] },
+        });
+      await drain();
+      return push.sent.splice(0).length;
+    };
+    expect([await failed(f.agent.id), await failed(other.id)]).toEqual([0, 1]);
   });
 
   test("an agent picked by who heard only people is heard: its kinds come on, and it may call", async () => {

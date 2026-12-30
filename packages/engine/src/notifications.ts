@@ -31,7 +31,7 @@ import type { Message } from "./messages";
 import { noticeOn, noticePrefsOf, noticePrefsSql, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
 import { didNotBlockSql } from "./person-blocks";
-import { enqueuePush, planResetAhead } from "./push";
+import { enqueuePush, planResetAhead, pushWorthy } from "./push";
 import { routinePlanWaits } from "./routine-plan-waits";
 import type { ApprovalOrigin } from "./tools/run-policy";
 
@@ -849,7 +849,15 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       inCall.has(userId) &&
       inCall.get(userId) !== input.source.channelId;
     const quiet = input.quiet || muted.has(userId);
-    const written = await upsertOne(deps, { ...input, quiet: quiet || callQuiet }, userId);
+    // Whether it reaches their devices as a notification (ADR 0071 §8): the desktop app's banner reads `alert`.
+    const prefs = noticePrefsOf(member.prefs);
+    const heard = noticeOn(prefs, {
+      kind: input.kind,
+      waiting: input.waiting ?? false,
+      actors: input.actor ? [input.actor] : [],
+      latest: input.latest,
+    });
+    const written = await upsertOne(deps, { ...input, quiet: quiet || callQuiet || !heard }, userId);
     if (!written) continue;
     const { row } = written;
     const snoozed = row.snoozedUntil && row.snoozedUntil.getTime() > nowOf(deps).getTime();
@@ -859,19 +867,17 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
     }
     const view = notificationView(row);
     out.push(view);
-    // Whether it reaches their devices as a notification (ADR 0071 §8): the desktop app's banner reads `alert`.
-    const prefs = noticePrefsOf(member.prefs);
     const resetAhead = planResetAhead(row, nowOf(deps));
     if (!snoozed)
       await publishUserEvent(deps.pubsub, input.orgId, userId, {
         type: "notification.upserted",
         notification: view,
-        alert: !quiet && !callQuiet && !resetAhead && noticeOn(prefs, row),
+        alert: !quiet && !callQuiet && !resetAhead && heard,
       });
     await publishCounts(deps, input.orgId, userId);
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
-    // once while unread: only the event that opened its row, or the first one no mute nor call kept quiet. A row that is news again (a call missed twice) has that push
-    // under its first name already.
+    // once while unread: only the event that opened its row, or the first one that no mute, call or choice of theirs
+    // kept quiet. A row that is news again (a call missed twice) has that push under its first name already.
     const again = row.updatedAt > row.createdAt ? `push.send:${row.id}:${row.updatedAt.getTime()}` : undefined;
     // A push held for a plan's reset goes long after the call they are in now.
     if ((row.count === 1 || written.first) && !quiet && !noPush.has(userId) && (!callQuiet || resetAhead))
@@ -901,7 +907,7 @@ async function liveCallChannels(db: Executor, orgId: string, userIds: string[]):
 
 /**
  * `news` false: the row only says something it already told in fresher words. `first`: a merge into a row that had
- * reached no device yet (muted then, or in a call).
+ * reached no device yet (muted then, in a call, or from someone they don't hear from).
  */
 type Written = { row: Row; news: boolean; first?: boolean } | null;
 
@@ -1237,7 +1243,10 @@ export async function joinRunFailure(
     .where(and(mine, hasFailure(failure.key)))
     .limit(1);
   if (listed) return true;
-  const quiet = (await mutedFor(db, orgId, { kind: "run_failed", source: failure }, [userId])).has(userId);
+  const actors: NotificationActor[] = [{ type: "agent", id: failure.agentId }];
+  const quiet =
+    !noticeOn(await readNoticePrefs(db, orgId, userId), { kind: "run_failed", waiting: false, actors }) ||
+    (await mutedFor(db, orgId, { kind: "run_failed", source: failure }, [userId])).has(userId);
   const [open] = await db
     .select()
     .from(notifications)
@@ -1258,7 +1267,7 @@ export async function joinRunFailure(
   const [row] = await db
     .update(notifications)
     .set({
-      actors: mergeActors({ type: "agent", id: failure.agentId }, open.actors),
+      actors: mergeActors(actors[0], open.actors),
       count: sql`${notifications.count} + 1`,
       latest: { ...open.latest, failures: [...before, failure].slice(0, MAX_FAILURES) },
       readAt: null,
@@ -1681,10 +1690,12 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     }
     const r = woke.readAt ? await unreadAgain(deps.db, woke) : woke;
     const prefs = await readNoticePrefs(deps.db, r.orgId, r.userId);
+    const alert = pushWorthy(r, now, prefs);
+    if (!alert) await deps.db.update(notifications).set({ alertedAt: null }).where(eq(notifications.id, r.id));
     await publishUserEvent(deps.pubsub, r.orgId, r.userId, {
       type: "notification.upserted",
       notification: notificationView(r),
-      alert: noticeOn(prefs, r),
+      alert,
     });
     await enqueuePush(deps.db, r, now, prefs, `push.send:${r.id}:woke:${now.getTime()}`).catch(() => false);
   }

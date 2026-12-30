@@ -78,7 +78,7 @@ const {
  * What pushes: what the person chose in this workspace (`noticeOn`, ADR 0071 §8; by default everything in
  * "Esperando você", mentions, DMs from a person, an agent's answer to them, and missions or routines that
  * stopped or failed). Not what is read, done or snoozed by the time the job runs. Grouped notifications push
- * once per group while unread (only the event that opened the row pushes). Something not waiting on the
+ * once per group while unread (only the first event the person wants to hear pushes). Something not waiting on the
  * person waits `PUSH_ACTIVE_DELAY_MS` while they have the app open (ADR 0071 §5): read meanwhile, it never
  * pushes. A missed call never waits: it takes its ring's place on their devices (ADR 0298).
  */
@@ -210,9 +210,24 @@ export function pushWorthy(
   now: Date,
   prefs: NoticePrefs = {},
 ): boolean {
-  if (!noticeOn(prefs, row)) return false;
+  if (!toldAs(row, prefs)) return false;
   if (row.readAt || row.doneAt) return false;
   return !(row.snoozedUntil && row.snoozedUntil.getTime() > now.getTime());
+}
+
+/**
+ * A notification as their devices are told of it, null when they want nothing of it. Someone they didn't pick may have
+ * joined it after whoever they did (`noticeFromOn`): it is still that one's, without the words, which are the newest's.
+ */
+function toldAs<R extends Pick<NotificationRow, "kind" | "waiting" | "actors" | "latest">>(
+  row: R,
+  prefs: NoticePrefs,
+): R | null {
+  if (noticeOn(prefs, row)) return row;
+  const from = row.actors.find((actor) => noticeOn(prefs, { ...row, actors: [actor] }));
+  if (!from) return null;
+  const { title } = row.latest as NotificationLatest;
+  return { ...row, actors: [from], latest: title ? { title } : {} };
 }
 
 /**
@@ -801,7 +816,13 @@ async function missedBehind(db: Database, ring: NotificationRow, phones: { id: s
 }
 
 /** What a push says, the same for every device: `renderPush` puts it in each one's language. */
-async function pushWords(db: Database, row: NotificationRow, stalled: Awaited<ReturnType<typeof stalledRoutines>>) {
+async function pushWords(
+  db: Database,
+  notice: NotificationRow,
+  stalled: Awaited<ReturnType<typeof stalledRoutines>>,
+  prefs: NoticePrefs,
+) {
+  const row = toldAs(notice, prefs) ?? notice;
   const source = row.source as NotificationSource;
   const latest = row.latest as NotificationLatest;
   const actor = row.actors[0];
@@ -901,7 +922,9 @@ export async function deliverPush(
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
   const [row] = await db.select().from(notifications).where(eq(notifications.id, notificationId));
-  if (!row || !pushWorthy(row, now, await readNoticePrefs(db, row.orgId, row.userId))) return none;
+  if (!row) return none;
+  const prefs = await readNoticePrefs(db, row.orgId, row.userId);
+  if (!pushWorthy(row, now, prefs)) return none;
   // Muted while the push was held for them (`held`): it stays in their inbox alone.
   if (options.held && (await mutedFor(db, row.orgId, row, [row.userId])).has(row.userId)) return none;
   const ringEnds = row.kind === "call_incoming" ? row.createdAt.getTime() + RING_MS : null;
@@ -922,7 +945,7 @@ export async function deliverPush(
   }
   // Before the devices: held for them, it is news now to an app with another workspace open. A ring has `call.ring`.
   const first = !options.held && !options.ring && !options.only && ringEnds === null;
-  const words = first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled) : null;
+  const words = first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled, prefs) : null;
   if (words) {
     const devices = [...targets.phones, ...targets.browsers].map((d) => d.locale);
     const at = options.at ?? row.updatedAt.toISOString();
@@ -968,7 +991,7 @@ export async function deliverPush(
   }
 
   const source = row.source as NotificationSource;
-  const { text, actor, image } = words ?? (await pushWords(db, row, stalled));
+  const { text, actor, image } = words ?? (await pushWords(db, row, stalled, prefs));
   const data: Record<string, unknown> = { orgId: row.orgId, kind: row.kind, notificationId: row.id };
   if (deps.server) data.server = deps.server;
   // Whose it is: a phone or browser signed in to this server with several accounts opens it as theirs (ADR 0183).
@@ -1140,13 +1163,15 @@ export async function noticeInWords(
   now = new Date(),
 ): Promise<{ notice: NoticeElsewhereEvent; ring?: { locale: PushLocale; from: string; why: string } } | null> {
   const [row] = await db.select().from(notifications).where(eq(notifications.id, notificationId));
-  if (!row || !pushWorthy(row, now, await readNoticePrefs(db, row.orgId, row.userId))) return null;
+  if (!row) return null;
+  const prefs = await readNoticePrefs(db, row.orgId, row.userId);
+  if (!pushWorthy(row, now, prefs)) return null;
   if (rangOut(row, now)) return null;
   const stalled = row.kind === "routine_stalled" ? await stalledRoutines(db, row) : null;
   if (stalled?.quiet) return null;
   const workspace = await workspaceOf(db, row.orgId, row.userId);
   if (!workspace) return null;
-  const { text } = await pushWords(db, row, stalled);
+  const { text } = await pushWords(db, row, stalled, prefs);
   // Not `updatedAt`: what merged into it meanwhile would make it another one.
   const notice = elsewhereEvent(row, workspace, text, [], (row.alertedAt ?? row.updatedAt).toISOString());
   if (row.kind !== "call_incoming") return { notice };
