@@ -95,11 +95,15 @@ most. It shows their agents instead.
   the placement's size and the time it starts. Offline, the phone goes through them by its own clock, so what was
   going on ages in its own words instead of standing as if it were now. What it says and how it looks change with the
   server, with no new app.
+- **The picture is the app's icon, with their own agents.** Under the sky of the hour there, whoever works or waits on
+  the person looks over the widget's lower edge, and the others rest low at the sides, so their team is there when all
+  is quiet too. Nothing moves: a Home Screen is looked at all day. Only agents they can talk to are drawn, and one that
+  asked them something.
 - **A picture travels once.** It is sent as one pixel for each drawn pixel, for the phone to enlarge, and named by what
   is in it. The phone says which ones it has, and those are left out.
 - **By day it comes by night as well, for an iPhone** (`night=1`). A clear or tinted Home Screen puts its glass in the
   place of a widget's ground and draws the rest in one colour, each thing as solid as it is light. A night sky lets the
-  glass through and leaves the city, the agents and the words standing. A daytime one would be a white sheet over them.
+  glass through and leaves the agents and the words standing. A daytime one would be a white sheet over them.
 - **Until there is an answer** (signed out, a server from before this, the gallery) it shows a still picture with agents
   of nobody's, made by `packages/engine/scripts/home-team-still.ts`.
 - **A card wins where one was chosen.** Edit Widget and Android's picker offer "Your team" ahead of the cards, for
