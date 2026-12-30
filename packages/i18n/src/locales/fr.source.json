@@ -54464,6 +54464,9 @@
   "chat.consultPanel.helping": {
     "value": "helping {{name}}"
   },
+  "chat.consultPanel.asked": {
+    "value": "asked by {{name}}"
+  },
   "chat.consultPanel.see": {
     "value": "See conversation"
   },

@@ -1498,6 +1498,21 @@ describe("what the router reads, and a person's messages in a row", () => {
       expect((await route(needing(0.6), asked.id)).selected).toEqual([ada.id]);
     });
 
+    test("but a workspace admin's instruction, which asks nothing, still goes to the agent far ahead", async () => {
+      const { ada } = await work();
+      const strategy: RouterStrategy = {
+        name: "instruction",
+        decide: async (input) => ({
+          agents: input.candidates.map((c) => ({ agentId: c.agentId, score: c.agentId === ada.id ? 0.6 : 0.2 })),
+          needsAgent: 0.35,
+        }),
+      };
+      const byMember = await by("Walter", "licença nova é sempre no plano anual", 60 * 60);
+      expect((await route(strategy, byMember.id)).selected).toEqual([]);
+      const byOwner = await say("licença nova é sempre no plano anual", 0);
+      expect((await route(strategy, byOwner.id)).selected).toEqual([ada.id]);
+    });
+
     test("an integration app wrote it", async () => {
       await work();
       const app = crypto.randomUUID();
