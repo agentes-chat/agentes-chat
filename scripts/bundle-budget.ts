@@ -73,9 +73,10 @@ export const BUDGET = {
    * wiki's folders, its one access, each folder's own Git repository and the page that holds, ADR 0023 and 0319; 416:
    * who sees and edits a skill, what its evaluation found and the way of a change to it, a sync's preview and what it
    * can't settle by itself, and who may use each app, ADR 0348, 0319 and 0350; 417: whose notifications a person gets,
-   * by name, on words that already filled 416.
+   * by name, on words that already filled 416; 418: the phone's widget with the agents at work, on words that
+   * already filled 417.
    */
-  locale: 417,
+  locale: 418,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
