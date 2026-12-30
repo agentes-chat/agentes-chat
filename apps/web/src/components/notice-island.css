@@ -62,6 +62,8 @@ body:has(.search-sheet, .sl-present) .ni-wrap,
 body:has(.brw-ac.is-full, .code-sstage.is-full) .ni-wrap {
   --ni-veil: none;
   --ni-room: var(--space-1);
+  /* Concentric with the face and "Ver", each 8 from the card's top. */
+  --ni-corner: calc(var(--control-r-sm) + var(--space-2));
   --ni-card: var(--glass-solid);
   --ni-lift: var(--e3);
 }
@@ -76,8 +78,7 @@ body:has(.brw-ac.is-full, .code-sstage.is-full) .ni-wrap {
   color: var(--ink);
   padding: var(--ni-room, 0px);
   background: var(--ni-card, none);
-  /* Concentric: the summary's own corner plus the room around it. */
-  border-radius: calc(var(--control-r-md) + var(--ni-room, 0px));
+  border-radius: var(--ni-corner, var(--control-r-md));
   box-shadow: var(--ni-lift, none);
 }
 .ni--open {
