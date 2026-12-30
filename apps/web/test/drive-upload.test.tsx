@@ -117,6 +117,14 @@ test("several files: nothing is said over the card while they go, then one line 
   expect(toasts()).toEqual(["3 arquivos estão no Drive."]);
 });
 
+test("files dragged over the Drive cover the work's sheet, not the page that scrolls in it", async () => {
+  await renderApp(`/org/${ORG_ID}/drive`, { api: createFakeApi(seedState()) });
+  await settle(8);
+  const drag = { dataTransfer: { types: ["Files"], items: [], files: [] } };
+  await act(async () => void fireEvent.dragEnter(document.querySelector(".drive-drop") as Element, drag));
+  expect(document.querySelector(".drive-dropzone")?.parentElement?.className).toBe("shell__pages");
+});
+
 test("a file taken out of the message stops going up", async () => {
   const { api, sent } = slowUploads();
   await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });

@@ -203,6 +203,7 @@ p {
    its surface and its edge, so no line runs between the sidebar and the conversation. A card's shape (`.ac-card`: the
    section's radius, the bottom-left corner cut) and a hairline round it in both themes; light adds a soft lift. */
 .shell__pages {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;

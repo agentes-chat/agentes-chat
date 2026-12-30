@@ -5,10 +5,9 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { UploadItem } from "@/components/artifacts/Upload";
-import { workArea } from "@/lib/work-area";
 import "./uploads.css";
 
-/** The whole page while files are dragged over it. */
+/** The whole sheet while files are dragged over the page: in the page itself it would scroll away. */
 export function DropOverlay() {
   const { t } = useTranslation();
   return createPortal(
@@ -21,7 +20,7 @@ export function DropOverlay() {
         <span>{t("drive.dropText")}</span>
       </div>
     </div>,
-    workArea() ?? document.body,
+    document.querySelector(".shell__pages") ?? document.body,
   );
 }
 
