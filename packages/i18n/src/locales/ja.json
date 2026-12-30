@@ -1377,6 +1377,7 @@
       "access": {
         "keep": "各エージェントを使えた人を引き継ぐ",
         "onlyYou": "あなただけ",
+        "wider": "エージェントにチェックを入れると、その人たちにもファイルの内容が届きます。",
         "everyone": "ここの全員",
         "people_other": "あなたとほか{{count}}人",
         "notHere": "まだここにいない人：{{names}}",
@@ -2095,6 +2096,7 @@
     "cantDecide": "現在あなたはこれを決められません",
     "budget": "エージェントごとの追加予算",
     "budgetHelp": "それを超えると依頼はあなたに届きます。",
+    "budgetMax": "上限は{{amount}}です。",
     "perMonth": "/月",
     "guidanceLabel": "{{name}}があなたの代わりにどう決めるか",
     "guidanceHelp": "{{name}}は決める前にこれを読みます。任意です。",
@@ -2323,6 +2325,10 @@
     "themeSystem": "システム",
     "themeLight": "ライト",
     "themeDark": "ダーク",
+    "darkTone": "ダークテーマの色",
+    "darkToneGraphite": "グラファイト",
+    "darkToneDarkGraphite": "ダークグラファイト",
+    "darkToneBlack": "ブラック",
     "language": "言語",
     "languageAuto": "自動（{{language}}）",
     "sounds": "サウンド",
@@ -4296,6 +4302,7 @@
       "done": "完了"
     },
     "signature": {
+      "ai": "{{workspace}}のAIエージェント",
       "title": "署名",
       "of": "{{name}}の署名",
       "everyones": "すべてのエージェントの署名",
@@ -6780,6 +6787,7 @@
     "budgetDefaultChoice": "ワークスペースのデフォルト（{{amount}}）",
     "budgetOther": "その他の金額",
     "budgetInvalid": "0より大きい値を入力してください。",
+    "amountEither": "{{a}}ですか、{{b}}ですか？どちらかを入力してください。",
     "notFound": "このエージェントは存在しないか、アーカイブされています。",
     "notFoundTeam": "チームを見る"
   },
@@ -17053,7 +17061,8 @@
       "noneAdAccounts": "共有された広告アカウントはありません。追加するには、再接続してMetaの画面で選んでください。",
       "nonePages": "共有されたページはありません。追加するには、再接続してMetaの画面で選んでください。",
       "failed": "Metaからこの一覧が届きませんでした。",
-      "saved": "エージェントが使うもの: {{what}}"
+      "saved": "エージェントが使うもの: {{what}}",
+      "readOnly": "変更できるのはアプリを管理する人だけです。"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",
@@ -21577,6 +21586,7 @@
       "missing": "この会話はもうありません。",
       "missingWhy": "削除されたか、依頼された場所を見られなくなりました。",
       "helping": "{{name}}を手伝っています",
+      "asked": "{{name}}の依頼",
       "see": "会話を見る",
       "whole": "会話全体を見る",
       "relay": "{{name}}の回答：{{excerpt}}。会話を見る"
