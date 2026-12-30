@@ -2786,6 +2786,10 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   line-height: calc(var(--control-h-sm) / 2);
   color: var(--ok);
 }
+/* In a tab its words end where the button did, as far from the tab's edge. */
+.ac-msg[data-look="bubbles"] .ac-eventpill__result > .ac-eventpill__told {
+  align-items: flex-end;
+}
 /* Compacta keeps one line a row. */
 [data-look="compact"] .ac-eventpill__told {
   flex-direction: row;
