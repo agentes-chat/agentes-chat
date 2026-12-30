@@ -372,7 +372,11 @@ function spokenModel(given: BrainPlan): BrainPlan {
     else delete plan.model;
   }
   const { model: _, ...rest } = plan;
-  const { model } = skipRefusedModel(plan.kind, plan as Pick<BrainTurn, "model" | "session" | "account">);
+  const kept = (model: string | undefined) =>
+    skipRefusedModel(plan.kind, { ...plan, model } as Pick<BrainTurn, "model" | "session" | "account">).model;
+  // Which models a ChatGPT plan runs depends on the plan, and Codex's own default may be a slow one: the free plan has
+  // its small one too.
+  const model = kept(plan.model) ?? (plan.kind === "codex" ? kept(brainModelForTier(plan.kind, "small")) : undefined);
   return { ...rest, ...(model ? { model } : {}), effort: "low" };
 }
 

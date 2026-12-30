@@ -491,7 +491,8 @@ plan never leaves its computer.
   one of an outside meeting from who sent it. A plan that doesn't answer the speaker gives way to the next account that
   does, for them only. At its limit, signed out or on hold the next account takes the same line and keeps the call, then
   the workspace's key where it chose that. Someone outside the agent's audience is not answered.
-- **Which model.** The one chosen, else the everyday one, never a judge's pick, at the lowest effort.
+- **Which model.** The one chosen, else the everyday one, never a judge's pick, at the lowest effort. A ChatGPT plan that
+  refuses it speaks on Codex's small one, which the free plan has too, not on the default Codex would choose.
 - **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
   tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, and Codex from
   protocol 128 on (`VOICE_CODEX_PROTOCOL`), keep one process per call, agent and account, opened by `POST /warm` once the

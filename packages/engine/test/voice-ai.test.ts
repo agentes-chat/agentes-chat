@@ -12,7 +12,7 @@ import {
   type WireBrainEvent,
 } from "@agenteschat/adapters";
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
-import { usdToNanoUsd } from "@agenteschat/providers";
+import { modelForTier, usdToNanoUsd } from "@agenteschat/providers";
 import {
   applyVoiceEvents,
   assertMayStart,
@@ -997,6 +997,20 @@ test("a Codex that had to start for its answer isn't taken for an open one: the 
   });
   expect((await w.ask()).said).toBe("On it.");
   expect((await w.ask()).said).toBe("On it.");
+});
+
+test("a ChatGPT plan without the everyday model speaks on the small one, not on whatever Codex would choose", async () => {
+  const w = await world();
+  await onCodex(w);
+  const small = modelForTier("openai", "small") as string;
+  w.run(async (turn, io, n) =>
+    turn.model === small
+      ? answers(turn, io, n)
+      : failed("codex_failed", `The '${turn.model}' model is not supported when using Codex with a ChatGPT account.`),
+  );
+  expect((await w.ask()).said).toBe("On it.");
+  expect((await w.ask()).said).toBe("On it.");
+  expect(w.turns.slice(1).map((t) => t.model)).toEqual([small, small]);
 });
 
 test("a dropped link, an error or a silence after its first words ends it there: nothing goes on in its place", async () => {
