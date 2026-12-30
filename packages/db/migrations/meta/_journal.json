@@ -3652,8 +3652,22 @@
     {
       "idx": 568,
       "version": "7",
-      "when": 1798647270115,
-      "tag": "0568_right_hand_own_rights",
+      "when": 1798591004583,
+      "tag": "0568_access_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 569,
+      "version": "7",
+      "when": 1798591072786,
+      "tag": "0569_two_step_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 570,
+      "version": "7",
+      "when": 1798656631731,
+      "tag": "0570_right_hand_own_rights",
       "breakpoints": true
     }
   ]
