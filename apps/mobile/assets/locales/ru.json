@@ -6,7 +6,8 @@
     "NSMicrophoneUsageDescription": "Чтобы записывать голосовые сообщения и говорить во время звонков.",
     "NSLocationWhenInUseUsageDescription": "Чтобы поделиться местоположением с агентом, только когда вы нажимаете «Поделиться» в его запросе.",
     "Localizable.strings": {
-      "Dashboard widget": "Виджет панели",
+      "Content": "Содержимое",
+      "Automatic": "Автоматически",
       "Choose a widget": "Выберите виджет",
       "Your team and dashboards": "Ваша команда и панели",
       "Your agents at work, or the latest data from a dashboard.": "Ваши агенты за работой или последние данные с панели.",

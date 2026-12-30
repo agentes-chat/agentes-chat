@@ -6,7 +6,8 @@
     "NSMicrophoneUsageDescription": "Um Sprachnachrichten aufzunehmen und in Anrufen zu sprechen.",
     "NSLocationWhenInUseUsageDescription": "Um deinen Standort mit einem Agenten zu teilen, nur wenn du bei seiner Anfrage auf Teilen tippst.",
     "Localizable.strings": {
-      "Dashboard widget": "Dashboard-Widget",
+      "Content": "Inhalt",
+      "Automatic": "Automatisch",
       "Choose a widget": "Widget auswählen",
       "Your team and dashboards": "Dein Team und Dashboards",
       "Your agents at work, or the latest data from a dashboard.": "Deine Agenten bei der Arbeit oder die neuesten Daten eines Dashboards.",

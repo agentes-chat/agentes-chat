@@ -74,8 +74,10 @@ private struct Card: Decodable {
 // default would put another widget (possibly another person's) in the same space.
 @available(iOS 17.0, *)
 struct DashboardChoice: AppEntity {
-  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Dashboard widget"
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Content"
   static var defaultQuery = DashboardChoices()
+  /// Where every placement starts: the widget the person allowed last or, with none, their agents.
+  static var automatic: DashboardChoice { DashboardChoice(id: "auto", title: String(localized: "Automatic")) }
   /// The person's agents, chosen over a widget they allowed.
   static var team: DashboardChoice { DashboardChoice(id: "team", title: String(localized: "Your team")) }
   let id: String
@@ -84,27 +86,29 @@ struct DashboardChoice: AppEntity {
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)") }
 }
 
-// No `defaultResult`: WidgetKit asks for it once and stores that first card in every later placement, gone or not.
 @available(iOS 17.0, *)
 struct DashboardChoices: EntityQuery {
   func entities(for identifiers: [String]) async throws -> [DashboardChoice] {
     let cards = Card.read()
     return identifiers.map { id in
-      if id == DashboardChoice.team.id { return .team }
+      if let choice = [DashboardChoice.automatic, .team].first(where: { $0.id == id }) { return choice }
       let title = cards.first { $0.key == id }?.title ?? String(localized: "Choose a widget")
       return DashboardChoice(id: id, title: title)
     }
   }
 
   func suggestedEntities() async throws -> [DashboardChoice] {
-    [DashboardChoice.team] + Card.read().map { DashboardChoice(id: $0.key, title: $0.title) }
+    [.automatic, .team] + Card.read().map { DashboardChoice(id: $0.key, title: $0.title) }
   }
+
+  /// WidgetKit asks for it once and stores the answer in every later placement: never a card, which may be gone.
+  func defaultResult() async -> DashboardChoice? { .automatic }
 }
 
 @available(iOS 17.0, *)
 struct ChooseDashboardWidget: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Choose a widget"
-  @Parameter(title: "Dashboard widget") var card: DashboardChoice?
+  @Parameter(title: "Content") var card: DashboardChoice?
 }
 
 private struct Entry: TimelineEntry {
@@ -149,8 +153,8 @@ private struct ChosenCard: AppIntentTimelineProvider {
 
   private func card(_ configuration: ChooseDashboardWidget) -> Card? {
     let cards = Card.read()
-    // Nothing chosen on this placement yet: the latest widget the person allowed.
-    guard let key = configuration.card?.id else { return cards.first }
+    // Nothing chosen on this placement: the latest widget the person allowed.
+    guard let key = configuration.card?.id, key != DashboardChoice.automatic.id else { return cards.first }
     if key == DashboardChoice.team.id { return nil }
     // The same widget allowed again comes back under its own key (`keyOf`). The keys from before were random, and one
     // that is gone never came back.

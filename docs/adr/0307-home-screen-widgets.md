@@ -96,6 +96,9 @@ most. It shows their agents instead.
   is in it. The phone says which ones it has, and those are left out.
 - **Until there is an answer** (signed out, a server from before this, the gallery) it shows a still picture with agents
   of nobody's, made by `packages/engine/scripts/home-team-still.ts`.
-- **A card wins where one was chosen.** "Your team" is the first choice in Edit Widget and in Android's picker, for
-  whoever wants the agents beside a card or in its place. A placement whose card is gone goes to the agents, never to
+- **A card wins where one was chosen.** Edit Widget and Android's picker offer "Your team" ahead of the cards, for
+  whoever wants the agents beside one or in its place. A placement whose card is gone goes to the agents, never to
   another card.
+- **On the iPhone a placement starts on "Automatic"**, a choice with a name where Edit Widget had an empty one: the
+  latest widget they allowed or, with none, the agents. WidgetKit asks for the default once and stores it in every later
+  placement, so it never names a card.
