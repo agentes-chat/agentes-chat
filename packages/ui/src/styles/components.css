@@ -1980,14 +1980,10 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
 /* The head's gap already parts them from the time. Right after the name, the room is the name's: wrapped under it, they
    start where it does. */
 .ac-msg__tags {
-  --tags-gap: var(--space-2);
   min-width: 0;
 }
-.ac-msg__author > .ac-msg__tags {
-  --tags-gap: var(--space-1h);
-}
 .ac-msg__author > :has(+ .ac-msg__tags) {
-  margin-inline-end: var(--space-1h);
+  margin-inline-end: var(--space-2);
 }
 .ac-msg__tags > :first-child {
   margin-inline-start: 0;
