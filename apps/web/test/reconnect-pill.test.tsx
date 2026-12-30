@@ -10,7 +10,6 @@ import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { applyStyles, px, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { appCss } from "./app-css";
-import { atRule, rules, topLevel } from "./built-css";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen } from "./render";
 
@@ -89,26 +88,35 @@ test.each([390, 1280])(
   },
 );
 
-// Read from the sheets: happy-dom's `:has()` matches the conversation's rule on every page.
-test("the action ends on its page's last header icon, and a tablet's status bar counts in the line's room", async () => {
+test("the action ends on its header's last icon, and a tablet's status bar counts in the line's room", async () => {
   const css = await appCss();
-  const narrow = atRule(css, "@media (max-width: 760px)");
-  const last = (sheet: string, selector: RegExp, property: string) =>
-    rules(sheet)
-      .filter((r) => r.selectors.some((s) => selector.test(s)))
-      .flatMap((r) => r.declarations.filter(([p]) => p === property))
-      .at(-1)?.[1];
-  const line = /^html:not\(\[data-desktop\]\) \.reconnect-pill$/;
-  // The workspace's bar: as far from this end as the menu's icon from the other. A conversation's icons end nearer.
-  expect(last(narrow, line, "padding")).toBe("var(--space-2) calc(var(--space-2) + var(--space-3)) var(--space-1)");
-  expect(last(narrow, /\.channel__header\)>\.reconnect-pill$/, "padding-right")).toBe(
-    "calc(var(--space-3) + var(--space-half))",
-  );
-  // The room is the line's `clientHeight`, which holds its padding and not its border: a phone's headers clear the
-  // notch by themselves, a wider window's page doesn't.
-  expect(last(narrow, line, "border-top")).toContain("safe-area-inset-top");
-  expect(last(topLevel(css), /^\.reconnect-pill$/, "padding")).toContain("safe-area-inset-top");
-  expect(last(topLevel(css), /^\.reconnect-pill$/, "border-top")).toBeUndefined();
+  let unstyle = applyStyles(css, { width: 390 });
+  try {
+    const { sockets } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await act(async () => sockets.last().open());
+    jest.useFakeTimers();
+    await act(async () => sockets.last().drop());
+    await wait(120_000);
+    await act(async () => {});
+    const chat = pill() as HTMLElement;
+    // Out of the shell, as under the workspace's bar: happy-dom's `:has()` finds a conversation's header on every page.
+    const line = document.body.appendChild(chat.cloneNode(true)) as HTMLElement;
+    const side = (el: Element, end: "left" | "right") => px(styleOf(el, `padding-${end}`));
+    expect(side(line, "left")).toBe(20);
+    expect(side(line, "right")).toBe(20);
+    expect(side(chat, "left")).toBe(20);
+    expect(side(chat, "right")).toBe(14);
+    // The room is the line's `clientHeight`, which holds its padding: a phone's headers clear the notch by themselves, a
+    // wider window's page doesn't.
+    const inset = () => styleOf(line, "padding-top").includes("safe-area-inset-top");
+    expect(inset()).toBe(false);
+    unstyle();
+    unstyle = applyStyles(css, { width: 1024 });
+    expect(inset()).toBe(true);
+  } finally {
+    document.querySelector("body > .reconnect-pill")?.remove();
+    unstyle();
+  }
 });
 
 // 360 wide holds about 45 characters of the words and their action, a Chinese, Japanese or Korean one counting as two.

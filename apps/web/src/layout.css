@@ -14143,7 +14143,7 @@ html[data-desktop] .reconnect-pill {
 }
 @media (max-width: 760px) {
   /* The top of the workspace's bar, on its ground: the icon on the menu's line, the way out on the search's (the bar's
-     padding and the air in each one's box). A conversation's header has its own (responsive.css). */
+     padding and the air in each one's box). */
   html:not([data-desktop]) .reconnect-pill {
     justify-content: space-between;
     gap: var(--space-2);
@@ -14151,6 +14151,13 @@ html[data-desktop] .reconnect-pill {
     /* A border, so the room it is given (`clientHeight`) leaves the notch out: each header keeps clear of it by itself. */
     border-top: env(safe-area-inset-top, 0px) solid transparent;
     background: var(--surface);
+  }
+  /* A conversation has no such bar (responsive.css): its header's ground, and its last icon's line. */
+  html:not([data-desktop])
+    .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header)
+    > .reconnect-pill {
+    padding-right: calc(var(--space-3) + var(--space-half));
+    background: var(--pane);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
