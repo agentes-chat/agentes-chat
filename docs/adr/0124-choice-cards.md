@@ -116,6 +116,7 @@ line on hover. An answered card is now the same card, at the same height, on the
   later would move whatever is read then.
 - **The pick's message draws nothing right under its card** (`pickedOnCardAbove`, `onCard` on the row): the card says it.
   What hangs from the message still shows there: why its agent can't answer, its thread, its reactions. A link to it
-  leads to the card. Away from its card (other messages came between, its page isn't loaded, the card was deleted) the
-  message is its own record, a line per question with no check and no receipt mark beside it.
+  leads to the card. What its author writes next shows their name again, as no row over it does. Away from its card
+  (other messages came between, its page isn't loaded, the card was deleted) the message is its own record, a line per
+  question with no check and no receipt mark beside it.
 - `ask_user`, a location and a secret keep their card the same way (ADR 0273, addendum of the same date).

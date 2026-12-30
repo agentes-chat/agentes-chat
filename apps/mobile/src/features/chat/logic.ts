@@ -773,7 +773,8 @@ export function buildRows(
     });
     lastAt = at;
     lastAlone = alone;
-    prev = m;
+    // It draws no name, so what its author writes next shows theirs, never read as the agent's words over it.
+    prev = onCard ? null : m;
   }
   return rows;
 }

@@ -2426,7 +2426,6 @@ const styles = StyleSheet.create({
   aboutAbove: { paddingRight: 16 },
   avslot: { alignItems: "center" },
   body: { flex: 1, minWidth: 0 },
-  // A long pick wraps: the check stays on its first line.
   choiceReply: { flexDirection: "row", paddingVertical: 2 },
   choiceRows: { flexShrink: 1, gap: 2 },
   // Wraps on a narrow phone: a routine's tag and "Ver relatório" go to the next line instead of off the edge.

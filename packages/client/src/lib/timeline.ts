@@ -265,7 +265,8 @@ export function buildTimeline(messages: Message[], approvals: Approval[], runs: 
         ...(context ? { context } : {}),
         ...(onCard ? { onCard } : {}),
       });
-      prev = m;
+      // It draws no name, so what its author writes next shows theirs, never read as the agent's words over it.
+      prev = onCard ? null : m;
       lastShown = m;
     } else {
       out.push(entry.item);

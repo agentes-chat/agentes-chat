@@ -120,6 +120,12 @@ describe("timeline", () => {
           "onCard",
         );
         expect(picked([reply])).not.toHaveProperty("onCard");
+        // It draws no name: what its author writes next shows theirs.
+        const next = message({ id: "next", threadId, createdAt: at(8) });
+        const grouped = (ms: Message[]) =>
+          buildRows(ms, undefined, style).find((r) => r.kind === "message" && r.message.id === "next");
+        expect(grouped([card, reply, next])).toMatchObject({ grouped: false });
+        expect(grouped([reply, next])).toMatchObject({ grouped: true });
       }
     }
   });

@@ -201,11 +201,14 @@ describe("secret requests (ADR 0027)", () => {
     const pair = await generateSecretKeyPair();
     const { state } = await withRequest("u-walter", pair.publicKey);
     const card = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
+    expect(within(card).getByRole("checkbox").getAttribute("aria-checked")).toBe("true");
     await click(within(card).getByRole("button", { name: "Agora não" }));
     await settle(4);
     expect(state.calls.some((c) => c.method === "secrets.decline")).toBe(true);
     const done = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
     expect(done.textContent).toContain("Recusado. Ada segue sem isso.");
+    // Nothing was saved: its Vault line keeps its room, with no tick.
+    expect(within(done).getByRole("checkbox").getAttribute("aria-checked")).toBe("false");
     expect(within(done).getByLabelText(KEY_LABEL).closest("fieldset[disabled]")).toBeTruthy();
     expect(done.querySelector(".rq__result-mark")).toBeNull();
   });

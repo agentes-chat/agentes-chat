@@ -1787,7 +1787,6 @@ const styles = StyleSheet.create({
   // No mark: the details and "See …" from the card's edge, as the title.
   untiled: { marginLeft: 0 },
   pressed: { opacity: 0.7 },
-  // An answered card folded to its one line: the line and its chevron, 12 over and under it.
   // Over the field the dock draws the surface, and the words start under its grabber (`dockContent`).
   docked: { borderRadius: 0, borderTopLeftRadius: 0, flexShrink: 1, paddingTop: 0 },
   // In the dock, every view from its surface down to its words gives way, so only the words scroll.
