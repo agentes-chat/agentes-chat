@@ -14,9 +14,10 @@ export type MeetingPlatform = "meet" | "teams";
  * a guest now (absent: none). `ownAiOrgs`: the workspaces whose agents think on their own AI in calls (absent: none).
  * `agentCallOrgs`: the ones of those whose agents may call a person (absent: none).
  * `guests`: its agents can forget what they heard (`VoiceAgentNow.fresh`), so someone from outside a direct
- * conversation may be brought into its call (absent: no). `visits`: an agent that joins with `VoiceAgentJoin.visit` takes in
- * nothing said before it did, so another agent may come into an agent's direct call (absent: no). `rejoins`: with calls off, a call going on still takes people
- * in (absent: no). `outdated`: calls are off only because this server is older than the service takes (absent: no).
+ * conversation may be brought into its call (absent: no). `visits`: an agent that joins with `VoiceAgentJoin.visit`
+ * takes in nothing said before it did, so another agent may come into an agent's direct call (absent: no). `rejoins`:
+ * with calls off, a call going on still takes people in (absent: no). `outdated`: calls are off only because this server
+ * is older than the service takes (absent: no).
  */
 export type VoiceServiceConfig = {
   calls: "off" | "on";

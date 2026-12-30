@@ -1512,7 +1512,7 @@ async function visitedCall(name: string) {
 }
 
 test("an agent that comes into another agent's direct call is given only what happens from then on", async () => {
-  const { dm, callId, visitor } = await visitedCall("vera");
+  const { dm, callId, visitor } = await visitedCall("mila");
   const own = await openDm(f.db, f.owner.id, f.org.id, { agentId: visitor }, { pubsub: f.pubsub });
 
   // As it joins, and with each spoken answer: nothing of a chat it isn't in.
@@ -1578,7 +1578,7 @@ test("what an agent in another agent's direct call leaves unsaid goes to the per
 });
 
 test("work asked of an agent in another agent's direct call is found by the call, and reads only since a guest came", async () => {
-  const { callId, visitor, guest } = await visitedCall("wes");
+  const { callId, visitor, guest } = await visitedCall("tito");
   const before = await handoff(callId, f.owner.id, "Look for the folder", visitor);
   await park(before.run.id, { waitingForBrain: { code: "plan_limit", waitId: "w", resetsAt: "2099-01-01T00:00:00Z" } });
   expect(await answerTo(callId, f.owner.id, visitor)).toContain("can't go on now");

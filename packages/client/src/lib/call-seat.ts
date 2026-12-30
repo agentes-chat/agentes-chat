@@ -4,7 +4,8 @@ import { callIdentity, parseCallIdentity } from "./call-card";
 /**
  * Where someone's seat in a call stands on this device, for the web and the phone. Nobody looks in before they hear:
  * `calling`: not there yet, never was, so they ring as anyone called does; `connecting`: the same, but this agent
- * placed the call, or comes into another agent's (`callVisits`); `back`: they were in and their connection is on its way back, which never rings; `in`.
+ * placed the call, or comes into another agent's (`callVisits`); `back`: they were in and their connection is on its way
+ * back, which never rings; `in`.
  */
 export type CallSeatState = "calling" | "connecting" | "back" | "in";
 

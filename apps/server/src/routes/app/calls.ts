@@ -461,7 +461,8 @@ export function callRoutes(deps: AppDeps) {
       description:
         "The same rules as talking to the agent here. An agent that isn't in the channel is added only for someone who " +
         "may place it there (else 403 `call.agent_not_member`). In another agent's direct call, where `GET " +
-        "/calls/available` says `visits` (else 403 `call.agent_not_here`): it sees and hears only what happens from then on. It may answer `joining`: it joins in a moment.",
+        "/calls/available` says `visits` (else 403 `call.agent_not_here`): it sees and hears only what happens from " +
+        "then on. It may answer `joining`: it joins in a moment.",
       request: { params: CallParams, body: body(CallAgentInvite) },
       responses: { 200: json(CallView), ...errors, ...tooMany },
     }),
