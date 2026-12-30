@@ -287,6 +287,14 @@ export function cityPicture(o: {
   const p = new Plate(cols, rows);
   const right = (x: number) => shift + x;
 
+  const standing = lots.flatMap((lot, i) => {
+    const agent = o.up[i];
+    return agent ? [{ lot, agent, x: lot[0] + Math.floor((lot[1] - FACE) / 2), y: base - lot[2] - FACE }] : [];
+  });
+  /** Whether somebody stands before a pixel: over glass (a clear Home Screen) what shines behind them shows through. */
+  const hidden = (x: number, y: number) =>
+    standing.some((s) => x >= s.x && x < s.x + FACE && y >= s.y && y < s.y + FACE);
+
   // As high as whoever stands next to it leaves it.
   const near = lots[beside ? 1 : 2];
   const hung = near ? base - near[2] - FACE - (o.up[beside ? 1 : 2]?.hat ?? 0) - MOON.length - 4 : 0;
@@ -306,15 +314,11 @@ export function cityPicture(o: {
       const i = Math.floor(k);
       p.cells[y * cols + x] = tones[Math.min(last, k - i > fineBayer(x, y) ? i + 1 : i)] ?? 0;
       if (y > base * 0.62 || cellHash(x + 3, y + 11) <= 1 - t.stars) continue;
-      if (said(x, y) || (moon && Math.hypot(x - moon.x - 5, y - moon.y - 5) < 9)) continue;
+      if (said(x, y) || hidden(x, y) || (moon && Math.hypot(x - moon.x - 5, y - moon.y - 5) < 9)) continue;
       p.put(x, y, cellHash(x + 7, y + 3) > 0.5 ? "#ffffff" : mix(t.sky[3] ?? "#fff", "#ffffff", 0.45));
     }
   }
 
-  const standing = lots.flatMap((lot, i) => {
-    const agent = o.up[i];
-    return agent ? [{ lot, agent, x: lot[0] + Math.floor((lot[1] - FACE) / 2), y: base - lot[2] - FACE }] : [];
-  });
   /** How high the roofs reach at each column, and no end to it where somebody stands. */
   const tops = Array.from({ length: cols }, (_, x) => {
     if (standing.some((s) => x >= s.x && x < s.x + FACE)) return Number.POSITIVE_INFINITY;
@@ -371,7 +375,7 @@ export function cityPicture(o: {
     const lit = day ? "#e4f0ff" : mix(tone, t.restLit, 0.42);
     for (let y = top + 3; y < base - 2; y += 4)
       for (let c = 2; c < w - 2; c += 3)
-        if (cellHash(c * 5 + i, y - top) > 0.82 && !said(x + c, y)) p.rect(x + c, y, 1, 2, lit);
+        if (cellHash(c * 5 + i, y - top) > 0.82 && !said(x + c, y) && !hidden(x + c, y)) p.rect(x + c, y, 1, 2, lit);
   });
 
   low.forEach((lot, i) => {
