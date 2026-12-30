@@ -21,16 +21,19 @@ export const BUDGET = {
   startJs: 796,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
-   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer).
+   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121:
+   * the dark theme's three tones, ADR 0339: the grounds of the other two and what each adds to a fill that is a share
+   * of the ink, a quarter of a KiB on styles that already filled 120).
    */
-  startCss: 120,
+  startCss: 121,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
    * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
    * lines on code that already filled 238; 240: older messages read again after a lost connection, ADR 0268, and
    * "Continue all" saying how many went on, a few lines on code that already filled 239; 241: the way to Meta Ads' ad
-   * accounts and Pages, ADR 0170, a few lines on code that already filled 240; their page loads on its own).
+   * accounts and Pages, ADR 0170, a few lines on code that already filled 240; their page loads on its own;
+   * and a face before every name a line says does something).
    */
   chunk: 241,
   /**

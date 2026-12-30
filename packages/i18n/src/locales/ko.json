@@ -2323,6 +2323,10 @@
     "themeSystem": "시스템",
     "themeLight": "라이트",
     "themeDark": "다크",
+    "darkTone": "다크 테마 색상",
+    "darkToneGraphite": "흑연",
+    "darkToneDarkGraphite": "진한 흑연",
+    "darkToneBlack": "검정",
     "language": "언어",
     "languageAuto": "자동({{language}})",
     "sounds": "사운드",
@@ -4324,7 +4328,7 @@
       "follow": "워크스페이스 서명 사용",
       "follows": "{{name}}의 서명이 이제 워크스페이스와 같아요",
       "everyone": "모든 에이전트의 서명",
-      "madeForIt": "에이전트용으로 만든 이미지",
+      "madeForIt": "에이전트별로 만든 이미지",
       "ownAllowed": "에이전트가 자기 서명을 쓸 수 있음"
     },
     "addressStays": "{{name}}의 이메일 주소는 그대로 {{address}}예요.",
@@ -21574,6 +21578,7 @@
       "missing": "이 대화는 더 이상 여기에 없어요.",
       "missingWhy": "삭제되었거나, 요청된 곳을 더 이상 볼 수 없어요.",
       "helping": "{{name}} 돕는 중",
+      "asked": "{{name}} 요청",
       "see": "대화 보기",
       "whole": "전체 대화 보기",
       "relay": "{{name}}의 답변: {{excerpt}}. 대화 보기"

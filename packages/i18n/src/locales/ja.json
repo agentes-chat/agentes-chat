@@ -2323,6 +2323,10 @@
     "themeSystem": "システム",
     "themeLight": "ライト",
     "themeDark": "ダーク",
+    "darkTone": "ダークテーマの色",
+    "darkToneGraphite": "グラファイト",
+    "darkToneDarkGraphite": "ダークグラファイト",
+    "darkToneBlack": "ブラック",
     "language": "言語",
     "languageAuto": "自動（{{language}}）",
     "sounds": "サウンド",
@@ -4326,7 +4330,7 @@
       "follow": "ワークスペースの署名を使う",
       "follows": "{{name}}はワークスペースと同じ署名になりました",
       "everyone": "すべてのエージェントの署名",
-      "madeForIt": "エージェント専用の画像",
+      "madeForIt": "エージェントごとの専用画像",
       "ownAllowed": "エージェントが自分の署名を持てる"
     },
     "addressStays": "{{name}}のメールアドレスは{{address}}のままです。",
@@ -21582,6 +21586,7 @@
       "missing": "この会話はもうありません。",
       "missingWhy": "削除されたか、依頼された場所を見られなくなりました。",
       "helping": "{{name}}を手伝っています",
+      "asked": "{{name}}の依頼",
       "see": "会話を見る",
       "whole": "会話全体を見る",
       "relay": "{{name}}の回答：{{excerpt}}。会話を見る"

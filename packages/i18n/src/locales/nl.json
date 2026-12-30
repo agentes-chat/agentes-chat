@@ -2396,6 +2396,10 @@
     "themeSystem": "Systeem",
     "themeLight": "Licht",
     "themeDark": "Donker",
+    "darkTone": "Kleur van het donkere thema",
+    "darkToneGraphite": "Grafiet",
+    "darkToneDarkGraphite": "Donker grafiet",
+    "darkToneBlack": "Zwart",
     "language": "Taal",
     "languageAuto": "Automatisch ({{language}})",
     "sounds": "Geluiden",
@@ -4512,8 +4516,8 @@
       "follow": "Die van de werkruimte gebruiken",
       "follows": "{{name}} ondertekent zoals de werkruimte",
       "everyone": "Alle agents ondertekenen met",
-      "madeForIt": "Een afbeelding voor de agent",
-      "ownAllowed": "Een agent mag een eigen hebben"
+      "madeForIt": "Een afbeelding voor elke agent",
+      "ownAllowed": "Een agent mag een eigen handtekening hebben"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
     "workspace": {
@@ -10067,7 +10071,6 @@
     "askButton_female": "Vraag {{name}}",
     "askSection": "Vraag het een agent",
     "asked": "Verzoek verstuurd. {{name}} werkt in het gesprek over de taak, dat iedereen die de taak ziet kan volgen.",
-    "asked_female": "Verzoek verstuurd. {{name}} werkt in het gesprek over de taak, dat iedereen die de taak ziet kan volgen.",
     "notStarted": "{{name}} is niet begonnen.",
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
@@ -22406,6 +22409,7 @@
       "missingWhy": "Het is verwijderd, of je ziet niet meer waar het gevraagd is.",
       "helping": "helpt {{name}}",
       "helping_female": "helpt {{name}}",
+      "asked": "gevraagd door {{name}}",
       "see": "Gesprek bekijken",
       "whole": "Hele gesprek bekijken",
       "relay": "Antwoord van {{name}}: {{excerpt}}. Gesprek bekijken"

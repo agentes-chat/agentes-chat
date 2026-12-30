@@ -2395,6 +2395,10 @@
     "themeSystem": "Sistem",
     "themeLight": "Açık",
     "themeDark": "Koyu",
+    "darkTone": "Koyu tema rengi",
+    "darkToneGraphite": "Grafit",
+    "darkToneDarkGraphite": "Koyu grafit",
+    "darkToneBlack": "Siyah",
     "language": "Dil",
     "languageAuto": "Otomatik ({{language}})",
     "sounds": "Sesler",
@@ -4490,7 +4494,7 @@
       "follow": "Çalışma alanınınkini kullan",
       "follows": "{{name}} artık çalışma alanının imzasını kullanıyor",
       "everyone": "Tüm ajanların imzası",
-      "madeForIt": "Ajan için yapılmış bir resim",
+      "madeForIt": "Her ajan için yapılmış bir resim",
       "ownAllowed": "Bir ajanın kendi imzası olabilir"
     },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
@@ -22254,6 +22258,7 @@
       "missing": "Bu konuşma artık burada değil.",
       "missingWhy": "Silindi ya da istendiği yeri artık göremiyorsun.",
       "helping": "{{name}} ajanına yardım ediyor",
+      "asked": "{{name}} isteğiyle",
       "see": "Konuşmayı gör",
       "whole": "Konuşmanın tamamını gör",
       "relay": "Yanıt ({{name}}): {{excerpt}}. Konuşmayı gör"

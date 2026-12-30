@@ -2543,6 +2543,10 @@
     "themeSystem": "Systemowy",
     "themeLight": "Jasny",
     "themeDark": "Ciemny",
+    "darkTone": "Kolor ciemnego motywu",
+    "darkToneGraphite": "Grafit",
+    "darkToneDarkGraphite": "Ciemny grafit",
+    "darkToneBlack": "Czerń",
     "language": "Język",
     "languageAuto": "Automatycznie ({{language}})",
     "sounds": "Dźwięki",
@@ -4837,7 +4841,7 @@
       "follow": "Użyj podpisu przestrzeni roboczej",
       "follows": "{{name}} podpisuje się teraz jak przestrzeń robocza",
       "everyone": "Wszyscy agenci podpisują się przez",
-      "madeForIt": "Obraz zrobiony dla agenta",
+      "madeForIt": "Obraz zrobiony dla każdego agenta",
       "ownAllowed": "Agent może mieć własny"
     },
     "addressStays": "Adres e-mail agenta {{name}} to nadal {{address}}.",
@@ -23765,6 +23769,7 @@
       "missingWhy": "Została usunięta albo nie widzisz już miejsca, w którym o nią poproszono.",
       "helping": "pomaga agentowi {{name}}",
       "helping_female": "pomaga agentce {{name}}",
+      "asked": "na prośbę: {{name}}",
       "see": "Zobacz rozmowę",
       "whole": "Zobacz całą rozmowę",
       "relay": "Odpowiedź od {{name}}: {{excerpt}}. Zobacz rozmowę"

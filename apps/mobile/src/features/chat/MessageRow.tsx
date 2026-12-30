@@ -337,6 +337,8 @@ interface RowProps {
   linedTasks?: string | undefined;
   /** A pick its card, the row above, already says: drawn only when something hangs from it. */
   onCard?: true | undefined;
+  /** Its files alone (`ChatRow.wordless`). */
+  wordless?: true | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
   before?: readonly ConsultPairItem[] | undefined;
   /** The conversation's last message: on a page mine says under it when it went and who read it, until an answer. */
@@ -369,6 +371,7 @@ function RowBody({
   elsewhere,
   linedTasks,
   onCard,
+  wordless,
   before,
   tail = false,
   lit = false,
@@ -473,7 +476,7 @@ function RowBody({
   // said only where the workspace has more than one computer.
   const names = useRowNamesComputers();
   const look = useRowLook();
-  const { body: rowBody } = rowWordsOf(m, t, language, names);
+  const rowBody = wordless ? "" : rowWordsOf(m, t, language, names).body;
   // A reminder says whom it is for on its name's line, in every look (ADR 0273, addendum of 2026-12-14, the second
   // round): its words lose the mentions they open with.
   const reminding = reminder ? reminderOf(meta) : null;
@@ -1167,22 +1170,23 @@ function RowBody({
   // On a page the routine is a quiet word between the name and the time (`RoutineName`), and the report it answers is
   // in its menu; in the other looks both are the tag after them (`RoutineNote`).
   const routineName = routine && page ? <RoutineName id={routine.id} name={routine.name} /> : null;
-  // Keep the face with the author's name when a long source wraps onto a second line.
-  const relayFace = source !== null && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
+  // In a conversation with no faces, whoever else writes in it (an agent helping, an app's relay) has theirs by the
+  // name, and keeps it when a long source wraps onto a second line.
+  const relayFace =
+    (source !== null || helping) && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
+  const centred = (source !== null || relayFace) && styles.relayRow;
   // In channels each turn gets one byline: the name, then its time. DMs keep just the tags that carry information.
   // Compact names every turn, on its words' first line.
   const named = source !== null || showBubbleAuthor(look.names, Boolean(helping));
   const who = () => (
-    <View
-      style={[styles.who, source !== null && styles.relayRow, m.author.type === "person" && page && styles.whoRoom]}
-    >
+    <View style={[styles.who, centred, m.author.type === "person" && page && styles.whoRoom]}>
       {compact ? (
         <>
           {relayFace}
           {authorName}
         </>
       ) : named ? (
-        <View style={[styles.byline, source !== null && styles.relayRow]}>
+        <View style={[styles.byline, centred]}>
           {relayFace}
           {authorName}
           {routineName}
@@ -2211,7 +2215,7 @@ function ViaLine({ via, dot }: { via: ViaText; dot?: boolean }) {
   );
 }
 
-/** On a card this agent posted while answering another agent's question: "ajudando o Theo · Ver conversa". */
+/** On what this agent posted here while answering another agent's question: "a pedido do Theo · Ver conversa". */
 function HelpingTag({ consultation: c, channelId }: { consultation: RunConsultation; channelId: string }) {
   const { t } = useRowEnv();
   const dir = useRowDirectory();
@@ -2221,7 +2225,7 @@ function HelpingTag({ consultation: c, channelId }: { consultation: RunConsultat
     <>
       <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
         {withAgentFaces(
-          t("chat.consultPanel.helping", { name: from.name, context: from.context }),
+          t("chat.consultPanel.asked", { name: from.name, context: from.context }),
           [{ name: from.name, agentId: c.agentId }],
           line,
         )}
@@ -2426,7 +2430,6 @@ const styles = StyleSheet.create({
   aboutAbove: { paddingRight: 16 },
   avslot: { alignItems: "center" },
   body: { flex: 1, minWidth: 0 },
-  // A long pick wraps: the check stays on its first line.
   choiceReply: { flexDirection: "row", paddingVertical: 2 },
   choiceRows: { flexShrink: 1, gap: 2 },
   // Wraps on a narrow phone: a routine's tag and "Ver relatório" go to the next line instead of off the edge.

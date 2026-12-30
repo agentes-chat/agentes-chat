@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { ApiError, type ArtifactDetail, type Message } from "@agenteschat/client";
+import { ApiError, type ArtifactDetail, keys, type Message } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -31,8 +31,9 @@ async function card(questions = QUESTIONS, answer?: () => Promise<never>) {
       content: { kind: "choices", questions },
     }) as unknown as ArtifactDetail;
   if (answer) api.artifacts.answerChoices = answer;
-  await renderPage(<ChoicesCard id="card-1" />, { api, org: true });
+  const page = await renderPage(<ChoicesCard id="card-1" />, { api, org: true });
   await settle(6);
+  return page;
 }
 
 const focused = () => document.activeElement as HTMLElement;
@@ -117,6 +118,27 @@ test("the × folds the card for this reader, and Mostrar de novo brings it back"
   await act(async () => fireEvent.click(again as HTMLElement));
   await settle(2);
   expect(document.querySelector(".rq__lead")?.textContent).toBe("Quando?");
+});
+
+test("a card put away comes back once someone else answers it, with no × and its room kept", async () => {
+  const { services } = await card([QUESTIONS[0] as (typeof QUESTIONS)[number]]);
+  const close = () => document.querySelector(".rq__close button") as HTMLElement;
+  expect(close().style.visibility).toBe("");
+  await act(async () => fireEvent.click(close()));
+  await settle(2);
+  expect(document.querySelector(".rq")).toBeNull();
+  const answer = { userId: "u-joao", picks: [1], messageId: "m-1", at: new Date().toISOString() };
+  await act(
+    async () => void services.queryClient.setQueryData(keys.choices(ORG_ID, "card-1"), { id: "card-1", answer }),
+  );
+  await settle(2);
+  expect(document.querySelector(".choices__closed")).toBeNull();
+  expect(rows()).toEqual([
+    ["1Hoje", false, false],
+    ["Amanhã", true, false],
+  ]);
+  expect(document.querySelector(".rq__result-text")?.textContent).toContain("João");
+  expect(close().style.visibility).toBe("hidden");
 });
 
 test("several questions: one at a time, 1 de 2 on the first line, Left and Right keep the focus on the rows, so number keys keep answering", async () => {

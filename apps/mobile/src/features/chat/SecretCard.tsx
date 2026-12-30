@@ -361,14 +361,14 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                     setSave((s) => !s);
                   }}
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: save }}
+                  accessibilityState={{ checked: pending && save }}
                   accessibilityLabel={saveLine}
                   // An 18-point line: 13 above and below reach the 44-point target.
                   hitSlop={SAVE_SLOP}
                   style={({ pressed }) => [styles.save, pressed && styles.pressed]}
                 >
                   <LineIcon variant="footnote" size={18} mark>
-                    <CheckboxMark on={save} />
+                    <CheckboxMark on={pending && save} />
                   </LineIcon>
                   <Text variant="footnote" tone="ink2" style={styles.grow}>
                     {saveLine}

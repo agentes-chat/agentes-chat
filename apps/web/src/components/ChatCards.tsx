@@ -947,6 +947,7 @@ function SecretCard({
                   {codeDigits ? (
                     // A verification code (ADR 0144): one box per digit, typed by the agent's browser, never saved.
                     <CodeInput
+                      size="md"
                       length={codeDigits}
                       max={CODE_DIGITS.max}
                       value={pending ? value : ""}
@@ -978,7 +979,12 @@ function SecretCard({
                 </p>
               )}
               {savable && typing && (
-                <VaultSaveLine request={current} checked={keep} onCheckedChange={setKeep} disabled={busy || looking} />
+                <VaultSaveLine
+                  request={current}
+                  checked={pending && keep}
+                  onCheckedChange={setKeep}
+                  disabled={busy || looking}
+                />
               )}
             </>
           ) : mine && current.status === "delivered" ? (

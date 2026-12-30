@@ -2399,6 +2399,10 @@
     "themeSystem": "System",
     "themeLight": "Hell",
     "themeDark": "Dunkel",
+    "darkTone": "Farbe des dunklen Designs",
+    "darkToneGraphite": "Graphit",
+    "darkToneDarkGraphite": "Dunkler Graphit",
+    "darkToneBlack": "Schwarz",
     "language": "Sprache",
     "languageAuto": "Automatisch ({{language}})",
     "sounds": "Töne",
@@ -4514,7 +4518,7 @@
       "follow": "Die des Workspace verwenden",
       "follows": "{{name}} signiert jetzt wie der Workspace",
       "everyone": "Alle Agenten signieren mit",
-      "madeForIt": "Einem Bild für den Agenten",
+      "madeForIt": "Einem Bild für jeden Agenten",
       "ownAllowed": "Ein Agent darf eine eigene haben"
     },
     "addressStays": "Die E-Mail-Adresse von {{name}} bleibt {{address}}.",
@@ -22334,6 +22338,7 @@
       "missing": "Diese Unterhaltung ist nicht mehr da.",
       "missingWhy": "Sie wurde gelöscht, oder du siehst nicht mehr, wo sie angefragt wurde.",
       "helping": "hilft {{name}}",
+      "asked": "auf Wunsch von {{name}}",
       "see": "Unterhaltung ansehen",
       "whole": "Ganze Unterhaltung ansehen",
       "relay": "Antwort von {{name}}: {{excerpt}}. Unterhaltung ansehen"

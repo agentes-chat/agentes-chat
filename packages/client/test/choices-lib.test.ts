@@ -135,6 +135,22 @@ test("a pick right under its card is said by the card, also when history loads o
   expect(picked([reply])).not.toHaveProperty("onCard");
 });
 
+test("a pick its card says draws no name: what its author writes next shows theirs, and only the one after groups", () => {
+  const next = { ...reply, id: "next", body: "Oi", meta: {}, createdAt: "2026-10-16T10:02:00Z" };
+  const after = { ...next, id: "next-2", createdAt: "2026-10-16T10:03:00Z" };
+  const grouped = (list: Message[]) =>
+    buildTimeline(list, [], []).flatMap((r) => (r.kind === "message" ? [[r.message.id, r.grouped]] : []));
+  expect(grouped([card, reply, next, after]).slice(2)).toEqual([
+    ["next", false],
+    ["next-2", true],
+  ]);
+  // Away from its card the pick is a line under its author's name, and the next one groups under it.
+  expect(grouped([reply, next])).toEqual([
+    ["answer", false],
+    ["next", true],
+  ]);
+});
+
 test("only a sent pick of a card still on the agent's message is said by it", () => {
   expect(pickedOnCardAbove(card, reply)).toBe(true);
   expect(pickedOnCardAbove({ ...card, body: "" }, reply)).toBe(true);

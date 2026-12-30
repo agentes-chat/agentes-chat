@@ -653,6 +653,8 @@ export type ChatRow =
       above?: Message;
       /** A consulted agent's words no message of its asker quotes: its question's pair row in their place. */
       standIn?: RunConsultation;
+      /** A consulted agent's files alone: its words stay in the two agents' conversation (`ConsultPlaces.wordless`). */
+      wordless?: true;
       /** The works its run handed over whose cards it draws (`placeConsults`). */
       works?: readonly WorkView[];
       /** Its run's questions drawn elsewhere here, space-joined: its pair row leaves them out. */
@@ -773,7 +775,8 @@ export function buildRows(
     });
     lastAt = at;
     lastAlone = alone;
-    prev = m;
+    // It draws no name, so what its author writes next shows theirs, never read as the agent's words over it.
+    prev = onCard ? null : m;
   }
   return rows;
 }

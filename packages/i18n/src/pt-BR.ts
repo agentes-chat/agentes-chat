@@ -2548,6 +2548,10 @@ export const ptBR = {
     themeSystem: "Do sistema",
     themeLight: "Claro",
     themeDark: "Escuro",
+    darkTone: "Cor do tema escuro",
+    darkToneGraphite: "Grafite",
+    darkToneDarkGraphite: "Grafite escuro",
+    darkToneBlack: "Preto",
     language: "Idioma",
     languageAuto: "Automático ({{language}})",
     sounds: "Sons",
@@ -4921,7 +4925,7 @@ export const ptBR = {
       follow: "Usar a do workspace",
       follows: "{{name}} assina como o workspace",
       everyone: "Todos os agentes assinam com",
-      madeForIt: "Uma imagem feita para o agente",
+      madeForIt: "Uma imagem feita para cada agente",
       ownAllowed: "Um agente pode ter a própria",
     },
     /** After the agent's @ changed. */
@@ -23466,6 +23470,8 @@ export const ptBR = {
       /** On a card the consulted agent posted where the person asked. */
       helping: "ajudando o {{name}}",
       helping_female: "ajudando a {{name}}",
+      asked: "a pedido do {{name}}",
+      asked_female: "a pedido da {{name}}",
       see: "Ver conversa",
       /** Over one exchange: everything the two agents said to each other from this conversation. */
       whole: "Ver a conversa inteira",
