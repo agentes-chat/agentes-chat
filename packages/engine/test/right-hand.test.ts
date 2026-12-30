@@ -265,7 +265,7 @@ test("its prompt says what the person may do, and shows only the agents they may
   // The facts on plans and sign-ins live on the help page, never copied here.
   expect(AI_PLAN_ANSWER).toContain("`product_help` (page `ai-plans`)");
   expect(AI_PLAN_ANSWER).not.toContain("never say each agent needs a plan");
-  expect(owner).toContain("- @cofre (Cofre)");
+  expect(owner).toContain('- @cofre ("Cofre")');
   expect(owner).toContain('- @dev ("Dev"), "Developer"');
   const member = await prompt(nina.id);
   expect(member).toContain("They can't: ");

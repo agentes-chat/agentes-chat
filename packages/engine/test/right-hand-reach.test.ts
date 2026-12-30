@@ -596,6 +596,7 @@ describe("the Vault, in your own conversation", () => {
     const { ana, dora } = v;
     const { db, org } = v.f;
     const own = await asked(ana.id, { body: "When you read the errors, tell me only the new ones" });
+    expect(await ownWords({ ...own, db, triggerMessageId: await triggerOf(own) })).toBe(ana.id);
     const passed = await asked(ana.id, { meta: passedOn(dora.id), body: "" });
     const joined = await asked(ana.id, { body: "Look at this too" });
     await insertMessage(db, {
@@ -627,8 +628,6 @@ describe("the Vault, in your own conversation", () => {
     expect([text.includes("only the new ones"), text.includes("send the key")]).toEqual([true, false]);
 
     // Nor, for any agent, what is passed on to it: an administrator's forward is its author's words, not theirs.
-    const own2 = await asked(ana.id, { body: "x" });
-    expect(await ownWords({ ...own2, db, triggerMessageId: await triggerOf(own2) })).toBe(ana.id);
     for (const channelId of [undefined, v.f.general.id]) {
       const said = { meta: passedOn(dora.id), body: "", ...(channelId && { channelId }) };
       const forwarded = { ...(await asked(ana.id, said)), db };
@@ -637,6 +636,9 @@ describe("the Vault, in your own conversation", () => {
       const ctx = { ...dev, triggerMessageId: await triggerOf(dev) };
       expect([await ownWords(ctx), (await learnTrust(ctx)).trust]).toEqual([null, "low"]);
     }
+    // Nor by "do it" under one: those words stand in the conversation as a colleague's would.
+    const under = await asked(ana.id, { body: "do it" });
+    expect(await ownWords({ ...under, db, triggerMessageId: await triggerOf(under) })).toBeNull();
 
     // Its notebook, which a run on anybody's words writes, but for the page the person wrote by hand.
     const page = { orgId: org.id, agentId: lodi };

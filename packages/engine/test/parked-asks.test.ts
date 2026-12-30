@@ -434,9 +434,9 @@ async function waitingBeside(wait: "plan" | "budget" | "queued") {
 
 describe("release_waiting_agent: an agent that handled the ask lets the one waiting on it go", () => {
   for (const [wait, words] of [
-    ["plan", "Dev (@dev) is waiting for its plan's limit to reset (back in 3 h)"],
-    ["budget", "Dev (@dev) is waiting for its monthly budget to renew (back in 3 h)"],
-    ["queued", "Dev (@dev) is in line for its computer"],
+    ["plan", `"Dev" (@dev) is waiting for its plan's limit to reset (back in 3 h)`],
+    ["budget", '"Dev" (@dev) is waiting for its monthly budget to renew (back in 3 h)'],
+    ["queued", '"Dev" (@dev) is in line for its computer'],
   ] as const) {
     test(`waiting on its ${wait}: told in the context, released with the closed note and Responder mesmo assim`, async () => {
       const { deps, bia, ada, asked, dev, ada_run, ctx, tool } = await waitingBeside(wait);

@@ -1261,7 +1261,7 @@ describe("what the run reads", () => {
       const mark = "for you alone, never repeat it in your answer";
       expect(toMember).toContain(note);
       expect(toMember).not.toContain(mark);
-      expect(toStranger).toContain(`(${mark}): ${note}`);
+      expect(toStranger).toContain(`(${mark}): \\"${note}\\"`);
     });
 
   for (const member of [false, true])
@@ -1353,7 +1353,7 @@ describe("what the run reads", () => {
     // Nor would its own request wait for the other, whose refusal it would then read by name.
     expect(outside.ids).toEqual([strangers]);
     const inside = await told(persons.runId);
-    expect(inside.text).toContain("Pay the harbour invoice (amount=900)");
+    expect(inside.text).toContain('"Pay the harbour invoice" (amount=900)');
     expect(inside.ids).toEqual([invoice]);
   });
 

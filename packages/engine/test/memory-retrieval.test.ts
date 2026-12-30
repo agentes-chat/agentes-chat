@@ -110,7 +110,7 @@ describe("the memory budget goes to what matches (ADR 0167)", () => {
     expect(tight.text).not.toContain("Stripe dashboard");
     expect(tight.itemIds).not.toContain(invoice.id);
     // Each line names its source and day: a person by name, an agent's note as a hint.
-    expect(tight.text).toContain(`[preference · ana, ${new Date().toISOString().slice(0, 10)}]`);
+    expect(tight.text).toContain(`[preference · "ana", ${new Date().toISOString().slice(0, 10)}]`);
   });
 
   test("a use counts only when the item matched or was opened; what is sent anyway only stays fresh", async () => {
