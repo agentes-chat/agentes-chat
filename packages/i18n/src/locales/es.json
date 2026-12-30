@@ -3196,6 +3196,8 @@
     "members": "Miembros: {{names}}",
     "details": "Detalles del canal",
     "composerLabel": "Mensaje en #{{channel}}",
+    "nextMessage": "Sugerir mi próximo mensaje",
+    "nextMessageHelp": "En mensajes directos e hilos con agentes, Tab acepta la sugerencia y Esc la descarta. Cada sugerencia usa el modelo de resumen del espacio de trabajo y puede tener un coste adicional.",
     "composerDm": "Mensaje para {{name}}",
     "groupYou": "Tú",
     "send": "Enviar",

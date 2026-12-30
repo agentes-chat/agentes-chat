@@ -35,6 +35,7 @@ import {
   requireChannelAccess,
   restoreMessage,
   STICKER_MOODS,
+  suggestNextMessage,
   summarizeForReader,
   ValidationError,
   withPersonFacts,
@@ -986,6 +987,33 @@ export function chatRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, messageId } = c.req.valid("param");
       return c.json({ versions: await messageVersionsOf(db, c.get("user").id, orgId, messageId) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/channels/{channelId}/next-message",
+      tags,
+      security,
+      summary: "Suggest a private draft after an agent reply in a DM or thread",
+      request: { params: ChannelParams, body: body(z.object({ after: z.uuid(), threadId: z.uuid().optional() })) },
+      responses: {
+        200: json(z.object({ text: z.string().nullable() })),
+        402: errorResponse("Past your monthly AI limit"),
+        429: errorResponse("Too many requests"),
+        503: errorResponse("The AI did not answer"),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, channelId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const limit = await adapters.rateLimiter.consume(`next-message:${userId}`, { limit: 5, windowMs: 60000 });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      const context = deps.extras?.context;
+      const text = context ? await suggestNextMessage(context, userId, orgId, channelId, c.req.valid("json")) : null;
+      return c.json({ text }, 200);
     },
   );
 

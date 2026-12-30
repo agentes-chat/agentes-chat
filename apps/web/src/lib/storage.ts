@@ -40,6 +40,7 @@ export function storedStrings(key: string): string[] {
 }
 
 export const STORAGE_KEYS = {
+  nextMessage: "agentes.nextMessage",
   theme: "agentes.theme",
   /** The dark theme's tone on this device ("graphite" or "black"; nothing: the default). index.html reads it too. */
   darkTone: "agentes.darkTone",

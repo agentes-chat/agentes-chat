@@ -1537,6 +1537,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ text: string; agentId: string | null }>(`${org(orgId)}/channels/${enc(channelId)}/summary`, {
           json: { threadId },
         }),
+      nextMessage: (orgId, channelId, after, threadId) =>
+        request<{ text: string | null }>(`${org(orgId)}/channels/${enc(channelId)}/next-message`, {
+          json: { after, threadId },
+        }),
       answerNow: (orgId, messageId) =>
         request<{ runs: { agentId: string; runId: string }[] }>(`${org(orgId)}/messages/${enc(messageId)}/answer-now`, {
           json: {},

@@ -3552,6 +3552,9 @@ export const en = {
     members: "Members: {{names}}",
     details: "Channel details",
     composerLabel: "Message #{{channel}}",
+    nextMessage: "Suggest my next message",
+    nextMessageHelp:
+      "In agent DMs and threads, Tab fills in a draft and Esc dismisses it. Each hint uses the workspace summary model and may cost extra.",
     composerDm: "Message {{name}}",
     /** First in who a personal workspace's group conversation holds ("You, Teo and Rita"). */
     groupYou: "You",

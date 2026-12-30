@@ -10828,6 +10828,22 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   flex-direction: column;
   min-width: 0;
 }
+.ac-composer__text[data-suggesting] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ac-composer__text[data-suggesting] textarea,
+.ac-composer__suggestion {
+  grid-area: 1 / 1;
+}
+.ac-composer__suggestion {
+  pointer-events: none;
+  color: var(--faint);
+  padding: calc((var(--composer-row) - var(--composer-line)) / 2) var(--space-2);
+  font-size: var(--msg-text);
+  line-height: var(--composer-line);
+  overflow-wrap: anywhere;
+}
 /* Voice messages (ADR 0100). The take is a row of its own above the files, the whole strip wide: the text, its tools
    and the files stay usable under it. */
 .ac-composer__voice {

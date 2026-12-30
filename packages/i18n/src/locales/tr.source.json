@@ -7529,6 +7529,12 @@
   "channel.composerLabel": {
     "value": "Message #{{channel}}"
   },
+  "channel.nextMessage": {
+    "value": "Suggest my next message"
+  },
+  "channel.nextMessageHelp": {
+    "value": "In agent DMs and threads, Tab fills in a draft and Esc dismisses it. Each hint uses the workspace summary model and may cost extra."
+  },
   "channel.composerDm": {
     "value": "Message {{name}}"
   },

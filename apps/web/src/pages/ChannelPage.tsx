@@ -607,6 +607,7 @@ import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
 import { useMentionSearch } from "@/hooks/useMentionSearch";
 import { useMessageEdit } from "@/hooks/useMessageEdit";
+import { useNextMessage } from "@/hooks/useNextMessage";
 import { measureOverflowsIn } from "@/hooks/useOverflows";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useAgentLines } from "@/hooks/usePresence";
@@ -3205,6 +3206,15 @@ function ChannelView({
     !chrome?.locked &&
     channel.can?.post !== false;
   const takesFiles = canAttach && !editing;
+  const suggestion = useNextMessage(
+    composer,
+    draft,
+    channel.id,
+    threadId,
+    takesFiles && !busyTarget && !files.length && (chrome?.dmAgentId || threadId) && !messages.isPlaceholderData
+      ? messages.data
+      : undefined,
+  );
   const fileDrop = useFileDrop(addFiles, takesFiles);
   // The composer's "+": its tip names what its menu holds here ("Anexar, emoji, agente ou comando").
   const addTip = useMemo(() => {
@@ -4353,6 +4363,7 @@ function ChannelView({
                               <div data-docked-field="">
                                 <DraftComposer
                                   key={edit.message?.id ?? ""}
+                                  suggestion={suggestion}
                                   draft={box}
                                   quoteKey={boxKey}
                                   quotedBefore={quotedBefore}

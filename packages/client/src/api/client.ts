@@ -1457,6 +1457,7 @@ export interface ApiClient {
      * `params.agentId` is that agent, to ask them instead) or `summary.nothing`; 5 a minute.
      */
     summary(orgId: string, channelId: string, threadId?: string): Promise<{ text: string; agentId: string | null }>;
+    nextMessage(orgId: string, channelId: string, after: string, threadId?: string): Promise<{ text: string | null }>;
     /**
      * "Responder agora" once an AI is connected: the agent answers what it couldn't. `messageId` is its
      * no-AI card or the person's message. 409 `ai.still_missing` while there's still no AI.

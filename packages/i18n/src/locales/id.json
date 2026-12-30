@@ -2969,6 +2969,8 @@
     "members": "Anggota: {{names}}",
     "details": "Detail kanal",
     "composerLabel": "Kirim pesan ke #{{channel}}",
+    "nextMessage": "Sarankan pesan saya berikutnya",
+    "nextMessageHelp": "Di pesan langsung dan utas dengan agen, tekan Tab untuk menerima saran atau Esc untuk menolaknya. Setiap saran menggunakan model ringkasan ruang kerja dan mungkin dikenai biaya tambahan.",
     "composerDm": "Kirim pesan ke {{name}}",
     "groupYou": "Anda",
     "send": "Kirim",

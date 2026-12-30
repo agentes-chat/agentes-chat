@@ -3086,6 +3086,8 @@
     "members": "Mitglieder: {{names}}",
     "details": "Kanaldetails",
     "composerLabel": "Nachricht an #{{channel}}",
+    "nextMessage": "Meine nächste Nachricht vorschlagen",
+    "nextMessageHelp": "In Direktnachrichten und Threads mit Agenten übernimmt Tab den Vorschlag und Esc verwirft ihn. Jeder Vorschlag nutzt das Zusammenfassungsmodell des Arbeitsbereichs und kann zusätzliche Kosten verursachen.",
     "composerDm": "Nachricht an {{name}}",
     "groupYou": "Du",
     "send": "Senden",

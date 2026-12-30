@@ -3083,6 +3083,8 @@
     "members": "Leden: {{names}}",
     "details": "Kanaaldetails",
     "composerLabel": "Bericht aan #{{channel}}",
+    "nextMessage": "Mijn volgende bericht voorstellen",
+    "nextMessageHelp": "In privéberichten en gesprekken met agenten accepteer je een voorstel met Tab en wijs je het af met Esc. Elk voorstel gebruikt het samenvattingsmodel van de werkruimte en kan extra kosten meebrengen.",
     "composerDm": "Bericht aan {{name}}",
     "groupYou": "Jij",
     "send": "Versturen",

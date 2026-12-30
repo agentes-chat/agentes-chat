@@ -2969,6 +2969,8 @@
     "members": "成员：{{names}}",
     "details": "频道详情",
     "composerLabel": "在 #{{channel}} 中发消息",
+    "nextMessage": "建议我的下一条消息",
+    "nextMessageHelp": "在与智能体的私信和话题中，按 Tab 键接受建议，按 Esc 键忽略。每条建议均使用工作区的摘要模型，可能产生额外费用。",
     "composerDm": "给 {{name}} 发消息",
     "groupYou": "你",
     "send": "发送",

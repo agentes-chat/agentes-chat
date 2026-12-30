@@ -3270,6 +3270,9 @@ export const ptBR = {
     members: "Membros: {{names}}",
     details: "Detalhes do canal",
     composerLabel: "Mensagem para #{{channel}}",
+    nextMessage: "Sugerir minha próxima mensagem",
+    nextMessageHelp:
+      "Em conversas diretas e threads com agentes, Tab aceita a sugestão e Esc descarta. Cada sugestão usa o modelo de resumo do workspace e pode gerar custo.",
     composerDm: "Mensagem para {{name}}",
     /** First in who a personal workspace's group conversation holds ("Você, Teo e Rita"). */
     groupYou: "Você",

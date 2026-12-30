@@ -2969,6 +2969,8 @@
     "members": "メンバー: {{names}}",
     "details": "チャンネルの詳細",
     "composerLabel": "#{{channel}}へのメッセージ",
+    "nextMessage": "次のメッセージを提案する",
+    "nextMessageHelp": "エージェントとのDMやスレッドで、Tabキーで提案を入力し、Escキーで閉じます。提案にはワークスペースの要約モデルを使用するため、追加料金が発生する場合があります。",
     "composerDm": "{{name}}へのメッセージ",
     "groupYou": "あなた",
     "send": "送信",

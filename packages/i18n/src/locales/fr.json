@@ -3198,6 +3198,8 @@
     "members": "Membres : {{names}}",
     "details": "Détails du canal",
     "composerLabel": "Écrire dans #{{channel}}",
+    "nextMessage": "Suggérer mon prochain message",
+    "nextMessageHelp": "Dans les messages directs et les fils avec des agents, Tab accepte la suggestion et Échap la rejette. Chaque suggestion utilise le modèle de résumé de l’espace de travail et peut entraîner des frais.",
     "composerDm": "Écrire à {{name}}",
     "groupYou": "Vous",
     "send": "Envoyer",
