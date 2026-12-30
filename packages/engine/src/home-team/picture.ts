@@ -38,6 +38,11 @@ export interface TeamScene {
 const BOX = { left: 2, top: 9, width: 22, height: 29 };
 /** Pixels to the point, on the sharpest phones. */
 const DENSITY = 3;
+/**
+ * The largest city pixel an agent is drawn for, in points. Over it (a widget that fills a tablet) the phone enlarges the
+ * agent as it does the city: drawing one takes this process as long as it has pixels.
+ */
+const LARGEST = 6;
 /** Changes with the drawing: a phone keeps what it has under the same name. */
 const DRAWN = 1;
 
@@ -53,9 +58,9 @@ const faces = new BoundedMap<string, Promise<string | null>>(400);
 
 interface City {
   scene: TeamScene;
-  /** Who is up there, by its picture's name, and how large the city's pixel is. */
+  /** Who is up there, by its picture's name, and how many pixels that has to the city's one. */
   looks: Map<string, Look>;
-  cell: number;
+  unit: number;
 }
 
 interface Look {
@@ -76,8 +81,7 @@ const onRoof = ({ color, accessory }: Look, i: number): CityAgent => ({
   hat: Math.ceil(accessoryTop(accessory) * FACE),
 });
 
-async function drawFace(look: Look, dark: boolean, cell: number): Promise<string | null> {
-  const unit = cell * DENSITY;
+async function drawFace(look: Look, dark: boolean, unit: number): Promise<string | null> {
   const [width, height] = [BOX.width * unit, BOX.height * unit];
   const { ctx, svg } = svgPen();
   drawAgent(ctx, BOX.left * unit, BOX.top * unit, FACE * unit, {
@@ -128,13 +132,13 @@ export async function teamPictures(o: {
     city = drawCity({ width, height, light, up, lines, dark });
     scenes.set(key, city);
   }
-  const { scene, looks, cell } = city;
+  const { scene, looks, unit } = city;
   const drawn = new Map<string, string>();
   await Promise.all(
     [...looks].map(async ([face, look]) => {
       let png = faces.get(face);
       if (!png) {
-        png = drawFace(look, dark, cell);
+        png = drawFace(look, dark, unit);
         faces.set(face, png);
       }
       const made = await png;
@@ -148,16 +152,17 @@ export async function teamPictures(o: {
 function drawCity(o: { width: number; height: number; light: Light; up: Look[]; lines: 1 | 2; dark: boolean }): City {
   const city = cityPicture({ ...o, up: o.up.map(onRoof) });
   const { cell, cols, rows } = city;
+  const unit = Math.min(cell, LARGEST) * DENSITY;
   const looks = new Map<string, Look>();
   const placed = city.faces.flatMap(({ id, x, y }) => {
     const look = o.up[Number(id)];
     if (!look) return [];
-    const face = nameOf([look, o.dark, cell]);
+    const face = nameOf([look, o.dark, unit]);
     looks.set(face, look);
     const [left, top] = [(x - BOX.left) * cell, (y - BOX.top) * cell];
     return [{ face, x: left, y: top, width: BOX.width * cell, height: BOX.height * cell }];
   });
   const cells = Buffer.from(rgbaPng(new Uint8Array(city.cells.buffer), cols, rows)).toString("base64");
   const { ink, room } = city;
-  return { scene: { cells, width: cols * cell, height: rows * cell, ink, room, faces: placed }, looks, cell };
+  return { scene: { cells, width: cols * cell, height: rows * cell, ink, room, faces: placed }, looks, unit };
 }
