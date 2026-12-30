@@ -13110,7 +13110,7 @@
     },
     "offer": {
       "title": "Sprachnachrichten",
-      "download": "{{size}} herunterladen und einschalten",
+      "download": "{{size}} herunterladen",
       "choose": "Auswählen, wie",
       "askOwner": "Sprache auf diesem Server in Text umwandeln",
       "askMember": "Bitten, Sprachnachrichten einzuschalten"

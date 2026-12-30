@@ -977,6 +977,7 @@ export function RequestOpen({
   more,
   below,
   done,
+  pending,
   time,
   children,
   className,
@@ -1000,6 +1001,8 @@ export function RequestOpen({
   below?: ReactNode;
   /** It was done and keeps its line: how it ended ("Connected"), on a check after its words. */
   done?: string | undefined;
+  /** It was taken and is on its way ("Downloading the voice model"): a spinner after its words. */
+  pending?: string | undefined;
   time?: string;
   /** The same key as the `RequestDone` that takes its place once decided. */
   morphKey?: string;
@@ -1034,6 +1037,7 @@ export function RequestOpen({
       aria-label={label ?? (typeof children === "string" ? children : undefined)}
       mark={mine ? <WaitMark /> : icon === "square" ? <WaitMark still /> : logo || <Icon name={icon} size={14} />}
       done={done}
+      pending={pending}
       time={time}
       actions={actions}
       below={under}

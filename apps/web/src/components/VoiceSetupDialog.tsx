@@ -179,8 +179,10 @@ export function VoiceSetupCardView({ card }: { card: VoiceSetupCard }) {
   const install = useInstallSpeechLocal();
   const ask = useAskAdmins(org.id);
   const [dialog, setDialog] = useState(false);
-  const fits = local.data?.fit === "fits" && local.data.status.state === "off";
   const installing = settings?.speechState === "installing";
+  const ready = settings?.speechState === "ready";
+  // Also once taken: the button it was taken by keeps its room.
+  const fits = local.data?.fit === "fits" && (local.data.status.state === "off" || installing || ready);
   // The owner's button waits for what fits here, so "Choose how" never flashes before "Download".
   const action =
     isOwner && local.isPending ? undefined : isOwner ? (
@@ -218,7 +220,7 @@ export function VoiceSetupCardView({ card }: { card: VoiceSetupCard }) {
       <OfferPill
         mine={false}
         pending={installing && t("voice.local.downloading")}
-        done={settings?.speechState === "ready" && t("voiceSetup.here.on")}
+        done={ready && t("voiceSetup.here.on")}
         icon="mic"
         label={t("voice.offer.title")}
         action={action}

@@ -12646,7 +12646,7 @@
     },
     "offer": {
       "title": "语音消息",
-      "download": "下载 {{size}} 并开启",
+      "download": "下载 {{size}}",
       "choose": "选择方式",
       "askOwner": "在这台服务器上把语音转成文字",
       "askMember": "请求开启语音消息"

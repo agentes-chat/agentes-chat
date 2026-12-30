@@ -31857,7 +31857,7 @@
     "value": "Voice messages"
   },
   "voice.offer.download": {
-    "value": "Download {{size}} and turn on"
+    "value": "Download {{size}}"
   },
   "voice.offer.choose": {
     "value": "Choose how"

@@ -2773,7 +2773,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-eventpill__action.ac-link--action::after {
   inset-block: calc((100% - var(--touch-target)) / 2);
 }
-/* Done: a check past the last word, drawn over the room after it (its box has air of its own around its ink). */
+/* Done, or on its way: a check or the spinner past the last word, drawn over the room after it (its box has air of its own around its ink). */
 .ac-eventpill__done {
   display: inline-block;
   width: 0;
@@ -2784,7 +2784,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   --pill-ground: transparent;
   --pill-drop: var(--action-clear);
 }
-.ac-eventpill__done > .ac-icon {
+.ac-eventpill__done > * {
   margin-inline-start: var(--space-1);
 }
 .ac-eventpill__result {
@@ -2812,11 +2812,15 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   min-width: 0;
   max-width: max-content;
 }
-.ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__main {
-  flex-basis: 22ch;
+/* A request's in every look: once taken it keeps its action's room, which on a row of its own would stay empty between
+   its words and its reason. */
+.ac-msg .ac-eventpill.ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__main {
+  flex: 1 1 22ch;
+  max-width: max-content;
 }
 /* "anywhere" would count a word cut at any letter as fitting. */
-.ac-msg[data-look="bubbles"] .ac-eventpill:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text {
+.ac-msg[data-look="bubbles"] .ac-eventpill:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text,
+.ac-msg .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text {
   overflow-wrap: break-word;
 }
 .ac-msg[data-look="bubbles"] .ac-eventpill .ac-eventpill__actions:has(> :only-child) {

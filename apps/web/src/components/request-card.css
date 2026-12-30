@@ -1163,14 +1163,6 @@ html:not([data-pointer]) .rq__choice-linked > .rq__choice:focus-visible::after {
   display: contents;
   visibility: hidden;
 }
-.offer__pending {
-  display: inline-grid;
-  align-items: center;
-}
-.offer__pending > *,
-.offer__pending > .offer__held > * {
-  grid-area: 1 / 1;
-}
 /* An offer's reason starts where its line does: in Bolhas its tab's room in. */
 .offer > .rq-open__below {
   padding-inline: 0;

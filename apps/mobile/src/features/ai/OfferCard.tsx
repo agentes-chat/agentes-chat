@@ -285,42 +285,42 @@ function VoiceSetupOffer({ card }: { card: Extract<Card, { kind: "voice_setup" }
   const local = useSpeechLocal(isOwner).data;
   const install = useInstallSpeechLocal();
   const ask = useAskAdmins(orgId);
-  const fits = local?.fit === "fits" && local.status.state === "off";
   const installing = settings?.speechState === "installing";
+  const ready = settings?.speechState === "ready";
+  const fits = isOwner && local?.fit === "fits" && (local.status.state === "off" || installing || ready);
   const fail = (e: unknown) => toast({ title: errorText(t, e), icon: "x" });
   return (
     <OfferShell
       icon="mic"
       title={t("voice.offer.title")}
       why={card.why}
-      done={settings?.speechState === "ready" && t("voiceSetup.here.on")}
-      action={
-        installing
-          ? null
-          : isOwner && fits
-            ? t("voice.offer.download", { size: formatBytes(i18n.language, local.sizeBytes) })
-            : !isOwner && owner
-              ? t("voice.setup.ask", { name: owner.name })
-              : null
-      }
-      aside={!isOwner}
+      done={ready && t("voiceSetup.here.on")}
+      pending={installing && t("voice.local.downloading")}
+      action={fits ? t("voice.offer.download", { size: formatBytes(i18n.language, local.sizeBytes) }) : null}
       onAction={() =>
-        isOwner
-          ? install.mutate(undefined, {
-              onSuccess: () => toast({ title: t("voice.local.downloadingPhone"), icon: "check" }),
-              onError: fail,
-            })
-          : ask.mutate(
-              { what: "voice" },
-              {
-                onSuccess: () => toast({ title: t("voice.setup.asked", { name: owner?.name ?? "" }), icon: "check" }),
-                onError: fail,
-              },
-            )
+        install.mutate(undefined, {
+          onSuccess: () => toast({ title: t("voice.local.downloadingPhone"), icon: "check" }),
+          onError: fail,
+        })
       }
-      blocked={t(
-        installing ? "voice.local.downloading" : isOwner ? "voice.setup.ownerPhone" : "voice.setup.memberTextNoName",
-      )}
+      blocked={isOwner ? t("voice.setup.ownerPhone") : owner ? "" : t("voice.setup.memberTextNoName")}
+      ask={
+        !isOwner && owner
+          ? {
+              label: t("voice.setup.ask", { name: owner.name }),
+              disabled: ask.isPending,
+              loading: ask.isPending,
+              onPress: () =>
+                ask.mutate(
+                  { what: "voice" },
+                  {
+                    onSuccess: () => toast({ title: t("voice.setup.asked", { name: owner.name }), icon: "check" }),
+                    onError: fail,
+                  },
+                ),
+            }
+          : undefined
+      }
     />
   );
 }

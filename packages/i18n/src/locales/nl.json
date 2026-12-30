@@ -13175,7 +13175,7 @@
     },
     "offer": {
       "title": "Spraakberichten",
-      "download": "{{size}} downloaden en aanzetten",
+      "download": "{{size}} downloaden",
       "choose": "Kiezen hoe",
       "askOwner": "Spraak omzetten in tekst op deze server",
       "askMember": "Vragen om spraakberichten aan te zetten"

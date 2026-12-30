@@ -60,6 +60,7 @@ import {
   IconButton,
   type IconName,
   InfoHint,
+  InlineIcon,
   LineIcon,
   LONE_LINE,
   MESSAGE_CARD_X,
@@ -1507,6 +1508,7 @@ export function AskWaiting({
   forMe,
   mark,
   words,
+  done,
   actions,
   more,
   below,
@@ -1516,6 +1518,8 @@ export function AskWaiting({
    * the waiting square, still. */
   mark: IconName | "square" | ReactElement;
   words: string;
+  /** It ended with nothing of the viewer's in its line: a check after its words, this said to a screen reader. */
+  done?: string | undefined;
   actions?: ReactNode;
   /** What can be done that isn't a decision the viewer must make: behind a ⋯ at the line's end, in the app's sheet. */
   more?: Parameters<typeof showActionSheet>[1];
@@ -1525,10 +1529,14 @@ export function AskWaiting({
   const ownTop = useOwnTop(8);
   const c = useColors();
   const entering = useEntrance(PILL_IN);
+  const plain = markedParts(words)
+    .map((p) => p.text)
+    .join("");
   return (
     <Animated.View entering={entering} style={[styles.done, ownTop]}>
       <EventPill
         waiting
+        said={done && `${plain}, ${done}`}
         mark={
           forMe || mark === "square" ? (
             <View style={styles.waitMark}>
@@ -1542,18 +1550,7 @@ export function AskWaiting({
           more?.length ? (
             <>
               {actions}
-              <EventPillAction
-                icon="more"
-                label={t("common.more")}
-                onPress={() =>
-                  showActionSheet(
-                    markedParts(words)
-                      .map((p) => p.text)
-                      .join(""),
-                    more,
-                  )
-                }
-              />
+              <EventPillAction icon="more" label={t("common.more")} onPress={() => showActionSheet(plain, more)} />
             </>
           ) : (
             actions
@@ -1562,6 +1559,7 @@ export function AskWaiting({
         below={below}
       >
         {pillWords(words, c.ink)}
+        {done ? <InlineIcon name="check" variant="small" color={c.ok} after /> : null}
       </EventPill>
     </Animated.View>
   );

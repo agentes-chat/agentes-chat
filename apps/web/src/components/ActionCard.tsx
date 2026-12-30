@@ -451,9 +451,8 @@ function UpdateSkillsCardView({ message, card }: { message: Message; card: Updat
   const named = rows.filter((r) => r.name);
   return (
     <OfferPill
-      mine={may && !done}
-      // Who updates them reads it on each skill's own row.
-      done={!may && done && t("actionCard.update_skills.done")}
+      mine={may}
+      done={done && t("actionCard.update_skills.done")}
       who={!may && <p>{t("actionCard.update_skills.adminOnly")}</p>}
       icon="book"
       label={title}

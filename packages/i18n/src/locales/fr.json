@@ -13609,7 +13609,7 @@
     },
     "offer": {
       "title": "Messages vocaux",
-      "download": "Télécharger {{size}} et activer",
+      "download": "Télécharger {{size}}",
       "choose": "Choisir comment",
       "askOwner": "Transformer la voix en texte sur ce serveur",
       "askMember": "Demander d'activer les messages vocaux"

@@ -13637,7 +13637,7 @@
     },
     "offer": {
       "title": "Messaggi vocali",
-      "download": "Scarica {{size}} e attiva",
+      "download": "Scarica {{size}}",
       "choose": "Scegli come",
       "askOwner": "Trasforma la voce in testo su questo server",
       "askMember": "Chiedi di attivare i messaggi vocali"

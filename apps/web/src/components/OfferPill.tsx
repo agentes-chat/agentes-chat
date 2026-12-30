@@ -1,4 +1,4 @@
-import { EventPillResult, type IconName } from "@agenteschat/ui";
+import type { IconName } from "@agenteschat/ui";
 import type { ReactNode } from "react";
 import { RequestOpen } from "@/components/RequestCard";
 
@@ -31,7 +31,7 @@ export function OfferPill({
   logo?: ReactNode;
   label: string;
   morphKey?: string;
-  /** Taken and on its way ("Downloading the voice model"): these words over the action's room. */
+  /** Taken and on its way ("Downloading the voice model"): said on a spinner in the check's place. */
   pending?: string | false | undefined;
   /** How it ended in a word or two ("Connected"), from live data: said on the check. */
   done?: string | false | undefined;
@@ -48,23 +48,15 @@ export function OfferPill({
       className="offer"
       mine={mine && !done}
       done={done || undefined}
-      action={
-        done && action ? (
-          <Held>{action}</Held>
-        ) : pending ? (
-          <span className="offer__pending">
-            <Held>{action}</Held>
-            <EventPillResult quiet>{pending}</EventPillResult>
-          </span>
-        ) : (
-          action
-        )
-      }
+      pending={pending || undefined}
+      action={(done || pending) && action ? <Held>{action}</Held> : action}
       below={
-        <>
-          {below}
-          {done && who ? <Held>{who}</Held> : who}
-        </>
+        below || who ? (
+          <>
+            {below}
+            {done && who ? <Held>{who}</Held> : who}
+          </>
+        ) : undefined
       }
     />
   );

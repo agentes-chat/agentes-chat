@@ -59,6 +59,10 @@ export const Taken: Story = {
     time: undefined,
   },
 };
+export const OnItsWay: Story = {
+  name: "On its way",
+  args: { ...Taken.args, done: undefined, pending: "Connecting" },
+};
 export const Failed: Story = {
   args: {
     mark: <Icon name="alert" size={14} />,

@@ -59,6 +59,8 @@ export interface EventPillProps {
   markColor?: string;
   /** One sentence: what happened ("You stopped Ada", "Routine «Sentry» delivered a report"). It wraps. */
   children: ReactNode;
+  /** The sentence as a screen reader says it, when a mark in it says something more (a check). */
+  said?: string | undefined;
   /** When it happened, after the sentence ("14:16", "4 nov"). */
   time?: string;
   /** Its `EventPillAction`s (a list or a fragment; empty ones left out): words after the sentence, set apart by space. */
@@ -88,6 +90,7 @@ export function EventPill({
   mark,
   markColor,
   children,
+  said,
   time,
   actions,
   below,
@@ -167,7 +170,12 @@ export function EventPill({
           ]}
         >
           {markNode}
-          <Text variant="small" tone={waiting ? "ink" : "ink2"} style={[styles.words, footer ? styles.fill : null]}>
+          <Text
+            variant="small"
+            tone={waiting ? "ink" : "ink2"}
+            style={[styles.words, footer ? styles.fill : null]}
+            accessibilityLabel={said}
+          >
             {children}
             {trailing && clock ? (
               <>
@@ -329,8 +337,19 @@ export function EventPillAction({
  * line's words, `words` ("Connected") its name to a screen reader. `over`: that action's own words, whose width it keeps,
  * so what the line says and what stands under it never move. On a line of its own (the action stood under a long
  * sentence, or it took no action's place) the check says its words, muted. `quiet`: words alone, for what isn't done.
+ * `pending`: a spinner for the check, while it is on its way.
  */
-export function EventPillResult({ words, over, quiet = false }: { words: string; over?: string; quiet?: boolean }) {
+export function EventPillResult({
+  words,
+  over,
+  quiet = false,
+  pending = false,
+}: {
+  words: string;
+  over?: string;
+  quiet?: boolean;
+  pending?: boolean;
+}) {
   const under = useContext(UnderContext);
   const { colors: c } = useTheme();
   const alone = over !== undefined && !under;
@@ -342,13 +361,19 @@ export function EventPillResult({ words, over, quiet = false }: { words: string;
     >
       {over ? (
         <View aria-hidden style={styles.resultRoom}>
-          <RNText style={buttonLabel(BUTTON_SIZES.sm)}>{over}</RNText>
+          <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={buttonLabel(BUTTON_SIZES.sm)}>
+            {over}
+          </RNText>
         </View>
       ) : null}
       <View style={[styles.result, alone ? styles.resultAlone : null]}>
         {quiet ? null : (
           <LineIcon size={MARK} variant={alone ? "small" : "footnote"} mark>
-            <Icon name="check" size={MARK} color={c.ok} />
+            {pending ? (
+              <ActivityIndicator size="small" color={c.ink2} style={styles.spinner} />
+            ) : (
+              <Icon name="check" size={MARK} color={c.ok} />
+            )}
           </LineIcon>
         )}
         {alone ? null : (
@@ -406,7 +431,8 @@ const styles = StyleSheet.create({
     // The same room on both sides, as the web's pill.
     paddingHorizontal: 12,
   },
-  mainBeside: { flexShrink: 1, minWidth: 0 },
+  // On the middle of a button taller than the line (Android's 40).
+  mainBeside: { flexShrink: 1, minWidth: 0, alignSelf: "center" },
   // From the words' edge: the mark where the message's words start.
   mainStart: { paddingLeft: 0 },
   // Centre the whole event. When the sentence wraps, all its lines start beside the mark, as on the web.

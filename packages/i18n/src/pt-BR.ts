@@ -14028,7 +14028,7 @@ export const ptBR = {
     },
     offer: {
       title: "Mensagens de voz",
-      download: "Baixar {{size}} e ligar",
+      download: "Baixar {{size}}",
       choose: "Escolher como",
       askOwner: "Transformar voz em texto neste servidor",
       askMember: "Pedir para ligar as mensagens de voz",

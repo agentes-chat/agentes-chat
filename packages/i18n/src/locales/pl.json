@@ -14099,7 +14099,7 @@
     },
     "offer": {
       "title": "Wiadomości głosowe",
-      "download": "Pobierz {{size}} i włącz",
+      "download": "Pobierz {{size}}",
       "choose": "Wybierz sposób",
       "askOwner": "Zamieniaj głos na tekst na tym serwerze",
       "askMember": "Poproś o włączenie wiadomości głosowych"

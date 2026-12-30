@@ -14473,7 +14473,7 @@ export const en = {
     /** The right hand's card (`offer_voice_setup`). `size`: the download, "738 MB". */
     offer: {
       title: "Voice messages",
-      download: "Download {{size}} and turn on",
+      download: "Download {{size}}",
       choose: "Choose how",
       askOwner: "Turn voice into text on this server",
       askMember: "Ask to turn on voice messages",

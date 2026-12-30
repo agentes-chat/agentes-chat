@@ -711,7 +711,7 @@ describe("turning on voice messages", () => {
     await go(state);
     const card = screen().getByRole("group", { name: "Mensagens de voz" });
     expect(card.textContent).toContain("Para ouvir seus áudios.");
-    await click(within(card).getByRole("button", { name: "Baixar 738 MB e ligar" }));
+    await click(within(card).getByRole("button", { name: "Baixar 738 MB" }));
     await settle(4);
     expect(state.calls.some((c) => c.method === "system.installSpeechLocal")).toBe(true);
     // Its reason stays, and only the button gave way.

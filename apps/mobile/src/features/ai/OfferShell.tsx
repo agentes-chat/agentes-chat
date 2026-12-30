@@ -1,12 +1,15 @@
 import type { ReactElement } from "react";
-import { EventPillAction, EventPillResult, EventPillText, type IconName, Text } from "@/ui";
+import { StyleSheet, View } from "react-native";
+import { Button, EventPillAction, EventPillResult, EventPillText, type IconName, Text } from "@/ui";
+import { BUTTON_SIZES } from "@/ui/Button";
+import { SPACE } from "@/ui/rhythm";
 import { AskWaiting } from "../chat/asks";
 
 /**
  * One offer as a waiting pill, before and after it is taken, as the web's `OfferPill`: its title, the action (tinted)
- * for who may take it, else who may in the text under it and `ask` (one tap to ask them), the agent's why and the detail
- * (an address, names) under the pill too. `done`, how it ended takes only the place of what asked for it, so nothing
- * under it moves.
+ * for who may take it, the agent's why and the detail (an address, names) under it, then, for who may not, who may and
+ * `ask` (one tap to ask them). `done`, a check follows the title and what asked for it goes while its room stays, so
+ * nothing under it moves.
  */
 export function OfferShell({
   icon,
@@ -15,8 +18,8 @@ export function OfferShell({
   why,
   detail,
   done,
+  pending,
   action,
-  aside = false,
   onAction,
   loading,
   blocked,
@@ -30,55 +33,76 @@ export function OfferShell({
   detail?: string;
   /** How it ended in a word or two ("Connected"), from live data. */
   done: string | false | null | undefined;
+  /** Taken and on its way ("Downloading the voice model"): these words where what asked for it was. */
+  pending?: string | false;
+  /** For who may take it; `null` for who may not. */
   action: string | null;
-  /** The action asks someone else for it: words alone, the line as tall as without them. */
-  aside?: boolean;
   onAction: () => void;
   /** The action is on its way: its button waits. */
   loading?: boolean;
+  /** For who may not take it: who may. */
   blocked: string;
   ask?: { label: string; onPress: () => void; disabled: boolean; loading: boolean };
 }) {
-  const asks = action !== null || ask !== undefined;
-  // Who may not take it, with nobody to ask, reads how it ended where it said who may.
-  const note = action ? null : done && !asks ? done : blocked;
+  const who = action === null && (pending || blocked || ask);
   return (
     <AskWaiting
       forMe={action !== null && !done}
       mark={logo || icon}
       words={title}
+      done={action === null && done ? done : undefined}
       actions={
-        done && asks ? (
-          <EventPillResult key="done" words={done} over={action ?? ask?.label} />
-        ) : action ? (
-          <EventPillAction key="act" primary={!aside} label={action} onPress={onAction} loading={loading} />
-        ) : ask ? (
-          <EventPillAction
-            key="ask"
-            label={ask.label}
-            onPress={ask.onPress}
-            disabled={ask.disabled}
-            loading={ask.loading}
-          />
-        ) : null
+        action === null ? null : done || pending ? (
+          <EventPillResult key="done" words={done || pending || ""} over={action} pending={!done} />
+        ) : (
+          <EventPillAction key="act" primary label={action} onPress={onAction} loading={loading} />
+        )
       }
       below={
-        why || detail || note ? (
-          <EventPillText>
-            {why ? <Text variant="footnote">{why}</Text> : null}
-            {detail ? (
-              <Text variant="footnote" tone="muted">
-                {detail}
-              </Text>
-            ) : null}
-            {note ? (
-              <Text variant="footnote" tone="muted">
-                {note}
-              </Text>
-            ) : null}
-          </EventPillText>
-        ) : null
+        <>
+          {why || detail ? (
+            <EventPillText>
+              {why ? <Text variant="footnote">{why}</Text> : null}
+              {detail ? (
+                <Text variant="footnote" tone="muted">
+                  {detail}
+                </Text>
+              ) : null}
+            </EventPillText>
+          ) : null}
+          {who ? (
+            <View
+              collapsable={false}
+              style={[styles.who, ask ? styles.withAsk : null, done ? styles.held : null]}
+              aria-hidden={Boolean(done)}
+              pointerEvents={done ? "none" : "auto"}
+            >
+              {pending || blocked ? (
+                <Text variant="footnote" tone="muted" style={styles.words}>
+                  {pending || blocked}
+                </Text>
+              ) : null}
+              {ask && !pending ? (
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={ask.label}
+                  onPress={ask.onPress}
+                  disabled={ask.disabled}
+                  loading={ask.loading}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </>
       }
     />
   );
 }
+
+const styles = StyleSheet.create({
+  who: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE[4] },
+  withAsk: { minHeight: BUTTON_SIZES.sm.height },
+  words: { flexShrink: 1 },
+  held: { opacity: 0 },
+});

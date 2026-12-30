@@ -39,7 +39,7 @@ import {
 } from "@agenteschat/client/lib/team-week";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, Platform, Text as RNText, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
@@ -49,6 +49,7 @@ import {
   type IconName,
   LineIcon,
   PressScale,
+  ROW_ACTION_WORDS,
   ROW_MARK,
   RowAction,
   Text,
@@ -62,7 +63,7 @@ import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
-import { leadBox } from "@/ui/type-scale";
+import { CHROME_MAX_SCALE, leadBox } from "@/ui/type-scale";
 import { ApplyProposal, ReviewWhy, UndoProposal } from "../agents/InstructionProposalCard";
 import { proposalOutcome } from "../agents/logic";
 import { AskButtons } from "../chat/asks";
@@ -547,9 +548,9 @@ function PutAway({ words, end = false }: { words: string; end?: boolean }) {
   return (
     <View style={styles.putAway}>
       <View aria-hidden style={styles.putAwayRoom}>
-        <Text variant="footnote" style={styles.semibold}>
+        <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={ROW_ACTION_WORDS}>
           {t("teamWeek.less")}
-        </Text>
+        </RNText>
       </View>
       <Text variant="footnote" tone="muted" style={end && styles.toEnd}>
         {words}

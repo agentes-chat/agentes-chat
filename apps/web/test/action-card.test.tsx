@@ -42,12 +42,17 @@ const click = async (el: HTMLElement, rounds = 6) => {
 /** An offer taken: nothing waits, a check that says how it ended follows its words on the same line, and what it said is
  * all still there. */
 const taken = (row: HTMLElement, result: string, ...kept: string[]) => {
+  saysDone(row, result);
+  // What asked for it keeps its room, out of sight and reach, so nothing under the card moves.
+  expect(row.querySelector(".offer__held")?.textContent).toBeTruthy();
+  for (const button of row.querySelectorAll(".rq-open button"))
+    expect(button.closest(".offer__held[inert]")).toBeTruthy();
+  for (const words of kept) expect(row.textContent).toContain(words);
+};
+const saysDone = (row: HTMLElement, result: string) => {
   expect(row.querySelector(".rq-wait")).toBeNull();
   const line = row.querySelector(".ac-eventpill__text") as HTMLElement;
   expect(within(line).getByRole("img", { name: result })).toBeTruthy();
-  // What asked for it keeps its room, out of sight and reach, so nothing under the card moves.
-  for (const button of row.querySelectorAll(".rq-open button")) expect(button.closest("[inert]")).toBeTruthy();
-  for (const words of kept) expect(row.textContent).toContain(words);
 };
 /** The message with this card: a waiting pill while it can be acted on, a decided one once done. */
 const cardRow = (title: string) =>
@@ -1106,7 +1111,7 @@ describe("an agent's card to install or update a skill", () => {
     expect(state.calls.some((c) => c.method === "skills.approveUpdate")).toBe(true);
   });
 
-  test("once updated, who couldn't press sees the same check, and the words that said who updates them keep their room", async () => {
+  test("once updated, everyone sees the same check, and the words that said who updates them keep their room", async () => {
     const state = seedState();
     meWithRole(state, []);
     const api = createFakeApi(state);
@@ -1125,6 +1130,13 @@ describe("an agent's card to install or update a skill", () => {
     const row = cardRow("Atualizar uma skill");
     taken(row, "Em dia", "Script novo.");
     expect(within(row).getByText(who).closest("[inert]")).toBeTruthy();
+    cleanup();
+
+    // Who updates them, on each skill's own row, sees the check too.
+    meWithRole(state, ["manage_agents"]);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(5);
+    saysDone(cardRow("Atualizar uma skill"), "Em dia");
   });
 });
 

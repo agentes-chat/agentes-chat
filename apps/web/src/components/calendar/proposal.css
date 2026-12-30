@@ -1,14 +1,13 @@
-/* How an event's proposal ended, over the room its buttons keep: on their first row, right under the card's words where
-   they stand one over the other, from the card's own edge. */
+/* How an event's proposal ended, over the room its buttons keep: on its middle, one row or two, from the card's own
+   edge. */
 .rq__foot:has(> .cal-proposal__ended) {
   position: relative;
 }
 .cal-proposal__ended {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0;
   display: flex;
   align-items: center;
-  min-height: var(--control-h-sm);
   padding-inline: calc(var(--rq-x) - var(--space-2));
   font-size: var(--text-sm);
 }

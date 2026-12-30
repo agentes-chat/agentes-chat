@@ -12629,7 +12629,7 @@
     },
     "offer": {
       "title": "Pesan suara",
-      "download": "Unduh {{size}} dan nyalakan",
+      "download": "Unduh {{size}}",
       "choose": "Pilih caranya",
       "askOwner": "Ubah suara menjadi teks di server ini",
       "askMember": "Minta pesan suara dinyalakan"

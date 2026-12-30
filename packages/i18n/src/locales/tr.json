@@ -13042,7 +13042,7 @@
     },
     "offer": {
       "title": "Sesli mesajlar",
-      "download": "{{size}} indir ve aç",
+      "download": "{{size}} indir",
       "choose": "Nasıl olacağını seç",
       "askOwner": "Bu sunucuda sesi metne dönüştür",
       "askMember": "Sesli mesajların açılmasını iste"
