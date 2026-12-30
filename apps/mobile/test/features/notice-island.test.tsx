@@ -64,6 +64,11 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
     gone = holdCallBar();
   });
   expect(top()).toBe(alone + CALL_BAR);
+  // The call's own page covers its bar.
+  await path("/call/c1");
+  expect(top()).toBe(alone);
+  await path("/chat/other");
+  expect(top()).toBe(alone + CALL_BAR);
   await act(async () => gone());
   expect(top()).toBe(alone);
   await act(async () => island.tick(ISLAND_LIFE_MS));

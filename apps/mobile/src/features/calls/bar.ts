@@ -1,4 +1,4 @@
-import { useIsFocused } from "expo-router";
+import { useIsFocused, usePathname } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 import { TOUCH } from "@/ui/rhythm";
 
@@ -39,6 +39,12 @@ export function useNoCallBar(on: boolean) {
 const off = () => held.off.size > 0;
 export const useCallBarOff = () => useSyncExternalStore(subscribe, off, off);
 
-/** The room the bar takes under the status bar: what lies over the screens' top starts below it. */
+/**
+ * The room the bar takes under the status bar: what lies over the screens' top starts below it. None over the call's own
+ * page, which covers the bar.
+ */
 const room = () => (held.up.size > 0 ? CALL_BAR : 0);
-export const useCallBarRoom = () => useSyncExternalStore(subscribe, room, room);
+export const useCallBarRoom = () => {
+  const taken = useSyncExternalStore(subscribe, room, room);
+  return usePathname().startsWith("/call/") ? 0 : taken;
+};
