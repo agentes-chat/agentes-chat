@@ -615,6 +615,48 @@ describe("Rotinas: the routine's page, edited where it is", () => {
     expect(model().textContent).toBe(agents);
   });
 
+  test("Modelo searches by label or id, without case, keeps the choice until one is picked, and clears the query on close", async () => {
+    const { state } = await open();
+    const dialog = await page();
+    const model = () => within(fields(dialog)).getByRole("combobox", { name: "Modelo" });
+    const chosen = model().textContent ?? "";
+    const openList = async () => {
+      model().focus();
+      await key(model(), "Enter");
+      await settle(3);
+      return screen().getByRole("listbox", { name: "Modelos" });
+    };
+    const search = () => screen().getByRole("combobox", { name: "Buscar modelos" });
+    const shown = () =>
+      within(screen().getByRole("listbox"))
+        .queryAllByRole("option")
+        .map((o) => o.textContent ?? "");
+    const list = await openList();
+    expect(within(list).getByRole("option", { name: "Automático" })).toBeTruthy();
+    expect(within(list).getByRole("option", { name: /^O mesmo de / })).toBeTruthy();
+    expect(within(list).getByRole("option", { name: /^Claude Haiku 5\.5/ })).toBeTruthy();
+    await type(search(), "HAIKU-5");
+    expect(shown()).toEqual(["Claude Haiku 5.5"]);
+    await type(search(), "sonnet");
+    expect(shown()).toEqual(["Claude Sonnet 5.5"]);
+    await type(search(), "nada disso");
+    expect(shown()).toEqual([]);
+    expect(screen().getByRole("listbox").textContent).toBe("Nada encontrado com “nada disso”.");
+    expect(model().textContent).toBe(chosen);
+    expect(lastPatch(state)).toBeUndefined();
+    await key(search(), "Escape");
+    await settle(3);
+    expect(screen().queryByRole("listbox")).toBeNull();
+    expect(model().textContent).toBe(chosen);
+    await openList();
+    expect((search() as HTMLInputElement).value).toBe("");
+    await type(search(), "haiku");
+    await click(within(screen().getByRole("listbox")).getByRole("option", { name: "Claude Haiku 5.5" }));
+    await settle(4);
+    expect(lastPatch(state)).toEqual({ model: "claude-haiku-5-5" });
+    expect(model().textContent).toBe("Claude Haiku 5.5");
+  });
+
   test("Who can't change a routine reads the model it has of its own, and nothing about its agent's", async () => {
     const own = async (model: { value: string; label: string } | null) => {
       cleanup();
