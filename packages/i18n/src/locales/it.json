@@ -68,10 +68,10 @@
     "unreachable": "Impossibile raggiungere agentes.chat ora. Riprova tra poco."
   },
   "reconnect": {
-    "device": "Riconnessione… Nessuna connessione a internet su questo dispositivo.",
-    "server": "Riconnessione… Il server non è raggiungibile o si sta riavviando.",
-    "signedOut": "Sei uscito dall'account.",
-    "retry": "Riprova ora",
+    "device": "Riconnessione… Niente internet",
+    "server": "Riconnessione… Il server non risponde",
+    "signedOut": "Sei uscito dall'account",
+    "retry": "Riprova",
     "signIn": "Accedi"
   },
   "roles": {
@@ -23025,7 +23025,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}} aspetta la tua approvazione",
       "yourAnswer": "{{name}} aspetta la tua risposta",
-      "helping": "{{to}} lavora su richiesta di {{from}}",
+      "helping": "{{to}} per {{from}}",
       "done": "{{to}} ha finito. {{from}} sta scrivendo",
       "notDone": "{{to}} non ha finito. {{from}} sta scrivendo",
       "handedOff": "{{to}} lavora su ciò che {{from}} gli ha passato"

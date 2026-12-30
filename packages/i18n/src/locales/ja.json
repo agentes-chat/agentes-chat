@@ -64,10 +64,10 @@
     "unreachable": "現在agentes.chatに接続できません。少し待ってからお試しください。"
   },
   "reconnect": {
-    "device": "再接続中… このデバイスはインターネットに接続されていません。",
-    "server": "再接続中… サーバーに接続できないか、再起動中です。",
-    "signedOut": "サインアウトされました。",
-    "retry": "今すぐ再試行",
+    "device": "再接続中… インターネット接続なし",
+    "server": "再接続中… サーバーが応答しません",
+    "signedOut": "サインアウトされました",
+    "retry": "再試行",
     "signIn": "サインイン"
   },
   "roles": {
@@ -21562,7 +21562,7 @@
       "doing": "{{name}} {{doing}}",
       "yourApproval": "{{name}}があなたの承認を待っています",
       "yourAnswer": "{{name}}があなたの回答を待っています",
-      "helping": "{{to}}が{{from}}の依頼で作業中",
+      "helping": "{{to}}、{{from}}の依頼で",
       "done": "{{to}}が完了しました。{{from}}が書いています",
       "notDone": "{{to}}は完了できませんでした。{{from}}が書いています",
       "handedOff": "{{to}}は{{from}}から任された作業をしています"

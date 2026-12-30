@@ -85,10 +85,10 @@ export const ptBR = {
     unreachable: "Sem conexão com o agentes.chat agora. Tente de novo em instantes.",
   },
   reconnect: {
-    device: "Reconectando… Sem internet neste aparelho.",
-    server: "Reconectando… O servidor não responde ou está reiniciando.",
-    signedOut: "Sua sessão terminou.",
-    retry: "Tentar agora",
+    device: "Reconectando… Sem internet",
+    server: "Reconectando… Servidor sem resposta",
+    signedOut: "Sua sessão terminou",
+    retry: "Tentar já",
     signIn: "Entrar",
   },
   roles: {
@@ -23379,9 +23379,8 @@ export const ptBR = {
       doing: "{{name}} {{doing}}",
       yourApproval: "{{name}} espera sua aprovação",
       yourAnswer: "{{name}} espera sua resposta",
-      /** Work handed off, at work: the agent it went to and whoever handed it. */
-      helping: "{{to}} trabalha a pedido do {{from}}",
-      helping_female: "{{to}} trabalha a pedido da {{from}}",
+      /** Work handed off, at work: the agent it went to and whoever handed it. Short: its face moving says it works. */
+      helping: "{{to}} para {{from}}",
       /** The work handed off came back: whoever handed it writes now. */
       done: "{{to}} terminou. {{from}} está escrevendo",
       notDone: "{{to}} não terminou. {{from}} está escrevendo",

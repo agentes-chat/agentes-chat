@@ -1977,9 +1977,13 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
   vertical-align: top;
   max-width: 100%;
 }
-/* The head's gap already parts them from the time. */
+/* The head's gap already parts them from the time. Right after the name, the room is the name's: wrapped under it, they
+   start where it does. */
 .ac-msg__tags {
   min-width: 0;
+}
+.ac-msg__author > :has(+ .ac-msg__tags) {
+  margin-inline-end: var(--space-2);
 }
 .ac-msg__tags > :first-child {
   margin-inline-start: 0;
@@ -2592,9 +2596,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 :root[data-bulkbar] .ac-bulkbar-room {
   padding-bottom: var(--bulkbar-room);
-}
-:root[data-bulkbar] .ac-toasts {
-  bottom: var(--bulkbar-room);
 }
 @media (max-width: 640px) {
   .ac-bulkbar {
@@ -5311,12 +5312,32 @@ html:not([data-pointer]) .ac-row:focus-visible {
  * `--toast-n` how many (set by the web app's ToastProvider). A transform is no layout shift, and the lift glides.
  */
 .ac-toasts {
+  --toasts-foot: 16px;
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: var(--toasts-foot);
   z-index: var(--z-toast);
   width: min(420px, calc(100% - 32px));
   height: 0;
+  /* Above what stands at the window's foot (`holdFoot`) and the call's small window in their corner, never on a button
+     of theirs, and no higher than leaves every toast (`--toasts-y` their heights, `--toasts-n` how many) whole in the
+     window: in a short one they stand over the call's faces instead. */
+  translate: 0
+    calc(
+      -1 *
+      max(
+        0px,
+        min(
+          max(var(--foot-room, 0px), var(--call-room, 0px)),
+          100dvh -
+          max(var(--window-top), env(safe-area-inset-top, 0px)) -
+          var(--toasts-foot) -
+          var(--toasts-y, 0px) -
+          var(--toasts-n, 0) *
+          var(--space-2)
+        )
+      )
+    );
 }
 /* A dialog whose one button closes it saves each change as it is made: its toasts take the room beside it, never over
    that button. In a narrower window there is no such room, and on a phone they stand over the button (below). */
@@ -6319,9 +6340,33 @@ html:not([data-pointer]) .ac-color__hue:focus-visible {
 .ac-turn__out {
   grid-area: 1 / 1;
   min-width: 0;
+  white-space: nowrap;
+}
+.ac-turn__in,
+.ac-turn__out,
+.ac-turn__in:has(> b) > :is(b, .ac-who, .ac-typing__last) {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+/* One agent at work for another ("Atlas for Ada…"): short of room both names give way on the one line, a short one
+   last, so neither is ever cut away whole. */
+.ac-turn__in:has(> b):has(> :is(.ac-who, .ac-typing__last)) {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: baseline;
+  white-space: pre;
+}
+.ac-turn__in:has(> b) .ac-who > b {
+  white-space: inherit;
+}
+/* Its "…" has an ink of its own: a light over the line's words (`background-clip: text`) never reaches it in WebKit. */
+.ac-typing__last {
+  color: var(--ink-muted);
+}
+/* First in its own box, never in the line: its face keeps the room a face has after a word. */
+.ac-turn__in:has(> b) .ac-who > .ac-avatar {
+  margin-inline-start: 0.2em;
 }
 .ac-turn__out {
   display: none;
@@ -15054,9 +15099,9 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
     width: calc(100vw - 24px);
   }
   .ac-toasts {
+    --toasts-foot: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 12px;
     right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto;
   }
   /* A sheet whose one button closes it saves each change as it is made: the toast stands over the button, never on it. */
