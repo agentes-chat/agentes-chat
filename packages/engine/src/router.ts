@@ -1422,7 +1422,10 @@ export async function routeMessage(
 
   // R5 (ADR 0074, "A message for the agents always gets one"): what shows that people talk among themselves.
   const lastBefore = before[0];
-  const quotedAuthor = (message.meta.replyTo as ReplyRef | undefined)?.author;
+  // The newest quote of what it decides on: a reply to a person and the line sent right after it are one message.
+  const quotedAuthor = [message.meta.replyTo, ...run.map((m) => replyOf(m.replyTo)).reverse()]
+    .map((r) => (r as ReplyRef | undefined)?.author)
+    .find(Boolean);
   const otherPerson = (userId: string | null | undefined) => !!userId && userId !== message.authorUserId;
   const personJustSpoke =
     otherPerson(lastBefore?.authorUserId) &&
@@ -1570,10 +1573,16 @@ export async function routeMessage(
 
   const isLive = (m: (typeof history)[number]) =>
     message.createdAt.getTime() - m.createdAt.getTime() <= ROUTER_SLICE.maxAgeMs;
-  // One word after a pause ("ok", "oi") asks for nothing the lines before it could place. One that names an agent says
-  // whose it is: the old lines would only make it sound like work for whoever is left when that agent can't be picked.
+  // What was said before a pause only helps to place a request to no one in particular. One word ("ok", "oi") asks for
+  // nothing; a message that names an agent, or speaks to a person, already says whose it is; and with no agent in those
+  // lines they can't tell which one does what. Read anyway, they only make a message sound more like work for an agent.
   const afterPause =
-    !byAgent && before.length > 0 && !before.some(isLive) && wordCount(saidText) > 1 && !address.some((n) => n.agent);
+    message.authorType === "person" &&
+    !peopleTalking &&
+    before.some((m) => m.authorAgentId) &&
+    !before.some(isLive) &&
+    wordCount(saidText) > 1 &&
+    !address.some((n) => n.agent);
 
   let result: RoutingResult | null = null;
   let failures: string[] = [];
@@ -1899,7 +1908,9 @@ export async function routeMessage(
         needs >= needGateOf(policy, members.length === 1) ||
         // Talking with an agent is no reason on its own: "vou almoçar agora, volto em uma hora" 15 minutes after a
         // talk needs nobody. A question, or some need, is for the agent ("Entenderam?").
-        (!peopleTalking && ((talkingWith !== null && hasQuestionMark(saidText)) || needs >= DEFAULT_NEED))) &&
+        // After a pause some of the need is the old talk's, not the message's: only a pick's own bar, above, counts then.
+        (!peopleTalking &&
+          ((talkingWith !== null && hasQuestionMark(saidText)) || (!afterPause && needs >= DEFAULT_NEED)))) &&
       (await underDefaultCap())
     ) {
       const agentId = talkingWith ?? bestPlaced(scoreOf, decided.best);

@@ -2399,6 +2399,10 @@
     "themeSystem": "System",
     "themeLight": "Hell",
     "themeDark": "Dunkel",
+    "darkTone": "Farbe des dunklen Designs",
+    "darkToneGraphite": "Graphit",
+    "darkToneDarkGraphite": "Dunkler Graphit",
+    "darkToneBlack": "Schwarz",
     "language": "Sprache",
     "languageAuto": "Automatisch ({{language}})",
     "sounds": "Töne",
@@ -4515,7 +4519,7 @@
       "follow": "Die des Workspace verwenden",
       "follows": "{{name}} signiert jetzt wie der Workspace",
       "everyone": "Alle Agenten signieren mit",
-      "madeForIt": "Einem Bild für den Agenten",
+      "madeForIt": "Einem Bild für jeden Agenten",
       "ownAllowed": "Ein Agent darf eine eigene haben"
     },
     "addressStays": "Die E-Mail-Adresse von {{name}} bleibt {{address}}.",
@@ -9677,6 +9681,10 @@
     "meta_ads_ads_read": {
       "label": "Anzeigen lesen",
       "description": "Werbekonten, Kampagnen, Anzeigengruppen und Anzeigen auflisten und ihre Ergebnisse lesen."
+    },
+    "meta_ads_pages_read": {
+      "label": "Seiten lesen",
+      "description": "Die bei der Anmeldung geteilten Facebook-Seiten auflisten und lesen, was sie veröffentlicht haben."
     },
     "meta_ads_ads_write": {
       "label": "Anzeigen verwalten",
@@ -16211,7 +16219,7 @@
         "2": "Wutklicks, tote Klicks und Fehler finden"
       },
       "meta_ads": {
-        "1": "Kampagnen und Ergebnisse ansehen",
+        "1": "Kampagnen, Ergebnisse und deine Seiten ansehen",
         "2": "Kampagnen erstellen und anpassen",
         "ask": "Anzeigen einschalten und Budgets ändern fragt immer nach deiner Freigabe"
       },
@@ -17566,6 +17574,8 @@
       "list_campaigns": "Kampagnen auflisten",
       "list_ad_sets": "Anzeigengruppen auflisten",
       "list_ads": "Anzeigen auflisten",
+      "list_pages": "Seiten auflisten",
+      "list_page_posts": "Beiträge einer Seite ansehen",
       "create_campaign": "Kampagne anlegen",
       "create_ad_set": "Anzeigengruppe anlegen",
       "create_ad": "Anzeige anlegen",
@@ -17705,6 +17715,23 @@
       "every": "Alle",
       "allLevel": "Zugriff aller Ausgewählten",
       "mixed": "Gemischt"
+    },
+    "resources": {
+      "title": "Werbekonten und Seiten",
+      "help": "Agenten nutzen nur, was angekreuzt ist.",
+      "all": "Alle auswählen",
+      "search": "Nach Name oder ID suchen",
+      "adAccounts": "Werbekonten",
+      "pages": "Seiten",
+      "adAccountsOf_one": "{{chosen}} von {{count}} Werbekonto",
+      "adAccountsOf_other": "{{chosen}} von {{count}} Werbekonten",
+      "pagesOf_one": "{{chosen}} von {{count}} Seite",
+      "pagesOf_other": "{{chosen}} von {{count}} Seiten",
+      "business": "Unternehmen: {{name}}",
+      "noneAdAccounts": "Es wurde kein Werbekonto geteilt. Um eins hinzuzufügen, verbinde erneut und wähle es auf der Seite von Meta aus.",
+      "nonePages": "Es wurde keine Seite geteilt. Um eine hinzuzufügen, verbinde erneut und wähle sie bei Meta aus.",
+      "failed": "Meta hat diese Liste nicht gesendet.",
+      "saved": "Agenten nutzen jetzt {{what}}."
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
@@ -18625,6 +18652,7 @@
       "personNotMember": "{{personName}} ist nicht in diesem Kanal, und nur seine Ersteller oder ein Admin können Personen hinzufügen. Bitte eine dieser Personen, {{personName}} zuerst hinzuzufügen.",
       "personSelf": "Du bist schon in diesem Anruf.",
       "personMayNot": "{{name}} kann in diesem Workspace nicht an Anrufen teilnehmen.",
+      "taskPeople": "Diese Unterhaltung hat zu viele Personen, um ihre Aufgabe jemandem von außerhalb zu geben.",
       "guestInvite": "Nur die Personen der direkten Unterhaltung können andere dazuholen oder ihre Agenten ändern.",
       "notIn": "Tritt zuerst dem Anruf bei, um ihn aufzuzeichnen.",
       "recording": {
@@ -18679,6 +18707,7 @@
     },
     "said": {
       "gone": "Das gibt es hier nicht mehr. Geh zurück und versuch es noch einmal.",
+      "oldServer": "Dafür ist eine neuere Version von agentes.chat nötig als die hier. Versuch es nach dem Update noch einmal.",
       "alreadyDone": "Das wurde schon beantwortet oder beendet. Öffne es noch einmal, um den Stand zu sehen.",
       "changed": "Das hat sich inzwischen geändert. Öffne es neu und versuch es noch einmal.",
       "tooLateUndo": "Das lässt sich nicht mehr rückgängig machen. Ändere es von Hand.",
@@ -28206,7 +28235,16 @@
     "decisions": "Entscheidungen",
     "summary": "Zusammenfassung",
     "makeTasks": "Aufgaben erstellen",
-    "tasksMade": "Aufgaben erstellt",
+    "makeMore": "Weitere Aufgaben erstellen",
+    "createCount_one": "{{count}} Aufgabe erstellen",
+    "createCount_other": "{{count}} Aufgaben erstellen",
+    "takenOne": "Aufgabe #{{number}} wurde schon erstellt.",
+    "taken_one": "{{count}} Aufgabe wurde schon erstellt.",
+    "taken_other": "{{count}} Aufgaben wurden schon erstellt.",
+    "beingMade": "Diese Aufgabe wird gerade schon erstellt.",
+    "tookOn": "Hat es im Meeting übernommen: {{name}}",
+    "notMade_one": "{{count}} Aufgabe wurde nicht erstellt.",
+    "notMade_other": "{{count}} Aufgaben wurden nicht erstellt.",
     "open": "Zusammenfassung öffnen",
     "recap": "Zusammenfassung",
     "transcript": "Transkript",
