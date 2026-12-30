@@ -95,7 +95,13 @@ internal object HomeTeam {
     runCatching {
       if (jobs.getPendingJob(LATER) == null) jobs.schedule(job(LATER).setPeriodic(EVERY_MS).build())
       val read = sizes.minOf { WidgetFiles.savedAt(context, name(it)) }
-      if (System.currentTimeMillis() - read >= olderThanMs) jobs.schedule(job(NOW).build())
+      if (System.currentTimeMillis() - read >= olderThanMs) {
+        // A phone long asleep holds a plain job until someone picks it up, and a push came now. The system says no to an
+        // expedited one past its share of the day.
+        val soon = Build.VERSION.SDK_INT >= 31 &&
+          jobs.schedule(job(NOW).setExpedited(true).build()) == JobScheduler.RESULT_SUCCESS
+        if (!soon) jobs.schedule(job(NOW).build())
+      }
     }
   }
 

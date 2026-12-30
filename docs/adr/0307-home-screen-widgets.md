@@ -86,7 +86,8 @@ most. It shows their agents instead.
   a push from an agent arrives and when the person leaves the app. On the iPhone, which gives a widget a few dozen
   readings a day, a push within a minute of the last one waits for that minute to end, so a burst takes one more, not
   one each. Android lets an app with a widget on the Home Screen read dozens of times in ten minutes, and does what is
-  asked for later only when it suits it: there every push is read at once.
+  asked for later only when it suits it: there every push is read at once, by an expedited job, which runs with the
+  phone asleep too.
 - **With a key of its own.** The session still never leaves the app (decision 3). The app asks for this key with it
   (`POST /api/app/home-widget/key`). It opens that one answer and nothing else, nothing is stored for it, and it ends
   with the session it was made of: a sign-out, a new password, a phone taken off the person's devices. This replaces
