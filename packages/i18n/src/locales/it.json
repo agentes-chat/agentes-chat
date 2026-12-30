@@ -3527,6 +3527,11 @@
       "groupWorkspace": "Per tutto il workspace",
       "groupAdmins": "solo admin"
     },
+    "servers": {
+      "hint": "La tua conversazione con {{name}} usa i server di strumenti degli agenti che ti rispondono, con le stesse chiavi e gli stessi limiti. Disattivane uno solo per te, o attivane uno del tuo computer.",
+      "from": "Da {{agent}}",
+      "own": "Sul tuo computer"
+    },
     "computerYours": "Il tuo spazio sul computer del workspace. Solo tu puoi guardarlo o controllarlo.",
     "sharedName": "{{name}} (condiviso)",
     "sharedPlace": "Si usa nei canali e nei lavori che girano da soli. Tutto il workspace condivide questo spazio. Non tenere qui nulla di privato.",

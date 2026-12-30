@@ -21,7 +21,7 @@ import { earlierEmails } from "./agent-mail/inside";
 import { lockWorkspaceMail } from "./agent-mail/limits";
 import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
-import { mailFed, runAuthorityById, strangerMail } from "./authority";
+import { mailFed, messagesAsked, runAuthorityById, strangerMail } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { type MessageChange, untoldChanges } from "./changed-messages";
 import { getChannelCached } from "./context";
@@ -746,6 +746,30 @@ const besideTrigger = (run: AskedRun) => sql`(select h.id::uuid as id from ${age
   union select h.id::uuid from ${agentRunSteps} s
     cross join lateral jsonb_array_elements_text(s.data->'steeredMessageIds') h(id)
     where s.run_id = ${run.id}::uuid and s.kind = 'context')`;
+
+/**
+ * An agent's own runs among `runIds`, and what they were asked with beside their triggers (`besideTrigger`): a message
+ * once handed on isn't in `writtenInto`.
+ */
+export async function askedBeside(db: Executor, orgId: string, agentId: string, runIds: string[]) {
+  const runs = await db
+    .select({
+      id: agentRuns.id,
+      orgId: agentRuns.orgId,
+      agentId: agentRuns.agentId,
+      channelId: agentRuns.channelId,
+      createdAt: agentRuns.createdAt,
+      triggerMessageId: agentRuns.triggerMessageId,
+    })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), inArray(agentRuns.id, runIds)));
+  if (runs.length === 0) return { own: [], beside: [] };
+  const beside = sql.join(
+    runs.map((run) => sql`select b.id from ${besideTrigger(run)} b`),
+    sql` union `,
+  );
+  return { own: runs.map((r) => r.id), beside: await messagesAsked(db, orgId, beside) };
+}
 
 /**
  * Puts back in a run's inbox what it was asked with beside its trigger: it ends without a turn, so its end hands them on

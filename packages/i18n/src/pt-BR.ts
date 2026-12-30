@@ -3636,6 +3636,13 @@ export const ptBR = {
       groupWorkspace: "Para todo o workspace",
       groupAdmins: "só admins",
     },
+    servers: {
+      hint: "Sua conversa com o {{name}} usa os servidores de ferramentas dos agentes que respondem a você, com as mesmas chaves e os mesmos limites. Desligue um só para você, ou ligue um do seu próprio computador.",
+      hint_female:
+        "Sua conversa com a {{name}} usa os servidores de ferramentas dos agentes que respondem a você, com as mesmas chaves e os mesmos limites. Desligue um só para você, ou ligue um do seu próprio computador.",
+      from: "De {{agent}}",
+      own: "No seu computador",
+    },
     /** Its "Computador" row: the computer is the viewer's own seat (ADR 0175). */
     computerYours: "Seu espaço próprio no computador do workspace. Só você pode ver ou controlar.",
     sharedName: "{{name}} (compartilhado)",

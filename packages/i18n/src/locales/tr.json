@@ -3390,6 +3390,11 @@
       "groupWorkspace": "Tüm çalışma alanı için",
       "groupAdmins": "yalnızca yöneticiler"
     },
+    "servers": {
+      "hint": "{{name}} ile konuşman, sana yanıt veren ajanların araç sunucularını aynı anahtarlar ve sınırlarla kullanır. Birini yalnızca kendin için kapat ya da kendi bilgisayarındakilerden birini aç.",
+      "from": "{{agent}} ajanından",
+      "own": "Bilgisayarında"
+    },
     "computerYours": "Çalışma alanının bilgisayarındaki sana ait yer. Yalnızca sen izleyebilir veya kontrol edebilirsin.",
     "sharedName": "{{name}} (paylaşılan)",
     "sharedPlace": "Kanallarda ve kendi kendine çalışan işlerde kullanılır. Bu yeri tüm çalışma alanı paylaşır. Burada özel hiçbir şey tutma.",

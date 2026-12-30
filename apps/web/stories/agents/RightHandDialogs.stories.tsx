@@ -6,7 +6,10 @@ import { dialogOpen, press } from "../plays";
 const meta = {
   title: "Web/Agents/Right hand dialogs",
   parameters: {
-    covers: { route: "/org/$orgId/agents/$agentId/", files: ["components/RightHandSettings.tsx"] },
+    covers: {
+      route: "/org/$orgId/agents/$agentId/",
+      files: ["components/RightHandServers.tsx", "components/RightHandSettings.tsx"],
+    },
   },
 } satisfies Meta;
 export default meta;
@@ -28,5 +31,25 @@ export const ChangeLook: StoryObj = screen(LODI, {
   play: async () => {
     await press(/^Change .*look/);
     await dialogOpen("Change look");
+  },
+});
+
+/** The tool servers of the viewer's own right hand: which agent each comes from, and a switch that is theirs alone. */
+export const ToolServers: StoryObj = screen(LODI, {
+  state: (s) =>
+    withRightHand({
+      ...s,
+      rightHandServers: {
+        computer: "Studio Mac",
+        servers: [
+          { name: "error-tracker", on: true, from: "Ada" },
+          { name: "northwind-warehouse-reporting-staging", on: true, from: "Customer Success Escalations" },
+          { name: "music", on: false, from: null },
+        ],
+      },
+    }),
+  play: async () => {
+    await press(/^Tool servers on Studio Mac/);
+    await dialogOpen("Tool servers on Studio Mac");
   },
 });

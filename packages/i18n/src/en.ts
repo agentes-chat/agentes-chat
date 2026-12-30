@@ -3922,6 +3922,14 @@ export const en = {
       groupWorkspace: "For the whole workspace",
       groupAdmins: "admins only",
     },
+    /** The tool servers of the viewer's own right hand, a row in "Just for you" (its title: `agentPage.toolServers.title`). */
+    servers: {
+      hint: "Your conversation with {{name}} uses the tool servers of the agents that answer you, with the same keys and limits. Turn one off for yourself, or turn on one of your own computer's.",
+      /** Under a server: the agent it comes from. */
+      from: "From {{agent}}",
+      /** Under a server no agent uses, on the computer the viewer connected. */
+      own: "On your computer",
+    },
     /** Its "Computador" row: the computer is the viewer's own seat (ADR 0175). */
     computerYours: "Your own place on the workspace's computer. Only you can watch or control it.",
     sharedName: "{{name}} (shared)",

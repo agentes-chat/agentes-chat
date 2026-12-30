@@ -490,11 +490,11 @@ const ownMcpBlock = (
           : null;
 
 /** The servers the computer reports (`LOCAL_MCP_PROTOCOL`); null on an older runner. */
-const reportedServers = (machine: Pick<MachineRow, "executors" | "protocol">): LocalMcpServerInfo[] | null =>
+export const reportedServers = (machine: Pick<MachineRow, "executors" | "protocol">): LocalMcpServerInfo[] | null =>
   machine.protocol < LOCAL_MCP_PROTOCOL ? null : (machine.executors?.claude?.mcpServers ?? []);
 
 /** What is on for the agent on this computer now: null (the column) is every server it reports. */
-function currentPicks(
+export function currentPicks(
   agent: { ownMcpMachineId: string | null; ownMcpServers: OwnMcpPick[] | null },
   machine: Pick<MachineRow, "id" | "executors" | "protocol">,
 ): OwnMcpPick[] {
@@ -523,7 +523,7 @@ export function widens(current: readonly OwnMcpPick[], next: readonly OwnMcpPick
  * the desktop app runs the server on), as its recorded pairer (ADR 0085 §3). A host in system mode, or one whose mode
  * isn't known yet (no hello), and the workspace's computers (`managed`) are nobody's.
  */
-const ownersComputer = (machine: Pick<MachineRow, "kind" | "pairedByUserId" | "executors" | "lastSeenAt">) =>
+export const ownersComputer = (machine: Pick<MachineRow, "kind" | "pairedByUserId" | "executors" | "lastSeenAt">) =>
   machine.pairedByUserId !== null &&
   (machine.kind === "connected" ||
     (machine.kind === "host" && machine.lastSeenAt !== null && machine.executors?.mode !== "system"));
@@ -537,7 +537,12 @@ async function ownMcpComputer(db: Database, orgId: string, agentId: string) {
 }
 
 /** Key names of the Vault shared with the agent that `viewerId` may hand it: the team's and their own. */
-async function vaultKeysFor(db: Database, orgId: string, agentId: string, viewerId: string): Promise<string[] | null> {
+export async function vaultKeysFor(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  viewerId: string,
+): Promise<string[] | null> {
   const granted = await grantedScopeKeys(db, orgId, agentId);
   if (!isAllowed(toolAccess(granted, { name: VAULT_LIST_TOOL, scope: VAULT_READ_SCOPE }))) return null;
   const { vaultItems } = schema;
@@ -770,7 +775,7 @@ export async function agentOwnMcp(
 ): Promise<OwnMcpTurn | null> {
   if (!turn.session) return null;
   const agent = await getAgentCached(db, turn.orgId, turn.agentId);
-  // The right hand's locked turn loads nobody's servers (ADR 0137 §4).
+  // The right hand's own row picks none: it gets those of the person it works for (`rightHandServers`).
   if (!agent?.ownMcpMachineId || agent.ownMcpMachineId !== turn.session.machineId || isRightHand(agent)) return null;
   const machine = await getMachine(db, turn.orgId, agent.ownMcpMachineId);
   if (!machine || !ownersComputer(machine) || ownMcpBlock(agent, machine)) return null;

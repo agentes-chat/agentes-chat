@@ -3395,6 +3395,11 @@
       "groupWorkspace": "Voor de hele workspace",
       "groupAdmins": "alleen admins"
     },
+    "servers": {
+      "hint": "Jouw gesprek met {{name}} gebruikt de toolservers van de agents die jou antwoorden, met dezelfde sleutels en grenzen. Zet er een alleen voor jezelf uit, of zet er een van je eigen computer aan.",
+      "from": "Van {{agent}}",
+      "own": "Op jouw computer"
+    },
     "computerYours": "Je eigen plek op de computer van de workspace. Alleen jij kunt meekijken of de besturing overnemen.",
     "sharedName": "{{name}} (gedeeld)",
     "sharedPlace": "Wordt gebruikt in kanalen en bij werk dat vanzelf draait. De hele workspace deelt deze plek. Bewaar hier niets privés.",

@@ -6686,6 +6686,15 @@ export interface AgentOwnMcp {
   plan?: { label: string; owner: string | null } | null;
 }
 
+/**
+ * The tool servers of the viewer's own right hand (ADR 0137, addendum of 2026-12-29), on the computer it thinks on.
+ * `from`: the agent each comes from; null for one on the viewer's own computer, off until they add it.
+ */
+export interface RightHandToolServers {
+  computer: string;
+  servers: { name: string; on: boolean; from: string | null }[];
+}
+
 /** One server as `PUT …/computer/own-mcp` takes it: its hand-picked keys and the tools it hides from the agent. */
 export type AgentOwnMcpPick = { name: string; keys?: string[]; hidden?: string[] };
 

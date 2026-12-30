@@ -3670,6 +3670,11 @@
       "groupWorkspace": "Dla całej przestrzeni roboczej",
       "groupAdmins": "tylko admini"
     },
+    "servers": {
+      "hint": "Twoja rozmowa z {{name}} używa serwerów narzędzi agentów, którzy Ci odpowiadają, z tymi samymi kluczami i limitami. Wyłącz któryś tylko dla siebie albo włącz któryś z własnego komputera.",
+      "from": "Od {{agent}}",
+      "own": "Na Twoim komputerze"
+    },
     "computerYours": "Twoje własne miejsce na komputerze przestrzeni roboczej. Tylko Ty możesz je oglądać lub nim sterować.",
     "sharedName": "{{name}} (wspólne)",
     "sharedPlace": "Używane w kanałach i w pracy, która działa sama. Cała przestrzeń robocza dzieli to miejsce. Nie trzymaj tu niczego prywatnego.",

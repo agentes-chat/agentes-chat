@@ -506,6 +506,14 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
   });
 }
 
+/** Whether this run may use a key of each of these names now: what one a program already holds is checked against. */
+export async function runMayUseKeys(db: Executor, run: VaultRun, names: string[]): Promise<boolean> {
+  if (names.length === 0) return true;
+  const state = await keysNamed(db, run.orgId, names, ["key"]);
+  const person = await vaultPersonOfRun(db, run);
+  return names.every((name) => readyFor(state, name, person, run.agentId, null).ready.length > 0);
+}
+
 /**
  * The values of the keys a command asked for by variable name, each from a key this run may use. The use of each
  * is recorded by the caller once the command started (`recordVaultUse`, action `key`).

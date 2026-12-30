@@ -10,19 +10,21 @@ import {
   vaultAad,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, gt, like, schema, sql } from "@agenteschat/db";
-import { coveringRules } from "./approval-rules";
+import { coveringRules, decidesAgentApprovals } from "./approval-rules";
 import { NO_OWNER, OWNER_COLUMNS } from "./audience";
 import { fedByRoutine, fromApp, mailFed, runAuthorityById, watchFed } from "./authority";
 import { cutMarked } from "./format";
 import type { MachineCaller } from "./machine-hub";
 import { requestVaultKey } from "./machine-provider";
+import { isRightHandId } from "./right-hand";
+import { rightHandServerInUse, rightHandServers, toolServerName } from "./right-hand-servers";
 import { routineKeysAllowed, routineKeysLent } from "./routine-keys";
 import { postPauseCards, publishPauseCards } from "./run-tools";
 import { addRunStep } from "./runs";
 import { agentOwnMcp } from "./sandbox";
 import { APPROVAL_DETAIL_CHARS, actionHash } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
-import { approvalsLevelOf, outsideFed, REFUSALS } from "./tools/run-policy";
+import { type ApprovalsLevel, approvalsLevelOf, outsideFed, REFUSALS } from "./tools/run-policy";
 import { grantedScopeKeys, isAllowed, toolAccess, VAULT_LIST_TOOL, VAULT_READ_SCOPE } from "./tools/scopes";
 import { recordVaultUse, releaseVaultKeys, type VaultDeps } from "./vault";
 
@@ -41,7 +43,16 @@ export interface OwnMcpWithheld {
   every?: true;
 }
 
-export type OwnMcpLeftOutReason = "app" | "webhook" | "watch" | "not_lent" | "computer" | "vault_off" | "vault";
+/** `later`: the right hand's, not started by itself; never on the run's trail, where nothing went missing. */
+export type OwnMcpLeftOutReason =
+  | "app"
+  | "webhook"
+  | "watch"
+  | "not_lent"
+  | "computer"
+  | "vault_off"
+  | "vault"
+  | "later";
 
 type Refusal = Pick<OwnMcpWithheld, "why" | "reason">;
 
@@ -73,6 +84,7 @@ export async function ownMcpFields(
     orgId: string;
     agentId: string;
     runId: string;
+    channelId?: string;
     session?: { machineId: string };
     account?: unknown;
   },
@@ -80,7 +92,10 @@ export async function ownMcpFields(
   warm: boolean,
   signal?: AbortSignal,
 ): Promise<OwnMcpFields | null> {
-  const own = await agentOwnMcp(deps.db, turn);
+  const lent = (await isRightHandId(deps.db, turn.orgId, turn.agentId))
+    ? await rightHandServers(deps.db, turn, warm)
+    : null;
+  const own = lent ?? (await agentOwnMcp(deps.db, turn));
   if (!own) return {};
   const withhold = async (withheld: OwnMcpWithheld[]) => {
     // Each server once a run: each of its turns asks again, and people read one line per server, not one per turn.
@@ -141,7 +156,22 @@ export async function ownMcpFields(
       }),
       keys: s.keys ?? [],
     }));
-  return { localMcp: { servers, ...(sealed ? { keyId: sealed.keyId } : {}) }, ...(await withhold(withheld)) };
+  if (lent && !warm && servers.length > 0) {
+    // Kept before the turn starts, or it loads none: every call of theirs is held to it (`rightHandServerInUse`).
+    const from = { ...lent.from, servers: lent.from.servers.filter((f) => servers.some((s) => s.name === f.name)) };
+    if (!(await addRunStep(deps.db, { id: turn.runId, orgId: turn.orgId }, "context", { ownMcpFrom: from }))) return {};
+  }
+  await withhold(withheld);
+  const unstarted = (lent?.later ?? []).map(({ name, agent }) => ({
+    name,
+    why: `not started, so your answer comes sooner: ${agent} uses it and answers this person (ask_agent), or they turn it on for good in their settings for you`,
+    reason: "later" as const,
+  }));
+  const left = [...withheld, ...unstarted];
+  return {
+    localMcp: { servers, ...(sealed ? { keyId: sealed.keyId } : {}) },
+    ...(left.length > 0 ? { withheld: left } : {}),
+  };
 }
 
 /** The servers the run's trail already says it left out (`ownMcpMissing`). */
@@ -271,9 +301,6 @@ export function localMcpTool(name: string): { server: string; tool: string } | n
   return { server: m[1], tool: m[2] };
 }
 
-/** Claude Code's name for a server in its tools' names: each character outside `[A-Za-z0-9_-]` becomes `_`. */
-const toolServerName = (server: string) => server.replace(/[^A-Za-z0-9_-]/g, "_");
-
 /**
  * Whether whoever manages the agent hid this tool of the owner's server from it (`OwnMcpPick.hidden`). The runner
  * already keeps it out of the model's tools (`OWN_MCP_TOOLS_PROTOCOL`); this refuses a call that reaches us anyway.
@@ -295,6 +322,13 @@ async function hiddenTool(
 /** Most cards a run opens for these tools in 10 minutes: past it the agent is told to go on with what it may do. */
 export const LOCAL_TOOL_CARDS = 10;
 
+/** Of two approvals levels, the one that asks more. */
+const ASKS_MORE = ["never", "risky", "always"] as const;
+const stricter = (a: ApprovalsLevel, b: ApprovalsLevel) => (ASKS_MORE.indexOf(a) > ASKS_MORE.indexOf(b) ? a : b);
+
+const LOST =
+  "isn't yours to use now: the person you work for can't use it any more, they turned it off, or somebody else's words joined this run. Don't call it again; go on with what you have, or say what you need.";
+
 const allow = () => JSON.stringify({ behavior: "allow" });
 const deny = (message: string, code: string) => JSON.stringify({ behavior: "deny", message, code });
 const pending = (id: string) => JSON.stringify({ status: "pending", request_id: id });
@@ -306,6 +340,10 @@ const pending = (id: string) => JSON.stringify({ status: "pending", request_id: 
  * "Sempre perguntar" asks every time. Asking posts an approval card in the run's conversation and answers `pending`:
  * the runner asks again with the `request_id` until a person decides or its wait ends, so the call runs right after
  * the approval with no second call. Null: not such a tool, or a `request_id` that isn't one of these.
+ *
+ * The right hand has a server through an agent (`rightHandServerInUse`, ADR 0137, addendum of 2026-12-29), so that
+ * agent's limits come with it: its hidden tools and what was approved for good on it. Its own level decides for a
+ * person who decides that agent's approvals; for anyone else the stricter of the two, and the card goes to who does.
  */
 export async function localToolPrompt(
   deps: { db: Database; pubsub?: Parameters<typeof publishPauseCards>[0]["pubsub"] },
@@ -319,24 +357,34 @@ export async function localToolPrompt(
   const name = typeof args.tool_name === "string" ? args.tool_name.slice(0, 64) : "";
   const local = localMcpTool(name);
   if (!local || !ctx.runId) return null;
-  if (await hiddenTool(db, ctx, local)) {
+  const rightHand = await isRightHandId(db, ctx.orgId, ctx.agentId);
+  const lent = rightHand ? await rightHandServerInUse(db, ctx, local.server) : null;
+  if (rightHand && !lent) return deny(`${local.server} ${LOST}`, "lost");
+  if (lent ? lent.pick.hidden?.includes(local.tool) : await hiddenTool(db, ctx, local)) {
     return deny(
       `${local.tool} of ${local.server} is hidden from you: whoever manages you turned it off in your tools. Don't call it; go on with the tools you have, or say what you need.`,
       "hidden",
     );
   }
-  const [level, authority] = await Promise.all([
+  const from = lent?.from;
+  const [ownLevel, authority, theirs, decides] = await Promise.all([
     approvalsLevelOf(db, ctx.orgId, ctx.agentId),
     runAuthorityById(db, ctx.orgId, ctx.runId),
+    from ? approvalsLevelOf(db, ctx.orgId, from.id) : null,
+    lent && from ? decidesAgentApprovals(db, ctx.orgId, lent.personId, from) : true,
   ]);
+  const level = theirs && !decides ? stricter(ownLevel, theirs) : ownLevel;
   // Woken by a page's words, it only answers (`answerOnlyPolicy`): these tools say nothing of what they change.
   if (watchFed(authority)) return deny(REFUSALS.watchOnly, "outside");
   // For the same reason, on a run outside text feeds (`outsideFed`) each is a write: never run unasked, never covered
   // by "Aprovar sempre", as a connected app's (`outsideWrite`).
   const outside = outsideFed(authority);
   if (level === "never") return outside ? deny(REFUSALS.outsideWrite, "outside") : allow();
-  const rule = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: null };
-  if (level === "risky" && !outside && (await coveringRules(db, rule, { tool: name, actions: [] }))) return allow();
+  // What was approved for good on one person's right hand would run on everybody's: only the agent's own rules count.
+  const ruled = lent ? from?.id : ctx.agentId;
+  const rule = ruled ? { orgId: ctx.orgId, agentId: ruled, connectionId: null } : null;
+  if (level === "risky" && !outside && rule && (await coveringRules(db, rule, { tool: name, actions: [] })))
+    return allow();
   const input =
     typeof args.input === "object" && args.input !== null && !Array.isArray(args.input)
       ? (args.input as Record<string, unknown>)
@@ -371,13 +419,14 @@ export async function localToolPrompt(
       "tooMany",
     );
   }
-  const [[run], [owner = NO_OWNER] = []] = await Promise.all([
+  const [[run], [agentOwner = NO_OWNER] = []] = await Promise.all([
     db.select().from(agentRuns).where(eq(agentRuns.id, ctx.runId)),
     db
       .select(OWNER_COLUMNS)
       .from(agents)
       .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId))),
   ]);
+  const owner = lent ? (from && !decides ? from : { ownerUserId: lent.personId, ownerRoleId: null }) : agentOwner;
   if (run?.status !== "running") return deny("This run isn't working right now.", "unknown");
   const toolUseId = typeof args.tool_use_id === "string" && args.tool_use_id ? args.tool_use_id : crypto.randomUUID();
   const posted = await db.transaction(async (tx) => {
@@ -400,9 +449,9 @@ export async function localToolPrompt(
         ownerRoleId: owner.ownerRoleId,
         expiresAt: new Date(now.getTime() + PERMISSION_WAIT_MS),
         // "Aprovar sempre" keeps the whole tool; an agent that always asks keeps nothing for good (ADR 0173).
-        approveAlways: level === "risky" && !outside ? { tool: name, actions: [] } : null,
+        approveAlways: level === "risky" && !outside && !lent ? { tool: name, actions: [] } : null,
         // Why not, for the card (ADR 0273, addendum of 2026-12-16). An agent that never asks got its answer above.
-        approveAlwaysOff: level === "always" ? "level" : outside ? "outside" : null,
+        approveAlwaysOff: level === "always" ? "level" : outside ? "outside" : lent ? "once" : null,
         highRisk: false,
       })
       .onConflictDoNothing()
@@ -427,8 +476,12 @@ async function answerOf(
     .select()
     .from(approvals)
     .where(and(eq(approvals.id, id), eq(approvals.runId, ctx.runId), eq(approvals.agentId, ctx.agentId)));
-  if (!row || !localMcpTool(row.tool)) return null;
+  const local = row ? localMcpTool(row.tool) : null;
+  if (!row || !local) return null;
   if (row.status === "approved") {
+    // The wait can outlast the right: an approval never gives back what the person lost meanwhile.
+    if ((await isRightHandId(db, ctx.orgId, ctx.agentId)) && !(await rightHandServerInUse(db, ctx, local.server)))
+      return deny(`${local.server} ${LOST}`, "lost");
     if (!row.executedAt) {
       await db
         .update(approvals)

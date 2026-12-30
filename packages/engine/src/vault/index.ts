@@ -14,6 +14,7 @@ export {
   releaseVaultKeys,
   releaseVaultLogin,
   restoreMadePassword,
+  runMayUseKeys,
   saveMadePassword,
   saveVaultItemByAgent,
   undoneText,
