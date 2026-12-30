@@ -10,20 +10,19 @@ export const SIGN_IN_NAMES: Record<SignInProvider, string> = { google: "Google",
 export const signInStatus = (t: TFunction, p: SignInMethod) =>
   !p.linked ? t("signIns.notLinked") : p.login ? t("signIns.linkedAs", { login: p.login }) : t("signIns.linked");
 
-/** What signed in, its name and its system apart; one of the two where it said only that. */
-function programParts(t: TFunction, s: Pick<RecentSignIn, "client" | "program" | "os">): string[] {
-  const name =
-    s.client === "phone"
-      ? t("notifications.newSignIn.app")
-      : s.client === "desktop"
-        ? t("signIns.recent.desktop")
-        : s.program && capitalize(s.program);
-  const parts = [name, s.os && osName(t, s.os)].filter((part) => !!part) as string[];
-  return parts.length ? parts : [t("signIns.recent.unknown")];
-}
+/** What signed in: a browser that said nothing of itself is an unknown one, whatever its system. */
+const programName = (t: TFunction, s: Pick<RecentSignIn, "client" | "program">): string =>
+  s.client === "phone"
+    ? t("notifications.newSignIn.app")
+    : s.client === "desktop"
+      ? t("signIns.recent.desktop")
+      : s.program
+        ? capitalize(s.program)
+        : t("signIns.recent.unknown");
 
-/** What signed in: "Chrome · Windows", "agentes app · iOS", "Desktop app · macOS". */
-export const signInProgram = (t: TFunction, s: RecentSignIn) => programParts(t, s).join(" · ");
+/** What signed in and its system: "Chrome · Windows", "agentes app · iOS", "Desktop app · macOS". */
+export const signInProgram = (t: TFunction, s: Pick<RecentSignIn, "client" | "program" | "os">) =>
+  [programName(t, s), s.os && osName(t, s.os)].filter(Boolean).join(" · ");
 
 /** How a sign-in was proven; null for one this build or its server has no word for. */
 function signInWay(t: TFunction, way: string | null): string | null {
@@ -56,12 +55,14 @@ export function shortAddress(address: string): string {
 }
 
 /**
- * A sign-in in one line. `words`: what it was and how, the most telling first, so a narrow row drops them from the end.
- * `icon`: the kind of device, which says it where the system's name has no room.
+ * A sign-in in one line, each kind of thing apart for a column of its own; null where it isn't known. `icon`: the kind
+ * of device, which says it where the system's name has no room.
  */
 export const signInLine = (t: TFunction, locale: string, s: RecentSignIn) => ({
   icon: s.client === "phone" || s.os === "iOS" || s.os === "Android" ? ("phone" as const) : ("computer" as const),
-  words: [...programParts(t, s), signInWay(t, s.way)].filter((part) => !!part) as string[],
+  name: programName(t, s),
+  system: s.os ? osName(t, s.os) : null,
+  way: signInWay(t, s.way),
   day: dayLabel(t, locale, s.at),
   time: formatTime(locale, s.at),
   address: s.address && shortAddress(s.address),

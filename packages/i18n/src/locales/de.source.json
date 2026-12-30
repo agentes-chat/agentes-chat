@@ -38441,6 +38441,12 @@
   "signIns.recent.way.owner": {
     "value": "Owner key"
   },
+  "signIns.recent.columns.program": {
+    "value": "Browser or app"
+  },
+  "signIns.recent.columns.way": {
+    "value": "How"
+  },
   "twoStep.title": {
     "value": "Two-step sign-in"
   },

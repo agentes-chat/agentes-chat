@@ -1,7 +1,7 @@
 import { type RecentSignIn, useSignIns, useSignOutOthers } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { signInLine, signInPlace, signInProgram, signInWhen } from "@agenteschat/client/lib/sign-ins";
-import { Button, Dialog, DialogBody, DialogFooter, Icon, Tip } from "@agenteschat/ui";
+import { Button, cx, Dialog, DialogBody, DialogFooter, Icon, Tip } from "@agenteschat/ui";
 import { anyFlagUrl } from "@agenteschat/ui/brand/all-flags";
 import { type ClipboardEvent, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,43 +11,62 @@ import { useToast } from "@/lib/toast";
 import { rowTip } from "./tasks/TaskBits";
 import "./recent-sign-ins.css";
 
+/**
+ * What the table shows when it is wider than its dialog (`useFitStep`), a whole column at a time: 1 without how, 2
+ * without this device's time, whose place the words that say it is this one take, 3 without the system, 4 without the
+ * addresses in its stead (the flag still says from where), 5 without both, 6 without the hours, 7 a size smaller.
+ */
+const STEPS = 8;
+const columnsAt = (step: number) => ({
+  way: step < 1,
+  here: step < 2,
+  system: step < 3 || step === 4,
+  address: step < 4,
+  hour: step < 6,
+});
+type Columns = ReturnType<typeof columnsAt>;
+
 /** One sign-in, one line at any width; whole in its tip (a resting pointer, the keys' focus, a tap). */
-function SignInRow({ signIn: s }: { signIn: RecentSignIn }) {
+function SignInRow({ signIn: s, columns }: { signIn: RecentSignIn; columns: Columns }) {
   const { t, i18n } = useTranslation();
-  const { icon, words, day, time, address } = signInLine(t, i18n.language, s);
+  const { icon, name, system, way, day, time, address } = signInLine(t, i18n.language, s);
   const title = signInProgram(t, s);
   const detail = [signInWhen(t, i18n.language, s), signInPlace(s)].filter(Boolean);
   const flag = anyFlagUrl(s.country);
+  const here = s.current && <span className="signins__here">{t("signIns.recent.here")}</span>;
   return (
     <Tip
+      as="tr"
       look="ac-msg__tip tm-tip"
-      className="signins__row"
       tip={rowTip(title, detail)}
       tabIndex={0}
       aria-description={detail.join(". ")}
     >
-      <span className="signins__what">
-        <Icon name={icon} size={16} />
-        <span className="signins__words">
-          <b className="signins__name">{words[0]}</b>
-          {words.slice(1).map((word) => (
-            <span key={word}>{` · ${word}`}</span>
-          ))}
+      <td>
+        <span className="signins__program">
+          <Icon name={icon} size={16} />
+          <b className="signins__name">{name}</b>
+          {columns.here && here}
         </span>
-        {s.current && <span className="signins__here">{t("signIns.recent.here")}</span>}
-      </span>
-      <time className="signins__when" dateTime={s.at}>
-        {day}
-        <span className="signins__hour">{` ${time}`}</span>
-      </time>
-      <span className="signins__from">
-        {flag && <img src={flag} alt={s.countryName ?? s.country ?? ""} width={18} height={12} />}
-        {address && (
-          <span className="signins__address" data-whole={s.address}>
-            {address}
-          </span>
-        )}
-      </span>
+      </td>
+      {columns.system && <td>{system}</td>}
+      {columns.way && <td>{way}</td>}
+      {here && !columns.here ? (
+        <td className="signins__day" colSpan={columns.hour ? 2 : 1}>
+          {here}
+        </td>
+      ) : (
+        <>
+          <td className="signins__day">
+            <time dateTime={s.at}>{day}</time>
+          </td>
+          {columns.hour && <td className="signins__hour">{time}</td>}
+        </>
+      )}
+      <td>{flag && <img src={flag} alt={s.countryName ?? s.country ?? ""} width={18} height={12} />}</td>
+      {columns.address && (
+        <td className="signins__address">{address && <span data-whole={s.address}>{address}</span>}</td>
+      )}
     </Tip>
   );
 }
@@ -73,20 +92,42 @@ function copyWhole(e: ClipboardEvent) {
   e.preventDefault();
 }
 
-/** The sign-ins, their columns shared. A name with no room takes, for all, the addresses, then the hours, then the size. */
-function SignInRows({ signIns }: { signIns: RecentSignIn[] }) {
-  const { i18n } = useTranslation();
-  const ref = useRef<HTMLUListElement>(null);
+/**
+ * The sign-ins, each kind of thing in a column as wide as its longest text here. The headings are for a screen reader
+ * alone: what a column holds shows by itself.
+ */
+function SignInTable({ signIns }: { signIns: RecentSignIn[] }) {
+  const { t, i18n } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
   const key = [i18n.language, ...signIns.map((s) => `${s.at} ${s.client} ${s.program} ${s.address}`)].join();
-  const step = useFitStep(ref, 4, key, ".signins__name");
+  const step = useFitStep(ref, STEPS, key);
+  const columns = columnsAt(step);
+  const heading = (name: string) => (
+    <th scope="col">
+      <span className="ac-visually-hidden">{name}</span>
+    </th>
+  );
   return (
-    <ul ref={ref} className="signins__rows" data-step={step} onCopy={copyWhole}>
-      {signIns.map((s) => (
-        <li key={`${s.at} ${s.client} ${s.program} ${s.address}`}>
-          <SignInRow signIn={s} />
-        </li>
-      ))}
-    </ul>
+    <div ref={ref} className="signins">
+      <table className={cx("signins__table", step === STEPS - 1 && "signins__table--small")} onCopy={copyWhole}>
+        <thead>
+          <tr>
+            {heading(t("signIns.recent.columns.program"))}
+            {columns.system && heading(t("devices.facts.system"))}
+            {columns.way && heading(t("signIns.recent.columns.way"))}
+            {heading(t("live.sheet.formats.date"))}
+            {columns.hour && heading(t("live.sheet.formats.time"))}
+            {heading(t("vault.contact.country"))}
+            {columns.address && heading(t("endpoint.address"))}
+          </tr>
+        </thead>
+        <tbody>
+          {signIns.map((s) => (
+            <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} columns={columns} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -121,13 +162,12 @@ export function RecentSignInsDialog({
       title={t("signIns.recent.title")}
       description={t("signIns.recent.notYou")}
       closeLabel={t("common.close")}
+      size="table"
     >
       <DialogBody>
         {refused > 0 && <p>{t("signIns.recent.refused", { count: refused })}</p>}
         {list.data ? (
-          <div className="signins">
-            <SignInRows signIns={recent} />
-          </div>
+          <SignInTable signIns={recent} />
         ) : list.isError ? (
           <ErrorState error={list.error} onRetry={() => void refetch()} />
         ) : (

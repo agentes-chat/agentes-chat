@@ -16403,6 +16403,10 @@
         "second_step": "Secondo passaggio",
         "device": "Da un altro dispositivo",
         "owner": "Chiave del proprietario"
+      },
+      "columns": {
+        "program": "Browser o app",
+        "way": "Come"
       }
     }
   },

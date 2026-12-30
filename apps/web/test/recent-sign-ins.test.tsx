@@ -23,9 +23,22 @@ test("Sua conta › Entradas recentes: with what, how and from where, and the tw
   await click(row() as HTMLElement);
   await settle(6);
   const dialog = within(screen().getByRole("dialog"));
-  const lines = dialog.getAllByRole("listitem").map((line) => line.textContent);
-  expect(lines[3]).toMatch(/^Firefox · Windows · Senha.+ \d\d:\d\d198\.51\.100\.9$/);
-  expect(lines[1]).toMatch(/^app agentes · iOS · Por outro aparelho/);
+  const [headings, ...rows] = dialog
+    .getAllByRole("row")
+    .map((line) => [...line.querySelectorAll("th, td")].map((cell) => cell.textContent ?? ""));
+  expect(headings).toEqual(["Navegador ou app", "Sistema", "Como", "Data", "Hora", "País", "Endereço"]);
+  // Each kind of thing is a cell of its own: no row runs two together.
+  expect(rows.map(([program, system, how]) => [program, system, how])).toEqual([
+    ["ChromeEste aparelho", "macOS", "Google"],
+    ["app agentes", "iOS", "Por outro aparelho"],
+    ["App de computador", "macOS", "Por outro aparelho"],
+    ["Firefox", "Windows", "Senha"],
+  ]);
+  for (const [, , , day, hour] of rows) {
+    expect(day).not.toMatch(/\d:\d/);
+    expect(hour).toMatch(/^\d\d:\d\d$/);
+  }
+  expect(rows[3]?.at(-1)).toBe("198.51.100.9");
   expect(dialog.getAllByRole("img", { name: "Portugal" })).toHaveLength(1);
   expect(dialog.getAllByText("Este aparelho")).toHaveLength(1);
   expect(dialog.getByText("3 senhas ou códigos errados nos últimos 7 dias.")).toBeTruthy();
@@ -64,7 +77,7 @@ test("two addresses that look alike when short are copied each as its own", asyn
   await settle(6);
   await click(row() as HTMLElement);
   await settle(6);
-  const list = within(screen().getByRole("dialog")).getByRole("list");
+  const list = within(screen().getByRole("dialog")).getByRole("table");
   expect(list.textContent?.match(/2001:db8:…:1/g)).toHaveLength(2);
   window.getSelection()?.selectAllChildren(list);
   let copied = "";
@@ -72,27 +85,38 @@ test("two addresses that look alike when short are copied each as its own", asyn
   expect(addresses.map((address) => copied.split(address).length - 1)).toEqual([1, 1]);
 });
 
-test("a name with no room takes the addresses', then the hours', and only then is written smaller", async () => {
+test("a table wider than its dialog gives up whole columns, until it fits", async () => {
   const state = seedState();
   state.recentSignIns = SIGN_INS;
-  // The last step at which one of the names is still cut.
-  let cutUntil = 0;
-  const cut = (el: Element) => el.matches(".signins__name") && el.textContent === "App de computador";
+  // How many columns it still has no room for.
+  let tooMany = 7;
   const width = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth") as PropertyDescriptor;
   Object.defineProperty(Element.prototype, "scrollWidth", {
     configurable: true,
     get(this: Element) {
-      return cut(this) && Number(this.closest("ul")?.dataset.step) <= cutUntil ? 120 : 0;
+      return this.matches(".signins") && this.querySelectorAll("th").length >= tooMany ? 120 : 0;
     },
   });
+  const left: Record<number, string[]> = {
+    8: ["Navegador ou app", "Sistema", "Como", "Data", "Hora", "País", "Endereço"],
+    7: ["Navegador ou app", "Sistema", "Data", "Hora", "País", "Endereço"],
+    6: ["Navegador ou app", "Data", "Hora", "País", "Endereço"],
+    5: ["Navegador ou app", "Data", "Hora", "País"],
+    4: ["Navegador ou app", "Data", "País"],
+  };
   try {
-    for (cutUntil of [-1, 0, 1, 2, 3]) {
+    for (const [limit, headings] of Object.entries(left)) {
+      tooMany = Number(limit);
       await renderApp(ACCOUNT, { api: createFakeApi(state) });
       await settle(6);
       await click(row() as HTMLElement);
       await settle(6);
-      const list = within(screen().getByRole("dialog")).getByRole("list");
-      expect(list.dataset.step).toBe(String(Math.min(cutUntil + 1, 3)));
+      const [head, here, ...rows] = [...screen().getByRole("dialog").querySelectorAll("tr")];
+      expect([...(head?.children ?? [])].map((cell) => cell.textContent)).toEqual(headings);
+      for (const other of rows) expect(other.children).toHaveLength(headings.length);
+      // This device says so in its time's place where the table is short of room, over the same columns.
+      const spans = [...(here?.children ?? [])].map((cell) => (cell as HTMLTableCellElement).colSpan);
+      expect(spans.reduce((sum, span) => sum + span, 0)).toBe(headings.length);
       cleanup();
     }
   } finally {

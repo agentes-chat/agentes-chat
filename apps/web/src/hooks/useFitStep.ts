@@ -2,9 +2,9 @@ import { type RefObject, useLayoutEffect, useState } from "react";
 
 /**
  * Which of `steps` forms of a one-line text fits its box, the longest first: it steps down before paint while the
- * text runs past its box (any `part`, a selector inside `ref`, or `ref` itself), and starts over when `key` (the
- * text), the box's width or the page's fonts change: a text first drawn in a fallback font is measured again in its
- * own. A form that still doesn't fit is the last one.
+ * text runs past its box (`part`, a selector inside `ref`, or `ref` itself), and starts over when `key` (the text), the
+ * box's width or the page's fonts change: a text first drawn in a fallback font is measured again in its own. A form
+ * that still doesn't fit is the last one.
  */
 export function useFitStep(ref: RefObject<HTMLElement | null>, steps: number, key: string, part?: string): number {
   const [state, setState] = useState({ key, step: 0 });
@@ -12,9 +12,8 @@ export function useFitStep(ref: RefObject<HTMLElement | null>, steps: number, ke
   const step = state.key === key ? state.step : 0;
   useLayoutEffect(() => {
     const box = ref.current;
-    if (!box || step >= steps - 1) return;
-    const parts = part ? [...box.querySelectorAll(part)] : [box];
-    if (parts.some((el) => el.scrollWidth > el.clientWidth + 0.5)) setState({ key, step: step + 1 });
+    const el = part && box ? box.querySelector(part) : box;
+    if (el && step < steps - 1 && el.scrollWidth > el.clientWidth + 0.5) setState({ key, step: step + 1 });
   });
   useLayoutEffect(() => {
     const el = ref.current;

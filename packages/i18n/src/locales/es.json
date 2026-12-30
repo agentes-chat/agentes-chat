@@ -16302,6 +16302,10 @@
         "second_step": "Segundo paso",
         "device": "Desde otro dispositivo",
         "owner": "Clave del propietario"
+      },
+      "columns": {
+        "program": "Navegador o app",
+        "way": "Cómo"
       }
     }
   },

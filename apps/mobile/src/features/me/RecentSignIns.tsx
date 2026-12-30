@@ -2,9 +2,9 @@ import { type RecentSignIn, useMe, useSignIns, useSignOutOthers } from "@agentes
 import { errorText } from "@agenteschat/client/lib/errors";
 import { signInLine, signInPlace, signInProgram, signInWhen } from "@agenteschat/client/lib/sign-ins";
 import { anyFlagSvg } from "@agenteschat/ui/brand/all-flags";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { useOrg } from "@/providers/org";
 import {
@@ -22,32 +22,31 @@ import {
   SheetTitle,
   SkeletonList,
   Text,
-  textLineOf,
   useFontScale,
   useTheme,
   useToast,
 } from "@/ui";
 import { GROUPED_ROW, SPACE } from "@/ui/rhythm";
-import { HIDDEN } from "@/ui/WordCutText";
 import { openWebPath } from "../links/open-web";
 import { LoadFailed } from "../shared/FirstUse";
 import { useCopyText } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { Page } from "./parts";
 
-/** The widest of a column's cells, so the list's times and flags start on one line: a row can't see the others'. */
+/** A column as wide as the widest of its cells: a row can't see the others'. A cell measures itself (`onLayout`). */
 function useColumn() {
-  const [minWidth, setMinWidth] = useState(0);
+  const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width } = e.nativeEvent.layout;
-    setMinWidth((was) => Math.max(was, Math.ceil(width)));
+    const { width: cell } = e.nativeEvent.layout;
+    setWidth((was) => Math.max(was, Math.ceil(cell)));
   };
-  return { onLayout, style: { minWidth } };
+  return { width, cell: { onLayout, style: { minWidth: width } } };
 }
 type Column = ReturnType<typeof useColumn>;
 
-/** A row's flag: its column's width where the addresses gave theirs to the names. */
-const FLAG = 18;
+/** The device's icon, and its country's flag. */
+const MARK = 18;
+const GAP = SPACE[2];
 
 const Flag = ({ country, width }: { country: string | null; width: number }) => {
   const { colors } = useTheme();
@@ -59,36 +58,31 @@ const Flag = ({ country, width }: { country: string | null; width: number }) => 
   ) : null;
 };
 
+/** The table's columns: what a row of this list has room for; null, the whole column gave its room to the others. */
+interface Columns {
+  name: Column;
+  /** What is left of the row for the name, once known: a longer one ends in "…". */
+  nameRoom: number | undefined;
+  system: Column | null;
+  way: Column | null;
+  day: Column;
+  /** A list with no country at all has no column for the flags. */
+  flags: boolean;
+  address: Column | null;
+}
+
 /**
- * One sign-in, one line at any width, with the day alone: its time would cost the device its name, as an address would
- * where the name has no room beside it (`onCut`, then `flagOnly` for the whole list). What the line doesn't say, or
- * says short, is in the tray a tap opens.
+ * One sign-in, one line at any width, with the day alone: its time would cost the device its name. This device says so
+ * in the day's place. What the line doesn't say, or says short, is in the tray a tap opens.
  */
-function SignInRow({
-  signIn: s,
-  when: whenColumn,
-  from,
-  flagOnly,
-  onCut,
-}: {
-  signIn: RecentSignIn;
-  when: Column;
-  from: Column;
-  flagOnly: boolean;
-  onCut: () => void;
-}) {
+function SignInRow({ signIn: s, columns }: { signIn: RecentSignIn; columns: Columns }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
-  const fontScale = useFontScale();
   const sheet = useSheet();
-  const { icon, words, day, address } = signInLine(t, i18n.language, s);
+  const { icon, name, system, way, day, address } = signInLine(t, i18n.language, s);
   const here = s.current ? t("signIns.recent.here") : null;
-  const widths = useRef({ name: 0, room: 0 });
-  const measured = (part: "name" | "room") => (e: LayoutChangeEvent) => {
-    widths.current[part] = e.nativeEvent.layout.width;
-    const { name, room } = widths.current;
-    if (room > 0 && name > room) onCut();
-  };
+  const { width: nameWidth, cell } = columns.name;
+  const { nameRoom = nameWidth } = columns;
   return (
     <RowPressable
       style={styles.row}
@@ -98,37 +92,97 @@ function SignInRow({
         .join(", ")}
       onPress={() => sheet.open(<SignInTray signIn={s} />)}
     >
-      <Icon name={icon === "phone" ? "phone" : "computerLaptop"} size={18} color={colors.ink2} />
-      {/* The words after the name wrap whole under the row's one line, out of sight, the least telling ones first. */}
-      <View style={[styles.words, { height: textLineOf("subhead", fontScale).height }]} onLayout={measured("room")}>
-        <View style={styles.measure} {...HIDDEN}>
-          <Text variant="subhead" numberOfLines={1} onLayout={measured("name")}>
-            {words[0]}
+      <Icon name={icon === "phone" ? "phone" : "computerLaptop"} size={MARK} color={colors.ink2} />
+      <View {...cell} style={{ minWidth: Math.min(nameWidth, nameRoom), maxWidth: columns.nameRoom }}>
+        <Text variant="subhead" numberOfLines={1}>
+          {name}
+        </Text>
+      </View>
+      {columns.system && (
+        <View {...columns.system.cell}>
+          <Text variant="subhead" tone="muted" numberOfLines={1}>
+            {system}
           </Text>
         </View>
-        <Text variant="subhead" numberOfLines={1}>
-          {words[0]}
-        </Text>
-        {words.slice(1).map((word) => (
-          <Text key={word} variant="subhead" tone="muted" numberOfLines={1}>
-            {` · ${word}`}
+      )}
+      {columns.way && (
+        <View {...columns.way.cell}>
+          <Text variant="subhead" tone="muted" numberOfLines={1}>
+            {way}
           </Text>
-        ))}
-      </View>
-      <View {...whenColumn}>
-        <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-          {here ?? day}
-        </Text>
-      </View>
-      <View {...from} style={[styles.from, from.style]}>
-        <Flag country={s.country} width={FLAG} />
-        {address && !flagOnly ? (
+        </View>
+      )}
+      <View style={styles.day}>
+        <View {...columns.day.cell}>
           <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+            {here ?? day}
+          </Text>
+        </View>
+      </View>
+      {columns.flags && (
+        <View style={styles.mark}>
+          <Flag country={s.country} width={MARK} />
+        </View>
+      )}
+      {columns.address && (
+        <View {...columns.address.cell}>
+          <Text
+            variant="footnote"
+            tone="muted"
+            numberOfLines={1}
+            maxFontSizeMultiplier={CHROME_MAX_SCALE}
+            style={styles.figures}
+          >
             {address}
           </Text>
-        ) : null}
-      </View>
+        </View>
+      )}
     </RowPressable>
+  );
+}
+
+/**
+ * The sign-ins as a table: every kind of thing starts at one place in all of them. The name and the day come first; the
+ * address, the system and how are there, in that order, where a whole column of them has room.
+ */
+function SignInTable({ signIns }: { signIns: RecentSignIn[] }) {
+  const [room, setRoom] = useState(0);
+  const name = useColumn();
+  const system = useColumn();
+  const way = useColumn();
+  const day = useColumn();
+  const address = useColumn();
+  const flags = signIns.some((s) => anyFlagSvg(s.country));
+  const nameRoom = room - (MARK + GAP) - (GAP + day.width) - (flags ? GAP + MARK : 0);
+  let left = nameRoom - name.width;
+  const fits = (column: Column) => {
+    if (!room) return column;
+    const need = GAP + column.width;
+    if (need > left) return null;
+    left -= need;
+    return column;
+  };
+  const columns: Columns = {
+    name,
+    nameRoom: room ? nameRoom : undefined,
+    day,
+    flags,
+    address: fits(address),
+    system: fits(system),
+    way: fits(way),
+  };
+  return (
+    <View
+      // Unseen until it knows its widths: a column never shows only to go.
+      style={room && day.width ? null : styles.unmeasured}
+      onLayout={(e) => setRoom(Math.max(0, e.nativeEvent.layout.width - 2 * GROUPED_ROW.padX))}
+    >
+      <GroupedList>
+        {signIns.map((s) => (
+          <SignInRow key={`${s.at} ${s.client} ${s.program} ${s.address}`} signIn={s} columns={columns} />
+        ))}
+      </GroupedList>
+    </View>
   );
 }
 
@@ -177,19 +231,14 @@ function SignInTray({ signIn: s }: { signIn: RecentSignIn }) {
  * two ways out for one that wasn't mine. A new password is set on the web, as adding one is.
  */
 export function RecentSignInsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { orgId } = useOrg();
   const toast = useToast();
   const list = useSignIns();
   const others = useSignOutOthers();
   const hasPassword = useMe().data?.user.hasPassword !== false;
   const refused = list.data?.refused ?? 0;
-  const when = useColumn();
-  const from = useColumn();
-  const { width } = useWindowDimensions();
-  const [cutAt, setCutAt] = useState(0);
-  const flagOnly = cutAt === width;
-  const flags = list.data?.recent?.some((s) => anyFlagSvg(s.country));
+  const fontScale = useFontScale();
   return (
     <SheetHostProvider>
       <Page
@@ -216,18 +265,8 @@ export function RecentSignInsPage() {
           ) : !list.data ? (
             <SkeletonList rows={3} />
           ) : (
-            <GroupedList>
-              {(list.data.recent ?? []).map((s) => (
-                <SignInRow
-                  key={`${s.at} ${s.client} ${s.program} ${s.address}`}
-                  signIn={s}
-                  when={when}
-                  from={flagOnly ? { ...from, style: { minWidth: flags ? FLAG : 0 } } : from}
-                  flagOnly={flagOnly}
-                  onCut={() => setCutAt(width)}
-                />
-              ))}
-            </GroupedList>
+            // Another text size or language: its columns are measured anew.
+            <SignInTable key={`${fontScale} ${i18n.language}`} signIns={list.data.recent ?? []} />
           )}
           {refused > 0 ? <GroupedFooter>{t("signIns.recent.refused", { count: refused })}</GroupedFooter> : null}
           <GroupedFooter>{t("signIns.recent.notYou")}</GroupedFooter>
@@ -251,13 +290,14 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACE[2],
+    gap: GAP,
     minHeight: GROUPED_ROW.minHeight,
     paddingHorizontal: GROUPED_ROW.padX,
   },
-  words: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", overflow: "hidden" },
-  measure: { position: "absolute", top: 0, left: 0, width: 4000, alignItems: "flex-start", opacity: 0 },
-  from: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  day: { marginStart: "auto" },
+  mark: { width: MARK },
+  figures: { fontVariant: ["tabular-nums"] },
+  unmeasured: { opacity: 0 },
   factFlag: { height: FACT_MARK, justifyContent: "center" },
   flag: { borderRadius: 2, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
 });

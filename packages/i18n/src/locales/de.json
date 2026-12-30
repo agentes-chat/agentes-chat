@@ -15797,6 +15797,10 @@
         "second_step": "Zweiter Schritt",
         "device": "Über ein anderes Gerät",
         "owner": "Inhaberschlüssel"
+      },
+      "columns": {
+        "program": "Browser oder App",
+        "way": "Wie"
       }
     }
   },

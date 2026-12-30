@@ -15211,6 +15211,10 @@
         "second_step": "Langkah kedua",
         "device": "Dari perangkat lain",
         "owner": "Kunci pemilik"
+      },
+      "columns": {
+        "program": "Browser atau aplikasi",
+        "way": "Cara"
       }
     }
   },

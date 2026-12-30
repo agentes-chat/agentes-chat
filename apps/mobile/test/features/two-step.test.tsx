@@ -143,11 +143,20 @@ test("Conta: two-step sign-in and the recent sign-ins are one group", async () =
   expect(phone.opened.at(-1)).toBe("/me/sign-ins");
 });
 
+const views = () => [...document.querySelectorAll("*")].map((el) => ({ el, props: given.get(el) }));
+/** Lays out, `width` wide, the innermost view that measures itself and says this. */
+const laidOut = (says: RegExp, width: number) => {
+  const view = views().findLast(({ el, props }) => props?.onLayout && says.test(el.textContent ?? ""));
+  return act(async () => view?.props?.onLayout({ nativeEvent: { layout: { width } } }));
+};
+const THE_TABLE = /Chrome.*Firefox/s;
+
 test("Recent sign-ins: a tap on a line shows it whole, with its address to copy", async () => {
   const state = seedState();
   const address = "2001:db8:4f3a:9c1e:7d20:11ff:fe82:a4b6";
   state.recentSignIns = SIGN_INS.map((s) => (s.country === "PT" ? { ...s, address } : s));
   await show(<RecentSignInsPage />, { state });
+  await laidOut(THE_TABLE, 5000);
   expect(words()).toContain("2001:db8:…:a4b6");
   expect(words()).not.toContain(address);
   expect(words()).toContain("Yesterday");
@@ -158,25 +167,34 @@ test("Recent sign-ins: a tap on a line shows it whole, with its address to copy"
   expect(phone.copied).toEqual([address]);
 });
 
-test("Recent sign-ins: a device's name with no room beside its address leaves every line its flag alone", async () => {
+test("Recent sign-ins: every row has the same columns, and one with no room goes from all of them", async () => {
   const state = seedState();
   state.recentSignIns = SIGN_INS;
   await show(<RecentSignInsPage />, { state });
-  const views = () => [...document.querySelectorAll("*")].map((el) => ({ el, props: given.get(el) }));
-  const laidOut = (text: string, width: number) => {
-    const view = views().find(({ el, props }) => props?.onLayout && el.textContent === text);
-    return act(async () => view?.props?.onLayout({ nativeEvent: { layout: { width } } }));
+  const wide = (width: number) =>
+    views().filter(({ props }) => [props?.style].flat(9).some((s) => s?.minWidth === width)).length;
+  await laidOut(THE_TABLE, 5000);
+  // Wider than the window, which is what every view here is at first.
+  const columns = {
+    "^Firefox$": 401,
+    "^Windows$": 411,
+    "^Password$": 421,
+    "^This device$": 431,
+    "^198.51.100.9$": 441,
   };
-  const wide = () => views().filter(({ props }) => [props?.style].flat(9).some((s) => s?.minWidth === 400)).length;
-  await laidOut("198.51.100.9", 400);
-  await laidOut("Firefox", 100);
+  for (const [says, width] of Object.entries(columns)) await laidOut(new RegExp(says), width);
+  for (const width of Object.values(columns)) expect(wide(width)).toBe(SIGN_INS.length);
+  await laidOut(THE_TABLE, 1378);
   expect(words()).toContain("198.51.100.9");
-  expect(wide()).toBe(SIGN_INS.length);
-  await laidOut("Firefox", 4000);
-  // The addresses' room goes with them, to the names.
-  expect(wide()).toBe(0);
+  expect(words()).not.toMatch(/Windows|macOS|Password/);
+  // No room for the addresses: the systems take it.
+  await laidOut(THE_TABLE, 1349);
+  expect(words()).toContain("Windows");
+  expect(words()).not.toMatch(/203\.0\.113\.7|198\.51\.100\.9|Password/);
+  await laidOut(THE_TABLE, 800);
   expect(words()).toContain("Firefox");
-  expect(words()).not.toMatch(/203\.0\.113\.7|198\.51\.100\.9/);
+  expect(words()).not.toContain("Windows");
+  expect(wide(401)).toBe(0);
 });
 
 describe("a workspace that asks everybody for it", () => {

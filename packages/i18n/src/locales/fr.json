@@ -16376,6 +16376,10 @@
         "second_step": "Deuxième étape",
         "device": "Depuis un autre appareil",
         "owner": "Clé du propriétaire"
+      },
+      "columns": {
+        "program": "Navigateur ou app",
+        "way": "Comment"
       }
     }
   },

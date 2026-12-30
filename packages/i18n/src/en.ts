@@ -17413,6 +17413,8 @@ export const en = {
         /** The key of whoever runs the server. */
         owner: "Owner key",
       },
+      /** The list's column headings, heard and never shown: what signed in, and how it was proven (`way`). */
+      columns: { program: "Browser or app", way: "How" },
     },
   },
   /** Two-step sign-in (ADR 0352): a code from an authenticator app after the password. */

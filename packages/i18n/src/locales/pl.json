@@ -16997,6 +16997,10 @@
         "second_step": "Drugi krok",
         "device": "Z innego urządzenia",
         "owner": "Klucz właściciela"
+      },
+      "columns": {
+        "program": "Przeglądarka lub aplikacja",
+        "way": "Jak"
       }
     }
   },

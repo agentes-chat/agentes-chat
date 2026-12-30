@@ -15863,6 +15863,10 @@
         "second_step": "Tweede stap",
         "device": "Vanaf een ander apparaat",
         "owner": "Eigenaarssleutel"
+      },
+      "columns": {
+        "program": "Browser of app",
+        "way": "Hoe"
       }
     }
   },

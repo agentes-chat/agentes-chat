@@ -15726,6 +15726,10 @@
         "second_step": "İkinci adım",
         "device": "Başka bir cihazdan",
         "owner": "Sahip anahtarı"
+      },
+      "columns": {
+        "program": "Tarayıcı veya uygulama",
+        "way": "Nasıl"
       }
     }
   },

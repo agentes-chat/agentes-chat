@@ -51,8 +51,9 @@ and in a controlled environment, and hand them over only by court order (Marco C
 ### Who reads it
 
 7. **The person, their own**: Your account › Recent sign-ins, the last 10 with program, way, country where known and
-   address, and how many tries were refused in 7 days. Refused tries never push sign-ins out of the list. One line
-   each, on the web and the phone: what doesn't fit goes from the end of its words, and the whole of it is in its detail.
+   address, and how many tries were refused in 7 days. Refused tries never push sign-ins out of the list. A table,
+   one line each, on the web and the phone: what doesn't fit goes as a whole column, and the whole of a line is in its
+   detail.
    The country is its address's at the time, kept with the record and drawn as a flag. It comes only from Cloudflare in
    front (`CF-IPCountry`), and only with `COUNTRY_FROM_CLOUDFLARE`: on a server that isn't behind it anyone could write
    that header. Off by default: no country is kept, and nothing is ever asked outside. A

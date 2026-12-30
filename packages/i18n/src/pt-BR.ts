@@ -16921,6 +16921,7 @@ export const ptBR = {
         device: "Por outro aparelho",
         owner: "Chave do dono",
       },
+      columns: { program: "Navegador ou app", way: "Como" },
     },
   },
   twoStep: {
