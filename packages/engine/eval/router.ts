@@ -136,6 +136,31 @@ export const ROUTER_CASES: RouterCase[] = [
     message: "Alguém avisa o Theo que a reunião com o cliente mudou para as 15h",
     answers: ["theo"],
   },
+  // Three hours after an agent did the same for somebody else, with nothing said since.
+  {
+    id: "pt-same-as-before-the-pause",
+    lang: "pt",
+    kind: "anyone",
+    before: [
+      { from: "Walter", text: "@ada renova a licença do editor de vídeo da equipe?" },
+      { from: "@ada", text: "Renovada, Walter: a licença vale por mais um ano." },
+    ],
+    pause: 200,
+    message: "renova a do banco de imagens também",
+    answers: ["ada"],
+  },
+  {
+    id: "pt-news-after-the-pause",
+    lang: "pt",
+    kind: "person",
+    before: [
+      { from: "Walter", text: "@ada renova a licença do editor de vídeo da equipe?" },
+      { from: "@ada", text: "Renovada, Walter: a licença vale por mais um ano." },
+    ],
+    pause: 200,
+    message: "pessoal, vou almoçar e volto às 14h",
+    answers: [],
+  },
   {
     id: "en-go-ahead",
     lang: "en",
