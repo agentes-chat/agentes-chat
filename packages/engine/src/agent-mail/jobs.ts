@@ -171,10 +171,11 @@ async function updateInbox(db: Database, addressId: string, find: boolean) {
 }
 
 /**
- * Every refusal is tried again: with its row gone, only this job knows of what it deletes, and what refused it (a
- * narrower key, a proxy) may pass.
+ * Every refusal is tried again, as what refused it (a narrower key, a proxy) may pass. For work nothing asks for a second
+ * time: what a job deletes has no row left, and an inbox whose switch was refused would stay as it was under an address
+ * that says otherwise.
  */
-const deleted = (work: Promise<void>) =>
+const untilTaken = (work: Promise<void>) =>
   work.catch((error) => {
     throw error instanceof AgentMailError ? new AgentMailError(error.message, true, error.code) : error;
   });
@@ -191,7 +192,7 @@ async function release(db: Database, address: string, inboxId: string | null) {
     .where(eq(agentAddresses.address, address))
     .for("share");
   if (owner?.inboxId && (!inboxId || owner.inboxId === inboxId)) return;
-  await deleted(server.mail.deleteInbox(inboxId ?? address));
+  await untilTaken(server.mail.deleteInbox(inboxId ?? address));
 }
 
 const idOrNull = (id: unknown) => (typeof id === "string" ? id : null);
@@ -209,11 +210,11 @@ export function agentMailJobHandlers({
   return {
     [AGENT_MAIL_PROVISION_JOB]: run((p) => provision({ db, pubsub }, String(p.addressId), String(p.address))),
     [AGENT_MAIL_RENAME_JOB]: run((p) => updateInbox(db, String(p.addressId), false)),
-    [AGENT_MAIL_RECEIVING_JOB]: run((p) => updateInbox(db, String(p.addressId), true)),
+    [AGENT_MAIL_RECEIVING_JOB]: run((p) => untilTaken(updateInbox(db, String(p.addressId), true))),
     [AGENT_MAIL_RELEASE_JOB]: run((p) => release(db, String(p.address), idOrNull(p.inboxId))),
     [AGENT_MAIL_DOMAIN_JOB]: run((p) => checkDomain(db, String(p.domainId))),
     [AGENT_MAIL_DOMAIN_RELEASE_JOB]: run((p) =>
-      deleted(removeAtProvider(db, String(p.domain), idOrNull(p.providerId))),
+      untilTaken(removeAtProvider(db, String(p.domain), idOrNull(p.providerId))),
     ),
     [AGENT_MAIL_MOVE_JOB]: run((p) =>
       moveAgents(db, String(p.orgId)).finally(() => publishAgentsChanged(pubsub, String(p.orgId))),

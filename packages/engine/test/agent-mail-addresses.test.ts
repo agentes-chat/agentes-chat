@@ -687,6 +687,25 @@ describe("a switched-off address refuses its email", () => {
     expect(await receives(ada.id)).toBe("disabled");
   });
 
+  // A 422 is each of the three names it could go by refused, one after the other.
+  for (const [status, name, times] of [
+    [403, "restricted_api_key", 1],
+    [422, "validation_error", 3],
+  ] as const)
+    test(`a switch refused with a ${status} still reaches the inbox`, async () => {
+      await world();
+      const ada = await make("Ada");
+      await drain();
+      for (const [turn, receiving] of [[off, "disabled"] as const, [on, "enabled"] as const]) {
+        await turn(ada);
+        ms.next("PATCH /inboxes", { status, name }, times);
+        await drain();
+        expect(await receives(ada.id)).not.toBe(receiving);
+        await drain(later(10 * MINUTE));
+        expect(await receives(ada.id)).toBe(receiving);
+      }
+    });
+
   test("an inbox gone at the provider fails no job, and is made again once the address is on", async () => {
     await world();
     const ada = await make("Ada");
