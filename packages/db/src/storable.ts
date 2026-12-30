@@ -4,7 +4,8 @@
  */
 const REFUSED = /\\u(?:0000|[Dd][89A-Fa-f])/;
 /** Each escape whole, so that a backslash of the text's own is never taken for the start of one. */
-const ESCAPES = /\\(?:u0000|(u[Dd][89ABab][\dA-Fa-f]{2}\\u[Dd][C-Fc-f][\dA-Fa-f]{2})|u[Dd][89A-Fa-f][\dA-Fa-f]{2}|([^]))/g;
+const ESCAPES =
+  /\\(?:u0000|(u[Dd][89ABab][\dA-Fa-f]{2}\\u[Dd][C-Fc-f][\dA-Fa-f]{2})|u[Dd][89A-Fa-f][\dA-Fa-f]{2}|([\s\S]))/g;
 
 /** Whether `jsonb` refuses this JSON text (an escaped backslash before `u0000` counts too: a false alarm). */
 export const refusedByJsonb = (json: string) => REFUSED.test(json);

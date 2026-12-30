@@ -18,7 +18,7 @@ const KEPT = "a\ufffdb \ufffdc \ufffd \u{1f41d} \u001b[1m \\u0000 \\ud83d é";
 
 test("text Postgres refuses is stored with the replacement character, whichever way it goes in", async () => {
   await db.transaction(async (tx) => {
-    const [org] = await tx.insert(schema.organizations).values({ name: ODD, slug: "odd" }).returning();
+    const [org] = await tx.insert(schema.organizations).values({ name: ODD }).returning();
     const orgId = org?.id as string;
     expect(org?.name).toBe(KEPT);
     const [machine] = await tx
@@ -40,15 +40,19 @@ test("text Postgres refuses is stored with the replacement character, whichever 
 });
 
 test("a computer's reply is read as it was given, and one Postgres takes is stored as itself", async () => {
-  const [org] = await db.insert(schema.organizations).values({ name: "Acme", slug: "acme" }).returning();
+  const [org] = await db.insert(schema.organizations).values({ name: "Acme" }).returning();
   const values = { orgId: org?.id as string, machineId: crypto.randomUUID(), request: { op: "exec" } };
-  for (const reply of [{ ok: true, data: { stdout: ODD } }, { ok: true, data: { stdout: "plain" } }]) {
-    const [made] = await db.insert(schema.machineRpc).values({ ...values, reply }).returning();
+  for (const stdout of [ODD, "plain"]) {
+    const reply = { ok: true, data: { stdout } };
+    const [made] = await db
+      .insert(schema.machineRpc)
+      .values({ ...values, reply })
+      .returning();
     const [read] = await db
       .select({ reply: schema.machineRpc.reply, stdout: sql`${schema.machineRpc.reply} #>> '{data,stdout}'` })
       .from(schema.machineRpc)
       .where(eq(schema.machineRpc.id, made?.id as string));
-    expect(read).toEqual({ reply, stdout: reply.data.stdout === ODD ? null : "plain" });
+    expect(read).toEqual({ reply, stdout: stdout === ODD ? null : stdout });
   }
 });
 

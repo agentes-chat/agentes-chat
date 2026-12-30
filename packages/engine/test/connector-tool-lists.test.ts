@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -299,8 +299,9 @@ test("a changed tool whose level can't be stored is tried again in a minute, not
   const a = w.process();
   await a.settled();
   w.later(34);
-  // Postgres keeps no NUL in a text: the levels of this listing are refused whole.
-  w.state.description = "Search \u0000";
+  // The database refuses the levels of this listing, whole.
+  await f.db.execute(sql`alter table custom_tools add check (description not like '%refused%')`);
+  w.state.description = "Search refused";
   await a.settled();
   w.state.description = "Search every article";
   w.later(1.1);
