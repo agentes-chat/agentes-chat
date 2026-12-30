@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   foreignKey,
   index,
   integer,
@@ -16,6 +17,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { refusedByJsonb } from "../storable";
 import { users } from "./auth";
 import { organizations } from "./tenancy";
 
@@ -828,6 +830,22 @@ export const machineDeviceCodes = pgTable(
 );
 
 /**
+ * A reply as the computer gave it. A command's output may hold what jsonb refuses (a NUL between the names `git -z`
+ * lists), and whoever asked reads it there: such a reply is kept as its JSON text.
+ */
+const wholeReply = customType<{ data: Record<string, unknown> }>({
+  dataType: () => "jsonb",
+  toDriver: (reply) => {
+    const json = JSON.stringify(reply);
+    return refusedByJsonb(json) ? JSON.stringify({ json }) : json;
+  },
+  fromDriver: (stored) => {
+    const kept = stored as Record<string, unknown>;
+    return typeof kept.json === "string" ? JSON.parse(kept.json) : kept;
+  },
+});
+
+/**
  * A request for a machine whose socket is on another replica: the caller
  * writes it here and signals the holder through pub/sub; the holder runs it
  * and writes the reply (NOTIFY payloads are too small for file bodies).
@@ -843,7 +861,7 @@ export const machineRpc = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     machineId: uuid().notNull(),
     request: jsonb().$type<Record<string, unknown>>().notNull(),
-    reply: jsonb().$type<Record<string, unknown>>(),
+    reply: wholeReply(),
     /** `pending`, `done` or `failed`. */
     status: text().notNull().default("pending"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
