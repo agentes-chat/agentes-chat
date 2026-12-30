@@ -2095,6 +2095,7 @@
     "cantDecide": "你目前不能决定这个",
     "budget": "每个智能体的额外预算",
     "budgetHelp": "超过这个金额，请求会交给你。",
+    "budgetMax": "最多 {{amount}}。",
     "perMonth": "/月",
     "guidanceLabel": "{{name}} 如何替你决定",
     "guidanceHelp": "{{name}} 决定前会先读这些。可选。",

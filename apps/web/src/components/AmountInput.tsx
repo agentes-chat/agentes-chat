@@ -1,7 +1,7 @@
-import { tidyAmount } from "@agenteschat/client/lib/amounts";
 import { usdSign } from "@agenteschat/client/lib/format";
+import { useAmountField } from "@agenteschat/client/lib/use-amount-field";
 import { AffixInput, Input } from "@agenteschat/ui";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 export function AmountInput({
   value,
   onValueChange,
+  onFocus,
   onBlur,
   bare = false,
   ...rest
@@ -20,14 +21,25 @@ export function AmountInput({
   bare?: boolean;
 }) {
   const locale = useTranslation().i18n.language;
+  const amount = useAmountField(locale, value, onValueChange);
+  // Tab selects the whole field; its text changing as it is entered would leave the caret at the end instead.
+  const selected = useRef<HTMLInputElement | null>(null);
+  useLayoutEffect(() => {
+    if (amount.inside) selected.current?.select();
+  }, [amount.inside]);
   const field: ComponentProps<typeof Input> = {
     ...rest,
     inputMode: "decimal",
-    value,
-    onChange: (e) => onValueChange(e.target.value),
+    value: amount.text,
+    onChange: (e) => amount.type(e.target.value),
+    onFocus: (e) => {
+      const { selectionStart, selectionEnd, value: shown } = e.currentTarget;
+      selected.current = selectionStart === 0 && selectionEnd === shown.length ? e.currentTarget : null;
+      amount.enter();
+      onFocus?.(e);
+    },
     onBlur: (e) => {
-      const shown = tidyAmount(value, locale);
-      if (shown !== value) onValueChange(shown);
+      amount.leave();
       onBlur?.(e);
     },
   };

@@ -7,10 +7,10 @@ import {
   useSetApprovalCover,
   useSetRightHandApprovals,
 } from "@agenteschat/client";
-import { amountQuestion, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
+import { amountProblem, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
 import { coveringLine } from "@agenteschat/client/lib/approval-words";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { endOfDay, toYmd } from "@agenteschat/client/lib/format";
+import { endOfDay, formatBudgetUsd, toYmd } from "@agenteschat/client/lib/format";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
   Avatar,
@@ -192,6 +192,8 @@ export function ApprovalsSection() {
 }
 
 const USD = 1_000_000_000;
+/** The most the server takes for it, in dollars. */
+const BUDGET_CAP_MAX = 50;
 
 /** A row whose box is the choice: the box, then the label with an ⓘ for what it does, or why it is off under it. */
 function CheckRow({
@@ -249,6 +251,8 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
   const toast = useToast();
   const set = useSetRightHandApprovals(org.id);
   const [budget, setBudget] = useState<string | null>(null);
+  // Left with a text that was not saved: the field says so for as long as it stands there.
+  const [budgetRefused, setBudgetRefused] = useState(false);
   const [guidance, setGuidance] = useState<string | null>(null);
   const guidanceLimit = useTextLimit(FIELD_LIMITS.rightHandGuidance);
   const save = (patch: RightHandApprovalsInput) =>
@@ -256,12 +260,15 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
   const title = t("rightHandApprovals.title", { name });
   const saveBudget = () => {
     if (budget === null) return;
-    const question = amountQuestion(t, i18n.language, budget);
-    if (question) return toast.show(question, "error");
+    if (budget.trim() === "") return setBudget(null);
     const usd = parseAmount(budget, i18n.language);
+    if (!(usd <= BUDGET_CAP_MAX)) {
+      setBudgetRefused(true);
+      const most = t("rightHandApprovals.budgetMax", { amount: formatBudgetUsd(i18n.language, BUDGET_CAP_MAX) });
+      return toast.show(usd > BUDGET_CAP_MAX ? most : (amountProblem(t, i18n.language, budget) ?? most), "error");
+    }
     setBudget(null);
-    if (Number.isNaN(usd)) return;
-    const nano = Math.round(Math.min(50, Math.max(0, usd)) * USD);
+    const nano = Math.round(usd * USD);
     if (nano !== view.budgetCapNanoUsd) save({ budgetCapNanoUsd: nano });
   };
   const saveGuidance = () => {
@@ -315,9 +322,13 @@ function RightHandCard({ view, name }: { view: RightHandApprovals; name: string 
             <AmountInput
               id="rh-budget"
               value={budget ?? amountText(i18n.language, view.budgetCapNanoUsd / USD)}
-              onValueChange={setBudget}
+              invalid={budgetRefused}
+              onValueChange={(typed) => {
+                setBudgetRefused(false);
+                setBudget(typed);
+              }}
               onBlur={saveBudget}
-              onKeyDown={(e) => e.key === "Enter" && saveBudget()}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               aria-describedby="rh-budget-help"
             />
             <span className="muted">{t("rightHandApprovals.perMonth")}</span>

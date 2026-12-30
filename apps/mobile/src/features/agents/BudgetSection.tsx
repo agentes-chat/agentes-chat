@@ -1,11 +1,11 @@
 import { type Agent, useSettings } from "@agenteschat/client";
-import { tidyAmount } from "@agenteschat/client/lib/amounts";
 import { usdSign } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { workspaceBudgetText } from "@agenteschat/client/lib/new-agent";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { fieldText, GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, Text, useRowSides } from "@/ui";
+import { AmountTextInput } from "../shared/AmountTextInput";
 import { useColors, useOrgId } from "../shared/hooks";
 
 /**
@@ -39,17 +39,12 @@ export function BudgetField({
         <Text variant="body" tone="muted">
           {usdSign(i18n.language)}
         </Text>
-        <TextInput
+        <AmountTextInput
           value={value}
           onChangeText={onChangeText}
-          onEndEditing={() => {
-            const shown = tidyAmount(value, i18n.language);
-            if (shown !== value) onChangeText(shown);
-            onEndEditing?.();
-          }}
+          onEndEditing={onEndEditing}
           editable={editable}
           autoFocus={autoFocus}
-          keyboardType="decimal-pad"
           {...(placeholder ? { placeholder } : {})}
           placeholderTextColor={c.faint}
           accessibilityLabel={label}

@@ -196,6 +196,42 @@ describe("setores on Equipe (ADR 0083, ADR 0148)", () => {
     ]);
   });
 
+  test("a digit added to a saved budget, or taken from it, changes the amount it shows, never its thousands", async () => {
+    const saved = { monthlyBudgetUsd: 1500, spentUsd: 0, budgetUsedPercent: 0 };
+    const { state } = await team(
+      withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID], ...saved }]),
+    );
+    const field = screen().getByRole("textbox", { name: "Orçamento mensal de Integrations" }) as HTMLInputElement;
+    const edit = async (change: (shown: string) => string) => {
+      await act(async () => {
+        field.focus();
+        field.select();
+      });
+      await type(field, change(field.value));
+      await act(async () => field.blur());
+      await settle(3);
+    };
+    expect(field.value).toBe("1.500");
+    await edit((shown) => `${shown}0`);
+    expect(field.value).toBe("15.000");
+    await edit((shown) => shown.slice(0, -2));
+    expect(field.value).toBe("150");
+    expect(calls(state, "agentGroups.update").map((c) => c[1])).toEqual([
+      { monthlyBudgetUsd: 15_000 },
+      { monthlyBudgetUsd: 150 },
+    ]);
+  });
+
+  test("a budget field entered with Tab keeps its whole amount selected, so typing replaces it", async () => {
+    const saved = { monthlyBudgetUsd: 1500, spentUsd: 0, budgetUsedPercent: 0 };
+    await team(withGroups([{ id: INTEGRATIONS, name: "Integrations", agentIds: [ATLAS_ID], ...saved }]));
+    const field = screen().getByRole("textbox", { name: "Orçamento mensal de Integrations" }) as HTMLInputElement;
+    // As the browser does it: the text is selected before the field hears it was entered.
+    field.select();
+    await act(async () => field.focus());
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(["1500", 0, 4]);
+  });
+
   test("a budget field left as it was saved says nothing, a saved 0 too", async () => {
     const zero = { monthlyBudgetUsd: 0, spentUsd: 0, budgetUsedPercent: 0 };
     const { state } = await team(

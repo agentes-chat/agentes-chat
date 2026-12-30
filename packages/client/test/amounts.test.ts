@@ -38,6 +38,8 @@ describe("an amount typed the person's own way", () => {
     expect(amountProblem(t, "pt-BR", "1,500")).toBe("agent.amountEither 1.500|1,50");
     expect(amountProblem(t, "en", "1.500")).toBe("agent.amountEither 1,500|1.50");
     expect(amountProblem(t, "en", "1.234")).toBe("agent.amountEither 1,234|1.2340");
+    expect(amountProblem(t, "pt-BR", "1.5000")).toBe("agent.amountEither 15.000|1,50");
+    expect(amountProblem(t, "en", "12,5000")).toBe("agent.amountEither 125,000|12.50");
     expect(parseAmount("1.500", "fr")).toBeNaN();
     expect(amountProblem(t, "pt-BR", "1.500")).toBeUndefined();
     expect(amountProblem(t, "pt-BR", "")).toBeUndefined();
@@ -56,11 +58,13 @@ describe("an amount typed the person's own way", () => {
     expect(tidyAmount("1,500", "pt-BR")).toBe("1,500");
     for (const { code: locale } of LOCALES)
       for (const n of [0, 0.075, 1, 1.234, 1.5, 40.25, 999.999, 1500, 1500.5, 125_000, 1_234_567.891])
-        expect([locale, n, parseAmount(amountText(locale, n), locale)]).toEqual([locale, n, n]);
+        for (const useGrouping of [true, false])
+          expect([locale, n, parseAmount(amountText(locale, n, { useGrouping }), locale)]).toEqual([locale, n, n]);
   });
 
   test("a plain number: three decimals after the language's own sign are decimals", () => {
     expect(readNumber("1,234", "pt-BR")).toBe(1.234);
+    expect(readNumber("3.1234", "pt-BR")).toBe(3.1234);
     expect(readNumber("-1.234,5", "pt-BR")).toBe(-1234.5);
     expect(readNumber("1.234", "fr")).toEqual([1234, 1.234]);
     for (const { code: locale } of LOCALES)

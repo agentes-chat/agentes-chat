@@ -8,7 +8,7 @@ import {
   useUsageReport,
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
-import { amountProblem, amountText, parseAmount, tidyAmount } from "@agenteschat/client/lib/amounts";
+import { amountProblem, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
 import { formatPercent, formatShortDate, formatUsd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -18,7 +18,7 @@ import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, StyleSheet, TextInput, View, type ViewInstance } from "react-native";
+import { Keyboard, StyleSheet, View, type ViewInstance } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -34,6 +34,7 @@ import {
 } from "@/ui";
 import { useContentWidth } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
+import { AmountTextInput } from "../shared/AmountTextInput";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
@@ -256,11 +257,9 @@ function DefaultBudgetCard() {
         <Text variant="small" tone="ink2" style={styles.bold}>
           {t("settings.defaultBudget")}
         </Text>
-        <TextInput
+        <AmountTextInput
           value={value}
           onChangeText={setTyped}
-          onBlur={() => typed !== null && setTyped(tidyAmount(typed, i18n.language))}
-          keyboardType="decimal-pad"
           returnKeyType="done"
           editable={editable && saved !== undefined}
           accessibilityLabel={t("settings.defaultBudget")}

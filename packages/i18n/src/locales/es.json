@@ -2234,6 +2234,7 @@
     "cantDecide": "Hoy no decides esto",
     "budget": "Presupuesto extra, por agente",
     "budgetHelp": "Por encima de eso, el pedido va a ti.",
+    "budgetMax": "Como máximo {{amount}}.",
     "perMonth": "/mes",
     "guidanceLabel": "Cómo decide {{name}} por ti",
     "guidanceHelp": "{{name}} lo lee antes de decidir. Opcional.",

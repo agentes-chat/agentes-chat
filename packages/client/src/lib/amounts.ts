@@ -36,8 +36,10 @@ export function readNumber(
   if (digits === null || !/^\d*$/.test(after)) return null;
   const decimal = signed(`${digits}.${after}`);
   // Thousands come in threes, after one to three digits that start with no zero, and alone: "1.234,500" has its decimals.
-  if (after.length !== 3 || !/^[1-9]\d{0,2}$/.test(before)) return decimal;
+  if (after.length < 3 || !/^[1-9]\d{0,2}$/.test(before)) return decimal;
   const signs = signsOf(locale);
+  // "1.5000" in Portuguese: a digit added to its fifteen hundred, or another language's 1.5.
+  if (after.length > 3) return mark === signs.decimal || !money ? decimal : [signed(digits + after), decimal];
   if (mark === signs.group) return signed(digits + after);
   return mark === signs.decimal && !money ? decimal : [signed(digits + after), decimal];
 }
@@ -52,18 +54,20 @@ export function parseAmount(text: string, locale: string): number {
   return typeof read === "number" && read >= 0 ? read : Number.NaN;
 }
 
-/** An amount as its field shows it, thousands signs included; `parseAmount` reads the same amount back. */
-export function amountText(locale: string, amount: number): string {
+/** An amount as its field shows it, by default with thousands signs; `parseAmount` reads the same amount back. */
+export function amountText(locale: string, amount: number, { useGrouping = true } = {}): string {
   const decimals = String(amount).split(".")[1]?.length ?? 0;
   // Three decimals would read as thousands: a fourth says they aren't.
   const shown = decimals === 0 ? 0 : decimals === 3 && amount >= 1 ? 4 : Math.max(2, decimals);
-  return numberFormat(locale, { minimumFractionDigits: shown, maximumFractionDigits: shown }).format(amount);
+  return numberFormat(locale, { minimumFractionDigits: shown, maximumFractionDigits: shown, useGrouping }).format(
+    amount,
+  );
 }
 
 /** What was typed as it will be saved, for a field being left; the text itself while it is no amount. */
-export function tidyAmount(text: string, locale: string): string {
+export function tidyAmount(text: string, locale: string, options?: { useGrouping: boolean }): string {
   const amount = parseAmount(text, locale);
-  return Number.isNaN(amount) ? text : amountText(locale, amount);
+  return Number.isNaN(amount) ? text : amountText(locale, amount, options);
 }
 
 /** The question for a text that can be two amounts, naming how to write each; undefined for any other. */

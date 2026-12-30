@@ -1,5 +1,5 @@
 import { type Credential, type EndpointCheck, keys, useApi } from "@agenteschat/client";
-import { amountQuestion, tidyAmount } from "@agenteschat/client/lib/amounts";
+import { amountQuestion } from "@agenteschat/client/lib/amounts";
 import {
   CHECK_VIEW,
   CUSTOM_PROVIDER,
@@ -40,6 +40,7 @@ import {
   useTheme,
 } from "@/ui";
 import { useUnsavedGuard } from "../settings/parts";
+import { AmountTextInput } from "../shared/AmountTextInput";
 import { Note } from "./parts";
 
 /**
@@ -297,21 +298,17 @@ export function EndpointForm({
                     <GroupedHeader>{`${m.id} · ${t("endpoint.priceUnit")}`}</GroupedHeader>
                     <GroupedList>
                       <GroupedField label={t("endpoint.priceInShort")}>
-                        <TextInput
+                        <AmountTextInput
                           value={m.input}
                           onChangeText={(v) => setModel(m.id, { input: v })}
-                          onBlur={() => setModel(m.id, { input: tidyAmount(m.input, locale) })}
-                          keyboardType="decimal-pad"
                           accessibilityLabel={t("endpoint.priceIn", { model: m.id })}
                           style={input}
                         />
                       </GroupedField>
                       <GroupedField label={t("endpoint.priceOutShort")}>
-                        <TextInput
+                        <AmountTextInput
                           value={m.output}
                           onChangeText={(v) => setModel(m.id, { output: v })}
-                          onBlur={() => setModel(m.id, { output: tidyAmount(m.output, locale) })}
-                          keyboardType="decimal-pad"
                           accessibilityLabel={t("endpoint.priceOut", { model: m.id })}
                           style={input}
                         />

@@ -91,6 +91,17 @@ test("a budget is read as the person's language writes it, and one that can be t
   expect(asked(state, "agentGroups.update").map((a) => a?.[2])).toEqual([{ monthlyBudgetUsd: 1500 }]);
 });
 
+test("a digit added to a saved budget changes the amount it shows, never its thousands", async () => {
+  const state = sales({ monthlyBudgetUsd: 1500, spentUsd: 0, budgetUsedPercent: 0 });
+  await show(<SectorScreen id="g1" />, { state });
+  await press(/^Monthly budget, /);
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="Monthly budget of Sales"]');
+  expect(field?.value).toBe("1500");
+  await type("Monthly budget of Sales", `${field?.value}0`);
+  await press("Save");
+  expect(asked(state, "agentGroups.update").map((a) => a?.[2])).toEqual([{ monthlyBudgetUsd: 15_000 }]);
+});
+
 test("while a department's budget saves, its field and Save are off, and a refusal gives both back", async () => {
   const state = sales();
   let refuse = () => {};

@@ -2168,6 +2168,7 @@
     "cantDecide": "Das entscheidest du derzeit nicht",
     "budget": "Zusätzliches Budget pro Agent",
     "budgetHelp": "Darüber geht die Anfrage an dich.",
+    "budgetMax": "Höchstens {{amount}}.",
     "perMonth": "/Monat",
     "guidanceLabel": "Wie {{name}} für dich entscheidet",
     "guidanceHelp": "{{name}} liest das vor jeder Entscheidung. Optional.",

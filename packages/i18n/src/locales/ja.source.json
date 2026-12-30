@@ -5315,6 +5315,9 @@
   "rightHandApprovals.budgetHelp": {
     "value": "Above that, the request goes to you."
   },
+  "rightHandApprovals.budgetMax": {
+    "value": "At most {{amount}}."
+  },
   "rightHandApprovals.perMonth": {
     "value": "/month"
   },

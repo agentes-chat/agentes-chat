@@ -2164,6 +2164,7 @@
     "cantDecide": "Bunu şu an siz karar vermiyorsunuz",
     "budget": "Ajan başına ek bütçe",
     "budgetHelp": "Bunun üstünde istek size gelir.",
+    "budgetMax": "En fazla {{amount}}.",
     "perMonth": "/ay",
     "guidanceLabel": "{{name}} sizin yerinize nasıl karar verir",
     "guidanceHelp": "{{name}} karar vermeden önce bunu okur. İsteğe bağlı.",
