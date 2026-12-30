@@ -4504,6 +4504,10 @@
       "title": "Preparando la dirección de {{name}}",
       "text": "Puede tardar cuando muchos agentes reciben una a la vez."
     },
+    "held": {
+      "title": "{{name}} recibe una dirección cuando empiece el plan",
+      "text": "Recibe una dirección cuando empiece el plan"
+    },
     "failed": {
       "title": "La dirección de {{name}} aún no está lista",
       "text": "Seguimos intentándolo. También puedes intentarlo ahora."
@@ -4531,6 +4535,7 @@
     "state": {
       "off": "Desactivado",
       "creating": "En preparación",
+      "held": "Cuando empiece el plan",
       "failed": "Aún no está listo"
     },
     "reason": {
@@ -6255,8 +6260,8 @@
   "question": {
     "answer": "Responder",
     "placeholder": "Tu respuesta",
-    "answered": "Respondió {{name}}: <b>{{answer}}</b>",
-    "answeredByYou": "Respondiste: <b>{{answer}}</b>",
+    "answered": "Respondió {{name}}",
+    "answeredByYou": "Respondiste",
     "chip": "Esperando una respuesta",
     "group": "Pregunta de {{agent}}",
     "alreadyAnswered": "Esta pregunta ya se respondió o se cerró.",
@@ -15742,14 +15747,6 @@
     "close": "Cerrar",
     "closed": "{{title}} · cerrado",
     "reopen": "Mostrar de nuevo",
-    "answeredBy": "{{name}} eligió",
-    "receipt_one": "Respondiste {{count}} pregunta",
-    "receipt_many": "Respondiste {{count}} preguntas",
-    "receipt_other": "Respondiste {{count}} preguntas",
-    "receiptBy_one": "{{name}} respondió {{count}} pregunta",
-    "receiptBy_many": "{{name}} respondió {{count}} preguntas",
-    "receiptBy_other": "{{name}} respondió {{count}} preguntas",
-    "fold": "Contraer",
     "failed": "Tu elección no se envió. Inténtalo de nuevo.",
     "tooLongFix": "Acorta la respuesta.",
     "recommended": "Recomendada",
@@ -19103,6 +19100,9 @@
     "upload": "Subir archivo",
     "uploading": "Subiendo “{{name}}”…",
     "uploaded": "“{{name}}” está en el Drive.",
+    "uploadedMany_one": "{{count}} archivo está en el Drive.",
+    "uploadedMany_many": "{{count}} archivos están en el Drive.",
+    "uploadedMany_other": "{{count}} archivos están en el Drive.",
     "uploadVersion": "Subir nueva versión",
     "uploadingVersion": "Subiendo…",
     "tooLarge": "“{{name}}” supera los {{max}}, el límite por archivo.",
@@ -24262,13 +24262,15 @@
       "helpingYou": "Estás ayudando",
       "watch": "Mirar",
       "continue": "Continuar",
-      "doneBy": "Hecho por {{name}} a las {{time}}. {{agent}} volvió a leer la página y siguió.",
-      "doneByYou": "Hecho por ti a las {{time}}. {{agent}} volvió a leer la página y siguió.",
-      "doneAt": "Hecho a las {{time}}. {{agent}} volvió a leer la página y siguió.",
-      "failed": "No funcionó.",
-      "expired": "Nadie lo abrió a tiempo. {{name}} se detuvo y lo avisó.",
-      "cancelled": "Pedido cancelado.",
-      "withdrawn": "{{name}} ya no necesita esto.",
+      "doneBy": "Hecho por {{name}}",
+      "doneByYou": "Hecho por ti",
+      "done": "Hecho",
+      "failed": "No funcionó",
+      "expired": "Nadie lo abrió a tiempo",
+      "leftBy": "{{name}} lo abrió y salió sin devolverlo",
+      "leftByYou": "Lo abriste y saliste sin devolverlo",
+      "cancelled": "Pedido cancelado",
+      "withdrawn": "{{name}} ya no necesita esto",
       "busy": "Otra persona ya está ayudando.",
       "openFailed": "No se pudo abrir ahora. Inténtalo de nuevo."
     },
@@ -24976,12 +24978,7 @@
       "group": "Pedido de ayuda de {{name}} en la computadora",
       "group_female": "Pedido de ayuda de {{name}} en la computadora",
       "where": "En la pantalla de {{name}}",
-      "where_female": "En la pantalla de {{name}}",
-      "doneBy": "Lo hizo {{name}} a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneBy_female": "Lo hizo {{name}} a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneByYou": "Lo hiciste tú a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneByYou_female": "Lo hiciste tú a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió.",
-      "doneAt": "Hecho a las {{time}}. {{agent}} volvió a mirar la pantalla y siguió."
+      "where_female": "En la pantalla de {{name}}"
     },
     "after": {
       "titleNoSite": "Usó la pantalla",
