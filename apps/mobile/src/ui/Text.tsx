@@ -1,3 +1,4 @@
+import { dotEndsLine } from "@agenteschat/client/lib/text";
 import type { ReactNode } from "react";
 import {
   PixelRatio,
@@ -177,7 +178,7 @@ export const EVEN_LINES = { textBreakStrategy: "balanced", lineBreakStrategyIOS:
  * tracking is the system font's: a text in a font of its own (code's mono, a document's font) keeps that font's, and on
  * Android a size of its own takes that size's tracking (`ownTracking`). Lines break as on iOS (`BREAKS`).
  */
-export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...rest }: TextProps) {
+export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, children, ...rest }: TextProps) {
   const { colors } = useTheme();
   const appScale = useTextScale();
   const color = colors[tone ?? DEFAULT_TONE[variant]];
@@ -204,6 +205,9 @@ export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...
       {...rest}
       maxFontSizeMultiplier={max}
       style={[LINE_BOX, sized, { color }, style, line, stops, weight === weights.semibold ? MEDIUM : null]}
-    />
+    >
+      {/* What can be copied stays as it was written. */}
+      {typeof children === "string" && !rest.selectable ? dotEndsLine(children) : children}
+    </Words>
   );
 }
