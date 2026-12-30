@@ -6,6 +6,7 @@ import {
   MINI_GAP,
   MINI_SNAP,
   type MiniBox,
+  type MiniView,
   miniFit,
   miniGrip,
   miniMax,
@@ -163,11 +164,11 @@ function useBackToCall() {
 }
 
 const page = () => ({ width: window.innerWidth, height: window.innerHeight });
-/** The page less the app's own title bar (`--window-top`) and what stands at its foot. */
-const view = () => ({
+/** The page less the app's own title bar (`--window-top`) and what stands at its foot under the window at `box`. */
+const view = (box: MiniBox): MiniView => ({
   ...page(),
   top: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--window-top")) || 0,
-  foot: footRoom(),
+  foot: footRoom(box.x, box.x + box.w),
 });
 /** As far in from the window's right edge as the notices reach (`.ac-toasts`). */
 const NOTICES_W = 436;
@@ -197,26 +198,40 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const people = members.length + joining.length;
   const [box, setBox] = useState(savedBox);
   const [moving, setMoving] = useState(false);
-  const gesture = useRef<{ kind: "move" | "size"; x: number; y: number; from: MiniBox; at: MiniBox } | null>(null);
+  const gesture = useRef<{
+    kind: "move" | "size";
+    x: number;
+    y: number;
+    from: MiniBox;
+    at: MiniBox;
+    /** The page as the pointer took it: what it comes over on the way lifts it once let go. */
+    view: MiniView;
+  } | null>(null);
   const el = useRef<HTMLElement>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // Its height follows its faces, whatever the grip asked for: the box as it shows, kept whole on the page.
-  const fitOf = (b: MiniBox) => miniFit(b.w, b.h, people, miniMax(view()).h);
-  const placed = (b: MiniBox) => clampMini({ ...b, h: fitOf(b).h }, view());
-  const foot = useFootRoom();
+  const fitOf = (b: MiniBox, v = view(b)) => miniFit(b.w, b.h, people, miniMax(v).h);
+  const placed = (b: MiniBox, v = view(b)) => clampMini({ ...b, h: fitOf(b, v).h }, v);
+  // What `view` reads for it, drawn again as that changes.
+  useFootRoom(box.x, box.x + box.w);
   // Held, it stays where the pointer took it from, whatever comes to stand at the foot meanwhile.
   const held = gesture.current;
-  const shown = held?.kind === "move" ? held.from : placed(box);
-  const fitted = fitOf(box);
+  const shown = held?.kind === "move" ? held.from : placed(box, held?.view);
+  const fitted = fitOf(box, held?.view);
   const latest = useRef(placed);
   latest.current = placed;
   useEffect(() => {
-    const fit = () => setBox((b) => snapMini(latest.current(b), view()));
+    const fit = () =>
+      setBox((b) => {
+        const v = view(b);
+        return snapMini(latest.current(b, v), v);
+      });
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
-  // In the notices' corner it lifts them over its bar.
+  // In the notices' corner, where they stand over the whole foot, it lifts them over its bar.
+  const foot = useFootRoom();
   const corner =
     shown.y + shown.h > window.innerHeight - foot - MINI_SNAP && shown.x + shown.w > window.innerWidth - NOTICES_W;
   const lift = corner ? window.innerHeight - shown.y : 0;
@@ -230,7 +245,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     if (kind === "move" && e.target instanceof Element && e.target.closest("button, a, input, [role='menu']")) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    gesture.current = { kind, x: e.clientX, y: e.clientY, from: shown, at: shown };
+    gesture.current = { kind, x: e.clientX, y: e.clientY, from: shown, at: shown, view: view(shown) };
     setMoving(true);
   };
   // Dragged, the window follows the pointer on the compositor (a transform), with nothing drawn again: a render per
@@ -241,14 +256,14 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     const dx = e.clientX - g.x;
     const dy = e.clientY - g.y;
     if (g.kind === "move") {
-      g.at = clampMini({ ...g.from, x: g.from.x + dx, y: g.from.y + dy }, view());
+      g.at = clampMini({ ...g.from, x: g.from.x + dx, y: g.from.y + dy }, { ...g.view, foot: 0 });
       if (el.current) el.current.style.transform = `translate(${g.at.x - g.from.x}px, ${g.at.y - g.from.y}px)`;
       return;
     }
     // The grip asks for a size; the height then fits the rows of faces it comes nearest to, the far sides kept.
-    const sized = resizeMini(g.from, dx, dy, view());
-    const h = fitOf(sized).h;
-    g.at = { ...sized, h, y: miniGrip(g.from, view()).top ? g.from.y + g.from.h - h : g.from.y };
+    const sized = resizeMini(g.from, dx, dy, g.view);
+    const h = fitOf(sized, g.view).h;
+    g.at = { ...sized, h, y: miniGrip(g.from, g.view).top ? g.from.y + g.from.h - h : g.from.y };
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => setBox(g.at));
   };
@@ -258,7 +273,9 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     gesture.current = null;
     cancelAnimationFrame(frame.current);
     const node = el.current;
-    const next = snapMini(placed(g.at), view());
+    // Moved, by what stands at the foot on the side it pulls to.
+    const v = g.kind === "move" ? view(snapMini(g.at, page())) : g.view;
+    const next = snapMini(placed(g.at, v), v);
     if (node && g.kind === "move") {
       // Where it was let go, as its own place, before it glides to the side.
       node.style.left = `${g.at.x}px`;
@@ -274,7 +291,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     storage.set(STORAGE_KEYS.callMini, JSON.stringify(next));
     setBox(next);
   };
-  const grip = miniGrip(shown, view());
+  const grip = miniGrip(shown, page());
   return createPortal(
     <aside
       ref={el}
