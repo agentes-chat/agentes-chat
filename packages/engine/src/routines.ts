@@ -13,6 +13,7 @@ import {
   ne,
   or,
   rowsOf,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -2238,8 +2239,33 @@ export interface RoutinePatch {
    * on the one they turned off, and never makes one.
    */
   toldThere?: ToldThere | boolean;
-  /** As in `RoutineInput`, of the text this changes. */
-  ownWords?: boolean;
+  /** As in `RoutineInput`, of what this changes. `kept`: theirs, but it never makes text with anyone else's all theirs. */
+  ownWords?: boolean | "kept";
+}
+
+/**
+ * Whether a changed routine's text is still its creator's own (`routines.own_words`), for the statement that writes the
+ * change: it reads the row as it is then, not as it was before a change made meanwhile. Not in the creator's own words,
+ * a change ends it when it brings anyone else's text to a run: the name and the instructions, where it reports (the run
+ * reads what was said there) and what starts it, unless that is only a time before and after. An event brings its
+ * author's text, so handing a routine with one to another agent counts too. Pausing it, when it speaks, its own
+ * actions, model, habit and outside chat bring none.
+ */
+function ownWordsAfter(actorId: string, patch: RoutinePatch, set: Partial<typeof routines.$inferInsert>): SQL {
+  const theirs = patch.ownWords ? sql`${routines.createdByUserId} is not distinct from ${actorId}` : sql`false`;
+  const reworded = set.prompt === undefined ? sql`false` : ne(routines.prompt, set.prompt);
+  const others = or(
+    reworded,
+    set.name === undefined ? undefined : ne(routines.name, set.name),
+    patch.target === undefined ? undefined : ne(routines.target, set.target ?? {}),
+    set.triggerType === "event"
+      ? sql`true`
+      : set.triggerType || set.agentId
+        ? eq(routines.triggerType, "event")
+        : undefined,
+  );
+  const again = patch.ownWords === true ? sql`(${theirs} and ${reworded})` : sql`false`;
+  return sql`(${routines.ownWords} and (${theirs} or not (${others}))) or ${again}`;
 }
 
 /**
@@ -2353,12 +2379,6 @@ export async function updateRoutine(
   if (editsOthers && ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)) {
     throw takeOver();
   }
-  // Someone else's name for it ends its creator's words; new instructions of its creator's are theirs again.
-  const reworded = set.prompt !== undefined && set.prompt !== current.prompt;
-  if (reworded || (set.name !== undefined && set.name !== current.name)) {
-    const theirs = patch.ownWords === true && !editsOthers && (reworded || current.ownWords);
-    if (theirs !== current.ownWords) set.ownWords = theirs;
-  }
   if (patch.trigger !== undefined) {
     Object.assign(set, await resolveTrigger(deps, actorId, orgId, patch.trigger, current.timezone));
   }
@@ -2444,7 +2464,12 @@ export async function updateRoutine(
   const row = await db.transaction(async (tx) => {
     const [updated] = await tx
       .update(routines)
-      .set({ ...set, ...(patch.active === false ? { pausedReason: pausedByThem() } : {}), updatedAt: new Date() })
+      .set({
+        ...set,
+        ownWords: ownWordsAfter(actorId, patch, set),
+        ...(patch.active === false ? { pausedReason: pausedByThem() } : {}),
+        updatedAt: new Date(),
+      })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
       .returning();
     if (!updated) throw new NotFoundError("Routine not found");
@@ -2495,6 +2520,7 @@ export async function updateRoutine(
     await wakeHeldRuns(deps, row.id);
   }
   if (row.triggerType !== current.triggerType) await endAiWait(deps, row);
+  if (row.ownWords !== current.ownWords) changed.push("ownWords");
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
   for (const key of changed) {

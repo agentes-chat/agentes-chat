@@ -1243,7 +1243,7 @@ export function createScheduleToolSource(
               ...(typeof input.active === "boolean" ? { active: input.active } : {}),
               ...(there.wish ? { toldThere: there.wish } : stopped ? { toldThere: false } : {}),
               // One with anyone else's words in it stays so: a model may write some of them again.
-              ownWords: own.row.ownWords && (await inOwnWords(ctx)),
+              ownWords: (await inOwnWords(ctx)) && "kept",
               ...(Array.isArray(input.own_actions) || Array.isArray(input.keys)
                 ? { ownActions: ownActionsOf(input, ownActions) }
                 : {}),

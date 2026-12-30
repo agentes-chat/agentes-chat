@@ -272,8 +272,9 @@ export const routines = pgTable(
     model: jsonb().$type<{ brain: string; model: string }>(),
     /**
      * Its name and prompt are its creator's own words: written by them in the app, or by a run of the right hand on
-     * what they asked themselves. False when anyone else's may be in it, or nobody knows: the right hand then works on
-     * it with only what was given to it (`RightHandReach.full`).
+     * what they asked themselves. False when anyone else's may be in it, or in what its runs read because someone
+     * else's words changed it (`ownWordsAfter`), or nobody knows: the right hand then works on it with only what was
+     * given to it (`RightHandReach.full`).
      */
     ownWords: boolean().notNull().default(false),
     nextRunAt: timestamp({ withTimezone: true }),
