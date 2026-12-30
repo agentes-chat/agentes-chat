@@ -10010,6 +10010,10 @@
       "label": "Leer anuncios",
       "description": "Listar cuentas publicitarias, campañas, conjuntos de anuncios y anuncios, y leer sus resultados."
     },
+    "meta_ads_pages_read": {
+      "label": "Leer páginas",
+      "description": "Listar las páginas de Facebook compartidas al iniciar sesión y leer lo que publicaron."
+    },
     "meta_ads_ads_write": {
       "label": "Gestionar anuncios",
       "description": "Crear campañas, conjuntos de anuncios y anuncios (siempre en pausa), editarlos y pausarlos. Activar, cambiar un presupuesto, archivar y borrar piden aprobación, salvo que el agente nunca pregunte."
@@ -17108,7 +17112,7 @@
         "2": "Detectar clics de rabia, clics muertos y errores"
       },
       "meta_ads": {
-        "1": "Ver campañas y resultados",
+        "1": "Ver campañas, resultados y tus páginas",
         "2": "Crear y ajustar campañas",
         "ask": "Activar anuncios y cambiar presupuestos siempre pide tu aprobación"
       },
@@ -18479,6 +18483,8 @@
       "list_campaigns": "Listar campañas",
       "list_ad_sets": "Listar conjuntos de anuncios",
       "list_ads": "Listar anuncios",
+      "list_pages": "Listar páginas",
+      "list_page_posts": "Ver las publicaciones de una página",
       "create_campaign": "Crear campaña",
       "create_ad_set": "Crear conjunto de anuncios",
       "create_ad": "Crear anuncio",
@@ -19576,6 +19582,7 @@
       "personNotMember": "{{personName}} no está en este canal, y solo quien lo creó o un admin puede añadir personas. Pide a una de ellas que añada a {{personName}} primero.",
       "personSelf": "Ya estás en esta llamada.",
       "personMayNot": "{{name}} no puede entrar en llamadas en este espacio.",
+      "taskPeople": "Esta conversación tiene demasiadas personas para darle su tarea a alguien de fuera.",
       "guestInvite": "Solo las personas de la conversación directa pueden traer a otras o cambiar sus agentes.",
       "notIn": "Únete a la llamada antes de grabarla.",
       "recording": {
@@ -19630,6 +19637,7 @@
     },
     "said": {
       "gone": "Esto ya no está aquí. Vuelve atrás e inténtalo de nuevo.",
+      "oldServer": "Esto necesita una versión de agentes.chat más nueva que la de aquí. Inténtalo de nuevo cuando se actualice.",
       "alreadyDone": "Esto ya se respondió o terminó. Ábrelo de nuevo para ver cómo quedó.",
       "changed": "Esto cambió mientras tanto. Ábrelo de nuevo e inténtalo otra vez.",
       "tooLateUndo": "Esto ya no se puede deshacer. Cámbialo a mano.",
@@ -29364,7 +29372,19 @@
     "decisions": "Decisiones",
     "summary": "Resumen",
     "makeTasks": "Crear tareas",
-    "tasksMade": "Tareas creadas",
+    "makeMore": "Crear más tareas",
+    "createCount_one": "Crear {{count}} tarea",
+    "createCount_many": "Crear {{count}} tareas",
+    "createCount_other": "Crear {{count}} tareas",
+    "takenOne": "La tarea #{{number}} ya estaba creada.",
+    "taken_one": "{{count}} tarea ya estaba creada.",
+    "taken_many": "{{count}} de tareas ya estaban creadas.",
+    "taken_other": "{{count}} tareas ya estaban creadas.",
+    "beingMade": "Esta tarea ya se está creando.",
+    "tookOn": "Quedó a cargo en la reunión: {{name}}",
+    "notMade_one": "No se creó {{count}} tarea.",
+    "notMade_many": "No se crearon {{count}} tareas.",
+    "notMade_other": "No se crearon {{count}} tareas.",
     "open": "Abrir el resumen",
     "recap": "Resumen",
     "transcript": "Transcripción",

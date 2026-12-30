@@ -119,7 +119,8 @@ export interface WorkActor {
 }
 export type IssueSource =
   | { type: "manual" }
-  | { type: "message"; channelId: string; messageId: string }
+  /** `itemId`: the step of that message's call recap it was made of. */
+  | { type: "message"; channelId: string; messageId: string; itemId?: string }
   | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
   | { type: "webhook"; provider: string };
 
@@ -352,9 +353,10 @@ async function checkAssignees(
 async function checkAssignee(db: Database, orgId: string, a: WorkActor, scope: TaskScope) {
   if (a.type === "agent") {
     const agent = await getAgent(db, orgId, a.id);
-    if (!agent || agent.archivedAt) throw new ValidationError("That agent does not exist in this organization");
+    if (!agent || agent.archivedAt)
+      throw new ValidationError("That agent does not exist in this organization", "issue.agent_unknown");
   } else if (!(await getMembership(db, a.id, orgId))) {
-    throw new ValidationError("That person is not a member of this organization");
+    throw new ValidationError("That person is not a member of this organization", "issue.person_unknown");
   } else if (!(await inTheApp(() => personSees(db, a.id, orgId, scope)))) {
     throw new ValidationError(
       "That person can't see this task. Add them to who sees it first",
@@ -1224,6 +1226,8 @@ export async function createIssue(
     audience?: Audience;
     /** "Depois de": the task it waits on (`waitedOn`). */
     afterIssueId?: string | null;
+    /** First in the transaction that stores it: one that throws stores nothing. */
+    onlyIf?: (tx: Executor) => Promise<void>;
   },
 ): Promise<IssueView> {
   const { db } = deps;
@@ -1276,6 +1280,7 @@ export async function createIssue(
   // Before the transaction: on PGlite's one connection a query on `db` inside it would wait on it forever.
   const afterBy = after ? await orderedFor(db, actor, orgId) : null;
   const row = await db.transaction(async (tx) => {
+    await input.onlyIf?.(tx);
     const [counter] = await tx
       .insert(issueCounters)
       .values({ orgId, last: 1 })
