@@ -52,13 +52,13 @@ export const light: ThemeColors = {
 
 export const dark: ThemeColors = {
   bg: "#000000",
-  raised: "#1b1b1d",
-  raised2: "#232325",
+  raised: "#161618",
+  raised2: "#1e1e20",
   sunken: "#000000",
   side: "#000000",
   pane: "#0c0c0d",
-  glass: "rgba(28, 28, 31, 0.86)",
-  glassSolid: "#1c1c1f",
+  glass: "rgba(23, 23, 26, 0.86)",
+  glassSolid: "#17171a",
   line: "rgba(255, 255, 255, 0.18)",
   line2: "rgba(255, 255, 255, 0.26)",
   lineStrong: "#7e7e86",
@@ -82,10 +82,10 @@ export const dark: ThemeColors = {
   plate: "rgba(125, 125, 133, 0.17)",
   plateSoft: "rgba(125, 125, 133, 0.12)",
   scrim: "rgba(0, 0, 0, 0.6)",
-  msgBubble: "#232325",
+  msgBubble: "#1e1e20",
   msgKey: "rgba(255, 255, 255, 0.1)",
   surface: "#000000",
-  surfaceRaised: "#1b1b1d",
+  surfaceRaised: "#161618",
   surfaceSunken: "#000000",
   inkMuted: "#adadb4",
   action: "#f1f1f3",
@@ -95,9 +95,25 @@ export const dark: ThemeColors = {
   attentionSoft: "#33260e",
   success: "#f1f1f3",
   focusColor: "#7e7e86",
-  msgCardFace: "#232325",
+  msgCardFace: "#1e1e20",
   msgCardWell: "#000000",
 };
+
+/** The dark theme's other tones on the web, each with the colors it changes. */
+export const darkTones = {
+  graphite: {
+    raised: "#1c1c1e",
+    raised2: "#242426",
+    sunken: "#0a0a0b",
+    pane: "#121213",
+    glass: "rgba(28, 28, 31, 0.86)",
+    glassSolid: "#1c1c1f",
+  },
+  black: {
+    sunken: "#0e0e10",
+    pane: "#000000",
+  },
+} as const satisfies Record<string, Partial<ThemeColors>>;
 
 export const shadows: Record<ThemeName, Record<ShadowName, ShadowLayer[]>> = {
   light: {

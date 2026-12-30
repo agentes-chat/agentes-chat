@@ -296,7 +296,7 @@ const GROUNDS: Record<WidgetGround, GroundPalette> = {
     ),
     dark: tones(
       {
-        ground: "#1b1b1d",
+        ground: "#161618",
         ink: "#f1f1f3",
         muted: "#adadb4",
         accent: "#f1f1f3",

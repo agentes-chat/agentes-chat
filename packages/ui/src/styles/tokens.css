@@ -60,8 +60,8 @@
   /* Near-black paper in cool grays. A person picks one of three tones for it (`DARK_TONES`): this is the default, and
      the other two, under this block, change only the grounds. */
   --bg: #000000;
-  --raised: #1b1b1d;
-  --raised-2: #232325;
+  --raised: #161618;
+  --raised-2: #1e1e20;
   --sunken: #000000;
   /* Three columns, two steps: both sidebars black in every tone, a step under the chat, so the conversation reads as
      the surface on top. */
@@ -69,8 +69,8 @@
   --pane: #0c0c0d;
   --side-hover: color-mix(in srgb, var(--ink) 8%, var(--side));
   --side-chosen: color-mix(in srgb, var(--ink) 16%, var(--side));
-  --glass: rgba(28, 28, 31, 0.86);
-  --glass-solid: #1c1c1f;
+  --glass: rgba(23, 23, 26, 0.86);
+  --glass-solid: #17171a;
   /* Hairlines about 1.6:1 on every surface, separators 2.1:1, strong edges and the focus ring 3:1 even on a chosen row
      or a hover plate. Both grays for words keep 4.5:1 on a hover plate inside a dialog. */
   --line: rgba(255, 255, 255, 0.18);
@@ -118,17 +118,19 @@
  * on the device): `data-dark` on <html>, which a dark part of a light page follows too. The sidebar, the words, the
  * lines and every color stay. `:where` keeps a tone's weight at the block's above, so what comes after both still wins.
  */
+/* Cards, fields and menus stand as far from this page as the default's do from its own: page and cards go down together
+   from one to the other. */
 [data-theme="dark"]:where([data-dark="graphite"], [data-dark="graphite"] *) {
   --raised: #1c1c1e;
   --raised-2: #242426;
   --sunken: #0a0a0b;
   --pane: #121213;
+  --glass: rgba(28, 28, 31, 0.86);
+  --glass-solid: #1c1c1f;
   --tint-lift: 0.5%;
 }
-/* On black, what is pressed in can't be darker than the page: a well there is a step lighter. */
+/* The default's cards on a black page. What is pressed in can't be darker than that: a well there is a step lighter. */
 [data-theme="dark"]:where([data-dark="black"], [data-dark="black"] *) {
-  --raised: #19191b;
-  --raised-2: #202022;
   --sunken: #0e0e10;
   --pane: #000000;
   --tint-lift: 3.5%;

@@ -124,6 +124,10 @@ export function generate(css: string): string {
     dark: find((s) => s.includes('[data-theme="dark"]')),
   };
   const shared = find((s) => s.includes("[data-theme]") && !s.includes("="));
+  const tones = all.flatMap(({ selector, vars }): [string, string][] => {
+    const name = /\[data-dark="(\w+)"\]/.exec(selector)?.[1];
+    return name ? [[name, object(colors(vars, new Map()), "    ")]] : [];
+  });
 
   const shadows = Object.entries(themes).map(([name, vars]) => {
     const layers = SHADOWS.map((s) => {
@@ -159,6 +163,9 @@ import type { ShadowLayer, ShadowName, ThemeColors, ThemeName } from "./index";
 export const light: ThemeColors = ${object(colors(themes.light, shared))};
 
 export const dark: ThemeColors = ${object(colors(themes.dark, shared))};
+
+/** The dark theme's other tones on the web, each with the colors it changes. */
+export const darkTones = ${object(tones)} as const satisfies Record<string, Partial<ThemeColors>>;
 
 export const shadows: Record<ThemeName, Record<ShadowName, ShadowLayer[]>> = {
 ${shadows.join("\n")}

@@ -7665,7 +7665,7 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
   --card-shadow-hover: 0 0 0 1px var(--line2);
   --card-key-bottom: var(--surface-raised);
   --card-key: none;
-  --card-well: #121214;
+  --card-well: #0d0d0f;
   /* Its rim is the hairline: the dark press alone leaves a well's edge a shade off the card. */
   --card-well-shadow:
     inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px var(--line), 0 1px 0 rgba(255, 255, 255, 0.05);

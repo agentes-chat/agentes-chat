@@ -249,8 +249,10 @@ cards stand further from what is behind them (`packages/ui/src/styles/tokens.css
 - **The dark theme comes in three tones**: Graphite (its pages `#121213`), Dark graphite (`#0c0c0d`, what everybody
   starts with) and Black (`#000000`). One is picked right under the theme in Settings › Appearance (ADR 0159) and kept
   on the device, as the theme is: how dark a page should be depends on the screen and the room.
-- **A tone changes the grounds alone**: the page, what stands on it and what is pressed into it. The sidebar is black in
-  the three, and the words, the lines and every color are the same, so a screen is drawn once and measured in each
+- **A tone changes the grounds alone**: the page, what stands on it and what is pressed into it. From Graphite to Dark
+  graphite the cards, the fields and the menus go down with the page and stay as far from it, since a page that darkens
+  by itself leaves its cards looking pale. On black they are Dark graphite's. The sidebar is black in the three, and the
+  words, the lines and every color are the same, so a screen is drawn once and measured in each
   (`packages/ui/test/theme-contrast.test.ts`).
 - **A fill made of a share of the ink**, as a row under the pointer, gives less light the darker its page is, and was
   gone on black. `--tint-lift` adds to that share what each tone's page needs. On a card it adds nothing.

@@ -12,11 +12,11 @@ As regras não mudam: cards neutros (estado em chip com ícone, nunca card tingi
 | --- | --- | --- | --- |
 | `bg` | `#ffffff` | `#000000` | Fundo do app |
 | `side` / `pane` | `#f3f4f7` / `#ffffff` | `#000000` / `#0c0c0d` | Barra lateral / conversa e páginas |
-| `raised` | `#ffffff` | `#1b1b1d` | Cards, composer, botão secundário, diálogos |
-| `raised-2` | `#ffffff` | `#232325` | O que fica dentro de algo elevado (linha ou card num diálogo, card ou lista): um degrau acima. Os contêineres aplicam sozinhos (`--raised` vira `--raised-2` dentro deles) |
+| `raised` | `#ffffff` | `#161618` | Cards, composer, botão secundário, diálogos |
+| `raised-2` | `#ffffff` | `#1e1e20` | O que fica dentro de algo elevado (linha ou card num diálogo, card ou lista): um degrau acima. Os contêineres aplicam sozinhos (`--raised` vira `--raised-2` dentro deles) |
 | `sunken` | `#f4f4f6` | `#000000` | Trilhos, segmentado, pílulas, esqueletos |
-| `glass` | `rgba(255,255,255,.88)` | `rgba(28,28,31,.86)` | Menus, popovers, select, toasts, ⌘K |
-| `glass-solid` | `#fafafb` | `#1c1c1f` | Vidro sem `backdrop-filter` |
+| `glass` | `rgba(255,255,255,.88)` | `rgba(23,23,26,.86)` | Menus, popovers, select, toasts, ⌘K |
+| `glass-solid` | `#fafafb` | `#17171a` | Vidro sem `backdrop-filter` |
 | `line` | `rgba(13,13,15,.09)` | `rgba(255,255,255,.18)` | Hairline |
 | `line2` | `rgba(13,13,15,.14)` | `rgba(255,255,255,.26)` | Separadores fortes, borda de e3 |
 | `line-strong` | `#7f7f87` | `#7e7e86` | Borda de controle (3:1) |
@@ -39,11 +39,13 @@ Todo cinza puxa de leve para o azul, na mesma medida nos dois temas (ADR 0339, e
 
 O tema escuro tem três tons, escolhidos em Configurações › Aparência e guardados no aparelho. `data-dark` no `<html>` diz qual (sem ele, o padrão), e só os fundos mudam: a barra lateral, as palavras, as linhas e as cores são as mesmas nos três.
 
-| Tom | `pane` | `raised` | `raised-2` | `sunken` | `tint-lift` |
-| --- | --- | --- | --- | --- | --- |
-| Grafite | `#121213` | `#1c1c1e` | `#242426` | `#0a0a0b` | 0,5% |
-| Grafite escuro (padrão) | `#0c0c0d` | `#1b1b1d` | `#232325` | `#000000` | 1,5% |
-| Preto | `#000000` | `#19191b` | `#202022` | `#0e0e10` | 3,5% |
+| Tom | `pane` | `raised` | `raised-2` | `glass-solid` | `sunken` | `tint-lift` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grafite | `#121213` | `#1c1c1e` | `#242426` | `#1c1c1f` | `#0a0a0b` | 0,5% |
+| Grafite escuro (padrão) | `#0c0c0d` | `#161618` | `#1e1e20` | `#17171a` | `#000000` | 1,5% |
+| Preto | `#000000` | `#161618` | `#1e1e20` | `#17171a` | `#0e0e10` | 3,5% |
+
+Do Grafite para o Grafite escuro, cards, campos e menus descem junto com a página e ficam à mesma distância dela. No Preto só a página desce.
 
 Um preenchimento feito de uma parte de tinta, direto na página, soma `--tint-lift` a essa parte (`calc(4% + var(--tint-lift))`) e aparece igual nos três tons. Sobre um card não soma nada.
 
