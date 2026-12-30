@@ -462,6 +462,7 @@ function InviteDialog({
               {shownAgents.map((a) => (
                 <MediaRowButton
                   key={a.id}
+                  className={a.visits ? "ac-mediarow--beside" : undefined}
                   face={<AgentAvatar agentId={a.id} name={a.name} size="sm" />}
                   name={a.name}
                   meta={cantAnswer(a.id) ?? (a.role || undefined)}
