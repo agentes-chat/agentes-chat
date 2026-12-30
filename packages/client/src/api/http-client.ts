@@ -131,6 +131,7 @@ import type {
   ComputerSetup,
   ComputerTarget,
   Connection,
+  ConnectionResources,
   ConnectLink,
   ConnectLinkState,
   ConnectOutcome,
@@ -274,6 +275,7 @@ import type {
   RecentPlace,
   Reminder,
   RemovalPreview,
+  ResourceChoice,
   RightHandApprovals,
   RightHandPlace,
   RoleMailLoss,
@@ -298,6 +300,8 @@ import type {
   SidebarItems,
   SidebarSection,
   SidebarView,
+  SignatureOf,
+  SignatureShown,
   SignInMethod,
   SignInOptions,
   Skill,
@@ -372,6 +376,8 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+const signatureOf = (orgId: string, { agentId, everyone }: SignatureOf) =>
+  `${org(orgId)}${everyone ? "" : `/agents/${enc(agentId)}`}/email/signature`;
 /** Who talks to an agent made from a card, for its body: nothing when the person chose nobody. */
 const withAudience = (audience: AgentAudience | undefined) => (audience ? { audience } : {});
 /** A view page's secret on its request: the page has no session cookie to send. */
@@ -696,6 +702,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       workspace: (orgId) => request<WorkspaceEmail>(`${org(orgId)}/email`),
       updateWorkspace: (orgId, input) =>
         request<WorkspaceEmail>(`${org(orgId)}/email`, { method: "PATCH", json: input }),
+      signaturePreview: (orgId, of, signature) =>
+        request<SignatureShown>(`${signatureOf(orgId, of)}/preview`, {
+          json: of.everyone ? { signature, agentId: of.agentId } : { signature },
+        }),
+      signaturePicture: (orgId, of, input) =>
+        request<{ id: string }>(`${signatureOf(orgId, of)}/pictures`, { json: input }),
     },
     agentProxies: {
       list: (orgId) => request<AgentProxies>(`${org(orgId)}/agent-proxies`),
@@ -1665,6 +1677,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ),
       rename: (orgId, connectionId, label) =>
         request<Connection>(`${org(orgId)}/connectors/${enc(connectionId)}`, { method: "PATCH", json: { label } }),
+      resources: (orgId, connectionId) =>
+        request<ConnectionResources>(`${org(orgId)}/connectors/${enc(connectionId)}/resources`),
+      setResources: (orgId, connectionId, choice) =>
+        request<Required<ResourceChoice>>(`${org(orgId)}/connectors/${enc(connectionId)}/resources`, {
+          method: "PUT",
+          json: choice,
+        }),
       takeOffAgent: (orgId, connectionId, agentId) =>
         request<void>(`${org(orgId)}/connectors/${enc(connectionId)}/agents/${enc(agentId)}`, { method: "DELETE" }),
       moveToTeam: (orgId, connectionId) =>
