@@ -1660,7 +1660,7 @@ async function agentRefusal(
   const kept = gone ?? (await loadArtifact(db, orgId, id));
   if (kept && (await keptFromRun(db, actor, orgId, kept))) {
     return new NotFoundError(
-      `File not found from here: ${id}. This work was asked in a call you came into, and you know nothing kept in that call's own conversation. Say in one short sentence that you can't open it, without guessing what it is; the person can send it to you in your conversation with them.`,
+      `File not found from here: ${id}. This work was asked in a call you came into, and you know nothing kept in that call's own conversation. Say in one short sentence that you can't open it, without guessing what it is. The person can send it to you in your conversation with them.`,
     );
   }
   if (gone && (await canRead(db, actor, orgId, gone))) {
