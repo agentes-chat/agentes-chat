@@ -83,8 +83,9 @@ every other workspace's routines wait behind it.
      It goes before that, too, beside another worker (`outgrown`): two workers of one deploy grow alike and reach the
      brake together. Past 70% of its memory, a quarter of it grown since its first 10 minutes and not its runs', it
      starts over at a minute when no run waits, past 75% at any minute, never from two minutes before an hour to five
-     after it, when most routines fire. On the same turn, and only with every worker up for 10 minutes: the other has
-     its slots whole meanwhile. A lone worker keeps to the brake: only the app would take the runs.
+     after it, when most routines fire. On the same turn, and only with every worker up for 10 minutes and its
+     vitals written on time (one that died takes no runs): the other has its slots whole meanwhile. A lone worker
+     keeps to the brake: only the app would take the runs.
    - The way to scale: when jobs keep waiting, add a worker process (SELF_HOSTING.md, "More at once: worker
      processes"). Each one adds as many jobs at once as the app runs, with its own `DATABASE_POOL_MAX` connections
      and one it listens on.

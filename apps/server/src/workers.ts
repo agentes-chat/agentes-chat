@@ -122,6 +122,7 @@ import {
 } from "@agenteschat/engine";
 import { isExpectedError } from "./http/errors";
 import type { Logger } from "./logger";
+import { PROCESS_VITALS_EVERY_MS } from "./process-health";
 
 /** What each lane's jobs are, as an alarm says it. */
 const LANE_WORDS: Record<Lane, string> = {
@@ -305,16 +306,19 @@ const WORKER_START_OVER_GAP_MS = 10 * 60_000;
 /**
  * Whether a worker of `memoryBytes` starts over now, and why, told at each look at its slots
  * (`startsOver(db, bytes)(tune, upMs)`): memory already keeps it from the runs that wait (`heldByMemory`), or soon will
- * (`outgrown`), which it does only beside another worker, all of them up a while: that one takes the runs meanwhile. One
- * at a time across the workers. Not one just started: its memory fills with the runs themselves, and starting over
- * would only put them off.
+ * (`outgrown`), which it does only beside another worker, all of them up a while: that one takes the runs meanwhile. It
+ * waits while one's last vitals are overdue: that one may be gone. One at a time across the workers. Not one just
+ * started: its memory fills with the runs themselves, and starting over would only put them off.
  */
 export function startsOver(db: Database, memoryBytes = 0) {
   const held = heldByMemory(memoryBytes);
   const soon = outgrown(memoryBytes);
   const besideAnother = async (now: Date) => {
     const workers = (await liveProcesses(db, now)).filter((p) => p.role === "worker");
-    return workers.length > 1 && workers.every((p) => now.getTime() - p.startedAt.getTime() > WORKER_START_OVER_GAP_MS);
+    const up = (p: (typeof workers)[number]) =>
+      now.getTime() - p.startedAt.getTime() > WORKER_START_OVER_GAP_MS &&
+      now.getTime() - p.seenAt.getTime() < 1.5 * PROCESS_VITALS_EVERY_MS;
+    return workers.length > 1 && workers.every(up);
   };
   return async (tune: PumpTune, upMs: number, now = new Date()) => {
     const cut = held(tune);

@@ -1,8 +1,10 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { createMemoryPubSub } from "@agenteschat/adapters";
 import type { Database } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
 import { MEMORY_HELD_STEPS, type PumpTune, recordProcessVitals } from "@agenteschat/engine";
-import { startsOver } from "../src/workers";
+import { createLogger } from "../src/logger";
+import { startsOver, startWorkers, WORKER_INTERVALS_MS } from "../src/workers";
 
 let db: Database;
 let close: () => Promise<void>;
@@ -63,6 +65,54 @@ test("two workers that grew alike start over before they brake, one at a time, t
   expect(await second(0.78, at("17:31"))).toBe(false);
   await seen(b, at("06:00"), at("17:32"));
   expect(await second(0.78, at("17:32"), 5_000)).toBe(true);
+});
+
+test("a worker beside one that stopped writing its vitals waits: nothing would take the runs", async () => {
+  const worker = await grownWorker();
+  const [own, gone] = [crypto.randomUUID(), crypto.randomUUID()];
+  await seen(own, at("06:00"), at("16:20"));
+  await seen(gone, at("06:00"), at("16:18"));
+  expect(await worker(0.78, at("16:20"))).toBe(false);
+  await seen(gone, at("06:00"), at("16:20"));
+  expect(await worker(0.78, at("16:20"))).toBe(true);
+});
+
+test("the looks at the slots stop the process that grew, once", async () => {
+  const everyMs = WORKER_INTERVALS_MS.outboxTune;
+  const usage = process.memoryUsage();
+  let rss = 2 * GIB;
+  const spies = [
+    spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network in tests")),
+    spyOn(process, "uptime").mockReturnValue(36_000),
+    spyOn(process, "memoryUsage").mockImplementation((() => ({ ...usage, rss })) as typeof process.memoryUsage),
+  ];
+  setSystemTime(at("16:20"));
+  Object.assign(WORKER_INTERVALS_MS, { outboxTune: 20 });
+  for (const id of [crypto.randomUUID(), crypto.randomUUID()]) await seen(id, at("06:00"), at("16:20"));
+  let stops = 0;
+  const workers = startWorkers({
+    db,
+    handlers: {},
+    pubsub: createMemoryPubSub(),
+    outbox: { maxInFlight: 8, quickSlots: 2, memoryBytes: 8 * GIB },
+    startOver: () => stops++,
+    log: createLogger("error"),
+  });
+  try {
+    await Bun.sleep(300);
+    expect(stops).toBe(0);
+    rss = 6.2 * GIB;
+    for (let n = 0; n < 100 && stops === 0; n++) await Bun.sleep(50);
+    await Bun.sleep(300);
+    expect(stops).toBe(1);
+  } finally {
+    workers.stop();
+    // The looks under way end before the database closes.
+    await Bun.sleep(200);
+    Object.assign(WORKER_INTERVALS_MS, { outboxTune: everyMs });
+    setSystemTime();
+    for (const spy of spies) spy.mockRestore();
+  }
 });
 
 test("a lone worker, whose runs nothing would take, waits for the brake", async () => {
