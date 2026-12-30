@@ -30,6 +30,7 @@ private struct Way: Decodable {
       URLQueryItem(name: "h", value: "\(Int(size.height.rounded()))"),
       URLQueryItem(name: "tz", value: TimeZone.current.identifier),
       URLQueryItem(name: "have", value: have.prefix(90).joined(separator: ",")),
+      URLQueryItem(name: "night", value: "1"),
     ]
     guard let whole = address.url else { return nil }
     var request = URLRequest(url: whole, timeoutInterval: 10)
@@ -45,7 +46,11 @@ struct Team: Codable {
     /// From when it shows (ms since the epoch), until the next one.
     let from: Double
     let title, line, url, scene: String
+    /// The same by night, when `scene` is of another light.
+    let night: String?
     let lines: Int
+
+    var pictures: [String] { [scene, night].compactMap { $0 } }
   }
 
   struct Scene: Codable {
@@ -77,6 +82,7 @@ struct Team: Codable {
     var lines = 2
     var url = URL(string: "agenteschat://agents")
     let scene: Scene
+    var night: Scene?
     var faces: [String: Data] = [:]
   }
 
@@ -100,11 +106,27 @@ struct Team: Codable {
 
   /// What to show from now on, and when to ask again. With no answer it is the last one, whose words age by themselves.
   static func ahead(_ context: TimelineProviderContext) async -> (moments: [(at: Date, shown: Shown)], again: Date) {
+    if let held = burst(context.displaySize) { return held }
     let team = await read(context.displaySize)
     let now = Date()
     let moments = team?.from(now) ?? []
     guard let team, !moments.isEmpty else { return ([(now, still(context.family))], now + 1_800) }
     return (moments, max(Date(timeIntervalSince1970: team.at / 1_000) + team.next, now + 900))
+  }
+
+  /// A push came within a minute of the last reading (`HomeTeam.look`, NotificationService): it stays as it is until that
+  /// minute is over, when one reading does for all that came meanwhile.
+  private static func burst(_ size: CGSize) -> (moments: [(at: Date, shown: Shown)], again: Date)? {
+    guard let place = file(size), let read = written(place), let push = written(sharedFile("HomeTeam.soon")), push > read,
+      read.timeIntervalSinceNow > -60, let way = Way.read(), let team = kept(place, way)
+    else { return nil }
+    let moments = team.from(Date())
+    return moments.isEmpty ? nil : (moments, read + 60)
+  }
+
+  private static func written(_ file: URL?) -> Date? {
+    guard let file else { return nil }
+    return (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
   }
 
   /// The moment that is on, then each one to come.
@@ -117,7 +139,8 @@ struct Team: Codable {
       // Its links are the app's own.
       let url = URL(string: moment.url).flatMap { $0.scheme == "agenteschat" ? $0 : nil }
       let shown = Shown(
-        title: moment.title, line: moment.line, lines: moment.lines, url: url, scene: scene, faces: faces)
+        title: moment.title, line: moment.line, lines: moment.lines, url: url, scene: scene,
+        night: moment.night.flatMap { scenes[$0] }, faces: faces)
       return (at: i == on ? now : starts[i], shown: shown)
     }
   }
@@ -152,7 +175,9 @@ struct Team: Codable {
     // Signed out, or someone else signed in, while it was on its way.
     guard Way.read()?.key == way.key else { return nil }
     team.key = way.key
-    for name in team.moments.map(\.scene) where team.scenes[name] == nil { team.scenes[name] = last?.scenes[name] }
+    for name in team.moments.flatMap(\.pictures) where team.scenes[name] == nil {
+      team.scenes[name] = last?.scenes[name]
+    }
     for name in team.scenes.values.flatMap(\.faces).map(\.face) where team.faces[name] == nil {
       team.faces[name] = last?.faces[name]
     }
@@ -211,66 +236,55 @@ struct TeamPicture: View {
   let shown: Team.Shown
   @Environment(\.widgetRenderingMode) private var mode
 
-  /// Where the system gives a widget its colours (a clear or tinted Home Screen), words come out white and what is light
-  /// in a picture as well: a city made for dark words is drawn darker, or nobody reads them.
-  private var shaded: Bool { mode != .fullColor && shown.scene.ink != "#ffffff" }
-
   var body: some View {
-    let scene = shown.scene
+    let scene = mode == .fullColor ? shown.scene : shown.night ?? shown.scene
     GeometryReader { box in
       ZStack(alignment: .topLeading) {
-        pixels(scene.cells, scene.width, scene.height, shaded: shaded)
+        pixels(scene.cells, scene.width, scene.height)
         ForEach(scene.faces.indices, id: \.self) { i in
           let face = scene.faces[i]
           pixels(shown.faces[face.face], face.width, face.height).offset(x: face.x, y: face.y)
         }
       }
-      .scaleEffect(fit(box.size), anchor: .topLeading)
+      .scaleEffect(fit(scene, box.size), anchor: .topLeading)
     }
     .clipped()
     .accessibilityHidden(true)
   }
 
   /// Drawn for this size it stays as it is, or its pixels would come out uneven; else it covers what there is.
-  private func fit(_ size: CGSize) -> CGFloat {
-    let cover = max(size.width / shown.scene.width, size.height / shown.scene.height)
+  private func fit(_ scene: Team.Scene, _ size: CGSize) -> CGFloat {
+    let cover = max(size.width / scene.width, size.height / scene.height)
     return abs(cover - 1) < 0.02 ? 1 : cover
   }
 
-  @ViewBuilder private func pixels(
-    _ png: Data?, _ width: CGFloat, _ height: CGFloat, shaded: Bool = false
-  ) -> some View {
-    if let png, let image = UIImage(data: png) {
-      let whole = Image(uiImage: shaded ? shade(image) : image).resizable().interpolation(.none)
-      Group {
-        // On a tinted or clear Home Screen a picture is otherwise one flat shape.
-        if #available(iOS 18.0, *) { whole.widgetAccentedRenderingMode(.desaturated) } else { whole }
-      }
-      .frame(width: width, height: height)
-    }
+  @ViewBuilder private func pixels(_ png: Data?, _ width: CGFloat, _ height: CGFloat) -> some View {
+    if let png, let image = UIImage(data: png) { WholePixels(image: image).frame(width: width, height: height) }
   }
 }
 
-/// The same pixels, much darker.
-private func shade(_ image: UIImage) -> UIImage {
-  let format = UIGraphicsImageRendererFormat()
-  format.scale = image.scale
-  return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
-    image.draw(at: .zero)
-    UIColor.black.withAlphaComponent(0.6).setFill()
-    context.fill(CGRect(origin: .zero, size: image.size), blendMode: .normal)
+/// A picture enlarged with its pixels whole. A clear or tinted Home Screen draws it in one colour, as solid as it is
+/// light: left to itself it would be one flat shape.
+struct WholePixels: View {
+  let image: UIImage
+
+  var body: some View {
+    let whole = Image(uiImage: image).resizable().interpolation(.none)
+    if #available(iOS 18.0, *) { whole.widgetAccentedRenderingMode(.desaturated) } else { whole }
   }
 }
 
-/// The words over the picture, which stays where the system takes a widget's ground away (StandBy, a tinted Home Screen).
+/// The words over the picture, which stays where the system takes a widget's ground away: StandBy, and a clear or
+/// tinted Home Screen, which puts its glass there and still says the ground shows.
 @available(iOS 17.0, *)
 struct TeamView: View {
   let shown: Team.Shown
   @Environment(\.showsWidgetContainerBackground) private var grounded
+  @Environment(\.widgetRenderingMode) private var mode
 
   var body: some View {
     TeamWords(shown: shown)
-      .background { if !grounded { TeamPicture(shown: shown) } }
+      .background { if !grounded || mode != .fullColor { TeamPicture(shown: shown) } }
       .containerBackground(for: .widget) { TeamPicture(shown: shown) }
   }
 }

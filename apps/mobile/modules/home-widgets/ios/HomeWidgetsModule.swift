@@ -24,7 +24,11 @@ public class HomeWidgetsModule: Module {
     try file.setResourceValues(values)
   }
 
-  private func redraw() { WidgetCenter.shared.reloadTimelines(ofKind: "DashboardWidget") }
+  /// At once, whatever a push left for later (`HomeTeam.look`, notification-service).
+  private func redraw() {
+    if let soon = folder?.appendingPathComponent("HomeTeam.soon") { try? FileManager.default.removeItem(at: soon) }
+    WidgetCenter.shared.reloadTimelines(ofKind: "DashboardWidget")
+  }
 
   /// Whoever just asked something of an agent goes back to a Home Screen that shows it at work.
   private func redrawOnLeaving() {

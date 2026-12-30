@@ -268,6 +268,7 @@ private struct CardView: View {
   let now: Date
   @Environment(\.colorScheme) private var scheme
   @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var mode
   @Environment(\.dynamicTypeSize) private var textSize
 
   private var small: Bool { family == .systemSmall }
@@ -276,6 +277,10 @@ private struct CardView: View {
   /// A look's colours in the system's theme.
   private var tones: Card.Tones? { card.look.map { scheme == .dark ? $0.dark : $0.light } }
   private var quiet: Color { tones.map { hexColor($0.muted) } ?? .secondary }
+
+  /// What words stand on. A clear or tinted Home Screen draws words and what is under them in one colour: glass shows
+  /// through it there, or nobody reads them.
+  private func plate(_ color: Color) -> Color { mode == .fullColor ? color : .white.opacity(0.2) }
 
   /// Its reading's voice in the system's nearest design (ADR 0324 §7).
   private var design: Font.Design {
@@ -333,7 +338,7 @@ private struct CardView: View {
               Text(verbatim: note).font(.caption.weight(.medium)).lineLimit(3).minimumScaleFactor(0.85)
                 .multilineTextAlignment(.center).foregroundStyle(hexColor(tones.ground))
                 .padding(.horizontal, 10).padding(.vertical, 7)
-                .background(hexColor(tones.ink), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .background(plate(hexColor(tones.ink)), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                 .overlay(alignment: .bottom) {
                   Path { p in
                     p.move(to: .zero)
@@ -341,11 +346,11 @@ private struct CardView: View {
                     p.addLine(to: CGPoint(x: 9, y: 8))
                     p.closeSubpath()
                   }
-                  .fill(hexColor(tones.ink)).frame(width: 12, height: 8).offset(x: 6, y: 7)
+                  .fill(plate(hexColor(tones.ink))).frame(width: 12, height: 8).offset(x: 6, y: 7)
                 }
                 .layoutPriority(1)
             }
-            Image(uiImage: face).resizable().interpolation(.none).scaledToFit()
+            WholePixels(image: face).scaledToFit()
               .frame(maxWidth: 102, maxHeight: 102).rotationEffect(.degrees(-11)).padding(.bottom, -21)
               .accessibilityLabel(Text(verbatim: card.agent ?? ""))
           }
@@ -368,7 +373,7 @@ private struct CardView: View {
   private func caption(_ card: Card, _ text: String, bubble: Bool = false) -> some View {
     HStack(spacing: 6) {
       if let png = card.face, let bytes = Data(base64Encoded: png), let face = UIImage(data: bytes) {
-        Image(uiImage: face).resizable().interpolation(.none)
+        WholePixels(image: face)
           .frame(width: bubble ? 22 : 16, height: bubble ? 22 : 16).accessibilityHidden(true)
       }
       if bubble, let tones {
@@ -376,7 +381,7 @@ private struct CardView: View {
           .foregroundStyle(hexColor(tones.ink))
           .padding(.horizontal, 10).padding(.vertical, 6)
           .background {
-            let fill = hexColor(tones.line)
+            let fill = plate(hexColor(tones.line))
             if #available(iOS 17.0, *) {
               UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 3,
                 bottomTrailingRadius: 13, topTrailingRadius: 13).fill(fill)
@@ -417,7 +422,7 @@ private struct CardView: View {
               let side = min(rect.size.width, rect.size.height)
               let ground = hexColor(tones.ground)
               ZStack {
-                RoundedRectangle(cornerRadius: side * 0.13).fill(hexColor(tones.ink))
+                RoundedRectangle(cornerRadius: side * 0.13).fill(plate(hexColor(tones.ink)))
                 Text(verbatim: score.value)
                   .font(.system(size: side * fontRatio, weight: .semibold, design: design)).monospacedDigit()
                   .minimumScaleFactor(0.24).lineLimit(1).foregroundStyle(ground).frame(width: side * 0.86)
@@ -478,7 +483,7 @@ private struct CardView: View {
       .padding(.horizontal, score ? 12 : 0).padding(.vertical, score ? 6 : 0)
       .background {
         if score, let tones {
-          RoundedRectangle(cornerRadius: 10, style: .continuous).fill(hexColor(tones.ink))
+          RoundedRectangle(cornerRadius: 10, style: .continuous).fill(plate(hexColor(tones.ink)))
         }
       }
       .overlay {
@@ -533,7 +538,7 @@ private struct CardView: View {
         Text(verbatim: main.label).font(.subheadline.weight(.semibold)).lineLimit(1)
           .foregroundStyle(words)
           .padding(.horizontal, 14).frame(minHeight: 32)
-          .background(fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+          .background(plate(fill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
       }
       .padding(.horizontal, inset).padding(.bottom, inset).layoutPriority(1)
     }

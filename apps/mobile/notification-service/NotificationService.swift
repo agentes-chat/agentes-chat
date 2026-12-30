@@ -163,7 +163,8 @@ enum Faces {
 }
 
 /// The widget with the person's agents (ADR 0307, addendum of 2026-12-30): one of them just finished something or needs
-/// them, so what it says may be old. The system gives a widget some tens of readings a day: a burst of pushes is one.
+/// them, so what it says may be old. The system gives a widget some tens of readings a day: of a burst of pushes the
+/// first is read at once, and the others together a minute later (`Team.burst`, widgets/HomeTeam.swift).
 enum HomeTeam {
   static func look() {
     guard let group = Bundle.main.object(forInfoDictionaryKey: "AgentesAppGroup") as? String,
@@ -171,10 +172,17 @@ enum HomeTeam {
       let files = try? FileManager.default.contentsOfDirectory(
         at: container, includingPropertiesForKeys: [.contentModificationDateKey])
     else { return }
-    // One answer for each size on the Home Screen (widgets/HomeTeam.swift); none, and it isn't there.
-    let read = files.filter { $0.lastPathComponent.hasPrefix("HomeTeam-") }
-      .compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
-    guard let last = read.max(), last.timeIntervalSinceNow < -300 else { return }
+    func written(_ name: String) -> Date? {
+      files.filter { $0.lastPathComponent.hasPrefix(name) }
+        .compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }.max()
+    }
+    // One answer for each size on the Home Screen; none, and it isn't there.
+    guard let read = written("HomeTeam-") else { return }
+    if read.timeIntervalSinceNow > -60 {
+      // It already knows of another since then.
+      if let push = written("HomeTeam.soon"), push > read { return }
+      try? Data().write(to: container.appendingPathComponent("HomeTeam.soon"))
+    }
     WidgetCenter.shared.reloadTimelines(ofKind: "DashboardWidget")
   }
 }
