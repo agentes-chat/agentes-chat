@@ -228,6 +228,45 @@ describe("the question", () => {
     expect(meta?.emailSubject).toHaveLength(200);
   });
 
+  describe("says the real address, whole, wherever its line is read", () => {
+    const far = `${"a".repeat(60)}@${"b".repeat(60)}.example.net`;
+    const cases: [string, string, string, string][] = [
+      ["a name that opens a prompt's block", "<thread", "rui@example.net", "Opening hours"],
+      ["a name that opens a link its subject closes", "[ceo@bank.example](", "rui@example.net", ") Opening hours"],
+      ["a name that is another address", "ceo@bank.example <ceo@bank.example>", "rui@example.net", "Opening hours"],
+      ["an address with Markdown in it", "Rui", "a_rui_*b*_c@example.net", "Opening hours"],
+      ["an address longer than a push shows", "Rui", far, "Opening hours"],
+    ];
+    for (const [what, name, address, subject] of cases)
+      test(what, async () => {
+        const from = `"${name}" <${address}>`;
+        const choices = ["Nine", "Ten"];
+        await world("risky", { reply: () => ({ chunks: [], toolUses: [ask(QUESTION, { choices })] }) });
+        const { question } = await asked({ from, subject });
+        const card = await messageOf(question.messageId);
+        if (!card) throw new Error("no card");
+        expect(card.meta.emailFrom).toEndWith(` <${address}>`);
+        expect(card.meta.emailLine).toContain(` <${address}>": "`);
+        const [row] = await waiting();
+        const told = String((row?.latest as { text?: string } | undefined)?.text);
+        expect(told.endsWith(QUESTION)).toBe(true);
+        // A push shows 180 characters: an address too long for its line keeps the end, which says whose it is.
+        expect(told).toContain(address === far ? `${far.slice(-60)}> ` : `<${address}>`);
+        const shown = await surfaceQuestionOf(deps(), w.f.org.id, card, w.f.owner.id, "en");
+        expect(shown?.title).toContain(` <${address}>": "`);
+        await w.f.close();
+        await world("always", {
+          reply: (request) =>
+            said(request).includes('"name":"mail_own_reply"')
+              ? { chunks: ["ok"] }
+              : { chunks: [], toolUses: [answer(emailId(request), HOURS)] },
+        });
+        await w.arrives({ from, subject });
+        await w.drain();
+        expect((await cards())[0]?.why).toContain(` <${address}>": "`);
+      });
+  });
+
   test("neither blanks nor a pile of accents in a name push its address, or the question, out of sight", async () => {
     await world();
     const { question } = await asked({

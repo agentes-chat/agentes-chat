@@ -85,6 +85,7 @@ import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/rep
 import { appAuthorOf } from "../integrations/author";
 import { MAIL_SCOPES } from "../mail/accounts";
 import { fileIdsOf } from "../mail/files";
+import { senderParts } from "../mail/text";
 import { ownTyped } from "../message-origin";
 import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
@@ -124,7 +125,7 @@ import {
   toolCommand,
   toolDetail,
 } from "../tool-detail";
-import { quotedUntrusted, untrustedBlock, withoutNewMessage } from "../untrusted";
+import { untrustedBlock, withoutNewMessage } from "../untrusted";
 import { certificatesAsked } from "../vault";
 import { isPersonalWorkspace } from "../workspace-mode";
 import { checkToolCall } from "./checks";
@@ -723,7 +724,9 @@ const heldForPerson = (output: ToolOutput) =>
 
 /**
  * Who wrote the email behind a run (their name and address) and its subject, for a card: outside words, one line each
- * with nothing hidden. `line`: both in one, quoted. Null for any other run.
+ * with nothing hidden and no link. `line`: both in one, quoted. People are told to trust the address, and whoever wrote
+ * picked everything around it, so nothing that rewrites text runs over the parts joined. A prompt cleans it for itself.
+ * Null for any other run.
  */
 export async function emailOnCard(
   db: ToolContext["db"],
@@ -738,13 +741,14 @@ export async function emailOnCard(
   const subject = (row?.meta.mail as { subject?: unknown } | undefined)?.subject;
   // `plainLines` after it: no gap of blank characters before the address, no pile of accents over the question.
   const plain = (text: string) => plainLines(stripInvisible(text)).trim();
-  const from = plain(appAuthorOf(row?.meta)?.sender ?? "");
-  const about = cutMarked(typeof subject === "string" ? plain(subject) : "", 200);
+  const { name, address } = senderParts(appAuthorOf(row?.meta)?.sender ?? "");
+  const [called, writes] = [inertLinks(plain(name)), plain(address)];
+  const from = called ? `${called} <${writes}>` : writes;
+  const about = cutMarked(typeof subject === "string" ? inertLinks(plain(subject)) : "", 200);
   return {
     from,
     subject: about,
-    // Wide enough for the longest name and address: the address ends it, and the name before it is whatever they typed.
-    line: [from, about].flatMap((part) => (part ? [quotedUntrusted(part, 400)] : [])).join(": "),
+    line: [from, about].flatMap((part) => (part ? [JSON.stringify(part)] : [])).join(": "),
   };
 }
 
@@ -2893,7 +2897,7 @@ export function createToolGateway(deps: {
         }
         // The email itself stays in a room nobody opens: its card says whose it is.
         const email = await emailOnCard(ctx.db, ctx.orgId, authority);
-        const said = onCard([email?.line, why].filter(Boolean).join("\n\n"));
+        const said = [email?.line, onCard(why)].filter(Boolean).join("\n\n");
         const ask = (db: Executor) =>
           db
             .insert(approvals)

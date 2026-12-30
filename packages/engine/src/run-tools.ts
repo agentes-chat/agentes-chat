@@ -1238,7 +1238,7 @@ export async function postPauseCards(
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
   const email = fromEmail ? await emailOnCard(tx, run.orgId, authority) : null;
-  const emailLine = inertLinks(email?.line ?? "");
+  const emailLine = email?.line ?? "";
   // Whoever wrote it can steer the agent's words on the card: no address in them is a link, and each text is one line
   // with nothing hidden, so none of them passes for the server's line about the email.
   const shown = (text: string) => (fromEmail ? inertLinks(stripInvisible(text)) : text);
@@ -1347,9 +1347,7 @@ export async function postPauseCards(
     const message = await card(asked, question.text, {
       ...questionCardMeta(question, why),
       // The line in its parts too, which the card shows apart (`questionEmailOf`).
-      ...(email && emailLine
-        ? { emailLine, emailFrom: inertLinks(email.from), emailSubject: inertLinks(email.subject) }
-        : {}),
+      ...(email && emailLine ? { emailLine, emailFrom: email.from, emailSubject: email.subject } : {}),
       ...(fromEmail ? { readOutside: true } : {}),
     });
     const [linked] = await tx

@@ -13,11 +13,12 @@ import { readableChannelIds, readsOrMayJoin } from "./channels";
 import { codeSessionOfChannel } from "./code-sessions";
 import { confidentialThreadSql, isConfidential } from "./confidential";
 import { followThread, threadFollowChoices } from "./follows";
-import { cutMarked } from "./format";
+import { cutMarked, cutTextEnd } from "./format";
 import { wordsStamp } from "./forwarded";
 import { type Assignee, assigneesOfIssue } from "./issue-assignees";
 import { fileOfConversation } from "./live/conversation";
 import { type TaskEnd, taskEndLine } from "./machine-task-text";
+import { senderParts } from "./mail/text";
 import { isMediaAfterReply } from "./media";
 import { inMillisecondOf } from "./message-place";
 import { type PreviewMeta, previewMediaKind, previewMeta, readableBody } from "./message-preview";
@@ -35,6 +36,7 @@ import {
   requoteNotifications,
   resolveNotifications,
   retargetNotifications,
+  SNIPPET_LENGTH,
   threadLabel,
   unaskedGroup,
 } from "./notifications";
@@ -659,10 +661,17 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
   // Asked for an email: whose it is comes first, wherever the question is read or answered from.
   const { emailLine, emailFrom, emailSubject, why } = channel?.card ?? {};
-  // Whoever wrote picked their name: one that would push the address out of the line leaves it instead.
+  // Whoever wrote picked their name: one that would push the address out of the line leaves it instead. An address too
+  // long for it keeps its end, which says whose it is.
   const crowded = emailFrom && JSON.stringify(emailFrom).length > EMAIL_LINE_LENGTH;
-  const lead = crowded ? emailFrom.slice(Math.max(0, emailFrom.lastIndexOf("<"))) : emailLine;
-  const text = lead ? `${cutMarked(lead, EMAIL_LINE_LENGTH)} ${q.text}` : q.text;
+  const address = crowded ? `<${senderParts(emailFrom).address}>` : "";
+  const lead = !crowded
+    ? cutMarked(emailLine ?? "", EMAIL_LINE_LENGTH)
+    : address.length > EMAIL_LINE_LENGTH
+      ? `…${cutTextEnd(address, EMAIL_LINE_LENGTH - 1)}`
+      : address;
+  // The question alone is cleaned of its Markdown: the lead's address has to come out as it is.
+  const asks = notificationSnippet(q.text, SNIPPET_LENGTH - (lead ? lead.length + 1 : 0));
   const email = emailLine
     ? {
         question: q.text,
@@ -673,7 +682,7 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
     : undefined;
   const latest = sealed
     ? { text: "" }
-    : { text: notificationSnippet(text), suggestions: q.choices ?? undefined, email };
+    : { text: lead ? `${lead} ${asks}` : asks, suggestions: q.choices ?? undefined, email };
   const context = sealed ? "" : await questionContext(deps, q);
   // The message before it only for who reads its channel: an owner it falls back to may not.
   const readers = new Set<string>();
