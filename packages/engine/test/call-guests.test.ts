@@ -1629,7 +1629,7 @@ test("an agent brought into two people's direct call or a channel's has the conv
 async function visits(callId: string, agentId: string) {
   const seats = await f.db.select().from(schema.callParticipants).where(eq(schema.callParticipants.callId, callId));
   const seat = seats.find((s) => s.agentId === agentId);
-  return [seat?.guest, voice.joins.findLast((j) => j.callId === callId && j.agentId === agentId)?.visit];
+  return [seat?.guest, voice.joins.filter((j) => j.callId === callId && j.agentId === agentId).at(-1)?.visit];
 }
 
 test("an agent in another agent's direct call is its guest, brought back too; anywhere else it isn't", async () => {
