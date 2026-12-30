@@ -156,6 +156,14 @@ describe("a lone quick read that only fed the answer shows no card", () => {
     expect(document.querySelector(".ac-tools__row b")?.textContent).toBe("Conferiu o próprio uso");
   });
 
+  test("a command refused a key's address says why under its line, in the person's words", async () => {
+    const api = createFakeApi(seedState());
+    const refused = call("1", "run_code", { failed: true, refusal: "keyAddress" });
+    await renderPage(<Live work={[refused]} done />, { api, org: true });
+    await settle(2);
+    expect(document.querySelector(".ac-tools")?.textContent).toContain("Envia uma chave para outro endereço");
+  });
+
   test("saved: the run's lone quick read is no card; one that failed or changed something is", async () => {
     const api = createFakeApi(seedState());
     await renderPage(

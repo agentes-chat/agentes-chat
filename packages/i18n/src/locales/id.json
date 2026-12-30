@@ -21742,7 +21742,8 @@
         "policy": "Tidak diizinkan dalam jenis pekerjaan ini",
         "outsideFed": "Dimulai oleh webhook atau pesan aplikasi, jadi tidak bisa melakukan ini",
         "credential": "Mengirim sesuatu yang tampak seperti kunci",
-        "repo": "Repositori itu tidak ada di daftar agen"
+        "repo": "Repositori itu tidak ada di daftar agen",
+        "keyAddress": "Mengirim kunci ke alamat lain"
       },
       "gave": "diberikan",
       "answered": "dijawab",

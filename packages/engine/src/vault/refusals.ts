@@ -147,7 +147,6 @@ export const refuse = {
     ),
   wrongSite: (label: string, host: string) =>
     new VaultRefusal("wrong_site", `This login is for ${label}. The page is on ${host}, so it isn't typed there.`),
-  // Its first line is what the line of work shows people.
   otherAddress: (item: VaultItemNaming & { ownerUserId: string | null }, known: string[], host: string) =>
     new VaultRefusal(
       "wrong_address",
@@ -198,5 +197,10 @@ export const refuse = {
  */
 export function vaultRefusalOutput(error: unknown): ToolOutput | null {
   if (!(error instanceof VaultRefusal)) return null;
-  return { content: error.message, isError: true, data: { code: `vault.${error.code}` } };
+  return {
+    content: error.message,
+    isError: true,
+    // `refusal`: said in the person's words under the call's line (`chat.work.refusal.keyAddress`).
+    data: { code: `vault.${error.code}`, ...(error.address ? { refusal: "keyAddress" } : {}) },
+  };
 }

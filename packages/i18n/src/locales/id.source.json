@@ -54755,6 +54755,9 @@
   "chat.work.refusal.repo": {
     "value": "That repository isn't on the agent's list"
   },
+  "chat.work.refusal.keyAddress": {
+    "value": "It sends a key to another address"
+  },
   "chat.work.gave": {
     "value": "given"
   },

@@ -22517,7 +22517,8 @@
         "policy": "Niet toegestaan bij dit soort werk",
         "outsideFed": "Gestart door een webhook of het bericht van een app, dus dit mag niet",
         "credential": "Het verstuurt iets wat op een sleutel lijkt",
-        "repo": "Die repository staat niet op de lijst van de agent"
+        "repo": "Die repository staat niet op de lijst van de agent",
+        "keyAddress": "Het verstuurt een sleutel naar een ander adres"
       },
       "gave": "gegeven",
       "answered": "beantwoord",

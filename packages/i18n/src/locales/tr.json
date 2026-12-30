@@ -22365,7 +22365,8 @@
         "policy": "Bu tür işlerde izin verilmiyor",
         "outsideFed": "Bir webhook veya bir uygulamanın mesajıyla başladı, bu yüzden bunu yapamaz",
         "credential": "Anahtara benzeyen bir şey gönderiyor",
-        "repo": "Bu depo ajanın listesinde değil"
+        "repo": "Bu depo ajanın listesinde değil",
+        "keyAddress": "Bir anahtarı başka bir adrese gönderiyor"
       },
       "gave": "verildi",
       "answered": "yanıtlandı",

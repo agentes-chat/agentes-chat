@@ -23604,6 +23604,7 @@ export const ptBR = {
         outsideFed: "Iniciado por um webhook ou pela mensagem de um app, então não pode fazer isso",
         credential: "Envia o que parece uma chave",
         repo: "Esse repositório não está na lista do agente",
+        keyAddress: "Envia uma chave para outro endereço",
       },
       gave: "recebeu",
       answered: "devolveu",

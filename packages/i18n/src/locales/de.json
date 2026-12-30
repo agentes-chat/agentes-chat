@@ -22445,7 +22445,8 @@
         "policy": "Bei dieser Art Arbeit nicht erlaubt",
         "outsideFed": "Von einem Webhook oder der Nachricht einer App gestartet, daher nicht erlaubt",
         "credential": "Es sendet etwas, das wie ein Schlüssel aussieht",
-        "repo": "Dieses Repository steht nicht auf der Liste des Agenten"
+        "repo": "Dieses Repository steht nicht auf der Liste des Agenten",
+        "keyAddress": "Es sendet einen Schlüssel an eine andere Adresse"
       },
       "gave": "übergeben",
       "answered": "beantwortet",

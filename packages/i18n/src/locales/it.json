@@ -23171,7 +23171,8 @@
         "policy": "Non consentito in questo tipo di lavoro",
         "outsideFed": "Avviato da un webhook o dal messaggio di un'app, quindi non può farlo",
         "credential": "Invia qualcosa che sembra una chiave",
-        "repo": "Questo repository non è nell'elenco dell'agente"
+        "repo": "Questo repository non è nell'elenco dell'agente",
+        "keyAddress": "Invia una chiave a un altro indirizzo"
       },
       "gave": "dato",
       "answered": "risposto",

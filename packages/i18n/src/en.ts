@@ -24437,6 +24437,8 @@ export const en = {
         outsideFed: "Started by a webhook or an app's message, so it can't do this",
         credential: "It sends what looks like a key",
         repo: "That repository isn't on the agent's list",
+        /** A command that would send a Vault key to another address than its own. */
+        keyAddress: "It sends a key to another address",
       },
       gave: "given",
       answered: "answered",
