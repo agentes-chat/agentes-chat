@@ -141,7 +141,7 @@ const markLead = (el: HTMLElement | null) => {
 
 /** `text` with the agent's name, where it first stands as a word, drawn as `AgentWho`. */
 export function withAgentFace(text: string, name: string, agentId?: string): ReactNode {
-  return withAgentFaces(text, [{ name, agentId }]);
+  return withFaces(text, [{ name, agentId }]);
 }
 
 /** Someone a sentence names: an agent (`agentId`, `working` while the sentence says it works) or a person. */
@@ -172,7 +172,13 @@ export function namedStopper(stopper: Stopper, names: StopperNames): Named[] {
  * à [face] Ada"). Someone with no id here (they left, an app) stays as words.
  */
 export function withAgentFaces(text: string, named: readonly Named[]): ReactNode {
-  const who = named.filter((w) => w.name && (w.agentId || w.personId));
+  return withFaces(
+    text,
+    named.filter((w) => w.name && (w.agentId || w.personId)),
+  );
+}
+
+function withFaces(text: string, who: readonly Named[]): ReactNode {
   const parts = splitAtNames(
     text,
     who.map((w) => w.name),

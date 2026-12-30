@@ -434,7 +434,7 @@ export function StopPill({
   messageId,
 }: {
   agent: string;
-  /** The stopped agent, for its face. */
+  /** The stopped agent, for its face; none under its own reply, which has it. */
   agentId?: string | null;
   who: StopWho;
   fallback?: string | null;

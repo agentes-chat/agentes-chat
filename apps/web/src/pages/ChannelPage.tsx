@@ -5513,7 +5513,6 @@ function StoppedLine({
   return (
     <StopPill
       agent={agent}
-      agentId={owner?.agentId}
       who={{ notice: stop?.notice, at: stop?.at, byUserId, byAgentId }}
       fallback={fallback}
       cont={go}

@@ -2034,7 +2034,6 @@ function StoppedLine({
     <View style={[styles.stopped, inset ? { paddingLeft: inset } : null]}>
       <StopPill
         agent={agentName}
-        agentId={m.author.type === "agent" ? m.author.id : null}
         notice={stop?.notice}
         at={stop?.message.createdAt}
         byUserId={by}

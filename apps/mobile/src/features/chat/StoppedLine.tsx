@@ -38,7 +38,7 @@ export function StopPill({
 }: {
   /** The agent's name, as the sentence says it ("You stopped Ada"). */
   agent: string;
-  /** The stopped agent, for its face. */
+  /** The stopped agent, for its face; none under its own reply, which has it. */
   agentId?: string | null;
   /** The `run_stopped` notice the agent got: who, their name, the reason. */
   notice?: StoppedNotice | null;
