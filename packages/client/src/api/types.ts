@@ -6688,11 +6688,12 @@ export interface AgentOwnMcp {
 
 /**
  * The tool servers of the viewer's own right hand (ADR 0137, addendum of 2026-12-29), on the computer it thinks on.
- * `from`: the agent each comes from; null for one on the viewer's own computer, off until they add it.
+ * `on`: their own choice; `waits`: why one that is on doesn't start: the others leave no room, or a key they may not
+ * use. `from`: the agent each comes from; null for one on the viewer's own computer, off until they add it.
  */
 export interface RightHandToolServers {
   computer: string;
-  servers: { name: string; on: boolean; from: string | null }[];
+  servers: { name: string; on: boolean; waits: "room" | "key" | null; from: string | null }[];
 }
 
 /** One server as `PUT …/computer/own-mcp` takes it: its hand-picked keys and the tools it hides from the agent. */

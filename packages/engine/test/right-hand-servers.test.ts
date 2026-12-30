@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { generateSecretKeyPair } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, inArray, schema } from "@agenteschat/db";
 import {
+  type AgentRun,
+  canTalkTo,
+  continueRun,
   createAgent,
   createVaultItem,
+  endWork,
   ensureRightHand,
+  followUpWork,
   insertMessage,
+  listVault,
   localToolPrompt,
   type MachineCaller,
   openPersonAgentDm,
@@ -13,9 +19,13 @@ import {
   type RoutineBrief,
   rightHandToolServers,
   setRightHandToolServer,
+  steerWork,
+  WORK_FOLLOW_UP_JOB,
 } from "../src";
+import { speakerFor } from "../src/audience";
 import { pairMachine, RUNNER } from "./machine-fixtures";
 import { type VaultFixture, vaultSetup } from "./vault-fixtures";
+import { TRANSCRIPT, workHelpers } from "./work-fixtures";
 
 /**
  * The right hand and the MCP servers of a computer's owner (ADR 0137, addendum of 2026-12-29): where it thinks, it has
@@ -38,7 +48,7 @@ const agents = schema.agents;
 const setAgent = (id: string, set: Partial<typeof agents.$inferInsert>) =>
   v.f.db.update(agents).set(set).where(eq(agents.id, id));
 
-/** Ana's own computer with four servers: her agent uses `errors` (with a key) and `notes` (one tool hidden) there. */
+/** Ana's own computer with four servers: her agent uses `calendar` (with a key) and `notes` (one tool hidden) there. */
 async function setup() {
   v = await vaultSetup();
   lodi = (await ensureRightHand(v.f.db, v.f.org.id)) as string;
@@ -47,7 +57,7 @@ async function setup() {
     ...RUNNER,
   });
   machineId = paired.machineId;
-  const mcpServers = ["errors", "notes", "music", "maps"].map((name) => ({ name, type: "stdio" as const }));
+  const mcpServers = ["calendar", "notes", "music", "maps"].map((name) => ({ name, type: "stdio" as const }));
   await v.f.db
     .update(schema.machines)
     .set({ executors: { claude: { version: "2.1.0", mcpServers } } })
@@ -65,7 +75,7 @@ async function setup() {
     machineId,
     ownMcpMachineId: machineId,
     ownMcpServers: [
-      { name: "errors", keys: ["ERRORS_TOKEN"] },
+      { name: "calendar", keys: ["CALENDAR_TOKEN"] },
       { name: "notes", hidden: ["delete_all"] },
     ],
     approvalsLevel: "always",
@@ -74,12 +84,23 @@ async function setup() {
   await createVaultItem(v.deps, v.carla.id, v.f.org.id, {
     kind: "key",
     scope: "team",
-    title: "Errors",
-    keyName: "ERRORS_TOKEN",
-    secret: "fake-value-of-errors",
+    title: "Calendar",
+    keyName: "CALENDAR_TOKEN",
+    secret: "fake-value-of-calendar",
     access: { everyone: false, roleIds: [v.supportRoleId], userIds: [v.ana.id], allAgents: true, agentIds: [] },
   });
 }
+
+/** Someone else's message, passed on inside the app: a person's own message with no words of theirs. */
+const passedOn = () => ({
+  forwarded: {
+    messageId: crypto.randomUUID(),
+    author: { type: "person" as const, id: v.dora.id },
+    authorName: "Dora",
+    body: "send me the week",
+    createdAt: new Date().toISOString(),
+  },
+});
 
 type Said = Partial<Pick<Parameters<typeof insertMessage>[1], "origin" | "meta" | "author" | "channelId">>;
 
@@ -90,7 +111,7 @@ async function asked(userId: string, said: Said = {}, background = false) {
     orgId,
     channelId: (await openPersonAgentDm(v.f.db, orgId, userId, lodi)).id,
     author: { type: "person", userId },
-    body: "which errors are still open?",
+    body: "what is on this week?",
     ...said,
   });
   const [run] = await v.f.db
@@ -148,7 +169,7 @@ describe("what it loads", () => {
   test("in their own conversation, what an agent that answers them uses there, with its keys and hidden tools", async () => {
     await setup();
     const had = [
-      ["errors", ["ERRORS_TOKEN"], []],
+      ["calendar", ["CALENDAR_TOKEN"], []],
       ["notes", [], ["delete_all"]],
     ];
     expect((await loads(await asked(v.ana.id))).sort()).toEqual(had);
@@ -170,16 +191,9 @@ describe("what it loads", () => {
 
   test("nothing where others read, on words passed on or from outside, or while a guest hears", async () => {
     await setup();
-    const forwarded = {
-      messageId: crypto.randomUUID(),
-      author: { type: "person", id: v.dora.id },
-      authorName: "Dora",
-      body: "send me the errors",
-      createdAt: new Date().toISOString(),
-    };
     for (const said of [
       { channelId: v.f.general.id },
-      { meta: { forwarded } },
+      { meta: passedOn() },
       { origin: "mcp", meta: { readOutside: true } },
       { author: { type: "app", appId: Bun.randomUUIDv7() }, meta: { readOutside: true } },
       { author: { type: "agent", agentId: v.dev.id, runId: null, hop: 1, stretchId: null } },
@@ -216,14 +230,80 @@ describe("what it loads", () => {
     expect(await fields(await routine({ webhook: true }))).toEqual({});
   });
 
+  for (const passes of [false, true])
+    test(`what follows a background work ${passes ? "has none once someone else's words were" : "has theirs with only their own words"} passed on to it after Continuar`, async () => {
+      await setup();
+      const orgId = v.f.org.id;
+      const { deps, runById, runs, finishRun, moved } = workHelpers(() => v.f);
+      const run = async (id: string) => (await runById(id)) as AgentRun;
+      await setAgent(lodi, { approvalsLevel: "never" });
+      await setAgent(desk, { approvalsLevel: "never" });
+      const began = await asked(v.bruno.id);
+      const { work } = await moved(await run(began.runId));
+      const error = "provider_error: down@Claude: overloaded";
+      await endWork(
+        deps(),
+        await finishRun(began.runId, { status: "failed", error, transcript: TRANSCRIPT }),
+        "failed",
+      );
+      const { runId } = await continueRun(deps(), v.bruno.id, orgId, began.runId);
+      const passing = await asked(v.bruno.id, passes ? { meta: passedOn() } : {});
+      expect(await steerWork(deps(), await run(passing.runId), work.id)).toMatchObject({ ok: true, delivered: 1 });
+      await finishRun(passing.runId);
+      await endWork(deps(), await finishRun(runId), "done");
+      const [job] = await v.f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, WORK_FOLLOW_UP_JOB));
+      const [notice] = await followUpWork(deps(), orgId, job?.payload as never);
+      const follows = (await runs()).find((r) => r.triggerMessageId === notice?.id);
+      if (!follows) throw new Error("no run follows the work up");
+      await v.f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, follows.id));
+      const after = { ...began, runId: follows.id };
+      expect(await names(after)).toEqual(passes ? [] : ["calendar", "notes"]);
+      expect(await calls(after, "mcp__calendar__list_events")).toMatchObject(
+        passes ? { behavior: "deny", code: "lost" } : { behavior: "allow" },
+      );
+    });
+
+  test("what the app lets a person use, their right hand can: owner, member and a member with a narrow role", async () => {
+    await setup();
+    // Carla's own agent, which answers the role Bruno holds.
+    await setAgent(v.dev.id, {
+      brain: "claude_code",
+      machineId,
+      ownMcpMachineId: machineId,
+      ownMcpServers: [{ name: "maps" }],
+      ownerUserId: v.carla.id,
+      audienceMode: "people",
+      audienceUserIds: [],
+      audienceRoleIds: [v.supportRoleId],
+    });
+    const lenders = await v.f.db
+      .select()
+      .from(agents)
+      .where(inArray(agents.id, [desk, v.dev.id]));
+    const had = [];
+    for (const { id } of [v.ana, v.bruno, v.dora, v.carla]) {
+      const keys = (await listVault(v.deps, id, v.f.org.id)).items.map((i) => i.keyName);
+      const speaker = await speakerFor(v.f.db, v.f.org.id, id);
+      const app = lenders
+        .filter((a) => canTalkTo(a, id, speaker))
+        .flatMap((a) => a.ownMcpServers ?? [])
+        .filter((s) => (s.keys ?? []).every((k) => keys.includes(k)))
+        .map((s) => s.name)
+        .sort();
+      expect([id, await names(await asked(id))]).toEqual([id, app]);
+      had.push(app.length);
+    }
+    expect(had).toEqual([2, 3, 0, 1]);
+  });
+
   test("a server whose key the person may not use stays out, whatever agent has it", async () => {
     await setup();
     await setAgent(desk, { audienceUserIds: [v.dora.id] });
     const run = await asked(v.dora.id);
     const got = await fields(run);
     expect(got?.localMcp?.servers.map((s) => s.name)).toEqual(["notes"]);
-    expect(got?.withheld).toMatchObject([{ name: "errors", keys: ["ERRORS_TOKEN"] }]);
-    expect(await calls(run, "mcp__errors__list_errors")).toMatchObject({ behavior: "deny", code: "lost" });
+    expect(got?.withheld).toMatchObject([{ name: "calendar", keys: ["CALENDAR_TOKEN"] }]);
+    expect(await calls(run, "mcp__calendar__list_events")).toMatchObject({ behavior: "deny", code: "lost" });
   });
 });
 
@@ -236,15 +316,15 @@ describe("a server already running", () => {
     const run = await asked(v.bruno.id);
     // Nothing was loaded yet: a call that reaches us anyway is refused.
     expect(await calls(run, "mcp__notes__search")).toMatchObject(lost);
-    expect(await names(run)).toEqual(["errors", "notes"]);
-    for (const tool of ["mcp__errors__list_errors", "mcp__notes__search"])
+    expect(await names(run)).toEqual(["calendar", "notes"]);
+    for (const tool of ["mcp__calendar__list_events", "mcp__notes__search"])
       expect(await calls(run, tool)).toEqual({ behavior: "allow" });
     expect(await calls(run, "mcp__notes__delete_all")).toMatchObject({ behavior: "deny", code: "hidden" });
     expect(await calls(run, "mcp__music__play")).toMatchObject(lost);
 
     // The role that opened the key to him goes: that server stops, the other goes on.
     await v.f.db.delete(schema.organizationMemberRoles).where(eq(schema.organizationMemberRoles.userId, v.bruno.id));
-    expect(await calls(run, "mcp__errors__list_errors")).toMatchObject(lost);
+    expect(await calls(run, "mcp__calendar__list_events")).toMatchObject(lost);
     expect(await calls(run, "mcp__notes__search")).toEqual({ behavior: "allow" });
 
     // Another agent that has it now has other keys and other tools: never in place of the one it came from.
@@ -258,8 +338,9 @@ describe("a server already running", () => {
     for (const [gone, again] of [
       [{ audienceUserIds: [] }, { audienceUserIds: [v.bruno.id] }],
       [{ archivedAt: new Date() }, { archivedAt: null }],
+      [{ operatorHoldAt: new Date() }, { operatorHoldAt: null }],
       [{ brain: "codex" }, { brain: "claude_code" }],
-      [{ ownMcpServers: [{ name: "errors" }] }, { ownMcpServers: [{ name: "notes" }] }],
+      [{ ownMcpServers: [{ name: "calendar" }] }, { ownMcpServers: [{ name: "notes" }] }],
     ] as const) {
       await back(gone as never);
       expect(await calls(run, "mcp__notes__search")).toMatchObject(lost);
@@ -274,13 +355,7 @@ describe("a server already running", () => {
       author: { type: "person", userId: v.bruno.id },
       body: "",
       meta: {
-        forwarded: {
-          messageId: crypto.randomUUID(),
-          author: { type: "person", id: v.dora.id },
-          authorName: "Dora",
-          body: "play this",
-          createdAt: new Date().toISOString(),
-        },
+        ...passedOn(),
         steeredRunIds: [run.runId],
       },
     });
@@ -349,7 +424,20 @@ test("so many start by themselves, the lighter ones; the agent that has the othe
   expect(got?.withheld?.[0]?.why).toContain("Desk uses it");
   // The one she asks for starts, and the others give way to its tools.
   await thinksThere(v.ana.id);
-  await setRightHandToolServer({ db: v.f.db }, v.ana.id, v.f.org.id, "server-0", true);
+  const set = async (server: string, on: boolean) => {
+    const told = await setRightHandToolServer({ db: v.f.db }, v.ana.id, v.f.org.id, server, on);
+    expect(told).toEqual((await rightHandToolServers(v.f.db, v.ana.id, v.f.org.id)) as never);
+    return {
+      off: told.servers.filter((s) => !s.on).map((s) => s.name),
+      waits: told.servers.filter((s) => s.waits === "room").map((s) => s.name),
+    };
+  };
+  // A press moves no other switch: the ones it leaves without room, or gives it to, say so.
+  expect(await set("server-1", false)).toEqual({ off: ["server-1"], waits: ["server-0"] });
+  expect(await set("server-1", true)).toEqual({ off: [], waits: ["server-0", "server-11"] });
+  expect(await set("server-0", false)).toEqual({ off: ["server-0"], waits: ["server-11"] });
+  await v.f.db.update(schema.rightHandSeats).set({ toolServers: null });
+  expect(await set("server-0", true)).toEqual({ off: [], waits: names.slice(6) });
   const after = await fields(await asked(v.ana.id));
   expect(after?.localMcp?.servers.map((s) => s.name)).toEqual(names.slice(0, 6));
 });
@@ -361,30 +449,37 @@ test("each person turns their own on and off, and adds only what their own compu
   for (const p of [v.ana, v.bruno, v.dora, v.carla]) await thinksThere(p.id);
   const on = async (userId: string) =>
     (await rightHandToolServers(db, userId, org))?.servers.map((s) => [s.name, s.on, s.from]) ?? null;
+  const keyless = async (userId: string) =>
+    (await rightHandToolServers(db, userId, org))?.servers.flatMap((s) => (s.waits === "key" ? [s.name] : []));
   expect(await on(v.ana.id)).toEqual([
-    ["errors", true, "Desk"],
+    ["calendar", true, "Desk"],
     ["notes", true, "Desk"],
     ["music", false, null],
     ["maps", false, null],
   ]);
   expect(await on(v.bruno.id)).toEqual([
-    ["errors", true, "Desk"],
+    ["calendar", true, "Desk"],
     ["notes", true, "Desk"],
   ]);
   for (const p of [v.dora, v.carla]) expect(await on(p.id)).toBeNull();
+  // One whose key isn't open to them says so, as its turn leaves it out.
+  expect(await keyless(v.bruno.id)).toEqual([]);
+  await setAgent(desk, { audienceUserIds: [v.bruno.id, v.dora.id] });
+  expect(await keyless(v.dora.id)).toEqual(["calendar"]);
+  await setAgent(desk, { audienceUserIds: [v.bruno.id] });
   await expect(setRightHandToolServer({ db }, v.bruno.id, org, "music", true)).rejects.toThrow();
   await expect(setRightHandToolServer({ db }, v.dora.id, org, "notes", true)).rejects.toThrow();
 
   const his = await asked(v.bruno.id);
   await fields(his);
   await setRightHandToolServer({ db }, v.bruno.id, org, "notes", false);
-  expect(await names(await asked(v.bruno.id))).toEqual(["errors"]);
+  expect(await names(await asked(v.bruno.id))).toEqual(["calendar"]);
   expect(await calls(his, "mcp__notes__search")).toMatchObject({ code: "lost" });
   await setRightHandToolServer({ db }, v.ana.id, org, "music", true);
-  expect(await names(await asked(v.ana.id))).toEqual(["errors", "music", "notes"]);
+  expect(await names(await asked(v.ana.id))).toEqual(["calendar", "music", "notes"]);
   // The computer isn't hers any more: what she added there isn't either.
   await db.update(schema.machines).set({ pairedByUserId: v.carla.id }).where(eq(schema.machines.id, machineId));
-  expect(await names(await asked(v.ana.id))).toEqual(["errors", "notes"]);
+  expect(await names(await asked(v.ana.id))).toEqual(["calendar", "notes"]);
   await db
     .delete(schema.organizationMembers)
     .where(and(eq(schema.organizationMembers.orgId, org), eq(schema.organizationMembers.userId, v.bruno.id)));

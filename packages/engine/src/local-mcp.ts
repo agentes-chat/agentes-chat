@@ -164,7 +164,7 @@ export async function ownMcpFields(
   await withhold(withheld);
   const unstarted = (lent?.later ?? []).map(({ name, agent }) => ({
     name,
-    why: `not started, so your answer comes sooner: ${agent} uses it and answers this person (ask_agent), or they turn it on for good in their settings for you`,
+    why: `not started, so your answer comes sooner: ${agent} uses it and answers this person (ask_agent), or they turn some others off in their settings for you, to make room`,
     reason: "later" as const,
   }));
   const left = [...withheld, ...unstarted];

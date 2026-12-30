@@ -3393,7 +3393,11 @@
     "servers": {
       "hint": "{{name}} ile konuşman, sana yanıt veren ajanların araç sunucularını aynı anahtarlar ve sınırlarla kullanır. Birini yalnızca kendin için kapat ya da kendi bilgisayarındakilerden birini aç.",
       "from": "{{agent}} ajanından",
-      "own": "Bilgisayarında"
+      "own": "Bilgisayarında",
+      "waits": {
+        "room": "Şimdi başlamıyor: diğerleri konuşmayı zaten dolduruyor. Yer açmak için birkaçını kapat.",
+        "key": "Başlamıyor: ihtiyaç duyduğu anahtar sana açık değil. Vault'u yöneten kişiden iste."
+      }
     },
     "computerYours": "Çalışma alanının bilgisayarındaki sana ait yer. Yalnızca sen izleyebilir veya kontrol edebilirsin.",
     "sharedName": "{{name}} (paylaşılan)",

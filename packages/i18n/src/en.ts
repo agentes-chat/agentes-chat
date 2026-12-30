@@ -3929,6 +3929,11 @@ export const en = {
       from: "From {{agent}}",
       /** Under a server no agent uses, on the computer the viewer connected. */
       own: "On your computer",
+      /** Under one that is on and doesn't start with the conversation: why, and what makes it start. */
+      waits: {
+        room: "Doesn't start now: the others already fill the conversation. Turn some off to make room.",
+        key: "Doesn't start: the key it needs isn't open to you. Ask whoever manages the Vault.",
+      },
     },
     /** Its "Computador" row: the computer is the viewer's own seat (ADR 0175). */
     computerYours: "Your own place on the workspace's computer. Only you can watch or control it.",

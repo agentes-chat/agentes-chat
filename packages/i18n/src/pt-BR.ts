@@ -3642,6 +3642,10 @@ export const ptBR = {
         "Sua conversa com a {{name}} usa os servidores de ferramentas dos agentes que respondem a você, com as mesmas chaves e os mesmos limites. Desligue um só para você, ou ligue um do seu próprio computador.",
       from: "De {{agent}}",
       own: "No seu computador",
+      waits: {
+        room: "Não começa agora: os outros já enchem a conversa. Desligue alguns para abrir espaço.",
+        key: "Não começa: a chave de que precisa não está liberada para você. Peça a quem cuida do Cofre.",
+      },
     },
     /** Its "Computador" row: the computer is the viewer's own seat (ADR 0175). */
     computerYours: "Seu espaço próprio no computador do workspace. Só você pode ver ou controlar.",

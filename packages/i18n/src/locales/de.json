@@ -3402,7 +3402,11 @@
     "servers": {
       "hint": "Dein Gespräch mit {{name}} nutzt die Tool-Server der Agenten, die dir antworten, mit denselben Schlüsseln und Grenzen. Schalte einen nur für dich aus, oder einen von deinem eigenen Computer ein.",
       "from": "Von {{agent}}",
-      "own": "Auf deinem Computer"
+      "own": "Auf deinem Computer",
+      "waits": {
+        "room": "Startet jetzt nicht: Die anderen füllen das Gespräch schon. Schalte einige aus, um Platz zu schaffen.",
+        "key": "Startet nicht: Der nötige Schlüssel ist für dich nicht freigegeben. Frag, wer den Vault verwaltet."
+      }
     },
     "computerYours": "Dein eigener Platz auf dem Computer des Workspace. Nur du kannst zusehen oder steuern.",
     "sharedName": "{{name}} (geteilt)",

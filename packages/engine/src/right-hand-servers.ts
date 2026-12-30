@@ -17,7 +17,7 @@ import {
   reportedServers,
   vaultKeysFor,
 } from "./sandbox";
-import { runMayUseKeys } from "./vault";
+import { keysOutOfReach, runMayUseKeys } from "./vault";
 
 const { agentRunSteps, agents } = schema;
 
@@ -50,8 +50,8 @@ export interface LentServer {
 /**
  * What a turn starts by itself. Claude Code starts servers three at a time and waits for them, so each three more make
  * a conversation's first answer wait for one more start; and the right hand's turn has no search for tools, so every
- * one goes whole with each of its model calls. Past either, the servers with fewer tools start and the others wait to
- * be turned on.
+ * one goes whole with each of its model calls. Past either, the servers with fewer tools start and the others wait
+ * until some are turned off.
  */
 const STARTS = { servers: 10, tools: 300 };
 
@@ -61,7 +61,7 @@ export const toolServerName = (server: string) => server.replace(/[^A-Za-z0-9_-]
 /**
  * Every way `personId`'s right hand may have a server of `machine` now, the preferred one of each server first: from
  * their own agent, then the one that hides least. An agent gives while it uses the server there itself and answers them
- * (`audienceSql`, its plan included): archived, moved or on another AI, it gives nothing.
+ * (`audienceSql`, its plan included): archived, held (`standing.ts`), moved or on another AI, it gives nothing.
  */
 async function lentServers(
   db: Executor,
@@ -92,6 +92,7 @@ async function lentServers(
           eq(agents.brain, "claude_code"),
           isNull(agents.builtin),
           isNull(agents.archivedAt),
+          isNull(agents.operatorHoldAt),
           audienceSql("agents", sql`${personId}::text`),
         ),
       )
@@ -129,7 +130,7 @@ function oneEach(servers: LentServer[]): LentServer[] {
   });
 }
 
-/** Of the servers that are on, those a turn starts with and those left for its person to turn on (`STARTS`). */
+/** Of the servers that are on, those a turn starts with and those that wait for room (`STARTS`). */
 function starting(servers: LentServer[]): { now: LentServer[]; later: LentServer[] } {
   const on = servers.filter((s) => s.on);
   const tools = (s: LentServer) => Math.max(0, (s.server.tools?.length ?? 0) - (s.pick.hidden?.length ?? 0));
@@ -158,6 +159,37 @@ export type RightHandServers = Extract<OwnMcpTurn, { servers: unknown }> & {
   later: { name: string; agent: string }[];
 };
 
+/** What a turn takes of each server: the keys its pick gives it or links by their name (`linkedKeys`), and its hidden tools. */
+async function withKeys(
+  db: Database,
+  orgId: string,
+  rightHand: string,
+  personId: string,
+  machine: MachineRow | null,
+  servers: LentServer[],
+) {
+  // Whose names link by themselves: the agent's with its computer's owner, as in its own turns.
+  const names = new Map<string, Promise<string[] | null>>();
+  const linkable = (agentId: string, viewer: string) => {
+    if (!names.has(agentId)) names.set(agentId, vaultKeysFor(db, orgId, agentId, viewer));
+    return names.get(agentId) as Promise<string[] | null>;
+  };
+  return Promise.all(
+    servers.map(async ({ server, from, pick }) => {
+      const vault = server.needs?.length
+        ? await linkable(from?.id ?? rightHand, from ? (machine?.pairedByUserId ?? personId) : personId)
+        : null;
+      const keys = [...(pick.keys ?? []), ...linkedKeys(server, pick, vault)];
+      return {
+        name: server.name,
+        ...(keys.length ? { keys } : {}),
+        ...(pick.hidden?.length ? { hidden: pick.hidden } : {}),
+        agentId: from?.id ?? null,
+      };
+    }),
+  );
+}
+
 /**
  * The servers a turn of the right hand loads, or null for none: only while all its person may use is its to use
  * (`rightHandReach`), so never in a channel, in a run words from outside or passed on started, nor where somebody else
@@ -178,26 +210,7 @@ export async function rightHandServers(
   const machine = await getMachine(db, turn.orgId, machineId);
   const { now, later } = starting(oneEach(await lentServers(db, turn.orgId, personId, machine)));
   if (now.length === 0) return null;
-  // Whose names link by themselves: the agent's with its computer's owner, as in its own turns.
-  const names = new Map<string, Promise<string[] | null>>();
-  const linkable = (agentId: string, viewer: string) => {
-    if (!names.has(agentId)) names.set(agentId, vaultKeysFor(db, turn.orgId, agentId, viewer));
-    return names.get(agentId) as Promise<string[] | null>;
-  };
-  const servers = await Promise.all(
-    now.map(async ({ server, from, pick }) => {
-      const vault = server.needs?.length
-        ? await linkable(from?.id ?? turn.agentId, from ? (machine?.pairedByUserId ?? personId) : personId)
-        : null;
-      const keys = [...(pick.keys ?? []), ...linkedKeys(server, pick, vault)];
-      return {
-        name: server.name,
-        ...(keys.length ? { keys } : {}),
-        ...(pick.hidden?.length ? { hidden: pick.hidden } : {}),
-        agentId: from?.id ?? null,
-      };
-    }),
-  );
+  const servers = await withKeys(db, turn.orgId, turn.agentId, personId, machine, now);
   return {
     servers: servers.map(({ agentId: _, ...s }) => s),
     from: {
@@ -254,11 +267,14 @@ export async function rightHandServerInUse(
 export interface RightHandToolServers {
   /** The computer they are on: the one it thinks on. */
   computer: string;
-  /** `from`: the agent it comes from, by name; null for one on the person's own computer. */
-  servers: { name: string; on: boolean; from: string | null }[];
+  /**
+   * `on`: the person's own choice. `waits`: why one that is on doesn't start: the others leave no room (`STARTS`), or
+   * it needs a key this person may not use. `from`: the agent it comes from, by name; null for one on their computer.
+   */
+  servers: { name: string; on: boolean; waits: "room" | "key" | null; from: string | null }[];
 }
 
-/** The servers `actorId`'s own right hand may have where it thinks for them now, and which are on. */
+/** The servers `actorId`'s own right hand may have where it thinks for them now, and which are on and start. */
 export async function rightHandToolServers(
   db: Database,
   actorId: string,
@@ -273,14 +289,26 @@ export async function rightHandToolServers(
         .where(and(eq(agents.orgId, orgId), eq(agents.id, id)))
     : [];
   const thinks = agent ? await thinkingAgent(db, agent, actorId) : null;
-  if (thinks?.brain !== "claude_code" || !thinks.machineId) return null;
+  if (!agent || thinks?.brain !== "claude_code" || !thinks.machineId) return null;
   const machine = await getMachine(db, orgId, thinks.machineId);
   const servers = oneEach(await lentServers(db, orgId, actorId, machine));
   if (!machine || servers.length === 0) return null;
-  const starts = new Set(starting(servers).now);
+  const { now, later } = starting(servers);
+  const keyed = (await withKeys(db, orgId, agent.id, actorId, machine, now)).filter((s) => s.keys);
+  const closed = await keysOutOfReach(
+    db,
+    { orgId, agentId: agent.id, userId: actorId },
+    keyed.flatMap((s) => s.keys ?? []),
+  );
+  const keyless = new Set(keyed.flatMap((s) => (s.keys?.some((k) => closed.has(k)) ? [s.name] : [])));
   return {
     computer: machine.name,
-    servers: servers.map((s) => ({ name: s.server.name, on: starts.has(s), from: s.from?.name ?? null })),
+    servers: servers.map((s) => ({
+      name: s.server.name,
+      on: s.on,
+      waits: later.includes(s) ? "room" : keyless.has(s.server.name) ? "key" : null,
+      from: s.from?.name ?? null,
+    })),
   };
 }
 
@@ -295,8 +323,12 @@ export async function setRightHandToolServer(
   server: string,
   on: boolean,
 ): Promise<RightHandToolServers> {
-  const now = await rightHandToolServers(deps.db, actorId, orgId);
-  if (!now?.servers.some((s) => s.name === server)) throw new NotFoundError("Not a tool server your right hand has");
+  const has = async () => {
+    const all = await rightHandToolServers(deps.db, actorId, orgId);
+    if (all?.servers.some((s) => s.name === server)) return all;
+    throw new NotFoundError("Not a tool server your right hand has");
+  };
+  await has();
   await setSeatToolServer(deps.db, orgId, actorId, server, on, deps.told);
   await recordAudit(deps.db, {
     orgId,
@@ -305,5 +337,6 @@ export async function setRightHandToolServer(
     target: { type: "agent", id: await rightHandId(deps.db, orgId) },
     details: { server, on },
   });
-  return { ...now, servers: now.servers.map((s) => (s.name === server ? { ...s, on } : s)) };
+  // Read again: one more or one less changes which of the others have room.
+  return has();
 }

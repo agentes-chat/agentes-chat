@@ -73,7 +73,11 @@ const RightHandToolServers = z
     servers: z.array(
       z.object({
         name: z.string(),
-        on: z.boolean(),
+        on: z.boolean().openapi({ description: "Your own choice." }),
+        waits: z.enum(["room", "key"]).nullable().openapi({
+          description:
+            "Why one that is on doesn't start with your conversation: the others leave no `room`, or it needs a `key` you may not use. Null when it starts, or is off.",
+        }),
         from: z.string().nullable().openapi({
           description: "The agent it comes from, by name; null for one on your own computer, off until you add it.",
         }),

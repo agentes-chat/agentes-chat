@@ -3673,7 +3673,11 @@
     "servers": {
       "hint": "Twoja rozmowa z {{name}} używa serwerów narzędzi agentów, którzy Ci odpowiadają, z tymi samymi kluczami i limitami. Wyłącz któryś tylko dla siebie albo włącz któryś z własnego komputera.",
       "from": "Od {{agent}}",
-      "own": "Na Twoim komputerze"
+      "own": "Na Twoim komputerze",
+      "waits": {
+        "room": "Teraz się nie uruchamia: pozostałe już wypełniają rozmowę. Wyłącz kilka, aby zrobić miejsce.",
+        "key": "Nie uruchamia się: potrzebny klucz nie jest dla Ciebie dostępny. Poproś osobę, która zarządza Vault."
+      }
     },
     "computerYours": "Twoje własne miejsce na komputerze przestrzeni roboczej. Tylko Ty możesz je oglądać lub nim sterować.",
     "sharedName": "{{name}} (wspólne)",

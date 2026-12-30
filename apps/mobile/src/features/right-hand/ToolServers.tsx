@@ -22,7 +22,7 @@ export function RightHandServersRow({ agentId }: { agentId: string }) {
           icon="plug"
           label={t("agentPage.toolServers.title", { machine: value.computer })}
           value={t("agentPage.overview.builtinCount", {
-            count: value.servers.filter((s) => s.on).length,
+            count: value.servers.filter((s) => s.on && !s.waits).length,
             total: value.servers.length,
           })}
           chevron
@@ -33,7 +33,7 @@ export function RightHandServersRow({ agentId }: { agentId: string }) {
   );
 }
 
-/** Each server the person's own right hand may use, with the agent it comes from and a switch of theirs alone. */
+/** Each server the person's own right hand may use: the agent it comes from, a switch of theirs alone, why it waits. */
 export function RightHandServersScreen({ name }: { name: string }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -70,6 +70,7 @@ export function RightHandServersScreen({ name }: { name: string }) {
             icon="plug"
             label={s.name}
             sub={s.from ? t("rightHand.servers.from", { agent: s.from }) : t("rightHand.servers.own")}
+            {...(s.waits ? { belowText: t(`rightHand.servers.waits.${s.waits}`), subLines: 0 } : {})}
             toggle={s.on}
             disabled={set.isPending}
             onPress={() =>

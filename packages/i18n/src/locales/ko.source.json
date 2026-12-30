@@ -8354,6 +8354,12 @@
   "rightHand.servers.own": {
     "value": "On your computer"
   },
+  "rightHand.servers.waits.room": {
+    "value": "Doesn't start now: the others already fill the conversation. Turn some off to make room."
+  },
+  "rightHand.servers.waits.key": {
+    "value": "Doesn't start: the key it needs isn't open to you. Ask whoever manages the Vault."
+  },
   "rightHand.computerYours": {
     "value": "Your own place on the workspace's computer. Only you can watch or control it."
   },

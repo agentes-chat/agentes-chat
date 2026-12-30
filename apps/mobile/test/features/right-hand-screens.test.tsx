@@ -22,6 +22,7 @@ import {
 const { NoAiCard } = await import("../../src/features/ai/NoAiCard");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
 const { AgentProfileScreen } = await import("../../src/features/agents/AgentProfileScreen");
+const { AgentToolServersScreen } = await import("../../src/features/agents/AgentToolServersScreen");
 const { MemoryScreen } = await import("../../src/features/memory/MemoryScreen");
 const { AGAIN_MS } = await import("../../src/lib/nav");
 const { RightHandSettingsScreen } = await import("../../src/features/right-hand/SettingsScreen");
@@ -57,6 +58,38 @@ function held<Args extends unknown[], T>(call: (...args: Args) => Promise<T>) {
     });
   return { sent, holding };
 }
+
+describe("the tool servers of the person's own right hand", () => {
+  const withServers = () =>
+    Object.assign(team([]), {
+      rightHandServers: {
+        computer: "Studio",
+        servers: [
+          { name: "team-calendar", on: true, waits: null, from: "Ada" },
+          { name: "maps", on: true, waits: "room", from: "Ada" },
+          { name: "music", on: false, waits: null, from: null },
+        ],
+      },
+    } satisfies Partial<FakeState>);
+
+  test("a member's page has the row, with how many start, and none where it has no server", async () => {
+    await show(<RightHandSettingsScreen />, { state: team([]) });
+    expect(words()).not.toContain("Tool servers on");
+    await show(<RightHandSettingsScreen />, { state: withServers() });
+    await press(/^Tool servers on Studio, .*1 of 3/);
+    expect(phone.opened.at(-1)).toEqual({ pathname: "/agent-tools/[id]", params: { id: LODI_ID } });
+  });
+
+  test("each says which agent it comes from, and one that is on and waits for room says so", async () => {
+    const state = withServers();
+    await show(<AgentToolServersScreen agentId={LODI_ID} />, { state });
+    for (const line of ["From Ada", "On your computer", "Turn some off to make room"]) expect(words()).toContain(line);
+    expect(["team-calendar", "maps", "music"].map(isOn)).toEqual([true, true, false]);
+    await press(/^team-calendar/);
+    expect(asked(state, "sandbox.setRightHandServer")).toEqual([[ORG_ID, "team-calendar", false]]);
+    expect(isOn("team-calendar")).toBe(false);
+  });
+});
 
 describe("the right hand's settings", () => {
   const screen = <RightHandSettingsScreen />;

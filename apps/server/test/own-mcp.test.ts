@@ -140,8 +140,8 @@ test("own MCP servers: whoever connected the computer picks them, and Claude Cod
   expect(await (await api(mine)).json()).toEqual({
     computer: "MacBook",
     servers: [
-      { name: "notes", on: true, from: "Dev" },
-      { name: "tracker", on: true, from: "Dev" },
+      { name: "notes", on: true, waits: null, from: "Dev" },
+      { name: "tracker", on: true, waits: null, from: "Dev" },
     ],
   });
   expect((await api(mine, { method: "PUT", json: { server: "tracker", on: false } })).status).toBe(200);

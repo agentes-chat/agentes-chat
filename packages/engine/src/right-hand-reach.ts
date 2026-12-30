@@ -1,23 +1,24 @@
 import type { Executor } from "@agenteschat/db";
 import {
   actsForNobody,
+  cameFromRun,
   messageRoot,
   messagesAsked,
+  noticedWorkRuns,
   type RunAuthority,
   returnsTo,
-  rootMessageId,
   runAuthorityById,
   runChain,
-  runTrigger,
   writtenInto,
 } from "./authority";
 import { guestHere } from "./calls/seats";
 import { forwardedOf } from "./forwarded";
 import { asksAsPerson } from "./message-origin";
 import { callAskOf } from "./notices";
+import { passedOnAsks } from "./reply-policy";
 import { routineCreatorOf } from "./requester";
 import { isRightHandId, rightHandAwayRun, routineCreatorReader } from "./right-hand";
-import { askedBeside } from "./run-inbox";
+import { askedOfRuns } from "./run-inbox";
 import { outsideText } from "./tools/run-policy";
 
 /**
@@ -55,41 +56,64 @@ export async function rightHandReach(
   return { personId, alone: true, full };
 }
 
-type Asked = Awaited<ReturnType<typeof writtenInto>>[number];
+type Asked = Awaited<ReturnType<typeof messagesAsked>>[number];
 
-/** Whether everything the run and the ones it goes on from were asked is `personId`'s own, theirs alone to hear. */
+/**
+ * Whether everything the run and the ones it goes on from were asked is `personId`'s own, theirs alone to hear. What
+ * reached one of them counts with the runs behind it in turn: work that comes back brings what it was asked.
+ */
 async function askedByThem(db: Executor, run: { orgId: string; agentId: string; runId: string }, personId: string) {
   const { orgId, agentId } = run;
-  const [trigger, chain] = await Promise.all([runTrigger(db, orgId, run.runId), runChain(db, orgId, run.runId)]);
-  if (!trigger || !chain) return false;
-  const [first] = await messagesAsked(db, orgId, [trigger.triggerMessageId]);
-  if (!first) return false;
-  const joined = await writtenInto(db, orgId, chain.runIds);
-  const { own, beside } = await askedBeside(db, orgId, agentId, chain.runIds);
-  for (const m of [first, ...joined, ...beside]) if (!(await theirs(db, orgId, m, personId, own))) return false;
+  const runs = new Set<string>();
+  const own = new Set<string>();
+  const asked = new Map<string, Asked>();
+  for (let from = [run.runId]; from.length > 0; ) {
+    const chains = await Promise.all(from.map((id) => runChain(db, orgId, id)));
+    if (chains.includes(null)) return false;
+    const found = [...new Set(chains.flatMap((chain) => chain?.runIds ?? []))].filter((id) => !runs.has(id));
+    for (const id of found) runs.add(id);
+    const [read, joined] = await Promise.all([askedOfRuns(db, orgId, agentId, found), writtenInto(db, orgId, found)]);
+    for (const id of read.own) own.add(id);
+    const fresh = [...read.asked, ...joined].filter((m) => !asked.has(m.id));
+    for (const m of fresh) asked.set(m.id, m);
+    const behind = await Promise.all(fresh.map((m) => behindMessage(db, orgId, m)));
+    for (const m of behind.flatMap((b) => b.asks)) asked.set(m.id, m);
+    from = [...new Set(behind.flatMap((b) => b.runIds))].filter((id) => !runs.has(id));
+  }
+  for (const m of asked.values()) if (!(await theirs(db, orgId, m, personId, own))) return false;
   return true;
 }
 
 /**
- * Whether a message asks in `personId`'s own words (`asksAsPerson`), or goes on from one that does. Not one they passed
- * on, from another chat or from here: someone else wrote it. Nor what came of a page they watch, words from outside
- * another agent, GitHub or a meeting brings, or what they said in a call somebody outside this conversation hears.
- * `own`: the right hand's own runs of the chain, whose work coming back is read on the way.
+ * The runs a message goes on from, and the messages it quotes. One about a long work names no run: every run of the work
+ * counts, the ones Continuar started too, and at its end what was passed on to it (`followUpWork`).
  */
-async function theirs(db: Executor, orgId: string, m: Asked, personId: string, own: string[]): Promise<boolean> {
+async function behindMessage(db: Executor, orgId: string, m: Asked): Promise<{ runIds: string[]; asks: Asked[] }> {
+  if (m.authorType === "person") return { runIds: [], asks: [] };
+  const passedOn = passedOnAsks(m);
+  const [from, works, asks] = await Promise.all([
+    cameFromRun(db, orgId, m),
+    noticedWorkRuns(db, orgId, m.meta),
+    passedOn.length > 0 ? messagesAsked(db, orgId, passedOn) : [],
+  ]);
+  return { runIds: from ? [from, ...works] : works, asks };
+}
+
+/**
+ * Whether a message asks in `personId`'s own words (`asksAsPerson`), or brings back work that began with them. Not one
+ * they passed on, from another chat or from here: someone else wrote it. Nor what came of a page they watch, words from
+ * outside another agent, GitHub or a meeting brings, or what they said in a call somebody outside this conversation
+ * hears. `own`: the right hand's own runs among those behind, whose work coming back is read on the way.
+ */
+async function theirs(db: Executor, orgId: string, m: Asked, personId: string, own: Set<string>): Promise<boolean> {
   if (m.authorType === "person") return m.authorUserId === personId && asksAsPerson(m) && !forwardedOf(m.meta);
-  const itsOwn = own.includes(returnsTo(m.meta) ?? m.agentRunId ?? "");
+  const itsOwn = own.has(returnsTo(m.meta) ?? m.agentRunId ?? "");
   // Their 👍 is theirs whatever the agent's question quoted.
   const pressed = (m.meta.notice as { kind?: unknown } | undefined)?.kind === "thumbs_up";
   if (m.meta.readOutside === true && !itsOwn && !pressed) return false;
   const root = await messageRoot(db, orgId, m.id);
   if (root.kind !== "person" || root.personId !== personId) return false;
   if (root.relayed || root.apart || root.answerOnly) return false;
-  const began = await rootMessageId(db, orgId, m.id);
-  if (began !== m.id) {
-    const [asked] = began ? await messagesAsked(db, orgId, [began]) : [];
-    return !!asked && theirs(db, orgId, asked, personId, own);
-  }
   const call = callAskOf(m.meta);
   return !call || !(await guestHere(db, call.callId, new Date()));
 }

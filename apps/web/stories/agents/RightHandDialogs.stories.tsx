@@ -42,9 +42,15 @@ export const ToolServers: StoryObj = screen(LODI, {
       rightHandServers: {
         computer: "Studio Mac",
         servers: [
-          { name: "error-tracker", on: true, from: "Ada" },
-          { name: "northwind-warehouse-reporting-staging", on: true, from: "Customer Success Escalations" },
-          { name: "music", on: false, from: null },
+          { name: "team-calendar", on: true, waits: null, from: "Ada" },
+          {
+            name: "northwind-warehouse-reporting-staging",
+            on: true,
+            waits: "room",
+            from: "Customer Success Escalations",
+          },
+          { name: "notes", on: true, waits: "key", from: "Ada" },
+          { name: "music", on: false, waits: null, from: null },
         ],
       },
     }),

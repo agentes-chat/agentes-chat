@@ -9,7 +9,8 @@ import { useToast } from "@/lib/toast";
 
 /**
  * "Tool servers on <computer>" in "Just for you" (ADR 0137, addendum of 2026-12-29): how many the viewer's own right
- * hand uses, on a row that opens them, each with the agent it comes from and a switch that is the viewer's alone.
+ * hand uses, on a row that opens them, each with the agent it comes from, a switch that is the viewer's alone and, on
+ * one that is on and doesn't start, why.
  * Nothing where it can have none.
  */
 export function RightHandServersRow({ agent }: { agent: Agent }) {
@@ -27,7 +28,7 @@ export function RightHandServersRow({ agent }: { agent: Agent }) {
         id="rh-tool-servers"
         title={title}
         value={t("agentPage.overview.builtinCount", {
-          count: value.servers.filter((s) => s.on).length,
+          count: value.servers.filter((s) => s.on && !s.waits).length,
           total: value.servers.length,
         })}
         onOpen={() => setOpen(true)}
@@ -51,7 +52,17 @@ export function RightHandServersRow({ agent }: { agent: Agent }) {
                 key={s.name}
                 htmlFor={`rh-tool-server-${s.name}`}
                 title={<code>{s.name}</code>}
-                status={s.from ? t("rightHand.servers.from", { agent: s.from }) : t("rightHand.servers.own")}
+                status={
+                  <>
+                    {s.from ? t("rightHand.servers.from", { agent: s.from }) : t("rightHand.servers.own")}
+                    {s.waits && (
+                      <>
+                        <br />
+                        {t(`rightHand.servers.waits.${s.waits}`)}
+                      </>
+                    )}
+                  </>
+                }
               >
                 <Switch
                   id={`rh-tool-server-${s.name}`}

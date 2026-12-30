@@ -3398,7 +3398,11 @@
     "servers": {
       "hint": "Jouw gesprek met {{name}} gebruikt de toolservers van de agents die jou antwoorden, met dezelfde sleutels en grenzen. Zet er een alleen voor jezelf uit, of zet er een van je eigen computer aan.",
       "from": "Van {{agent}}",
-      "own": "Op jouw computer"
+      "own": "Op jouw computer",
+      "waits": {
+        "room": "Start nu niet: de andere vullen het gesprek al. Zet er een paar uit om ruimte te maken.",
+        "key": "Start niet: de sleutel die hij nodig heeft, staat niet voor jou open. Vraag het aan wie de Vault beheert."
+      }
     },
     "computerYours": "Je eigen plek op de computer van de workspace. Alleen jij kunt meekijken of de besturing overnemen.",
     "sharedName": "{{name}} (gedeeld)",

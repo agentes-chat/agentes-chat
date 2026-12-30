@@ -3531,7 +3531,11 @@
     "servers": {
       "hint": "Tu conversación con {{name}} usa los servidores de herramientas de los agentes que te responden, con las mismas claves y los mismos límites. Apaga uno solo para ti, o enciende uno de tu propia computadora.",
       "from": "De {{agent}}",
-      "own": "En tu computadora"
+      "own": "En tu computadora",
+      "waits": {
+        "room": "No se inicia ahora: los demás ya llenan la conversación. Apaga algunos para hacer espacio.",
+        "key": "No se inicia: la clave que necesita no está disponible para ti. Pídela a quien administra el Vault."
+      }
     },
     "computerYours": "Tu propio espacio en la computadora del workspace. Solo tú puedes verlo o controlarlo.",
     "sharedName": "{{name}} (compartido)",

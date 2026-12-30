@@ -20,8 +20,10 @@ test("a member turns one off for themselves, reading which agent each comes from
       rightHandServers: {
         computer: "Studio",
         servers: [
-          { name: "error-tracker", on: true, from: "Ada" },
-          { name: "music", on: false, from: null },
+          { name: "team-calendar", on: true, waits: null, from: "Ada" },
+          { name: "maps", on: true, waits: "room", from: "Ada" },
+          { name: "notes", on: true, waits: "key", from: "Ada" },
+          { name: "music", on: false, waits: null, from: null },
         ],
       },
     }),
@@ -29,21 +31,30 @@ test("a member turns one off for themselves, reading which agent each comes from
   await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api: createFakeApi(state) });
   await settle(8);
   const row = screen().getByRole("button", { name: /^Servidores de ferramentas em Studio/ });
-  expect(row.closest(".ac-setrow")?.textContent).toContain("1 de 2");
+  expect(row.closest(".ac-setrow")?.textContent).toContain("1 de 4");
   await act(async () => fireEvent.click(row));
   const dialog = screen().getByRole("dialog");
   expect(dialog.textContent).toContain("De Ada");
   expect(dialog.textContent).toContain("No seu computador");
-  await act(async () => fireEvent.click(within(dialog).getByRole("switch", { name: /error-tracker/ })));
+  // One that is on and doesn't start keeps its switch on and says why.
+  for (const [name, why] of [
+    ["maps", "Desligue alguns para abrir espaço."],
+    ["notes", "Peça a quem cuida do Cofre."],
+  ] as const) {
+    const waiting = within(dialog).getByRole("switch", { name: new RegExp(name) });
+    expect(waiting.getAttribute("aria-checked")).toBe("true");
+    expect(waiting.closest(".ac-setrow")?.textContent).toContain(why);
+  }
+  await act(async () => fireEvent.click(within(dialog).getByRole("switch", { name: /team-calendar/ })));
   await settle(4);
   expect(state.calls.find((c) => c.method === "sandbox.setRightHandServer")?.args).toEqual([
     ORG_ID,
-    "error-tracker",
+    "team-calendar",
     false,
   ]);
   expect(
     within(dialog)
-      .getByRole("switch", { name: /error-tracker/ })
+      .getByRole("switch", { name: /team-calendar/ })
       .getAttribute("aria-checked"),
   ).toBe("false");
 });

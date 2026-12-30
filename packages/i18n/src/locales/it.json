@@ -3530,7 +3530,11 @@
     "servers": {
       "hint": "La tua conversazione con {{name}} usa i server di strumenti degli agenti che ti rispondono, con le stesse chiavi e gli stessi limiti. Disattivane uno solo per te, o attivane uno del tuo computer.",
       "from": "Da {{agent}}",
-      "own": "Sul tuo computer"
+      "own": "Sul tuo computer",
+      "waits": {
+        "room": "Ora non si avvia: gli altri riempiono già la conversazione. Disattivane alcuni per fare spazio.",
+        "key": "Non si avvia: la chiave che gli serve non è aperta a te. Chiedi a chi gestisce il Vault."
+      }
     },
     "computerYours": "Il tuo spazio sul computer del workspace. Solo tu puoi guardarlo o controllarlo.",
     "sharedName": "{{name}} (condiviso)",
