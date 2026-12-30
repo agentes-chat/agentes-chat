@@ -173,7 +173,10 @@ export function ToastProvider({
     if (!el) return;
     const shown = [...el.children] as HTMLElement[];
     const lift = () => {
-      const lifts = toastLifts(shown.map((t) => t.offsetHeight));
+      // The stack's own first, as of one more toast over them all.
+      const [all, ...lifts] = toastLifts([0, ...shown.map((t) => t.offsetHeight)]);
+      el.style.setProperty("--toasts-y", `${all?.y ?? 0}px`);
+      el.style.setProperty("--toasts-n", String(all?.n ?? 0));
       for (const [i, t] of shown.entries()) {
         t.style.setProperty("--toast-y", `${lifts[i]?.y ?? 0}px`);
         t.style.setProperty("--toast-n", String(lifts[i]?.n ?? 0));
