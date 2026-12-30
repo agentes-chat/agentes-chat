@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { NEW_CHANNEL_EVENT } from "@/components/sidebar-state";
 import { island } from "@/lib/island";
 import { appCss } from "./app-css";
+import { rules } from "./built-css";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
 import { renderApp, settle } from "./render";
@@ -92,6 +93,33 @@ test("over anything open the notice is a card with no soft edge, on the page it 
       island.clear();
     }
   } finally {
+    undo();
+  }
+});
+
+test("the notice is a card over every scrim of the app and the kit and over a call's window, not under a menu's", async () => {
+  const src = new URL("../../..", import.meta.url).pathname;
+  const names = new Set<string>();
+  for (const dir of ["apps/web/src", "packages/ui/src"])
+    for (const file of new Bun.Glob(`${dir}/**/*.{ts,tsx}`).scanSync({ cwd: src }))
+      for (const [name] of (await Bun.file(src + file).text()).matchAll(/[\w-]+__scrim\b/g)) names.add(name);
+  expect(names.size).toBeGreaterThan(5);
+  // A menu's leaves the header in sight. The event form's class is a second one on its dialog's own scrim.
+  names.delete("ac-menu__scrim");
+  names.delete("cal-form__scrim");
+  const css = await appCss("components/notice-island.css");
+  // Matched by a part of the class's name, every class change anywhere would restyle the whole page.
+  expect(rules(css).flatMap((r) => r.selectors.filter((s) => /:has\(.*\[class/.test(s)))).toEqual([]);
+  const undo = applyStyles(css);
+  const edge = (layer: string) => {
+    document.body.innerHTML = `<div class="${layer}"></div><div class="ni-wrap"></div>`;
+    return styleOf(document.querySelector(".ni-wrap") as HTMLElement, "--ni-veil") !== "none";
+  };
+  try {
+    expect([...names, "call-mini", "call-mini call-mini--window call-mini--float"].filter(edge)).toEqual([]);
+    expect(edge("ac-menu__scrim")).toBe(true);
+  } finally {
+    document.body.innerHTML = "";
     undo();
   }
 });
