@@ -309,18 +309,20 @@ function Steps({ card, message }: { card: CallRecapCard; message: Pick<Message, 
                   label={words}
                   labelLines={0}
                   below={
-                    <>
-                      {line ? (
-                        <Text variant={SMALL_TEXT.variant} tone={SMALL_TEXT.tone}>
-                          {withAgentFaces(
-                            line,
-                            draft.assignees.map((who) => namedActor(who, dir.nameOf(who))),
-                            small,
-                          )}
-                        </Text>
-                      ) : null}
-                      {wrong ? <Wrong>{wrong}</Wrong> : null}
-                    </>
+                    line || wrong ? (
+                      <>
+                        {line ? (
+                          <Text variant={SMALL_TEXT.variant} tone={SMALL_TEXT.tone}>
+                            {withAgentFaces(
+                              line,
+                              draft.assignees.map((who) => namedActor(who, dir.nameOf(who))),
+                              small,
+                            )}
+                          </Text>
+                        ) : null}
+                        {wrong ? <Wrong>{wrong}</Wrong> : null}
+                      </>
+                    ) : null
                   }
                   said={[line, wrong].filter(Boolean).join(", ")}
                   checked={picked}

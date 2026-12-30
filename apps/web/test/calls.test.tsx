@@ -2470,6 +2470,8 @@ describe("the call's recap", () => {
     await click(choice().getByRole("button", { name: "Cancelar" }));
     expect(tasksAsked(state)).toEqual([]);
     await click(within(region).getByRole("button", { name: "Criar tarefas" }));
+    // With nothing set yet, no empty line under it, nor a description that points at one.
+    expect(choice().getByRole("checkbox", { name: "Passo 4" }).getAttribute("aria-describedby")).toBeNull();
     await click(choice().getByRole("checkbox", { name: "Passo 4" }));
     // Editing a step ticks it.
     await click(choice().getByRole("button", { name: "Editar Passo 2" }));

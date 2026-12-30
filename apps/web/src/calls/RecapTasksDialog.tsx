@@ -254,6 +254,7 @@ export function RecapTasksDialog({
     const draft = draftOf(step);
     const who = draft.assignees.map((actor) => ({ actor, name: dir.authorName(actor) }));
     const line = stepLine(t, i18n.language, draft, dir.authorName);
+    if (!line) return null;
     // Whoever it names, with their face.
     return splitAtNames(
       line,

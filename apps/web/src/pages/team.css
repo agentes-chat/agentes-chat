@@ -790,6 +790,9 @@
 .team-sector-card__meter[data-level="almost"] {
   --meter-fill: var(--warn);
 }
+.team-sector-card__meter[data-level="over"] {
+  --meter-fill: var(--danger);
+}
 .team-sector-card__spent[data-level="almost"] {
   color: var(--warn);
 }
