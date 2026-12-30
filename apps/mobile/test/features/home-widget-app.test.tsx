@@ -9,10 +9,17 @@ const { createHomeStore } = await import("../../src/features/home-widgets/logic"
 let picks = "";
 let file = "[]";
 let team: string | null = null;
+let told: string | null = null;
 const homeWidgets = createHomeStore({
   read: () => picks,
   save: (next) => {
     picks = next;
+  },
+  team: {
+    read: () => told,
+    save: (place) => {
+      told = place;
+    },
   },
   display: {
     read: () => file,

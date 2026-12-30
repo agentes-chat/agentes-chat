@@ -90,7 +90,7 @@ most. It shows their agents instead.
   (`POST /api/app/home-widget/key`). It opens that one answer and nothing else, nothing is stored for it, and it ends
   with the session it was made of: a sign-out, a new password, a phone taken off the person's devices. This replaces
   "No extra credentials, server endpoints" in the consequences above. Signing out on the phone clears what the widget
-  kept, too.
+  kept, too. Signing out of another account, or opening one on a server without this, leaves it as it was.
 - **The server words it and draws it.** The answer is the day ahead: moments, each with its two lines, its picture at
   the placement's size and the time it starts. Offline, the phone goes through them by its own clock, so what was
   going on ages in its own words instead of standing as if it were now. What it says and how it looks change with the

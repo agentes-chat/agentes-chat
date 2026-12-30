@@ -81,6 +81,8 @@ export interface WidgetDisplay {
 interface Storage {
   read: () => string | null;
   save: (json: string) => void;
+  /** The place whose agents the widget reads: the app may open on another, signed out there. */
+  team: { read: () => string | null; save: (place: string | null) => void };
   display: WidgetDisplay;
 }
 
@@ -116,19 +118,25 @@ export type HomeStore = ReturnType<typeof createHomeStore>;
  * account is signed in on this phone: the person put it on their Home Screen, and the workspace, account or server the
  * app is on changes nothing there. `active`, the workspace on screen, is only where a widget is chosen or withdrawn.
  */
-export function createHomeStore({ read, save, display }: Storage) {
+export function createHomeStore({ read, save, team, display }: Storage) {
   let choices = readChoices(read());
   let active: WidgetScope | null = null;
   /** The display was written since the app opened. */
   let drawn = false;
-  /** The place whose agents the widget was told of since the app opened. */
-  let told: string | null = null;
+  /** The place whose agents the widget reads, null while none is known. */
+  let told = team.read();
   const listeners = new Set<() => void>();
 
+  function remember(place: string | null) {
+    told = place;
+    team.save(place);
+  }
+
   function showTeam(place: string, way: { key: string; language: string } | null) {
+    // A place takes away its own agents, never those of an account still signed in at another.
+    if (!way && told && told !== place) return;
     try {
-      display.team?.(way && JSON.stringify({ url: serverOf(place), ...way }));
-      told = way && place;
+      if (display.team?.(way && JSON.stringify({ url: serverOf(place), ...way }))) remember(way && place);
     } catch {
       // As with the cards: it must never prevent signing out.
     }
@@ -205,7 +213,7 @@ export function createHomeStore({ read, save, display }: Storage) {
     signOut(place: string) {
       if (active?.place === place) active = null;
       commit(choices.filter((c) => c.place !== place));
-      if (told === null || told === place) showTeam(place, null);
+      showTeam(place, null);
     },
     /**
      * With no dashboard widget on it, the one on the Home Screen shows the person's agents, which the system reads with
@@ -214,6 +222,7 @@ export function createHomeStore({ read, save, display }: Storage) {
     showTeam,
     /** The server answers at another port of its name now: its choices follow, as its sessions do. */
     moved(old: string, server: string) {
+      if (told) remember(movePlace(told, old, server));
       commit(
         choices.map((c) => {
           const place = movePlace(c.place, old, server);
