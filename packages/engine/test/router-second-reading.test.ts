@@ -23,7 +23,7 @@ const WHY = "Invoices are handled by Ada.";
 
 /**
  * Dev and Ada in #general. The router gives every message to Dev at first, and once agents passed on it to
- * `again.to` with `again.need`. Each turn's answer is the next of `turns` (null: it passes, saying `WHY`), `meanwhile` while it thinks.
+ * `again.to` with `again.need`. Each turn's answer is the next of `turns` (null: it passes, saying `WHY`), `meanwhile` while the first one thinks.
  */
 async function team(
   turns: (string | null)[],
@@ -35,6 +35,7 @@ async function team(
     reply: () => {
       // Queued on the database before anything the turn's end writes.
       void meanwhile?.();
+      meanwhile = undefined;
       const words = turns.shift();
       return words ? { chunks: [words] } : { chunks: [], toolUses: [{ name: "pass", input: { reason: WHY } }] };
     },
@@ -127,17 +128,16 @@ test("nobody fits: the message stays as it was, a request only when the second r
   f = await setup();
 });
 
-test("no second reading once the talk went on without the agent", async () => {
-  const { read, ask } = await team([null, null, null], { to: "ada", need: 0.9 }, () =>
+test("no second reading once the person called an agent meanwhile: one answer, never two", async () => {
+  const { read, ask } = await team([null, "Sent.", "Sent again."], { to: "ada", need: 0.9 }, () =>
     insertMessage(f.db, {
       orgId: f.org.id,
       channelId: f.general.id,
       author: { type: "person", userId: f.owner.id },
-      body: "never mind, found it",
+      body: "@ada can you send it?",
     }),
   );
   await ask("send the March invoice to the Northwind account");
-  const runs = await f.db.select().from(schema.agentRuns);
-  expect(runs.every((r) => r.status === "done")).toBe(true);
-  expect(read.filter((r) => r.passed)).toHaveLength(0);
+  expect(read).toHaveLength(1);
+  expect(await agentWords()).toEqual(["Sent."]);
 });
