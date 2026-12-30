@@ -49,9 +49,6 @@ internal object HomeTeam {
   /** An answer newer than this is good for whatever happens to the widgets meanwhile. */
   const val FRESH_MS = 5 * 60_000L
 
-  /** Of a burst of pushes the first is read at once, and the others together this long after it. */
-  const val BURST_MS = 60_000L
-
   /** Far from the numbers WorkManager counts up from zero: one scheduled under another's takes its place. */
   internal const val NOW = 0x41474E01
   private const val LATER = 0x41474E02
@@ -81,9 +78,10 @@ internal object HomeTeam {
 
   /**
    * Reads them again as soon as there is network, and each half hour from then on while they are on the Home Screen.
-   * `olderThanMs`: not when the last answer is newer than that. `apartMs`: no sooner than that after it.
+   * `olderThanMs`: not when the last answer is newer than that. Never for a moment from now: the system does what waits
+   * when it suits it, long after, and not before the phone's next use when its screen is off.
    */
-  fun look(context: Context, olderThanMs: Long = 0, apartMs: Long = 0) {
+  fun look(context: Context, olderThanMs: Long = 0) {
     val jobs = context.getSystemService(JobScheduler::class.java) ?: return
     val sizes = HomeCards.teamSizes(context)
     if (sizes.isEmpty() || way(context) == null) {
@@ -96,8 +94,8 @@ internal object HomeTeam {
     // The system refuses an app with too many of them: the next look asks again.
     runCatching {
       if (jobs.getPendingJob(LATER) == null) jobs.schedule(job(LATER).setPeriodic(EVERY_MS).build())
-      val age = System.currentTimeMillis() - sizes.minOf { WidgetFiles.savedAt(context, name(it)) }
-      if (age >= olderThanMs) jobs.schedule(job(NOW).setMinimumLatency((apartMs - age).coerceIn(0, apartMs)).build())
+      val read = sizes.minOf { WidgetFiles.savedAt(context, name(it)) }
+      if (System.currentTimeMillis() - read >= olderThanMs) jobs.schedule(job(NOW).build())
     }
   }
 

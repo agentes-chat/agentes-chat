@@ -192,7 +192,7 @@ class HomeWidgetProvider : AppWidgetProvider() {
         HomeCards.choose(context, id, key)
       }
       TURN -> HomeCards.updateAll(context)
-      SPOKE -> HomeTeam.look(context, apartMs = HomeTeam.BURST_MS)
+      SPOKE -> HomeTeam.look(context)
       else -> super.onReceive(context, intent)
     }
   }
