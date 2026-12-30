@@ -2396,6 +2396,10 @@
     "themeSystem": "Systeem",
     "themeLight": "Licht",
     "themeDark": "Donker",
+    "darkTone": "Kleur van het donkere thema",
+    "darkToneGraphite": "Grafiet",
+    "darkToneDarkGraphite": "Donker grafiet",
+    "darkToneBlack": "Zwart",
     "language": "Taal",
     "languageAuto": "Automatisch ({{language}})",
     "sounds": "Geluiden",
@@ -4512,8 +4516,8 @@
       "follow": "Die van de werkruimte gebruiken",
       "follows": "{{name}} ondertekent zoals de werkruimte",
       "everyone": "Alle agents ondertekenen met",
-      "madeForIt": "Een afbeelding voor de agent",
-      "ownAllowed": "Een agent mag een eigen hebben"
+      "madeForIt": "Een afbeelding voor elke agent",
+      "ownAllowed": "Een agent mag een eigen handtekening hebben"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
     "workspace": {
@@ -9709,6 +9713,10 @@
     "meta_ads_ads_read": {
       "label": "Advertenties lezen",
       "description": "Advertentieaccounts, campagnes, advertentiesets en advertenties tonen en hun resultaten lezen."
+    },
+    "meta_ads_pages_read": {
+      "label": "Pagina's lezen",
+      "description": "De Facebook-pagina's tonen die bij het inloggen zijn gedeeld, en lezen wat ze hebben gepubliceerd."
     },
     "meta_ads_ads_write": {
       "label": "Advertenties beheren",
@@ -16273,7 +16281,7 @@
         "2": "Woedeklikken, dode klikken en fouten vinden"
       },
       "meta_ads": {
-        "1": "Campagnes en resultaten bekijken",
+        "1": "Campagnes, resultaten en je Pagina's bekijken",
         "2": "Campagnes maken en bijsturen",
         "ask": "Advertenties aanzetten en budgetten wijzigen vraagt altijd om je goedkeuring"
       },
@@ -17628,6 +17636,8 @@
       "list_campaigns": "Campagnes tonen",
       "list_ad_sets": "Advertentiesets tonen",
       "list_ads": "Advertenties tonen",
+      "list_pages": "Pagina's tonen",
+      "list_page_posts": "Berichten van een pagina bekijken",
       "create_campaign": "Campagne maken",
       "create_ad_set": "Advertentieset maken",
       "create_ad": "Advertentie maken",
@@ -17767,6 +17777,23 @@
       "every": "Alle",
       "allLevel": "Toegang van alle gekozen agents",
       "mixed": "Gemengd"
+    },
+    "resources": {
+      "title": "Advertentieaccounts en pagina's",
+      "help": "Agents gebruiken alleen wat is aangevinkt.",
+      "all": "Alles selecteren",
+      "search": "Zoeken op naam of ID",
+      "adAccounts": "Advertentieaccounts",
+      "pages": "Pagina's",
+      "adAccountsOf_one": "{{chosen}} van {{count}} advertentieaccount",
+      "adAccountsOf_other": "{{chosen}} van {{count}} advertentieaccounts",
+      "pagesOf_one": "{{chosen}} van {{count}} pagina",
+      "pagesOf_other": "{{chosen}} van {{count}} pagina's",
+      "business": "Bedrijf: {{name}}",
+      "noneAdAccounts": "Er is geen advertentieaccount gedeeld. Koppel opnieuw en kies er een op de site van Meta om het toe te voegen.",
+      "nonePages": "Er is geen pagina gedeeld. Koppel opnieuw en kies er een op de site van Meta om die toe te voegen.",
+      "failed": "Meta heeft deze lijst niet gestuurd.",
+      "saved": "Agents gebruiken nu {{what}}."
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -18687,6 +18714,7 @@
       "personNotMember": "{{personName}} zit niet in dit kanaal, en alleen de maker of een admin kan mensen toevoegen. Vraag een van hen om {{personName}} eerst toe te voegen.",
       "personSelf": "Je zit al in dit gesprek.",
       "personMayNot": "{{name}} kan in deze workspace niet meedoen aan gesprekken.",
+      "taskPeople": "Dit gesprek heeft te veel mensen om de taak aan iemand erbuiten te geven.",
       "guestInvite": "Alleen de mensen in het directe gesprek kunnen anderen erbij halen of de agents wijzigen.",
       "notIn": "Doe eerst mee aan het gesprek om het op te nemen.",
       "recording": {
@@ -18741,6 +18769,7 @@
     },
     "said": {
       "gone": "Dit is er niet meer. Ga terug en probeer het opnieuw.",
+      "oldServer": "Hiervoor is een nieuwere versie van agentes.chat nodig dan die hier. Probeer het opnieuw na de update.",
       "alreadyDone": "Dit is al beantwoord of afgerond. Open het opnieuw om te zien hoe het ervoor staat.",
       "changed": "Dit is intussen veranderd. Open het opnieuw en probeer het nog eens.",
       "tooLateUndo": "Dit kan niet meer ongedaan worden gemaakt. Wijzig het met de hand.",
@@ -28383,7 +28412,16 @@
     "decisions": "Besluiten",
     "summary": "Samenvatting",
     "makeTasks": "Taken maken",
-    "tasksMade": "Taken gemaakt",
+    "makeMore": "Meer taken maken",
+    "createCount_one": "{{count}} taak maken",
+    "createCount_other": "{{count}} taken maken",
+    "takenOne": "Taak #{{number}} was al gemaakt.",
+    "taken_one": "{{count}} taak was al gemaakt.",
+    "taken_other": "{{count}} taken waren al gemaakt.",
+    "beingMade": "Deze taak wordt al gemaakt.",
+    "tookOn": "Nam het op zich in de vergadering: {{name}}",
+    "notMade_one": "{{count}} taak is niet gemaakt.",
+    "notMade_other": "{{count}} taken zijn niet gemaakt.",
     "open": "Samenvatting openen",
     "recap": "Samenvatting",
     "transcript": "Transcript",

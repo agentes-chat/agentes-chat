@@ -56,6 +56,7 @@ import {
 import { revokeUserApps } from "../src/apps/revoke";
 import { runAuthorityById } from "../src/authority";
 import { callAskBehind, otherWork } from "../src/calls/asked";
+import { sayCallLine } from "../src/calls/bridge";
 import { meetingSpeaker } from "../src/calls/meeting-people";
 import { MEETING_UNPROVEN_JOB } from "../src/calls/meeting-proof";
 import type { ToolContext } from "../src/tools/types";
@@ -603,6 +604,22 @@ test("the refusal is the same, word for word, for a stranger, a colleague and wh
   expect(notes[0]).toBe(notes[1] ?? "");
 });
 
+test("a line of her work before its answer is said there only while she is", async () => {
+  const m = await meeting(BIA, RUI);
+  await m.prove("p2", bia.id);
+  const { run } = await workOf(await m.ask("p2", "How many red chairs are left?"));
+  const line = () => sayCallLine(deps, { runId: run.id, text: "Nine so far." });
+  await line();
+  expect(voice.said).toEqual([
+    expect.objectContaining({ text: "Nine so far.", askedBy: `u:meet_${m.card.meetingId}#p2`, more: true }),
+  ]);
+  // Never the voice this workspace gave it.
+  expect(voice.said[0]?.voiceId).toBeUndefined();
+  await m.people([RUI]);
+  await line();
+  expect(voice.said).toHaveLength(1);
+});
+
 test("she asks and leaves: the answer waits in the app", async () => {
   const m = await meeting(BIA, RUI);
   await m.prove("p2", bia.id);
@@ -999,8 +1016,11 @@ test("the transcript and the recap name who spoke, and people from outside own n
     ["agent", "Lodi"],
     ["person", "Bia Souza"],
   ]);
-  expect(card.outsiders).toEqual([{ name: "Rui Dias" }]);
+  // Google knew Ana, who said nothing: her own picture is there, and she has no part in what was said.
+  expect(card.outsiders).toEqual([{ name: "Ana Prado", userId: f.owner.id, member: true }, { name: "Rui Dias" }]);
   expect(card.actionItems.map((i) => i.owner)).toEqual([null, { kind: "person", id: bia.id }]);
+  // Who said they would is on the card by the name the meeting showed, for a person to say who that is.
+  expect(card.actionItems.map((i) => i.ownerName)).toEqual(["Rui Dias", undefined]);
   expect(asked).toContain("g0 Someone in the meeting: Someone should also book");
   expect(asked).toContain("masculine");
 });
