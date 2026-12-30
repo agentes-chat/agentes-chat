@@ -3336,6 +3336,7 @@
     "passed_one": "Nessuno ha risposto",
     "passed_many": "Nessuno ha risposto",
     "passed_other": "Nessuno ha risposto",
+    "untaken": "Nessun agente ha preso in carico questa richiesta",
     "failed_one": "{{names}} non è riuscito a rispondere",
     "failed_many": "{{names}} non sono riusciti a rispondere",
     "failed_other": "{{names}} non sono riusciti a rispondere",
@@ -4517,6 +4518,10 @@
       "title": "Preparazione dell'indirizzo di {{name}}",
       "text": "Può volerci un po' quando molti agenti ne ricevono uno insieme."
     },
+    "held": {
+      "title": "{{name}} riceve un indirizzo quando inizia il piano",
+      "text": "Riceve un indirizzo quando inizia il piano"
+    },
     "failed": {
       "title": "L'indirizzo di {{name}} non è ancora pronto",
       "text": "Continuiamo a provare. Puoi anche provare ora."
@@ -4544,6 +4549,7 @@
     "state": {
       "off": "Disattivata",
       "creating": "In preparazione",
+      "held": "Quando inizia il piano",
       "failed": "Non ancora pronta"
     },
     "reason": {
@@ -6266,8 +6272,8 @@
   "question": {
     "answer": "Rispondi",
     "placeholder": "La tua risposta",
-    "answered": "Risposta di {{name}}: <b>{{answer}}</b>",
-    "answeredByYou": "Hai risposto: <b>{{answer}}</b>",
+    "answered": "Risposta di {{name}}",
+    "answeredByYou": "Hai risposto",
     "chip": "In attesa di una risposta",
     "group": "Domanda di {{agent}}",
     "alreadyAnswered": "Questa domanda ha già una risposta o è stata chiusa.",
@@ -6737,7 +6743,17 @@
     "calm": {
       "title": "Tutto in pari"
     },
-    "firstRun": "Primi passi · {{done}} di {{total}}"
+    "firstRun": "Primi passi · {{done}} di {{total}}",
+    "customize": {
+      "open": "Personalizza",
+      "title": "Personalizza la Home",
+      "show": "Mostra nella Home",
+      "widgets": "Widget",
+      "later": "Compare quando c'è qualcosa",
+      "hide": "Nascondi dalla Home",
+      "hidden": "“{{name}}” non è più nella Home",
+      "organize": "Organizza i widget"
+    }
   },
   "notifications": {
     "title": "Posta in arrivo",
@@ -15830,14 +15846,6 @@
     "close": "Chiudi",
     "closed": "{{title}} · chiuso",
     "reopen": "Mostra di nuovo",
-    "answeredBy": "{{name}} ha scelto",
-    "receipt_one": "Hai risposto a {{count}} domanda",
-    "receipt_many": "Hai risposto a {{count}} domande",
-    "receipt_other": "Hai risposto a {{count}} domande",
-    "receiptBy_one": "{{name}} ha risposto a {{count}} domanda",
-    "receiptBy_many": "{{name}} ha risposto a {{count}} domande",
-    "receiptBy_other": "{{name}} ha risposto a {{count}} domande",
-    "fold": "Comprimi",
     "failed": "La tua scelta non è stata inviata. Riprova.",
     "tooLongFix": "Accorcia la risposta.",
     "recommended": "Consigliata",
@@ -19187,6 +19195,9 @@
     "upload": "Carica file",
     "uploading": "Caricamento di “{{name}}”…",
     "uploaded": "“{{name}}” è nel Drive.",
+    "uploadedMany_one": "{{count}} file è nel Drive.",
+    "uploadedMany_many": "{{count}} file sono nel Drive.",
+    "uploadedMany_other": "{{count}} file sono nel Drive.",
     "uploadVersion": "Carica nuova versione",
     "uploadingVersion": "Caricamento…",
     "tooLarge": "“{{name}}” supera {{max}}, il limite per file.",
@@ -24366,18 +24377,15 @@
       "helpingYou": "Stai aiutando tu",
       "watch": "Guarda",
       "continue": "Continua",
-      "doneBy": "Fatto da {{name}} alle {{time}}. {{agent}} ha riletto la pagina ed è andato avanti.",
-      "doneBy_female": "Fatto da {{name}} alle {{time}}. {{agent}} ha riletto la pagina ed è andata avanti.",
-      "doneByYou": "Fatto da te alle {{time}}. {{agent}} ha riletto la pagina ed è andato avanti.",
-      "doneByYou_female": "Fatto da te alle {{time}}. {{agent}} ha riletto la pagina ed è andata avanti.",
-      "doneAt": "Fatto alle {{time}}. {{agent}} ha riletto la pagina ed è andato avanti.",
-      "doneAt_female": "Fatto alle {{time}}. {{agent}} ha riletto la pagina ed è andata avanti.",
-      "failed": "Non ha funzionato.",
-      "expired": "Nessuno l'ha aperta in tempo. {{name}} si è fermato e l'ha detto.",
-      "expired_female": "Nessuno l'ha aperta in tempo. {{name}} si è fermata e l'ha detto.",
-      "cancelled": "Richiesta annullata.",
-      "withdrawn": "{{name}} non ne ha più bisogno.",
-      "withdrawn_female": "{{name}} non ne ha più bisogno.",
+      "doneBy": "Fatto da {{name}}",
+      "doneByYou": "Fatto da te",
+      "done": "Fatto",
+      "failed": "Non ha funzionato",
+      "expired": "Nessuno l'ha aperta in tempo",
+      "leftBy": "{{name}} l'ha aperta senza restituire il controllo",
+      "leftByYou": "L'hai aperta senza restituire il controllo",
+      "cancelled": "Richiesta annullata",
+      "withdrawn": "{{name}} non ne ha più bisogno",
       "busy": "Qualcun altro sta già aiutando.",
       "openFailed": "Impossibile aprirla ora. Riprova."
     },
@@ -25116,13 +25124,7 @@
       "group": "Richiesta di aiuto di {{name}} sul computer",
       "group_female": "Richiesta di aiuto di {{name}} sul computer",
       "where": "Sullo schermo di {{name}}",
-      "where_female": "Sullo schermo di {{name}}",
-      "doneBy": "Fatto da {{name}} alle {{time}}. {{agent}} ha guardato di nuovo lo schermo ed è andato avanti.",
-      "doneBy_female": "Fatto da {{name}} alle {{time}}. {{agent}} ha guardato di nuovo lo schermo ed è andata avanti.",
-      "doneByYou": "Fatto da te alle {{time}}. {{agent}} ha guardato di nuovo lo schermo ed è andato avanti.",
-      "doneByYou_female": "Fatto da te alle {{time}}. {{agent}} ha guardato di nuovo lo schermo ed è andata avanti.",
-      "doneAt": "Fatto alle {{time}}. {{agent}} ha guardato di nuovo lo schermo ed è andato avanti.",
-      "doneAt_female": "Fatto alle {{time}}. {{agent}} ha guardato di nuovo lo schermo ed è andata avanti."
+      "where_female": "Sullo schermo di {{name}}"
     },
     "after": {
       "titleNoSite": "Ha usato lo schermo",
@@ -25778,7 +25780,6 @@
       "size": "Dimensione",
       "remove": "Rimuovi",
       "drag": "Trascina per spostare",
-      "fixed": "Fisso",
       "role": "widget spostabile",
       "help": "Spazio o Invio prende la scheda, le frecce la spostano, Spazio o Invio la rilascia ed Esc annulla. Le frecce da sole la spostano di un posto.",
       "picked": "Hai preso “{{title}}”. Le frecce lo spostano, Spazio lo rilascia, Esc annulla.",
