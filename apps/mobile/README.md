@@ -199,13 +199,20 @@ token whose audience is the bundle id `chat.agentes.app` (the server's Apple pro
 
 ## Home Screen widgets
 
-Open a widget on My Home or a shared dashboard, tap **Add to Home Screen**, then **Allow this widget**. Anyone
-looking at the phone's Home Screen can read its data. Read access to the dashboard is enough.
+Placed on its own, the widget shows the person's agents: who is at work, on what, and who waits on them. It reads that
+from the server by itself, with the app closed, with a key the app gives it that opens nothing else and ends as the
+person signs out.
 
-- **Android** asks the launcher to place the widget. Confirm the request, or open **Widgets** on the Home Screen,
-  find **agentes** and choose a card. You can resize the widget and add more than one.
+To show a dashboard widget in its place, open one on My Home or a shared dashboard, tap **Add to Home Screen**, then
+**Allow this widget**. Anyone looking at the phone's Home Screen can read its data. Read access to the dashboard is
+enough.
+
+- **Android** asks the launcher to place the widget. Confirm the request, or open **Widgets** on the Home Screen and
+  find **agentes**. Touch and hold a placement to pick its card, or your team. You can resize the widget and add more
+  than one.
 - **iPhone** users add **agentes** from the widget gallery. On iOS 17 and later, touch and hold a placement and
-  choose **Edit Widget** to pick its card. On iOS 16, all placements show the most recently allowed widget.
+  choose **Edit Widget** to pick its card, or your team. On iOS 16, all placements show the most recently allowed
+  widget.
 
 On Android, the widgets follow the system theme even when the app is closed. These emulator screenshots use
 a sample dashboard.

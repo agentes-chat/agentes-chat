@@ -67,3 +67,32 @@ What changes:
   allowed. A placement whose picked card is gone still never shows another one, and an empty one looks again by itself
   every half hour or so.
 - **A tap goes to the widget's own workspace, account or server**, asking first about anything not saved on screen.
+
+## Addendum (2026-12-30): with no card on it, the person's agents
+
+A placement with no card asked the person to open a widget in the app and add it: an errand, in the place they look at
+most. It shows their agents instead.
+
+- **What it says** covers every workspace of the account the app is on, and only what that person may read, as the
+  Dynamic Island does (ADR 0210): first who waits on them, then who is at work and at what, and that all is quiet when
+  it is. A tap opens that conversation, the inbox or Agentes.
+- **The widget reads it by itself.** It matters most with the app closed, when no JavaScript runs, and iOS wakes an app
+  too rarely to keep a line about now true. The iPhone's extension (`widgets/HomeTeam.swift`) and Android's provider
+  (`HomeTeam.kt`) ask `GET /api/app/home-widget/team` as the system gives them a turn: each quarter or half hour, when
+  a push from an agent arrives and when the person leaves the app.
+- **With a key of its own.** The session still never leaves the app (decision 3). The app asks for this key with it
+  (`POST /api/app/home-widget/key`). It opens that one answer and nothing else, nothing is stored for it, and it ends
+  with the session it was made of: a sign-out, a new password, a phone taken off the person's devices. This replaces
+  "No extra credentials, server endpoints" in the consequences above. Signing out on the phone clears what the widget
+  kept, too.
+- **The server words it and draws it.** The answer is the day ahead: moments, each with its two lines, its picture at
+  the placement's size and the time it starts. Offline, the phone goes through them by its own clock, so what was
+  going on ages in its own words instead of standing as if it were now. What it says and how it looks change with the
+  server, with no new app.
+- **A picture travels once.** It is sent as one pixel for each drawn pixel, for the phone to enlarge, and named by what
+  is in it. The phone says which ones it has, and those are left out.
+- **Until there is an answer** (signed out, a server from before this, the gallery) it shows a still picture with agents
+  of nobody's, made by `packages/engine/scripts/home-team-still.ts`.
+- **A card wins where one was chosen.** "Your team" is the first choice in Edit Widget and in Android's picker, for
+  whoever wants the agents beside a card or in its place. A placement whose card is gone goes to the agents, never to
+  another card.
