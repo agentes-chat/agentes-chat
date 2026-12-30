@@ -22,6 +22,7 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   useWindowDimensions,
   Vibration,
@@ -639,6 +640,7 @@ function Stage({
   const available = useCallsAvailable();
   const takesVisits = useCallsTakeVisits();
   const visits = useCallVisits(call);
+  const visitList = useRef<ScrollViewInstance>(null);
   const record = useRecordingControl(session, call);
   useRecordingJoinNotice(session, call);
   const recording = liveRecordingOf(call);
@@ -1152,9 +1154,12 @@ function Stage({
         {visits.length > 0 ? (
           // Many, or large text, scroll here and leave the call its room.
           <ScrollView
+            ref={visitList}
             style={[styles.troubles, styles.visits]}
             contentContainerStyle={styles.troublesInner}
             alwaysBounceVertical={false}
+            // Its bar shows a moment as one more comes: with large text the next one may start out of sight.
+            onContentSizeChange={() => visitList.current?.flashScrollIndicators()}
           >
             <TextCap max={CONTENT_MAX_SCALE}>
               {visits.map((v) => (
