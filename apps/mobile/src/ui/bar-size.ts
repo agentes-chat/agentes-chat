@@ -24,6 +24,13 @@ export function barEnd(os: OS, inset: number): number {
   return inset === 0 || inset >= DUO_BAR.end ? DUO_BAR.end : inset + IOS_BAR;
 }
 
+/**
+ * Whether the system keeps the clock at a side of the window, over the page's own ground (an iPhone Duo closed or on its
+ * side): what is drawn at the window's top is not what the clock is read on.
+ */
+export const clockAtSide = (os: OS, { top, left, right }: { top: number; left: number; right: number }): boolean =>
+  os === "ios" && top === 0 && left + right > 0;
+
 /** What the stack takes an iPhone's bar for under the top inset, and on a screen wider than it is tall. */
 const TAKEN_FOR = 54;
 const TAKEN_FOR_WIDE = 32;

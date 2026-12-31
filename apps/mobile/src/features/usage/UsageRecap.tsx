@@ -129,6 +129,8 @@ function Story({
     format === "tall"
       ? { width: window.width, height: window.height }
       : fitPoster(POSTER_SIZES.story, window.width, window.height);
+  // What turns it and leaves it is on the picture, which a large window has in its middle.
+  const beside = (window.width - box.width) / 2;
   return (
     <View style={styles.fill}>
       <View
@@ -160,7 +162,11 @@ function Story({
       <View
         style={[
           styles.top,
-          { top: insets.top + SPACE[2], left: insets.left + SPACE[4], right: insets.right + SPACE[4] },
+          {
+            top: insets.top + SPACE[2],
+            left: Math.max(insets.left, beside) + SPACE[4],
+            right: Math.max(insets.right, beside) + SPACE[4],
+          },
         ]}
         pointerEvents="box-none"
       >
@@ -179,7 +185,14 @@ function Story({
           <IconButton icon="x" small label={t("mobile.common.close")} onPress={() => goBack()} />
         </View>
       </View>
-      <View style={[styles.foot, { bottom: insets.bottom + SPACE[4] }]} pointerEvents="box-none">
+      <View
+        style={[
+          styles.foot,
+          // Clear of our name, which the shorter picture has nearer its foot.
+          { bottom: format === "tall" ? insets.bottom + SPACE[4] : Math.max(SPACE[4], insets.bottom + SPACE[1]) },
+        ]}
+        pointerEvents="box-none"
+      >
         <View>
           <Button variant="primary" size="sm" label={t("usageShare.shareThis")} onPress={() => onShare(id)} />
         </View>

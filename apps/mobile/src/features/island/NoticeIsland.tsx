@@ -53,7 +53,9 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
+import { SPACE, TOOL_H } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
+import { OnGlass, Rises, useFieldSurface } from "@/ui/useFieldSurface";
 import { noticeIcon } from "../activity/logic";
 import { useNoticeTitle } from "../activity/noticeTitle";
 import { useCallBarRoom } from "../calls/bar";
@@ -72,8 +74,9 @@ import { CAMERA, type IslandShape, islandSides, islandSize, islandTop, PILL_HEIG
 
 /** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
 const CAMERA_INSET = 59;
-/** The face on the small island, beside the camera. */
+/** The face on the small island, beside the camera, and in the pill a phone with none has under the bar. */
 const SMALL_FACE = 27;
+const PILL_FACE = 24;
 const NOTICE_FACE = 40;
 /** Open: until its height is measured. */
 const OPEN_GUESS = 260;
@@ -244,15 +247,15 @@ export function NoticeIsland() {
       >
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.frame, { width: size.w, height: size.h }, frame]}>
-            {shape === "small" ? (
-              <ReminderBackdrop camera={camera} ground={ground} />
-            ) : (
+            {shape === "small" ? null : (
               <NoticeBackdrop n={lead.n} ground={ground} top={call ? top - insets.top - call : top} height={h} />
             )}
-            <Animated.View style={[styles.content, reveal]}>
+            {/* A reminder's own glass casts its shadow past it. */}
+            <Animated.View style={[styles.content, shape === "small" ? styles.casts : null, reveal]}>
               <Animated.View
                 key={shape}
-                entering={reducedMotion ? undefined : CONTENT_IN}
+                // The reminder under a bar comes in by itself: the system draws no glass under an opacity.
+                entering={reducedMotion || (shape === "small" && !camera) ? undefined : CONTENT_IN}
                 style={{ width: size.w, height: size.h }}
               >
                 {shape === "open" ? (
@@ -331,20 +334,6 @@ function NoticeBackdrop({
       <LinearGradient colors={[withAlpha(tint, 0.16), base]} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={[base, withAlpha(base, 0.58), withAlpha(base, 0)]} style={styles.tail} />
     </Animated.View>
-  );
-}
-
-/** Extend the toolbar's colour into the reminder and fade it into the conversation below. */
-function ReminderBackdrop({ camera, ground }: { camera: boolean; ground: { left: number; width: number } }) {
-  const { colors } = useTheme();
-  if (camera) return null;
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      colors={[colors.chrome, colors.glassSolid, withAlpha(colors.glassSolid, 0)]}
-      locations={[0, 0.6, 1]}
-      style={[styles.reminder, ground]}
-    />
   );
 }
 
@@ -448,7 +437,10 @@ function useOpenNotice(n: AppNotification, onOpened: () => void) {
   return { canOpen: Boolean(href || web), open };
 }
 
-/** Only requests waiting on me are left: the face beside the camera and what it asks of me. */
+/**
+ * Only requests waiting on me are left: the face beside the camera and what it asks of me; on a phone with none, a pill
+ * under the page's bar, on the glass of all that floats there.
+ */
 function SmallIsland({
   item,
   others,
@@ -462,32 +454,57 @@ function SmallIsland({
 }) {
   const { t } = useTranslation();
   const { title } = useNoticeTitle(item.n);
+  const { glass, surface, back } = useFieldSurface(TOOL_H / 2, true);
   // A widget's alert or an agent asking to publish a dashboard (ADR 0135) is opened, never answered here.
   const ask = item.n.waiting && !isDashboardNotice(item.n.kind) ? waitingCardOf(item.n).action : "open";
   const label = ask === "review" ? t("island.review") : ask === "answer" ? t("island.reply") : t("island.open");
-  return (
-    <RowPressable
-      onPress={onPress}
-      style={[styles.small, camera ? styles.smallSplit : styles.smallTogether]}
-      accessibilityRole="button"
-      accessibilityLabel={[title, label, others > 0 && `+${others}`].filter(Boolean).join(", ")}
-      accessibilityHint={t("island.expand")}
-    >
-      <IslandFace n={item.n} size={SMALL_FACE} round />
-      {camera ? (
-        others > 0 ? (
+  const press = {
+    onPress,
+    accessibilityRole: "button",
+    accessibilityLabel: [title, label, others > 0 && `+${others}`].filter(Boolean).join(", "),
+    accessibilityHint: t("island.expand"),
+  } as const;
+  if (camera)
+    return (
+      <RowPressable {...press} style={styles.beside}>
+        <IslandFace n={item.n} size={SMALL_FACE} round />
+        {others > 0 ? (
           <Text variant="footnote" tone="ink">
             +{others}
           </Text>
         ) : (
           <Icon name={ask === "answer" ? "reply" : "right"} />
-        )
-      ) : (
-        <Text variant="footnote" tone="ink" numberOfLines={1} style={styles.smallLabel}>
-          {others > 0 ? `${label} +${others}` : label}
-        </Text>
-      )}
-    </RowPressable>
+        )}
+      </RowPressable>
+    );
+  const words = (
+    <>
+      <IslandFace n={item.n} size={PILL_FACE} round />
+      <Text variant="footnote" numberOfLines={1} style={styles.reminderWords} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+        {others > 0 ? `${label} +${others}` : label}
+      </Text>
+    </>
+  );
+  return (
+    <View style={styles.under} pointerEvents="box-none">
+      <Rises glass={glass} style={styles.shrink}>
+        <PressScale
+          {...press}
+          haptic={false}
+          fill={false}
+          hitSlop={(TOUCH - TOOL_H) / 2}
+          style={[styles.reminder, surface]}
+          contentStyle={styles.reminderMain}
+        >
+          {back}
+          {glass ? (
+            <OnGlass style={styles.reminderLine}>{words}</OnGlass>
+          ) : (
+            <View style={styles.reminderLine}>{words}</View>
+          )}
+        </PressScale>
+      </Rises>
+    </View>
   );
 }
 
@@ -766,11 +783,28 @@ const styles = StyleSheet.create({
   names: { fontWeight: "600" },
   count: { paddingHorizontal: 8, minHeight: 24, borderRadius: 12, justifyContent: "center" },
   countText: { fontWeight: "600", fontVariant: ["tabular-nums"] },
-  small: { flex: 1, flexDirection: "row", alignItems: "center" },
-  smallSplit: { justifyContent: "space-between", paddingLeft: (CAMERA.height - SMALL_FACE) / 2, paddingRight: 16 },
-  smallTogether: { gap: 8, justifyContent: "center", paddingHorizontal: 16 },
-  reminder: { position: "absolute", top: 0, bottom: -32 },
-  smallLabel: { flexShrink: 1, fontWeight: "600" },
+  casts: { overflow: "visible" },
+  beside: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: (CAMERA.height - SMALL_FACE) / 2,
+    paddingRight: 16,
+  },
+  under: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  shrink: { flexShrink: 1 },
+  reminder: { height: TOOL_H, borderRadius: TOOL_H / 2, borderCurve: "continuous" },
+  // Its face as far from the pill's round end as from its top.
+  reminderMain: {
+    height: TOOL_H,
+    borderRadius: TOOL_H / 2,
+    justifyContent: "center",
+    paddingLeft: (TOOL_H - PILL_FACE) / 2,
+    paddingRight: SPACE[3],
+  },
+  reminderLine: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
+  reminderWords: { flexShrink: 1, fontWeight: "600" },
   row: { paddingHorizontal: 8, paddingVertical: 16, gap: 12 },
   choice: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
   choiceKey: { width: 24, alignItems: "center" },
