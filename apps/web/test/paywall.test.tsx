@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -22,8 +22,14 @@ import {
 } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
+// The billing service answers, naming no plan: nothing here waits on the network.
+let restoreBilling = () => {};
+beforeEach(() => {
+  restoreBilling = fakeBillingService();
+});
 afterEach(() => {
   cleanup();
+  restoreBilling();
   sessionStorage.clear();
 });
 
@@ -515,9 +521,6 @@ describe("the workspace already has its plan, until the hold lifts", () => {
   const HERE = "O plano Equipe já está neste workspace. Os agentes começam em instantes.";
   const PAID = "Pagamento recebido. O plano do agentes.chat começa em instantes.";
   const ENDED: OrgStanding = { state: "hold", reason: "ended" };
-  let restore = () => {};
-  afterEach(() => restore());
-
   const channel = (state: State) =>
     state.messages.push(wall(), {
       ...wall(),
@@ -570,24 +573,24 @@ describe("the workspace already has its plan, until the hold lifts", () => {
 
   for (const [name, at] of Object.entries(places))
     test(`${name}: says so in place of a way to buy one`, async () => {
-      restore = fakeBillingService();
       expect(within(await at(paying(HOLD), "")).getByRole("button", { name: WAY })).toBeTruthy();
       cleanup();
-      restore();
-      restore = fakeBillingService({ name: "Equipe" });
+      restoreBilling();
+      restoreBilling = fakeBillingService({ name: "Equipe" });
       const here = await at(paying(HOLD), "");
       expect(here.textContent).toContain(HERE);
       expect(within(here).queryByRole("button", { name: WAY })).toBeNull();
       cleanup();
-      restore();
-      restore = fakeBillingService();
+      restoreBilling();
+      restoreBilling = fakeBillingService();
       const paid = await at(paying(HOLD), "?paid=1");
       expect(paid.textContent).toContain(PAID);
       expect(within(paid).queryByRole("button", { name: WAY })).toBeNull();
     });
 
   test("a voice message's toast says so too, with nothing to press", async () => {
-    restore = fakeBillingService({ name: "Equipe" });
+    restoreBilling();
+    restoreBilling = fakeBillingService({ name: "Equipe" });
     const mic = fakeMicrophone();
     const state = paying(ENDED);
     state.media = { voiceAvailable: true };
@@ -607,7 +610,8 @@ describe("the workspace already has its plan, until the hold lifts", () => {
 
   test("until the billing service answers, the way keeps its room unseen; a failed payment keeps its fix", async () => {
     let answer = (_: unknown) => {};
-    restore = fakeBillingService(new Promise((done) => (answer = done)));
+    restoreBilling();
+    restoreBilling = fakeBillingService(new Promise((done) => (answer = done)));
     const state = paying(ENDED);
     channel(state);
     await open(state);
@@ -618,8 +622,8 @@ describe("the workspace already has its plan, until the hold lifts", () => {
     expect(way()).toBeUndefined();
     expect(card().querySelector(".rq__foot")?.textContent).toBe(HERE);
     cleanup();
-    restore();
-    restore = fakeBillingService({ name: "Equipe", late: {} });
+    restoreBilling();
+    restoreBilling = fakeBillingService({ name: "Equipe", late: {} });
     const late = paying({ state: "hold", reason: "unpaid" });
     channel(late);
     await open(late);
