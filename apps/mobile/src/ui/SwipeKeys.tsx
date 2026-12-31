@@ -54,6 +54,8 @@ export function SwipeKeys({
 }) {
   // What they say, and do, stays as the finger found it while the row closes over them.
   const [{ keys, leads }] = useState({ keys: actions, leads: full });
+  // The quiet keys are the first of them, side by side.
+  const quiet = leads ? keys.length - 1 : keys.length;
   const [word, setWord] = useState(false);
   const taken = useDerivedValue<number>(() =>
     withTiming(armed.get() ? 1 : 0, { duration: TAKES_MS, easing: motion.easeOut }),
@@ -75,7 +77,7 @@ export function SwipeKeys({
           place={keys.length - 1 - i}
           count={keys.length}
           leads={leads && i === keys.length - 1}
-          parted={i < keys.length - 1 && !(leads && i === keys.length - 2)}
+          parted={toward === 1 ? i < quiet - 1 : i > 0 && i < quiet}
           toward={toward}
           x={x}
           taken={taken}
@@ -106,7 +108,11 @@ function Key({
   place: number;
   count: number;
   leads: boolean;
-  /** The next one toward the edge is as quiet: a hairline between the two, or they read as one. */
+  /**
+   * The one on its left is as quiet: a hairline between the two, or they read as one. It stands on this key's left edge:
+   * on the other's right one the line and its key were each rounded to a pixel on their own, and as the row moved the
+   * line fell outside its key and was cut off.
+   */
   parted: boolean;
   toward: 1 | -1;
   x: SharedValue<number>;
@@ -162,9 +168,7 @@ function Key({
           ) : null}
         </Animated.View>
       </Pressable>
-      {parted ? (
-        <View style={[styles.line, toward === 1 ? styles.start : styles.end, { backgroundColor: colors.separator }]} />
-      ) : null}
+      {parted ? <View style={[styles.line, { backgroundColor: colors.separator }]} /> : null}
     </Animated.View>
   );
 }
@@ -183,7 +187,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
   },
-  line: { position: "absolute", top: 0, bottom: 0, width: StyleSheet.hairlineWidth },
+  line: { position: "absolute", top: 0, bottom: 0, left: 0, width: StyleSheet.hairlineWidth },
   start: { left: 0 },
   end: { right: 0 },
   word: { width: KEY_W - 4, textAlign: "center", fontWeight: weights.semibold },
