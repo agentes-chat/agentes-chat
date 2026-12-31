@@ -498,7 +498,7 @@ export const words: EmailWords = {
       `. Ora è di sola lettura e sparirà per sempre il ${day} alle ${time}.`,
     ],
     plan: (url) => [
-      "Il piano che paghi resta tuo e continua a rinnovarsi, a meno che tu non l’abbia disdetto. Usalo in un altro spazio di lavoro o annulla il rinnovo in ",
+      "Il piano che paghi resta tuo e continua a rinnovarsi, salvo che tu l’abbia disdetto o che l’ultimo pagamento sia fallito. Usalo in un altro spazio di lavoro o annulla il rinnovo in ",
       { a: "I tuoi pagamenti", url },
       ".",
     ],

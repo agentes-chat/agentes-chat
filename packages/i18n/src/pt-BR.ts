@@ -4182,7 +4182,7 @@ export const ptBR = {
     applyAll_one: "Aplicar a sugestão",
     applyAll_other: "Aplicar {{count}} sugestões",
     notNow: "Agora não",
-    dismissed: "Nada muda por agora. Pergunte qualquer coisa sobre a semana aqui.",
+    dismissed: "Nada muda por agora.",
     change: "Mudar",
     every: {
       sun: "Todo domingo às {{time}}",
@@ -5228,7 +5228,6 @@ export const ptBR = {
       save: "Salvar",
       for: "Para {{where}}",
       everyComputer: "todos os computadores do workspace",
-      saved: "{{proxy}} salvo para {{where}}",
       adminOnly: "Um admin salva",
     },
     connect_ai: {
@@ -14190,11 +14189,10 @@ export const ptBR = {
     },
     offer: {
       title: "Mensagens de voz",
-      download: "Baixar {{size}} e ligar",
+      download: "Baixar {{size}}",
       choose: "Escolher como",
       askOwner: "Transformar voz em texto neste servidor",
       askMember: "Pedir para ligar as mensagens de voz",
-      on: "As mensagens de voz estão ligadas: os agentes leem como texto.",
     },
     setup: {
       memberTitle: "A voz ainda não está ligada aqui",
@@ -25904,7 +25902,8 @@ export const ptBR = {
     renewsThen: "Ele continua renovando nessa data.",
     cancel: "Cancelar a renovação",
     cancelOnWeb: "Cancele a renovação no site.",
-    warning: "Seu plano continua com você e segue renovando. Use em outro workspace.",
+    warning:
+      "Seu plano continua com você e segue renovando, a não ser que você já tenha cancelado ou que o último pagamento tenha falhado. Use em outro workspace.",
     late: "O último pagamento do seu plano não passou, então ele termina com este workspace.",
     how: "Ele pode ir para outro workspace que você administra e que não tenha plano, com o mesmo cartão, o período já pago e a renovação, se ela ainda estiver ativa. Nada é cobrado agora e nada é reembolsado.",
     button: "Mover meu plano para {{name}}",

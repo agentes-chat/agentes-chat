@@ -510,7 +510,7 @@ export const words: EmailWords = {
       `. Ya está en solo lectura y se elimina para siempre el ${day} a las ${time}.`,
     ],
     plan: (url) => [
-      "El plan que pagas sigue siendo tuyo y sigue renovándose, salvo que lo hayas cancelado. Úsalo en otro espacio de trabajo o cancela la renovación en ",
+      "El plan que pagas sigue siendo tuyo y sigue renovándose, salvo que lo hayas cancelado o que el último pago haya fallado. Úsalo en otro espacio de trabajo o cancela la renovación en ",
       { a: "Tus pagos", url },
       ".",
     ],

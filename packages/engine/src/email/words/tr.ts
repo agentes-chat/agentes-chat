@@ -486,7 +486,7 @@ export const words: EmailWords = {
       ` çalışma alanını sildi. Şu anda salt okunur ve ${day} ${time} itibarıyla kalıcı olarak silinecek.`,
     ],
     plan: (url) => [
-      "Ücretini ödediğiniz plan sizde kalır ve iptal etmediyseniz yenilenmeye devam eder. Onu başka bir çalışma alanında kullanın veya yenilemeyi ",
+      "Ücretini ödediğiniz plan sizde kalır, iptal etmediyseniz ve son ödemesi başarısız olmadıysa yenilenmeye devam eder. Onu başka bir çalışma alanında kullanın veya yenilemeyi ",
       { a: "Ödemeleriniz", url },
       " sayfasından iptal edin.",
     ],

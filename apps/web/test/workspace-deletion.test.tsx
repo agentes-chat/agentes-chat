@@ -464,10 +464,12 @@ describe("a plan its payer would lose with the workspace", () => {
     expect(await deleted(state, dialog)).toBeUndefined();
   });
 
-  test("the billing service doesn't answer: the plan goes on, and the way to cancel stays", async () => {
+  test("the billing service doesn't answer: the plan goes on unless canceled or unpaid, and the way to cancel stays", async () => {
     await paid(`/org/${ORG_ID}/settings`, { beta: null, plan: null });
     const dialog = await asked();
-    expect(planLines(dialog)).toContain("Seu plano continua com você e segue renovando.");
+    expect(planLines(dialog)).toContain(
+      "segue renovando, a não ser que você já tenha cancelado ou que o último pagamento tenha falhado.",
+    );
     expect(within(dialog).getByRole("button", { name: "Cancelar a renovação" })).toBeTruthy();
   });
 
@@ -488,7 +490,9 @@ describe("a plan its payer would lose with the workspace", () => {
     const deletion = { dueAt: soon(6), requestedAt: new Date().toISOString(), requestedBy: null };
     const { state } = await paid(`/org/${ORG_ID}`, { deletion, beta: null, role: "member" });
     const line = screen().getByRole("region", { name: "Status do workspace" });
-    expect(planLines(line)).toBe("Seu plano continua com você e segue renovando. Use em outro workspace.");
+    expect(planLines(line)).toBe(
+      "Seu plano continua com você e segue renovando, a não ser que você já tenha cancelado ou que o último pagamento tenha falhado. Use em outro workspace.",
+    );
     expect(within(line).queryByRole("button", { name: "Cancelar a renovação" })).toBeNull();
     expect(state.calls.some((c) => c.method === "orgs.billingOffer")).toBe(false);
   });

@@ -3880,7 +3880,7 @@
     "applyAll_one": "Öneriyi uygula",
     "applyAll_other": "{{count}} öneriyi uygula",
     "notNow": "Şimdi değil",
-    "dismissed": "Şimdilik bir şey değişmiyor. Hafta hakkında her şeyi burada sorabilirsin.",
+    "dismissed": "Şimdilik bir şey değişmiyor.",
     "change": "Değiştir",
     "every": {
       "sun": "Her pazar {{time}}",
@@ -4775,7 +4775,6 @@
       "save": "Kaydet",
       "for": "{{where}} için",
       "everyComputer": "workspace'in tüm bilgisayarları",
-      "saved": "{{proxy}}, {{where}} için kaydedildi",
       "adminOnly": "Bir admin kaydeder"
     },
     "connect_ai": {
@@ -13205,11 +13204,10 @@
     },
     "offer": {
       "title": "Sesli mesajlar",
-      "download": "{{size}} indir ve aç",
+      "download": "{{size}} indir",
       "choose": "Nasıl olacağını seç",
       "askOwner": "Bu sunucuda sesi metne dönüştür",
-      "askMember": "Sesli mesajların açılmasını iste",
-      "on": "Sesli mesajlar açık: ajanlar onları metin olarak okur."
+      "askMember": "Sesli mesajların açılmasını iste"
     },
     "setup": {
       "memberTitle": "Ses burada henüz açık değil",
@@ -24464,7 +24462,7 @@
     "renewsThen": "O tarihte yenilenmeye devam eder.",
     "cancel": "Yenilemeyi iptal et",
     "cancelOnWeb": "Yenilemeyi web'de iptal edin.",
-    "warning": "Planınız sizde kalır ve yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
+    "warning": "Planınız sizde kalır, iptal etmediyseniz ve son ödemesi başarısız olmadıysa yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
     "late": "Planınızın son ödemesi gerçekleşmedi, bu yüzden plan bu çalışma alanıyla birlikte sona erer.",
     "how": "Yönettiğiniz ve planı olmayan başka bir çalışma alanına aynı kart, ödenmiş dönem ve hâlâ açıksa yenilemeyle geçebilir. Şimdi ücret alınmaz ve iade yapılmaz.",
     "button": "Planımı {{name}} alanına taşı",

@@ -462,7 +462,7 @@ export const words: EmailWords = {
       `. Sekarang hanya bisa dibaca dan akan hilang permanen pada ${day} pukul ${time}.`,
     ],
     plan: (url) => [
-      "Paket yang kamu bayar tetap milikmu dan tetap diperpanjang, kecuali kamu sudah membatalkannya. Pakai di ruang kerja lain, atau batalkan perpanjangannya di ",
+      "Paket yang kamu bayar tetap milikmu dan tetap diperpanjang, kecuali kamu sudah membatalkannya atau pembayaran terakhirnya gagal. Pakai di ruang kerja lain, atau batalkan perpanjangannya di ",
       { a: "Pembayaranmu", url },
       ".",
     ],

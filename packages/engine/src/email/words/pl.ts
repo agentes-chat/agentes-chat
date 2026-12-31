@@ -536,7 +536,7 @@ export const words: EmailWords = {
       `. Jest już tylko do odczytu i zniknie na dobre ${day} o ${time}.`,
     ],
     plan: (url) => [
-      "Plan, za który płacisz, pozostaje Twój i nadal się odnawia, chyba że został już anulowany. Użyj go w innej przestrzeni roboczej albo anuluj odnawianie na stronie ",
+      "Plan, za który płacisz, pozostaje Twój i nadal się odnawia, chyba że został już anulowany lub ostatnia płatność się nie powiodła. Użyj go w innej przestrzeni roboczej albo anuluj odnawianie na stronie ",
       { a: "Twoje płatności", url },
       ".",
     ],

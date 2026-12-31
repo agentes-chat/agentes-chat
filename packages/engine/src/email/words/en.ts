@@ -545,7 +545,7 @@ export const en = {
     ],
     /** To whoever pays for its plan. `a`: the title of the billing service's page it opens. */
     plan: (url: string): Text => [
-      "The plan you pay for stays yours and goes on renewing, unless you've canceled it. Use it in another workspace, or cancel the renewal at ",
+      "The plan you pay for stays yours and goes on renewing, unless you've canceled it or its last payment failed. Use it in another workspace, or cancel the renewal at ",
       { a: "Your payments", url },
       ".",
     ],

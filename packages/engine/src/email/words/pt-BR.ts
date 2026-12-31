@@ -471,7 +471,7 @@ export const ptBR: Words = {
       `. Ele está só para leitura agora e some de vez em ${day} às ${time}.`,
     ],
     plan: (url) => [
-      "O plano que você paga continua com você e segue renovando, a não ser que você já tenha cancelado. Use em outro workspace ou cancele a renovação em ",
+      "O plano que você paga continua com você e segue renovando, a não ser que você já tenha cancelado ou que o último pagamento tenha falhado. Use em outro workspace ou cancele a renovação em ",
       { a: "Seus pagamentos", url },
       ".",
     ],

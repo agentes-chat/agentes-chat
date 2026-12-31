@@ -3889,7 +3889,7 @@
     "applyAll_one": "Vorschlag anwenden",
     "applyAll_other": "{{count}} Vorschläge anwenden",
     "notNow": "Jetzt nicht",
-    "dismissed": "Vorerst ändert sich nichts. Frag hier alles zur Woche.",
+    "dismissed": "Vorerst ändert sich nichts.",
     "change": "Ändern",
     "every": {
       "sun": "Jeden Sonntag um {{time}}",
@@ -4799,7 +4799,6 @@
       "save": "Speichern",
       "for": "Für {{where}}",
       "everyComputer": "alle Computer des Workspace",
-      "saved": "{{proxy}} für {{where}} gespeichert",
       "adminOnly": "Ein Admin speichert ihn"
     },
     "connect_ai": {
@@ -13273,11 +13272,10 @@
     },
     "offer": {
       "title": "Sprachnachrichten",
-      "download": "{{size}} herunterladen und einschalten",
+      "download": "{{size}} herunterladen",
       "choose": "Auswählen, wie",
       "askOwner": "Sprache auf diesem Server in Text umwandeln",
-      "askMember": "Bitten, Sprachnachrichten einzuschalten",
-      "on": "Sprachnachrichten sind eingeschaltet: Agenten lesen sie als Text."
+      "askMember": "Bitten, Sprachnachrichten einzuschalten"
     },
     "setup": {
       "memberTitle": "Sprache ist hier noch nicht eingeschaltet",
@@ -24544,7 +24542,7 @@
     "renewsThen": "Er verlängert sich weiterhin an diesem Tag.",
     "cancel": "Verlängerung kündigen",
     "cancelOnWeb": "Kündige die Verlängerung im Web.",
-    "warning": "Dein Tarif bleibt deiner und verlängert sich weiterhin. Du kannst ihn in einem anderen Workspace nutzen.",
+    "warning": "Dein Tarif bleibt deiner und verlängert sich weiterhin, es sei denn, du hast ihn gekündigt oder die letzte Zahlung ist fehlgeschlagen. Du kannst ihn in einem anderen Workspace nutzen.",
     "late": "Die letzte Zahlung für deinen Tarif ist nicht durchgegangen, deshalb endet er mit diesem Workspace.",
     "how": "Er kann in einen anderen Workspace, den du verwaltest und der keinen Tarif hat, mit derselben Karte, dem bezahlten Zeitraum und der Verlängerung, falls sie noch aktiv ist. Jetzt wird nichts berechnet und nichts erstattet.",
     "button": "Meinen Tarif nach {{name}} verschieben",

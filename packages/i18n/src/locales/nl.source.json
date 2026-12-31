@@ -9588,7 +9588,7 @@
     "value": "Not now"
   },
   "teamWeek.dismissed": {
-    "value": "Nothing changes for now. Ask anything about the week here."
+    "value": "Nothing changes for now."
   },
   "teamWeek.change": {
     "value": "Change"
@@ -11713,9 +11713,6 @@
   },
   "actionCard.proxy.everyComputer": {
     "value": "every computer in the workspace"
-  },
-  "actionCard.proxy.saved": {
-    "value": "Saved {{proxy}} for {{where}}"
   },
   "actionCard.proxy.adminOnly": {
     "value": "An admin saves it"
@@ -32253,7 +32250,7 @@
     "value": "Voice messages"
   },
   "voice.offer.download": {
-    "value": "Download {{size}} and turn on"
+    "value": "Download {{size}}"
   },
   "voice.offer.choose": {
     "value": "Choose how"
@@ -32263,9 +32260,6 @@
   },
   "voice.offer.askMember": {
     "value": "Ask to turn on voice messages"
-  },
-  "voice.offer.on": {
-    "value": "Voice messages are on: agents read them as text."
   },
   "voice.setup.memberTitle": {
     "value": "Voice isn't on here yet"
@@ -59946,7 +59940,7 @@
     "value": "Cancel the renewal on the web."
   },
   "planMove.warning": {
-    "value": "Your plan stays yours and goes on renewing. You can use it in another workspace."
+    "value": "Your plan stays yours and goes on renewing, unless you've canceled it or its last payment failed. You can use it in another workspace."
   },
   "planMove.late": {
     "value": "Your plan's last payment didn't go through, so it ends with this workspace."

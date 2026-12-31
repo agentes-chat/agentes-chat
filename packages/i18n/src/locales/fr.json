@@ -4045,7 +4045,7 @@
     "applyAll_many": "Appliquer {{count}} suggestions",
     "applyAll_other": "Appliquer {{count}} suggestions",
     "notNow": "Pas maintenant",
-    "dismissed": "Rien ne change pour l’instant. Posez toutes vos questions sur la semaine ici.",
+    "dismissed": "Rien ne change pour l’instant.",
     "change": "Modifier",
     "every": {
       "sun": "Tous les dimanches à {{time}}",
@@ -4962,7 +4962,6 @@
       "save": "Enregistrer",
       "for": "Pour {{where}}",
       "everyComputer": "tous les ordinateurs de l’espace",
-      "saved": "{{proxy}} enregistré pour {{where}}",
       "adminOnly": "Un admin l’enregistre"
     },
     "connect_ai": {
@@ -13775,11 +13774,10 @@
     },
     "offer": {
       "title": "Messages vocaux",
-      "download": "Télécharger {{size}} et activer",
+      "download": "Télécharger {{size}}",
       "choose": "Choisir comment",
       "askOwner": "Transformer la voix en texte sur ce serveur",
-      "askMember": "Demander d'activer les messages vocaux",
-      "on": "Les messages vocaux sont activés : les agents les lisent en texte."
+      "askMember": "Demander d'activer les messages vocaux"
     },
     "setup": {
       "memberTitle": "La voix n'est pas encore activée ici",
@@ -25332,7 +25330,7 @@
     "renewsThen": "Il continue de se renouveler à cette date.",
     "cancel": "Annuler le renouvellement",
     "cancelOnWeb": "Annulez le renouvellement sur le web.",
-    "warning": "Votre abonnement reste le vôtre et continue de se renouveler. Vous pouvez l'utiliser dans un autre espace de travail.",
+    "warning": "Votre abonnement reste le vôtre et continue de se renouveler, sauf si vous l'avez résilié ou si le dernier paiement a échoué. Vous pouvez l'utiliser dans un autre espace de travail.",
     "late": "Le dernier paiement de votre abonnement n'est pas passé, il prend donc fin avec cet espace de travail.",
     "how": "Il peut aller dans un autre espace de travail que vous gérez et qui n'a pas d'abonnement, avec la même carte, la période déjà payée et le renouvellement, s'il est encore actif. Rien n'est facturé maintenant et rien n'est remboursé.",
     "button": "Déplacer mon abonnement vers {{name}}",
