@@ -21,6 +21,7 @@ import {
   accountEnv,
   accountSettingsEnv,
   accountSignIn,
+  signInKey,
   withoutContainers,
   withoutSignIns,
   withSignIn,
@@ -49,6 +50,7 @@ import {
 } from "./brain";
 import { AGY_VOICE } from "./brain-antigravity";
 import type { SpokenAnswer } from "./brain-codex";
+import { opencodeVoice } from "./brain-opencode";
 import type { RouteHolder } from "./brain-route";
 import { AcpVoice, acpInput, withCheck } from "./brain-voice-acp";
 import { CodexVoice, type CodexVoiceInput } from "./brain-voice-codex";
@@ -57,7 +59,7 @@ import { voiceToolsBreach } from "./mcp";
 import { runTmpEnv } from "./paths";
 
 /**
- * An agent speaks in a live call on its own Claude Code, Codex or Antigravity CLI: one process per agent, call and
+ * An agent speaks in a live call on its own CLI, where that one can (`VOICE_KINDS`): one process per agent, call and
  * sign-in stays open between answers, so the first word doesn't wait for a CLI to start. It hears strangers, so it can't
  * act: no tool and no MCP server, ours included (`voiceToolsBreach`, `CodexVoice`, `AcpVoice`), none of the agent's
  * secrets or folders, and nothing of the call kept once it closes. A CLI that can't speak that way here starts for each
@@ -66,7 +68,7 @@ import { runTmpEnv } from "./paths";
  */
 
 /** The CLIs whose process stays open between answers; any other starts anew for each (`oneTurn`). */
-const VOICE_KINDS = ["claude_code", "codex", "antigravity"] as const;
+const VOICE_KINDS = ["claude_code", "codex", "antigravity", "opencode"] as const;
 export type VoiceKind = (typeof VOICE_KINDS)[number];
 export const staysOpen = (kind: unknown): kind is VoiceKind => (VOICE_KINDS as readonly unknown[]).includes(kind);
 /**
@@ -526,7 +528,7 @@ export class VoiceBrains implements RouteHolder {
   private readonly seats = new Map<string, Seat>();
   /** The accounts each agent thinks with, as root last said (`keepAccount`); `""`: every agent's here. */
   private readonly keeps = new Map<string, ReadonlySet<string>>();
-  /** The sign-ins (by home) whose CLI starts for each answer, and until when; `answers`: only an answer isn't to try them. */
+  /** The sign-ins (`signInKey`) whose CLI starts for each answer, and until when; `answers`: only an answer isn't to try them. */
   private readonly startEach = new Map<string, { until: number; answers?: true }>();
   private closed = false;
   /** Where a CLI's home goes whose words of the call are in files while it runs. */
@@ -642,7 +644,7 @@ export class VoiceBrains implements RouteHolder {
         if (proc instanceof ClaudeProcess)
           return endedError(proc, { secrets: { env: {}, redact: launch.redact, hold: 0 } });
         if (!out.spoke) {
-          this.startEach.set(launch.signIn.home ?? "", { until: Date.now() + STARTS_EACH_MS });
+          this.startEach.set(signInKey(seat.kind, launch.signIn.home), { until: Date.now() + STARTS_EACH_MS });
           throw new StartsEach();
         }
         return errorEvent(`${seat.kind}_failed`, "The agent's program ended before its answer did.", true);
@@ -792,7 +794,7 @@ export class VoiceBrains implements RouteHolder {
     }
     const model = turnModel(req);
     const effort = isBrainEffort(req.effort) ? req.effort : undefined;
-    const secret = signIn.planKey?.key ?? signIn.token;
+    const secret = signIn.planKey?.key ?? signIn.token ?? signIn.opencodeKey;
     const known = signIn.home ? withSignIn(null, signIn as AccountSignIn)?.redact : undefined;
     return {
       sig: createHash("sha256")
@@ -832,7 +834,7 @@ export class VoiceBrains implements RouteHolder {
   private async start(seat: Seat, launch: Launch, patient = seat.yields === true): Promise<Talker> {
     const { ctx, signIn } = launch;
     if (seat.kind !== "claude_code") {
-      const each = this.startEach.get(signIn.home ?? "");
+      const each = this.startEach.get(signInKey(seat.kind, signIn.home));
       if (each && Date.now() < each.until && !(patient && each.answers)) throw new StartsEach(each.answers);
     }
     this.makeRoom(seat);
@@ -910,8 +912,8 @@ export class VoiceBrains implements RouteHolder {
   private async startOpen(seat: Seat, launch: Launch, patient: boolean): Promise<Talker> {
     const { signIn } = launch;
     const id = randomUUID();
-    // The Antigravity CLI writes the call's words to its home for as long as it runs.
-    const dir = path.join(seat.kind === "antigravity" ? this.memory : this.o.root, id);
+    // The others may write the call's words to their home for as long as they run.
+    const dir = path.join(seat.kind === "codex" ? this.o.root : this.memory, id);
     const cwd = path.join(dir, "empty");
     const opening = new AbortController();
     seat.opening = opening;
@@ -927,20 +929,22 @@ export class VoiceBrains implements RouteHolder {
       };
       const proc = await (seat.kind === "codex"
         ? this.openCodex(seat, launch, how)
-        : this.openAntigravity(launch, dir, how));
+        : seat.kind === "opencode"
+          ? this.openOpencode(launch, dir, how)
+          : this.openAntigravity(launch, dir, how));
       const opened = typeof proc !== "string";
       if (opened) proc.onExit(() => this.clean(dir, id));
       if (this.closed || this.seats.get(seat.key) !== seat) {
         if (opened) proc.close();
         throw this.closed ? new RunnerError("dropped", "The runner is stopping.") : noRoom();
       }
-      const home = signIn.home ?? "";
+      const on = signInKey(seat.kind, signIn.home);
       if (!opened) {
-        if (proc === "never") this.startEach.set(home, { until: Date.now() + STARTS_EACH_MS });
-        else if (!patient) this.startEach.set(home, { until: Date.now() + START_FAILED_MS, answers: true });
+        if (proc === "never") this.startEach.set(on, { until: Date.now() + STARTS_EACH_MS });
+        else if (!patient) this.startEach.set(on, { until: Date.now() + START_FAILED_MS, answers: true });
         throw new StartsEach(proc === "failed");
       }
-      this.startEach.delete(home);
+      this.startEach.delete(on);
       return this.talker(proc, launch);
     } catch (err) {
       this.clean(dir, id);
@@ -972,6 +976,16 @@ export class VoiceBrains implements RouteHolder {
     agyVoiceHome(dir, signIn, withCheck(plainFileMentions(voiceSystem(launch)), code));
     const env = accountEnv("antigravity", dir, withoutContainers(withoutSignIns(process.env)));
     return AcpVoice.start({ ...AGY_VOICE, ...how, code, env, interruptMs: VOICE_INTERRUPT_MS });
+  }
+
+  private async openOpencode(launch: Launch, dir: string, how: OpenHow) {
+    // The computer's own sign-ins and the free tier, which may train on what it reads, start for each answer.
+    const key = launch.signIn.opencodeKey;
+    if (!key) return "never";
+    const code = randomUUID().slice(0, 8);
+    const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
+    const voice = await opencodeVoice({ dir, cwd: how.cwd, key, system, ...(how.model ? { model: how.model } : {}) });
+    return AcpVoice.start({ ...voice, ...how, code, interruptMs: VOICE_INTERRUPT_MS });
   }
 
   private talker(proc: Talker["proc"], launch: Launch): Talker {

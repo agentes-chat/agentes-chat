@@ -4,10 +4,12 @@ import type { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { CommandProfile } from "@agenteschat/adapters/command-policy";
 import type { AgentScope, BrainSteerReply } from "@agenteschat/adapters/machine-protocol";
 import { freshPromptOf, isAccountId } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
+import { OPENCODE_SPOKEN_MODELS } from "@agenteschat/providers/plans";
 import {
   ACCOUNT_MISSING_MESSAGE,
   ACCOUNT_SIGNED_OUT,
@@ -15,6 +17,7 @@ import {
   type AccountGrant,
   accountEnv,
   accountSignIn,
+  withoutContainers,
   withoutSignIns,
 } from "./accounts";
 import { ACP_METHOD_NOT_FOUND, ACP_PROTOCOL_VERSION, AcpConnection, AcpError } from "./acp";
@@ -29,7 +32,7 @@ import {
 } from "./brain-codex";
 import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
-import { killTree } from "./exec";
+import { freePort, killTree } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
 import { CODEX_MCP_ENV, MCP_NAME_MAX_ENV, redactDeep, TOOL_NAME_MAX } from "./mcp";
 import { resolveForAgent } from "./paths";
@@ -265,6 +268,8 @@ export function opencodeConfig(input: {
   chat?: boolean;
   /** No tool at all. */
   mute?: boolean;
+  /** All our agent is told, in place of OpenCode's own instructions: a process that stays open to speak in calls. */
+  prompt?: string;
   /**
    * The turn's model: a new session's, and the one that writes its title, as OpenCode otherwise picks a small model
    * of the same provider for that (github.com/anomalyco/opencode issue 56755, 2026-10), a call on a model nobody
@@ -287,10 +292,11 @@ export function opencodeConfig(input: {
     // For the subagents 1.x's `task` starts; the turn's own agent has them by name.
     permission,
     agent: {
-      [OPENCODE_AGENT]: { mode: "primary", permission },
+      [OPENCODE_AGENT]: { mode: "primary", permission, ...(input.prompt ? { prompt: input.prompt } : {}) },
       // Its title would be a second call to the model, with the call's words in it.
       ...(input.mute ? { title: { disable: true } } : {}),
     },
+    ...(input.prompt ? { default_agent: OPENCODE_AGENT } : {}),
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
     share: "disabled",
     autoupdate: false,
@@ -643,6 +649,80 @@ export function opencodeTurnEnv(input: {
   // OpenCode 2 starts in `$PWD` when it is set: the turn's folder, never the runner's own.
   env.PWD = input.cwd;
   return env;
+}
+
+/** Without what holds nothing: OpenCode fills its settings with empty lists and objects. */
+function filled(v: unknown): unknown {
+  if (typeof v !== "object" || v === null) return v;
+  const kept = Object.entries(v).flatMap(([k, x]) => {
+    const value = filled(x);
+    return value === undefined ? [] : [[k, value] as const];
+  });
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+}
+
+/**
+ * The first of OpenCode's settings, as its own server says it runs (`/config`), that isn't as we gave it (`config`, with
+ * `key` read from the env); null when all are. A server, a plugin, instructions or a rule from any other place shows here.
+ */
+export function opencodeForeign(config: string, key: string, runs: unknown): string | null {
+  if (!isRecord(runs)) return "nothing";
+  const ours = JSON.parse(config, (_, v) => (v === `{env:${OPENCODE_KEY_ENV}}` ? key : v)) as Record<string, unknown>;
+  // The computer user's name, which OpenCode adds.
+  const { username: _, ...theirs } = runs;
+  const names = Object.keys({ ...ours, ...theirs });
+  return names.find((name) => !isDeepStrictEqual(filled(ours[name]), filled(theirs[name]))) ?? null;
+}
+
+/**
+ * OpenCode 1 kept open to speak in a call (`brain-voice.ts`): our agent, told `system` alone and refused every tool, in a
+ * home of its own (`dir`) and with its conversation in memory. Before any word goes in, its own server says what it runs
+ * with. OpenCode 2's `acp` takes no port and hides that server, so it never opens.
+ */
+export async function opencodeVoice(input: { dir: string; cwd: string; key: string; system: string; model?: string }) {
+  const { dir, key } = input;
+  const configDir = path.join(dir, "config");
+  mkdirSync(configDir, { mode: 0o700 });
+  const config = opencodeConfig({
+    profile: "plan",
+    mute: true,
+    prompt: input.system,
+    key: true,
+    v1Keys: true,
+    ...(input.model ? { model: input.model } : {}),
+  });
+  const env: NodeJS.ProcessEnv = {
+    ...opencodeTurnEnv({
+      inherited: withoutContainers(withoutSignIns(process.env)),
+      cwd: input.cwd,
+      configDir,
+      config,
+      account: { home: dir, key },
+      chat: true,
+    }),
+    // It reads `~/.opencode` too.
+    HOME: dir,
+    USERPROFILE: dir,
+    OPENCODE_DB: ":memory:",
+    // No plugin but its own.
+    OPENCODE_PURE: "1",
+  };
+  const port = await freePort();
+  const check = async () => {
+    const sign = Buffer.from(`opencode:${env.OPENCODE_SERVER_PASSWORD}`).toString("base64");
+    const reply = await fetch(`http://127.0.0.1:${port}/config`, { headers: { authorization: `Basic ${sign}` } });
+    const foreign = opencodeForeign(config, key, reply.ok ? await reply.json() : null);
+    return foreign && `it runs with settings that aren't ours (${foreign})`;
+  };
+  return {
+    env,
+    command: [OPENCODE_BIN],
+    args: ["acp", "--port", String(port)],
+    small: OPENCODE_SPOKEN_MODELS,
+    check,
+    problem: (message: string) => opencodeProblem(message),
+    cacheApart: true as const,
+  };
 }
 
 /** `p`, or a rejection after `ms` (the timer cleared either way). */

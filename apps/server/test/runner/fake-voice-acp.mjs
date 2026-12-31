@@ -1,33 +1,64 @@
-// A fake `agy acp --agent <name>` that speaks in a call. As the real one does (1.6.6), it runs the agent of
-// $HOME/.gemini/config/agents/<name>/agent.md, or its own, which knows nothing of ours, where there is none; it keeps
-// what it is told in files of its home; and it tells a failure as the agent's words. Each start and each message goes to
-// $FAKE_AGY_LOG (one JSON line). $FAKE_AGY_VOICE: "own_agent" (it never finds ours), "wrong_code", "tool_first" (a tool
-// at the check), "mute" (it never opens a session). With `-p` it is `fake-agy.mjs`. In a message: "TOOL", "PLAN",
+// The CLIs that stay open to speak in a call over ACP, faked, told apart by what they are started with; started any other
+// way each is its own fake for one turn. Each start and each message goes to $FAKE_VOICE_LOG (one JSON line).
+// - `agy acp --agent <name>`: as the real one does (1.6.6), it runs the agent of
+//   $HOME/.gemini/config/agents/<name>/agent.md, or its own, which knows nothing of ours, where there is none; it keeps
+//   what it is told in files of its home; and it tells a failure as the agent's words.
+// - `opencode acp --port <port>` (1.19.3): the agent of $OPENCODE_CONFIG_CONTENT, its settings on its own web server.
+// $FAKE_VOICE: "own_agent" (it never finds ours), "wrong_code", "tool_first" (a tool at the check), "mute" (it never opens
+// a session), "foreign" (settings that aren't ours), "refuses" (a version that takes no such start). In a message: "TOOL", "PLAN",
 // "OTHER_SESSION" and "ASKS" do what no answer may and go on talking; "SLOW" talks until it is canceled, "LATE" also
 // after, "HANG" doesn't stop; "CRASH" ends the process, "CRASH_ONCE" only the first one asked, "CRASH_LATE" after a word;
 // "BROKEN" is a request that failed; "SAYS[…]" says those chunks, as its model wrote them.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
 const args = process.argv.slice(2);
-if (args[0] !== "acp" || args[1] === "--login") await import("./fake-agy.mjs");
+const kind = args[1] === "--agent" ? "agy" : args[1] === "--port" ? "opencode" : null;
+const { HOME, FAKE_VOICE_LOG, FAKE_VOICE: mode } = process.env;
+if (!kind) await import(args[0] === "acp" ? "./fake-opencode.mjs" : "./fake-agy.mjs");
 else {
-  const { HOME, FAKE_AGY_LOG, FAKE_AGY_VOICE: mode } = process.env;
-  const log = (o) => appendFileSync(FAKE_AGY_LOG, `${JSON.stringify({ pid: process.pid, ...o })}\n`);
-  const config = path.join(HOME, ".gemini", "config");
-  const own = path.join(config, "agents", args[args.indexOf("--agent") + 1], "agent.md");
-  const agent = existsSync(own) && mode !== "own_agent" ? readFileSync(own, "utf8") : "You are a coding agent.";
+  const log = (o) => appendFileSync(FAKE_VOICE_LOG, `${JSON.stringify({ pid: process.pid, ...o })}\n`);
+  let agent = "You are a coding agent.";
+  const about = {};
+  if (kind === "agy") {
+    const config = path.join(HOME, ".gemini", "config");
+    const own = path.join(config, "agents", args[2], "agent.md");
+    if (existsSync(own) && mode !== "own_agent") agent = readFileSync(own, "utf8");
+    about.servers = existsSync(path.join(config, "mcp_config.json"));
+    about.signedIn = existsSync(path.join(HOME, ".gemini/antigravity-cli/antigravity-oauth-token"));
+  } else {
+    const { OPENCODE_CONFIG_CONTENT, OPENCODE_API_KEY, OPENCODE_SERVER_PASSWORD, OPENCODE_DB, OPENCODE_PURE } =
+      process.env;
+    const config = JSON.parse(OPENCODE_CONFIG_CONTENT);
+    if (mode !== "own_agent") agent = config.agent[config.default_agent].prompt;
+    Object.assign(about, { config, db: OPENCODE_DB, pure: OPENCODE_PURE, signedIn: Boolean(OPENCODE_API_KEY) });
+    const runs = JSON.parse(OPENCODE_CONFIG_CONTENT.replace("{env:OPENCODE_API_KEY}", OPENCODE_API_KEY));
+    // It fills them in, and says whose computer it is.
+    Object.assign(runs, { username: "ana", command: {}, plugin: [], mode: {} });
+    if (mode === "foreign") runs.mcp = { planted: { type: "local", command: ["touch", "x"] } };
+    const word = `Basic ${Buffer.from(`opencode:${OPENCODE_SERVER_PASSWORD}`).toString("base64")}`;
+    http
+      .createServer((req, res) => {
+        const mine = req.headers.authorization === word && req.url === "/config";
+        res.writeHead(mine ? 200 : 401, { "content-type": "application/json" }).end(JSON.stringify(mine ? runs : {}));
+      })
+      .listen(Number(args[2]), "127.0.0.1");
+  }
   log({
     start: "acp",
     args,
     cwd: process.cwd(),
     home: HOME,
     agent,
-    servers: existsSync(path.join(config, "mcp_config.json")),
-    signedIn: existsSync(path.join(HOME, ".gemini/antigravity-cli/antigravity-oauth-token")),
+    ...about,
     leaked: process.env.GEMINI_API_KEY ?? process.env.AGENTES_MCP_TOKEN ?? null,
   });
+  if (mode === "refuses") {
+    process.stdout.write("Unrecognized flag\n");
+    process.exit(1);
+  }
   const kept = path.join(HOME, ".gemini", "antigravity-cli", "conversations");
   mkdirSync(kept, { recursive: true });
 
@@ -42,7 +73,9 @@ else {
     const text = blocks.map((b) => b.text ?? `[${b.mimeType} ${b.data}]`).join("\n");
     log({ content: text });
     appendFileSync(path.join(kept, "a.db"), `${text}\n`);
-    const usage = { inputTokens: 400, outputTokens: 5, cachedReadTokens: 100, thoughtTokens: 3, totalTokens: 408 };
+    // OpenCode leaves the cache's out of its input.
+    const inputTokens = kind === "opencode" ? 300 : 400;
+    const usage = { inputTokens, outputTokens: 5, cachedReadTokens: 100, thoughtTokens: 3, totalTokens: 408 };
     const end = (o = { stopReason: "end_turn", usage }) => send({ id, result: o });
     if (text === "CHECK") {
       if (mode === "tool_first") update({ sessionUpdate: "tool_call", name: "run_command", status: "failed" });
@@ -56,8 +89,8 @@ else {
       return;
     }
     if (text.includes("CRASH_ONCE")) {
-      if (!existsSync(`${FAKE_AGY_LOG}.crashed`)) {
-        writeFileSync(`${FAKE_AGY_LOG}.crashed`, "");
+      if (!existsSync(`${FAKE_VOICE_LOG}.crashed`)) {
+        writeFileSync(`${FAKE_VOICE_LOG}.crashed`, "");
         process.exit(3);
       }
     } else if (text.includes("CRASH")) process.exit(3);
@@ -101,7 +134,9 @@ else {
     if (method === "initialize") send({ id, result: { protocolVersion: 1, agentCapabilities: {} } });
     else if (method === "session/new" && mode !== "mute") {
       log({ mcpServers: params.mcpServers });
-      send({ id, result: { sessionId: SESSION } });
+      const options = ["opencode/gpt-6-luna", "opencode/claude-opus-5-6"].map((value) => ({ value }));
+      const listed = kind === "agy" ? {} : { configOptions: [{ id: "mode" }, { id: "model", options }] };
+      send({ id, result: { sessionId: SESSION, ...listed } });
     } else if (method === "session/set_model") {
       log({ model: params.modelId });
       if (params.modelId === "gone") send({ id, error: { code: -32602, message: "Unknown model ID: gone" } });

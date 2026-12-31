@@ -11,7 +11,7 @@ import type { PhoneKind, PhoneReason, RunnerToolchains } from "@agenteschat/adap
 import { type AppleTunnels, type Tunnel, TunnelMissing, tunnelForward } from "./apple-tunnel";
 import { jpegSize } from "./browser";
 import { RunnerError } from "./errors";
-import { killTree } from "./exec";
+import { freePort, killTree } from "./exec";
 import { readJson, writeJson } from "./json-file";
 import { acquireLock, readLock, stillHeld } from "./lock";
 import { type PhoneScreenDriver, REASON_WORDS, runTool, STUCK_WORDS, startTool } from "./phones";
@@ -1555,17 +1555,6 @@ class HelperFailure extends Error {
 
 /** Not now, and nothing failed: the next poll tries again. */
 class Deferred extends Error {}
-
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    (server as unknown as EventEmitter).once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as net.AddressInfo;
-      server.close(() => resolve(port));
-    });
-  });
-}
 
 /** The keys the live view presses. */
 export type PhoneKey = Parameters<PhoneScreenDriver["key"]>[0];

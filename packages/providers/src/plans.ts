@@ -749,6 +749,8 @@ export const ANTIGRAVITY_MODELS: readonly { id: string; label: string }[] = [
  * itself takes its largest, which thinks for seconds before the first word.
  */
 export const ANTIGRAVITY_SPOKEN_MODELS: readonly string[] = ["gemini-helium-low", "gemini-4-hydrogen-low"];
+/** The same on an OpenCode key. */
+export const OPENCODE_SPOKEN_MODELS: readonly string[] = ["opencode/claude-haiku-5-5", "opencode/gpt-6-luna"];
 
 /**
  * The Antigravity CLI's own catalog decides which models it lists and runs: 1.5.0 has Gemini 4 Argon and 3.8 Flash

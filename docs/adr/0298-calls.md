@@ -495,12 +495,13 @@ plan never leaves its computer.
   refuses it speaks, and decides who answers, on Codex's small one, which the free plan has too, not on the default
   Codex would choose: the same line is asked again at once. A Gemini plan's is chosen on the computer, which knows what
   each account lists: the first of `ANTIGRAVITY_SPOKEN_MODELS`, as the CLI's own default is its largest. Not for what is
-  written after the call (`written`), which nobody waits for.
+  written after the call (`written`), which nobody waits for. On an OpenCode key an open process takes the first of
+  `OPENCODE_SPOKEN_MODELS` its session lists.
 - **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
   tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, Codex from protocol
-  128 on (`VOICE_CODEX_PROTOCOL`) and the Antigravity CLI from 132 on keep one process per call, agent and account,
-  opened by `POST /warm` once the service has the prompt and closed by the same with `end`. The other CLIs start at each
-  answer.
+  128 on (`VOICE_CODEX_PROTOCOL`) and, from 132 on, the Antigravity CLI and OpenCode 1 keep one process per call, agent
+  and account, opened by `POST /warm` once the service has the prompt and closed by the same with `end`. The other CLIs
+  start at each answer.
 - **Which CLIs stay open** is the computer's to say from protocol 132 on (`VOICE_OPEN_PROTOCOL`): a warm start answers
   `startsEach` where one can't, a decision about who answers is refused there at once (`unsupported`), and an answer that
   had to start its CLI says `cold: "exec"`. That agent isn't asked to decide for 10 minutes, and the next one is. A start
@@ -535,6 +536,13 @@ plan never leaves its computer.
   tells a refusal of Google's as the agent's words ("⚠ agent executor error"). They are never said, nor read for what they
   say, as strangers can have the model write them: a new process answers, and then a CLI that starts, which says why it
   can't in its own way.
+- **OpenCode 1's process** is `opencode acp` with a port and a password of ours (`opencodeVoice`), only on an OpenCode
+  key of the account's: the computer's own sign-ins and the free tier, some of whose models train on what they read, start
+  for each answer. All of its folders are the process's own and its conversations stay in memory (`OPENCODE_DB=:memory:`).
+  Our agent refuses every tool and is told our text and some 400 characters of OpenCode's about the folder. Before the
+  first message its own server says which settings it runs with (`/config`), and one that isn't ours closes it: a planted
+  MCP server, plugin, instruction or rule shows there, though such a server has started by then. It takes the room of a
+  coding CLI (0.6 GB measured). OpenCode 2's `acp` refuses the port and hides its server, so it starts for each answer.
 - **The lock, on the real program:** `bun apps/server/scripts/voice-lock.ts [path/to/agy]`, daily and on changes to it
   (`voice-lock.yml`). It runs the pinned build and the vendor's newest through the runner's own code against a made-up
   model, which writes down what it is sent and asks for a shell, a file, the web and another agent, then looks for what

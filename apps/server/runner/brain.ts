@@ -261,7 +261,7 @@ export const DELTA_FLUSH_MS = 50;
 const FAST_FAIL_MS = 30_000;
 export const SESSION_ID = /^[a-fA-F0-9-]{36}$/;
 export const RUN_ID = /^[a-zA-Z0-9-]{8,64}$/;
-const MODEL = /^[A-Za-z0-9._:[\]-]{1,100}$/;
+const MODEL = /^[A-Za-z0-9._:/[\]-]{1,100}$/;
 /** The parts of a launch (`signature`) that differ between two, by name: what they hold never leaves the runner. */
 function launchChanges(was: string, now: string): string[] {
   const [a, b] = [was, now].map((sig) => JSON.parse(sig) as Record<string, unknown>);

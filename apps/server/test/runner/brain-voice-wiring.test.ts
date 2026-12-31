@@ -375,20 +375,22 @@ test("starting a process needs its own small room; short of it idle CLIs close f
   await waitFor(() => t.ran.length === 3);
 });
 
-test("an answer by a CLI that starts for each takes a coding CLI's room, and only while it runs", async () => {
-  const free = { now: PERSON_TURN_MIN_FREE_BYTES };
-  const t = admission(free, { now: false });
-  for (let i = 0; i < 3; i++) {
-    const done = t.runner.start(`c${i}`, answer("Answer.", { kind: "cursor" }));
-    await waitFor(() => t.release.length === i + 1);
-    t.release[i]?.();
-    await done;
-  }
-  free.now = VOICE_MIN_FREE_BYTES;
-  await t.runner.start("c3", answer("Answer.", { kind: "cursor" }));
-  expect(t.sent.at(-1)).toMatchObject({ id: "c3", ok: false, error: { code: "no_slot" } });
-  expect(t.sent.filter((f) => f.ok)).toHaveLength(3);
-});
+// OpenCode 1 may stay open, and is as big as one.
+for (const kind of ["cursor", "opencode"])
+  test(`an answer by ${kind} takes a coding CLI's room, and only while it runs`, async () => {
+    const free = { now: PERSON_TURN_MIN_FREE_BYTES };
+    const t = admission(free, { now: false });
+    for (let i = 0; i < 3; i++) {
+      const done = t.runner.start(`c${i}`, answer("Answer.", { kind }));
+      await waitFor(() => t.release.length === i + 1);
+      t.release[i]?.();
+      await done;
+    }
+    free.now = VOICE_MIN_FREE_BYTES;
+    await t.runner.start("c3", answer("Answer.", { kind }));
+    expect(t.sent.at(-1)).toMatchObject({ id: "c3", ok: false, error: { code: "no_slot" } });
+    expect(t.sent.filter((f) => f.ok)).toHaveLength(3);
+  });
 
 test("a process that didn't stay open gives its room back with its answer; one that did still counts", async () => {
   const open = { now: false };

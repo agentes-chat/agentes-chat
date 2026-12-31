@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import type { EventEmitter } from "node:events";
+import net from "node:net";
 import { constants, getPriority, setPriority } from "node:os";
 import path from "node:path";
 import type { MachineReplies } from "@agenteschat/adapters/machine-protocol";
@@ -16,6 +17,18 @@ const KILL_GRACE_MS = 3_000;
 const CUT_MARKER = "\n[… cut …]\n";
 
 export type ExecReply = MachineReplies["exec"];
+
+/** A port of 127.0.0.1 nothing listens on, for a program that is told which to take. */
+export function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    (server as unknown as EventEmitter).once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address() as net.AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 /** `62.7KB`: how Claude Code writes a size. */
 export function formatBytes(bytes: number): string {

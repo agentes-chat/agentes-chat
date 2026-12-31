@@ -2631,13 +2631,14 @@ export class RequestRunner {
   /**
    * Room to open the process an agent speaks in a call with, on its own small floor. Its answers on an open one ask
    * for none, so a call never takes the room of the agents' work. Three per agent at most (`VoiceBrains`), so where
-   * memory isn't known there is no count. Another CLI starts for each answer (`oneTurn`) and takes a coding CLI's room.
+   * memory isn't known there is no count. `whole`: one that takes a coding CLI's room, as any that starts for each answer
+   * does, and OpenCode 1 kept open (measured: 0.6 GB).
    */
-  private admitVoice(oneTurn: boolean) {
+  private admitVoice(whole: boolean) {
     const free = this.memAvailable();
-    const floor = oneTurn ? PERSON_TURN_MIN_FREE_BYTES : VOICE_MIN_FREE_BYTES;
+    const floor = whole ? PERSON_TURN_MIN_FREE_BYTES : VOICE_MIN_FREE_BYTES;
     if (free !== null && free - this.settling() < floor) return null;
-    const taken = { at: (this.admission.now ?? Date.now)(), bytes: oneTurn ? TURN_BYTES : VOICE_BYTES };
+    const taken = { at: (this.admission.now ?? Date.now)(), bytes: whole ? TURN_BYTES : VOICE_BYTES };
     this.admitted.push(taken);
     return taken;
   }
@@ -2656,7 +2657,7 @@ export class RequestRunner {
     const { reclaimBrains: close, warmBrain } = this.ctx;
     let taken: ReturnType<typeof this.admitVoice> = null;
     const admit = () => {
-      taken = this.admitVoice(oneTurn);
+      taken = this.admitVoice(oneTurn || req.kind === "opencode");
       return taken !== null;
     };
     let room = nothing || (!oneTurn && (await warmBrain?.(key).catch(() => false))) || admit();

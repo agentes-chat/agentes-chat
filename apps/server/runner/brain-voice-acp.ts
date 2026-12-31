@@ -46,13 +46,24 @@ export const acpInput = (content: string | Record<string, unknown>[]): Block[] =
 export interface AcpVoiceLaunch {
   command: readonly string[];
   args: readonly string[];
-  /** The one it speaks on; none: its own default. */
+  /** The one it speaks on; none: the first of `small` its session lists, else its own default. */
   model?: string;
+  small?: readonly string[];
+  /** What it says of itself once its session is open, before any word goes in: why it isn't as it was started, or null. */
+  check?: () => Promise<string | null>;
   /** What a refusal the CLI gives over the protocol means, the final event last. */
   problem: (message: string) => WireBrainEvent[];
   /** How the line begins that this CLI tells a failure in as if the agent had said it. The model can write it too. */
-  failure: RegExp;
+  failure?: RegExp;
+  /** Its input tokens leave the cache's out. */
+  cacheApart?: true;
 }
+
+/** The models a session lists (`configOptions`), by id. */
+const listed = (options: unknown): unknown[] => {
+  const all = Array.isArray(options) ? (options as { id?: unknown; options?: { value?: unknown }[] }[]) : [];
+  return all.find((o) => o?.id === "model")?.options?.map((o) => o?.value) ?? [];
+};
 
 const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
@@ -67,10 +78,13 @@ export class AcpVoice {
   private broke: (() => void) | null = null;
   /** The check's tokens: they go with the first answer that counts its own. */
   private before = { input: 0, output: 0 };
+  private model: string | undefined;
+  /** It ended by itself with an error, before it answered anything: it doesn't know what it was started with. */
+  private refusedStart = false;
 
   private constructor(
     private readonly child: ChildProcess,
-    private readonly o: Pick<AcpVoiceLaunch, "model" | "problem" | "failure">,
+    private readonly o: Pick<AcpVoiceLaunch, "problem" | "failure" | "cacheApart">,
   ) {
     this.acp = new AcpConnection(child.stdin as Writable, child.stdout as Readable, {
       onNotification: (method, params) => {
@@ -87,9 +101,10 @@ export class AcpVoice {
         throw new AcpError(ACP_METHOD_NOT_FOUND, "Not here");
       },
     });
-    const gone = () => {
+    const gone = (code: unknown) => {
       if (this.exited) return;
       this.exited = true;
+      this.refusedStart = typeof code === "number" && code > 0;
       this.acp.close(new Error("It ended"));
       for (const handler of [...this.exits]) handler();
     };
@@ -114,6 +129,7 @@ export class AcpVoice {
   ): Promise<AcpVoice | "never" | "failed"> {
     const { cwd, env, signal, log } = launch;
     let voice: AcpVoice | undefined;
+    let began = false;
     const close = () => voice?.close();
     const late = setTimeout(close, launch.startMs);
     signal.addEventListener("abort", close, { once: true });
@@ -141,10 +157,18 @@ export class AcpVoice {
         clientInfo: { name: "agentes_runner", title: "agentes.chat runner", version: "1" },
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
       });
-      const opened = await acp.request<{ sessionId?: unknown }>("session/new", { cwd, mcpServers: [] });
+      began = true;
+      const opened = await acp.request<{ sessionId?: unknown; configOptions?: unknown }>("session/new", {
+        cwd,
+        mcpServers: [],
+      });
       if (typeof opened?.sessionId !== "string") return await refuse("never", "it opened no session");
       voice.session = opened.sessionId;
-      if (launch.model) await acp.request("session/set_model", { sessionId: voice.session, modelId: launch.model });
+      const models = listed(opened.configOptions);
+      voice.model = launch.model ?? launch.small?.find((id) => models.includes(id));
+      if (voice.model) await acp.request("session/set_model", { sessionId: voice.session, modelId: voice.model });
+      const other = await launch.check?.();
+      if (other) return await refuse("never", other);
       const check = await voice.answer([{ type: "text", text: CHECK }], {
         say: () => {},
         deltaMs: 0,
@@ -157,7 +181,10 @@ export class AcpVoice {
       if (check.used) voice.before = { input: check.used.input, output: check.used.output };
       return voice;
     } catch (err) {
-      return await refuse(voice?.breach ? "never" : "failed", err instanceof Error ? err.message : String(err));
+      // Its output closes a moment before it is seen to exit.
+      if (voice && !began) await voice.ended(launch.interruptMs);
+      const never = voice?.breach || (!began && voice?.refusedStart);
+      return await refuse(never ? "never" : "failed", err instanceof Error ? err.message : String(err));
     } finally {
       clearTimeout(late);
       signal.removeEventListener("abort", close);
@@ -246,7 +273,7 @@ export class AcpVoice {
       this.broke = () => finish({}, true);
       this.hear = (chunk) => {
         // Never said, and never read for what it says: strangers can have the model write anything.
-        broken ||= this.o.failure.test(chunk);
+        broken ||= this.o.failure?.test(chunk) === true;
         if (broken) return;
         const text = wrote ? chunk : chunk.trimStart();
         wrote += text;
@@ -276,7 +303,8 @@ export class AcpVoice {
 
   /** The answer's tokens, every one read (the cache's too) and what it thought. A cut one says none, or the last one's. */
   private used(usage: Record<string, unknown> | undefined): OpenAnswer["used"] {
-    const input = count(usage?.inputTokens);
+    const apart = this.o.cacheApart ? count(usage?.cachedReadTokens) + count(usage?.cachedWriteTokens) : 0;
+    const input = count(usage?.inputTokens) + apart;
     if (!input) return undefined;
     const output = Math.max(count(usage?.outputTokens), count(usage?.totalTokens) - input);
     const { before } = this;
@@ -287,7 +315,7 @@ export class AcpVoice {
       output: output + before.output,
       lastContext: input,
       source: "plan",
-      ...(this.o.model ? { model: this.o.model } : {}),
+      ...(this.model ? { model: this.model } : {}),
       ...(count(usage?.cachedReadTokens) ? { cacheRead: count(usage?.cachedReadTokens) } : {}),
     };
   }

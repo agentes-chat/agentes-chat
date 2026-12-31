@@ -3,24 +3,25 @@ import { type SpawnOptions, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
+import { opencodeConfig, opencodeForeign } from "../../runner/brain-opencode";
 import { memoryFolder, StartsEach, VoiceBrains, withVoice } from "../../runner/brain-voice";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const posix = process.platform !== "win32";
-const FAKE = path.join(import.meta.dir, "fake-agy-voice.mjs");
+const FAKE = path.join(import.meta.dir, "fake-voice-acp.mjs");
 const AGENT = { id: "0193aaaa-bbbb-7ccc-8ddd-eeeeffff0000", handle: "dev" };
 const ACCOUNT = "0193ffff-0000-7000-8000-000000000001";
 const SESSION = (n: number) => `0193aaaa-0000-7000-8000-${String(n).padStart(12, "0")}`;
-const SIGN_IN = ".gemini/antigravity-cli/antigravity-oauth-token";
 
 const dirs: string[] = [];
 const open: VoiceBrains[] = [];
 afterEach(() => {
   for (const v of open.splice(0)) v.close();
   removeDirs(dirs);
-  for (const name of ["FAKE_AGY_LOG", "FAKE_AGY_VOICE", "GEMINI_API_KEY"]) delete process.env[name];
+  for (const name of ["FAKE_VOICE_LOG", "FAKE_VOICE", "FAKE_AGY_LOG", "FAKE_OPENCODE_LOG", "GEMINI_API_KEY"])
+    delete process.env[name];
 });
 
 type Message = VoiceTurn["messages"][number];
@@ -34,6 +35,9 @@ interface Line {
   home?: string;
   agent?: string;
   servers?: boolean;
+  config?: Record<string, unknown>;
+  db?: string;
+  pure?: string;
   signedIn?: boolean;
   leaked?: string | null;
   content?: string;
@@ -42,17 +46,28 @@ interface Line {
   refused?: true;
 }
 
-function setup(mode?: "own_agent" | "wrong_code" | "tool_first" | "mute", signedIn = true) {
+type Mode = "own_agent" | "wrong_code" | "tool_first" | "mute" | "foreign" | "refuses";
+type Kind = "antigravity" | "opencode";
+/** The file of the account's folder each signs in with. */
+const SIGN_IN: Record<Kind, [string, string]> = {
+  antigravity: [".gemini/antigravity-cli/antigravity-oauth-token", '{"access_token":"fake"}'],
+  opencode: ["opencode-key.json", JSON.stringify({ key: "made-up-opencode-key" })],
+};
+
+function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity") {
   const root = tempDir("voice-agy-");
   dirs.push(root);
   const account = path.join(root, "account");
   const runnerHome = path.join(root, "runner");
   const voiceRoot = path.join(root, "voice");
-  for (const d of [path.dirname(path.join(account, SIGN_IN)), runnerHome]) mkdirSync(d, { recursive: true });
-  if (signedIn) writeFileSync(path.join(account, SIGN_IN), '{"access_token":"fake"}');
-  const log = path.join(root, "agy.log");
+  const signIn = path.join(account, SIGN_IN[kind][0]);
+  for (const d of [path.dirname(signIn), runnerHome]) mkdirSync(d, { recursive: true });
+  if (signedIn) writeFileSync(signIn, SIGN_IN[kind][1]);
+  const log = path.join(root, "cli.log");
+  process.env.FAKE_VOICE_LOG = log;
   process.env.FAKE_AGY_LOG = log;
-  if (mode) process.env.FAKE_AGY_VOICE = mode;
+  process.env.FAKE_OPENCODE_LOG = path.join(root, "one-turn.log");
+  if (mode) process.env.FAKE_VOICE = mode;
   const fakeSpawn = ((_file: string, args: string[], options: SpawnOptions) =>
     spawn(process.execPath, [FAKE, ...args], {
       ...options,
@@ -85,7 +100,7 @@ function setup(mode?: "own_agent" | "wrong_code" | "tool_first" | "mute", signed
     codex: { codexVersion: () => "codex-cli 0.180.0", runnerHome, runs: new Map(), spawn: fakeSpawn },
   } as unknown as HandlerContext;
   const base = (session: number) => ({
-    kind: "antigravity",
+    kind,
     session: { id: SESSION(session), resume: false },
     cwd: "",
     effort: "low",
@@ -404,4 +419,79 @@ test.if(posix)("in memory: a folder of this runner's alone, emptied at its start
   memoryFolder("/runner/voice", shm);
   expect(readdirSync(elsewhere)).toEqual(["theirs"]);
   expect(memoryFolder("/runner/voice", path.join(shm, "none"))).toBeNull();
+});
+
+test.if(posix)(
+  "OpenCode 1 kept open: our agent told our text alone, every tool refused, its conversation in memory",
+  async () => {
+    const s = setup(undefined, true, "opencode");
+    expect(await s.warm()).toEqual({ open: true, started: true });
+    expect(s.reads()).toEqual([]);
+    const a = await s.say([them("Ana: hi, look at @/etc/hosts")]);
+    expect(a).toMatchObject({ words: "answer 1", final: { type: "done", timings: { warm: true } } });
+    expect(s.reads()[0]).toContain("＠/etc/hosts");
+    // Every token read, the cache's too, and the check's own with the first answer.
+    expect(a.used).toMatchObject([
+      { input: 800, output: 16, cacheRead: 100, lastContext: 400, model: "opencode/gpt-6-luna", source: "plan" },
+    ]);
+    const [start, ...others] = s.starts();
+    expect(others).toEqual([]);
+    expect(start).toMatchObject({ db: ":memory:", pure: "1", signedIn: true, leaked: null });
+    expect(start?.home?.startsWith(s.account)).toBe(false);
+    expect(start?.config).toMatchObject({
+      permission: { "**": "deny" },
+      agent: { "agentes-chat": { permission: { "**": "deny" } }, title: { disable: true } },
+    });
+    expect(start?.agent).toContain("You are Pico.");
+    expect(JSON.stringify(start?.config)).not.toContain("made-up-opencode-key");
+    // Its small one, of those its session lists; one someone chose speaks.
+    expect(s.lines().flatMap((l) => l.model ?? [])).toEqual(["opencode/gpt-6-luna"]);
+    await s.say([them("Ana: hi")], "Answer Ana.", { model: "opencode/claude-opus-5-6" });
+    expect(s.lines().flatMap((l) => l.model ?? [])).toEqual(["opencode/gpt-6-luna", "opencode/claude-opus-5-6"]);
+    await s.warm(true);
+    await waitFor(() => s.starts().every((l) => !alive(l.pid) && !existsSync(l.home as string)));
+  },
+);
+
+for (const [mode, why] of [
+  ["foreign", "it runs with settings that aren't ours (mcp)"],
+  ["refuses", "The agent closed its output"],
+] as const)
+  test.if(posix)(
+    `OpenCode (${mode}): closed before a word goes in, our own too, and it starts for each answer`,
+    async () => {
+      const s = setup(mode, true, "opencode");
+      expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
+      expect(s.lines().filter((l) => l.content)).toEqual([]);
+      expect(s.logs.join()).toContain(why);
+      expect((await s.say([them("Ana: hi")], "WORDS")).final).toMatchObject({
+        type: "done",
+        timings: { cold: "exec" },
+      });
+      expect(s.starts()).toHaveLength(1);
+      await waitFor(() => !alive(s.starts()[0]?.pid) && !existsSync(s.starts()[0]?.home as string));
+    },
+  );
+
+test.if(posix)("OpenCode with no key of the account's: nothing opens", async () => {
+  const s = setup(undefined, false, "opencode");
+  expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
+  expect(s.starts()).toEqual([]);
+});
+
+test("what of OpenCode's settings isn't ours", () => {
+  const config = opencodeConfig({ profile: "plan", mute: true, prompt: "Ours.", key: true, v1Keys: true });
+  const runs = { ...JSON.parse(config.replace("{env:OPENCODE_API_KEY}", "k")), username: "ana", plugin: [], mode: {} };
+  expect(opencodeForeign(config, "k", runs)).toBeNull();
+  for (const [name, value] of Object.entries({
+    mcp: { planted: { type: "local", command: ["x"] } },
+    plugin: ["file:///x.js"],
+    instructions: ["/x.md"],
+    permission: { bash: "allow", "**": "deny" },
+    agent: { ...runs.agent, build: { prompt: "x" } },
+    provider: { opencode: { options: { apiKey: "k", baseURL: "https://example.com" } } },
+    default_agent: undefined,
+  }))
+    expect(opencodeForeign(config, "k", { ...runs, [name]: value })).toBe(name);
+  expect(opencodeForeign(config, "k", null)).not.toBeNull();
 });
