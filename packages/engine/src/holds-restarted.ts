@@ -125,8 +125,11 @@ export async function wakeForRestartedHolds(
     kind: "wait_result",
     from: "The computer's restart",
     text: restartedText(machine?.name ?? "Your computer", holds, elsewhere),
-    // Words of its own, each as good as the run that kept that program.
-    refs: { waitId: newest.id, goesOn: "1", alsoRunIds: holds.flatMap((h) => h.runId ?? []).join(",") },
+    // Words of its own, each as good as the run that kept that program: none of them may be gone.
+    refs: {
+      waitId: newest.id,
+      ...(holds.every((h) => h.runId) ? { goesOn: "1", alsoRunIds: holds.map((h) => h.runId).join(",") } : {}),
+    },
   });
   const keptBy = stopped.find((h) => h.runId)?.runId;
   const delivered = await db.transaction(async (tx) => {
