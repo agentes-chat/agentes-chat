@@ -59,13 +59,28 @@ export function columnsOf({ wide, width, left, right, fold }: ColumnsWindow): Co
 export const drags = (shape: ColumnsShape): shape is Parted => shape.kind !== "one" && shape.least < shape.most;
 
 /**
- * Where the page starts beside a list that wide (`size`: what it was given, null until then, 0 for a list put away).
- * With nothing `open` the list is what there is, and never away.
+ * Where the page starts and how wide the list is, in a window that wide. `size`: the width given to the list beside a
+ * page, null until then, 0 for a list put away: the page has the whole window, as one shown `whole` does. The page's
+ * side is its own before there is one, for what opens next.
  */
-export function pageStart(shape: ColumnsShape, size: number | null, open: boolean): number {
-  if (shape.kind === "one") return 0;
-  if (size === 0 && open && drags(shape)) return 0;
-  return Math.max(shape.least, Math.min(shape.most, size || shape.list)) + shape.gap;
+export function standsOf(
+  shape: ColumnsShape,
+  width: number,
+  { size, open, whole }: { size: number | null; open: boolean; whole: boolean },
+): { start: number; list: number } {
+  if (shape.kind === "one") return { start: 0, list: 0 };
+  const away = size === 0 && drags(shape);
+  const column = Math.max(shape.least, Math.min(shape.most, size || shape.list));
+  return {
+    start: whole || away ? 0 : column + shape.gap,
+    list: shape.kind === "parts" && (!open || away) ? width : column,
+  };
+}
+
+/** How wide the list is with the divider at `x`: a column at the least, and past its most only on its way to being all. */
+export function listAt({ kind, least, most }: Parted, x: number): number {
+  "worklet";
+  return Math.max(least, kind === "beside" ? Math.min(most, x) : x);
 }
 
 /** Past the list's most, how much further the page goes before it closes, less than half of what is left. */
@@ -82,6 +97,8 @@ export function landsAt({ least, most }: Pick<Parted, "least" | "most">, width: 
 /** What takes the whole window while it is in front, with a way out of its own: no list beside it. */
 const WHOLE: ReadonlySet<string> = new Set(["images", "slides-show/[id]", "usage-recap", "me/scan"]);
 export const takesWindow = (route: string | undefined): boolean => route !== undefined && WHOLE.has(route);
+/** The same of an address: it opens over what is there, and takes no page's place. */
+export const opensWhole = (href: string): boolean => isScreenOf([...WHOLE], href);
 
 /** What the columns hold now (`columns`, the store). */
 export interface ColumnsNow {
@@ -92,6 +109,10 @@ export interface ColumnsNow {
   above: readonly string[];
   /** The screen in front takes the whole window (a picture, a presentation): no list beside it. */
   whole: boolean;
+  /** The page on its way out, by its key: the places are coming back whole under it. */
+  leaving: string | null;
+  /** The divider is under a finger, or took the page away: the page goes with it, with no slide of the system's. */
+  carried: boolean;
   /** How wide the person keeps the list beside a page, by how the window parts; kept on this phone. */
   sizes: ListSizes;
 }
@@ -101,9 +122,13 @@ export type ListSizes = Readonly<Partial<Record<Parted["kind"], number>>>;
 export const sizeIn = (sizes: ListSizes, kind: ColumnsKind): number | null =>
   kind === "one" ? null : (sizes[kind] ?? null);
 
+/** Whether a page is open, and not on its way out. */
+export const isOpen = ({ page, leaving }: Pick<ColumnsNow, "page" | "leaving">): boolean =>
+  page !== null && page.key !== leaving;
+
 /** Whether the list is in sight: always with nothing open, else unless it was put away or something is shown whole. */
-export const listInSight = ({ kind, page, whole, sizes }: ColumnsNow): boolean =>
-  kind === "one" || (!whole && (page === null || sizeIn(sizes, kind) !== 0));
+export const listInSight = (now: ColumnsNow): boolean =>
+  now.kind === "one" || (!now.whole && (!isOpen(now) || sizeIn(now.sizes, now.kind) !== 0));
 
 /** The widths as this phone kept them; anything else it finds there is none. */
 export function readSizes(kept: string | null): ListSizes {
@@ -115,6 +140,14 @@ export function readSizes(kept: string | null): ListSizes {
     return {};
   }
 }
+
+/**
+ * Whether a phone with that screen can ever hold two columns. An ordinary iPhone, much taller than it is wide, never
+ * does: its stack is drawn with no view of ours around it. A Duo's two displays and a tablet are closer to a square, and
+ * an Android phone may open into a large one.
+ */
+export const canPart = (os: string, { width, height }: { width: number; height: number }): boolean =>
+  os !== "ios" || Math.max(width, height) < 1.7 * Math.min(width, height);
 
 /** An address in words, whichever way it was given: a route's own name with its params in it. */
 export function hrefWords(href: Href): string {

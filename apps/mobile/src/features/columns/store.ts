@@ -11,7 +11,15 @@ import {
   readSizes,
 } from "./logic";
 
-let now: ColumnsNow = { kind: "one", page: null, above: [], whole: false, sizes: {} };
+let now: ColumnsNow = {
+  kind: "one",
+  page: null,
+  above: [],
+  whole: false,
+  leaving: null,
+  carried: false,
+  sizes: {},
+};
 let read = false;
 const listeners = new Set<() => void>();
 
@@ -32,8 +40,6 @@ interface MainStack {
   getState(): { routeNames: readonly string[] } | undefined;
 }
 let stack: MainStack | null = null;
-/** Closes the page beside the list, sliding away (`Columns`). */
-let closes: (() => void) | null = null;
 
 /** What the window's columns are now (`Columns`), for what opens a page, draws a row or puts the list away. */
 export const columns = {
@@ -54,25 +60,28 @@ export const columns = {
   opened({ page, above, whole }: Pick<ColumnsNow, "page" | "above" | "whole">) {
     const samePage = page?.key === now.page?.key && page?.address === now.page?.address;
     const sameAbove = above.length === now.above.length && above.every((key, i) => key === now.above[i]);
-    set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole });
+    const leaving = now.leaving === page?.key ? now.leaving : null;
+    set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole, leaving });
   },
-  stands(on: MainStack, close: () => void) {
+  stands(on: MainStack) {
     stack = on;
-    closes = close;
     return () => {
       if (stack === on) stack = null;
-      if (closes === close) closes = null;
     };
   },
   inSight: () => listInSight(now),
+  /** That screen starts to go, or stays after all (a swipe let go of): the page's going brings the places back. */
+  leaves(key: string, goes: boolean) {
+    if (goes ? now.page?.key === key : now.leaving === key) set({ leaving: goes ? key : null });
+  },
+  /** The page goes with the divider from now on, or is the system's to move again. */
+  carry: (carried: boolean) => set({ carried }),
   /** The list beside the page that wide from now on, in a window like this one; 0 puts it away. */
   resize(size: number) {
     if (now.kind === "one" || now.sizes[now.kind] === size) return;
     set({ sizes: { ...now.sizes, [now.kind]: size } });
     void writeValue(STORED.listColumn, JSON.stringify(now.sizes));
   },
-  /** The page goes, and what stands over it: the window is the places' again. */
-  close: () => closes?.(),
   touched(side: "list" | "page") {
     finger = side;
     if (side === "page") for (const hear of [...pageHeard]) hear();
@@ -89,15 +98,6 @@ export const columns = {
    * sheet comes over the page, and closes before what it opens.
    */
   takes: (href: string) => stack?.isFocused() === true && isScreenOf(stack.getState()?.routeNames ?? [], href),
-  /**
-   * Whether the screen `key` is the page right over the places, which the list stands beside and nothing goes back
-   * from. One the stack is only now bringing is, with nothing open yet or picked in the list.
-   */
-  isPage(key: string | undefined): boolean {
-    if (now.kind === "one" || key === undefined) return false;
-    if (now.page?.key === key) return true;
-    return !now.above.includes(key) && (now.page === null || finger === "list");
-  },
 };
 
 /** What of the columns a part reads: drawn again only as that changes. */
