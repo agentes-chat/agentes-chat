@@ -95,7 +95,6 @@ import {
   STICK_TO_END_THRESHOLD,
   scrollMotion,
   whenAtEnd,
-  whenAtNewEnd,
 } from "../scroll";
 import { StoppedRunsContext, StopsMovedOnContext } from "../stopped-runs";
 import { SwipeTimeFrame } from "../swipe-time";
@@ -439,32 +438,38 @@ export function useListPlacement({
     // Opening at its latest message, it shows only once it sits at its end (nearly every opening finds it there):
     // nothing of it moves under the person's eyes. Measuring builds note how far from it it was (`perf-bench`).
     let looks = 0;
-    const end = {
-      gap: () => {
-        // What is new came in these very frames: the list goes to its line, no longer to its end.
-        if (goingToLine.current) return 0;
-        const gap = listRef.current?.getState().distanceFromEnd;
-        if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
-        return gap;
-      },
-      go: () => {
-        if (!goingToLine.current) void listRef.current?.scrollToEnd({ animated: false });
-      },
+    const toEnd = () => {
+      if (!goingToLine.current) void listRef.current?.scrollToEnd({ animated: false });
     };
-    whenAtEnd({
-      ...end,
-      there: () => {
-        // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
-        // anything shows, or the conversation opened and moved up a moment later. One foreseen came with the screen: the
-        // dock is taller all the same than the list was first given room for.
-        inPlace.current = true;
-        const foreseen = asks.getAway();
-        lookNow();
-        if (asks.getAway() === foreseen && dock.get() - openingDock < 1) show();
-        else requestAnimationFrame(() => whenAtNewEnd({ ...end, roomIn, there: show }));
-      },
+    const atEnd = (there: () => void) =>
+      whenAtEnd({
+        gap: () => {
+          // What is new came in these very frames: the list goes to its line, no longer to its end.
+          if (goingToLine.current) return 0;
+          const gap = listRef.current?.getState().distanceFromEnd;
+          if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
+          return gap;
+        },
+        go: toEnd,
+        there,
+      });
+    // With a dock taller than the list was first given room for (a pill over the field), it says it is at its end while
+    // the scroll view may have stopped short: sent there before it had that room, it goes no further than it can, and
+    // nothing says so. Once it has the room it is sent there again, which moves nothing where it already is.
+    const showAtEnd = () => {
+      show();
+      if (dock.get() - openingDock >= 1) afterLayout(aimed, toEnd, 1, roomIn);
+    };
+    atEnd(() => {
+      // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
+      // anything shows, or the conversation opened and moved up a moment later. One foreseen has its room already.
+      inPlace.current = true;
+      const foreseen = asks.getAway();
+      lookNow();
+      if (asks.getAway() !== foreseen) requestAnimationFrame(() => atEnd(showAtEnd));
+      else showAtEnd();
     });
-  }, [asks, dock, listShown, listPlaced, watchList, lookNow, listRef, openingDock, revealDuration, roomIn]);
+  }, [aimed, asks, dock, listShown, listPlaced, watchList, lookNow, listRef, openingDock, revealDuration, roomIn]);
   // Shown by `SHOW_LIST_MS` whatever happened (measuring builds say so: `perf-bench`).
   const revealLate = useCallback(() => {
     if (PERF_BENCH && !revealing.current) markChatOpening("revealLate");
