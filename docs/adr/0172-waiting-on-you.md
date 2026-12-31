@@ -165,8 +165,8 @@ label, which the phone reads as the place). The inbox doesn't draw the card: the
 
 ## Addendum (2026-12-31). A card's line says what it is, and leaves
 
-The line over the field said "1 waiting on you here" of a card further up, named no agent and stayed after the person
-had answered it, with no way to put it away: someone did what it asked, came back, and it was still there.
+The line over the field said "1 waiting on you here" of a card further up. It named no agent, it could stay after the
+card was answered, and nothing put it away.
 
 - **It says what it is.** A card that offers a step (a change, an agent, a team, an app, a skill) has the words of the
   others: "Lodi proposes a change · What every agent knows" (`waitingBarOf`, `waitingBarWords`). The phone's line, whose
@@ -181,7 +181,8 @@ had answered it, with no way to put it away: someone did what it asked, came bac
   - The same change offered again to the same person in the same place keeps only the newest row, as an app or a skill.
   - An app connected with nobody telling its card (its tools couldn't be read then, or a sign-in came back by itself):
     `settleMissedConnectCards`, each minute, settles it as a connection does. With no tool read yet the row alone goes.
-  - A workspace change's row lasts seven days, as the other cards', and goes with its message; a proposal's goes once
-    it is decided, one written at that very moment included (`expireCardAsks`).
+  - A workspace change's row lasts seven days, as the other cards', and goes with its message. One a person sent on to
+    whoever may decide has no such limit: it waits on them until it is decided. A proposal's goes once it is decided,
+    one written at that very moment included (`expireCardAsks`).
 - **The apps read it again** when they come back from the background (the phone's did only for the lists of its tabs), and
   a row resolved while the list was on its way isn't put back by that older answer (`dropWaiting`).
