@@ -32,7 +32,7 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const sub = [
     deletedByText(t, i18n.language, deletion, me?.user.id),
     due && !owner ? t("deleting.membersOnly") : null,
-    ...(due && kept?.mine && !plan.movedTo ? [kept.line, kept.renews] : []),
+    ...(due && kept?.mine && !plan.movedTo ? [kept.line, kept.cancel] : []),
     plan.movedTo ? t("planMove.moving", { name: plan.movedTo }) : null,
   ]
     .filter(Boolean)

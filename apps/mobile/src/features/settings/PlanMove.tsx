@@ -11,8 +11,9 @@ import { Gap } from "./parts";
 
 /**
  * What becomes of a workspace's plan when it is deleted (ADR 0079), as the web says it: to its payer the day it is paid
- * until, then its renewal (`renews`), canceled on the website and never here, since the stores allow no way to a page
- * that takes a payment. To anyone else, that it stays with whoever pays. Null with no plan. Read again back in the app.
+ * until and its renewal, then where that is canceled (`cancel`), on the website and never here, since the stores allow
+ * no way to a page that takes a payment. To anyone else, that it stays with whoever pays. Null with no plan. Read again
+ * back in the app.
  */
 export function usePlanKept(orgId: string) {
   const { t, i18n } = useTranslation();
@@ -23,13 +24,12 @@ export function usePlanKept(orgId: string) {
   useRefetchOnReturn(useCallback(() => qc.invalidateQueries({ queryKey: keys.limits(orgId) }), [qc, orgId]));
   const hold = billingHoldOf(org?.standing);
   if (!billed || !org || hold === "payment" || hold === "ended") return null;
-  if (!org.paysPlan) return { mine: false, line: t("deleteOrg.plan"), renews: null, loading: false };
+  if (!org.paysPlan) return { mine: false, line: t("deleteOrg.plan"), loading: false };
   const { line, renews } = keptPlan(t, i18n.language, planFactsOf(answer));
-  const cancel = t("planMove.cancelOnWeb");
   return {
     mine: true,
-    line,
-    renews: renews === null ? null : renews ? t("common.joinSentences", { a: renews, b: cancel }) : cancel,
+    line: renews ? t("common.joinSentences", { a: line, b: renews }) : line,
+    cancel: renews === null ? undefined : t("planMove.cancelOnWeb"),
     loading,
   };
 }
@@ -61,7 +61,7 @@ export function PlanMoveSection({ orgId, plan }: { orgId: string; plan: PlanMove
               icon="wallet"
               label={kept.line}
               labelLines={0}
-              status={kept.renews ?? undefined}
+              status={kept.cancel}
               subLines={0}
               hint={kept.mine ? { name: t("common.about", { label: kept.line }), text: t("planMove.how") } : undefined}
             />
