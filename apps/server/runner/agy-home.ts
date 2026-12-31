@@ -19,7 +19,7 @@ const configDir = (home: string) => path.join(home, ".gemini", "config");
 /** The agent Lodi's turns run as (`--agent`): no built-in tool, our server's alone. */
 export const AGY_CHAT_AGENT = "agenteschat-chat";
 
-/** The agent a spoken answer runs as: nothing of the CLI's own at all, its instructions among it. */
+/** The agent a spoken answer runs as: none of the CLI's own tools or instructions. */
 export const AGY_VOICE_AGENT = "agenteschat-voice";
 
 /** How the account signs in (`auth.type`): a personal Google account, or Gemini Enterprise. */
