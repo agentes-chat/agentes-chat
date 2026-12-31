@@ -617,6 +617,8 @@ async function lockOf(program: Program, bin: string) {
     "no home is left",
     homes.filter((h) => existsSync(h)),
   );
+  const temp = () => readdirSync(path.join(root, "tmp"));
+  check(await until(() => temp().length === 0), "nothing is left in the temp folder", temp());
   check(filesWith(root, [word]).length === 0, "the call's words are in no file", filesWith(root, [word]));
   check(ranAny().length === 0, "nothing ran", ranAny());
 
@@ -674,7 +676,8 @@ try {
   for (const name of Object.keys(process.env))
     if (/^(?:GEMINI|GOOGLE|AGY|XDG|OPENCODE|GROK|XAI)_/.test(name)) delete process.env[name];
   process.env.HOME = path.join(root, "home");
-  mkdirSync(process.env.HOME);
+  process.env.TMPDIR = path.join(root, "tmp");
+  for (const dir of [process.env.HOME, process.env.TMPDIR]) mkdirSync(dir);
   await new Promise<void>((resolve) => model.listen(0, "127.0.0.1", resolve));
   if (given) {
     console.log(`${PROGRAM.name} ${given}`);

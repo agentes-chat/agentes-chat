@@ -65,8 +65,10 @@ else {
     home: HOME,
     agent,
     ...about,
+    tmp: process.env.TMPDIR,
     leaked: process.env.GEMINI_API_KEY ?? process.env.AGENTES_MCP_TOKEN ?? null,
   });
+  writeFileSync(path.join(process.env.TMPDIR, "left.so"), "x");
   if (mode === "refuses") {
     process.stdout.write("Unrecognized flag\n");
     process.exit(1);

@@ -44,6 +44,7 @@ interface Line {
   servers?: boolean;
   config?: Record<string, unknown>;
   grokHome?: string;
+  tmp?: string;
   db?: string;
   pure?: string;
   signedIn?: boolean;
@@ -461,7 +462,10 @@ test.if(posix)(
     await s.say([them("Ana: hi")], "Answer Ana.", { model: "opencode/claude-opus-5-6" });
     expect(s.lines().flatMap((l) => l.model ?? [])).toEqual(["opencode/gpt-6-luna", "opencode/claude-opus-5-6"]);
     await s.warm(true);
-    await waitFor(() => s.starts().every((l) => !alive(l.pid) && !existsSync(l.home as string)));
+    // With what it left in its own temp folder.
+    const own = () => s.starts().flatMap((l) => [l.home as string, l.tmp as string]);
+    expect(new Set(own()).size).toBe(4);
+    await waitFor(() => s.starts().every((l) => !alive(l.pid)) && !own().some((dir) => existsSync(dir)));
   },
 );
 

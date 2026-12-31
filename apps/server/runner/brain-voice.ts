@@ -931,11 +931,7 @@ export class VoiceBrains implements RouteHolder {
       };
       const proc = await (seat.kind === "codex"
         ? this.openCodex(seat, launch, how)
-        : seat.kind === "opencode"
-          ? this.openOpencode(launch, dir, how)
-          : seat.kind === "grok"
-            ? this.openGrok(launch, dir, how)
-            : this.openAntigravity(launch, dir, how));
+        : this.openAcp(seat.kind, launch, dir, id, how));
       const opened = typeof proc !== "string";
       if (opened) proc.onExit(() => this.clean(dir, id));
       if (this.closed || this.seats.get(seat.key) !== seat) {
@@ -972,33 +968,31 @@ export class VoiceBrains implements RouteHolder {
     });
   }
 
-  private async openAntigravity(launch: Launch, dir: string, how: OpenHow) {
-    // ponytail: a sign-in the system's keychain holds (macOS, Windows) can't be copied: its CLI starts for each answer.
-    const signIn = launch.signIn.home ? agySignInOf(launch.signIn.home) : null;
-    if (!signIn) return "never";
+  private async openAcp(kind: VoiceKind, launch: Launch, dir: string, id: string, how: OpenHow) {
     const code = randomUUID().slice(0, 8);
-    agyVoiceHome(dir, signIn, withCheck(plainFileMentions(voiceSystem(launch)), code));
-    const env = accountEnv("antigravity", dir, withoutContainers(withoutSignIns(process.env)));
-    return AcpVoice.start({ ...AGY_VOICE, ...how, code, env, interruptMs: VOICE_INTERRUPT_MS });
+    const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
+    const voice = await this.acpLaunch(kind, launch, { dir, cwd: how.cwd, system });
+    if (!voice) return "never";
+    // Some leave files in the temp folder that nothing deletes: 5 MB for each OpenCode that is killed.
+    const env = { ...voice.env, ...runTmpEnv(brainTmpDir(id)) };
+    return AcpVoice.start({ ...voice, ...how, code, env, interruptMs: VOICE_INTERRUPT_MS });
   }
 
-  private async openOpencode(launch: Launch, dir: string, how: OpenHow) {
+  /** What that CLI is started with in `dir`, its own home; null for a sign-in it can't stay open on. */
+  private async acpLaunch(kind: VoiceKind, launch: Launch, at: { dir: string; cwd: string; system: string }) {
+    const { home, opencodeKey: key } = launch.signIn;
     // The computer's own sign-ins and the free tier, which may train on what it reads, start for each answer.
-    const key = launch.signIn.opencodeKey;
-    if (!key) return "never";
-    const code = randomUUID().slice(0, 8);
-    const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
-    const voice = await opencodeVoice({ dir, cwd: how.cwd, key, system, ...(how.model ? { model: how.model } : {}) });
-    return AcpVoice.start({ ...voice, ...how, code, interruptMs: VOICE_INTERRUPT_MS });
-  }
-
-  private async openGrok(launch: Launch, dir: string, how: OpenHow) {
-    const { home } = launch.signIn;
-    if (!home || !readGrokAuth(home)) return "never";
-    const code = randomUUID().slice(0, 8);
-    const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
-    const voice = grokVoice({ dir, home, system, ...(launch.effort ? { effort: launch.effort } : {}) });
-    return AcpVoice.start({ ...voice, ...how, code, interruptMs: VOICE_INTERRUPT_MS });
+    if (kind === "opencode")
+      return key ? opencodeVoice({ ...at, key, ...(launch.model ? { model: launch.model } : {}) }) : null;
+    if (kind === "grok")
+      return home && readGrokAuth(home)
+        ? grokVoice({ ...at, home, ...(launch.effort ? { effort: launch.effort } : {}) })
+        : null;
+    // ponytail: a sign-in the system's keychain holds (macOS, Windows) can't be copied: its CLI starts for each answer.
+    const signIn = home ? agySignInOf(home) : null;
+    if (!signIn) return null;
+    agyVoiceHome(at.dir, signIn, at.system);
+    return { ...AGY_VOICE, env: accountEnv("antigravity", at.dir, withoutContainers(withoutSignIns(process.env))) };
   }
 
   private talker(proc: Talker["proc"], launch: Launch): Talker {
