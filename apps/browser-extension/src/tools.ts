@@ -4,6 +4,7 @@ import { cut } from "./cut";
 import { CONTROLS, clean, editor, fill, focused, look, SECRET, typed } from "./dom";
 import { drawFace } from "./face";
 import { besideValue, type Locator, locate, readValue, saidBy, valueAt } from "./locate";
+import { markup } from "./markup";
 import type { FromPage, PageAct, ToPage } from "./protocol";
 import { firstSight } from "./sight";
 import { isPrice } from "./value";
@@ -43,30 +44,6 @@ function active(): HTMLElement | undefined {
     : el;
   if (!(typed(root) || editor(root)) || (typed(root) && root.readOnly) || !look().usable(root)) return;
   return root;
-}
-
-/** The markup of one element, without scripts, drawings, what was typed, or anything private. */
-function markup(el: HTMLElement) {
-  const copy = el.cloneNode(true) as HTMLElement;
-  for (const node of copy.querySelectorAll(`script,style,noscript,template,iframe,${SECRET}`)) node.remove();
-  for (const node of copy.querySelectorAll("svg")) node.replaceChildren();
-  for (const node of [copy, ...copy.querySelectorAll("*")])
-    for (const { name, value } of [...node.attributes])
-      if (name === "value" || name.startsWith("on") || value.length > 300 || /^data:/i.test(value))
-        node.removeAttribute(name);
-  for (const node of copy.querySelectorAll("textarea")) node.textContent = "";
-  const path: string[] = [];
-  for (let at: Element | null = el; at && at !== document.body && path.length < 6; at = at.parentElement)
-    path.unshift(
-      at.localName +
-        (at.id
-          ? `#${at.id}`
-          : [...at.classList]
-              .slice(0, 2)
-              .map((c) => `.${c}`)
-              .join("")),
-    );
-  return cut(`<!-- ${path.join(" > ")} -->\n${copy.outerHTML.replace(/\n\s*\n+/g, "\n")}`, PAGE_LIMITS.html);
 }
 
 /** What a person means by a spot: the control on it, or the line of the page it is in rather than one word of it. */

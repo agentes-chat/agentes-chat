@@ -442,13 +442,23 @@ steps runs in one. What it is told changes.
   among it. An agent has only the latest one in its context, and neither the app nor the panel gets it back.
 - **What the app marks as private is left out** (`data-private`): a key or a code shown once, an address that works for
   whoever has it (an invitation's, a webhook's, a file's public link), a pasted `.env`, and a confidential thread, which
-  no agent but its own reads (ADR 0190). The thread goes whole: its messages, the reply being written there and what a
-  run of it shows before it posts. An app that has it open hears of its mark as it is made. A file of it opened by itself
-  has no mark yet. A new screen that shows something private marks it, with `CommandBlock`'s `secret` or by itself.
-- **Selected, it isn't told either.** Words the person has selected go with their message only when nothing private is
-  among them, nor is the field they are in. A link's field selects itself at a click, and the browser keeps those words
-  selected once the person has gone on to Copy, so where the words stand decides, not where the focus is. The right-click
-  menu alone passes any words on: there the person picks them to be sent.
+  no agent but its own reads (ADR 0190). A new screen that shows something private marks it, with `CommandBlock`'s
+  `secret` or by itself.
+- **A confidential thread is left out in the thread itself and where other screens list its words.** In the thread that
+  is its messages, the reply being written there and what a run of it shows before it posts. The server gives those words
+  to whoever may read them in the lists too, so each line there says that it is confidential and the app marks it
+  (`sealed`): the last line of a conversation, where the person was, what is unread, the replies an inbox item groups, a
+  pin, a comment on a picture or a canvas, and what another thread takes from it. A dialog or a tip drawn out of a marked
+  part takes the mark along. An app that has the thread on screen, or in a list, hears of its mark as it is made.
+- **What of it has no mark yet**, as far as we know: a file of it opened by itself, what its run asks for or is doing where
+  that shows outside the thread (the inbox, over another conversation, the task manager, a task), and what the person
+  writes of it elsewhere, as an answer from the inbox or a passage quoted in another conversation.
+- **Selected or pointed at, it isn't told either.** Words the person has selected go with their message only when nothing
+  private is among them, nor is the field they are in. A link's field selects itself at a click, and the browser keeps
+  those words selected once the person has gone on to Copy, so where the words stand decides, not where the focus is. The
+  right-click menu alone passes any words on: there the person picks them to be sent. A part the person points at goes
+  with its markup, and a link in it with its address only when that is a workspace's page (`/org/…`) or another site's,
+  this one without what follows its `?`: any other may be a key itself.
 - **The server has a net for a screen that forgot its mark.** In what was in sight, selected or pointed at, it masks what
   looks like a credential. It also cuts an address of the app to its site, unless it is a workspace's page (`/org/…`):
   any other may be a key itself, as an invitation's or a password reset's is. The panel does the same with the page's own

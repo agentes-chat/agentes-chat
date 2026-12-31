@@ -334,6 +334,7 @@ import {
   mayTakeFocus,
   OPEN_LAYER,
   PixelSpinner,
+  PrivateContext,
   pastedFiles,
   SavedNote,
   Segmented,
@@ -640,6 +641,7 @@ import {
 } from "@/lib/open-param";
 import { usePageTitle } from "@/lib/page-title";
 import { reportPainted } from "@/lib/perf";
+import { sealed } from "@/lib/sealed";
 import { hydrateSavedChat } from "@/lib/snapshot-store";
 import { useToast } from "@/lib/toast";
 import { onInView } from "@/lib/unseen";
@@ -933,10 +935,25 @@ function DraftComposer({
  * On top of the composer, what is in it: the message it answers, or a message of mine being edited (`reply` absent);
  * its × or Esc drops it. Marked so Esc goes here before the panel.
  */
-function QuoteBar({ reply, busy, onCancel }: { reply?: ReplyRef; busy?: boolean; onCancel: () => void }) {
+function QuoteBar({
+  reply,
+  meta,
+  busy,
+  onCancel,
+}: {
+  reply?: ReplyRef;
+  /** Of the message it answers. */
+  meta?: MessageType["meta"];
+  busy?: boolean;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   return (
-    <div className={cx("composer-quote", reply ? "composer-quote--card" : "ac-iconline")} data-esc-layer="">
+    <div
+      className={cx("composer-quote", reply ? "composer-quote--card" : "ac-iconline")}
+      data-esc-layer=""
+      {...sealed(meta)}
+    >
       {reply ? (
         <ReplyCard reply={reply} own={false} answering />
       ) : (
@@ -4460,6 +4477,7 @@ function ChannelView({
                                       <>
                                         <QuoteBar
                                           reply={answering}
+                                          meta={answered?.meta}
                                           onCancel={() => {
                                             setQuote(null);
                                             composer.current?.focus();
@@ -6621,14 +6639,14 @@ const MessageLine = memo(function MessageLine({
     : undefined;
   const bare = waiting || (!bodyShown && !passedCard && !voiceInBubble);
   const row = (
-    <>
+    // What it opens, as a table of it in full screen, says its words too.
+    <PrivateContext.Provider value={m.meta?.confidential === true}>
       {pair}
       {missedCall && <AgentMissedCall message={m} line={missedCall} />}
       <Message
         agent={m.author.type === "agent"}
         data-message-id={live ? undefined : m.id}
-        // No agent but this thread's own is given these words (ADR 0190), nor one told what is on this page (ADR 0341).
-        data-private={m.meta?.confidential === true ? "" : undefined}
+        {...sealed(m.meta)}
         data-run-id={live?.runId}
         data-live={live?.status}
         // What someone else wrote (an agent's answer, a teammate's message): lands at its start when long, read
@@ -7079,7 +7097,7 @@ const MessageLine = memo(function MessageLine({
       {handedWorks.length > 0 && m.author.id && (
         <HandedWorkLines works={handedWorks} askerId={m.author.id} before={earlierTalks} />
       )}
-    </>
+    </PrivateContext.Provider>
   );
   return helpingLook ? <MessageLookContext.Provider value={helpingLook}>{row}</MessageLookContext.Provider> : row;
 });

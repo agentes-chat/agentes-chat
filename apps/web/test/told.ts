@@ -1,4 +1,5 @@
-import { SECRET } from "../../browser-extension/src/dom";
+import { look, SECRET } from "../../browser-extension/src/dom";
+import { markup } from "../../browser-extension/src/markup";
 
 /**
  * All an agent may be told of a page of ours, when a person asks about it from the browser extension's panel: its words
@@ -12,4 +13,12 @@ export function told(page: Element = document.body): string {
   for (const field of page.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea"))
     if (!field.closest(SECRET)) words.push(field.value);
   return words.join("\n");
+}
+
+/** What it is told of a part of such a page that the person points at. */
+export function pointed(part: HTMLElement): string {
+  const own = document.head.appendChild(Object.assign(document.createElement("meta"), { name: "agentes-chat" }));
+  const markedUp = look().sensitive(part) ? "" : markup(part);
+  own.remove();
+  return markedUp;
 }

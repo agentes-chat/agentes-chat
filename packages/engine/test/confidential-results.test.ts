@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { channelTopic } from "@agenteschat/adapters";
+import { channelTopic, chatActivityTopic } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { INLINE, SAFE_URL } from "@agenteschat/ui/markdown";
 import {
@@ -11,7 +11,10 @@ import {
   createToolGateway,
   createWebToolSource,
   deliverNoticeToRun,
+  listDms,
+  listRecents,
   markThreadConfidential,
+  markThreadRead,
   messageLink,
   messageView,
   moveToBackground,
@@ -84,18 +87,56 @@ describe("the mark", () => {
     expect(seen.find((m) => m.id === reply?.id)?.body).toBe(`It says ${CANARY}: see example.com/?q=${CANARY}`);
   });
 
-  test("an app that has the message that asked on screen hears that it is confidential now, once", async () => {
+  test("an app that has the message that asked on screen, or in a list, hears that it is confidential now, once", async () => {
     const w = await vaultWorld({
       agents: ["kai"],
       script: { kai: [{ calls: [READ] }, { calls: [READ] }, { text: "The customer wrote it twice." }] },
     });
     const heard: { type: string; changedMessage?: unknown }[] = [];
-    w.f.pubsub.subscribe(channelTopic(w.channelId), (event) => heard.push(event as (typeof heard)[number]));
+    for (const topic of [channelTopic(w.channelId), chatActivityTopic])
+      w.f.pubsub.subscribe(topic, (event) => heard.push(event as (typeof heard)[number]));
     const asked = await w.say("@kai what does record r1 say?");
     await w.settle();
     expect(heard.flatMap((e) => (e.changedMessage ? [e.changedMessage] : []))).toEqual([
       expect.objectContaining({ id: asked.id, body: asked.body, meta: { confidential: true } }),
     ]);
+    // Its lists read again right then, before anything else is posted.
+    const after = heard.slice(heard.findIndex((e) => e.changedMessage) + 1);
+    expect(after.find((e) => e.type === "channel.activity" || e.type === "message.created")).toMatchObject({
+      type: "channel.activity",
+      threadId: asked.id,
+    });
+  });
+
+  test("the lists of who may read it give its words with the mark: the last line, and a place named by its first message", async () => {
+    const w = await vaultWorld({
+      agents: ["kai"],
+      dmWith: "kai",
+      script: { kai: [{ calls: [READ] }, { text: `It says ${CANARY}` }] },
+    });
+    const asked = await w.say("What does record r1 say?");
+    await w.settle();
+    const [dm] = await listDms(w.db, w.owner.id, w.org.id);
+    expect(dm?.lastMessage).toMatchObject({ body: `It says ${CANARY}`, meta: { confidential: true } });
+
+    // One with an answer, one that turned confidential with none yet, and one that isn't.
+    const alone = await w.past("ana", "What about r2?", 5);
+    await w.db.transaction((tx) =>
+      markThreadConfidential(tx, {
+        orgId: w.org.id,
+        channelId: w.channelId,
+        rootId: alone.id,
+        connectionId: null,
+        thinksWith: null,
+      }),
+    );
+    const other = await w.past("ana", "Lunch at one?", 4);
+    for (const id of [asked.id, alone.id, other.id]) await markThreadRead(w.f, w.owner.id, w.org.id, id);
+    const places = await listRecents(w.db, w.owner.id, w.org.id);
+    const threads = places.filter((p) => p.kind === "thread").map((p) => [p.title, p.confidential]);
+    expect(threads).toContainEqual(["What does record r1 say?", true]);
+    expect(threads).toContainEqual(["What about r2?", true]);
+    expect(threads).toContainEqual(["Lunch at one?", undefined]);
   });
 
   test("the same key from a server the operator did not list changes nothing", async () => {

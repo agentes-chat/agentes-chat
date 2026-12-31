@@ -728,6 +728,8 @@ function LinkFlow({
               href={`${origin}/i/${link.data.code}${tab === "windows" ? "/ps" : ""}`}
               target="_blank"
               rel="noopener noreferrer"
+              // Pointed at, a link is told with its address, and this one is the code.
+              data-private=""
             >
               {t("devices.link.readScript")}
             </a>

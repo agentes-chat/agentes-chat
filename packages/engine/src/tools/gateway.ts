@@ -75,7 +75,7 @@ import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
 import { plainLines, stripInvisible } from "../email/inert";
 import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
-import { publishMessageCreated } from "../events";
+import { publishMessageChanged, publishMessageCreated } from "../events";
 import { fitModelPictures } from "../file-reader";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
 import { apartLinks, cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
@@ -1897,7 +1897,8 @@ export function createToolGateway(deps: {
   /**
    * A confidential result's step, written with its thread's mark or not at all (ADR 0190): a step that carried the
    * mark in a thread that didn't would leave the words readable from outside it. An app that has the message that asked
-   * on screen hears of the first mark: beside that page, no other agent is told what it says (ADR 0341).
+   * on screen, or in one of its lists, hears of the first mark: beside that page, no other agent is told what it says
+   * (ADR 0341).
    */
   async function markedStep(ctx: ToolContext, connectionId: string | null, data: Record<string, unknown>) {
     const first = !ctx.confidential;
@@ -1917,6 +1918,7 @@ export function createToolGateway(deps: {
     if (asked && deps.pubsub) {
       const change = { changed: true, byWriter: true, activity: false };
       await publishMessageCreated(deps.pubsub, messageView(asked), change).catch(() => {});
+      await publishMessageChanged(deps.pubsub, { channelId: asked.channelId, threadId: asked.id });
     }
   }
 
