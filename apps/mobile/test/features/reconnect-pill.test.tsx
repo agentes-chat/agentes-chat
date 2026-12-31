@@ -4,7 +4,8 @@ import { notification } from "../../../web/test/fakes/notifications";
 import { openChat, sockets } from "../chat";
 import { ADA_ID } from "../render";
 
-const { given, styleOf } = await import("../native");
+const { back, given, Stacked, styleOf } = await import("../native");
+const { router } = await import("expo-router");
 const { StyleSheet, View } = await import("react-native");
 const { SafeAreaInsetsContext, useSafeAreaInsets } = await import("react-native-safe-area-context");
 const { CallTop } = await import("../../src/features/calls/CallBar");
@@ -86,6 +87,42 @@ test("a dropped connection is a line over the page, or in an open sheet's head w
     expect(lines()).toEqual([]);
     expect(clear()).toBe(CLOCK);
   } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("a page pushed over a screen that keeps a sheet open has the words, and the sheet has them back", async () => {
+  const Asks = () => (
+    <Sheet open onClose={() => {}}>
+      <SheetTitle title="Send the answer?" />
+    </Sheet>
+  );
+  await openChat({
+    over: (
+      <>
+        <ReconnectPill />
+        <Pages>
+          <Stacked first={<Asks />} screens={{ "/next": Page }} />
+        </Pages>
+      </>
+    ),
+  });
+  jest.useFakeTimers();
+  try {
+    await act(async () => sockets.at(-1)?.drop());
+    await pass(120_000);
+    const now = () => lines().map((line) => [line.closest("[role=dialog]") ? "sheet" : "page", said(line)]);
+    const sheet = [
+      ["page", false],
+      ["sheet", true],
+    ];
+    expect(now()).toEqual(sheet);
+    await act(async () => router.push("/next" as never));
+    expect(now()).toContainEqual(["page", true]);
+    await act(async () => back());
+    expect(now()).toEqual(sheet);
+  } finally {
+    await act(async () => sockets.at(-1)?.open());
     jest.useRealTimers();
   }
 });

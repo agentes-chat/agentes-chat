@@ -17,6 +17,7 @@ import { CallAskedEarly, CallerRing, ControlTakenOver, OngoingCallNotice, useCal
 import { useMySeat } from "@/features/calls/queries";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
+import { useValueOf } from "@/features/chat/screen/hooks";
 import { readyLocalFiles } from "@/features/chat/send-files";
 import { localFilesOf } from "@/features/files/local-files";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
@@ -34,12 +35,12 @@ import { useAppIconBadge } from "@/features/shared/queries";
 import { ReconnectPill } from "@/features/shared/ReconnectPill";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { useUserEvents } from "@/features/shared/userEvents";
+import { workspaceShut } from "@/features/shared/workspace-shut";
 import { useVaultEvents } from "@/features/vault/live";
 import { useVoiceOutbox } from "@/features/voice/useVoiceOutbox";
 import { useWatchLink } from "@/features/watch/link";
 import { afterLaunch } from "@/lib/after-launch";
 import { warmHaptics } from "@/lib/app-perf";
-import { suspendedOf } from "@/lib/org-choice";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
@@ -65,6 +66,7 @@ export default function AppLayout() {
   const { colors } = useTheme();
   const org = useOrgGate();
   const shown = useShown();
+  const shut = useValueOf(workspaceShut);
   // Signed in, the organization not known yet (the splash or `Entering` covers this) or none (the first run's steps, pushed over this, cover it):
   // the screens need one, so they mount once it's chosen, at the URL the app opened with. Never before the opening's
   // first frame is up: the launch image would stand still while they are drawn.
@@ -100,8 +102,8 @@ export default function AppLayout() {
       {/* The agents' and people's faces, which the phone's pushes show in place of the app's icon. */}
       <PushFacesWork />
       {/* What reaches me while the app is open, out of the camera's island (ADR 0071 §9). Its layer is over the app's
-          root too, where a suspended workspace's screen covers the rest. */}
-      {suspendedOf(org.state.orgs, org.state.orgId) ? null : <NoticeIsland />}
+          root too, where the screen of a workspace that is shut covers the rest. */}
+      {shut ? null : <NoticeIsland />}
       {/* The live connection down for two minutes: why, and one way out. */}
       <ReconnectPill />
       {/* What other apps share through the system's share sheet opens "Compartilhar com…". */}

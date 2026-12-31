@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
+  BackHandler,
   type LayoutChangeEvent,
   ScrollView,
   type ScrollViewInstance,
@@ -134,6 +135,15 @@ export function NoticeIsland() {
   useEffect(() => {
     island.pause("open", open);
     return () => island.pause("open", false);
+  }, [open]);
+  // Android's back closes the open notice, not the sheet or the page under it.
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setOpen(false);
+      return true;
+    });
+    return () => sub.remove();
   }, [open]);
 
   const { lead, small, others } = islandLead(snap.items, usePathname().startsWith("/call/"));

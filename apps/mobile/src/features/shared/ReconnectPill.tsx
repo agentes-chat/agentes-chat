@@ -1,6 +1,7 @@
 import { type ReconnectCause, reconnectCause, useApi, useReconnectCause } from "@agenteschat/client";
 import { useNetworkState } from "expo-network";
-import { useEffect, useId } from "react";
+import { useFocusEffect } from "expo-router/react-navigation";
+import { useCallback, useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
@@ -17,7 +18,7 @@ const said = createValueStore<{ cause: ReconnectCause; retry: () => void } | nul
 export const useReconnecting = () => useValueOf(said);
 /** The height of the line over the pages; 0 while there is none. */
 export const reconnectRoom = createValueStore(0);
-/** What is open over the pages with a line of its own, the one in front last. */
+/** What is open over the page in sight with a line of its own, the one in front last. */
 const over = createValueStore<readonly string[]>([]);
 
 /**
@@ -61,11 +62,14 @@ export function ReconnectLine({
   const { colors, reducedMotion: reduced } = useTheme();
   const { width } = useWindowDimensions();
   const id = useId();
-  useEffect(() => {
-    if (page) return;
-    over.set([...over.get(), id]);
-    return () => over.set(over.get().filter((other) => other !== id));
-  }, [page, id]);
+  // A sheet of a screen with a page pushed over it is still mounted, only hidden: it takes no words from that page.
+  useFocusEffect(
+    useCallback(() => {
+      if (page) return;
+      over.set([...over.get(), id]);
+      return () => over.set(over.get().filter((other) => other !== id));
+    }, [page, id]),
+  );
   const front = useValueOf(over).at(-1);
   const behind = front !== undefined && front !== id;
   const now = useReconnecting();
