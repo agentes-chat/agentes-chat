@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import type { EventEmitter } from "node:events";
+import http from "node:http";
 import net from "node:net";
 import { constants, getPriority, setPriority } from "node:os";
 import path from "node:path";
@@ -27,6 +28,32 @@ export function freePort(): Promise<number> {
       const { port } = server.address() as net.AddressInfo;
       server.close(() => resolve(port));
     });
+  });
+}
+
+/**
+ * What a program on a port of 127.0.0.1 answers, as JSON; null for any status but 200. Never by `fetch`: Bun's goes
+ * through the computer's `HTTP_PROXY`, `headers` with it.
+ */
+export function loopbackJson(port: number, at: string, headers: Record<string, string>): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const signal = AbortSignal.timeout(5_000);
+    const asked = http.get({ host: "127.0.0.1", port, path: at, headers, agent: false, signal }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => {
+        body += chunk;
+      });
+      res.on("error", reject);
+      res.on("end", () => {
+        try {
+          resolve(res.statusCode === 200 ? JSON.parse(body) : null);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
+    asked.on("error", reject);
   });
 }
 

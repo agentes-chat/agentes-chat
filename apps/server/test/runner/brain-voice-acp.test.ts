@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { type SpawnOptions, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
 import { opencodeConfig, opencodeForeign } from "../../runner/brain-opencode";
@@ -27,6 +29,7 @@ afterEach(() => {
     "FAKE_OPENCODE_LOG",
     "FAKE_GROK_LOG",
     "GEMINI_API_KEY",
+    "HTTP_PROXY",
   ])
     delete process.env[name];
 });
@@ -546,6 +549,23 @@ for (const kind of ["opencode", "grok"] as const)
       expect(JSON.stringify(final) + s.logs.join()).not.toContain(key);
     },
   );
+
+test.if(posix)("OpenCode's own server is asked directly, never through the computer's proxy", async () => {
+  const seen: unknown[] = [];
+  const proxy = http.createServer((req, res) => {
+    seen.push(req.url);
+    res.end("{}");
+  });
+  await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+  try {
+    process.env.HTTP_PROXY = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+    const s = setup(undefined, true, "opencode");
+    expect(await s.warm()).toEqual({ open: true, started: true });
+    expect(seen).toEqual([]);
+  } finally {
+    proxy.close();
+  }
+});
 
 for (const [free, warm] of [
   [64e9, true],

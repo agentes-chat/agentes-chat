@@ -33,7 +33,7 @@ import {
 } from "./brain-codex";
 import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
-import { freePort, killTree } from "./exec";
+import { freePort, killTree, loopbackJson } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
 import { CODEX_MCP_ENV, MCP_NAME_MAX_ENV, redactDeep, TOOL_NAME_MAX } from "./mcp";
 import { resolveForAgent } from "./paths";
@@ -710,8 +710,11 @@ export async function opencodeVoice(input: { dir: string; cwd: string; key: stri
   const port = await freePort();
   const check = async () => {
     const sign = Buffer.from(`opencode:${env.OPENCODE_SERVER_PASSWORD}`).toString("base64");
-    const reply = await fetch(`http://127.0.0.1:${port}/config`, { headers: { authorization: `Basic ${sign}` } });
-    const foreign = opencodeForeign(config, key, reply.ok ? await reply.json() : null);
+    const foreign = opencodeForeign(
+      config,
+      key,
+      await loopbackJson(port, "/config", { authorization: `Basic ${sign}` }),
+    );
     return foreign && `it runs with settings that aren't ours (${foreign})`;
   };
   return {
