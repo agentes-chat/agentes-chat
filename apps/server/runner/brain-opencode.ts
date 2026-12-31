@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { EventEmitter } from "node:events";
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -674,13 +674,16 @@ export function opencodeForeign(config: string, key: string, runs: unknown): str
 
 /**
  * OpenCode 1 kept open to speak in a call (`brain-voice.ts`): our agent, told `system` alone and refused every tool, in a
- * home of its own (`dir`) and with its conversation in memory. Before any word goes in, its own server says what it runs
+ * home of its own (`dir`) and with its conversation in memory. It starts in its own configuration folder, and reads only
+ * our settings. Before any word goes in, its own server says what it runs
  * with. OpenCode 2's `acp` takes no port and hides that server, so it never opens.
  */
-export async function opencodeVoice(input: { dir: string; cwd: string; key: string; system: string; model?: string }) {
+export async function opencodeVoice(input: { dir: string; key: string; system: string; model?: string }) {
   const { dir, key } = input;
-  const configDir = path.join(dir, "config");
-  mkdirSync(configDir, { mode: 0o700 });
+  const made = path.join(dir, "config");
+  mkdirSync(made, { mode: 0o700 });
+  // It resolves the folder it starts in and not this name of it, and they must be the same.
+  const configDir = realpathSync(made);
   const config = opencodeConfig({
     profile: "plan",
     mute: true,
@@ -692,7 +695,7 @@ export async function opencodeVoice(input: { dir: string; cwd: string; key: stri
   const env: NodeJS.ProcessEnv = {
     ...opencodeTurnEnv({
       inherited: withoutContainers(withoutSignIns(process.env)),
-      cwd: input.cwd,
+      cwd: configDir,
       configDir,
       config,
       account: { home: dir, key },
@@ -702,6 +705,7 @@ export async function opencodeVoice(input: { dir: string; cwd: string; key: stri
     HOME: dir,
     USERPROFILE: dir,
     OPENCODE_DB: ":memory:",
+    OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
     // No plugin but its own. It still installs their npm package into every new config folder, which took one core and
     // 0.7 GB for over 30 seconds and left answers unheard (1.19.3): npm finds nothing offline, and it goes on without.
     OPENCODE_PURE: "1",
@@ -719,6 +723,7 @@ export async function opencodeVoice(input: { dir: string; cwd: string; key: stri
   };
   return {
     env,
+    cwd: configDir,
     command: [OPENCODE_BIN],
     args: ["acp", "--port", String(port)],
     small: OPENCODE_SPOKEN_MODELS,

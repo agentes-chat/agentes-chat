@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { type SpawnOptions, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -45,6 +45,8 @@ interface Line {
   pid: number;
   start?: "acp";
   args?: string[];
+  cwd?: string;
+  configDir?: string | null;
   home?: string;
   agent?: string;
   servers?: boolean;
@@ -511,10 +513,17 @@ for (const kind of ["antigravity", "opencode", "grok"] as const)
       process.env.GEMINI_API_KEY = "not-for-calls";
       const s = setup(undefined, true, kind);
       const runner = s.v as unknown as { memory: string };
-      // Only Linux has one.
-      if (runner.memory === s.voiceRoot) runner.memory = path.join(s.root, "memory");
+      // Only Linux has one, and a home may be reached through a link anywhere.
+      mkdirSync(path.join(s.root, "disk"));
+      runner.memory = path.join(s.root, "memory");
+      symlinkSync(path.join(s.root, "disk"), runner.memory);
       expect(await s.warm()).toEqual({ open: true, started: true });
       expect(s.starts()).toMatchObject([{ home: expect.stringContaining(`${runner.memory}/`), leaked: null }]);
+      // Of that home: OpenCode's own configuration folder, or an empty one.
+      const [{ cwd, configDir, home } = {}] = s.starts();
+      expect(cwd).toBe(path.join(realpathSync(home as string), kind === "opencode" ? "config" : "empty"));
+      // The same word for word, though that home was reached through a link.
+      if (kind === "opencode") expect(configDir).toBe(cwd);
     },
   );
 

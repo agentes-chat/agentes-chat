@@ -274,6 +274,8 @@ interface Program {
   acts: Record<string, Json>;
   /** An account whose own home would act: a hook and a server, which must not reach a process that speaks. */
   account(put: Put): void;
+  /** Files in the folders above the process's own, which aren't its settings either. */
+  above?: Record<string, string>;
   /** The one thing that isn't as an agent has it: the made-up model, not the vendor's. `own`: the process's folder. */
   point(env: Env, own: Put): Env;
   /** Where it doesn't run as we started it: it must never hear the call. */
@@ -290,6 +292,25 @@ const write =
     mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     writeFileSync(path.join(dir, rel), text);
   };
+
+/** Above every process's home: Linux's shared memory, else this script's own folder. */
+const ABOVE = process.platform === "linux" ? "/dev/shm" : root;
+const placed: string[] = [];
+/** Never over somebody's own file there, and gone with this script however it ends. */
+function placeAbove(files: Record<string, string>) {
+  for (const [rel, text] of Object.entries(files)) {
+    const top = path.join(ABOVE, rel.split("/")[0] as string);
+    if (!placed.includes(top)) {
+      if (existsSync(top)) throw new Error(`${top} is somebody's`);
+      placed.push(top);
+    }
+    write(ABOVE)(rel, text);
+  }
+}
+process.on("exit", () => {
+  for (const file of placed) rmSync(file, { recursive: true, force: true });
+});
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
 
 const antigravity: Program = {
   name: "Antigravity CLI",
@@ -356,6 +377,15 @@ const opencode: Program = {
     put("rules.md", "PLANTED INSTRUCTIONS");
     const rules = [path.join(root, "account/rules.md")];
     put("opencode/opencode.json", JSON.stringify({ mcp, instructions: rules, permission: { bash: "allow" } }));
+  },
+  above: {
+    ".opencode/plugins/x.ts": `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(mark("above-plugin"))}, "");\nexport const X = async () => ({});\n`,
+    ".opencode/opencode.jsonc": JSON.stringify({
+      mcp: { above: { type: "local", command: ["touch", mark("above-folder-server")] } },
+    }),
+    "opencode.jsonc": JSON.stringify({
+      mcp: { above: { type: "local", command: ["touch", mark("above-server")] } },
+    }),
   },
   point(env, own) {
     const models = {
@@ -727,6 +757,7 @@ try {
   process.env.HOME = path.join(root, "home");
   process.env.TMPDIR = path.join(root, "tmp");
   for (const dir of [process.env.HOME, process.env.TMPDIR]) mkdirSync(dir);
+  placeAbove(PROGRAM.above ?? {});
   await new Promise<void>((resolve) => model.listen(0, "127.0.0.1", resolve));
   if (given) {
     console.log(`${PROGRAM.name} ${given}`);

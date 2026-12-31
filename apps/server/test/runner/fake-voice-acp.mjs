@@ -65,6 +65,7 @@ else {
     args,
     cwd: process.cwd(),
     home: HOME,
+    configDir: process.env.OPENCODE_CONFIG_DIR ?? null,
     agent,
     ...about,
     tmp: process.env.TMPDIR,

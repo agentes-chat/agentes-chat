@@ -545,6 +545,7 @@ plan never leaves its computer.
 - **OpenCode 1's process** is `opencode acp` with a port and a password of ours (`opencodeVoice`), only on an OpenCode
   key of the account's: the computer's own sign-ins and the free tier, some of whose models train on what they read, start
   for each answer. All of its folders are the process's own and its conversations stay in memory (`OPENCODE_DB=:memory:`).
+  It starts in its own configuration folder, and reads only our settings.
   Our agent refuses every tool and is told our text and some 400 characters of OpenCode's about the folder. Before the
   first message its own server says which settings it runs with (`/config`), and one that isn't ours closes it: a planted
   MCP server, plugin, instruction or rule shows there, though such a server has started by then. npm is offline for it
