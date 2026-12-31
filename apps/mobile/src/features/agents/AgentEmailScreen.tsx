@@ -135,7 +135,7 @@ export function useAnswersLine() {
     );
 }
 
-/** A conversation to Spam, with the way back in the toast; says whether it went. */
+/** A conversation to Spam, with the way back in the toast. */
 export function useMoveToSpam(agentId: string) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -144,13 +144,14 @@ export function useMoveToSpam(agentId: string) {
   // Not in the call's own callbacks, which go with the screen that made it.
   const move = (id: string, spam: boolean) => setSpam.mutateAsync({ id, spam });
   return (id: string) =>
-    move(id, true).then(() => {
-      toast({
-        title: t("agentEmail.spam.done"),
-        action: { label: t("agentPage.undo"), onPress: () => void move(id, false).catch(failed) },
-      });
-      return true;
-    }, failed);
+    move(id, true).then(
+      () =>
+        toast({
+          title: t("agentEmail.spam.done"),
+          action: { label: t("agentPage.undo"), onPress: () => void move(id, false).catch(failed) },
+        }),
+      failed,
+    );
 }
 
 /** Many of the workspace's emails come back or are marked as spam, or sending stopped for it. `gap`: room above it. */
@@ -245,8 +246,8 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
   const list = useAgentEmail(orgId, id, { filter: EMAIL_FILTER[folder], q: search, enabled: reads });
   useRefetchOnReturn(list.refetch);
   const pull = usePullRefresh(() => Promise.allSettled([settings.refetch(), list.refetch()]));
-  // What is on its way to the server, by conversation: one that is marked doesn't swipe again until it is there, and one
-  // that is moved is off the list at once, until the list is read again without it or the server refuses.
+  // What is on its way to the server, by conversation: one that is marked isn't marked again until it is there, and one
+  // that is moved is off the list at once, and back if the server refuses.
   const [going, setGoing] = useState<ReadonlyMap<string, "mark" | "move">>(new Map());
   const threads = useMemo(
     () => list.data?.pages.flatMap((p) => p.threads).filter((thread) => going.get(thread.id) !== "move") ?? [],
@@ -337,19 +338,13 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
     folder === "inbox" && !search && first ? asksLine(t, first, agent.name, (s) => quotedSubject(t, s)) : null;
 
   const mark = (thread: AgentEmailThread) => {
+    if (going.has(thread.id)) return;
     const done = thread.unread
       ? markRead.mutateAsync({ id: thread.id, asOf: first?.asOf })
       : markUnread.mutateAsync(thread.id);
     void during(thread.id, "mark", done.catch(failed));
   };
-  const toSpam = (thread: AgentEmailThread) =>
-    void during(
-      thread.id,
-      "move",
-      moveToSpam(thread.id).then(async (moved) => {
-        if (moved) await list.refetch({ cancelRefetch: false });
-      }),
-    );
+  const toSpam = (thread: AgentEmailThread) => void during(thread.id, "move", moveToSpam(thread.id));
   // A server that says no `asOf` is older than all of it.
   const acts = folder !== "sent" && Boolean(first?.asOf);
   const menu = (thread: AgentEmailThread) =>
