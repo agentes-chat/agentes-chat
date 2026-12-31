@@ -117,9 +117,11 @@ export class AcpVoice {
     const close = () => voice?.close();
     const late = setTimeout(close, launch.startMs);
     signal.addEventListener("abort", close, { once: true });
-    const refuse = (how: "never" | "failed", why: string) => {
+    const refuse = async (how: "never" | "failed", why: string) => {
       log(`${launch.command[0]} can't speak from an open process: ${why}`);
       close();
+      // Its home is deleted next: whatever it still writes there would be left.
+      await voice?.ended(launch.interruptMs);
       return how;
     };
     try {
@@ -140,7 +142,7 @@ export class AcpVoice {
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
       });
       const opened = await acp.request<{ sessionId?: unknown }>("session/new", { cwd, mcpServers: [] });
-      if (typeof opened?.sessionId !== "string") return refuse("never", "it opened no session");
+      if (typeof opened?.sessionId !== "string") return await refuse("never", "it opened no session");
       voice.session = opened.sessionId;
       if (launch.model) await acp.request("session/set_model", { sessionId: voice.session, modelId: launch.model });
       const check = await voice.answer([{ type: "text", text: CHECK }], {
@@ -148,13 +150,14 @@ export class AcpVoice {
         deltaMs: 0,
         interruptMs: launch.interruptMs,
       });
-      if (voice.breach) return refuse("never", voice.breach);
-      if (check.final?.type !== "done") return refuse("failed", check.final ? check.final.type : "it ended");
-      if (!check.wrote.toLowerCase().includes(launch.code)) return refuse("never", "it isn't running as our agent");
+      if (voice.breach) return await refuse("never", voice.breach);
+      if (check.final?.type !== "done") return await refuse("failed", check.final ? check.final.type : "it ended");
+      if (!check.wrote.toLowerCase().includes(launch.code))
+        return await refuse("never", "it isn't running as our agent");
       if (check.used) voice.before = { input: check.used.input, output: check.used.output };
       return voice;
     } catch (err) {
-      return refuse(voice?.breach ? "never" : "failed", err instanceof Error ? err.message : String(err));
+      return await refuse(voice?.breach ? "never" : "failed", err instanceof Error ? err.message : String(err));
     } finally {
       clearTimeout(late);
       signal.removeEventListener("abort", close);
@@ -164,6 +167,18 @@ export class AcpVoice {
   onExit(handler: () => void) {
     this.exits.add(handler);
     return () => this.exits.delete(handler);
+  }
+
+  /** Once it has exited, or after `ms`. */
+  private ended(ms: number) {
+    return new Promise<void>((resolve) => {
+      if (this.exited) return resolve();
+      const late = setTimeout(resolve, ms);
+      this.onExit(() => {
+        clearTimeout(late);
+        resolve();
+      });
+    });
   }
 
   close() {
