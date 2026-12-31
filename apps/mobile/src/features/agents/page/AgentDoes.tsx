@@ -50,7 +50,9 @@ export function AgentDoes({ agentId }: { agentId: string }) {
   const says = excerpt(agent?.instructions ?? "", SAID);
   if (!agent || !(edits || (says && !rightHand))) return null;
   const heading = t(rightHand ? "rightHand.instructions.everyone" : "mobile.agent.does");
-  const words = says || t("agent.noInstructions", agentGrammar(agent.name));
+  const words =
+    says ||
+    (rightHand ? t("rightHand.instructions.everyoneEmpty") : t("agent.noInstructions", agentGrammar(agent.name)));
   return (
     <Part>
       <GroupedHeader>{heading}</GroupedHeader>

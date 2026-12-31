@@ -967,8 +967,9 @@ and could take it for their own.
   whoever is signed in and never for a person the request names. `PATCH …/memories/{id}` changes, removes and restores
   it, and `update_memory` and `forget` do the same in the conversation, wherever it came from.
 - **Where they are.** "Your instructions" is the first row of "Just for you", for everybody, on the web and the phone, and
-  stands on the Memory tab in place of the list of rules. "Instructions for everyone" is a row of the workspace's group,
-  and the name of the text on the Instructions tab, which says whose it is and opens the person's own.
+  stands on the Memory tab in place of the list of rules and, in a card of its own, over the workspace's text on the
+  Instructions tab. "Instructions for everyone" is a row of the workspace's group and the name of that text, which says
+  whose it is.
 - **Which wins.** Theirs decide how it answers and works for that person. What the workspace's instructions forbid,
   require or keep for an approval stands, and neither gives access the person lacks. The prompt says so with the rules
   themselves (`context/rules.ts`), only when there are some.
@@ -976,8 +977,9 @@ and could take it for their own.
   told not to mention them where others read. Lists, search, `expand` and changes answer their giver alone, whoever
   reviews memory included.
 - **Limits.** 8,000 characters each and 50,000 together, as an agent's instructions, counted when one is written or changed
-  on the page. They go whole into the prompt within that, the newest first. An older one that doesn't fit, which only the
-  conversation can add past the limit, is named, to open with `expand`. Other agents' rules keep their 600 each.
+  on the page. They go whole into the prompt within that, the newest first, however many they are. An older one that
+  doesn't fit, which only the conversation can add past the limit, is named, to open with `expand`. Other agents' rules
+  keep their 600 each.
 - **Asked to change its instructions**, it keeps the person's wish as theirs, an administrator's too, and changes the
   workspace's only when an administrator says it is for everyone. `product_help` leads with the person's own place on the
   right hand's page, asked for the rules they gave it too, and says that only administrators change the other.

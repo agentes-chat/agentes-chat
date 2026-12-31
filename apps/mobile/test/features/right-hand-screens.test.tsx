@@ -138,7 +138,7 @@ describe("the person's own instructions", () => {
     const state = with_(team([]), own("a", "Answer in English"));
     await show(<OwnInstructionsScreen />, { state });
     await press(/^Answer in English/);
-    await type("Your instructions", "Answer in Portuguese");
+    await type("Edit instruction", "Answer in Portuguese");
     await press("Save");
     expect(asked(state, "memory.patch")).toEqual([[ORG_ID, "a", { text: "Answer in Portuguese", title: "" }]]);
     await show(<AgentViewScreen id={LODI_ID} view="memory" />, { state });

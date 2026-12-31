@@ -10749,6 +10749,10 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   padding-top: 0;
   border-top: 0;
 }
+/* Being changed: its buttons stay clear of the field's focus ring. */
+.agp-mem:has(> .ac-locked) {
+  gap: var(--space-2);
+}
 /* The card's own padding ends its last row. */
 .agp-mem:last-child {
   padding-bottom: 0;

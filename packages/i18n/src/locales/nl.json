@@ -3448,6 +3448,7 @@
       "hint": "Ze bepalen hoe {{name}} jou antwoordt en voor je werkt. Wat de workspace verbiedt of alleen met goedkeuring toestaat, blijft gelden.",
       "new": "Nieuwe instructie",
       "add": "Toevoegen",
+      "edit": "Instructie bewerken",
       "example": "Bijvoorbeeld: Antwoord me in korte punten, met de volgende stap eerst.",
       "empty": "Nog geen. Je kunt het {{name}} ook in jouw gesprek zeggen.",
       "added": "Toegevoegd. {{name}} volgt dit vanaf je volgende bericht.",
@@ -3455,6 +3456,7 @@
       "removed": "Instructie verwijderd.",
       "everyone": "Instructies voor iedereen",
       "everyoneNote": "{{name}} volgt ze hier bij iedereen",
+      "everyoneEmpty": "Nog geen instructies voor iedereen.",
       "everyoneHint": "Alleen beheerders wijzigen ze. Wat je alleen voor jezelf wilt, zet je in je eigen instructies.",
       "everyoneHintPersonal": "Alleen de mensen die deze ruimte beheren, wijzigen ze. Wat je alleen voor jezelf wilt, zet je in je eigen instructies."
     },

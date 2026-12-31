@@ -23,6 +23,7 @@ import {
   indexSource,
   insertMessage,
   learnTrust,
+  listAgentMemoryRows,
   listContextItems,
   openPersonAgentDm,
   postPersonMessage,
@@ -563,6 +564,23 @@ describe("what it remembers is each person's, kept in their own DM with it", () 
     expect(text).toContain("Reports have:\n  1. what changed\n  2. who did it (id ");
     expect(text).toContain("theirs decide how you answer and work for this person");
     expect(text).toContain("What your instructions forbid, require or keep for an approval stands");
+  });
+
+  test("every one the page lists is in the prompt, however many short ones", async () => {
+    f = await setup({ rightHand: true });
+    const first = await addOwnInstruction(f.db, f.owner.id, f.org.id, "Rule 0.");
+    const { id: _, ...row } = first;
+    await f.db.insert(schema.contextItems).values(
+      Array.from({ length: 249 }, (__, i) => ({
+        ...row,
+        content: `Rule ${i + 1}.`,
+        createdAt: new Date(first.createdAt.getTime() + (i + 1) * 1000),
+      })),
+    );
+    const page = await listAgentMemoryRows(f.db, f.owner.id, f.org.id, first.agentId ?? "", { current: true });
+    expect(page.items).toHaveLength(250);
+    const text = await rulesIn(f.owner.id);
+    expect(page.items.filter((i) => !text.includes(`: ${i.content} (id `))).toEqual([]);
   });
 
   test("they hold as much together as an agent's instructions, a change included", async () => {

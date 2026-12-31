@@ -1,4 +1,4 @@
-import { and, desc, type Executor, eq, isNull, ne, or, schema } from "@agenteschat/db";
+import { and, desc, type Executor, eq, inArray, isNull, not, or, schema } from "@agenteschat/db";
 import { decidesAgentApprovals } from "../approval-rules";
 import { type AuthorityRun, actsForNobody, type RunAuthority, runAuthority } from "../authority";
 import { caches, rulesPresenceKey } from "../cache";
@@ -18,6 +18,8 @@ const RULE_CHARS = 600;
 const RULES_IN_FULL = 30;
 /** Older rules named, at most. */
 const RULES_NAMED = 40;
+/** Rules that hold for more than one person read for a run, at most, the newest. */
+const SHARED_RULES = 200;
 
 /** Which of the two wins, for the right hand: its instructions are everyone's, these one person's (ADR 0137). */
 const OWN_FIRST =
@@ -66,6 +68,14 @@ export async function rulesForPerson(
     personId: string | null;
   },
 ) {
+  const personal = eq(contextItems.scopeType, "person");
+  // One agent answers the whole workspace: what holds for more than one person is cut to the newest.
+  const shared = db
+    .select({ id: contextItems.id })
+    .from(contextItems)
+    .where(and(activeRulesOf(input.orgId, input.agentId), not(personal)))
+    .orderBy(desc(contextItems.createdAt))
+    .limit(SHARED_RULES);
   const rows = await db
     .select({
       id: contextItems.id,
@@ -81,13 +91,11 @@ export async function rulesForPerson(
       and(
         activeRulesOf(input.orgId, input.agentId),
         // A rule kept for one person alone (the right hand's, ADR 0137) holds in that person's runs, whoever decides
-        // approvals. Filtered before the cut: one agent answers the whole workspace, and other people's rules would
-        // fill it.
-        or(ne(contextItems.scopeType, "person"), eq(contextItems.createdById, input.personId ?? "")),
+        // approvals, and every one of them: its page lists them all, and `OWN_INSTRUCTIONS_MAX` is what bounds them.
+        or(and(personal, eq(contextItems.createdById, input.personId ?? "")), inArray(contextItems.id, shared)),
       ),
     )
-    .orderBy(desc(contextItems.createdAt))
-    .limit(200);
+    .orderBy(desc(contextItems.createdAt));
   const givers = [...new Set(rows.map((r) => r.by ?? ""))];
   const holds = new Map(
     await Promise.all(

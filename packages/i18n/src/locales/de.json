@@ -3452,6 +3452,7 @@
       "hint": "Sie bestimmen, wie {{name}} dir antwortet und für dich arbeitet. Was der Workspace verbietet oder nur mit Freigabe erlaubt, gilt weiter.",
       "new": "Neue Anweisung",
       "add": "Hinzufügen",
+      "edit": "Anweisung bearbeiten",
       "example": "Zum Beispiel: Antworte mir in kurzen Stichpunkten, den nächsten Schritt zuerst.",
       "empty": "Noch keine. Du kannst es {{name}} auch in eurem Gespräch sagen.",
       "added": "Hinzugefügt. {{name}} befolgt sie ab deiner nächsten Nachricht.",
@@ -3459,6 +3460,7 @@
       "removed": "Anweisung entfernt.",
       "everyone": "Anweisungen für alle",
       "everyoneNote": "{{name}} befolgt sie hier bei allen",
+      "everyoneEmpty": "Noch keine Anweisungen für alle.",
       "everyoneHint": "Nur Admins ändern sie. Was du nur für dich willst, gehört in deine eigenen Anweisungen.",
       "everyoneHintPersonal": "Nur wer hier alles verwaltet, ändert sie. Was du nur für dich willst, gehört in deine eigenen Anweisungen."
     },

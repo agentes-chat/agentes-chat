@@ -3979,6 +3979,8 @@ export const en = {
       hint: "They decide how {{name}} answers and works for you. What the workspace forbids or keeps for approval still stands.",
       new: "New instruction",
       add: "Add",
+      /** The field one of them is changed in. */
+      edit: "Edit instruction",
       /** Under the empty field. */
       example: "For example: Answer me in short bullet points, with the next step first.",
       empty: "None yet. You can also tell {{name}} in your conversation.",
@@ -3988,6 +3990,7 @@ export const en = {
       everyone: "Instructions for everyone",
       /** Under that row, and over the text on its tab. */
       everyoneNote: "Everyone's {{name}} here follows them",
+      everyoneEmpty: "No instructions for everyone yet.",
       everyoneHint: "Only admins change these. What you want just for yourself goes in your own instructions.",
       everyoneHintPersonal:
         "Only the people who run this space change these. What you want just for yourself goes in your own instructions.",

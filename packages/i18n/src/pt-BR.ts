@@ -3688,6 +3688,7 @@ export const ptBR = {
         "Elas decidem como a {{name}} responde e trabalha para você. O que o workspace proíbe ou deixa para aprovação continua valendo.",
       new: "Nova instrução",
       add: "Adicionar",
+      edit: "Editar instrução",
       example: "Por exemplo: Responda em tópicos curtos, com o próximo passo primeiro.",
       empty: "Nenhuma ainda. Você também pode dizer ao {{name}} na sua conversa.",
       empty_female: "Nenhuma ainda. Você também pode dizer à {{name}} na sua conversa.",
@@ -3698,6 +3699,7 @@ export const ptBR = {
       everyone: "Instruções para todos",
       everyoneNote: "O {{name}} de cada pessoa daqui segue",
       everyoneNote_female: "A {{name}} de cada pessoa daqui segue",
+      everyoneEmpty: "Nenhuma instrução para todos ainda.",
       everyoneHint: "Só admins mudam estas. O que você quer só para você vai nas suas próprias instruções.",
       everyoneHintPersonal:
         "Só quem cuida daqui muda estas. O que você quer só para você vai nas suas próprias instruções.",

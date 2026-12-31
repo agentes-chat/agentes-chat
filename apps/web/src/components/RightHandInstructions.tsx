@@ -15,7 +15,7 @@ import {
   Textarea,
   useUnsavedInDialog,
 } from "@agenteschat/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -24,7 +24,7 @@ import { useToast } from "@/lib/toast";
 
 /**
  * "Your instructions" (ADR 0137): what the viewer told their own right hand to always do, in their DM or here. A row
- * that opens them, on its page and its Memory tab.
+ * that opens them, on its page and its Instructions and Memory tabs.
  */
 export function OwnInstructionsRow({ agent }: { agent: Agent }) {
   const { t, i18n } = useTranslation();
@@ -40,20 +40,6 @@ export function OwnInstructionsRow({ agent }: { agent: Agent }) {
         value={count ? formatInt(i18n.language, count) : undefined}
         onOpen={() => setOpen(true)}
       />
-      <OwnInstructionsDialog agent={agent} open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
-/** The same dialog from beside the workspace's instructions, for whoever came there to write their own. */
-export function OwnInstructionsButton({ agent }: { agent: Agent }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        {t("rightHand.instructions.mine")}
-      </Button>
       <OwnInstructionsDialog agent={agent} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -76,6 +62,11 @@ function OwnInstructionsDialog({
   const act = useMemoryAction(org.id, agent.id);
   const [draft, setDraft] = useState("");
   const limit = useTextLimit(ownInstructionRoom(list ?? []));
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Once it is in, the next one is written in the same field.
+  useEffect(() => {
+    if (add.isSuccess) field.current?.focus();
+  }, [add.isSuccess]);
   const g = agentGrammar(agent.name);
   const title = t("rightHand.instructions.mine");
   return (
@@ -93,7 +84,14 @@ function OwnInstructionsDialog({
       <DialogBody>
         <Locked when={add.isPending}>
           <Field label={t("rightHand.instructions.new")} example={t("rightHand.instructions.example")}>
-            <Textarea rows={3} limit={limit} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <Textarea
+              ref={field}
+              rows={3}
+              autoGrow
+              limit={limit}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
           </Field>
         </Locked>
         <span className="agp-row">
@@ -173,13 +171,15 @@ function OwnInstruction({ act, m, list }: { act: ReturnType<typeof useMemoryActi
       </li>
     );
   return (
-    <li className="agp-mem">
+    // An element of its own: the row's Remove would keep the focus this one's Cancel had, and a second Enter removed it.
+    <li key="editing" className="agp-mem">
       <Locked when={act.isPending}>
         <Textarea
           rows={3}
+          autoGrow
           autoFocus
           limit={limit}
-          aria-label={t("agentPage.memory.edit")}
+          aria-label={t("rightHand.instructions.edit")}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />

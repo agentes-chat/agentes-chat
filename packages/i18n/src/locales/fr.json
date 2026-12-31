@@ -3586,6 +3586,7 @@
       "hint": "Elles décident de la façon dont {{name}} vous répond et travaille pour vous. Ce que le workspace interdit ou soumet à approbation reste valable.",
       "new": "Nouvelle instruction",
       "add": "Ajouter",
+      "edit": "Modifier l'instruction",
       "example": "Par exemple : Répondez-moi en points courts, la prochaine étape en premier.",
       "empty": "Aucune pour l'instant. Vous pouvez aussi le dire à {{name}} dans votre conversation.",
       "added": "Ajoutée. {{name}} la suit dès votre prochain message.",
@@ -3593,6 +3594,7 @@
       "removed": "Instruction retirée.",
       "everyone": "Instructions pour tous",
       "everyoneNote": "{{name}} les suit ici avec tout le monde",
+      "everyoneEmpty": "Aucune instruction pour tous pour l'instant.",
       "everyoneHint": "Seuls les admins les modifient. Ce que vous voulez pour vous seulement va dans vos propres instructions.",
       "everyoneHintPersonal": "Seules les personnes qui gèrent cet espace les modifient. Ce que vous voulez pour vous seulement va dans vos propres instructions."
     },

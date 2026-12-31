@@ -495,6 +495,9 @@ describe("a place on an agent's page is said only when it is there", () => {
     const { text } = await ask("how do I change its instructions?", { agent: fx.agent.handle });
     expect(text).toContain("Needs: the agent's owner, one of its editors");
     expect(text).not.toContain(en.rightHand.instructions.mine);
+    // Under its own help line, not the one the same card has on the right hand's page.
+    expect(text).toContain(serverText("en", "agent.instructionsHelp").split("{{")[0] as string);
+    expect(text).not.toContain(serverText("en", "rightHand.instructions.everyoneNote").split("}}")[1] as string);
   });
 
   test("asked for the rules a person gave it, the right hand answers with their own instructions", async () => {

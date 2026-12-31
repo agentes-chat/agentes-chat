@@ -1,13 +1,13 @@
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { Button, Card, diffLines, Textarea } from "@agenteschat/ui";
+import { Button, Card, diffLines, SettingRows, Textarea } from "@agenteschat/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InstructionTips } from "@/components/AgentFields";
 import { useOrg } from "@/components/org-context";
 import { ProseDiff } from "@/components/ProseDiff";
-import { OwnInstructionsButton } from "@/components/RightHandInstructions";
+import { OwnInstructionsRow } from "@/components/RightHandInstructions";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { Markdown } from "@/lib/markdown";
@@ -31,6 +31,13 @@ export function InstructionsTab() {
   return (
     <div className="agp-cols agp-cols--one">
       <div className="agp-col">
+        {rightHand && (
+          <Card>
+            <SettingRows>
+              <OwnInstructionsRow agent={agent} />
+            </SettingRows>
+          </Card>
+        )}
         <Card as="section" className="agp-card" data-changed={changed || undefined} aria-labelledby="in-title">
           <CardHead
             id="in-title"
@@ -43,8 +50,7 @@ export function InstructionsTab() {
                 : t(modeKey(org, "rightHand.instructions.everyoneHint")),
             }}
             changeKeys={["instructions"]}
-            // The right hand's say whose they are, and why only administrators change them, with the way to the viewer's
-            // own beside it.
+            // The right hand's say whose they are, and why only administrators change them.
             subtitle={
               !rightHand
                 ? undefined
@@ -55,15 +61,10 @@ export function InstructionsTab() {
             lock={rightHand ? undefined : "instructions"}
             // In the head: the save bar that comes with a change sits over whatever is low on the screen.
             action={
-              (changed || rightHand) && (
-                <>
-                  {changed && (
-                    <Button size="sm" variant="ghost" aria-expanded={showDiff} onClick={() => setShowDiff((v) => !v)}>
-                      {t(showDiff ? "agentPage.instructions.hideDiff" : "agentPage.instructions.showDiff")}
-                    </Button>
-                  )}
-                  {rightHand && <OwnInstructionsButton agent={agent} />}
-                </>
+              changed && (
+                <Button size="sm" variant="ghost" aria-expanded={showDiff} onClick={() => setShowDiff((v) => !v)}>
+                  {t(showDiff ? "agentPage.instructions.hideDiff" : "agentPage.instructions.showDiff")}
+                </Button>
               )
             }
           />
@@ -109,7 +110,9 @@ export function InstructionsTab() {
           ) : agent.instructions.trim() ? (
             <Markdown source={agent.instructions} variant="message" className="agp-prose" />
           ) : (
-            <p className="muted">{t("agent.noInstructions", g)}</p>
+            <p className="muted">
+              {rightHand ? t("rightHand.instructions.everyoneEmpty") : t("agent.noInstructions", g)}
+            </p>
           )}
         </Card>
       </div>

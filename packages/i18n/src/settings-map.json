@@ -427,7 +427,7 @@
   {"screen":"agent:overview","path":["agentPage.tabs.overview"],"page":"agent","card":"agentPage.ficha.with","title":"audience.consultable","hint":"audience.consultableHint","when":[["audience","decides"]],"note":"chosen"},
   {"screen":"agent:overview","path":["agentPage.tabs.overview"],"page":"agent","card":"agentPage.overview.routines","webOnly":true},
   {"screen":"agent:instructions","path":["agentPage.tabs.instructions"],"page":"agent"},
-  {"screen":"agent:instructions","path":["agentPage.tabs.instructions"],"page":"agent","card":"agentPage.overview.does","hint":"rightHand.instructions.everyoneNote"},
+  {"screen":"agent:instructions","path":["agentPage.tabs.instructions"],"page":"agent","card":"agentPage.overview.does","hint":"agent.instructionsHelp"},
   {"screen":"agent:instructions","path":["agentPage.tabs.instructions"],"page":"agent","card":"agentPage.overview.does","title":"newAgent.tips.avoid.title","when":[["edits"]],"webOnly":true},
   {"screen":"agent:access","path":["agentPage.tabs.access"],"page":"agent"},
   {"screen":"agent:access","path":["agentPage.tabs.access"],"page":"agent","title":"agentPage.access.builtin"},

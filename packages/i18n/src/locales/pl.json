@@ -3723,6 +3723,7 @@
       "hint": "Decydują, jak {{name}} Ci odpowiada i dla Ciebie pracuje. To, czego przestrzeń robocza zabrania lub co wymaga zatwierdzenia, nadal obowiązuje.",
       "new": "Nowa instrukcja",
       "add": "Dodaj",
+      "edit": "Edytuj instrukcję",
       "example": "Na przykład: Odpowiadaj mi w krótkich punktach, zaczynając od następnego kroku.",
       "empty": "Jeszcze żadnych. Możesz też napisać o tym do {{name}} w swojej rozmowie.",
       "added": "Dodano. {{name}} zastosuje to od Twojej następnej wiadomości.",
@@ -3730,6 +3731,7 @@
       "removed": "Instrukcja usunięta.",
       "everyone": "Instrukcje dla wszystkich",
       "everyoneNote": "{{name}} stosuje je tutaj przy każdym",
+      "everyoneEmpty": "Nie ma jeszcze instrukcji dla wszystkich.",
       "everyoneHint": "Zmieniają je tylko administratorzy. To, czego chcesz tylko dla siebie, wpisz w swoich instrukcjach.",
       "everyoneHintPersonal": "Zmieniają je tylko osoby, które zarządzają tą przestrzenią. To, czego chcesz tylko dla siebie, wpisz w swoich instrukcjach."
     },

@@ -76,11 +76,15 @@ test("a member reads what they said in the DM, adds one, changes it and takes on
     "Comece pelo próximo passo.",
   ]);
   expect(texts()).toEqual(["Comece pelo próximo passo.", "Me responda sempre em português."]);
+  // Ready for the next one.
+  expect(document.activeElement === mine().getByRole("textbox", { name: "Nova instrução" })).toBe(true);
 
   const first = () => within(mine().getAllByRole("listitem")[0] as HTMLElement);
   await press("Editar", first());
   await act(async () =>
-    fireEvent.change(first().getByRole("textbox"), { target: { value: "Comece pelo resultado." } }),
+    fireEvent.change(first().getByRole("textbox", { name: "Editar instrução" }), {
+      target: { value: "Comece pelo resultado." },
+    }),
   );
   await press("Salvar", first());
   expect(texts()).toEqual(["Comece pelo resultado.", "Me responda sempre em português."]);
@@ -91,11 +95,41 @@ test("a member reads what they said in the DM, adds one, changes it and takes on
   expect(texts()).toEqual(["Comece pelo resultado.", "Me responda sempre em português."]);
 });
 
-test("beside the workspace's instructions a member can't change there is the way to their own", async () => {
-  await open(member(), "?tab=instructions");
-  expect(screen().getByRole("region", { name: "Instruções para todos" }).textContent).toContain("time da Acme");
-  expect(document.body.textContent).toContain("Só admins mudam, porque Lodi segue isso com todo mundo");
-  await press("Suas instruções");
+test("on the keyboard, a second Enter on Cancel removes nothing", async () => {
+  const state = member();
+  state.memories.push(rule("said", "Me responda sempre em português.", "2026-12-01T10:00:00.000Z"));
+  await open(state);
+  await press(/^Suas instruções/);
+  await press("Editar", mine());
+  const cancel = mine().getByRole("button", { name: "Cancelar" });
+  cancel.focus();
+  await press("Cancelar", mine());
+  expect(cancel.isConnected).toBe(false);
+  expect(document.activeElement?.textContent).not.toBe("Remover");
+});
+
+test("over the workspace's instructions a member can't change, their own stand in a card apart, with how many", async () => {
+  const state = member();
+  state.memories.push(rule("said", "Me responda sempre em português.", "2026-12-01T10:00:00.000Z"));
+  await open(state, "?tab=instructions");
+  const everyones = screen().getByRole("region", { name: "Instruções para todos" });
+  expect(everyones.textContent).toContain("time da Acme");
+  expect(everyones.textContent).toContain("Só admins mudam, porque Lodi segue isso com todo mundo");
+  const row = screen().getByRole("button", { name: /^Suas instruções/ });
+  expect(everyones.contains(row)).toBe(false);
+  expect(row.closest(".ac-setrow")?.textContent).toContain("1");
+});
+
+test("with none for everyone and none of their own, a member reads that and not what only an admin can do", async () => {
+  const state = member();
+  const lodi = state.agents.find((a) => a.id === LODI_ID);
+  if (lodi) lodi.instructions = "";
+  await open(state, "?tab=instructions");
+  expect(screen().getByRole("region", { name: "Instruções para todos" }).textContent).toContain(
+    "Nenhuma instrução para todos ainda.",
+  );
+  expect(document.body.textContent).not.toContain("Diga como deve trabalhar");
+  await press(/^Suas instruções/);
   expect(mine().getByText(/^Nenhuma ainda/)).toBeTruthy();
   expect(mine().getByText(/^Por exemplo: Responda em tópicos curtos/)).toBeTruthy();
 });

@@ -3443,6 +3443,7 @@
       "hint": "{{name}} sana nasıl yanıt verir ve senin için nasıl çalışır, bunu belirler. Çalışma alanının yasakladığı ya da onaya bıraktığı şeyler geçerli kalır.",
       "new": "Yeni talimat",
       "add": "Ekle",
+      "edit": "Talimatı düzenle",
       "example": "Örneğin: Bana kısa maddelerle, önce sonraki adımı söyleyerek yanıt ver.",
       "empty": "Henüz yok. {{name}} ile konuşmanda da söyleyebilirsin.",
       "added": "Eklendi. {{name}} bir sonraki mesajından itibaren buna uyar.",
@@ -3450,6 +3451,7 @@
       "removed": "Talimat kaldırıldı.",
       "everyone": "Herkes için talimatlar",
       "everyoneNote": "{{name}} bunlara burada herkesle uyar",
+      "everyoneEmpty": "Henüz herkes için talimat yok.",
       "everyoneHint": "Bunları yalnızca yöneticiler değiştirebilir. Yalnızca kendin için istediklerini kendi talimatlarına yaz.",
       "everyoneHintPersonal": "Bunları yalnızca burayı yöneten kişiler değiştirebilir. Yalnızca kendin için istediklerini kendi talimatlarına yaz."
     },

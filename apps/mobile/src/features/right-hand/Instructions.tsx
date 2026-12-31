@@ -151,7 +151,7 @@ function Write({ agentId, name, list, editing }: { agentId: string; name: string
   const { text, write, forget } = useKeptText(`own-instruction:${editing?.id ?? "new"}`, saved);
   const limit = { max: ownInstructionRoom(list, editing?.id) };
   const pending = add.isPending || act.isPending;
-  const title = t(editing ? "rightHand.instructions.mine" : "rightHand.instructions.new");
+  const title = t(editing ? "rightHand.instructions.edit" : "rightHand.instructions.new");
   const said = text.trim();
   const save = () =>
     void (
