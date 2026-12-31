@@ -160,6 +160,10 @@ place read kept across sizes. The rest of this ADR stands.
    the system keeps at its sides. A sky runs under that too (`useAreaWidth`, `useBleed`): open on its side, the iPhone
    Duo keeps its clock and the bar's buttons in a strip on the right. What floats at a page's foot starts at its
    readable column or past the fold, whichever is further in (`footSides`).
+8. **A page's bar keeps its title.** Left to the system, an iPhone Duo (iOS 27, closed or open on its side) puts the
+   bar's title away as the page scrolls down and leaves its buttons in their strip. A conversation opens at its end, so
+   it had no name, and what the pages draw under the bar follows the bar's height. Our patch of react-native-screens
+   keeps every bar still (`UIBarMinimizationBehaviorNever`); from its version 4.31 a prop does (`minimizationBehavior`).
 
 T3 Code's app, which lays out the same device well, was read for this: its conversation has the whole width upright and
 its list is a drawer. Ours adds the row that stays marked, the choice kept on its side and the fold.
