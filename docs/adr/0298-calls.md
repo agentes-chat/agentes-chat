@@ -541,8 +541,10 @@ plan never leaves its computer.
   for each answer. All of its folders are the process's own and its conversations stay in memory (`OPENCODE_DB=:memory:`).
   Our agent refuses every tool and is told our text and some 400 characters of OpenCode's about the folder. Before the
   first message its own server says which settings it runs with (`/config`), and one that isn't ours closes it: a planted
-  MCP server, plugin, instruction or rule shows there, though such a server has started by then. It takes the room of a
-  coding CLI (0.6 GB measured). OpenCode 2's `acp` refuses the port and hides its server, so it starts for each answer.
+  MCP server, plugin, instruction or rule shows there, though such a server has started by then. npm is offline for it
+  (`npm_config_offline`): OpenCode 1 installs its plugins' package into every new config folder, and on a computer with
+  internet that took a core and 0.7 GB for over 30 seconds, in which every third answer was lost or cut. OpenCode 2's
+  `acp` refuses the port and hides its server, so it starts for each answer.
 - **Grok Build 1.0's process** is `grok agent stdio` (`grokVoice`) in a `GROK_HOME` of its own, reading the account's
   sign-in where it is (`GROK_AUTH_PATH`), so a renewed one is kept there too. Its session opens with a profile of ours:
   our text in place of Grok's, no tool, nothing read from the computer. Grok drops a profile it can't take without a word
@@ -550,14 +552,20 @@ plan never leaves its computer.
   and for its servers and hooks, which must be none. Grok reads a file somebody names with an `@` by itself: a rule
   against reading stops that, beside our "＠". No sandbox, which on Linux refuses that rule without bubblewrap: there is
   no tool to hold in it. Grok titles a session from its first message, which is our own line.
+- **Their room.** The Antigravity CLI, OpenCode and Grok Build are let in with a coding CLI's (0.6 GB and a margin), kept
+  open or not, as any of them may have to start for the answer (`wholeCli`). Open for half a minute, OpenCode took up to
+  0.43 GB and the other two 0.33. Short of memory (`MIN_FREE_BYTES`), a worn one's next process opens with the next
+  answer, not ahead of it.
 - **The lock, on the real programs:** `bun apps/server/scripts/voice-lock.ts antigravity|opencode|grok [path/to/it]`,
   daily and on changes to it (`voice-lock.yml`). It runs the pinned build and the vendor's newest (OpenCode's 1.19.3,
   the runner's last ready one) through the runner's own code against a made-up model, which writes down what it is sent
   and asks for a shell, a file, the web and another agent, then looks for what those would have left and for the call's
-  words on the disk. Run on Linux on 2026-12-31 with the Antigravity CLI 1.5.14, 1.5.16, 1.6.6 and 1.6.7, OpenCode
-  1.19.3 and Grok Build 1.0.70, 1.0.92 and 1.0.122: nothing ran and nothing was left, and one that isn't ours was closed
-  before it heard the call. The Antigravity CLI's 1.5.14 refuses a tool it doesn't have without saying so, so there the
-  answer goes on.
+  words on the disk. In between it leaves the program open for half a minute with a line every 4 seconds, on a computer
+  with internet: each answer within 2 seconds, from one process, in the room it is counted as. Run on Linux on
+  2026-12-31 with the Antigravity CLI 1.5.14, 1.5.16, 1.6.6 and 1.6.7, OpenCode 1.19.3 and Grok Build 1.0.70, 1.0.92 and
+  1.0.122: nothing ran and nothing was left, and one that isn't ours was closed before it heard the call. The half minute
+  was run on 1.5.16, 1.6.7, 1.19.3, 1.0.92 and 1.0.122. The Antigravity CLI's 1.5.14 refuses a tool it doesn't have
+  without saying so, so there the answer goes on.
 - **What people say is words to a CLI.** A file named with an `@` is read by some of them on their own, with no tool:
   there the sign becomes "＠", but in an address (`plainFileMentions`).
 - **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the
