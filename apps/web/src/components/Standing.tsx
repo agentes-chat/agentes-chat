@@ -11,7 +11,7 @@ import {
   useRestoreAccount,
   useRestoreWorkspace,
 } from "@agenteschat/client";
-import { billingHoldOf } from "@agenteschat/client/lib/billing";
+import { ANY_RENEWAL, billingHoldOf, keptPlan, type PlanFacts } from "@agenteschat/client/lib/billing";
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import {
   accountDeletingText,
@@ -226,6 +226,45 @@ const PlanKept = lazyDialog(() =>
 /** In its place and unseen: what stands there next takes the same room. */
 export const UNSEEN = { style: { visibility: "hidden" } } as const;
 
+/**
+ * `PlanKept`'s lines, once it knows the `plan`. Until then, its code included, a renewal's lines unseen: the room they
+ * take at this width and in this language. Whoever doesn't manage billing (`manages`) has nothing to wait for.
+ */
+export function PlanKeptLines({
+  plan,
+  manages,
+  cancel,
+}: {
+  plan?: PlanFacts | null;
+  manages: boolean;
+  cancel?: { isPending: boolean; mutate: () => void };
+}) {
+  const { t, i18n } = useTranslation();
+  const waits = manages && plan === undefined;
+  const { line, renews, hint } = keptPlan(t, i18n.language, waits ? ANY_RENEWAL : (plan ?? null));
+  return (
+    <span className="plan-kept" style={{ display: "block", visibility: waits ? "hidden" : undefined }}>
+      {hint ? (
+        <HintLine name={t("common.about", { label: line })} hint={hint}>
+          {line}
+        </HintLine>
+      ) : (
+        line
+      )}
+      {renews !== null && (renews || manages) && (
+        <span className="plan-kept__renews" style={{ display: "block" }}>
+          {renews}{" "}
+          {manages && (
+            <Button variant="link" loading={cancel?.isPending} onClick={() => cancel?.mutate()}>
+              {t("planMove.cancel")}
+            </Button>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** `children`, a hold with no plan in force, or in its place the plan its reader already paid for. */
 function OrSparePlan(props: SparePlanProps) {
   return (
@@ -266,7 +305,7 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
           {by && <span>{by}</span>}
           {due && !owner && <span>{t("deleting.membersOnly")}</span>}
           {due && org.paysPlan && !plan.movedTo && (
-            <Suspense fallback={<span style={{ flexBasis: "100%", height: "2lh" }} />}>
+            <Suspense fallback={<PlanKeptLines manages={can(org, "manage_billing")} />}>
               <PlanKept orgId={org.id} />
             </Suspense>
           )}
