@@ -2,29 +2,34 @@ import type { Href } from "expo-router";
 import { type Fold, foldInside } from "@/ui/window-shape";
 
 /**
- * A large window in columns (ADR 0212): the app's places, which a phone shows whole, stand in a column on the left, and
- * what is opened from them, which a phone pushes over them, is the page beside it. Where there is no room for both (the
- * iPhone Duo open upright), the page has the whole window and the list comes over it from the left. Pure, so it is
- * tested without a phone.
+ * A large window in columns (ADR 0212): the app's places, which a phone shows whole, and what is opened from them, which
+ * a phone pushes over them, side by side for as long as something is open. A divider between the two is the person's to
+ * drag: the list wider or narrower, put away, or the page closed. Pure, so it is tested without a phone.
  */
 
-/** The column's narrowest and widest, a phone's own width, and its share of the window between the two. */
-const LIST = { min: 320, max: 380, share: 0.4 } as const;
-/** The page's least width with the list beside it: under this, the list comes over the page. */
+/** The list's column: the least its names read in, the most it takes, and its share until it is given a width. */
+const LIST = { least: 264, usual: 380, most: 470, share: 0.42 } as const;
+/** The page's least width for a list that is always a column: under this the window parts only as something opens. */
 const PAGE_MIN = 460;
+/** What a list made wider leaves the page, about a phone's own width. */
+const PAGE_KEEPS = 368;
 /** The least either side keeps when the device folded like a book divides the window between them. */
 const FOLDED = { list: 280, page: 320 } as const;
-/** What stays of the page in sight beside a list over it, to tap on and go back to it. */
-const LEAVES = 96;
 
-export type ColumnsShape =
-  /** A phone's window: one thing at a time. */
-  | { kind: "one" }
-  /** The page has the whole window, the list over it when it is asked for. */
-  | { kind: "over"; list: number }
-  /** Side by side, `gap` between them: a fold's, or none. */
-  | { kind: "beside"; list: number; gap: number };
-
+/** How the two share the window, in its own points: the list's width as it comes, its least and most, and the fold. */
+export interface Parted {
+  /**
+   * `beside`: room for both, always: with nothing open the list is a column already, and what the place has to show
+   * stands where the page comes. `parts`: the place has the whole window until something is opened in it.
+   */
+  kind: "beside" | "parts";
+  list: number;
+  least: number;
+  most: number;
+  /** Between the two: a fold's, or none. */
+  gap: number;
+}
+export type ColumnsShape = /** A phone's window: one thing at a time. */ { kind: "one" } | Parted;
 export type ColumnsKind = ColumnsShape["kind"];
 
 /** The window as the columns read it: its size class, its width, its side insets and the fold that divides it now. */
@@ -40,18 +45,41 @@ export function columnsOf({ wide, width, left, right, fold }: ColumnsWindow): Co
   if (!wide) return { kind: "one" };
   if (foldInside(width, fold)) {
     const page = width - fold.x - fold.width - right;
-    if (fold.x - left >= FOLDED.list && page >= FOLDED.page) return { kind: "beside", list: fold.x, gap: fold.width };
+    if (fold.x - left >= FOLDED.list && page >= FOLDED.page)
+      return { kind: "beside", list: fold.x, least: fold.x, most: fold.x, gap: fold.width };
   }
   const room = width - left - right;
-  const list = Math.min(LIST.max, Math.max(LIST.min, Math.round(room * LIST.share)));
-  if (room - list >= PAGE_MIN) return { kind: "beside", list: left + list, gap: 0 };
-  return { kind: "over", list: Math.min(LIST.max, width - LEAVES) };
+  const most = Math.max(LIST.least, Math.min(LIST.most, room - PAGE_KEEPS));
+  const list = Math.max(LIST.least, Math.min(LIST.usual, most, Math.round(room * LIST.share)));
+  const kind = room - list >= PAGE_MIN ? "beside" : "parts";
+  return { kind, list: left + list, least: left + LIST.least, most: left + most, gap: 0 };
 }
 
-/** Where the page starts in the window with the list in sight. */
-export const pageStart = (shape: ColumnsShape) => (shape.kind === "beside" ? shape.list + shape.gap : 0);
+/** Whether the divider is the person's to drag: at a fold it stands there. */
+export const drags = (shape: ColumnsShape): shape is Parted => shape.kind !== "one" && shape.least < shape.most;
 
-/** What takes the whole window while it is in front, with a way out of its own: no list beside it nor over it. */
+/**
+ * Where the page starts beside a list that wide (`size`: what it was given, null until then, 0 for a list put away).
+ * With nothing `open` the list is what there is, and never away.
+ */
+export function pageStart(shape: ColumnsShape, size: number | null, open: boolean): number {
+  if (shape.kind === "one") return 0;
+  if (size === 0 && open && drags(shape)) return 0;
+  return Math.max(shape.least, Math.min(shape.most, size || shape.list)) + shape.gap;
+}
+
+/** Past the list's most, how much further the page goes before it closes, less than half of what is left. */
+const EARLY = 40;
+
+/** What letting go of the divider at `x` comes to: a list that wide, one put away (0) or the page closed (null). */
+export function landsAt({ least, most }: Pick<Parted, "least" | "most">, width: number, x: number): number | null {
+  "worklet";
+  if (x > (most + width) / 2 - EARLY) return null;
+  if (x < least / 2) return 0;
+  return Math.max(least, Math.min(most, x));
+}
+
+/** What takes the whole window while it is in front, with a way out of its own: no list beside it. */
 const WHOLE: ReadonlySet<string> = new Set(["images", "slides-show/[id]", "usage-recap", "me/scan"]);
 export const takesWindow = (route: string | undefined): boolean => route !== undefined && WHOLE.has(route);
 
@@ -62,17 +90,31 @@ export interface ColumnsNow {
   page: { address: string; key: string } | null;
   /** The screens opened over that page, by their keys. */
   above: readonly string[];
-  /** The screen in front takes the whole window (a picture, a presentation): no list beside it nor over it. */
+  /** The screen in front takes the whole window (a picture, a presentation): no list beside it. */
   whole: boolean;
-  /** Side by side, whether the person keeps the list in sight: their own choice, kept on this phone. */
-  shown: boolean;
-  /** The list called over the page, where it has no room beside it. */
-  over: boolean;
+  /** How wide the person keeps the list beside a page, by how the window parts; kept on this phone. */
+  sizes: ListSizes;
 }
+export type ListSizes = Readonly<Partial<Record<Parted["kind"], number>>>;
 
-/** Whether the list is in sight: always with nothing open (it is all there is to pick from), else as it was left. */
-export const listInSight = ({ kind, page, whole, shown, over }: ColumnsNow): boolean =>
-  kind === "one" || (!whole && (page === null || (kind === "beside" ? shown : over)));
+/** The width kept for the list in a window of that kind; null: none given yet. */
+export const sizeIn = (sizes: ListSizes, kind: ColumnsKind): number | null =>
+  kind === "one" ? null : (sizes[kind] ?? null);
+
+/** Whether the list is in sight: always with nothing open, else unless it was put away or something is shown whole. */
+export const listInSight = ({ kind, page, whole, sizes }: ColumnsNow): boolean =>
+  kind === "one" || (!whole && (page === null || sizeIn(sizes, kind) !== 0));
+
+/** The widths as this phone kept them; anything else it finds there is none. */
+export function readSizes(kept: string | null): ListSizes {
+  try {
+    const { beside, parts } = JSON.parse(kept ?? "{}") as Record<string, unknown>;
+    const size = (kind: string, of: unknown) => (typeof of === "number" && of >= 0 ? { [kind]: of } : {});
+    return { ...size("beside", beside), ...size("parts", parts) };
+  } catch {
+    return {};
+  }
+}
 
 /** An address in words, whichever way it was given: a route's own name with its params in it. */
 export function hrefWords(href: Href): string {

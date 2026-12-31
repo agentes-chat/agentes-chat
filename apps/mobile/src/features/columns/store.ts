@@ -1,9 +1,17 @@
 import type { Href } from "expo-router";
 import { useSyncExternalStore } from "react";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
-import { type ColumnsKind, type ColumnsNow, hrefWords, isScreenOf, listInSight, pageAddress } from "./logic";
+import {
+  type ColumnsKind,
+  type ColumnsNow,
+  hrefWords,
+  isScreenOf,
+  listInSight,
+  pageAddress,
+  readSizes,
+} from "./logic";
 
-let now: ColumnsNow = { kind: "one", page: null, above: [], whole: false, shown: true, over: false };
+let now: ColumnsNow = { kind: "one", page: null, above: [], whole: false, sizes: {} };
 let read = false;
 const listeners = new Set<() => void>();
 
@@ -24,6 +32,8 @@ interface MainStack {
   getState(): { routeNames: readonly string[] } | undefined;
 }
 let stack: MainStack | null = null;
+/** Closes the page beside the list, sliding away (`Columns`). */
+let closes: (() => void) | null = null;
 
 /** What the window's columns are now (`Columns`), for what opens a page, draws a row or puts the list away. */
 export const columns = {
@@ -32,13 +42,13 @@ export const columns = {
     listeners.add(hear);
     return () => void listeners.delete(hear);
   },
-  /** The window's own, told by `Columns`. A list called over the page is not there once the window changed. */
+  /** The window's own, told by `Columns`. */
   window(kind: ColumnsKind) {
     if (!read) {
       read = true;
-      set({ shown: readValueSync(STORED.listColumn) !== "0" });
+      set({ sizes: readSizes(readValueSync(STORED.listColumn)) });
     }
-    if (kind !== now.kind) set({ kind, over: false });
+    set({ kind });
   },
   /** What the stack holds over the places, told by `Columns` before the frame that shows it. */
   opened({ page, above, whole }: Pick<ColumnsNow, "page" | "above" | "whole">) {
@@ -46,24 +56,23 @@ export const columns = {
     const sameAbove = above.length === now.above.length && above.every((key, i) => key === now.above[i]);
     set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole });
   },
-  stands(on: MainStack) {
+  stands(on: MainStack, close: () => void) {
     stack = on;
+    closes = close;
     return () => {
       if (stack === on) stack = null;
+      if (closes === close) closes = null;
     };
   },
   inSight: () => listInSight(now),
-  /** The list called or put away, by its button or a finger. */
-  show(on: boolean) {
-    if (now.kind === "over") set({ over: on });
-    if (now.kind !== "beside" || now.shown === on) return;
-    set({ shown: on });
-    void writeValue(STORED.listColumn, on ? null : "0");
+  /** The list beside the page that wide from now on, in a window like this one; 0 puts it away. */
+  resize(size: number) {
+    if (now.kind === "one" || now.sizes[now.kind] === size) return;
+    set({ sizes: { ...now.sizes, [now.kind]: size } });
+    void writeValue(STORED.listColumn, JSON.stringify(now.sizes));
   },
-  /** The list over the page goes, as something was picked in it; one beside it stays. */
-  leave() {
-    if (now.kind === "over") set({ over: false });
-  },
+  /** The page goes, and what stands over it: the window is the places' again. */
+  close: () => closes?.(),
   touched(side: "list" | "page") {
     finger = side;
     if (side === "page") for (const hear of [...pageHeard]) hear();
