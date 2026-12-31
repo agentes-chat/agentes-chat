@@ -1179,8 +1179,8 @@ async function routeRequest(ctx: HandlerContext, asked: MachineRequest, scope: R
     case "brain.warm": {
       if (req.voice) {
         if (!staysOpen(req.kind) || !ctx.voice || !req.agent) return { open: false, started: false };
-        requireTool(ctx, req.kind === "codex" ? "codex" : "claude");
-        if (req.kind === "codex" && !req.voice.end) await ctx.cliEnsure?.(req.kind);
+        requireTool(ctx, req.kind === "claude_code" ? "claude" : req.kind);
+        if (req.kind !== "claude_code" && !req.voice.end) await ctx.cliEnsure?.(req.kind);
         return ctx.voice.prewarm(req, {
           agent: req.agent,
           folder: ctx.workspaceReal,
@@ -1809,12 +1809,21 @@ async function doSpokenTurn(
       if (!scope.signal.aborted || (frame.type === "brain.event" && frame.event.type === "usage")) scope.emit?.(frame);
     };
     try {
-      return await doCodexTurn(ctx, { ...one.req, op: req.op }, { ...scope, emit }, runId, true, one.spoken);
+      const reply = await doCodexTurn(ctx, { ...one.req, op: req.op }, { ...scope, emit }, runId, true, one.spoken);
+      const { final } = reply;
+      if (final?.type !== "done" || final.timings?.cold) return reply;
+      // Nothing is open for the next one either: it waits for a start too.
+      return { ...reply, final: { ...final, timings: { ...final.timings, warm: false, cold: "exec" } } };
     } finally {
       await rm(one.spoken.dir, { recursive: true, force: true }).catch(() => {});
     }
   };
-  if (!staysOpen(req.kind)) return oneTurn();
+  const startsEach = () => {
+    // Who answers next is decided in a moment or by a rule: a CLI that starts for it is too slow.
+    if (req.voice?.yields) throw new StartsEach();
+    return oneTurn();
+  };
+  if (!staysOpen(req.kind)) return startsEach();
   let final: WireBrainEvent;
   try {
     final = await voice.turn(req, {
@@ -1825,9 +1834,8 @@ async function doSpokenTurn(
       ...(ctx.grant ? { grant: ctx.grant } : {}),
     });
   } catch (err) {
-    // Who answers next is decided in a moment or by a rule: a CLI that starts for it is too slow.
-    if (!(err instanceof StartsEach) || req.voice?.yields) throw err;
-    return oneTurn();
+    if (!(err instanceof StartsEach)) throw err;
+    return startsEach();
   }
   signedOut(ctx, req, final);
   if (!scope.signal.aborted) scope.emit?.({ type: "brain.done", runId });
@@ -2642,7 +2650,8 @@ export class RequestRunner {
     this.inflight.set(id, controller);
     const key = brainKey(req.agent?.id ?? "", String((req as { session?: { id?: unknown } }).session?.id ?? ""));
     const oneTurn = !staysOpen(req.kind);
-    const nothing = req.op === "brain.warm" && (oneTurn || req.voice?.end === true);
+    const nothing =
+      req.op === "brain.warm" ? oneTurn || req.voice?.end === true : oneTurn && req.voice?.yields === true;
     const { reclaimBrains: close, warmBrain } = this.ctx;
     let taken: ReturnType<typeof this.admitVoice> = null;
     const admit = () => {

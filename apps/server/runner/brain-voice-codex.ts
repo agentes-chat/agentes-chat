@@ -73,12 +73,15 @@ function breachOf(method: string, params: Record<string, unknown>, threadId: str
 
 export type CodexVoiceInput = { type: "text"; text: string; text_elements: never[] } | { type: "image"; url: string };
 
-export interface CodexVoiceAnswer {
+/** How one answer of an open process ended. */
+export interface OpenAnswer {
   /** None: it was cut, or the process died. */
   final?: WireBrainEvent;
   wrote: string;
   cut: boolean;
   used?: Extract<WireBrainEvent, { type: "usage" }>;
+  /** The plan is at its limit, and until when. */
+  limit?: Extract<WireBrainEvent, { type: "limit" }>;
   /** The process is no use after it. */
   gone: boolean;
 }
@@ -204,7 +207,7 @@ export class CodexVoice {
   answer(
     input: CodexVoiceInput[],
     o: { say: (text: string) => void; signal?: AbortSignal; deltaMs: number; interruptMs: number },
-  ): Promise<CodexVoiceAnswer> {
+  ): Promise<OpenAnswer> {
     const { client, threadId } = this;
     const mapper = new CodexAppMapper({
       cwd: "",

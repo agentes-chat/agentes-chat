@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 128;
+export const MACHINE_PROTOCOL_VERSION = 132;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1193,6 +1193,13 @@ export const CERTIFICATE_PROTOCOL = 127;
  * starts Codex for each answer and opens nothing.
  */
 export const VOICE_CODEX_PROTOCOL = 128;
+/**
+ * From this protocol on the computer says which of its CLIs keep a process open to speak, so the server asks any of
+ * them: `brain.warm` with `voice` answers `open: false` for one that starts for each answer, a decision (`voice.yields`)
+ * is refused there at once (`unsupported`), and its answer says `cold: "exec"`. The Antigravity CLI is the first beside
+ * Claude Code and Codex. An older runner would start it for a decision too, so the server never asks one to.
+ */
+export const VOICE_OPEN_PROTOCOL = 132;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */

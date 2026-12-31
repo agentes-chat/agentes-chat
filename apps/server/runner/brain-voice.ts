@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   type BrainEffort,
@@ -26,6 +26,7 @@ import {
   withSignIn,
   yieldRoute,
 } from "./accounts";
+import { agySignInOf, agyVoiceHome } from "./agy-home";
 import {
   type BrainManagerOptions,
   type BrainTurnContext,
@@ -46,38 +47,42 @@ import {
   turnModel,
   userMessageLine,
 } from "./brain";
+import { AGY_VOICE } from "./brain-antigravity";
 import type { SpokenAnswer } from "./brain-codex";
 import type { RouteHolder } from "./brain-route";
+import { AcpVoice, acpInput, withCheck } from "./brain-voice-acp";
 import { CodexVoice, type CodexVoiceInput } from "./brain-voice-codex";
 import { RunnerError } from "./errors";
 import { voiceToolsBreach } from "./mcp";
 import { runTmpEnv } from "./paths";
 
 /**
- * An agent speaks in a live call on its own Claude Code or Codex: one process per agent, call and sign-in stays open
- * between answers, so the first word doesn't wait for a CLI to start. It hears strangers, so it can't act: no tool and
- * no MCP server, ours included (`voiceToolsBreach`, `CodexVoice`), none of the agent's secrets or folders, and nothing
- * of the call kept on the disk. A Codex that can't speak that way starts for each answer (`StartsEach`). Beside each
- * `BrainManager`, never in it: its processes neither take the agent's own sessions' places nor close for them.
+ * An agent speaks in a live call on its own Claude Code, Codex or Antigravity CLI: one process per agent, call and
+ * sign-in stays open between answers, so the first word doesn't wait for a CLI to start. It hears strangers, so it can't
+ * act: no tool and no MCP server, ours included (`voiceToolsBreach`, `CodexVoice`, `AcpVoice`), none of the agent's
+ * secrets or folders, and nothing of the call kept once it closes. A CLI that can't speak that way here starts for each
+ * answer (`StartsEach`). Beside each `BrainManager`, never in it: its processes neither take the agent's own sessions'
+ * places nor close for them.
  */
 
 /** The CLIs whose process stays open between answers; any other starts anew for each (`oneTurn`). */
-export type VoiceKind = "claude_code" | "codex";
-export const staysOpen = (kind: unknown): kind is VoiceKind => kind === "claude_code" || kind === "codex";
-/** This computer's Codex can't keep a process open to speak: the caller runs the answer as `oneTurn`. Nothing went out. */
+const VOICE_KINDS = ["claude_code", "codex", "antigravity"] as const;
+export type VoiceKind = (typeof VOICE_KINDS)[number];
+export const staysOpen = (kind: unknown): kind is VoiceKind => (VOICE_KINDS as readonly unknown[]).includes(kind);
+/** This computer's CLI can't keep a process open to speak: the caller runs the answer as `oneTurn`. Nothing went out. */
 export class StartsEach extends RunnerError {
   constructor() {
-    super("unsupported", "This Codex can't answer from an open process");
+    super("unsupported", "This CLI can't answer from an open process");
   }
 }
-/** How long a Codex that can't keep one open isn't tried again. */
+/** How long a CLI that can't keep one open isn't tried again. */
 const STARTS_EACH_MS = 10 * 60_000;
 /** The same, for answers alone, after one waited for a start that failed: a slow computer may do better in a moment. */
 const START_FAILED_MS = 60_000;
-/** How long an answer waits for Codex's process to open: past this `codex exec` is faster. */
-const CODEX_START_MS = 5_000;
-/** The same where `codex exec` wouldn't answer instead, on a computer that may just be waking: within the server's wait for `brain.warm`. */
-const CODEX_WARM_MS = 25_000;
+/** How long an answer waits for a process to open: past this a CLI that starts for it alone is faster. */
+const OPEN_START_MS = 5_000;
+/** The same where no such CLI would answer instead, on a computer that may just be waking: within the server's wait for `brain.warm`. */
+const OPEN_WARM_MS = 25_000;
 
 /** Processes at once per agent: its calls, and the next process of one of them. */
 export const VOICE_MAX_PROCESSES = 3;
@@ -279,9 +284,11 @@ function usedSince(before: Map<string, Tokens>, now: Map<string, Tokens>): WireB
 
 const canceled = () => errorEvent("canceled", "The answer was stopped.", false);
 
+type OpenVoice = CodexVoice | AcpVoice;
+
 /** An open process that speaks. */
 interface Talker extends VoiceMemory {
-  proc: ClaudeProcess | CodexVoice;
+  proc: ClaudeProcess | OpenVoice;
   sig: string;
   /** The last picture it was given of each name, by its hash. */
   pictures: Map<string, string>;
@@ -315,14 +322,18 @@ function readSize(t: Talker, e: Extract<WireBrainEvent, { type: "usage" }>) {
   t.firstContext ||= t.context;
 }
 
-/** `answerOn` for Codex. */
-async function answerOnCodex(t: Talker, proc: CodexVoice, content: Content, o: AnswerOptions): Promise<Answered> {
-  const out = await proc.answer(codexInput(content), {
-    say: (text) => o.emit({ type: "text_delta", text }),
+/** `answerOn` for any other CLI. */
+async function answerOnOpen(t: Talker, proc: OpenVoice, content: Content, o: AnswerOptions): Promise<Answered> {
+  const how = {
+    say: (text: string) => o.emit({ type: "text_delta", text }),
     deltaMs: o.deltaMs,
     interruptMs: VOICE_INTERRUPT_MS,
     ...(o.signal ? { signal: o.signal } : {}),
-  });
+  };
+  const out = await (proc instanceof CodexVoice
+    ? proc.answer(codexInput(content), how)
+    : proc.answer(acpInput(content), how));
+  if (out.limit) o.emit(out.limit);
   if (out.used) {
     readSize(t, out.used);
     o.emit(out.used);
@@ -453,7 +464,7 @@ interface Seat {
   cur: Talker | null;
   /** Takes over from `cur` at the next answer (`worn`). */
   next: Talker | null;
-  /** A Codex is on its way: it answers our first requests before it is one of the two. */
+  /** A CLI other than Claude Code is on its way: it answers our first requests before it is one of the two. */
   opening?: AbortController;
   /** What waits its turn here, the running one included. */
   queued: number;
@@ -485,6 +496,26 @@ export type VoiceBrainsOptions = Pick<
   onRateLimits?: (account: string | null, rateLimits: unknown) => void;
 };
 
+/** What starts any process but Claude Code's. */
+type OpenHow = Pick<Parameters<typeof AcpVoice.start>[0], "cwd" | "model" | "spawn" | "startMs" | "signal" | "log">;
+
+/**
+ * A runner's own folder in Linux's shared memory, emptied, so what a CLI must write never reaches a disk. Null where
+ * there is none, or where somebody else on the computer made one by that name first.
+ */
+export function memoryFolder(root: string, shm = process.platform === "linux" ? "/dev/shm" : null) {
+  if (!shm) return null;
+  const name = createHash("sha256").update(path.resolve(root)).digest("hex").slice(0, 16);
+  const dir = path.join(shm, `agentes-voice-${name}`);
+  try {
+    if (lstatSync(dir, { throwIfNoEntry: false })?.uid === process.getuid?.()) rmSync(dir, { recursive: true });
+    mkdirSync(dir, { mode: 0o700 });
+    return dir;
+  } catch {
+    return null;
+  }
+}
+
 const noRoom = () => new RunnerError("no_slot", "This agent already speaks in as many calls as it can at once");
 const alive = (t: Talker | null): t is Talker => t !== null && !t.proc.exited;
 
@@ -492,13 +523,16 @@ export class VoiceBrains implements RouteHolder {
   private readonly seats = new Map<string, Seat>();
   /** The accounts each agent thinks with, as root last said (`keepAccount`); `""`: every agent's here. */
   private readonly keeps = new Map<string, ReadonlySet<string>>();
-  /** The Codex homes that start for each answer, and until when; `answers`: only an answer isn't to try them. */
+  /** The sign-ins (by home) whose CLI starts for each answer, and until when; `answers`: only an answer isn't to try them. */
   private readonly startEach = new Map<string, { until: number; answers?: true }>();
   private closed = false;
+  /** Where a CLI's home goes whose words of the call are in files while it runs. */
+  private readonly memory: string;
 
   constructor(private readonly o: VoiceBrainsOptions) {
     // A runner that crashed left its processes' files: the agents' instructions, for calls long over.
     rmSync(o.root, { recursive: true, force: true });
+    this.memory = memoryFolder(o.root) ?? o.root;
   }
 
   /**
@@ -586,9 +620,9 @@ export class VoiceBrains implements RouteHolder {
         ...(launch.signIn.planKey || launch.signIn.token ? { refused: TOKEN_REFUSED } : {}),
         onRateLimit: (info) => this.o.accounts?.noteRateLimit?.(seat.account ?? OWN_USAGE_ID.claude_code, info),
       };
-      const out = await (proc instanceof CodexVoice
-        ? answerOnCodex(talker, proc, content, how)
-        : answerOn(talker, proc, content, how));
+      const out = await (proc instanceof ClaudeProcess
+        ? answerOn(talker, proc, content, how)
+        : answerOnOpen(talker, proc, content, how));
       const { breach } = proc;
       if (out.gone || breach || (out.final?.type === "error" && out.final.code === "not_logged_in")) this.drop(seat);
       if (breach) {
@@ -602,13 +636,13 @@ export class VoiceBrains implements RouteHolder {
       }
       // Dead before a word: a new process answers, once. After one, people heard the start of an answer that is over.
       if (this.seats.get(seat.key) === seat && (out.spoke || again)) {
-        if (!(proc instanceof CodexVoice))
+        if (proc instanceof ClaudeProcess)
           return endedError(proc, { secrets: { env: {}, redact: launch.redact, hold: 0 } });
         if (!out.spoke) {
           this.startEach.set(launch.signIn.home ?? "", { until: Date.now() + STARTS_EACH_MS });
           throw new StartsEach();
         }
-        return errorEvent("codex_failed", "Codex ended before its answer did.", true);
+        return errorEvent(`${seat.kind}_failed`, "The agent's program ended before its answer did.", true);
       }
       talker = this.open(seat, launch.sig);
       prompt = talker && voicePrompt(talker, voice);
@@ -709,7 +743,7 @@ export class VoiceBrains implements RouteHolder {
     if (known) return known;
     const seat: Seat = {
       key,
-      kind: req.kind === "codex" ? "codex" : "claude_code",
+      kind: staysOpen(req.kind) ? req.kind : "claude_code",
       agentId: ctx.agent.id,
       account: typeof req.account === "string" && req.account ? req.account : null,
       cur: null,
@@ -794,14 +828,14 @@ export class VoiceBrains implements RouteHolder {
   /** `patient`: no CLI that starts for each answer would do instead, so this one has the time it needs. */
   private async start(seat: Seat, launch: Launch, patient = seat.yields === true): Promise<Talker> {
     const { ctx, signIn } = launch;
-    if (seat.kind === "codex") {
+    if (seat.kind !== "claude_code") {
       const each = this.startEach.get(signIn.home ?? "");
       if (each && Date.now() < each.until && !(patient && each.answers)) throw new StartsEach();
     }
     this.makeRoom(seat);
     // Two processes on one sign-in race on its refresh token.
     await yieldRoute(seat.kind, signIn.home);
-    if (seat.kind === "codex") return this.startCodex(seat, launch, patient);
+    if (seat.kind !== "claude_code") return this.startOpen(seat, launch, patient);
     const { delegated } = ctx;
     const id = randomUUID();
     const dir = path.join(delegated?.room ?? this.o.root, id);
@@ -870,31 +904,28 @@ export class VoiceBrains implements RouteHolder {
     }
   }
 
-  private async startCodex(seat: Seat, launch: Launch, patient: boolean): Promise<Talker> {
-    const { ctx, signIn } = launch;
+  private async startOpen(seat: Seat, launch: Launch, patient: boolean): Promise<Talker> {
+    const { signIn } = launch;
     const id = randomUUID();
-    const dir = path.join(this.o.root, id);
+    // The Antigravity CLI writes the call's words to its home for as long as it runs.
+    const dir = path.join(seat.kind === "antigravity" ? this.memory : this.o.root, id);
     const cwd = path.join(dir, "empty");
-    const base = withoutContainers(withoutSignIns(process.env));
-    const { onRateLimits } = this.o;
     const opening = new AbortController();
     seat.opening = opening;
     try {
       mkdirSync(cwd, { recursive: true, mode: 0o700 });
-      const proc = await CodexVoice.start({
-        system: voiceSystem(launch),
+      const how: OpenHow = {
         cwd,
-        env: signIn.home ? accountEnv("codex", signIn.home, base) : base,
-        ...(signIn.home ? { home: signIn.home } : {}),
         ...(launch.model ? { model: launch.model } : {}),
-        ...(launch.effort ? { effort: launch.effort } : {}),
         ...(this.o.spawn ? { spawn: this.o.spawn } : {}),
-        startMs: patient ? CODEX_WARM_MS : CODEX_START_MS,
+        startMs: patient ? OPEN_WARM_MS : OPEN_START_MS,
         signal: opening.signal,
-        ...(onRateLimits ? { onRateLimits: (limits: unknown) => onRateLimits(seat.account, limits) } : {}),
-        log: (line) => this.log(`[${ctx.agent.handle}] ${line}`),
-      });
-      const opened = proc instanceof CodexVoice;
+        log: (line) => this.log(`[${launch.ctx.agent.handle}] ${line}`),
+      };
+      const proc = await (seat.kind === "codex"
+        ? this.openCodex(seat, launch, how)
+        : this.openAntigravity(launch, dir, how));
+      const opened = typeof proc !== "string";
       if (opened) proc.onExit(() => this.clean(dir, id));
       if (this.closed || this.seats.get(seat.key) !== seat) {
         if (opened) proc.close();
@@ -914,6 +945,30 @@ export class VoiceBrains implements RouteHolder {
     } finally {
       delete seat.opening;
     }
+  }
+
+  private openCodex(seat: Seat, launch: Launch, how: OpenHow) {
+    const { home } = launch.signIn;
+    const { onRateLimits } = this.o;
+    const base = withoutContainers(withoutSignIns(process.env));
+    return CodexVoice.start({
+      ...how,
+      system: voiceSystem(launch),
+      env: home ? accountEnv("codex", home, base) : base,
+      ...(home ? { home } : {}),
+      ...(launch.effort ? { effort: launch.effort } : {}),
+      ...(onRateLimits ? { onRateLimits: (limits: unknown) => onRateLimits(seat.account, limits) } : {}),
+    });
+  }
+
+  private async openAntigravity(launch: Launch, dir: string, how: OpenHow) {
+    // ponytail: a sign-in the system's keychain holds (macOS, Windows) can't be copied: its CLI starts for each answer.
+    const signIn = launch.signIn.home ? agySignInOf(launch.signIn.home) : null;
+    if (!signIn) return "never";
+    const code = randomUUID().slice(0, 8);
+    agyVoiceHome(dir, signIn, withCheck(plainFileMentions(voiceSystem(launch)), code));
+    const env = accountEnv("antigravity", dir, withoutContainers(withoutSignIns(process.env)));
+    return AcpVoice.start({ ...AGY_VOICE, ...how, code, env, interruptMs: VOICE_INTERRUPT_MS });
   }
 
   private talker(proc: Talker["proc"], launch: Launch): Talker {
@@ -990,6 +1045,11 @@ export class VoiceBrains implements RouteHolder {
   close() {
     this.closed = true;
     for (const s of [...this.seats.values()]) this.leave(s);
+    if (this.memory === this.o.root) return;
+    // A process on its way out may still write there: its own folder goes once more when it is gone.
+    try {
+      rmSync(this.memory, { recursive: true, force: true });
+    } catch {}
   }
 }
 

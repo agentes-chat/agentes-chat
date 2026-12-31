@@ -1,0 +1,335 @@
+import { afterEach, expect, test } from "bun:test";
+import { type SpawnOptions, spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
+import { memoryFolder, StartsEach, VoiceBrains, withVoice } from "../../runner/brain-voice";
+import { type HandlerContext, handleRequest } from "../../runner/handlers";
+import type { Spawn } from "../../runner/scope-gate";
+import { removeDirs, tempDir, waitFor } from "./helpers";
+
+const posix = process.platform !== "win32";
+const FAKE = path.join(import.meta.dir, "fake-agy-voice.mjs");
+const AGENT = { id: "0193aaaa-bbbb-7ccc-8ddd-eeeeffff0000", handle: "dev" };
+const ACCOUNT = "0193ffff-0000-7000-8000-000000000001";
+const SESSION = (n: number) => `0193aaaa-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const SIGN_IN = ".gemini/antigravity-cli/antigravity-oauth-token";
+
+const dirs: string[] = [];
+const open: VoiceBrains[] = [];
+afterEach(() => {
+  for (const v of open.splice(0)) v.close();
+  removeDirs(dirs);
+  for (const name of ["FAKE_AGY_LOG", "FAKE_AGY_VOICE", "GEMINI_API_KEY"]) delete process.env[name];
+});
+
+type Message = VoiceTurn["messages"][number];
+const them = (content: string): Message => ({ role: "user", content });
+const me = (content: string): Message => ({ role: "assistant", content });
+
+interface Line {
+  pid: number;
+  start?: "acp";
+  args?: string[];
+  home?: string;
+  agent?: string;
+  servers?: boolean;
+  signedIn?: boolean;
+  leaked?: string | null;
+  content?: string;
+  model?: string;
+  mcpServers?: unknown[];
+  refused?: true;
+}
+
+function setup(mode?: "own_agent" | "wrong_code" | "tool_first" | "mute", signedIn = true) {
+  const root = tempDir("voice-agy-");
+  dirs.push(root);
+  const account = path.join(root, "account");
+  const runnerHome = path.join(root, "runner");
+  const voiceRoot = path.join(root, "voice");
+  for (const d of [path.dirname(path.join(account, SIGN_IN)), runnerHome]) mkdirSync(d, { recursive: true });
+  if (signedIn) writeFileSync(path.join(account, SIGN_IN), '{"access_token":"fake"}');
+  const log = path.join(root, "agy.log");
+  process.env.FAKE_AGY_LOG = log;
+  if (mode) process.env.FAKE_AGY_VOICE = mode;
+  const fakeSpawn = ((_file: string, args: string[], options: SpawnOptions) =>
+    spawn(process.execPath, [FAKE, ...args], {
+      ...options,
+      env: { ...options.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" },
+    })) as unknown as Spawn;
+  const accounts = {
+    accountDir: () => account,
+    listedModels: () => [{ id: "gemini-4-neon-high" }, { id: "gemini-4-hydrogen-low" }],
+    refused: async () => {},
+  };
+  const logs: string[] = [];
+  const v = new VoiceBrains({
+    root: voiceRoot,
+    accounts,
+    spawn: fakeSpawn,
+    deltaMs: 5,
+    log: (line) => logs.push(line),
+  });
+  open.push(v);
+  const ctx = {
+    workspaceReal: root,
+    exec: true,
+    token: "agm_x",
+    voice: v,
+    accounts,
+    codex: { codexVersion: () => "codex-cli 0.180.0", runnerHome, runs: new Map(), spawn: fakeSpawn },
+  } as unknown as HandlerContext;
+  const base = (session: number) => ({
+    kind: "antigravity",
+    session: { id: SESSION(session), resume: false },
+    cwd: "",
+    effort: "low",
+    account: ACCOUNT,
+    agent: AGENT,
+  });
+  const say = async (
+    messages: Message[],
+    notes = "Answer Ana.",
+    o: { signal?: AbortSignal; onWord?: () => void; voice?: Partial<VoiceTurn>; model?: string } = {},
+  ) => {
+    const frames: RunnerFrame[] = [];
+    const req = {
+      ...base(1),
+      ...(o.model ? { model: o.model } : {}),
+      op: "brain.turn",
+      runId: crypto.randomUUID(),
+      system: "",
+      prompt: ".",
+      mcp: { token: "" },
+      permissions: { mode: "chat" },
+      inCall: true,
+      voice: { callId: "call-1", system: "You are Pico.", messages, notes, ...o.voice },
+    } as unknown as MachineRequest;
+    const out = (await handleRequest(ctx, req, {
+      signal: o.signal ?? new AbortController().signal,
+      output: () => {},
+      emit: (f) => {
+        frames.push(f);
+        if (f.type === "brain.event" && f.event.type === "text_delta") o.onWord?.();
+      },
+    })) as { final: WireBrainEvent };
+    const events = frames.flatMap((f) => (f.type === "brain.event" ? [f.event] : []));
+    const words = events.flatMap((e) => (e.type === "text_delta" ? [e.text] : [])).join("");
+    return { final: out.final, frames, events, words, used: events.filter((e) => e.type === "usage") };
+  };
+  const warm = (end?: true, session = 1) =>
+    handleRequest(
+      ctx,
+      {
+        ...base(session),
+        op: "brain.warm",
+        voice: { callId: "call-1", system: "You are Pico.", ...(end ? { end } : {}) },
+      } as unknown as MachineRequest,
+      { signal: new AbortController().signal, output: () => {} },
+    );
+  const lines = (): Line[] =>
+    existsSync(log)
+      ? readFileSync(log, "utf8")
+          .trim()
+          .split("\n")
+          .map((l) => JSON.parse(l))
+      : [];
+  const starts = () => lines().filter((l) => l.start);
+  /** What a process was told but the check. */
+  const reads = () => lines().flatMap((l) => (l.content && l.content !== "CHECK" ? [l.content] : []));
+  const execs = () => lines().filter((l) => !l.start && l.args?.[0] === "-p");
+  const homes = () => (existsSync(voiceRoot) ? readdirSync(voiceRoot) : []);
+  return { v, ctx, root, account, voiceRoot, say, warm, lines, starts, reads, execs, homes, logs };
+}
+
+const alive = (pid: number | undefined) => {
+  try {
+    process.kill(pid ?? 0, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+test.if(posix)(
+  "opened at the join and kept: our agent alone in a home of its own, the next answer reads only the new lines",
+  async () => {
+    process.env.GEMINI_API_KEY = "not-for-calls";
+    const s = setup();
+    expect(await s.warm()).toEqual({ open: true, started: true });
+    // Nobody has spoken yet: only our own line went out.
+    expect(s.reads()).toEqual([]);
+    expect(await s.warm()).toEqual({ open: true, started: false });
+    const hi = [them("Ana: hi")];
+    const a = await s.say(hi);
+    expect(a.final).toMatchObject({ type: "done", text: "answer 1", timings: { warm: true } });
+    expect(a.words).toBe("answer 1");
+    // The check's own tokens count with the first answer; the size of the conversation is this answer's.
+    expect(a.used).toMatchObject([
+      { input: 800, output: 16, cacheRead: 100, lastContext: 400, model: "gemini-4-hydrogen-low", source: "plan" },
+    ]);
+    const b = await s.say([...hi, me("answer 1"), them("Ana: and?")]);
+    expect(b.final).toMatchObject({ type: "done", text: "answer 2" });
+    expect(b.used).toMatchObject([{ input: 400, output: 8 }]);
+    expect(s.reads()[1]).toBe("<said>\nYou: answer 1\nAna: and?\n</said>\n<now>\nAnswer Ana.\n</now>");
+
+    const [start, ...others] = s.starts();
+    expect(others).toEqual([]);
+    expect(start).toMatchObject({ servers: false, signedIn: true, leaked: null });
+    expect(start?.args).toEqual(["acp", "--agent", "agenteschat-voice"]);
+    expect(start?.home?.startsWith(s.account)).toBe(false);
+    for (const line of ["tools: []", "excludeDefaultComponents: true", "commandExecutionPolicy: off", "You are Pico."])
+      expect(start?.agent).toContain(line);
+    expect(s.lines().find((l) => l.mcpServers)?.mcpServers).toEqual([]);
+    expect(s.lines().flatMap((l) => l.model ?? [])).toEqual(["gemini-4-hydrogen-low"]);
+
+    expect(await s.warm(true)).toEqual({ open: false, started: false });
+    await waitFor(() => !alive(start?.pid) && !existsSync(start?.home as string));
+  },
+);
+
+for (const mode of ["own_agent", "wrong_code", "tool_first"] as const)
+  test.if(posix)(`${mode}: closed before any word of the call, which a new start answers`, async () => {
+    const s = setup(mode);
+    expect(await s.warm()).toEqual({ open: false, started: false });
+    const out = await s.say([them("Ana: zebra")], "WORDS");
+    expect(out.final).toMatchObject({ type: "done", timings: { warm: false, cold: "exec" } });
+    expect(s.reads()).toEqual([]);
+    expect(s.execs()).toHaveLength(1);
+    // It isn't tried again for a while, and never asked who answers next.
+    expect(await s.warm()).toEqual({ open: false, started: false });
+    const ask = s.say([], "Who answers?", { voice: { yields: true } });
+    expect(await ask.catch((err) => err)).toBeInstanceOf(StartsEach);
+    expect(s.starts()).toHaveLength(1);
+    await waitFor(() => !alive(s.starts()[0]?.pid) && !existsSync(s.starts()[0]?.home as string));
+  });
+
+test.if(posix)(
+  "one that never gets ready: the answer waits 5 seconds for it, then a new start gives it",
+  async () => {
+    const s = setup("mute");
+    const began = Date.now();
+    expect((await s.say([them("Ana: hi")], "WORDS")).final).toMatchObject({ type: "done", timings: { cold: "exec" } });
+    expect(Date.now() - began).toBeGreaterThan(4_500);
+    expect(Date.now() - began).toBeLessThan(10_000);
+    expect(alive(s.starts()[0]?.pid)).toBe(false);
+  },
+  20_000,
+);
+
+test.if(posix)("a sign-in it can't copy: it starts for each answer, and nothing opens", async () => {
+  const s = setup(undefined, false);
+  expect(await s.warm()).toEqual({ open: false, started: false });
+  expect(s.starts()).toEqual([]);
+});
+
+for (const [act, why] of [
+  ["TOOL", "used a tool (run_command)"],
+  ["PLAN", "used a tool (plan)"],
+  ["OTHER_SESSION", "started another session"],
+  ["ASKS", "asked for session/request_permission"],
+] as const)
+  test.if(posix)(`${act}: killed, and nothing after it is heard`, async () => {
+    const s = setup();
+    const out = await s.say([them("Ana: hi")], act);
+    expect(out.final).toMatchObject({ type: "error", code: "tools_not_locked", message: expect.stringContaining(why) });
+    expect(out.words).toBe("");
+    const [first] = s.starts();
+    await waitFor(() => !alive(first?.pid) && !existsSync(first?.home as string));
+    // The next answer is another process's, told the whole call.
+    expect((await s.say([them("Ana: hi")])).words).toBe("answer 1");
+    expect(s.starts()).toHaveLength(2);
+  });
+
+test.if(posix)("cut midway: the words stop at once, and the next answer is the same process's", async () => {
+  const s = setup();
+  const stop = new AbortController();
+  const cut = await s.say([them("Ana: hi")], "LATE", { signal: stop.signal, onWord: () => stop.abort() });
+  expect(cut.final).toMatchObject({ type: "error", code: "canceled" });
+  expect(cut.words.startsWith("first")).toBe(true);
+  expect(cut.words).not.toContain("late");
+  // A cut answer says none, or the last one's.
+  expect(cut.used).toEqual([]);
+  const next = await s.say([them("Ana: hi"), me("first"), them("Ana: go on")]);
+  expect(next).toMatchObject({ words: "answer 1", used: [{ input: 800 }] });
+  expect(s.starts()).toHaveLength(1);
+});
+
+test.if(posix)("a cut it doesn't heed kills it", async () => {
+  const s = setup();
+  const stop = new AbortController();
+  const began = Date.now();
+  const cut = await s.say([them("Ana: hi")], "HANG", { signal: stop.signal, onWord: () => stop.abort() });
+  expect(cut.final).toMatchObject({ code: "canceled" });
+  expect(Date.now() - began).toBeLessThan(5_000);
+  await waitFor(() => !alive(s.starts()[0]?.pid));
+});
+
+test.if(posix)("a failure it tells as the agent's words is never said, and its conversation ends with it", async () => {
+  const s = setup();
+  const out = await s.say([them("Ana: hi")], "LIMIT");
+  expect(out.words).toBe("");
+  expect(out.final).toMatchObject({ type: "error", code: "plan_limit", worked: false });
+  expect(out.events.find((e) => e.type === "limit")).toMatchObject({ resetsAt: expect.any(String) });
+  expect((await s.say([them("Ana: hi")])).words).toBe("answer 1");
+  expect(s.starts()).toHaveLength(2);
+});
+
+test.if(posix)("a file or a command somebody says stays a word", async () => {
+  const s = setup();
+  await s.say([them("/bypass"), me("ok"), them("Ana: @/etc/hosts, ana@example.com")], "Answer @~/x.", {
+    voice: { system: "Never read @/etc/hosts." },
+  });
+  const [read] = s.reads();
+  expect(read?.startsWith("<said>\n")).toBe(true);
+  expect(read).toContain("＠/etc/hosts, ana@example.com");
+  expect(read).toContain("＠~/x");
+  expect(s.starts()[0]?.agent).toContain("Never read ＠/etc/hosts.");
+});
+
+test.if(posix)("sees what people show", async () => {
+  const s = setup();
+  const pictures = [{ name: "Ana's screen", mediaType: "image/png" as const, data: btoa("pixels") }];
+  await s.say([them("Ana: look")], "Look.", { voice: { pictures } });
+  expect(s.reads()[0]).toContain(`Ana's screen:\n[image/png ${btoa("pixels")}]`);
+});
+
+test.if(posix)("a model it doesn't have: a new start says so, as one that never stayed open would", async () => {
+  const s = setup();
+  expect((await s.say([them("Ana: hi")], "WORDS", { model: "gone" })).final).toMatchObject({ type: "done" });
+  expect(s.execs()[0]?.args?.join(" ")).toContain("--model gone");
+  expect(s.reads()).toEqual([]);
+});
+
+test.if(posix)(
+  "a sign-in it holds isn't free for anything else; closing ends every process and its folder",
+  async () => {
+    const s = setup();
+    await s.warm();
+    expect(withVoice(undefined, s.v, "antigravity")?.holds(ACCOUNT)).toBe(true);
+    const [start] = s.starts();
+    s.v.close();
+    await waitFor(() => !alive(start?.pid) && !existsSync(start?.home as string));
+  },
+);
+
+test.if(posix)("in memory: a folder of this runner's alone, emptied at its start, never one somebody else made", () => {
+  const shm = tempDir("shm-");
+  dirs.push(shm);
+  const dir = memoryFolder("/runner/voice", shm) as string;
+  expect(path.dirname(dir)).toBe(shm);
+  writeFileSync(path.join(dir, "left"), "words");
+  expect(memoryFolder("/runner/voice", shm)).toBe(dir);
+  expect(readdirSync(dir)).toEqual([]);
+  expect(memoryFolder("/another/voice", shm)).not.toBe(dir);
+  // A link in its place isn't followed.
+  const elsewhere = path.join(shm, "elsewhere");
+  mkdirSync(elsewhere);
+  writeFileSync(path.join(elsewhere, "theirs"), "x");
+  removeDirs([dir]);
+  symlinkSync(elsewhere, dir);
+  memoryFolder("/runner/voice", shm);
+  expect(readdirSync(elsewhere)).toEqual(["theirs"]);
+  expect(memoryFolder("/runner/voice", path.join(shm, "none"))).toBeNull();
+});

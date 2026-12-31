@@ -30,6 +30,7 @@ import {
   type SpokenAnswer,
 } from "./brain-codex";
 import { cursorPrompt } from "./brain-cursor";
+import type { AcpVoiceLaunch } from "./brain-voice-acp";
 import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
@@ -304,6 +305,15 @@ export function antigravityProblem(
     return [{ type: "error", code: "not_logged_in", message: problem, retryable: true }];
   return [{ type: "error", code: "antigravity_failed", message: problem, retryable: true }];
 }
+
+/** The CLI kept open to speak in a call: its answers over ACP, as the agent of the home it is given (`agyVoiceHome`). */
+export const AGY_VOICE: Omit<AcpVoiceLaunch, "model"> = {
+  command: [AGY_BIN],
+  args: ["acp", "--agent", AGY_VOICE_AGENT],
+  problem: (message) => antigravityProblem(message),
+  // "⚠ agent executor error: generating and executing: Error 401, …" (1.6.6).
+  failure: /^\s*⚠\s*(.+)/s,
+};
 
 const tokens = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 

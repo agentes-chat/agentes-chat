@@ -266,6 +266,15 @@ export const agyVoiceAgent = (body = "Answer with the words to be said. You have
     "",
   ].join("\n");
 
+/**
+ * The home of one process that speaks (`brain-voice.ts`), `dir` its own: a copy of the account's sign-in and that agent
+ * told `body`, with no server and no hook. The words of the call it keeps go with the folder.
+ */
+export function agyVoiceHome(dir: string, signIn: AgySignIn, body: string) {
+  placeAgySignIn(dir, signIn);
+  writeIfChanged(path.join(configDir(dir), "agents", AGY_VOICE_AGENT, "agent.md"), agyVoiceAgent(body));
+}
+
 /** The CLI's lists of every conversation, a line of each in them whatever became of its own files. */
 const AGY_SUMMARIES = ["conversation_summaries.db", "jetbox_summaries_proto.pb"];
 /** Those lists go: a conversation goes on without them, and the CLI makes them again (seen on 1.6.6). */
