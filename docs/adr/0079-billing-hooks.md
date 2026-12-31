@@ -120,8 +120,9 @@ Now:
 
 ## Amendment (2026-11-21): moving a plan to another workspace (§3, §6)
 
-A plan belongs to one workspace, and deleting that workspace stops it renewing. Someone who pays for a workspace's plan
-and also manages billing in another workspace with no plan in force can move it there instead of losing it:
+A plan belongs to one workspace, and is lost with it (no longer, by the amendment of 2026-12-31). Someone who pays for
+a workspace's plan and also manages billing in another workspace with no plan in force can move it there instead of
+losing it:
 
 - The billing service names the payer in the limits it sets (`payerUserId`, only while the plan pays). `GET /me` marks
   the workspaces whose plan the person pays for (`paysPlan`).
@@ -347,3 +348,24 @@ mails send people to "Settings › Plan and billing", which the list didn't have
   - An app where nothing can be bought may say where, "without direct links": "Go to our website to upgrade your
     subscription to Premium". Those are the words this app uses.
 - Deploy order: either. An older app ignores `plan`.
+
+## Amendment (2026-12-31): a paid plan outlives its workspace (§3, §6)
+
+Deleting a workspace no longer touches its plan: it stays with whoever pays for it, goes on renewing until they cancel
+it, and can be used in another workspace of theirs that has none.
+
+- **What the browser reads.** The billing service's `offer.json` may name, for a workspace with no plan in force,
+  `waiting`: `{ plan, until, renews, price }`, the plan this person paid for whose own workspace is deleted. `plan` is
+  the plan list's key, `until` a day (`YYYY-MM-DD`), `price` what the renewal costs, in the service's words. This server
+  learns nothing new and keeps nothing. Without it, as from an older billing service or with none, the apps are as
+  before.
+- **Where it shows.** The onboarding's plan step and the hold banner (waiting for a first plan, or after one ended), to
+  whoever manages billing. Their one button is the billing link with no `plan`: the billing service offers the plan
+  first and moves it, then sends the person back as from a payment (`?paid=1`).
+- **Deleting.** To its payer, the dialog and the line of a workspace being deleted say the paid date and the next charge,
+  both from `plan` in `offer.json`, with the way to cancel the renewal: the billing link with `page=cancel` beside the
+  token, as `theme` and `period` are. A billing service that doesn't know it opens its usual page. Any other owner reads
+  that the plan stays with whoever pays for it.
+- With no workspace left there is no billing link, so the billing service cancels by the payer's email and a code, on
+  a page of its own that the help and the Terms name.
+- Deleting an *account* still stops the renewals of the plans it pays for (ADR 0088 §9): nobody else could.

@@ -26716,7 +26716,8 @@ export const en = {
       "Want to keep its agents? <export>Export them first</export>. The file has agents, skills, routines, wiki pages and shared files, not conversations.",
     bucket: "Files in your own storage stay there.",
     github: "The GitHub app stays installed on GitHub. Remove it there.",
-    plan: "Its plan stops renewing. Nothing is refunded.",
+    /** To an owner who doesn't pay for it (its payer reads `planMove.paid`). */
+    plan: "Its plan stays with whoever pays for it.",
     type: "Type {{name}} to confirm",
     submit: "Delete workspace",
   },
@@ -26833,18 +26834,35 @@ export const en = {
     deleted: "Your account goes for good on {{date}}. Sign in before then to restore it.",
   },
   /**
-   * Moving a plan to another workspace (ADR 0079), offered to its payer where it would be lost: deleting the workspace,
-   * and the line of one being deleted. `{{name}}`: the workspace it goes to.
+   * The plan of a workspace being deleted, to its payer (ADR 0079): in the dialog that deletes it and on the line of one
+   * being deleted. The plan stays theirs and deleting stops no renewal. `{{name}}`: a workspace it can move to.
    */
   planMove: {
-    /** In the dialog that deletes the workspace. */
-    warning: "Your plan stays with this workspace and stops renewing. Move it to another one of yours first?",
-    /** On the line of a workspace being deleted. */
-    deleting: "Your plan stops renewing with it. You can move it to another workspace.",
-    /** Behind the ⓘ beside either line. */
-    how: "The same card and paid period go with it. Nothing is charged again and nothing is refunded.",
+    /** `{{date}}`: with its year. Then `renews`, or `renewsThen` with no amount known, and `cancel` on the same line. */
+    paid: "Your plan is paid until {{date}}. Use it in another workspace.",
+    renews: "It goes on renewing: {{amount}} on that date.",
+    renewsThen: "It goes on renewing on that date.",
+    /** Opens the billing page where the renewal is canceled. */
+    cancel: "Cancel the renewal",
+    /** With no date known, then `cancel`; on the phone, in the dialog that deletes the workspace. */
+    warning: "Your plan stays yours and goes on renewing. You can use it in another workspace.",
+    /** On the phone, on the line of a workspace being deleted. */
+    deleting: "Your plan stays yours and goes on renewing. You can use it in another workspace.",
+    /** Behind the ⓘ beside any of these lines. */
+    how: "It can go to another workspace you run that has no plan, with the same card, paid period and renewal. Nothing is charged now and nothing is refunded.",
     button: "Move my plan to {{name}}",
     moving: "Your plan is moving to {{name}}. It's there in about a minute.",
+  },
+  /** A plan the person paid for whose workspace was deleted, where a workspace asks for a plan (ADR 0079). */
+  sparePlan: {
+    /** Its button is `use`. `{{name}}`: the plan's ("Team"). */
+    title: "Your {{name}} plan is paid until {{date}}",
+    renews: "Nothing is charged now. It renews on that date for {{price}}.",
+    /** The same with no price known. */
+    renewsThen: "Nothing is charged now. It renews on that date.",
+    /** Its renewal was canceled. */
+    ends: "Nothing is charged now, and it doesn't renew.",
+    use: "Use it here",
   },
   /** The billing service (ADR 0079): this server shows no plan, price or currency, only the way there. */
   billing: {

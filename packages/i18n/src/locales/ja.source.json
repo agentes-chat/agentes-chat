@@ -59706,7 +59706,7 @@
     "value": "The GitHub app stays installed on GitHub. Remove it there."
   },
   "deleteOrg.plan": {
-    "value": "Its plan stops renewing. Nothing is refunded."
+    "value": "Its plan stays with whoever pays for it."
   },
   "deleteOrg.type": {
     "value": "Type {{name}} to confirm"
@@ -59930,20 +59930,47 @@
   "deleteAccount.deleted": {
     "value": "Your account goes for good on {{date}}. Sign in before then to restore it."
   },
+  "planMove.paid": {
+    "value": "Your plan is paid until {{date}}. Use it in another workspace."
+  },
+  "planMove.renews": {
+    "value": "It goes on renewing: {{amount}} on that date."
+  },
+  "planMove.renewsThen": {
+    "value": "It goes on renewing on that date."
+  },
+  "planMove.cancel": {
+    "value": "Cancel the renewal"
+  },
   "planMove.warning": {
-    "value": "Your plan stays with this workspace and stops renewing. Move it to another one of yours first?"
+    "value": "Your plan stays yours and goes on renewing. You can use it in another workspace."
   },
   "planMove.deleting": {
-    "value": "Your plan stops renewing with it. You can move it to another workspace."
+    "value": "Your plan stays yours and goes on renewing. You can use it in another workspace."
   },
   "planMove.how": {
-    "value": "The same card and paid period go with it. Nothing is charged again and nothing is refunded."
+    "value": "It can go to another workspace you run that has no plan, with the same card, paid period and renewal. Nothing is charged now and nothing is refunded."
   },
   "planMove.button": {
     "value": "Move my plan to {{name}}"
   },
   "planMove.moving": {
     "value": "Your plan is moving to {{name}}. It's there in about a minute."
+  },
+  "sparePlan.title": {
+    "value": "Your {{name}} plan is paid until {{date}}"
+  },
+  "sparePlan.renews": {
+    "value": "Nothing is charged now. It renews on that date for {{price}}."
+  },
+  "sparePlan.renewsThen": {
+    "value": "Nothing is charged now. It renews on that date."
+  },
+  "sparePlan.ends": {
+    "value": "Nothing is charged now, and it doesn't renew."
+  },
+  "sparePlan.use": {
+    "value": "Use it here"
   },
   "billing.open": {
     "value": "Open billing page"

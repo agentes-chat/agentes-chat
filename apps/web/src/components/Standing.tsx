@@ -11,7 +11,7 @@ import {
   useRestoreAccount,
   useRestoreWorkspace,
 } from "@agenteschat/client";
-import { billingHoldOf } from "@agenteschat/client/lib/billing";
+import { billingHoldOf, type SparePlan, sparePlanText } from "@agenteschat/client/lib/billing";
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import {
   accountDeletingText,
@@ -40,12 +40,13 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { useOrg } from "@/components/org-context";
-import { PlanMoveButtons, PlanMoveHow } from "@/components/PlanMove";
+import { PlanKept, PlanMoveButtons } from "@/components/PlanMove";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useSignOut } from "@/hooks/useSignOut";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { useOpenParam } from "@/lib/open-param";
 import { usePaidReturn } from "@/lib/paid-return";
+import { useSparePlan } from "@/lib/plan-offer";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -105,7 +106,7 @@ export function useFirstRunPowers(): FirstRunPowers {
 }
 
 export function HoldBanner() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const authConfig = useAuthConfig().data;
   const billingUrl = authConfig?.billingUrl;
@@ -114,6 +115,10 @@ export function HoldBanner() {
   const matchRoute = useMatchRoute();
   const billing = billingHoldOf(org.standing);
   const paid = usePaidReturn(org.id, billing !== null);
+  const admin = can(org, "manage_billing");
+  // With no plan here, one they already paid for comes before a new one.
+  const noPlan = billing === "payment" || billing === "ended";
+  const spare = useSparePlan(org.id, i18n.language, admin && noPlan && !paid);
   // Back from paying, the billing service lifts the hold on its next pass: until `org.standing` says so, that's all.
   // An `org.standing` sent before this tab's socket opened is gone, so `/me` is asked again meanwhile.
   useQuery({ ...meQuery(useApi()), refetchInterval: billing && paid ? PAID_POLL_MS : false });
@@ -131,7 +136,8 @@ export function HoldBanner() {
       </section>
     );
   }
-  const admin = can(org, "manage_billing");
+  // Its words wait unseen for the billing service's: they never change under the person.
+  const pending = spare.loading ? "" : undefined;
   const fix = admin && billingUrl ? billing : null;
   if (billing === "payment") {
     // Waiting for its first plan, nothing is lost: with only the right hand here, its own words say it.
@@ -145,9 +151,10 @@ export function HoldBanner() {
       matchRoute({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: hand.id } })
     )
       return null;
+    if (spare.plan) return <SparePlanBanner org={org} plan={spare.plan} />;
     return (
       <section className="outages" aria-label={t("standing.label")}>
-        <div className="outage hold-banner" role="status">
+        <div className="outage hold-banner" role="status" data-pending={pending}>
           <span className="outage__text">
             {/* Why the Cloud costs, and that a computer connected to it isn't the free way: behind the ⓘ, as on the plan step. */}
             {authConfig?.cloud ? (
@@ -170,9 +177,10 @@ export function HoldBanner() {
       </section>
     );
   }
+  if (spare.plan) return <SparePlanBanner org={org} plan={spare.plan} />;
   return (
     <section className="outages" aria-label={t("standing.label")}>
-      <div className="outage hold-banner" role="status">
+      <div className="outage hold-banner" role="status" data-pending={pending}>
         <Icon name="pause" size={20} className="outage__icon" />
         <span className="outage__text">
           <b>{text}</b>
@@ -189,6 +197,27 @@ export function HoldBanner() {
             </BillingLinkButton>
           </span>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** In the hold's place, to whoever manages billing here and already paid for a plan no workspace uses (ADR 0079). */
+function SparePlanBanner({ org, plan }: { org: OrgSummary; plan: SparePlan & { name: string } }) {
+  const { t, i18n } = useTranslation();
+  const { title, text } = sparePlanText(t, i18n.language, plan);
+  return (
+    <section className="outages" aria-label={t("standing.label")}>
+      <div className="outage hold-banner" role="status">
+        <span className="outage__text">
+          <b>{title}</b>
+          <span>{text}</span>
+        </span>
+        <span className="outage__acts">
+          <BillingLinkButton orgId={org.id} from="hold" size="sm" variant="primary">
+            {t("sparePlan.use")}
+          </BillingLinkButton>
+        </span>
       </div>
     </section>
   );
@@ -224,12 +253,7 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
           <b>{deletingText(t, i18n.language, org.name, deletion)}</b>
           {by && <span>{by}</span>}
           {due && !owner && <span>{t("deleting.membersOnly")}</span>}
-          {moves && (
-            <span className="ac-hintline">
-              {t("planMove.deleting")}
-              <PlanMoveHow label={t("planMove.deleting")} />
-            </span>
-          )}
+          {due && org.paysPlan && !plan.movedTo && <PlanKept orgId={org.id} />}
           {plan.movedTo && <span>{t("planMove.moving", { name: plan.movedTo })}</span>}
         </span>
         {(owner || moves) && (

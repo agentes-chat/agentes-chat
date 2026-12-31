@@ -7,6 +7,7 @@ import { ApiError, keys, type OrgStanding, type Role } from "@agenteschat/client
 import type { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
+import { fakeBillingService } from "./billing-service";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, screen, settle } from "./render";
@@ -180,6 +181,27 @@ describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs
     await set({ state: "hold", reason: "ended" });
     expect(banner().textContent).toContain("O plano do agentes.chat deste workspace terminou, e os agentes pararam.");
     expect(within(banner()).getByRole("button", { name: "Assinar de novo" })).toBeTruthy();
+  });
+
+  test("a plan they already paid for comes first, waiting for a plan or after one ended, only to who manages billing", async () => {
+    const waiting = { plan: "team", until: "2027-08-20", renews: false };
+    const restore = fakeBillingService(undefined, { waiting, plans: [{ key: "team", name: "Equipe" }] });
+    try {
+      const { state, set } = await open({ state: "hold", reason: "payment" }, false, null, { billingUrl: BILLING });
+      const words = () => screen().getByRole("region", { name: STATUS }).textContent?.replaceAll("\u00a0", " ");
+      const own = "Seu plano Equipe está pago até 20 ago 2027Nada é cobrado agora, e ele não renova.Usar aqui";
+      expect(words()).toBe(own);
+      await act(async () => fireEvent.click(screen().getByRole("button", { name: "Usar aqui" })));
+      await settle(4);
+      expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "hold"]);
+      await set({ state: "hold", reason: "ended" });
+      expect(words()).toBe(own);
+      cleanup();
+      await open({ state: "hold", reason: "ended" }, false, null, { billingUrl: BILLING, role: "member" });
+      expect(words()).toContain("O plano do agentes.chat deste workspace terminou");
+    } finally {
+      restore();
+    }
   });
 
   test("waiting for its first plan with only the right hand: no banner, its own words say it", async () => {

@@ -1,5 +1,5 @@
-import { readBilling, useAuthConfig } from "@agenteschat/client";
-import { openingOfferOf, type PlanChoice, planOfferOf } from "@agenteschat/client/lib/billing";
+import { readBilling, useAuthConfig, useBillingAnswer } from "@agenteschat/client";
+import { openingOfferOf, type PlanChoice, planOfferOf, sparePlanOf } from "@agenteschat/client/lib/billing";
 import { useQuery } from "@tanstack/react-query";
 
 /**
@@ -29,4 +29,16 @@ export function usePlanOffer(
   });
   // Not asked for: no plan, even from the list another caller already read.
   return { offer: enabled ? (plans.data ?? null) : null, loading: plans.isLoading };
+}
+
+/**
+ * A plan the person already paid for that this workspace, which has none, can use (`sparePlanOf`), by the name the plan
+ * list gives it: null without one, or with no name to say.
+ */
+export function useSparePlan(orgId: string | null, locale: string, enabled: boolean) {
+  const { answer, loading } = useBillingAnswer(orgId, locale, enabled);
+  const spare = sparePlanOf(answer);
+  const list = usePlanOffer(locale, { key: spare?.key, enabled: spare !== null });
+  const plan = spare && list.offer ? { ...spare, name: list.offer.name } : null;
+  return { plan, loading: loading || (spare !== null && list.loading) };
 }

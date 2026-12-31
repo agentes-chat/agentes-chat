@@ -25788,7 +25788,7 @@ export const ptBR = {
       "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills, rotinas, páginas da wiki e arquivos compartilhados, sem conversas.",
     bucket: "Os arquivos no seu próprio armazenamento continuam lá.",
     github: "O app do GitHub continua instalado lá. Remova pelo GitHub.",
-    plan: "O plano dele para de renovar. Nada é reembolsado.",
+    plan: "O plano dele continua com quem paga por ele.",
     type: "Digite {{name}} para confirmar",
     submit: "Apagar workspace",
   },
@@ -25898,19 +25898,23 @@ export const ptBR = {
     submit: "Apagar conta",
     deleted: "Sua conta some de vez em {{date}}. Entre antes disso para restaurar.",
   },
-  /**
-   * Moving a plan to another workspace (ADR 0079), offered to its payer where it would be lost: deleting the workspace,
-   * and the line of one being deleted. `{{name}}`: the workspace it goes to.
-   */
   planMove: {
-    /** In the dialog that deletes the workspace. */
-    warning: "Seu plano fica com este workspace e para de renovar. Quer mover para outro seu antes?",
-    /** On the line of a workspace being deleted. */
-    deleting: "Seu plano para de renovar com ele. Você pode mover para outro workspace.",
-    /** Behind the ⓘ beside either line. */
-    how: "O mesmo cartão e o período já pago vão junto. Nada é cobrado de novo e nada é reembolsado.",
+    paid: "Seu plano está pago até {{date}}. Use em outro workspace.",
+    renews: "Ele continua renovando: {{amount}} nessa data.",
+    renewsThen: "Ele continua renovando nessa data.",
+    cancel: "Cancelar a renovação",
+    warning: "Seu plano continua com você e segue renovando. Use em outro workspace.",
+    deleting: "Seu plano continua com você e segue renovando. Use em outro workspace.",
+    how: "Ele pode ir para outro workspace que você administra e que não tenha plano, com o mesmo cartão, o período já pago e a renovação. Nada é cobrado agora e nada é reembolsado.",
     button: "Mover meu plano para {{name}}",
     moving: "Seu plano está indo para {{name}}. Chega em cerca de um minuto.",
+  },
+  sparePlan: {
+    title: "Seu plano {{name}} está pago até {{date}}",
+    renews: "Nada é cobrado agora. Ele renova nessa data por {{price}}.",
+    renewsThen: "Nada é cobrado agora. Ele renova nessa data.",
+    ends: "Nada é cobrado agora, e ele não renova.",
+    use: "Usar aqui",
   },
   /** The billing service (ADR 0079): this server shows no plan, price or currency, only the way there. */
   billing: {

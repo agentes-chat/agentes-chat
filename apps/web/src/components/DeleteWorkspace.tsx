@@ -3,12 +3,14 @@ import {
   type OrgSummary,
   useApi,
   useAuthConfig,
+  useBillingAnswer,
   useDeleteWorkspace,
   useMe,
   usePlanMove,
   useResetWorkspace,
 } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
+import { billingHoldOf } from "@agenteschat/client/lib/billing";
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import { deletionDueFrom, deletionProof, proofToSend } from "@agenteschat/client/lib/deletion";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -67,6 +69,11 @@ export function DeleteWorkspaceDialog({
   const config = useAuthConfig().data;
   const del = useDeleteWorkspace(org.id);
   const plan = usePlanMove(org.id);
+  const mine = useMe().data?.organizations.find((o) => o.id === org.id);
+  // Its payer's line opens as it stays: the plan is asked for before the dialog is.
+  useBillingAnswer(org.id, i18n.language, mine?.paysPlan === true);
+  const hold = billingHoldOf(mine?.standing);
+  const hasPlan = Boolean(config?.billingUrl) && hold !== "payment" && hold !== "ended";
   const proof = useDeletionProof(open, org.id, del.error);
   const pending = del.isPending || proof.thisMac.pending;
   const zip = useZipDownload();
@@ -120,9 +127,9 @@ export function DeleteWorkspaceDialog({
                   </InfoHint>
                 </span>
               </DeletionLine>
-              {config?.billingUrl &&
-                (plan.targets.length > 0 ? (
-                  <PlanMoveLine plan={plan} />
+              {hasPlan &&
+                (mine?.paysPlan ? (
+                  <PlanMoveLine orgId={org.id} plan={plan} />
                 ) : (
                   <DeletionLine icon="coin">{t("deleteOrg.plan")}</DeletionLine>
                 ))}

@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { OrgStanding, OrgSummary, WorkspaceLimits } from "../api/types";
 import { formatBytes } from "./files";
-import { dateOnly, formatInt, formatShortDate, joinSentences } from "./format";
+import { dateOnly, formatInt, formatShortDate, joinSentences, keepWhole } from "./format";
 import { can } from "./permissions";
 
 /** Mirror of the server's billing holds (`packages/engine/src/standing.ts`, ADR 0079). */
@@ -189,6 +189,52 @@ export function planFactsOf(json: unknown): PlanFacts | null {
 }
 
 const planDay = (locale: string, day: string) => formatShortDate(locale, dateOnly(day).toISOString(), true);
+
+/**
+ * What becomes of the plan of a workspace being deleted, to whoever pays for it (ADR 0079): it stays theirs, paid until
+ * its day, and deleting stops no renewal, so `renews` says the next one, or null once it was canceled. With no such day
+ * known (no answer, a late payment), one line says it goes on.
+ */
+export function keptPlan(t: TFunction, locale: string, plan: PlanFacts | null) {
+  const day = plan?.ends ?? plan?.next?.on;
+  if (!day) return { line: t("planMove.warning"), renews: "" };
+  const line = t("planMove.paid", { date: keepWhole(planDay(locale, day)) });
+  if (!plan?.next) return { line, renews: null };
+  const { amount } = plan.next;
+  return { line, renews: amount ? t("planMove.renews", { amount }) : t("planMove.renewsThen") };
+}
+
+/**
+ * A plan this person paid for whose workspace was deleted, theirs to use in this one until its day (`waiting` in the
+ * billing service's `offer.json`, ADR 0079): its key in the plan list, which names it, its day `YYYY-MM-DD`, and the
+ * renewal's price as the service writes it.
+ */
+export interface SparePlan {
+  key: string;
+  until: string;
+  /** False only when the service says so: a renewal is never kept quiet. */
+  renews: boolean;
+  price?: string;
+}
+
+/** The spare plan in the billing service's answer, or null when there is none or it doesn't read whole. */
+export function sparePlanOf(json: unknown): SparePlan | null {
+  const waiting = fieldsOf(fieldsOf(json)?.waiting);
+  const key = waiting?.plan;
+  const until = dayOf(waiting?.until);
+  if (typeof key !== "string" || !PLAN_KEY.test(key) || !until) return null;
+  const price = shortText(waiting?.price, 24);
+  return { key, until, renews: waiting?.renews !== false, ...(price ? { price } : {}) };
+}
+
+/** A spare plan in words, under its `name`: its day, then that nothing is charged now and what happens on that day. */
+export function sparePlanText(t: TFunction, locale: string, { name, ...plan }: SparePlan & { name: string }) {
+  const { renews, price } = plan;
+  return {
+    title: t("sparePlan.title", { name, date: keepWhole(planDay(locale, plan.until)) }),
+    text: !renews ? t("sparePlan.ends") : price ? t("sparePlan.renews", { price }) : t("sparePlan.renewsThen"),
+  };
+}
 
 /** The plan's next charge ("$49 on Jan 12, 2027", the day alone to whoever doesn't pay), or null when it has none. */
 export function nextChargeText(t: TFunction, locale: string, plan: PlanFacts | null): string | null {

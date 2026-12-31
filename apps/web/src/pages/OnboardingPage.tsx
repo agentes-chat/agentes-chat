@@ -82,7 +82,7 @@ import { sendNewLink } from "@/lib/email-confirmation";
 import { lookOf } from "@/lib/look";
 import { useOpenParam } from "@/lib/open-param";
 import { usePaidPlan, usePaidReturn } from "@/lib/paid-return";
-import { usePlanOffer } from "@/lib/plan-offer";
+import { usePlanOffer, useSparePlan } from "@/lib/plan-offer";
 import { returnPlace } from "@/lib/return-to";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
@@ -293,6 +293,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   const cut = useBillingAnswer(orgId, i18n.language, can(mine, "manage_billing"));
   const plans = usePlanOffer(i18n.language, { alone: personalNow, choice: planChoiceOf(cut.answer) });
   const offer = plans.offer;
+  const spare = useSparePlan(orgId, i18n.language, can(mine, "manage_billing"));
   // What this tab came back from buying, by its name: over the AI step and on the photo's first row.
   const bought = usePaidPlan(orgId ?? "", mine?.standing);
   const boughtPlan = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
@@ -300,7 +301,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     loaded &&
     !(deciding && frozen === null) &&
     // The price opens as it stays: never the plan's own, struck a moment later.
-    !(step === "plan" && (plans.loading || cut.loading)) &&
+    !(step === "plan" && (plans.loading || spare.loading)) &&
     !(step === "agent" && firstAgents.isLoading);
   const name = mine?.name ?? "";
   const zoneNow = zone ?? settings.data?.timezone ?? browserTimezone() ?? "UTC";
@@ -966,6 +967,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             area={area === "custom" ? null : area}
             offer={offer}
             discount={planDiscountOf(cut.answer, offer?.key)}
+            spare={spare.plan}
             personal={personalNow}
             confirming={paid}
             skipping={open.isPending}

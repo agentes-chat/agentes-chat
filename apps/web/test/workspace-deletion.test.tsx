@@ -17,6 +17,8 @@ import { ptBR } from "@agenteschat/i18n";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { fileSaver } from "@/components/artifacts/fileSaver";
+import { setNavigateAway } from "@/lib/navigate";
+import { fakeBillingService } from "./billing-service";
 import { createFakeApi, ENG_ID, meAsAdmin, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, renderPage, screen, settle } from "./render";
@@ -384,16 +386,37 @@ describe("a plan its payer would lose with the workspace", () => {
     state.authConfig = { billingUrl: "https://billing.example.com" };
     return state;
   };
-  const paid = (path: string, extra: { deletion?: OrgDeletion } = {}) =>
-    open(path, { beta: unpaid, state: withBilling(), paysPlan: true, ...extra });
-
-  test("deleting it offers to move the plan to their workspace without one, which goes in one click", async () => {
-    const { state } = await paid(`/org/${ORG_ID}/settings`);
+  const DAY_OF = "2027-08-20";
+  const RENEWS = { name: "Equipe", period: "year", next: { on: DAY_OF, amount: "$360" } };
+  let restoreBilling = () => {};
+  afterEach(() => restoreBilling());
+  /** Their paid workspace at `path`, the billing service answering `plan`; `beta`: their other one, with no plan. */
+  const paid = (path: string, extra: { deletion?: OrgDeletion; beta?: null; plan?: unknown } = {}) => {
+    const { plan = RENEWS, ...rest } = extra;
+    restoreBilling = fakeBillingService(plan);
+    return open(path, { beta: unpaid, state: withBilling(), paysPlan: true, ...rest });
+  };
+  const asked = async () => {
     await click(screen().getByRole("button", { name: "Apagar workspace" }));
     await settle(4);
-    const dialog = screen().getByRole("dialog", { name: "Apagar Acme?" });
-    expect(dialog.textContent).toContain("Seu plano fica com este workspace e para de renovar.");
-    expect(dialog.textContent).not.toContain("O plano dele para de renovar.");
+    return screen().getByRole("dialog", { name: "Apagar Acme?" });
+  };
+  /** What stays in sight of the plan, the ⓘ's words left out. */
+  const planLines = (el: HTMLElement) =>
+    [...el.querySelectorAll(".plan-kept .ac-hintline > :first-child, .plan-kept__renews")]
+      .map((line) => line.textContent?.replaceAll("\u00a0", " "))
+      .join(" ");
+  const KEPT = "Seu plano está pago até 20 ago 2027. Use em outro workspace.";
+
+  test("deleting it says the plan goes on renewing, with the way to cancel that, and it moves in one click", async () => {
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { state } = await paid(`/org/${ORG_ID}/settings`);
+    const dialog = await asked();
+    expect(planLines(dialog)).toBe(`${KEPT} Ele continua renovando: $360 nessa data. Cancelar a renovação`);
+    await click(within(dialog).getByRole("button", { name: "Cancelar a renovação" }));
+    await settle(4);
+    expect(left.map((url) => new URL(url).searchParams.get("page"))).toEqual(["cancel"]);
     await click(within(dialog).getByRole("button", { name: "Mover meu plano para Beta" }));
     await settle(4);
     expect(state.calls.filter((c) => c.method === "orgs.movePlan").map((c) => c.args)).toEqual([[ORG_ID, BETA_ID]]);
@@ -401,11 +424,29 @@ describe("a plan its payer would lose with the workspace", () => {
     expect(within(dialog).queryByRole("button", { name: "Mover meu plano para Beta" })).toBeNull();
   });
 
-  test("being deleted, its line offers the move beside Restaurar until the date", async () => {
+  test("with only this workspace it says the same; already canceled, its day alone", async () => {
+    await paid(`/org/${ORG_ID}/settings`, { beta: null });
+    expect(planLines(await asked())).toContain("Ele continua renovando: $360 nessa data.");
+    restoreBilling();
+    cleanup();
+    await paid(`/org/${ORG_ID}/settings`, { beta: null, plan: { name: "Equipe", ends: DAY_OF } });
+    const dialog = await asked();
+    expect(planLines(dialog)).toBe(KEPT);
+    expect(within(dialog).queryByRole("button", { name: "Cancelar a renovação" })).toBeNull();
+  });
+
+  test("the billing service doesn't answer: the plan goes on, and the way to cancel stays", async () => {
+    await paid(`/org/${ORG_ID}/settings`, { beta: null, plan: null });
+    const dialog = await asked();
+    expect(planLines(dialog)).toContain("Seu plano continua com você e segue renovando.");
+    expect(within(dialog).getByRole("button", { name: "Cancelar a renovação" })).toBeTruthy();
+  });
+
+  test("being deleted, its line says the same and offers the move beside Restaurar until the date", async () => {
     const deletion = { dueAt: soon(6), requestedAt: new Date().toISOString(), requestedBy: null };
     const { state } = await paid(`/org/${ORG_ID}/settings`, { deletion });
     const line = screen().getByRole("region", { name: "Status do workspace" });
-    expect(line.textContent).toContain("Seu plano para de renovar com ele.");
+    expect(planLines(line)).toBe(`${KEPT} Ele continua renovando: $360 nessa data. Cancelar a renovação`);
     await click(within(line).getByRole("button", { name: "Mover meu plano para Beta" }));
     await settle(4);
     expect(state.calls.filter((c) => c.method === "orgs.movePlan").map((c) => c.args)).toEqual([[ORG_ID, BETA_ID]]);
@@ -413,13 +454,14 @@ describe("a plan its payer would lose with the workspace", () => {
     expect(within(line).getByRole("button", { name: "Restaurar workspace" })).toBeTruthy();
   });
 
-  test("someone who doesn't pay for it, or with no workspace to take it, reads the plan stops renewing", async () => {
+  test("an owner who doesn't pay reads that the plan stays with who does; with no plan, nothing of one", async () => {
     await open(`/org/${ORG_ID}/settings`, { beta: unpaid, state: withBilling() });
-    await click(screen().getByRole("button", { name: "Apagar workspace" }));
-    await settle(4);
-    const dialog = screen().getByRole("dialog", { name: "Apagar Acme?" });
-    expect(dialog.textContent).toContain("O plano dele para de renovar.");
-    expect(within(dialog).queryByRole("button", { name: /Mover meu plano/ })).toBeNull();
+    const dialog = await asked();
+    expect(dialog.textContent).toContain("O plano dele continua com quem paga por ele.");
+    expect(within(dialog).queryByRole("button", { name: /Mover meu plano|Cancelar a renovação/ })).toBeNull();
+    cleanup();
+    await open(`/org/${ORG_ID}/settings`, { state: withBilling(), standing: { state: "hold", reason: "payment" } });
+    expect((await asked()).textContent).not.toContain("O plano dele");
   });
 });
 
