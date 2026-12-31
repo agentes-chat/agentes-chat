@@ -1,6 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { useCallback } from "react";
-import { ENG_ID, type FakeState, on, press, pressable, Stacked, seedState, show, swipeBack, words } from "../render";
+import {
+  ENG_ID,
+  type FakeState,
+  on,
+  phone,
+  press,
+  pressable,
+  Stacked,
+  seedState,
+  show,
+  swipeBack,
+  words,
+} from "../render";
 import { notification } from "./fixtures";
 
 const { useFocusEffect } = await import("expo-router/react-navigation");
@@ -24,9 +36,14 @@ function Places() {
       return () => void heard.push("gone");
     }, []),
   );
-  return ["Eng", "Design"].map((name) => (
-    <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
-  ));
+  return (
+    <>
+      {["Eng", "Design"].map((name) => (
+        <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
+      ))}
+      <Button variant="secondary" label="Read what Ada asks" onPress={() => router.push("/approval/a1")} />
+    </>
+  );
 }
 
 function Chat() {
@@ -96,6 +113,14 @@ describe("a large window in columns (ADR 0212)", () => {
     await swipeBack();
     expect(page()).toBeNull();
     expect(words()).toContain("What you open shows up here.");
+  });
+
+  test("a sheet asked for in the list comes over the page, which stays under it", async () => {
+    await open(SIDE);
+    await press("Open Eng");
+    await press("Read what Ada asks");
+    expect(phone.opened.at(-1)).toBe("/approval/a1");
+    expect(page()).toBe("Eng");
   });
 
   test("the page's own button opens over the page, though the last touch was in the list", async () => {

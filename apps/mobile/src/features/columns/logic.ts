@@ -103,6 +103,16 @@ export function pageAddress(href: string): string {
 export const asksMore = (href: string): boolean =>
   (href.split("?")[1] ?? "").split("&").some((pair) => /^(m|end|handoff)=/.test(pair));
 
+const steps = (path: string) => path.split("/").filter(Boolean);
+/** Whether an address is one of a stack's own screens, by its routes' names (`chat/[channelId]`). */
+export function isScreenOf(routeNames: readonly string[], href: string): boolean {
+  const asked = steps(pageAddress(href).split("?")[0] ?? "");
+  return routeNames.some((name) => {
+    const route = steps(name.replace(/(^|\/)index$/, ""));
+    return route.length === asked.length && route.every((step, i) => step.startsWith("[") || step === asked[i]);
+  });
+}
+
 /** The address of a route of the main stack, as `pageAddress` writes it: `chat/[channelId]` is `/chat/<its id>`. */
 export function routeAddress(route: { name: string; params?: object | undefined }): string {
   const params = { ...(route.params as Record<string, unknown> | undefined) };

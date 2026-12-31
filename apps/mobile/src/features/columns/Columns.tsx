@@ -26,7 +26,11 @@ import { columns, useListInSight } from "./store";
 interface StackLayout {
   state: { index: number; routes: readonly StackRoute[] };
   descriptors: Readonly<Record<string, { render: () => ReactNode } | undefined>>;
-  navigation: { dispatch: (action: { type: string; payload: object }) => void; isFocused: () => boolean };
+  navigation: {
+    dispatch: (action: { type: string; payload: object }) => void;
+    isFocused: () => boolean;
+    getState: () => { routeNames: readonly string[] };
+  };
   children: ReactNode;
 }
 

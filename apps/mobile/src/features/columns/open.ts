@@ -11,9 +11,9 @@ import { columns } from "./store";
  * a sheet does or a place is: the router's own way.
  */
 export function openBeside(router: Pick<ImperativeRouter, "push" | "replace" | "dismiss">, asked: Href): boolean {
-  if (!columns.fromList() || !columns.inFront()) return false;
+  if (!columns.fromList()) return false;
   const href = hrefWords(asked);
-  if (landsOnRoot(href)) return false;
+  if (landsOnRoot(href) || !columns.takes(href)) return false;
   const { page, above } = columns.get();
   if (page?.address === pageAddress(href) && !asksMore(href)) {
     if (above.length > 0) router.dismiss(above.length);

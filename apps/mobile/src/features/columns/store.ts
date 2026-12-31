@@ -1,7 +1,7 @@
 import type { Href } from "expo-router";
 import { useSyncExternalStore } from "react";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
-import { type ColumnsKind, type ColumnsNow, hrefWords, listInSight, pageAddress } from "./logic";
+import { type ColumnsKind, type ColumnsNow, hrefWords, isScreenOf, listInSight, pageAddress } from "./logic";
 
 let now: ColumnsNow = { kind: "one", page: null, above: [], whole: false, shown: true, over: false };
 let read = false;
@@ -16,8 +16,12 @@ function set(next: Partial<ColumnsNow>) {
 
 /** Where the finger last came down, on the list or on the page: what opens next is that side's. */
 let finger: "list" | "page" = "page";
-/** The main stack, as far as whoever opens something from the list asks: whether no sheet stands over it. */
-let stack: { isFocused(): boolean } | null = null;
+/** The main stack, as far as whoever opens something from the list asks. */
+interface MainStack {
+  isFocused(): boolean;
+  getState(): { routeNames: readonly string[] } | undefined;
+}
+let stack: MainStack | null = null;
 
 /** What the window's columns are now (`Columns`), for what opens a page, draws a row or puts the list away. */
 export const columns = {
@@ -40,7 +44,7 @@ export const columns = {
     const sameAbove = above.length === now.above.length && above.every((key, i) => key === now.above[i]);
     set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole });
   },
-  stands(on: { isFocused(): boolean }) {
+  stands(on: MainStack) {
     stack = on;
     return () => {
       if (stack === on) stack = null;
@@ -63,8 +67,11 @@ export const columns = {
   },
   /** Whether what opens now was asked for in the list, with a page beside it or under it to open in. */
   fromList: () => now.kind !== "one" && finger === "list",
-  /** Whether nothing stands over the stack the page is in: a sheet closes first, and what it opens comes over the page. */
-  inFront: () => stack?.isFocused() ?? false,
+  /**
+   * Whether that address opens in the page's place: one of the stack's own screens, with nothing standing over it. A
+   * sheet comes over the page, and closes before what it opens.
+   */
+  takes: (href: string) => stack?.isFocused() === true && isScreenOf(stack.getState()?.routeNames ?? [], href),
   /**
    * Whether the screen `key` is the page right over the places, which the list stands beside and nothing goes back
    * from. One the stack is only now bringing is, with nothing open yet or picked in the list.

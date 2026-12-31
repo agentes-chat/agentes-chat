@@ -1097,7 +1097,11 @@ interface StackedRoute {
 interface StackedLayout {
   state: { index: number; routes: StackedRoute[] };
   descriptors: Record<string, { render: () => ReactNode }>;
-  navigation: { dispatch: (action: { type: string; payload: object }) => void; isFocused: () => boolean };
+  navigation: {
+    dispatch: (action: { type: string; payload: object }) => void;
+    isFocused: () => boolean;
+    getState: () => { routeNames: readonly string[] };
+  };
   children: ReactNode;
 }
 
@@ -1160,6 +1164,7 @@ export function Stacked({
     navigation: {
       dispatch: ({ payload }) => reset((payload as StackedLayout["state"]).routes),
       isFocused: () => now.focused,
+      getState: () => ({ routeNames: [tabs.name, ...Object.keys(screens).map((route) => route.slice(1))] }),
     },
     children: all,
   });

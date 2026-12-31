@@ -7,7 +7,7 @@ import type { AppHref } from "../links/logic";
  * the window in columns and no sheet up, it takes the page's place as what is picked in the list does (`openBeside`).
  */
 export function closeSheetsAndOpen(href: AppHref) {
-  if (columns.get().kind !== "one" && columns.inFront()) {
+  if (columns.get().kind !== "one" && columns.takes(href)) {
     columns.touched("list");
     router.push(href);
     return;
