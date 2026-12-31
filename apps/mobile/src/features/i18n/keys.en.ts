@@ -145,6 +145,14 @@ export const featureKeysEn = {
     allWorkspaces: "See all",
     unreadElsewhere: "Unread in other workspaces",
   },
+  /** A large screen's two columns (the iPhone Duo open, a tablet): the app's places on the left, the open page beside. */
+  columns: {
+    /** The button at the start of a page's bar, by what it does next. */
+    show: "Show the list",
+    hide: "Hide the list",
+    /** The page beside the list while nothing is open. */
+    empty: "What you open shows up here.",
+  },
   home: {
     greeting: {
       morning: "Good morning, {{name}}",
@@ -263,8 +271,6 @@ export const featureKeysEn = {
     },
     /** Under Recentes' first rows: the whole list. */
     seeAll: "See all chats",
-    /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
-    splitEmpty: "Your chats open here.",
     /** A row whose field still holds words I typed and didn't send, before them. */
     draft: "Draft:",
     wait: {
@@ -393,7 +399,6 @@ export const featureKeysEn = {
   /** The line over the tab bar that goes with you while an agent does long work or waits on you. */
   along: {
     agent: "An agent",
-    waits: "{{name}} · waiting for you",
     on: "{{name}} · {{what}}",
     working: "{{name}} is working",
     more: "+{{count}}",
@@ -931,8 +936,6 @@ export const featureKeysEn = {
   },
   agents: {
     title: "Agents",
-    /** On a large screen (the iPhone Duo open), where an agent's page stands beside the list while the team has none. */
-    splitEmpty: "Your agents' pages open here.",
     subtitle_one: "{{count}} on the team · {{working}} working",
     subtitle_other: "{{count}} on the team · {{working}} working",
     free: "Free",
@@ -1217,7 +1220,6 @@ export const featureKeysEn = {
     title: "Search",
     short: "Search",
     recent: "Recent",
-    placeholder: "Search people, agents, messages",
     actions: "Actions",
     /** The workspace's people whose name or handle has the words; a tap opens the DM with them. */
     people: "People",
@@ -1385,24 +1387,12 @@ export const featureKeysEn = {
     /** The bar's word on Você: it opens Conta. */
     edit: "Edit",
     status: "Status",
-    workspace: "Workspace",
     /** Você's Help: Contact us, Help center, Send feedback, What's new. */
     help: "Help",
     /** The docs on the site. */
     helpCenter: "Help center",
     /** The site's changelog. */
     whatsNew: "What's new",
-    /** Under the workspace's name on Você: the other workspaces, all on this server. */
-    workspaceMore_one: "{{count}} more",
-    workspaceMore_other: "{{count}} more",
-    /** The other workspaces, some on one other server (ADR 0154). */
-    workspaceMoreElsewhere_one: "{{count}} more, on another server",
-    workspaceMoreElsewhere_other: "{{count}} more, on another server",
-    workspaceMoreServers_one: "{{count}} more, on other servers",
-    workspaceMoreServers_other: "{{count}} more, on other servers",
-    /** The last row of your agents on Você: the Agents tab. */
-    /** The group of what you work on (tasks, routines, wiki, drive, dashboards, memory). */
-    work: "Work",
     dashboards: "Dashboards",
     agentStyle: "How agents talk",
     workspaces: "Workspaces",
@@ -1653,7 +1643,6 @@ export const featureKeysEn = {
   },
   drive: {
     title: "Drive",
-    search: "Search the Drive",
     type: {
       all: "All",
       documents: "Docs",

@@ -134,6 +134,11 @@
     "allWorkspaces": "Ver todos",
     "unreadElsewhere": "Sin leer en otros espacios de trabajo"
   },
+  "columns": {
+    "show": "Mostrar la lista",
+    "hide": "Ocultar la lista",
+    "empty": "Lo que abras aparece aquí."
+  },
   "home": {
     "greeting": {
       "morning": "Buenos días, {{name}}",
@@ -232,7 +237,6 @@
       "channels": "Canales"
     },
     "seeAll": "Ver todos los chats",
-    "splitEmpty": "Tus chats se abren aquí.",
     "draft": "Borrador:",
     "wait": {
       "verb": {
@@ -349,7 +353,6 @@
   },
   "along": {
     "agent": "Un agente",
-    "waits": "{{name}} · esperándote",
     "on": "{{name}} · {{what}}",
     "working": "{{name}} está trabajando",
     "more": "+{{count}}"
@@ -860,7 +863,6 @@
   },
   "agents": {
     "title": "Agentes",
-    "splitEmpty": "Las páginas de tus agentes se abren aquí.",
     "subtitle_one": "{{count}} en el equipo · {{working}} trabajando",
     "subtitle_many": "{{count}} en el equipo · {{working}} trabajando",
     "subtitle_other": "{{count}} en el equipo · {{working}} trabajando",
@@ -1178,7 +1180,6 @@
     "title": "Buscar",
     "short": "Buscar",
     "recent": "Recientes",
-    "placeholder": "Busca personas, agentes, mensajes",
     "actions": "Acciones",
     "people": "Personas",
     "agents": "Agentes",
@@ -1328,17 +1329,9 @@
     "version": "agentes.chat · versión {{version}}",
     "edit": "Editar",
     "status": "Estado",
-    "workspace": "Espacio de trabajo",
     "help": "Ayuda",
     "helpCenter": "Centro de ayuda",
     "whatsNew": "Novedades",
-    "workspaceMore_one": "{{count}} más",
-    "workspaceMore_other": "{{count}} más",
-    "workspaceMoreElsewhere_one": "{{count}} más, en otro servidor",
-    "workspaceMoreElsewhere_other": "{{count}} más, en otro servidor",
-    "workspaceMoreServers_one": "{{count}} más, en otros servidores",
-    "workspaceMoreServers_other": "{{count}} más, en otros servidores",
-    "work": "Trabajo",
     "dashboards": "Paneles",
     "agentStyle": "Cómo hablan los agentes",
     "workspaces": "Espacios de trabajo",
@@ -1570,7 +1563,6 @@
   },
   "drive": {
     "title": "Drive",
-    "search": "Buscar en el Drive",
     "type": {
       "all": "Todos",
       "documents": "Documentos",

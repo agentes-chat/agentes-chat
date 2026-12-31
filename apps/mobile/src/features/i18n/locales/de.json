@@ -127,6 +127,11 @@
     "allWorkspaces": "Alle ansehen",
     "unreadElsewhere": "Ungelesenes in anderen Workspaces"
   },
+  "columns": {
+    "show": "Liste einblenden",
+    "hide": "Liste ausblenden",
+    "empty": "Was du öffnest, erscheint hier."
+  },
   "home": {
     "greeting": {
       "morning": "Guten Morgen, {{name}}",
@@ -225,7 +230,6 @@
       "channels": "Kanäle"
     },
     "seeAll": "Alle Chats ansehen",
-    "splitEmpty": "Deine Chats öffnen sich hier.",
     "draft": "Entwurf:",
     "wait": {
       "verb": {
@@ -340,7 +344,6 @@
   },
   "along": {
     "agent": "Ein Agent",
-    "waits": "{{name}} · wartet auf dich",
     "on": "{{name}} · {{what}}",
     "working": "{{name}} arbeitet",
     "more": "+{{count}}"
@@ -833,7 +836,6 @@
   },
   "agents": {
     "title": "Agenten",
-    "splitEmpty": "Die Seiten deiner Agenten öffnen sich hier.",
     "subtitle_one": "{{count}} im Team · {{working}} arbeiten",
     "subtitle_other": "{{count}} im Team · {{working}} arbeiten",
     "free": "Frei",
@@ -1088,7 +1090,6 @@
     "title": "Suche",
     "short": "Suchen",
     "recent": "Zuletzt",
-    "placeholder": "Personen, Agenten, Nachrichten durchsuchen",
     "actions": "Aktionen",
     "people": "Personen",
     "agents": "Agenten",
@@ -1237,17 +1238,9 @@
     "version": "agentes.chat · Version {{version}}",
     "edit": "Bearbeiten",
     "status": "Status",
-    "workspace": "Workspace",
     "help": "Hilfe",
     "helpCenter": "Hilfe-Center",
     "whatsNew": "Neuigkeiten",
-    "workspaceMore_one": "{{count}} weiterer",
-    "workspaceMore_other": "{{count}} weitere",
-    "workspaceMoreElsewhere_one": "{{count}} weiterer, auf einem anderen Server",
-    "workspaceMoreElsewhere_other": "{{count}} weitere, auf einem anderen Server",
-    "workspaceMoreServers_one": "{{count}} weiterer, auf anderen Servern",
-    "workspaceMoreServers_other": "{{count}} weitere, auf anderen Servern",
-    "work": "Arbeit",
     "dashboards": "Dashboards",
     "agentStyle": "Wie Agenten sprechen",
     "workspaces": "Workspaces",
@@ -1474,7 +1467,6 @@
   },
   "drive": {
     "title": "Drive",
-    "search": "Im Drive suchen",
     "type": {
       "all": "Alle",
       "documents": "Dokumente",
