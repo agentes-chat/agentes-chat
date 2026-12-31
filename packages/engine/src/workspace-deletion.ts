@@ -155,9 +155,10 @@ export interface DeletionDeps {
   hub?: Pick<MachineHub, "call">;
   /**
    * This server sends email: the members are told, with links to this address, and a deleted account is told whom to
-   * write to (`support`, `SUPPORT_EMAIL`). Absent: nobody is.
+   * write to (`support`, `SUPPORT_EMAIL`). `billingUrl`: whoever pays for the plan is told what becomes of it, with a
+   * link there. Absent: nobody is.
    */
-  emails?: { publicUrl: string; support?: string | null } | null;
+  emails?: { publicUrl: string; support?: string | null; billingUrl?: string | null } | null;
 }
 
 /** Days a deleted account waits, and can be restored by signing in, before it goes for good. */
@@ -294,7 +295,8 @@ export async function scheduleDeletion(
  * their language and time zone. The jobs carry no org_id, so the workspace's cascade leaves them. `closed` is null when
  * it already was being deleted: it keeps its date, and what the first request said. `planStays`, kept in the audit row
  * and the event: whoever asked read that the plan stays with its payer and goes on renewing. A billing service stops the
- * renewal without it, as older apps say (ADR 0079).
+ * renewal without it, as older apps say (ADR 0079). When its payer is someone else, their email says so too, with the
+ * way to cancel, and the event names them (`payerTold`): a billing service stops the renewal of one who wasn't told.
  */
 export async function closeForDeletion(
   tx: Executor,
@@ -303,7 +305,7 @@ export async function closeForDeletion(
     orgId: string;
     via: DeletionVia;
     planStays?: true;
-    emails?: { publicUrl: string } | null;
+    emails?: { publicUrl: string; billingUrl?: string | null } | null;
   },
 ): Promise<{ dueAt: Date; closed: Closed | null }> {
   const { actorId, orgId, via } = input;
@@ -315,7 +317,7 @@ export async function closeForDeletion(
       deletionRequestedBy: actorId,
     })
     .where(and(eq(organizations.id, orgId), isNull(organizations.deletionDueAt)))
-    .returning({ dueAt: organizations.deletionDueAt, name: organizations.name });
+    .returning({ dueAt: organizations.deletionDueAt, name: organizations.name, payer: organizations.payerUserId });
   const dueAt = row?.dueAt;
   if (!row || !dueAt) {
     const [org] = await tx
@@ -337,29 +339,37 @@ export async function closeForDeletion(
     target: { type: "organization", id: orgId },
     details: said,
   });
+  const emails = via === "owner" ? input.emails : null;
+  const members = emails ? await membersToTell(tx, orgId) : [];
+  const billingUrl = input.planStays && emails?.billingUrl?.replace(/\/$/, "");
+  const payerTold = billingUrl && members.find((m) => m.id === row.payer && m.id !== actorId)?.id;
   await recordOperatorEvent(tx, {
     type: "organization.deletion_requested",
     orgId,
     userId: actorId,
-    data: said,
+    data: { ...said, ...(payerTold ? { payerTold } : {}) },
   });
   const by = { id: actorId, name: await nameOf(tx, actorId) };
-  if (input.emails && via === "owner") {
-    const url = workspaceUrl(input.emails.publicUrl, orgId);
+  if (emails) {
+    const url = workspaceUrl(emails.publicUrl, orgId);
     const mode = await modeStamp(tx, orgId);
-    for (const member of await membersToTell(tx, orgId)) {
+    for (const member of members) {
+      const locale = emailLocale(member.locale);
       await queueEmail(tx, {
         orgId: null,
         key: `workspace-deleting:${orgId}:${dueAt.getTime()}:${member.id}`,
         to: [member.email],
         template: {
           kind: "workspace_deleting",
-          locale: emailLocale(member.locale),
+          locale,
           orgName: row.name,
           byName: by.name,
           dueAt: due,
           timeZone: member.timeZone,
           owner: member.role === "owner",
+          ...(member.id === payerTold
+            ? { planUrl: `${billingUrl}/${locale === "pt-BR" ? "reembolso" : "refund"}` }
+            : {}),
           url,
           ...mode,
         },

@@ -408,7 +408,9 @@ export function accountRoutes(deps: AppDeps) {
     db,
     pubsub: deps.adapters.pubsub,
     hub: deps.extras?.sandbox?.machines?.hub,
-    emails: deps.adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, support: config.SUPPORT_EMAIL } : null,
+    emails: deps.adapters.email.delivers
+      ? { publicUrl: config.PUBLIC_URL, support: config.SUPPORT_EMAIL, billingUrl: config.BILLING_URL }
+      : null,
   };
   const codes = {
     db,
