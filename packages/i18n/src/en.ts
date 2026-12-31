@@ -26844,10 +26844,10 @@ export const en = {
     renewsThen: "It goes on renewing on that date.",
     /** Opens the billing page where the renewal is canceled. */
     cancel: "Cancel the renewal",
-    /** With no date known, then `cancel`; on the phone, in the dialog that deletes the workspace. */
+    /** In place of `cancel` on the phone, right after `renews`: the stores allow no way to the billing page there. */
+    cancelOnWeb: "Cancel the renewal on the web.",
+    /** With no date known, then `cancel`. */
     warning: "Your plan stays yours and goes on renewing. You can use it in another workspace.",
-    /** On the phone, on the line of a workspace being deleted. */
-    deleting: "Your plan stays yours and goes on renewing. You can use it in another workspace.",
     /** Behind the ⓘ beside any of these lines. */
     how: "It can go to another workspace you run that has no plan, with the same card, paid period and renewal. Nothing is charged now and nothing is refunded.",
     button: "Move my plan to {{name}}",

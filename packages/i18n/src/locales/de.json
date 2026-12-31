@@ -24543,8 +24543,8 @@
     "renews": "Er verlängert sich weiterhin: {{amount}} an diesem Tag.",
     "renewsThen": "Er verlängert sich weiterhin an diesem Tag.",
     "cancel": "Verlängerung kündigen",
+    "cancelOnWeb": "Kündige die Verlängerung im Web.",
     "warning": "Dein Tarif bleibt deiner und verlängert sich weiterhin. Du kannst ihn in einem anderen Workspace nutzen.",
-    "deleting": "Dein Tarif bleibt deiner und verlängert sich weiterhin. Du kannst ihn in einem anderen Workspace nutzen.",
     "how": "Er kann in einen anderen Workspace, den du verwaltest und der keinen Tarif hat, mit derselben Karte, dem bezahlten Zeitraum und der Verlängerung. Jetzt wird nichts berechnet und nichts erstattet.",
     "button": "Meinen Tarif nach {{name}} verschieben",
     "moving": "Dein Tarif wird nach {{name}} verschoben. In etwa einer Minute ist er da."

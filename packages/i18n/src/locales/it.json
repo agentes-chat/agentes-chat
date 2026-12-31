@@ -25349,8 +25349,8 @@
     "renews": "Continua a rinnovarsi: {{amount}} in quella data.",
     "renewsThen": "Continua a rinnovarsi in quella data.",
     "cancel": "Annulla il rinnovo",
+    "cancelOnWeb": "Annulla il rinnovo sul web.",
     "warning": "Il tuo piano resta tuo e continua a rinnovarsi. Puoi usarlo in un altro spazio di lavoro.",
-    "deleting": "Il tuo piano resta tuo e continua a rinnovarsi. Puoi usarlo in un altro spazio di lavoro.",
     "how": "Può passare a un altro spazio di lavoro che gestisci e che non ha un piano, con la stessa carta, il periodo già pagato e il rinnovo. Ora non viene addebitato nulla e nulla viene rimborsato.",
     "button": "Sposta il mio piano in {{name}}",
     "moving": "Il tuo piano si sta spostando in {{name}}. Arriva in circa un minuto."

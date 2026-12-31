@@ -59942,10 +59942,10 @@
   "planMove.cancel": {
     "value": "Cancel the renewal"
   },
-  "planMove.warning": {
-    "value": "Your plan stays yours and goes on renewing. You can use it in another workspace."
+  "planMove.cancelOnWeb": {
+    "value": "Cancel the renewal on the web."
   },
-  "planMove.deleting": {
+  "planMove.warning": {
     "value": "Your plan stays yours and goes on renewing. You can use it in another workspace."
   },
   "planMove.how": {

@@ -25331,8 +25331,8 @@
     "renews": "Il continue de se renouveler : {{amount}} à cette date.",
     "renewsThen": "Il continue de se renouveler à cette date.",
     "cancel": "Annuler le renouvellement",
+    "cancelOnWeb": "Annulez le renouvellement sur le web.",
     "warning": "Votre abonnement reste le vôtre et continue de se renouveler. Vous pouvez l'utiliser dans un autre espace de travail.",
-    "deleting": "Votre abonnement reste le vôtre et continue de se renouveler. Vous pouvez l'utiliser dans un autre espace de travail.",
     "how": "Il peut aller dans un autre espace de travail que vous gérez et qui n'a pas d'abonnement, avec la même carte, la période déjà payée et le renouvellement. Rien n'est facturé maintenant et rien n'est remboursé.",
     "button": "Déplacer mon abonnement vers {{name}}",
     "moving": "Votre abonnement est en route vers {{name}}. Il y sera dans une minute environ."

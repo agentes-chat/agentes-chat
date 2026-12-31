@@ -135,7 +135,7 @@ export function DeleteWorkspaceScreen({ reset = false }: { reset?: boolean }) {
           <GroupedRow key="connectors" label={t("deleteOrg.goes.connectors")} labelLines={3} />
         </GroupedList>
       )}
-      {reset ? null : <PlanMoveSection plan={plan} />}
+      {reset ? null : <PlanMoveSection orgId={orgId} plan={plan} />}
 
       <View style={styles.proof}>
         {proof === "code" && sent ? (

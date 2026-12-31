@@ -4,7 +4,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { Button, useToast } from "@/ui";
-import { PlanMoveButtons } from "../settings/PlanMove";
+import { PlanMoveButtons, usePlanKept } from "../settings/PlanMove";
 import { HomeNotice } from "./HomeNotice";
 
 /**
@@ -23,6 +23,7 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const toast = useToast();
   const restore = useRestoreWorkspace(org.id);
   const plan = usePlanMove(org.id);
+  const kept = usePlanKept(org.id);
   const me = useClosingMe().data;
   const owner = restorable(org);
   const due = !!deletion.dueAt && Date.parse(deletion.dueAt) > Date.now();
@@ -31,7 +32,7 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const sub = [
     deletedByText(t, i18n.language, deletion, me?.user.id),
     due && !owner ? t("deleting.membersOnly") : null,
-    moves ? t("common.joinSentences", { a: t("planMove.deleting"), b: t("planMove.how") }) : null,
+    ...(due && kept?.mine && !plan.movedTo ? [kept.line, kept.renews] : []),
     plan.movedTo ? t("planMove.moving", { name: plan.movedTo }) : null,
   ]
     .filter(Boolean)

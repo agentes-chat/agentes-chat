@@ -23798,8 +23798,8 @@
     "renews": "Paket ini tetap diperpanjang: {{amount}} pada tanggal itu.",
     "renewsThen": "Paket ini tetap diperpanjang pada tanggal itu.",
     "cancel": "Batalkan perpanjangan",
+    "cancelOnWeb": "Batalkan perpanjangan di web.",
     "warning": "Paketmu tetap milikmu dan tetap diperpanjang. Kamu bisa memakainya di ruang kerja lain.",
-    "deleting": "Paketmu tetap milikmu dan tetap diperpanjang. Kamu bisa memakainya di ruang kerja lain.",
     "how": "Paket ini bisa dipindahkan ke ruang kerja lain yang kamu kelola dan belum punya paket, dengan kartu, periode yang sudah dibayar, dan perpanjangan yang sama. Tidak ada tagihan sekarang dan tidak ada pengembalian dana.",
     "button": "Pindahkan paketku ke {{name}}",
     "moving": "Paketmu sedang dipindahkan ke {{name}}. Sampai dalam sekitar satu menit."

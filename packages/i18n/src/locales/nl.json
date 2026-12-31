@@ -24654,8 +24654,8 @@
     "renews": "Het wordt nog steeds verlengd: {{amount}} op die datum.",
     "renewsThen": "Het wordt nog steeds verlengd op die datum.",
     "cancel": "Verlenging opzeggen",
+    "cancelOnWeb": "Zeg de verlenging op via het web.",
     "warning": "Je abonnement blijft van jou en wordt nog steeds verlengd. Je kunt het in een andere werkruimte gebruiken.",
-    "deleting": "Je abonnement blijft van jou en wordt nog steeds verlengd. Je kunt het in een andere werkruimte gebruiken.",
     "how": "Het kan naar een andere werkruimte die je beheert en die geen abonnement heeft, met dezelfde kaart, de betaalde periode en de verlenging. Er wordt nu niets in rekening gebracht en niets terugbetaald.",
     "button": "Mijn abonnement naar {{name}} verplaatsen",
     "moving": "Je abonnement gaat naar {{name}}. Het is er over ongeveer een minuut."

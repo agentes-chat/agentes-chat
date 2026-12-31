@@ -25203,8 +25203,8 @@
     "renews": "Sigue renovándose: {{amount}} en esa fecha.",
     "renewsThen": "Sigue renovándose en esa fecha.",
     "cancel": "Cancelar la renovación",
+    "cancelOnWeb": "Cancela la renovación en la web.",
     "warning": "Tu plan sigue siendo tuyo y sigue renovándose. Puedes usarlo en otro espacio de trabajo.",
-    "deleting": "Tu plan sigue siendo tuyo y sigue renovándose. Puedes usarlo en otro espacio de trabajo.",
     "how": "Puede ir a otro espacio de trabajo que administres y que no tenga plan, con la misma tarjeta, el periodo ya pagado y la renovación. No se cobra nada ahora y no se reembolsa nada.",
     "button": "Mover mi plan a {{name}}",
     "moving": "Tu plan se está moviendo a {{name}}. Llega en un minuto aproximadamente."
