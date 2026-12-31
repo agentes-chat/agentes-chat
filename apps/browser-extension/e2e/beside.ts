@@ -38,7 +38,9 @@ function reply(agent: Mate, req: ModelRequest): FakeReply {
 const APP = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="agentes-chat" content="app">
   <title>Dispositivos · agentes.chat</title><nav><a href="#">Drive</a></nav><main><h1>Dispositivos</h1>
   <label for="help">Ajuda quando o outro estiver cheio</label>
-  <button id="help" role="switch" aria-checked="true"></button><p data-private>Código 7KQ2-M9X1</p></main></html>`;
+  <button id="help" role="switch" aria-checked="true"></button><p data-private>Código 7KQ2-M9X1</p>
+  <p id="why">Eles dividem o trabalho</p><input id="link" readonly data-private onfocus="this.select()"
+  value="https://chat.example/invite/ONLYKEY"><button id="copy">Copiar</button></main></html>`;
 const html = { headers: { "content-type": "text/html" } };
 const site = Bun.serve({
   port: 0,
@@ -189,6 +191,7 @@ try {
   // Beside the app itself the agent is told what is in sight, but for what is private, and gets no tab of it.
   await second.goto(at("/app"));
   await panel.has("Dispositivos · agentes.chat");
+  await Bun.sleep(400);
   await panel.enter("textarea", "Essa chave está ligada?");
   await panel.press("Enter");
   await until(async () => heard.at(-1)?.includes("Essa chave está ligada?"), "the question about the app");
@@ -196,6 +199,23 @@ try {
   assert.match(heard.at(-1) ?? "", /switch \\"Ajuda quando o outro estiver cheio\\" checked/);
   assert.doesNotMatch(heard.at(-1) ?? "", /7KQ2|shared with you as tab/);
   await picture("30-no-app");
+  // Words they select there go too, but not a private field's: it is left with them still selected, for a button.
+  const ask = async (words: string) => {
+    await panel.enter("textarea", words);
+    await panel.press("Enter");
+    await until(async () => heard.at(-1)?.includes(words), words);
+    return heard.at(-1) ?? "";
+  };
+  await second.evaluate("getSelection().selectAllChildren(document.querySelector('#why'))");
+  await panel.evaluate("dispatchEvent(new Event('focus'))");
+  await panel.has("Eles dividem o trabalho");
+  assert.match(await ask("Como assim?"), /the words selected there:\\nEles dividem o trabalho/);
+  await second.click("#link");
+  await second.click("#copy");
+  assert.match(await second.evaluate<string>("String(getSelection())"), /ONLYKEY/);
+  await panel.evaluate("dispatchEvent(new Event('focus'))");
+  await panel.has("Dispositivos · agentes.chat");
+  assert.doesNotMatch(await ask("Serve para quem?"), /ONLYKEY|the words selected there/);
   await second.goto(DEAL);
 
   // What they forward to it in the app is here too, and gone once they delete it there.

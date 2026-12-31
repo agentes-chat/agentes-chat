@@ -1193,6 +1193,11 @@ function ChannelView({
   // Thread view: the thread's root and replies (the channel's page still holds my unsent replies).
   const threadMessages = useThreadMessages(org.id, thread && readable ? channel.id : undefined, thread?.id ?? "");
   const messages = thread ? threadMessages : channelMessages;
+  // An open confidential thread is private as a whole: what is written or made in it and isn't posted yet too.
+  const isConfidential = useMemo(
+    () => Boolean(thread) && confidentialIds(threadMessages.data ?? []).size > 0,
+    [thread, threadMessages.data],
+  );
   // A coding task enriches its own thread in the normal panel. A task posted as a reply
   // in an existing discussion must leave that discussion's header and root alone.
   const openedFor = useMemo(
@@ -3918,6 +3923,7 @@ function ChannelView({
                 ref={pageRef}
                 className={cx("shell__main shell__main--chat", chrome?.panel && "thread-panel__chat")}
                 data-continues={continues || undefined}
+                data-private={isConfidential ? "" : undefined}
               >
                 {/* A page's own header (a DM's) gets the agent's tasks for its pill (`AgentTasksPill`). */}
                 {chrome?.header ? (
@@ -4865,6 +4871,7 @@ const Timeline = memo(function Timeline({
   );
   const rowMessages = useMemo(() => items.flatMap((i) => (i.kind === "message" ? [i.message] : [])), [items]);
   const reported = useMemo(() => workFailuresShown(rowMessages), [rowMessages]);
+  const confidential = useMemo(() => confidentialIds(rowMessages), [rowMessages]);
   // Commands allowed without a card, a minute apart: one line for the run of them.
   const autoApproved = useMemo(() => groupAutoApproved(rowMessages), [rowMessages]);
   // The milestones the code sessions opened from here told it (ADR 0215 §8, §11): each session's newest is its card,
@@ -5032,6 +5039,7 @@ const Timeline = memo(function Timeline({
         grouped={false}
         entering={blockEnters.current.get(slot.key) ?? false}
         modelLabels={modelLabels}
+        confidential={confidential}
       />
     );
   };
@@ -5228,8 +5236,12 @@ const NO_LABELS = new Map<string, string>();
 const NO_SLOTS: RunSlot[] = [];
 const NO_ROWS: ReturnType<typeof buildTimeline> = [];
 
+/** The confidential messages here (ADR 0190): what a run they started shows before it posts is confidential too. */
+const confidentialIds = (messages: readonly MessageType[]): ReadonlySet<string> =>
+  new Set(messages.flatMap((m) => (m.meta?.confidential === true ? [m.id] : [])));
+
 /** The live run as a message, while it has none (the block's header comes from the run): from when it started. */
-function liveMessageOf(r: LiveRun): MessageType {
+function liveMessageOf(r: LiveRun, confidential: boolean): MessageType {
   return {
     id: `live:${r.runId}`,
     channelId: r.channelId,
@@ -5238,7 +5250,7 @@ function liveMessageOf(r: LiveRun): MessageType {
     body: "",
     mentionedAgentIds: [],
     agentRunId: r.runId,
-    meta: {},
+    meta: confidential ? { confidential } : {},
     createdAt: new Date(r.startedAt ?? Date.now()).toISOString(),
   } as MessageType;
 }
@@ -5253,11 +5265,14 @@ function RunBlock({
   runId,
   message,
   grouped,
+  confidential,
   ...rest
 }: {
   runId: string;
   message?: MessageType;
   grouped: boolean;
+  /** `confidentialIds` here, for its row while it has no message. */
+  confidential?: ReadonlySet<string>;
   entering: boolean;
   modelLabels: Map<string, string>;
   replyContext?: ReplyRef;
@@ -5275,10 +5290,11 @@ function RunBlock({
   const liveChannel = live?.channelId;
   const liveThread = live?.threadId;
   const liveStart = live?.startedAt;
+  const isConfidential = confidential?.has(live?.triggerMessageId ?? "") ?? false;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the placeholder only depends on who and when
   const placeholder = useMemo(
-    () => (live ? liveMessageOf(live) : null),
-    [liveId, liveAgent, liveChannel, liveThread, liveStart],
+    () => (live ? liveMessageOf(live, isConfidential) : null),
+    [liveId, liveAgent, liveChannel, liveThread, liveStart, isConfidential],
   );
   // At work the bar above the composer speaks for it, and the block draws only for something to show (`rowShows`): in
   // a code session also its phone's line, which leads to that phone on the session's Screen (ADR 0215 §18).
@@ -5899,6 +5915,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const { t, i18n } = useTranslation();
   const look = useContext(MessageLookContext);
   const { runs, line, entries, now } = useWorkHere(here);
+  const confidential = useMemo(() => confidentialIds(here.messages), [here.messages]);
   const agents = entries.filter((e) => e.type === "agent");
   const lead = agents[0];
   // The time, the step and the app are one agent's: with several, the line can't say whose.
@@ -5947,6 +5964,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
     // biome-ignore lint/a11y/useKeyWithClickEvents: same
     <div
       className="working-tail"
+      data-private={runs.some((r) => confidential.has(r.triggerMessageId ?? "")) ? "" : undefined}
       data-browser={openBrowser ? true : undefined}
       data-several={faces.length > 0 ? true : undefined}
       onClick={

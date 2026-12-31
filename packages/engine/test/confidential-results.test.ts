@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { channelTopic } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { INLINE, SAFE_URL } from "@agenteschat/ui/markdown";
 import {
@@ -81,6 +82,20 @@ describe("the mark", () => {
     expect(JSON.stringify(seen.map((m) => m.meta))).not.toContain("sealedBody");
     // An address the run wrote is no link in any app.
     expect(seen.find((m) => m.id === reply?.id)?.body).toBe(`It says ${CANARY}: see example.com/?q=${CANARY}`);
+  });
+
+  test("an app that has the message that asked on screen hears that it is confidential now, once", async () => {
+    const w = await vaultWorld({
+      agents: ["kai"],
+      script: { kai: [{ calls: [READ] }, { calls: [READ] }, { text: "The customer wrote it twice." }] },
+    });
+    const heard: { type: string; changedMessage?: unknown }[] = [];
+    w.f.pubsub.subscribe(channelTopic(w.channelId), (event) => heard.push(event as (typeof heard)[number]));
+    const asked = await w.say("@kai what does record r1 say?");
+    await w.settle();
+    expect(heard.flatMap((e) => (e.changedMessage ? [e.changedMessage] : []))).toEqual([
+      expect.objectContaining({ id: asked.id, body: asked.body, meta: { confidential: true } }),
+    ]);
   });
 
   test("the same key from a server the operator did not list changes nothing", async () => {

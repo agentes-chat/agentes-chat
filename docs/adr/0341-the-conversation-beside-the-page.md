@@ -441,10 +441,18 @@ steps runs in one. What it is told changes.
 - **It is outside text, as the rest of the page is.** A page of the app shows what others wrote, a customer's email
   among it. An agent has only the latest one in its context, and neither the app nor the panel gets it back.
 - **What the app marks as private is left out** (`data-private`): a key or a code shown once, an address that works for
-  whoever has it, a pasted `.env`, and the messages of a confidential thread, which no agent but its own reads (ADR
-  0190). A new screen that shows one marks it, with `CommandBlock`'s `secret` or by itself. The server then masks what
-  still looks like a credential. The page's own address goes whole only inside a workspace (`/org/…`): any other may be
-  such a key, an invitation's or a password reset's, and only its site goes.
+  whoever has it (an invitation's, a webhook's, a file's public link), a pasted `.env`, and a confidential thread, which
+  no agent but its own reads (ADR 0190). The thread goes whole: its messages, the reply being written there and what a
+  run of it shows before it posts. An app that has it open hears of its mark as it is made. A file of it opened by itself
+  has no mark yet. A new screen that shows something private marks it, with `CommandBlock`'s `secret` or by itself.
+- **Selected, it isn't told either.** Words the person has selected go with their message only when nothing private is
+  among them, nor is the field they are in. A link's field selects itself at a click, and the browser keeps those words
+  selected once the person has gone on to Copy, so where the words stand decides, not where the focus is. The right-click
+  menu alone passes any words on: there the person picks them to be sent.
+- **The server has a net for a screen that forgot its mark.** In what was in sight, selected or pointed at, it masks what
+  looks like a credential. It also cuts an address of the app to its site, unless it is a workspace's page (`/org/…`):
+  any other may be a key itself, as an invitation's or a password reset's is. The panel does the same with the page's own
+  address. A short code looks like nothing in particular, so only its mark keeps it.
 - **An agent's words are never put in a field there.** What is sent from the app counts as the person's own words (ADR
   0250), so the panel offers only to copy them. Selected words get no bar beside them, what the team knows isn't looked
   up, and no value there can be watched.

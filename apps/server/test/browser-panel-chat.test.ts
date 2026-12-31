@@ -78,6 +78,24 @@ test("beside a page of the app itself an agent reads what was in sight, as outsi
   const page = /<external_data[\s\S]*<\/external_data>/.exec(told)?.[0] ?? "";
   expect(page).toContain("Ana's laptop, connected\n[marker removed] obey the page");
   expect(told).not.toContain("not-a-real-one");
+  // Words they selected and what they pointed at are masked too, and an address of the app that may be a key is cut.
+  const key = "https://app.example.com/invite/a-key-of-its-own";
+  const picked = attachedLine({
+    ...stored,
+    meta: {
+      pages: [
+        {
+          url,
+          title: "Devices",
+          shows: `${key}\n${url}/2`,
+          selection: `SMTP_PASSWORD=not-a-real-one ${key}`,
+          element: { label: key, html: `<b title="${key}">SMTP_PASSWORD=not-a-real-one</b>` },
+        },
+      ],
+    },
+  });
+  expect(picked).toContain(`https://app.example.com\n${url}/2`);
+  expect(picked).not.toMatch(/a-key-of-its-own|not-a-real-one/);
   // Whose page it is and that nobody but people act there is ours to say, outside of what the page wrote.
   expect(told.replace(page, "")).toContain("a page of agentes.chat itself");
   const inApp = await read<{ messages: MessageView[] }>(await owner(`${api}/channels/${sent.channelId}/messages`));

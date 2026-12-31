@@ -1,7 +1,7 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { useEffect, useState } from "react";
 import { cut } from "./cut";
-import { MARKED, OWN_PAGE, samePage } from "./dom";
+import { MARKED, OWN_PAGE, SECRET, samePage } from "./dom";
 import { allowedSite, currentTab } from "./protocol";
 
 /** The page in front of the person: what a message from the panel is about. */
@@ -29,18 +29,27 @@ const inTab = (tabId: number, { origin, href, host }: URL, tab: chrome.tabs.Tab)
 /** What goes of an address of the app: a workspace's page whole. Any other may be a key, as an invitation's is. */
 const ownAddress = ({ origin, pathname, href }: URL) => (pathname.startsWith("/org/") ? href : origin);
 
-/** Runs in the page: whether it is one of the app's own, the words selected in nothing `marked`, how much there is to fill. */
-const glance = (own: string, marked: string) => ({
-  isOwn: !!document.querySelector(own),
-  selection: [...document.querySelectorAll(marked)].some((el) => getSelection()?.containsNode(el, true))
-    ? ""
-    : String(getSelection() ?? "").trim(),
-  fields: [
-    ...document.querySelectorAll<HTMLElement>(
-      "input:not([type=hidden],[type=submit],[type=button],[type=password],[type=search]),textarea,select",
-    ),
-  ].filter((el) => el.checkVisibility()).length,
-});
+/**
+ * Runs in the page: whether it is one of the app's own, the words selected, and how much there is to fill. Nothing private
+ * goes by being selected: not words with any `marked` among them, nor those of a field that is `secret`. Of a field's, the
+ * browser says only where the field stands, also once the person has left it with them still selected.
+ */
+export const glance = (own: string, marked: string, secret: string) => {
+  const words = getSelection();
+  const field = words?.isCollapsed ? words.anchorNode?.childNodes[words.anchorOffset] : undefined;
+  const isPrivate =
+    (field instanceof Element && field.closest(secret)) ||
+    [...document.querySelectorAll(marked)].some((el) => words?.containsNode(el, true));
+  return {
+    isOwn: !!document.querySelector(own),
+    selection: isPrivate ? "" : String(words ?? "").trim(),
+    fields: [
+      ...document.querySelectorAll<HTMLElement>(
+        "input:not([type=hidden],[type=submit],[type=button],[type=password],[type=search]),textarea,select",
+      ),
+    ].filter((el) => el.checkVisibility()).length,
+  };
+};
 
 /** The page in front. `null`: there is none to talk about. Nothing until the browser has said. */
 export function usePage(server: string) {
@@ -71,7 +80,7 @@ export function usePage(server: string) {
       // The tab says at once which page it is. One that is loading, or has an alert open, answers much later.
       show();
       const top = await chrome.scripting
-        .executeScript({ target: { tabId: tab.id }, func: glance, args: [OWN_PAGE, MARKED] })
+        .executeScript({ target: { tabId: tab.id }, func: glance, args: [OWN_PAGE, MARKED, SECRET] })
         .then(([result]) => result?.result)
         .catch(() => undefined);
       if (now !== turn) return;

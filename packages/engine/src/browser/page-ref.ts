@@ -1,5 +1,5 @@
 import { browserSite, PAGE_LIMITS, type PageRef } from "@agenteschat/adapters/browser-device";
-import { cutText, pgSafeText } from "../format";
+import { cutText, escapeRegExp, pgSafeText } from "../format";
 import { redactCredentials } from "../tool-detail";
 import { untrustedBlock } from "../untrusted";
 
@@ -9,22 +9,32 @@ const plain = (value: unknown, max: number) =>
 const block = (value: unknown, max: number) =>
   typeof value === "string" ? cutText(pgSafeText(value).trim(), max) : "";
 
+/**
+ * What a page of the app's own says, without what a screen that forgot its mark would give away (ADR 0341): a credential,
+ * and an address of the app that isn't a workspace's page. Such a one may be a key itself, as an invitation's is.
+ */
+const withoutKeys = ({ host, origin }: URL) => {
+  const address = new RegExp(`(?:https?://)?${escapeRegExp(host)}/(?!org/)[^\\s"'<>]+`, "gi");
+  return (said: unknown) => (typeof said === "string" ? redactCredentials(said).replace(address, origin) : said);
+};
+
 function pageRef(raw: unknown): PageRef | null {
   if (!raw || typeof raw !== "object") return null;
   const { url, title, tab, selection, element, shows } = raw as Record<string, unknown>;
   const site = typeof url === "string" ? browserSite(url) : null;
   if (!site) return null;
-  const words = block(selection, PAGE_LIMITS.selection);
+  const isApp = typeof shows === "string";
+  const safe = isApp ? withoutKeys(site) : (said: unknown) => said;
+  const words = block(safe(selection), PAGE_LIMITS.selection);
   const mark = element && typeof element === "object" ? (element as Record<string, unknown>) : null;
-  const html = block(mark?.html, PAGE_LIMITS.html);
+  const html = block(safe(mark?.html), PAGE_LIMITS.html);
   return {
     url: site.href,
     title: plain(title, PAGE_LIMITS.title) || site.host,
     ...(typeof tab === "string" && /^[a-z0-9-]{1,64}$/i.test(tab) ? { tab } : {}),
     ...(words ? { selection: words } : {}),
-    ...(html ? { element: { label: plain(mark?.label, PAGE_LIMITS.title), html } } : {}),
-    // A key that a page of the app shows is its person's to pass on, and never goes along by itself.
-    ...(typeof shows === "string" ? { shows: block(redactCredentials(shows), PAGE_LIMITS.shows) } : {}),
+    ...(html ? { element: { label: plain(safe(mark?.label), PAGE_LIMITS.title), html } } : {}),
+    ...(isApp ? { shows: block(safe(shows), PAGE_LIMITS.shows) } : {}),
   };
 }
 
