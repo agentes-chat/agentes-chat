@@ -1,8 +1,13 @@
 import type { Expression } from "@agenteschat/ui/agent/engine";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
-import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-controller";
+import {
+  KeyboardAwareScrollView,
+  type KeyboardAwareScrollViewRef,
+  KeyboardEvents,
+  KeyboardToolbar,
+} from "react-native-keyboard-controller";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AgentAvatar } from "@/agent/AgentAvatar";
@@ -136,6 +141,13 @@ export function AuthScaffold({
   const side = useReadableSide();
   const skyStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   const bar = toolbar ? TOOLBAR_HEIGHT : 0;
+  // A field that has the focus as its screen comes in: the keyboard starts to come before the page listens for it, and
+  // on a short window it stayed over the field. Asked once more when the keyboard is up.
+  const page = useRef<KeyboardAwareScrollViewRef>(null);
+  useEffect(() => {
+    const up = KeyboardEvents.addListener("keyboardDidShow", () => page.current?.assureFocusedInputVisible());
+    return () => up.remove();
+  }, []);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {/* The keyboard library's scroll view, on every step and both systems (with its provider on, Android no longer
@@ -143,6 +155,7 @@ export function AuthScaffold({
           "layout" grows a spacer as tall as the keyboard at the end, so the flexible gap above the footer gives way
           and the footer stays over the keyboard, as it did on a screen that shrank. */}
       <KeyboardAwareScrollView
+        ref={page}
         mode="layout"
         bottomOffset={bar + FIELD_CLEARANCE}
         extraKeyboardSpace={bar}

@@ -210,7 +210,7 @@ export {
   useRouteSheetScrollable,
   useSheetProps,
 } from "./Sheet";
-export { SheetContent, useSheetBody } from "./SheetContent";
+export { SheetContent, useSheetBody, useSheetTop } from "./SheetContent";
 export { SheetFoot, SheetTitle, useTrayEdges } from "./SheetHead";
 export { SheetScreen, type SheetScreenProps } from "./SheetScreen";
 export { SHEET_SKY_OVERLAP, SheetSky } from "./SheetSky";
