@@ -370,9 +370,21 @@ for (const line of [
     expect(s.execs()).toHaveLength(1);
   });
 
+test.if(posix)(
+  "a line of the CLI's own that took tokens isn't said either, after words of the agent's or alone",
+  async () => {
+    const s = setup();
+    for (const words of ["", "Sure, let me "]) {
+      const chunks = [...(words ? [words] : []), "\n⚠ The response was blocked by content safety filters.\n"];
+      const out = await s.say([them("Ana: hi")], `SAYS${JSON.stringify(chunks)}`);
+      expect(out).toMatchObject({ words, final: { type: "error", code: "antigravity_failed" } });
+    }
+  },
+);
+
 for (const chunks of [
   ["⚠️", " Careful there."],
-  ["Sure. ", "⚠ Error 401 is what I saw, not signed in"],
+  ["Sure. ", "⚠️ Error 401 is what I saw, not signed in"],
   ["Well, ", "⚠️ the storage quota is nearly full, resets in 3 days"],
 ])
   test.if(posix)(`a warning the model writes is only words: ${chunks.join("")}`, async () => {

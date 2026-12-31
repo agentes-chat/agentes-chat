@@ -1070,6 +1070,16 @@ for (const [protocol, minutes] of [
     expect(await w.who("is it out")).toMatchObject(refused);
   });
 
+test("an agent on a Google plan leaves the deciding of a call inside to the next one", async () => {
+  const w = await world();
+  await onGemini(w);
+  const max = await bring(w, "Max", { brain: "claude_code", brainAccountId: OWNS });
+  await w.join(w.bia.id);
+  w.run(listing('["a1"]'));
+  expect(await w.who("is it out")).toMatchObject({ reason: "plan 1" });
+  expect(w.turns.map((t) => t.agent?.id)).toEqual([max]);
+});
+
 test("a computer whose program starts Codex for each answer opens nothing for it, and never decides", async () => {
   const w = await world();
   await onCodex(w, VOICE_CODEX_PROTOCOL - 1);

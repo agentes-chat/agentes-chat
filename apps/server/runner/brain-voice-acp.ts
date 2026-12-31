@@ -58,10 +58,8 @@ export interface AcpVoiceLaunch {
   check?: (ask: (method: string) => Promise<unknown>) => Promise<string | null>;
   /** What a refusal the CLI gives over the protocol means, the final event last. */
   problem: (message: string) => WireBrainEvent[];
-  /** How the line begins that this CLI tells a failure in as if the agent had said it. The model can write it too. */
+  /** How a line of the CLI's own begins that it tells as if the agent had said it. The model can write it too. */
   failure?: RegExp;
-  /** How any line of the CLI's own begins, whatever it tells: it is the model's, and said, only if tokens went into it. */
-  own?: RegExp;
 }
 
 /** The models a session lists (`configOptions`), by id. */
@@ -96,7 +94,7 @@ export class AcpVoice {
 
   private constructor(
     private readonly child: ChildProcess,
-    private readonly o: Pick<AcpVoiceLaunch, "problem" | "failure" | "own">,
+    private readonly o: Pick<AcpVoiceLaunch, "problem" | "failure">,
   ) {
     this.acp = new AcpConnection(child.stdin as Writable, child.stdout as Readable, {
       onNotification: (method, params) => {
@@ -246,7 +244,6 @@ export class AcpVoice {
       let cut = false;
       let settled = false;
       let broken = false;
-      let held = "";
       let timer: ReturnType<typeof setTimeout> | undefined;
       let late: ReturnType<typeof setTimeout> | undefined;
       const flush = () => {
@@ -292,10 +289,6 @@ export class AcpVoice {
         // Never said, and never read for what it says: strangers can have the model write anything.
         broken ||= this.o.failure?.test(chunk) === true;
         if (broken) return;
-        if (held || this.o.own?.test(chunk)) {
-          held += chunk;
-          return;
-        }
         const text = wrote ? chunk : chunk.trimStart();
         wrote += text;
         if (cut || !text) return;
@@ -313,11 +306,8 @@ export class AcpVoice {
             if (cut) return finish();
             const used = this.used(reply?.usage ?? reply?._meta?.usage);
             // Nothing used: the CLI's own line, so it did as little as one that died. What starts next says why.
-            if ((broken || held) && !used) return finish({}, true);
+            if (broken && !used) return finish({}, true);
             if (broken) return failed("The agent's program failed midway.", used);
-            if (held && !wrote) held = held.trimStart();
-            wrote += held;
-            buf += held;
             finish({ final: { type: "done", text: wrote.trimEnd() }, ...(used ? { used } : {}) });
           },
           (err: unknown) => {

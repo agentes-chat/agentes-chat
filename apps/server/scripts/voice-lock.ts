@@ -740,5 +740,6 @@ try {
   model.close();
   rmSync(root, { recursive: true, force: true });
 }
+if (untried) console.log(`::warning::${untried} not tried: the program was too slow to open here`);
 console.log(failures ? `${failures} open` : untried ? `Locked, but ${untried} not tried.` : "Locked.");
 process.exit(failures ? 1 : 0);

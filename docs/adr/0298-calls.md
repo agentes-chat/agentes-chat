@@ -536,10 +536,12 @@ plan never leaves its computer.
   no code back, and the process is closed. That is one small request to the plan per process, counted with its first
   answer. Then a tool call in any state, a plan, another session or any request of the CLI's to the runner kills it. An
   answer that is cut keeps the process (`session/cancel`), and one that doesn't stop in half a second ends it. The CLI
-  tells a refusal of Google's as the agent's words ("⚠ agent executor error", "⚠ Individual quota reached"). They are never
-  said, nor read for what they say, as strangers can have the model write them: a new process answers, and then a CLI that
-  starts, which says why it can't in its own way. Any other line that begins with "⚠" is held until the answer ends, and
-  said only if tokens went into it: one with none is the CLI's own, whatever it tells.
+  tells what is its own as the agent's words: a refusal of Google's ("⚠ agent executor error"), a used-up quota, an answer
+  the safety filter blocked, which comes with the tokens of its tries. It writes the plain sign and a space, where a model
+  writes the emoji, so a line that begins with "⚠ " is never said, whatever it tells, nor read for what it says, as
+  strangers can have the model write one. With no tokens a new process answers, and then a CLI that starts, which says why
+  it can't in its own way; with tokens that answer ends there. An answer the filter or the length cuts is asked again by
+  the CLI itself, up to four times, and its first words come each time.
 - **OpenCode 1's process** is `opencode acp` with a port and a password of ours (`opencodeVoice`), only on an OpenCode
   key of the account's: the computer's own sign-ins and the free tier, some of whose models train on what they read, start
   for each answer. All of its folders are the process's own and its conversations stay in memory (`OPENCODE_DB=:memory:`).
