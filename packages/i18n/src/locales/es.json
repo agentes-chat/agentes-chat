@@ -25205,7 +25205,8 @@
     "cancel": "Cancelar la renovación",
     "cancelOnWeb": "Cancela la renovación en la web.",
     "warning": "Tu plan sigue siendo tuyo y sigue renovándose. Puedes usarlo en otro espacio de trabajo.",
-    "how": "Puede ir a otro espacio de trabajo que administres y que no tenga plan, con la misma tarjeta, el periodo ya pagado y la renovación. No se cobra nada ahora y no se reembolsa nada.",
+    "late": "El último pago de tu plan no se concretó, así que termina con este espacio de trabajo.",
+    "how": "Puede ir a otro espacio de trabajo que administres y que no tenga plan, con la misma tarjeta, el periodo ya pagado y la renovación, si sigue activa. No se cobra nada ahora y no se reembolsa nada.",
     "button": "Mover mi plan a {{name}}",
     "moving": "Tu plan se está moviendo a {{name}}. Llega en un minuto aproximadamente."
   },
@@ -25214,7 +25215,9 @@
     "renews": "No se cobra nada ahora. Se renueva en esa fecha por {{price}}.",
     "renewsThen": "No se cobra nada ahora. Se renueva en esa fecha.",
     "ends": "No se cobra nada ahora, y no se renueva.",
-    "use": "Usar aquí"
+    "use": "Usar aquí",
+    "skip": "Sin un plan, {{agent}} no empieza a trabajar y la primera entrega espera. Puedes usar el tuyo después, en el workspace.",
+    "on": "El plan {{name}} ya está en este espacio de trabajo. Los agentes empiezan en un momento."
   },
   "billing": {
     "open": "Abrir la página de facturación",

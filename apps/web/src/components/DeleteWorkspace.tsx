@@ -74,8 +74,8 @@ export function DeleteWorkspaceDialog({
   const mine = useMe().data?.organizations.find((o) => o.id === org.id);
   // Its payer's line opens as it stays: the plan is asked for before the dialog is.
   useBillingAnswer(org.id, i18n.language, mine?.paysPlan === true);
-  const hold = billingHoldOf(mine?.standing);
-  const hasPlan = Boolean(config?.billingUrl) && hold !== "payment" && hold !== "ended";
+  // On any billing hold there is no plan in force.
+  const hasPlan = Boolean(config?.billingUrl) && billingHoldOf(mine?.standing) === null;
   const proof = useDeletionProof(open, org.id, del.error);
   const pending = del.isPending || proof.thisMac.pending;
   const zip = useZipDownload();
@@ -248,7 +248,7 @@ function PlanMoveLine({ orgId, plan }: { orgId: string; plan: PlanMove }) {
       {plan.movedTo ? (
         <span role="status">{t("planMove.moving", { name: plan.movedTo })}</span>
       ) : (
-        <div>
+        <div style={{ minWidth: 0 }}>
           <PlanKept orgId={orgId} />
           {plan.targets.length > 0 && (
             <div className="deletion-acts">

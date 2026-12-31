@@ -1,5 +1,11 @@
 import { readBilling, useAuthConfig, useBillingAnswer } from "@agenteschat/client";
-import { openingOfferOf, type PlanChoice, planOfferOf, sparePlanOf } from "@agenteschat/client/lib/billing";
+import {
+  openingOfferOf,
+  type PlanChoice,
+  planFactsOf,
+  planOfferOf,
+  sparePlanOf,
+} from "@agenteschat/client/lib/billing";
 import { useQuery } from "@tanstack/react-query";
 
 /**
@@ -32,13 +38,15 @@ export function usePlanOffer(
 }
 
 /**
- * A plan the person already paid for that this workspace, which has none, can use (`sparePlanOf`), by the name the plan
- * list gives it: null without one, or with no name to say.
+ * A plan the person already paid for that this workspace, held with none in force, can use (`sparePlanOf`), by the name
+ * the plan list gives it: null without one, or with no name to say. `starting`: the billing service already names a plan
+ * in force here (that one, once used), so the hold lifts on its next pass.
  */
 export function useSparePlan(orgId: string | null, locale: string, enabled: boolean) {
   const { answer, loading } = useBillingAnswer(orgId, locale, enabled);
   const spare = sparePlanOf(answer);
   const list = usePlanOffer(locale, { key: spare?.key, enabled: spare !== null });
   const plan = spare && list.offer ? { ...spare, name: list.offer.name } : null;
-  return { plan, loading: loading || (spare !== null && list.loading) };
+  const starting = planFactsOf(answer)?.name ?? null;
+  return { plan, starting, loading: loading || (spare !== null && list.loading) };
 }

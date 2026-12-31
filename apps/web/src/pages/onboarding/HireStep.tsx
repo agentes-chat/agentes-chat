@@ -38,7 +38,7 @@ import "./hire-step.css";
  * Checkout applies it, as the site and the billing service's own pages show it), what it includes, and the way to every
  * plan. "Not now" asks first (without a plan the agent
  * doesn't start), then leaves the plan for later; the button, there and on the step, opens the plan's Checkout. Back
- * from paying (`confirming`), the payment said as received until the hold lifts. The plan's facts are the billing
+ * from paying, or once a plan already paid for is used here, that is said until the hold lifts (`confirming`). The plan's facts are the billing
  * service's list, never this server's.
  */
 
@@ -95,6 +95,7 @@ export function HireTeam({
   spare,
   personal,
   confirming,
+  used,
   skipping,
   onSkip,
   eyebrow,
@@ -112,8 +113,10 @@ export function HireTeam({
   /** A plan they already paid for, theirs to use here: it takes the offer's place. */
   spare: (SparePlan & { name: string }) | null;
   personal: boolean;
-  /** Back from paying: the payment is being confirmed. */
-  confirming: boolean;
+  /** What is said in the buttons' place while the hold lifts: a payment being confirmed, or a plan already in force. */
+  confirming?: string;
+  /** A plan is in force without a payment here: none is offered. */
+  used: boolean;
   /** "Not now" is opening the workspace. */
   skipping: boolean;
   onSkip: () => void;
@@ -156,7 +159,7 @@ export function HireTeam({
       open={skipAsk}
       onOpenChange={setSkipAsk}
       title={t("onboarding.flow.plan.skipTitle")}
-      description={t("onboarding.flow.plan.skipText", { agent: the })}
+      description={t(spare ? "sparePlan.skip" : "onboarding.flow.plan.skipText", { agent: the })}
       closeLabel={t("common.close")}
       size="sm"
     >
@@ -190,7 +193,7 @@ export function HireTeam({
             // Back from paying: the billing service lifts the hold on its next pass, and the next step opens then.
             <span className="onbx__note ac-iconline" role="status">
               <Spinner size={14} />
-              <span>{t("standing.billing.paid")}</span>
+              <span>{confirming}</span>
             </span>
           ) : undefined
         }
@@ -212,7 +215,7 @@ export function HireTeam({
           )
         }
       >
-        {!spare && (
+        {!spare && !used && (
           <div className="onb-offer">
             <div className="onb-offer__head">
               <span className="onb-offer__name">

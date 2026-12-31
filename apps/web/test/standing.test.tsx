@@ -202,10 +202,26 @@ describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "hold"]);
     await set({ state: "hold", reason: "ended" });
-    expect(words()).toBe(own);
+    expect(words()).toStartWith("O plano do agentes.chat deste workspace terminou");
+    expect(words()).toEndWith(own);
     cleanup();
     await open({ state: "hold", reason: "ended" }, false, null, { billingUrl: BILLING, role: "member" });
     expect(words()).toContain("O plano do agentes.chat deste workspace terminou");
+  });
+
+  test("a plan used here says it starts, never one to buy, until the hold lifts; one that ends later is asked about again", async () => {
+    restoreBilling();
+    restoreBilling = fakeBillingService({ name: "Equipe", next: { on: "2027-08-20", amount: "$360" } });
+    const { set } = await open({ state: "hold", reason: "payment" }, false, null, { billingUrl: BILLING });
+    const banner = () => screen().getByRole("region", { name: STATUS });
+    expect(banner().textContent).toBe("O plano Equipe já está neste workspace. Os agentes começam em instantes.");
+    expect(within(banner()).queryByRole("button")).toBeNull();
+    await set({ state: "active", reason: null });
+    expect(screen().queryByRole("region", { name: STATUS })).toBeNull();
+    restoreBilling();
+    restoreBilling = fakeBillingService();
+    await set({ state: "hold", reason: "ended" });
+    expect(within(banner()).getByRole("button", { name: "Assinar de novo" })).toBeTruthy();
   });
 
   test("waiting for its first plan with only the right hand: no banner, its own words say it", async () => {

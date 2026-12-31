@@ -225,7 +225,9 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   const held = billingHoldOf(mine?.standing) === "payment";
   // Back from paying, until the billing service lifts the hold: `/me` again meanwhile, as the hold's banner does.
   const paid = usePaidReturn(orgId ?? "", held);
-  useQuery({ ...meQuery(api), enabled: paid, refetchInterval: PAID_POLL_MS });
+  const spare = useSparePlan(orgId, i18n.language, can(mine, "manage_billing"));
+  const starting = held ? spare.starting : null;
+  useQuery({ ...meQuery(api), enabled: paid || starting !== null, refetchInterval: PAID_POLL_MS });
   // The workspace's own mode once `/me` lists it; before, "For me" picked.
   const personalNow = mine ? isPersonal(mine) : personal;
 
@@ -293,7 +295,6 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   const cut = useBillingAnswer(orgId, i18n.language, can(mine, "manage_billing"));
   const plans = usePlanOffer(i18n.language, { alone: personalNow, choice: planChoiceOf(cut.answer) });
   const offer = plans.offer;
-  const spare = useSparePlan(orgId, i18n.language, can(mine, "manage_billing"));
   // What this tab came back from buying, by its name: over the AI step and on the photo's first row.
   const bought = usePaidPlan(orgId ?? "", mine?.standing);
   const boughtPlan = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
@@ -967,9 +968,12 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             area={area === "custom" ? null : area}
             offer={offer}
             discount={planDiscountOf(cut.answer, offer?.key)}
-            spare={spare.plan}
+            spare={paid ? null : spare.plan}
             personal={personalNow}
-            confirming={paid}
+            confirming={
+              paid ? t("standing.billing.paid") : starting ? t("sparePlan.on", { name: starting }) : undefined
+            }
+            used={!paid && starting !== null}
             skipping={open.isPending}
             // "Not now", once its question is answered: the photo, then the workspace, the plan waiting there.
             onSkip={() => {
