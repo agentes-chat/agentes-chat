@@ -1568,7 +1568,7 @@ export async function decideApproval(
   if (!direct && !forUserId) {
     throw new ForbiddenError(
       current.approvers?.required
-        ? `Only ${current.approvers.label} can decide this: it's their mailbox`
+        ? `Only ${current.approvers.label} can decide this: it uses something of their own`
         : current.approvers?.requestedBy === actorId
           ? "You asked for this: someone else approves it"
           : adminsDecide(current)

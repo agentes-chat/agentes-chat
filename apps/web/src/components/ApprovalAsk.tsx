@@ -90,6 +90,7 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   revert: "undo",
   unsent: "mail",
   computer: "computer",
+  app: "computer",
 };
 
 /**

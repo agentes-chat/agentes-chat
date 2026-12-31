@@ -348,7 +348,7 @@ export function useApprovalWhere(
   return { ...whereOnCard(place, title, source), target: place ?? source.name };
 }
 
-/** Each warning's mark: a revert's undo, an arrow out, a computer for code, the rest a flag. */
+/** Each warning's mark: a revert's undo, an arrow out, a computer for code and apps, the rest a flag. */
 const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   production: "flag",
   leaves: "out",
@@ -356,6 +356,7 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   revert: "undo",
   unsent: "archive",
   computer: "laptop",
+  app: "laptop",
 };
 
 /**

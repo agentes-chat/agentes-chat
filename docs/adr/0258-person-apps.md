@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-26
+- Amended: 2026-12-31, someone else's request asks the computer's person, who can turn that off (addendum below)
 - Amends: ADR 0031 §7 (the owner's real desktop), §1a's `owner_desktop` and §15 for apps on a person's computer
 - Builds on: ADR 0054 (the screen layer), ADR 0062 (the agent's own desktop), ADR 0255 (OS permission waits)
 - Code: `packages/adapters/src/machine-protocol.ts` (`PERSON_APPS_PROTOCOL` 94, `apps.run`, `APPS_COMMANDS`, `AGENT_DESKTOP_VERSION`, `AGENT_DESKTOP_SHA256`, `hello.apps`), `apps/server/runner/apps.ts` (`AppControl`), `handlers.ts`, `daemon.ts` (`appsStop`), `packages/engine/src/desktop/person-apps.ts` (`apps_list`, `apps_read`, `apps_act`, `agentPersonAppsStatus`), `packages/adapters/src/runner-control.ts` (`ControlStatus.apps`, `apps.stop`), `apps/desktop/src/windows/Popover.tsx` (`AppUseRow`), `apps/desktop/scripts/fetch-agent-desktop.ts`, `.github/workflows/desktop.yml`
@@ -35,3 +36,27 @@ ADR 0031 §7 kept the person's real desktop behind two opt-ins, a session approv
 
 - The apps tools are named in "What you can do" as the fallback for a web task that neither the agent's browser nor the person's own Chrome can do: the agent opens the person's browser app with `apps_act` and works in it like any app.
 - On a Mac, "Prepare this Mac" asks for Accessibility up front with the other permissions (ADR 0265 §7), read with `AXIsProcessTrusted` and turned on in its System Settings pane, which its button leads to after forgetting an earlier build's entry (ADR 0255, addendum 2026-12-30), so app control doesn't stop on a permission the first time it is needed. The pairing card lists app control among what agents get on the computer.
+
+## Addendum 2026-12-31: someone else's request asks the computer's person
+
+**Context.** Decisions 1 and 5 look at the agent, never at who is asking. An agent that works on Ana's Mac and answers the whole team read Ana's mail for any colleague who asked, and at the default level only a Send or a Delete stopped. The card for that one went to the agent's owner and to every admin, not to Ana. An agent set to never ask stopped at nothing.
+
+**Decision.**
+
+1. **Whose request it is.** When the agent's computer is one person's own (paired by them, or the one the server runs on) and anyone else's words are behind the run, `apps_list`, `apps_read` and `apps_act` wait for that person's yes before anything reaches the computer (`othersAsk`). A request is the person's own when they asked it, or made the routine behind it, and nobody else wrote into it or answered a question of it (`onlyTheirWords`, the rule personal connections follow). Their own requests stay exactly as decisions 1 and 5 say.
+2. **Only they decide.** The card goes to the computer's person alone: no admin, no cover, no agent owner. It opens at every approvals level, "never" included, and past every "Always approve", and offers none (`ToolOutput.held`, as the person's own browser does in ADR 0341 §5).
+3. **One yes, one app, one request.** A yes covers reading and ordinary actions in the app it names, on that computer, until the request ends. Another app asks again. What sends, pays, publishes or deletes asks every time, and so does every action of an agent that always asks. The yes ends early when anyone else writes into the run after it: it was given for what had been asked by then.
+4. **Bound to what the card said.** The card names the app, the computer and, for an action that asks every time, the button, the keys or the text. An approved call runs only when the computer's person gave the yes and the agent still works on that computer. An action counts for the app it lands in (the one its ref was read from), not for the one the call names.
+5. **Where nobody can be asked** (a routine's script), the call is refused with the reason.
+6. **Its person can turn it off.** Each computer has a switch on its page in Settings › Devices, "Ask before using apps for others" (`machines.apps_ask_owner`), on by default. Off, decisions 1 and 5 alone apply there, whoever asks. Only the computer's person turns it off; an admin may only turn it on, as with the other settings that open a person's computer. Agents get no tool that changes it.
+
+A computer marked the workspace's is everyone's, as before. So is one whose person left the workspace, since nobody could decide.
+
+**Consequences.**
+
+- A colleague's request that needs an app on someone's computer waits for that person. With nobody there to answer, it doesn't happen.
+- This covers the three apps tools. A command (`run_code`) can still script an app or take a picture of the screen, whoever asked: that is command confinement's work (ADR 0030), not this rule's.
+- Marking a computer the workspace's stays an admin's setting, and a marked computer asks nobody: an admin can still open a person's apps that way. The audit log records it, as it records the switch.
+- What the agent read in an app while the yes held stays in the conversation, as anything it reads does.
+
+**Rejected.** Refusing every such request: people do ask a colleague's agent for something only that computer has, and its person can say so in one tap. A yes per action: reading one mail takes several calls, and a person who gets a card for each stops reading them. A yes that lasts for the colleague: it would cover requests its person never saw. A switch for the whole workspace, or one an admin turns off: the apps are one person's, and so is the choice. "Always approve" on the card: it would open every app for everyone in one tap, in the middle of one request.

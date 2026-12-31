@@ -1884,6 +1884,63 @@ describe("A device's page", () => {
     (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
   });
 
+  const APPS_ASK = "Ask before using apps for others";
+  /** The devices with `d` on one computer. */
+  const withComputer = (id: string, d: Partial<ComputerDevice>) => {
+    const list = acmeDevices();
+    return { ...list, devices: list.devices.map((c) => (c.id === id ? ({ ...c, ...d } as ComputerDevice) : c)) };
+  };
+
+  test("asking before its apps are used for others: its owner turns it off and on again", async () => {
+    const { state } = await open(`/org/${ORG_ID}/settings/devices/${MAC}`, (devices) =>
+      devices.set(withComputer(MAC, { appsAskOwner: true })),
+    );
+    const ask = () => screen().getByRole("switch", { name: APPS_ASK });
+    expect(ask().getAttribute("aria-checked")).toBe("true");
+    expect(ask().closest(".ac-setrow")?.textContent).not.toContain("The person who connected it can change that.");
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+    await click(ask());
+    await settle(4);
+    expect(ask().getAttribute("aria-checked")).toBe("false");
+    await click(ask());
+    await settle(4);
+    expect(calls(state, "devices.updateComputer").map((c) => c.args.slice(1))).toEqual([
+      [MAC, { appsAskOwner: false }],
+      [MAC, { appsAskOwner: true }],
+    ]);
+  });
+
+  test("asking before someone else's apps: an admin reads who can turn it off, and may only turn it on", async () => {
+    const page = (appsAskOwner: boolean) =>
+      open(`/org/${ORG_ID}/settings/devices/${IMAC}`, (devices) =>
+        devices.set(withComputer(IMAC, { mayManage: true, belongsToWorkspace: false, appsAskOwner })),
+      );
+    const ask = () => screen().getByRole("switch", { name: APPS_ASK });
+    await page(true);
+    expect(ask().hasAttribute("disabled")).toBe(true);
+    expect(ask().closest(".ac-setrow")?.textContent).toContain("The person who connected it can change that.");
+    cleanup();
+    const { state } = await page(false);
+    expect(ask().hasAttribute("disabled")).toBe(false);
+    await click(ask());
+    await settle(4);
+    expect(calls(state, "devices.updateComputer")[0]?.args.slice(1)).toEqual([IMAC, { appsAskOwner: true }]);
+  });
+
+  test("no asking to choose on the workspace's computers, a server install, someone's I can't change, or an older server", async () => {
+    for (const d of [
+      { appsAskOwner: true, belongsToWorkspace: true },
+      { appsAskOwner: true, systemMode: true },
+      { appsAskOwner: true, mayManage: false },
+      { appsAskOwner: undefined },
+    ]) {
+      await open(`/org/${ORG_ID}/settings/devices/${MAC}`, (devices) => devices.set(withComputer(MAC, d)));
+      expect(screen().getByRole("heading", { name: "Sam's MacBook Pro" })).toBeTruthy();
+      expect(screen().queryByRole("switch", { name: APPS_ASK })).toBeNull();
+      cleanup();
+    }
+  });
+
   test("someone else's computer: no choice to use it for the viewer's agents' work", async () => {
     await open(`/org/${ORG_ID}/settings/devices/${IMAC}`);
     expect(screen().queryByRole("combobox", { name: "Help your agents" })).toBeNull();

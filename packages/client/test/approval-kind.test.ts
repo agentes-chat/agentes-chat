@@ -309,6 +309,23 @@ describe("an approval's title", () => {
     expect(approvalValues(ask, { long: true, locale: "en" })).toEqual([["Method", "PUT"]]);
   });
 
+  test("an app on someone's own computer: the title names what is pressed, the app and the computer, never ids", () => {
+    const ask = (params: Record<string, unknown>, snapshot: Record<string, unknown>) => ({
+      tool: "apps_act",
+      title: "apps_act",
+      scope: "desktop:use",
+      connector: null,
+      email: null,
+      params: { ...params, snapshot: { machineId: "m-1", computer: "Ana's Mac", runId: "r-1", ...snapshot } },
+    });
+    const send = ask({ do: "click", ref: "@s1:e1" }, { app: "Mail", press: "Send" });
+    expect(approvalTitle(en, send)).toBe("Press “Send” in “Mail” on Ana's Mac");
+    expect(approvalTitle(pt, send)).toBe("Apertar “Send” em “Mail”, em Ana's Mac");
+    expect(approvalTitle(en, ask({ do: "open", app: "Mail" }, { app: "Mail" }))).toBe("Use “Mail” on Ana's Mac");
+    expect(approvalTitle(en, ask({}, { app: null }))).toBe("See which apps are open on Ana's Mac");
+    expect(JSON.stringify(approvalValues(send, { long: true, locale: "en" }))).not.toMatch(/m-1|r-1|napshot/);
+  });
+
   test("a server title that is only the tool's name reads as the tool in words, bare or after the connector", () => {
     // A tool the catalog knows, by its words (`tool-labels.ts`).
     expect(approvalTitle(pt, { ...comment, title: "GitHub: add_issue_comment" })).toBe("Comentar numa issue");

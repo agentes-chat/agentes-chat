@@ -2349,6 +2349,7 @@
       "tasksFull": "{{running}}件実行中 · 現在満杯",
       "helpTeam": "チームを手伝う",
       "helpOffWorkspace": "ワークスペースでオフ",
+      "appsAsk": "アプリを使う前に確認",
       "lendInternet": "インターネットを貸す",
       "lendOnly": "このインターネットのみ使う",
       "wifiNear": "同じWi-Fi上",

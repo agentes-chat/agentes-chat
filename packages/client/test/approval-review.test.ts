@@ -230,6 +230,19 @@ describe("a command's request in plain words (ADR 0273, addendum of 2026-12-15)"
     ).toBeNull();
   });
 
+  test("an app on someone's own computer says how far the yes goes; the list of apps covers none", () => {
+    const ask = (snapshot?: Record<string, unknown>) => ({
+      tool: "apps_read",
+      scope: "desktop:use",
+      connector: null,
+      params: { app: "Mail", ...(snapshot ? { snapshot } : {}) },
+    });
+    expect(approvalWarning(ask({ computer: "Ana's Mac", app: "Mail" }))).toEqual({ warning: "app", tone: "quiet" });
+    expect(approvalWarning(ask({ computer: "Ana's Mac", app: null }))).toBeNull();
+    // Their own request's card asks for that one action.
+    expect(approvalWarning(ask())).toBeNull();
+  });
+
   test("its command is one block under its language; the values it says leave the rows", () => {
     expect(approvalCommand(code)).toEqual({
       code: "git merge origin/main",

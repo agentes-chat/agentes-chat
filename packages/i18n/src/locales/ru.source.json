@@ -15749,6 +15749,9 @@
   "approval.warning.computer": {
     "value": "Can change files on the computer the agent works on"
   },
+  "approval.warning.app": {
+    "value": "Covers this app for the rest of this request. Sending, paying or deleting asks again"
+  },
   "approval.seeWholeText": {
     "value": "See the whole text"
   },
@@ -15904,6 +15907,18 @@
   },
   "approval.titles.personal_browser.disclosureNamed": {
     "value": "Send private data with “{{target}}”"
+  },
+  "approval.titles.person_apps.list": {
+    "value": "See which apps are open on {{computer}}"
+  },
+  "approval.titles.person_apps.use": {
+    "value": "Use “{{app}}” on {{computer}}"
+  },
+  "approval.titles.person_apps.press": {
+    "value": "Press “{{target}}” in “{{app}}” on {{computer}}"
+  },
+  "approval.titles.person_apps.type": {
+    "value": "Type “{{target}}” in “{{app}}” on {{computer}}"
   },
   "approval.titles.replaceNamed": {
     "value": "Replace {{target}}"
@@ -16100,6 +16115,30 @@
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
   },
+  "home.customize.open": {
+    "value": "Customize"
+  },
+  "home.customize.title": {
+    "value": "Customize Home"
+  },
+  "home.customize.show": {
+    "value": "Show on Home"
+  },
+  "home.customize.widgets": {
+    "value": "Widgets"
+  },
+  "home.customize.later": {
+    "value": "Shows up when there's something"
+  },
+  "home.customize.hide": {
+    "value": "Hide from Home"
+  },
+  "home.customize.hidden": {
+    "value": "“{{name}}” is hidden from Home"
+  },
+  "home.customize.organize": {
+    "value": "Organize widgets"
+  },
   "homeTeam.nameWorking": {
     "value": "{{name}} is working"
   },
@@ -16147,30 +16186,6 @@
   },
   "homeTeam.create": {
     "value": "Create your first agent"
-  },
-  "home.customize.open": {
-    "value": "Customize"
-  },
-  "home.customize.title": {
-    "value": "Customize Home"
-  },
-  "home.customize.show": {
-    "value": "Show on Home"
-  },
-  "home.customize.widgets": {
-    "value": "Widgets"
-  },
-  "home.customize.later": {
-    "value": "Shows up when there's something"
-  },
-  "home.customize.hide": {
-    "value": "Hide from Home"
-  },
-  "home.customize.hidden": {
-    "value": "“{{name}}” is hidden from Home"
-  },
-  "home.customize.organize": {
-    "value": "Organize widgets"
   },
   "notifications.title": {
     "value": "Inbox"
@@ -47876,6 +47891,9 @@
   "errors.device.shareOwnerOnly": {
     "value": "Only the person who connected this computer can let agents use its internet. You can turn it off."
   },
+  "errors.device.appsOwnerOnly": {
+    "value": "Only the person who connected this computer can turn this off. You can turn it on."
+  },
   "errors.device.shareConnectedOnly": {
     "value": "Only a computer someone connected can share its internet with the agents."
   },
@@ -49591,6 +49609,12 @@
   },
   "devices.tasksAutoHint": {
     "value": "Agents start background tasks while this computer has memory to spare, keeping 1.5 GB free for your own apps. The rest wait their turn."
+  },
+  "devices.appsAsk": {
+    "value": "Ask before using apps for others"
+  },
+  "devices.appsAskHint": {
+    "value": "When someone else's request needs an app on this computer, the person who connected it has to allow it first: once per app for each request, and every time something is sent, paid, published or deleted. Off: agents use its apps for anyone who can ask them, and only each agent's approvals setting applies."
   },
   "devices.pushHarder": {
     "value": "Push harder"

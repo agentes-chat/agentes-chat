@@ -6,13 +6,15 @@ import {
   type PubSub,
   permissionWaitText,
 } from "@agenteschat/adapters";
-import type { Database } from "@agenteschat/db";
+import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
+import { runChain } from "../authority";
 import { MAX_PAGE_TEXT } from "../browser/tools";
 import { DESKTOP_SCOPE } from "../browser/types";
 import { startPermissionWait } from "../device-waits";
 import { callWhenBack, type MachineCaller, MachineRequestError } from "../machine-hub";
-import { REMOVED_COMPUTER_MESSAGE } from "../machines";
+import { getMachine, REMOVED_COMPUTER_MESSAGE } from "../machines";
+import { onlyTheirWords, othersSpoke, ownerApprovers } from "../personal-use";
 import { machineScope, type RunRef, toolMachineId } from "../right-hand-seats";
 import { codeRunning, RUN_CODE_TOOL, SandboxUnavailableError } from "../sandbox";
 import { costlyElement } from "../screen/costly";
@@ -26,7 +28,9 @@ import { untrustedBlock } from "../untrusted";
  * the runner's `apps.run` and the pinned `agent-desktop`. On by default for every agent that may use that computer
  * and run code (driving apps reaches what commands reach). The agent reads an app's accessibility tree, acts on an
  * element by its ref, and reads again; the person's pointer and keyboard are never taken. An action that sends,
- * pays, publishes or deletes asks a person exactly as the agent's approvals level says.
+ * pays, publishes or deletes asks a person exactly as the agent's approvals level says. When anyone else's words are
+ * behind the run, the computer's person says yes first, whatever that level, unless they turned that off for the
+ * computer (`othersAsk`).
  */
 
 export const APPS_TOOLS = ["apps_list", "apps_read", "apps_act"] as const;
@@ -255,6 +259,40 @@ export function actArgs(
 /** The app a ref came from, by the snapshot that gave it (`@<snapshot>:eN`). */
 const snapshotOf = (ref: string) => /^@([a-z0-9]+):e\d+$/.exec(ref)?.[1] ?? null;
 
+/** What `apps_act` aims at by `app`; every other action lands where its ref was read (`actArgs`). */
+const BY_APP: ReadonlySet<unknown> = new Set<AppsAction>(["press", "open", "quit"]);
+
+const sameApp = (a: unknown, b: string) => str(a).trim().toLowerCase() === b.trim().toLowerCase();
+
+/** One person's own computer, reached by a request that isn't only theirs. */
+interface PersonsComputer {
+  ownerId: string;
+  machineId: string;
+  name: string;
+}
+
+/** What its person's card shows and what their yes is bound to: this app, on this computer, for this run. */
+interface AppsAsk extends Record<string, unknown> {
+  machineId: string;
+  computer: string;
+  /** Null: only which apps are open. */
+  app: string | null;
+  /** An action that asks every time: the element or keys it presses, or the text it types. */
+  press?: string;
+  type?: string;
+  /** Two requests for one app are two cards: a yes to one is no yes to the other. */
+  runId: string;
+}
+
+const quoted = (text: string) => `“${text.replace(/[“”]/g, '"')}”`;
+
+/** The app wrote the element's name: it stands quoted, never as the server's own sentence. */
+function askWords({ app, computer, press, type }: AppsAsk) {
+  if (app === null) return { title: `See which apps are open on ${computer}`, detail: computer };
+  const what = press ? `Press ${quoted(press)} in` : type ? `Type ${quoted(type)} in` : "Use";
+  return { title: `${what} ${quoted(app)} on ${computer}`, detail: `${app} · ${computer}` };
+}
+
 export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource {
   const hub = deps.machines?.hub;
   /** Ref → what it names, for whether acting on it asks a person. */
@@ -299,6 +337,119 @@ export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource
       };
     }
     return { approvals: running.approvals };
+  }
+
+  /** The app `apps_act` lands in; null when its ref is none this server read. */
+  const appOf = (input: Record<string, unknown>) => {
+    if (BY_APP.has(input.do)) return str(input.app).trim();
+    const snap = snapshotOf(str(input.ref).trim());
+    return (snap && snapshotApps.get(snap)) || null;
+  };
+
+  /**
+   * The agent's computer, when it is somebody's own and anyone else's words are behind the run (ADR 0258, addendum of
+   * 2026-12-31). Null: its person's own request, a computer marked the workspace's, one whose person left, or one
+   * whose person turned the asking off (`machines.apps_ask_owner`).
+   */
+  async function othersAsk(
+    ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "runId"> & RunRef,
+  ): Promise<PersonsComputer | null> {
+    const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+    const machineId = await toolMachineId(ctx.db, agent, ctx);
+    const machine = machineId ? await getMachine(ctx.db, ctx.orgId, machineId) : null;
+    const ownerId = machine?.pairedByUserId;
+    if (!machine?.appsAskOwner || !ownerId || machine.belongsToWorkspace) return null;
+    if (await onlyTheirWords(ctx, ownerId)) return null;
+    const { approvers } = await ownerApprovers(ctx.db, ctx.orgId, ownerId, null, true);
+    return approvers ? { ownerId, machineId: machine.id, name: machine.name } : null;
+  }
+
+  /** Whether `apps_act` with this input asks every time, whatever was said yes to before. */
+  const asksEveryTime = (input: Record<string, unknown>, approvals: boolean) =>
+    isAction(input.do) && (approvals || !asksNobody(input));
+
+  function askOf(
+    ctx: ToolContext,
+    at: PersonsComputer,
+    app: string | null,
+    input: Record<string, unknown>,
+    everyTime: boolean,
+  ): AppsAsk {
+    const typed = input.do === "type" || input.do === "fill" ? oneLine(input.text) : "";
+    const pressed =
+      input.do === "press"
+        ? oneLine(input.key)
+        : isAction(input.do) && MAY_COST.has(input.do)
+          ? oneLine(refs.get(str(input.ref).trim())?.name)
+          : "";
+    return {
+      machineId: at.machineId,
+      computer: at.name,
+      app,
+      ...(everyTime && pressed ? { press: pressed } : {}),
+      ...(everyTime && typed ? { type: typed } : {}),
+      runId: ctx.runId,
+    };
+  }
+
+  /**
+   * Whether their person said yes to this app earlier in the same request, and nobody else has written into it since:
+   * what came later is not what they said yes to. `app` null (which apps are open): a yes to any app covers it.
+   */
+  async function saidYes(ctx: ToolContext, at: PersonsComputer, app: string | null) {
+    const runIds = (await runChain(ctx.db, ctx.orgId, ctx.runId))?.runIds ?? [ctx.runId];
+    const given = await ctx.db
+      .select({ params: schema.approvals.params, decidedAt: schema.approvals.decidedAt })
+      .from(schema.approvals)
+      .where(
+        and(
+          eq(schema.approvals.orgId, ctx.orgId),
+          eq(schema.approvals.agentId, ctx.agentId),
+          eq(schema.approvals.status, "approved"),
+          eq(schema.approvals.decidedByUserId, at.ownerId),
+          inArray(schema.approvals.runId, runIds),
+          inArray(schema.approvals.tool, [...APPS_TOOLS]),
+        ),
+      );
+    const last = given
+      .filter(({ params }) => {
+        const said = params.snapshot as Partial<AppsAsk> | undefined;
+        return said?.machineId === at.machineId && (app === null || sameApp(said.app, app));
+      })
+      .reduce((latest, { decidedAt }) => Math.max(latest, decidedAt?.getTime() ?? 0), 0);
+    return last > 0 && !(await othersSpoke(ctx.db, ctx.orgId, at.ownerId, ctx.runId, new Date(last)));
+  }
+
+  /**
+   * What stops a call on someone else's request before anything reaches the computer: its person's card, at any
+   * approvals level and past any "Aprovar sempre". One yes covers reading and ordinary actions in that app until the
+   * request ends; what sends, pays, publishes or deletes asks every time. Null: go on.
+   */
+  async function asksOwner(
+    ctx: ToolContext,
+    app: string | null,
+    input: Record<string, unknown>,
+  ): Promise<ToolOutput | null> {
+    const at = await othersAsk(ctx);
+    if (!at) return null;
+    const no = (content: string) => ({ content, isError: true });
+    if (ctx.approved) {
+      const said = input.snapshot as Partial<AppsAsk> | undefined;
+      if (ctx.approvedBy === at.ownerId && (!said || said.machineId === at.machineId)) return null;
+      return no(
+        `Nothing was done: ${at.name} is one person's own computer and this request isn't only theirs, so the yes has to be theirs, for that computer. Make the call again to ask them.`,
+      );
+    }
+    const g = await gate(ctx);
+    if ("refused" in g) return no(g.refused);
+    const everyTime = asksEveryTime(input, g.approvals);
+    if (!everyTime && (await saidYes(ctx, at, app))) return null;
+    if (!ctx.runId || ctx.byScript) {
+      return no(
+        `Nothing was done: ${at.name} is one person's own computer and someone else is behind this work, so its person has to say yes first. Nobody can be asked from here: do it in a conversation, where they get a card.`,
+      );
+    }
+    return { content: "", held: { why: "", snapshot: askOf(ctx, at, app, input, everyTime) } };
   }
 
   /** Runs one command on the agent's computer, or says why it can't. */
@@ -379,6 +530,19 @@ export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource
     scope: DESKTOP_SCOPE,
     needs: RUN_CODE_TOOL,
     readsOutside: true,
+    describe: (input) => (input.snapshot ? askWords(input.snapshot as AppsAsk) : undefined),
+    // A card the level opens by itself (an agent that always asks) is theirs too, on someone else's request.
+    approvers: async (input, ctx, requestedBy) => {
+      const at = await othersAsk(ctx);
+      if (!at) return { ok: true, approvers: null };
+      const g = await gate(ctx);
+      const app = name === "apps_list" ? null : name === "apps_read" ? str(input.app).trim() : appOf(input);
+      const everyTime = asksEveryTime(input, "approvals" in g && g.approvals);
+      return {
+        ...(await ownerApprovers(ctx.db, ctx.orgId, at.ownerId, requestedBy, true)),
+        snapshot: askOf(ctx, at, app, input, everyTime),
+      };
+    },
     execute,
     ...extra,
   });
@@ -391,7 +555,9 @@ export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource
       "apps_list",
       `Lists the apps open on the person's own computer (the one you use), by the names apps_read and apps_act take. ${loop}`,
       { type: "object", properties: {}, additionalProperties: false },
-      async (_input, ctx) => {
+      async (input, ctx) => {
+        const waits = await asksOwner(ctx, null, input);
+        if (waits) return waits;
         const done = await run(ctx, "list-apps", []);
         if ("refused" in done) return { content: done.refused, isError: true };
         if (!done.reply.ok) return failed(ctx, done.reply.error, done);
@@ -426,9 +592,14 @@ export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource
       async (input, ctx) => {
         const app = str(input.app).trim();
         if (!app) return { content: "Give `app`.", isError: true };
+        const root = str(input.root).trim();
+        // Another app's region would be read under this one's name, and under the yes given for it.
+        if (root && !sameApp(snapshotApps.get(snapshotOf(root) ?? ""), app) && (await othersAsk(ctx)))
+          return { content: `That region isn't one you read in ${app}: read the whole app first.`, isError: true };
+        const waits = await asksOwner(ctx, app, input);
+        if (waits) return waits;
         const find = str(input.find).trim();
         if (find) return read(ctx, app, ["--text", find, "--limit", "40"], true);
-        const root = str(input.root).trim();
         return read(ctx, app, ["-i", "--compact", ...(root ? ["--root", root] : [])], false);
       },
     ),
@@ -439,11 +610,15 @@ export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource
       async (input, ctx) => {
         const shaped = actArgs(input);
         if (typeof shaped === "string") return { content: shaped, isError: true };
+        const target = appOf(input);
+        if (target === null && (await othersAsk(ctx)))
+          return { content: "That ref isn't from a read made here: read the app again (apps_read).", isError: true };
+        const waits = await asksOwner(ctx, target, input);
+        if (waits) return waits;
         const done = await run(ctx, shaped.command, shaped.args, shaped.text);
         if ("refused" in done) return { content: done.refused, isError: true };
         if (!done.reply.ok) return failed(ctx, done.reply.error, done);
-        const snap = snapshotOf(str(input.ref).trim());
-        const app = (snap && snapshotApps.get(snap)) || str(input.app).trim();
+        const app = target || str(input.app).trim();
         const did = `Done: ${input.do}${app ? ` in ${app}` : ""}. Nothing proves it worked until you see it.`;
         if (!app || input.do === "quit") return { content: did };
         const after = await read(ctx, app, ["-i", "--compact"], false);
@@ -463,10 +638,11 @@ export function createPersonAppsToolSource(deps: PersonAppsToolDeps): ToolSource
       if ("refused" in g) return [];
       const at = { ...ctx, computer: run?.computer };
       if (!(await agentPersonAppsStatus(ctx.db, hub, ctx.orgId, ctx.agentId, at)).available) return [];
-      // Where every command asks a person first, so does every action in an app.
-      return g.approvals
-        ? definitions.map((t) => (t.name === "apps_act" ? { ...t, asksNobody: undefined } : t))
-        : definitions;
+      // Where every command asks a person first, so does every action in an app. On someone else's request the call
+      // holds itself for the computer's person (`asksOwner`), so no card anybody else decides opens before it.
+      const asks = async (input: Record<string, unknown>) =>
+        (!g.approvals && asksNobody(input)) || (await othersAsk(at)) !== null;
+      return definitions.map((t) => (t.name === "apps_act" ? { ...t, asksNobody: asks } : t));
     },
   };
 }

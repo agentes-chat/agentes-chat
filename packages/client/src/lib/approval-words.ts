@@ -70,6 +70,19 @@ const ASKED_ACTIONS = new Set(["merge", "deploy", "rollback"]);
 /** What the person's own browser stops for (`BROWSER_RISKS`): `approval.titles.personal_browser.*`. */
 const BROWSER_ASKS = new Set(["payment", "access", "destruction", "disclosure"]);
 
+/**
+ * What a request for the apps on someone's own computer names (ADR 0258, addendum of 2026-12-31): the computer, the
+ * app (null: only which are open), and what it presses or types when that asks every time. Null: any other request.
+ */
+export function appsAskOf(
+  a: Partial<Pick<Approval, "tool" | "params" | "connector">>,
+): { computer: string; app: string | null; press: string; type: string } | null {
+  if (a.connector || !/^apps_(list|read|act)$/.test(a.tool ?? "")) return null;
+  const s = (a.params?.snapshot ?? {}) as Record<string, unknown>;
+  const computer = say(s.computer);
+  return computer ? { computer, app: say(s.app) || null, press: say(s.press), type: say(s.type) } : null;
+}
+
 const say = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 
 /**
@@ -355,6 +368,17 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
         target: quoted(target),
         defaultValue: approval.title,
       });
+  }
+  const apps = appsAskOf(approval);
+  if (apps) {
+    const { computer, app, press, type } = apps;
+    const key = !app ? "list" : press ? "press" : type ? "type" : "use";
+    return t(`approval.titles.person_apps.${key}`, {
+      computer,
+      app: quoted(app),
+      target: quoted(press || type),
+      defaultValue: approval.title,
+    });
   }
   if (approval.tool === "request_approval") {
     // A mission's request names its action and its target (`mission-tools.ts`): "Merge PR #42".
@@ -653,6 +677,7 @@ function readValues(
       if (top && ran && k === "name" && !long) continue;
       // The file's name and the host, which the title says, and the version a yes is for.
       if (top && k === "snapshot" && approval.tool === "send_file_to_url" && !approval.connector) continue;
+      if (top && k === "snapshot" && appsAskOf(approval)) continue;
       if (top && titles && k === "artifact_ids") {
         out.push([sentLine(humanize("files")), long || titles.length <= 60 ? titles : `${titles.slice(0, 59)}…`]);
         continue;

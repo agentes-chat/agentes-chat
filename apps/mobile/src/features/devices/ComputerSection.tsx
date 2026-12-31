@@ -39,6 +39,9 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
   const mark = useDeviceMutation((api, orgId, on: boolean) =>
     api.devices.updateComputer(orgId, d.id, { belongsToWorkspace: on }),
   );
+  const askApps = useDeviceMutation((api, orgId, on: boolean) =>
+    api.devices.updateComputer(orgId, d.id, { appsAskOwner: on }),
+  );
   const spill = useDeviceMutation((api, orgId, own: boolean) =>
     api.devices.updateComputer(orgId, d.id, { spill: { own } }),
   );
@@ -94,6 +97,7 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
   const spillOn = (spill.isPending ? spill.variables : undefined) ?? d.spill.own;
   const helpUse = (use.isPending ? use.variables : undefined) ?? spillUseOf(d);
   const belongs = (mark.isPending ? mark.variables : undefined) ?? d.belongsToWorkspace;
+  const appsAsk = (askApps.isPending ? askApps.variables : undefined) ?? d.appsAskOwner;
   const pushing = (push.isPending ? push.variables : undefined) ?? d.taskRoom?.pushHarder ?? false;
   const sharing = (share.isPending ? share.variables : undefined) ?? d.shareInternet?.on ?? false;
   const onlyLent = (shareOnly.isPending ? shareOnly.variables : undefined) ?? d.shareInternet?.only ?? false;
@@ -138,6 +142,25 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
                   }
                 : {})}
             />
+            {/* One person's own computer: others' requests ask them before its apps are used. Theirs to turn off; an
+                admin may only turn it on. The workspace's asks nobody, and a server install has nobody's apps. */}
+            {appsAsk !== undefined && d.mayManage && d.ownerUserId !== null && !belongs && !d.systemMode ? (
+              <GroupedRow
+                label={t("mobile.settings.machine.appsAsk")}
+                hint={{
+                  name: t("common.about", { label: t("mobile.settings.machine.appsAsk") }),
+                  text:
+                    mine || !appsAsk
+                      ? t("devices.appsAskHint")
+                      : t("common.joinSentences", { a: t("devices.appsAskHint"), b: t("devices.line.tasksOwner") }),
+                }}
+                toggle={appsAsk}
+                disabled={!mine && appsAsk}
+                onPress={() =>
+                  askApps.mutate(!appsAsk, { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) })
+                }
+              />
+            ) : null}
             {/* Tasks start on room there: what's running and what still fits, and the owner's Push harder. */}
             {d.taskRoom ? (
               <GroupedRow

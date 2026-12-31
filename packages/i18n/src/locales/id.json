@@ -6200,7 +6200,8 @@
       "noUndo": "Tidak bisa dibatalkan",
       "revert": "Bisa dibatalkan dengan revert",
       "unsent": "Tetap di draf: tidak ada yang dikirim",
-      "computer": "Bisa mengubah file di komputer tempat ia bekerja"
+      "computer": "Bisa mengubah file di komputer tempat ia bekerja",
+      "app": "Berlaku untuk aplikasi ini sampai permintaan ini selesai. Mengirim, membayar, atau menghapus akan bertanya lagi"
     },
     "seeWholeText": "Lihat seluruh teks",
     "requestDetails": "Detail permintaan",
@@ -6256,6 +6257,12 @@
         "destructionNamed": "Konfirmasi “{{target}}”, tidak bisa diurungkan",
         "disclosure": "Kirim data pribadi",
         "disclosureNamed": "Kirim data pribadi dengan “{{target}}”"
+      },
+      "person_apps": {
+        "list": "Lihat aplikasi yang terbuka di {{computer}}",
+        "use": "Gunakan “{{app}}” di {{computer}}",
+        "press": "Tekan “{{target}}” di “{{app}}” pada {{computer}}",
+        "type": "Ketik “{{target}}” di “{{app}}” pada {{computer}}"
       },
       "replaceNamed": "Ganti {{target}}",
       "replaceNamedWith": "Ganti {{target}} dengan {{source}}",
@@ -18901,6 +18908,7 @@
       "widenForbidden": "Admin hanya bisa mempersempit siapa yang boleh memakai perangkat milik seseorang.",
       "spillOwnerOnly": "Hanya orang yang menghubungkan komputer ini yang bisa menyalakan bantuannya. Kamu bisa mematikannya.",
       "shareOwnerOnly": "Hanya orang yang menghubungkan komputer ini yang bisa mengizinkan agen memakai internetnya. Kamu bisa mematikannya.",
+      "appsOwnerOnly": "Hanya orang yang menghubungkan komputer ini yang bisa mematikan ini. Kamu bisa menyalakannya.",
       "shareConnectedOnly": "Hanya komputer yang dihubungkan seseorang yang bisa berbagi internet dengan agen.",
       "shareOff": "Nyalakan dulu “Agen memakai internet komputer ini”, lalu pilih untuk hanya memakai internetnya.",
       "tasksOwnerOnly": "Hanya orang yang menghubungkan komputer ini yang bisa mengubah berapa tugas yang dijalankannya sekaligus.",
@@ -19576,6 +19584,8 @@
     "tasksAutoRoom": "Otomatis · {{running}} berjalan · muat sekitar {{more}} lagi",
     "tasksAutoFull": "Otomatis · {{running}} berjalan · penuh untuk saat ini",
     "tasksAutoHint": "Agen memulai tugas latar belakang selama komputer ini masih punya memori lebih, dengan menyisakan 1,5 GB untuk aplikasimu sendiri. Sisanya menunggu giliran.",
+    "appsAsk": "Tanya sebelum memakai aplikasi untuk orang lain",
+    "appsAskHint": "Saat permintaan orang lain memerlukan aplikasi di komputer ini, orang yang menghubungkannya harus mengizinkan dulu: sekali per aplikasi untuk setiap permintaan, dan setiap kali ada yang dikirim, dibayar, dipublikasikan, atau dihapus. Mati: agen memakai aplikasinya untuk siapa pun yang bisa meminta, dan hanya pengaturan persetujuan tiap agen yang berlaku.",
     "pushHarder": "Paksa lebih keras",
     "pushHarderHint": "Lebih banyak tugas sekaligus: hanya 0,5 GB memori yang tetap bebas dan prosesor yang sibuk tidak menahannya. Aplikasimu sendiri bisa melambat.",
     "belongs": "Milik ruang kerja",

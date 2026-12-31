@@ -404,6 +404,22 @@ test("tasks on room over HTTP: the computer says what fits, its owner turns Push
   expect(asked).toHaveLength(1);
 });
 
+test("asking before a computer's apps are used for others, over HTTP: its owner turns it off, a colleague can't", async () => {
+  const { owner, rui } = await start();
+  const paired = await pairComputer(t, owner, { ...RUNNER, protocol: MACHINE_PROTOCOL_VERSION }, { name: "MacBook" });
+  const path = `/devices/computers/${paired.machineId}`;
+  const listed = async () => {
+    const list = (await (await owner("/devices")).json()) as { devices: { id: string; appsAskOwner?: boolean }[] };
+    return list.devices.find((d) => d.id === paired.machineId)?.appsAskOwner;
+  };
+  expect(await listed()).toBe(true);
+  expect((await rui(path, { method: "PATCH", json: { appsAskOwner: false } })).status).toBe(403);
+  const off = await owner(path, { method: "PATCH", json: { appsAskOwner: false } });
+  expect(off.status).toBe(200);
+  expect(await off.json()).toMatchObject({ appsAskOwner: false });
+  expect(await listed()).toBe(false);
+});
+
 test("help when the team's computer is full or away over HTTP: its owner turns it on and its CLIs start installing; an admin's workspace switch", async () => {
   const { owner, rui, agentId } = await start();
   await t.db.update(schema.agents).set({ brain: "claude_code" }).where(eq(schema.agents.id, agentId));

@@ -6859,7 +6859,8 @@
       "noUndo": "Nie da się cofnąć",
       "revert": "Można cofnąć przez revert",
       "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane",
-      "computer": "Może zmieniać pliki na komputerze, na którym pracuje"
+      "computer": "Może zmieniać pliki na komputerze, na którym pracuje",
+      "app": "Dotyczy tej aplikacji do końca tej prośby. Wysyłanie, płacenie lub usuwanie zapyta ponownie"
     },
     "seeWholeText": "Zobacz cały tekst",
     "requestDetails": "Szczegóły prośby",
@@ -6927,6 +6928,12 @@
         "destructionNamed": "Potwierdź „{{target}}”, bez możliwości cofnięcia",
         "disclosure": "Wyślij prywatne dane",
         "disclosureNamed": "Wyślij prywatne dane przez „{{target}}”"
+      },
+      "person_apps": {
+        "list": "Zobacz, które aplikacje są otwarte na {{computer}}",
+        "use": "Użyj „{{app}}” na {{computer}}",
+        "press": "Naciśnij „{{target}}” w „{{app}}” na {{computer}}",
+        "type": "Wpisz „{{target}}” w „{{app}}” na {{computer}}"
       },
       "replaceNamed": "Zamień {{target}}",
       "replaceNamedWith": "Zamień {{target}} na {{source}}",
@@ -20944,6 +20951,7 @@
       "widenForbidden": "Administratorzy mogą tylko zawęzić, kto korzysta z czyjegoś własnego urządzenia.",
       "spillOwnerOnly": "Tylko osoba, która połączyła ten komputer, może włączyć jego pomoc. Ty możesz ją wyłączyć.",
       "shareOwnerOnly": "Tylko osoba, która podłączyła ten komputer, może pozwolić agentom korzystać z jego internetu. Ty możesz to wyłączyć.",
+      "appsOwnerOnly": "Tylko osoba, która podłączyła ten komputer, może to wyłączyć. Ty możesz to włączyć.",
       "shareConnectedOnly": "Internetem z agentami może dzielić się tylko komputer, który ktoś podłączył.",
       "shareOff": "Najpierw włącz „Agenci korzystają z internetu tego komputera”, a potem wybierz korzystanie tylko z jego internetu.",
       "tasksOwnerOnly": "Tylko osoba, która podłączyła ten komputer, może zmienić, ile zadań wykonuje naraz.",
@@ -21643,6 +21651,8 @@
     "tasksAutoRoom": "Automatycznie · {{running}} w toku · miejsce na około {{more}} więcej",
     "tasksAutoFull": "Automatycznie · {{running}} w toku · na razie pełno",
     "tasksAutoHint": "Agenci uruchamiają zadania w tle, dopóki ten komputer ma wolną pamięć, zostawiając 1,5 GB dla twoich własnych aplikacji. Reszta czeka na swoją kolej.",
+    "appsAsk": "Pytaj przed użyciem aplikacji dla innych",
+    "appsAskHint": "Gdy prośba innej osoby wymaga aplikacji na tym komputerze, osoba, która go podłączyła, musi najpierw na to pozwolić: raz na aplikację w każdej prośbie i za każdym razem, gdy coś ma zostać wysłane, opłacone, opublikowane lub usunięte. Wyłączone: agenci używają jego aplikacji dla każdego, kto może ich o to poprosić, i obowiązuje tylko ustawienie zatwierdzeń danego agenta.",
     "pushHarder": "Mocniej",
     "pushHarderHint": "Więcej zadań naraz: wolne zostaje tylko 0,5 GB pamięci, a zajęty procesor ich nie wstrzymuje. Twoje własne aplikacje mogą zwolnić.",
     "belongs": "Należy do przestrzeni roboczej",

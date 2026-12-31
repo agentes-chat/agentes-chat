@@ -6399,7 +6399,8 @@
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
       "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez",
-      "computer": "Çalıştığı bilgisayardaki dosyaları değiştirebilir"
+      "computer": "Çalıştığı bilgisayardaki dosyaları değiştirebilir",
+      "app": "Bu istek bitene kadar bu uygulama için geçerli. Gönderme, ödeme veya silme yeniden sorar"
     },
     "seeWholeText": "Metnin tamamını gör",
     "requestDetails": "Talep ayrıntıları",
@@ -6459,6 +6460,12 @@
         "destructionNamed": "“{{target}}” işlemini onayla, geri alınamaz",
         "disclosure": "Özel verileri gönder",
         "disclosureNamed": "“{{target}}” ile özel verileri gönder"
+      },
+      "person_apps": {
+        "list": "{{computer}} üzerinde açık olan uygulamaları gör",
+        "use": "{{computer}} üzerinde “{{app}}” uygulamasını kullan",
+        "press": "{{computer}} üzerindeki “{{app}}” uygulamasında “{{target}}” öğesine bas",
+        "type": "{{computer}} üzerindeki “{{app}}” uygulamasına “{{target}}” yaz"
       },
       "replaceNamed": "{{target}} dosyasını değiştir",
       "replaceNamedWith": "{{target}} dosyasını {{source}} ile değiştir",
@@ -19499,6 +19506,7 @@
       "widenForbidden": "Yöneticiler birinin kendi cihazını kimin kullanabileceğini yalnızca daraltabilir.",
       "spillOwnerOnly": "Bu bilgisayarın yardımını yalnızca onu bağlayan kişi açabilir. Sen kapatabilirsin.",
       "shareOwnerOnly": "Ajanların bu bilgisayarın internetini kullanmasına yalnızca onu bağlayan kişi izin verebilir. Sen kapatabilirsin.",
+      "appsOwnerOnly": "Bunu yalnızca bu bilgisayarı bağlayan kişi kapatabilir. Sen açabilirsin.",
       "shareConnectedOnly": "İnternetini ajanlarla yalnızca birinin bağladığı bir bilgisayar paylaşabilir.",
       "shareOff": "Önce “Ajanlar bu bilgisayarın internetini kullanır” seçeneğini aç, sonra yalnızca onun internetini kullanmayı seç.",
       "tasksOwnerOnly": "Bu bilgisayarın aynı anda kaç görev çalıştıracağını yalnızca onu bağlayan kişi değiştirebilir.",
@@ -20182,6 +20190,8 @@
     "tasksAutoRoom": "Otomatik · {{running}} çalışıyor · yaklaşık {{more}} tane daha sığar",
     "tasksAutoFull": "Otomatik · {{running}} çalışıyor · şimdilik dolu",
     "tasksAutoHint": "Ajanlar, bu bilgisayarda boş bellek oldukça arka plan görevleri başlatır ve kendi uygulamaların için 1,5 GB boş bırakır. Diğerleri sırasını bekler.",
+    "appsAsk": "Başkaları için uygulama kullanmadan önce sor",
+    "appsAskHint": "Başka birinin isteği bu bilgisayardaki bir uygulamayı gerektirdiğinde, önce bilgisayarı bağlayan kişinin izin vermesi gerekir: her istekte uygulama başına bir kez ve bir şey her gönderildiğinde, ödendiğinde, yayımlandığında ya da silindiğinde. Kapalı: ajanlar uygulamaları onlardan istekte bulunabilen herkes için kullanır ve yalnızca her ajanın onay ayarı geçerli olur.",
     "pushHarder": "Daha fazla zorla",
     "pushHarderHint": "Aynı anda daha fazla görev: yalnızca 0,5 GB bellek boş kalır ve meşgul bir işlemci onları durdurmaz. Kendi uygulamaların yavaşlayabilir.",
     "belongs": "Çalışma alanına ait",

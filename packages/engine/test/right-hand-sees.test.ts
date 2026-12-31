@@ -153,11 +153,11 @@ describe("what it may use", () => {
     const ctx = await lodiRun(f.owner.id);
     const listed = async () =>
       (await gateway(createTeamStatusToolSource()).granted(ctx)).find((t) => t.name === "team_status");
-    expect((await listed())?.describe?.({}).title).toBe("Check on the team");
+    expect((await listed())?.describe?.({})?.title).toBe("Check on the team");
     await updateOrgSettings(f.db, f.owner.id, f.org.id, { mode: "personal" });
     const personal = await listed();
     expect(personal?.description).toStartWith("What this person's agents are doing now");
-    expect(personal?.describe?.({}).title).toBe("Check on your agents");
+    expect(personal?.describe?.({})?.title).toBe("Check on your agents");
     // The same tool underneath: it answers as before.
     expect((await use([createTeamStatusToolSource()], ctx, "team_status")).isError).toBeFalsy();
   });

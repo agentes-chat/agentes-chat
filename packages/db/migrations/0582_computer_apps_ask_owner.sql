@@ -1,0 +1,1 @@
+ALTER TABLE "machines" ADD COLUMN "apps_ask_owner" boolean DEFAULT true NOT NULL;

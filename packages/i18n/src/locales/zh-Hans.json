@@ -6182,7 +6182,8 @@
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
       "unsent": "留在草稿中：不会发送任何内容",
-      "computer": "可能会修改它工作所在电脑上的文件"
+      "computer": "可能会修改它工作所在电脑上的文件",
+      "app": "在这次请求结束前对这个应用有效。发送、付款或删除会再次询问"
     },
     "seeWholeText": "查看完整文本",
     "requestDetails": "请求详情",
@@ -6238,6 +6239,12 @@
         "destructionNamed": "确认“{{target}}”，无法撤销",
         "disclosure": "发送私密数据",
         "disclosureNamed": "用“{{target}}”发送私密数据"
+      },
+      "person_apps": {
+        "list": "查看 {{computer}} 上打开了哪些应用",
+        "use": "在 {{computer}} 上使用“{{app}}”",
+        "press": "在 {{computer}} 的“{{app}}”中按下“{{target}}”",
+        "type": "在 {{computer}} 的“{{app}}”中输入“{{target}}”"
       },
       "replaceNamed": "替换 {{target}}",
       "replaceNamedWith": "将 {{target}} 替换为 {{source}}",
@@ -18913,6 +18920,7 @@
       "widenForbidden": "管理员只能缩小可以使用他人个人设备的人员范围。",
       "spillOwnerOnly": "只有连接这台电脑的人可以打开它的帮忙功能。你可以关闭它。",
       "shareOwnerOnly": "只有连接这台电脑的人才能让智能体使用它的网络。你可以关闭它。",
+      "appsOwnerOnly": "只有连接这台电脑的人才能关闭此项。你可以打开它。",
       "shareConnectedOnly": "只有有人连接的电脑才能与智能体共享网络。",
       "shareOff": "请先打开“智能体使用这台电脑的网络”，再选择只用它的网络。",
       "tasksOwnerOnly": "只有连接这台电脑的人才能更改它同时运行的任务数。",
@@ -19588,6 +19596,8 @@
     "tasksAutoRoom": "自动 · {{running}} 个运行中 · 还能再放约 {{more}} 个",
     "tasksAutoFull": "自动 · {{running}} 个运行中 · 暂时已满",
     "tasksAutoHint": "只要这台电脑还有富余内存，智能体就会启动后台任务，并为你自己的应用留出 1.5 GB。其余任务排队等候。",
+    "appsAsk": "为他人使用应用前先询问",
+    "appsAskHint": "当其他人的请求需要用到这台电脑上的应用时，必须先由连接这台电脑的人允许：每个请求中每个应用询问一次，发送、付款、发布或删除时每次都会询问。关闭后：智能体会为任何可以向它提出请求的人使用这些应用，只按每个智能体自己的审批设置执行。",
     "pushHarder": "加大马力",
     "pushHarderHint": "同时运行更多任务：只留 0.5 GB 空闲内存，处理器忙碌时也不再暂停。你自己的应用可能会变慢。",
     "belongs": "归工作区所有",

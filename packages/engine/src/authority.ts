@@ -508,14 +508,15 @@ export async function runChain(
 /**
  * Whether someone else wrote into a run of the chain while it worked (`meta.steeredRunIds`): a person other than
  * `forUserId`, or an agent whose message isn't theirs. Their words reached the run outside the request it roots in.
+ * `from`: only what they wrote since then.
  */
-export async function steeredByOthers(db: Executor, orgId: string, forUserId: string, runIds: string[]) {
-  return (await whoSteered(db, orgId, forUserId, runIds, true)).length > 0;
+export async function steeredByOthers(db: Executor, orgId: string, forUserId: string, runIds: string[], from?: Date) {
+  return (await whoSteered(db, orgId, forUserId, runIds, true, from)).length > 0;
 }
 
 /**
  * The people other than `forUserId` whose words reached a run of the chain that way, `null` among them for words no
- * person is behind. `any`: the first is enough.
+ * person is behind. `any`: the first is enough. `from`: only what they wrote since then.
  */
 export async function whoSteered(
   db: Executor,
@@ -523,13 +524,14 @@ export async function whoSteered(
   forUserId: string,
   runIds: string[],
   any = false,
+  from?: Date,
 ): Promise<(string | null)[]> {
   const runs = await db
     .select({ channelId: agentRuns.channelId, createdAt: agentRuns.createdAt, triggerId: agentRuns.triggerMessageId })
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, runIds)));
   if (runs.length === 0) return [];
-  const since = new Date(Math.min(...runs.map((r) => r.createdAt.getTime())));
+  const since = from ?? new Date(Math.min(...runs.map((r) => r.createdAt.getTime())));
   // Where they were asked too: a run sent on elsewhere (`moveRun`) keeps what reached it there.
   const asked = await db
     .select({ channelId: messages.channelId })

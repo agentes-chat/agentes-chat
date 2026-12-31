@@ -6428,7 +6428,8 @@
       "noUndo": "Kann nicht rückgängig gemacht werden",
       "revert": "Mit einem Revert rückgängig zu machen",
       "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet",
-      "computer": "Kann Dateien auf dem Computer ändern, auf dem er arbeitet"
+      "computer": "Kann Dateien auf dem Computer ändern, auf dem er arbeitet",
+      "app": "Gilt für diese App, bis diese Anfrage erledigt ist. Senden, Bezahlen oder Löschen fragt erneut"
     },
     "seeWholeText": "Ganzen Text ansehen",
     "requestDetails": "Details der Anfrage",
@@ -6488,6 +6489,12 @@
         "destructionNamed": "„{{target}}“ bestätigen, ohne Weg zurück",
         "disclosure": "Private Daten senden",
         "disclosureNamed": "Private Daten mit „{{target}}“ senden"
+      },
+      "person_apps": {
+        "list": "Sehen, welche Apps auf {{computer}} geöffnet sind",
+        "use": "„{{app}}“ auf {{computer}} verwenden",
+        "press": "„{{target}}“ in „{{app}}“ auf {{computer}} drücken",
+        "type": "„{{target}}“ in „{{app}}“ auf {{computer}} eingeben"
       },
       "replaceNamed": "{{target}} ersetzen",
       "replaceNamedWith": "{{target}} durch {{source}} ersetzen",
@@ -19574,6 +19581,7 @@
       "widenForbidden": "Admins können nur einschränken, wer das eigene Gerät einer Person nutzen darf.",
       "spillOwnerOnly": "Nur die Person, die diesen Computer verbunden hat, kann seine Hilfe einschalten. Du kannst sie ausschalten.",
       "shareOwnerOnly": "Nur die Person, die diesen Computer verbunden hat, kann Agenten seine Internetverbindung nutzen lassen. Du kannst es ausschalten.",
+      "appsOwnerOnly": "Nur die Person, die diesen Computer verbunden hat, kann das ausschalten. Du kannst es einschalten.",
       "shareConnectedOnly": "Nur ein Computer, den jemand verbunden hat, kann seine Internetverbindung mit den Agenten teilen.",
       "shareOff": "Schalte zuerst „Agenten nutzen die Internetverbindung dieses Computers“ ein und wähle dann, nur sein Internet zu nutzen.",
       "tasksOwnerOnly": "Nur wer diesen Computer verbunden hat, kann ändern, wie viele Aufgaben er gleichzeitig ausführt.",
@@ -20257,6 +20265,8 @@
     "tasksAutoRoom": "Automatisch · {{running}} laufen · Platz für etwa {{more}} weitere",
     "tasksAutoFull": "Automatisch · {{running}} laufen · gerade voll",
     "tasksAutoHint": "Agenten starten Hintergrundaufgaben, solange dieser Computer Arbeitsspeicher übrig hat, und lassen 1,5 GB für deine eigenen Apps frei. Die übrigen warten, bis sie dran sind.",
+    "appsAsk": "Fragen, bevor Apps für andere genutzt werden",
+    "appsAskHint": "Wenn die Anfrage einer anderen Person eine App auf diesem Computer braucht, muss die Person, die ihn verbunden hat, es zuerst erlauben: einmal pro App und Anfrage und jedes Mal, wenn etwas gesendet, bezahlt, veröffentlicht oder gelöscht wird. Aus: Agenten nutzen seine Apps für alle, die sie fragen können, und es gilt nur die Freigabe-Einstellung des jeweiligen Agenten.",
     "pushHarder": "Mehr herausholen",
     "pushHarderHint": "Mehr Aufgaben gleichzeitig: Nur 0,5 GB Arbeitsspeicher bleiben frei, und ein ausgelasteter Prozessor hält sie nicht auf. Deine eigenen Apps können langsamer werden.",
     "belongs": "Gehört dem Workspace",

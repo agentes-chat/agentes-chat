@@ -11575,6 +11575,11 @@ export interface ComputerDevice {
   ownerUserId: string | null;
   belongsToWorkspace: boolean;
   /**
+   * An agent working on anyone else's request asks its owner before it uses their apps; false: the agent's approvals
+   * level alone decides. Absent from an older server, which has no such choice.
+   */
+  appsAskOwner?: boolean;
+  /**
    * "Help when the team's computer is full or away": fresh turns of its owner's agents (anyone's, on one marked the
    * workspace's) may think here while their own computer is full or away. An older server also sent a retired `others`.
    * `first`: "Use this computer for my agents' work", its owner's agents' asks, routines and long work start here first
@@ -11774,6 +11779,8 @@ export interface ComputerDeviceInput {
   description?: string;
   audience?: DeviceAudience;
   belongsToWorkspace?: boolean;
+  /** Its owner's to turn off (`device.apps_owner_only`); an admin may turn it on. */
+  appsAskOwner?: boolean;
   maxTasks?: number;
   pushHarder?: boolean;
   /** ADR 0237: lend its internet to the workspace's own computer (its owner); on again picks it first. */

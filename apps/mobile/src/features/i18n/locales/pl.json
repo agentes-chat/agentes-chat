@@ -2722,6 +2722,7 @@
       "tasksFull": "{{running}} w toku · na razie pełny",
       "helpTeam": "Pomagaj zespołowi",
       "helpOffWorkspace": "Wyłączone dla przestrzeni roboczej",
+      "appsAsk": "Pytaj przed użyciem aplikacji",
       "lendInternet": "Udostępniaj internet",
       "lendOnly": "Używaj tylko tego internetu",
       "wifiNear": "W tej samej sieci Wi-Fi",

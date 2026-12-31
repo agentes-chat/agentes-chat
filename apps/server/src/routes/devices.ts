@@ -171,6 +171,10 @@ const Computer = z
     memoryGb: z.number().nullable(),
     ownerUserId: z.string().nullable(),
     belongsToWorkspace: z.boolean(),
+    appsAskOwner: z.boolean().openapi({
+      description:
+        "An agent working on anyone else's request asks the computer's owner before it uses their apps (ADR 0258). False: the agent's approvals level alone decides. Without effect on a computer marked the workspace's.",
+    }),
     spill: z.object({ own: z.boolean(), first: z.boolean() }).openapi({
       description:
         "\"Help when the team's computer is full or away\" (`own`): while an agent's own computer is full or away, fresh turns of its owner's agents (anyone's, on a computer marked the workspace's) may think here, on a sign-in of the agent's owner. \"Use this computer for my agents' work\" (`first`, implies `own`): its owner's agents' asks, routines and long work start here whenever it is free.",
@@ -416,9 +420,9 @@ export function deviceAppRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        "Rename or describe a computer, change who can use it, mark it the workspace's, let it help when the team's computer is full or away, set its tasks at once",
+        "Rename or describe a computer, change who can use it, mark it the workspace's, ask its owner before others' requests use its apps, let it help when the team's computer is full or away, set its tasks at once",
       description:
-        "Its owner: anything. An admin: rename, describe, mark it the workspace's, and narrow who can use someone's own computer (`device.widen_forbidden` otherwise). Never the workspace's computer (`machine.managed`). Only its owner turns its help on (`device.spill_owner_only`), which starts installing the CLIs their agents think with that it lacks, and changes its tasks at once or Push harder (`device.tasks_owner_only`; an admin too on a computer nobody connected; never on a Cloud computer, `device.tasks_cloud`), which the computer applies: it must be online (`machine.offline`) with an app that can (`machine.outdated`). Only its owner lends its internet to the computers that borrow it (`shareInternet`, `device.share_owner_only`; on again picks it first); an admin may stop it; only a person's own computer lends (`device.share_connected_only`).",
+        "Its owner: anything. An admin: rename, describe, mark it the workspace's, and narrow who can use someone's own computer (`device.widen_forbidden` otherwise). Never the workspace's computer (`machine.managed`). Only its owner turns off being asked before others' requests use its apps (`appsAskOwner`, `device.apps_owner_only`); an admin may turn it on. Only its owner turns its help on (`device.spill_owner_only`), which starts installing the CLIs their agents think with that it lacks, and changes its tasks at once or Push harder (`device.tasks_owner_only`; an admin too on a computer nobody connected; never on a Cloud computer, `device.tasks_cloud`), which the computer applies: it must be online (`machine.offline`) with an app that can (`machine.outdated`). Only its owner lends its internet to the computers that borrow it (`shareInternet`, `device.share_owner_only`; on again picks it first); an admin may stop it; only a person's own computer lends (`device.share_connected_only`).",
       request: {
         params: MachineParams,
         body: body(
@@ -427,6 +431,7 @@ export function deviceAppRoutes(deps: AppDeps) {
             description: DescriptionInput,
             audience: Audience.optional(),
             belongsToWorkspace: z.boolean().optional(),
+            appsAskOwner: z.boolean().optional(),
             spill: z.object({ own: z.boolean().optional(), first: z.boolean().optional() }).optional(),
             maxTasks: z.number().int().min(TASK_LIMIT_BOUNDS[0]).max(TASK_LIMIT_BOUNDS[1]).optional(),
             pushHarder: z.boolean().optional(),

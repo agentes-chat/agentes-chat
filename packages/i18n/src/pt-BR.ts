@@ -6979,6 +6979,7 @@ export const ptBR = {
       unsent: "Fica nos rascunhos: nada é enviado",
       /** Code the agent runs, on the computer it works on (its own or a person's paired one). */
       computer: "Pode mudar arquivos no computador em que ele trabalha",
+      app: "Vale para este app até o fim deste pedido. Enviar, pagar ou apagar pergunta de novo",
     },
     seeWholeText: "Ver o texto inteiro",
     requestDetails: "Detalhes do pedido",
@@ -7040,6 +7041,12 @@ export const ptBR = {
         destructionNamed: "Confirmar “{{target}}”, sem como desfazer",
         disclosure: "Enviar dados privados",
         disclosureNamed: "Enviar dados privados em “{{target}}”",
+      },
+      person_apps: {
+        list: "Ver quais apps estão abertos em {{computer}}",
+        use: "Usar “{{app}}” em {{computer}}",
+        press: "Apertar “{{target}}” em “{{app}}”, em {{computer}}",
+        type: "Digitar “{{target}}” em “{{app}}”, em {{computer}}",
       },
       replaceNamed: "Substituir {{target}}",
       replaceNamedWith: "Substituir {{target}} por {{source}}",
@@ -20492,6 +20499,7 @@ export const ptBR = {
       spillOwnerOnly: "Só quem conectou este computador pode ligar a ajuda dele. Você pode desligar.",
       shareOwnerOnly:
         "Só quem conectou este computador pode deixar os agentes usarem a internet dele. Você pode desligar.",
+      appsOwnerOnly: "Só quem conectou este computador pode desligar isto. Você pode ligar.",
       shareConnectedOnly: "Só um computador que alguém conectou pode compartilhar a internet com os agentes.",
       shareOff: "Ligue “Agentes usam a internet deste computador” primeiro e depois escolha usar só a internet dele.",
       tasksOwnerOnly: "Só quem conectou este computador pode mudar quantas tarefas ele roda ao mesmo tempo.",
@@ -21200,6 +21208,9 @@ export const ptBR = {
     tasksAutoFull: "Automático · {{running}} rodando · cheio por enquanto",
     tasksAutoHint:
       "Os agentes começam tarefas em segundo plano enquanto este computador tem memória sobrando, deixando 1,5 GB livres para os seus apps. As outras esperam a vez.",
+    appsAsk: "Perguntar antes de usar apps para outros",
+    appsAskHint:
+      "Quando o pedido de outra pessoa precisa de um app deste computador, quem o conectou tem que permitir antes: uma vez por app em cada pedido, e sempre que algo for enviado, pago, publicado ou apagado. Desligado: os agentes usam os apps dele para qualquer pessoa que possa pedir, e só vale a configuração de aprovações de cada agente.",
     pushHarder: "Forçar mais",
     pushHarderHint:
       "Mais tarefas ao mesmo tempo: só 0,5 GB de memória fica livre e o processador ocupado não as segura. Os seus apps podem ficar lentos.",

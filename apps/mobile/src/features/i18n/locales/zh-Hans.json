@@ -2349,6 +2349,7 @@
       "tasksFull": "{{running}} 个运行中 · 暂时已满",
       "helpTeam": "帮助团队",
       "helpOffWorkspace": "已对工作区关闭",
+      "appsAsk": "使用应用前先询问",
       "lendInternet": "共享网络",
       "lendOnly": "只用这台电脑的网络",
       "wifiNear": "在同一 Wi-Fi 下",

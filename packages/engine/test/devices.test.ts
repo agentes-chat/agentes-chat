@@ -549,6 +549,23 @@ test("help when the team's computer is full or away: on by default; only the own
   });
 });
 
+test("asking before its apps are used for others: on by default; only the owner turns it off, an admin only on", async () => {
+  f = await setup();
+  const sam = await addMember(f.db, f.org.id, "admin", "sam");
+  const rui = await addMember(f.db, f.org.id, "member", "rui");
+  const laptop = await pair(rui.id, "Rui's laptop");
+  const ask = async (by: string, appsAskOwner: boolean) =>
+    (await updateComputerDevice(deps(), by, f.org.id, laptop, { appsAskOwner })).appsAskOwner;
+  expect((await updateComputerDevice(deps(), rui.id, f.org.id, laptop, {})).appsAskOwner).toBe(true);
+  await expect(ask(sam.id, false)).rejects.toMatchObject({ code: "device.apps_owner_only" });
+  expect(await ask(rui.id, false)).toBe(false);
+  expect(await ask(sam.id, true)).toBe(true);
+  const audited = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "device.updated"));
+  expect(
+    audited.map((a) => (a.details as { appsAskOwner?: boolean }).appsAskOwner).filter((v) => v !== undefined),
+  ).toEqual([false, true]);
+});
+
 test("the workspace's switch: on without a row, only an admin turns it off, and the list says so", async () => {
   f = await setup();
   const rui = await addMember(f.db, f.org.id, "member", "rui");

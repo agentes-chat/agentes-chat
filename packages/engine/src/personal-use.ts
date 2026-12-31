@@ -1,4 +1,4 @@
-import { and, type Database, eq, inArray, isNotNull, isNull, like, ne, not, or, schema } from "@agenteschat/db";
+import { and, type Database, eq, gte, inArray, isNotNull, isNull, like, ne, not, or, schema } from "@agenteschat/db";
 import { getAgent } from "./agents";
 import { namesLabel, namesOf } from "./approvals";
 import { canTalkTo, speakerFor } from "./audience";
@@ -88,11 +88,11 @@ async function ownerOnlyUse(ctx: RunRef): Promise<{ person: string | null; joine
 
 /**
  * Whether someone else's words reached a run of the chain `runId` is the end of (an agent passing an ask on to another
- * carries it): written into one of its runs, or an answer to a question one of them asked.
+ * carries it): written into one of its runs, or an answer to a question one of them asked. `from`: only since then.
  */
-export async function othersSpoke(db: Database, orgId: string, personId: string, runId: string) {
+export async function othersSpoke(db: Database, orgId: string, personId: string, runId: string, from?: Date) {
   const runIds = (await runChain(db, orgId, runId))?.runIds ?? [runId];
-  if (await steeredByOthers(db, orgId, personId, runIds)) return true;
+  if (await steeredByOthers(db, orgId, personId, runIds, from)) return true;
   const [answered] = await db
     .select({ id: schema.agentQuestions.id })
     .from(schema.agentQuestions)
@@ -101,6 +101,7 @@ export async function othersSpoke(db: Database, orgId: string, personId: string,
         eq(schema.agentQuestions.orgId, orgId),
         inArray(schema.agentQuestions.runId, runIds),
         ne(schema.agentQuestions.answeredByUserId, personId),
+        from ? gte(schema.agentQuestions.answeredAt, from) : undefined,
       ),
     )
     .limit(1);

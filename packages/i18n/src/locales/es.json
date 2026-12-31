@@ -6611,7 +6611,8 @@
       "noUndo": "No se puede deshacer",
       "revert": "Se puede deshacer con un revert",
       "unsent": "Queda en borradores: no se envía nada",
-      "computer": "Puede cambiar archivos en el ordenador donde trabaja"
+      "computer": "Puede cambiar archivos en el ordenador donde trabaja",
+      "app": "Vale para esta app hasta que termine este pedido. Enviar, pagar o borrar vuelve a preguntar"
     },
     "seeWholeText": "Ver el texto completo",
     "requestDetails": "Detalles de la solicitud",
@@ -6675,6 +6676,12 @@
         "destructionNamed": "Confirmar “{{target}}”, sin vuelta atrás",
         "disclosure": "Enviar datos privados",
         "disclosureNamed": "Enviar datos privados con “{{target}}”"
+      },
+      "person_apps": {
+        "list": "Ver qué apps están abiertas en {{computer}}",
+        "use": "Usar “{{app}}” en {{computer}}",
+        "press": "Pulsar “{{target}}” en “{{app}}”, en {{computer}}",
+        "type": "Escribir “{{target}}” en “{{app}}”, en {{computer}}"
       },
       "replaceNamed": "Reemplazar {{target}}",
       "replaceNamedWith": "Reemplazar {{target}} por {{source}}",
@@ -20164,6 +20171,7 @@
       "widenForbidden": "Los admins solo pueden restringir quién usa el dispositivo propio de alguien.",
       "spillOwnerOnly": "Solo quien conectó esta computadora puede activar su ayuda. Tú puedes desactivarla.",
       "shareOwnerOnly": "Solo quien conectó esta computadora puede dejar que los agentes usen su internet. Tú puedes desactivarlo.",
+      "appsOwnerOnly": "Solo quien conectó esta computadora puede desactivar esto. Tú puedes activarlo.",
       "shareConnectedOnly": "Solo una computadora que alguien conectó puede compartir su internet con los agentes.",
       "shareOff": "Primero activa “Los agentes usan el internet de esta computadora” y luego elige usar solo su internet.",
       "tasksOwnerOnly": "Solo quien conectó esta computadora puede cambiar cuántas tareas ejecuta a la vez.",
@@ -20855,6 +20863,8 @@
     "tasksAutoRoom": "Automático · {{running}} en curso · caben unas {{more}} más",
     "tasksAutoFull": "Automático · {{running}} en curso · lleno por ahora",
     "tasksAutoHint": "Los agentes inician tareas en segundo plano mientras este ordenador tiene memoria de sobra, dejando 1,5 GB libres para tus propias apps. Las demás esperan su turno.",
+    "appsAsk": "Preguntar antes de usar apps para otros",
+    "appsAskHint": "Cuando el pedido de otra persona necesita una app de esta computadora, quien la conectó tiene que permitirlo antes: una vez por app en cada pedido, y siempre que algo se envíe, pague, publique o elimine. Desactivado: los agentes usan sus apps para cualquiera que pueda pedírselo, y solo se aplica la configuración de aprobaciones de cada agente.",
     "pushHarder": "Exigir más",
     "pushHarderHint": "Más tareas a la vez: solo quedan libres 0,5 GB de memoria y un procesador ocupado no las detiene. Tus propias apps pueden ir más lentas.",
     "belongs": "Pertenece al espacio de trabajo",

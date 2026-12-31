@@ -228,8 +228,8 @@ export interface ToolOutput {
   /** `request_secret` only: suspend the run until the person answers this request (ADR 0027). */
   waitForSecret?: { requestId: string };
   /**
-   * `personal_browser` only: it stopped before an action a person decides (ADR 0341 §5), whatever the agent's approvals
-   * say. `snapshot` is what the card shows and what approving binds: the approved call gets it back in `input.snapshot`.
+   * One person's own browser (`personal_browser`, ADR 0341 §5) or the apps on their computer (`apps_*`, ADR 0258): it
+   * stopped before something that person decides, whatever the agent's approvals say. `snapshot` is what the card shows and what approving binds: the approved call gets it back in `input.snapshot`.
    */
   held?: { why: string; snapshot: Record<string, unknown> };
   /** `schedule_action` only: suspend the run until a person decides this approval (`prepareAhead` made it). */
@@ -442,8 +442,11 @@ export interface ToolDefinition {
    * who the run works for, or this agent's; for `send_file_to_url`, whether the address is one a file may go to.
    */
   ownFiles?(input: Record<string, unknown>, person: string): Promise<boolean>;
-  /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */
-  describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string };
+  /**
+   * Human summary of a call, for approval cards; undefined: its name and input say it. `whole`: for one to read first,
+   * so nothing of it is left out.
+   */
+  describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string } | undefined;
   /**
    * Its detail is an email the cards draw as plain text, and keeps itself short: stored word for word, since the card's
    * cut (`APPROVAL_DETAIL_CHARS`) would take what has to be read.

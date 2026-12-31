@@ -2473,6 +2473,7 @@
       "tasksFull": "{{running}} çalışıyor · şimdilik dolu",
       "helpTeam": "Ekibe yardım et",
       "helpOffWorkspace": "Çalışma alanı için kapalı",
+      "appsAsk": "Uygulamadan önce sor",
       "lendInternet": "İnternetini ödünç ver",
       "lendOnly": "Yalnızca bu interneti kullan",
       "wifiNear": "Aynı Wi-Fi ağında",

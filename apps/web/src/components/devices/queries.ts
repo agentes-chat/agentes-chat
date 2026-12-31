@@ -103,14 +103,15 @@ export function useUpdateComputer(orgId: string) {
   return useDevicesMutation(
     orgId,
     ({ id, ...input }: ComputerDeviceInput & { id: string }) => api.devices.updateComputer(orgId, id, input),
-    // Its name, who may use it, whose it is, its limit and its help show at once.
-    ({ id, name, description, audience, belongsToWorkspace, maxTasks, spill }) => [
+    // Its name, who may use it, whose it is, whether its apps ask, its limit and its help show at once.
+    ({ id, name, description, audience, belongsToWorkspace, appsAskOwner, maxTasks, spill }) => [
       computerEdit(orgId, id, (c) => ({
         ...c,
         ...(name !== undefined ? { name } : {}),
         ...(description !== undefined ? { description } : {}),
         ...(audience !== undefined ? { audience } : {}),
         ...(belongsToWorkspace !== undefined ? { belongsToWorkspace } : {}),
+        ...(appsAskOwner !== undefined ? { appsAskOwner } : {}),
         ...(maxTasks !== undefined ? { maxTasks } : {}),
         ...(spill ? { spill: { ...c.spill, ...spill } } : {}),
       })),

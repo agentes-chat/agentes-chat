@@ -568,6 +568,30 @@ function ComputerPage({ machineId }: { machineId: string }) {
             hint={t("devices.who.computerHint")}
             onChange={(audience: DeviceAudience) => save({ id: d.id, audience })}
           />
+          {/* One person's own computer: others' requests ask them before its apps are used. Theirs to turn off; an
+              admin may only turn it on. The workspace's asks nobody, and a server install has nobody's apps. */}
+          {d.appsAskOwner !== undefined &&
+            d.mayManage &&
+            d.ownerUserId !== null &&
+            !d.belongsToWorkspace &&
+            !d.systemMode && (
+              <SettingRow
+                id="dv-pc-apps"
+                title={t("devices.appsAsk")}
+                hint={
+                  owner || !d.appsAskOwner
+                    ? t("devices.appsAskHint")
+                    : t("common.joinSentences", { a: t("devices.appsAskHint"), b: t("devices.line.tasksOwner") })
+                }
+              >
+                <Switch
+                  id="dv-pc-apps-switch"
+                  checked={d.appsAskOwner}
+                  disabled={!owner && d.appsAskOwner}
+                  onCheckedChange={(on) => save({ id: d.id, appsAskOwner: on })}
+                />
+              </SettingRow>
+            )}
           {/* Tasks start on room there: what's running and what still fits, and the owner's Push harder. */}
           {d.taskRoom && (
             <SettingRow

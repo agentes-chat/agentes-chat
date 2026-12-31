@@ -6016,6 +6016,9 @@
   "settings.machine.helpOffWorkspace": {
     "value": "Off for the workspace"
   },
+  "settings.machine.appsAsk": {
+    "value": "Ask before using apps"
+  },
   "settings.machine.lendInternet": {
     "value": "Lend its internet"
   },

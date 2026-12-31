@@ -6424,7 +6424,8 @@
       "noUndo": "Kan niet ongedaan worden gemaakt",
       "revert": "Kan ongedaan worden gemaakt met een revert",
       "unsent": "Blijft bij de concepten: er wordt niets verstuurd",
-      "computer": "Kan bestanden wijzigen op de computer waarop hij werkt"
+      "computer": "Kan bestanden wijzigen op de computer waarop hij werkt",
+      "app": "Geldt voor deze app tot dit verzoek klaar is. Verzenden, betalen of verwijderen vraagt opnieuw"
     },
     "seeWholeText": "Hele tekst bekijken",
     "requestDetails": "Details van het verzoek",
@@ -6484,6 +6485,12 @@
         "destructionNamed": "“{{target}}” bevestigen, zonder weg terug",
         "disclosure": "Privégegevens verzenden",
         "disclosureNamed": "Privégegevens verzenden met “{{target}}”"
+      },
+      "person_apps": {
+        "list": "Bekijken welke apps open zijn op {{computer}}",
+        "use": "“{{app}}” gebruiken op {{computer}}",
+        "press": "Op “{{target}}” drukken in “{{app}}” op {{computer}}",
+        "type": "“{{target}}” typen in “{{app}}” op {{computer}}"
       },
       "replaceNamed": "{{target}} vervangen",
       "replaceNamedWith": "{{target}} vervangen door {{source}}",
@@ -19636,6 +19643,7 @@
       "widenForbidden": "Admins kunnen alleen beperken wie iemands eigen apparaat mag gebruiken.",
       "spillOwnerOnly": "Alleen wie deze computer heeft gekoppeld kan zijn hulp aanzetten. Jij kunt hem uitzetten.",
       "shareOwnerOnly": "Alleen wie deze computer heeft verbonden, kan agents het internet ervan laten gebruiken. Jij kunt het uitzetten.",
+      "appsOwnerOnly": "Alleen wie deze computer heeft verbonden, kan dit uitzetten. Jij kunt het aanzetten.",
       "shareConnectedOnly": "Alleen een computer die iemand heeft verbonden, kan zijn internet met de agents delen.",
       "shareOff": "Zet eerst ‘Agents gebruiken het internet van deze computer’ aan en kies daarna om alleen het internet daarvan te gebruiken.",
       "tasksOwnerOnly": "Alleen wie deze computer heeft gekoppeld, kan wijzigen hoeveel taken hij tegelijk uitvoert.",
@@ -20319,6 +20327,8 @@
     "tasksAutoRoom": "Automatisch · {{running}} bezig · ruimte voor ongeveer {{more}} meer",
     "tasksAutoFull": "Automatisch · {{running}} bezig · voorlopig vol",
     "tasksAutoHint": "Agenten starten achtergrondtaken zolang deze computer geheugen over heeft, en houden 1,5 GB vrij voor je eigen apps. De rest wacht op zijn beurt.",
+    "appsAsk": "Vragen voordat apps voor anderen worden gebruikt",
+    "appsAskHint": "Als het verzoek van iemand anders een app op deze computer nodig heeft, moet de persoon die hem heeft verbonden het eerst toestaan: één keer per app voor elk verzoek, en elke keer dat er iets wordt verzonden, betaald, gepubliceerd of verwijderd. Uit: agents gebruiken de apps voor iedereen die het ze kan vragen, en alleen de goedkeuringsinstelling van elke agent geldt.",
     "pushHarder": "Harder pushen",
     "pushHarderHint": "Meer taken tegelijk: er blijft maar 0,5 GB geheugen vrij en een drukke processor houdt ze niet tegen. Je eigen apps kunnen trager worden.",
     "belongs": "Hoort bij de werkruimte",

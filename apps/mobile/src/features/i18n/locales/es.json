@@ -2593,6 +2593,7 @@
       "tasksFull": "{{running}} en curso · lleno por ahora",
       "helpTeam": "Ayudar al equipo",
       "helpOffWorkspace": "Apagado para el espacio de trabajo",
+      "appsAsk": "Preguntar antes de usar apps",
       "lendInternet": "Prestar su internet",
       "lendOnly": "Usar solo este internet",
       "wifiNear": "En la misma wifi",

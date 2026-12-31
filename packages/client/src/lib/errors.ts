@@ -241,6 +241,7 @@ const KNOWN = {
   "device.widen_forbidden": "errors.device.widenForbidden",
   "device.spill_owner_only": "errors.device.spillOwnerOnly",
   "device.share_owner_only": "errors.device.shareOwnerOnly",
+  "device.apps_owner_only": "errors.device.appsOwnerOnly",
   "device.share_connected_only": "errors.device.shareConnectedOnly",
   "device.share_off": "errors.device.shareOff",
   "device.tasks_owner_only": "errors.device.tasksOwnerOnly",

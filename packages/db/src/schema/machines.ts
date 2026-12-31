@@ -425,6 +425,11 @@ export const machines = pgTable(
     /** An admin marked it the workspace's: it stays when its pairer leaves (an `owner` rule then reads as everyone). */
     belongsToWorkspace: boolean().notNull().default(false),
     /**
+     * On a person's own computer: an agent working on anyone else's request asks that person before it uses their apps
+     * (ADR 0258, addendum of 2026-12-31). Off: the agent's approvals level alone decides. Only that person turns it off.
+     */
+    appsAskOwner: boolean().notNull().default(true),
+    /**
      * "Help when the team's computer is full or away" (ADR 0233): while an agent's own computer is full or away, a
      * fresh turn of its owner's agents (anyone's, on a computer marked the workspace's) may think here instead, on a
      * sign-in of the agent's owner. Only whoever connected it turns it on.

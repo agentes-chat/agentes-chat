@@ -149,6 +149,8 @@ export interface ComputerDevice {
   memoryGb: number | null;
   ownerUserId: string | null;
   belongsToWorkspace: boolean;
+  /** An agent on anyone else's request asks its owner before it uses their apps (`machines.apps_ask_owner`, ADR 0258). */
+  appsAskOwner: boolean;
   /**
    * "Help when the team's computer is full or away" (`machines.spill_own`, ADR 0233): fresh turns of its owner's
    * agents (anyone's, on one marked the workspace's) may think here while their own computer is full or away.
@@ -673,6 +675,7 @@ export async function listDevices(
       memoryGb: m.size?.memoryGb ?? null,
       ownerUserId: m.pairedByUserId,
       belongsToWorkspace: m.belongsToWorkspace,
+      appsAskOwner: m.appsAskOwner,
       spill: { own: m.spillOwn, first: m.spillFirst },
       shareInternet:
         lendsInternet && m.kind === "connected"
@@ -853,6 +856,8 @@ export interface ComputerDeviceInput {
   description?: string;
   audience?: DeviceAudience;
   belongsToWorkspace?: boolean;
+  /** ADR 0258: anyone else's request asks its owner before an agent uses their apps. Its owner's to turn off. */
+  appsAskOwner?: boolean;
   spill?: { own?: boolean; first?: boolean };
   /** Background tasks at once (`TASK_LIMIT_BOUNDS`): the computer applies it, so it must be online. */
   maxTasks?: number;
@@ -871,7 +876,7 @@ export interface ComputerDeviceInput {
  * `PATCH …/devices/computers/{machineId}`: its owner changes anything; an admin renames or describes it, marks it the workspace's,
  * and narrows its rule (widens it only on the workspace's own devices). Never the workspace's computer. "Help when the
  * team's computer is full or away" is its owner's to turn on (agents would think on their computer); an admin only
- * turns it off.
+ * turns it off. Asking its owner before others' requests use their apps is the other way round: theirs to turn off.
  * How many tasks it runs at once is its owner's too (their computer's memory), an admin's only on one nobody connected.
  */
 export async function updateComputerDevice(
@@ -904,6 +909,12 @@ export async function updateComputerDevice(
     Object.assign(set, { audienceMode: next.mode, audienceUserIds: next.userIds, audienceRoleIds: next.roleIds });
   }
   if (input.belongsToWorkspace !== undefined) set.belongsToWorkspace = input.belongsToWorkspace;
+  if (input.appsAskOwner !== undefined) {
+    if (!input.appsAskOwner && !owner) {
+      throw new ForbiddenError("Only the device's owner can turn this off", "device.apps_owner_only");
+    }
+    set.appsAskOwner = input.appsAskOwner;
+  }
   const help = input.spill?.own;
   const first = input.spill?.first;
   if ((help || first) && !owner) {

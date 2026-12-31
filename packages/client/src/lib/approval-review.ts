@@ -3,7 +3,7 @@ import { DRIVE_LINK_DEFAULT_MINUTES } from "@agenteschat/tokens/files";
 import type { TFunction } from "i18next";
 import type { Approval, RunStep } from "../api/types";
 import { approvalAction, approvalTraits } from "./approval-kind";
-import { approvalLetter, approvalReadsOnly, postOf } from "./approval-words";
+import { approvalLetter, approvalReadsOnly, appsAskOf, postOf } from "./approval-words";
 import { sentLine } from "./text";
 import { toolKey } from "./tool-labels";
 
@@ -247,7 +247,7 @@ export function approvalChange(
 }
 
 /** The one warning a request carries, when it has one worth saying: production, leaving the company, no way back. */
-export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "unsent" | "computer";
+export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "unsent" | "computer" | "app";
 
 /**
  * The app's tools that run code on the computer the agent works on: its own, or a person's paired one (the approval
@@ -258,7 +258,7 @@ const ON_COMPUTER = new Set(["run_code", "run_skill_script"]);
 /**
  * Its warning line (ADR 0273): what approving does that can't be taken back or reaches outside, from what the request
  * says (`approvalTraits`), never guessed. A merge says it can be reverted, code says it can change files on the
- * computer it runs on; a request with nothing to warn of says nothing. `tone`: "warn" for what can't be taken back or
+ * computer it runs on, an app on someone's own computer how far the yes goes; a request with nothing to warn of says nothing. `tone`: "warn" for what can't be taken back or
  * goes to production.
  */
 export function approvalWarning(
@@ -272,6 +272,7 @@ export function approvalWarning(
   if (action === "merge") return { warning: "revert", tone: "quiet" };
   if (traits.includes("unsent")) return { warning: "unsent", tone: "quiet" };
   if (!a.connector && ON_COMPUTER.has(a.tool)) return { warning: "computer", tone: "quiet" };
+  if (appsAskOf(a)?.app) return { warning: "app", tone: "quiet" };
   return null;
 }
 

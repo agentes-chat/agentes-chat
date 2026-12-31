@@ -2820,6 +2820,8 @@ export const featureKeysEn = {
       helpTeam: "Help the team",
       /** Under a computer's help while an admin has turned help off for the whole workspace. */
       helpOffWorkspace: "Off for the workspace",
+      /** Others' requests ask the computer's person before an agent uses its apps (ADR 0258). */
+      appsAsk: "Ask before using apps",
       /** Its owner lends its internet to the workspace's computer (ADR 0237). */
       lendInternet: "Lend its internet",
       lendOnly: "Use only this internet",

@@ -302,6 +302,7 @@
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","card":"machines.access.grantTitle"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","card":"machines.renameTitle"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","card":"machines.renameTitle","title":"machines.name"},
+  {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.appsAsk","hint":"devices.appsAskHint"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.maxTasks","hint":"devices.tasksAutoHint"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.pushHarder","hint":"devices.pushHarderHint"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.helpUse","hint":"devices.helpUseTeamHint","choices":["devices.helpUses.first","devices.helpUses.help","devices.helpUses.off"]},

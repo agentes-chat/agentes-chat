@@ -6617,7 +6617,8 @@
       "noUndo": "Irréversible",
       "revert": "Annulable avec un revert",
       "unsent": "Reste dans les brouillons : rien n'est envoyé",
-      "computer": "Peut modifier des fichiers sur l’ordinateur où il travaille"
+      "computer": "Peut modifier des fichiers sur l’ordinateur où il travaille",
+      "app": "Vaut pour cette app jusqu’à la fin de cette demande. Envoyer, payer ou supprimer redemande"
     },
     "seeWholeText": "Voir tout le texte",
     "requestDetails": "Détails de la demande",
@@ -6681,6 +6682,12 @@
         "destructionNamed": "Confirmer « {{target}} », sans retour possible",
         "disclosure": "Envoyer des données privées",
         "disclosureNamed": "Envoyer des données privées avec « {{target}} »"
+      },
+      "person_apps": {
+        "list": "Voir quelles apps sont ouvertes sur {{computer}}",
+        "use": "Utiliser « {{app}} » sur {{computer}}",
+        "press": "Appuyer sur « {{target}} » dans « {{app}} », sur {{computer}}",
+        "type": "Saisir « {{target}} » dans « {{app}} », sur {{computer}}"
       },
       "replaceNamed": "Remplacer {{target}}",
       "replaceNamedWith": "Remplacer {{target}} par {{source}}",
@@ -20238,6 +20245,7 @@
       "widenForbidden": "Les admins peuvent seulement restreindre qui utilise l'appareil personnel de quelqu'un.",
       "spillOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut activer son aide. Tu peux la désactiver.",
       "shareOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut laisser les agents utiliser sa connexion internet. Vous pouvez la couper.",
+      "appsOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut désactiver cette option. Vous pouvez l'activer.",
       "shareConnectedOnly": "Seul un ordinateur que quelqu’un a connecté peut partager sa connexion internet avec les agents.",
       "shareOff": "Activez d’abord « Les agents utilisent la connexion internet de cet ordinateur », puis choisissez d’utiliser uniquement son internet.",
       "tasksOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut changer le nombre de tâches qu'il exécute en même temps.",
@@ -20929,6 +20937,8 @@
     "tasksAutoRoom": "Automatique · {{running}} en cours · place pour environ {{more}} de plus",
     "tasksAutoFull": "Automatique · {{running}} en cours · plein pour l'instant",
     "tasksAutoHint": "Les agents lancent des tâches en arrière-plan tant que cet ordinateur a de la mémoire à revendre, en gardant 1,5 Go libres pour vos propres apps. Les autres attendent leur tour.",
+    "appsAsk": "Demander avant d'utiliser des apps pour d'autres",
+    "appsAskHint": "Quand la demande d'une autre personne a besoin d'une app de cet ordinateur, la personne qui l'a connecté doit d'abord l'autoriser : une fois par app pour chaque demande, et chaque fois que quelque chose est envoyé, payé, publié ou supprimé. Désactivé : les agents utilisent ses apps pour toute personne qui peut leur demander, et seul le réglage des approbations de chaque agent s'applique.",
     "pushHarder": "Pousser plus fort",
     "pushHarderHint": "Plus de tâches à la fois : seuls 0,5 Go de mémoire restent libres et un processeur occupé ne les retient pas. Vos propres apps peuvent ralentir.",
     "belongs": "Appartient à l'espace de travail",

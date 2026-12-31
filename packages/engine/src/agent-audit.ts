@@ -98,11 +98,11 @@ const MAX_TITLE = 200;
 
 /** The call in words, as its approval card says it ("Sentry: List issues"); null when the tool has none. */
 export function callTitle(
-  tool: { describe?: (input: Record<string, unknown>) => { title: string } },
+  tool: { describe?: (input: Record<string, unknown>) => { title: string } | undefined },
   input: Record<string, unknown>,
 ): string | null {
   try {
-    return tool.describe?.(input).title ?? null;
+    return tool.describe?.(input)?.title ?? null;
   } catch {
     return null;
   }
