@@ -282,6 +282,30 @@ test("open by itself, its text holds its place on the way, and an email that com
   expect(readings(state)).toBe(1);
 });
 
+test("opened again, it is read before it opens: with another email since it stays a line, and so when that read fails", async () => {
+  const { api, state, fake } = await open(TAB);
+  await folder("Spam");
+  await click(button(BANK));
+  await click(button("Spam"));
+  expect(readings(state)).toBe(1);
+  const items = fake.conversations.get("bank")?.items;
+  if (!items?.[0] || !api.agentEmail) throw new Error("no sample");
+  items.push({ ...items[0], id: "b2", fromAddress: "later@example.net" });
+  await click(button(BANK));
+  expect(line(/^accounts@example.net/).row.getAttribute("aria-expanded")).toBe("false");
+  expect(line(/^later@example.net/).row.getAttribute("aria-expanded")).toBe("false");
+  await click(button("Spam"));
+  // What is kept is of one again, and no newer word of it comes.
+  items.pop();
+  await click(button(BANK));
+  await click(button("Spam"));
+  const before = readings(state);
+  api.agentEmail.thread = () => Promise.reject(new ApiError(500, "internal", "Down"));
+  await click(button(BANK));
+  expect(line(/^accounts@example.net/).row.getAttribute("aria-expanded")).toBe("false");
+  expect(readings(state)).toBe(before);
+});
+
 test("let out and held again while it is open, it stays a line", async () => {
   const { state, fake, services } = await open(TAB);
   await folder("Spam");

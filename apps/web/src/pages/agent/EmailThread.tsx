@@ -174,10 +174,13 @@ export function EmailThread({
   const [firstId, setFirstId] = useState<string>();
   if (firstId === undefined && items.length > 0) setFirstId(items[firstShown(items, from)]?.id);
   // Pressed in Spam, one alone in its conversation opens by itself: that press was for it. Once, and settled by the first
-  // read since: nothing that comes in later opens, nor what is held only then.
+  // read since: nothing that comes in later opens, nor what is held only then. What is kept from an earlier opening may
+  // lack an email or a virus found since: it is never opened by, and one alone in it isn't drawn until that read ends.
   const [opens, setOpens] = useState(fromSpam);
   const lone = items.length === 1 && !thread.data?.more && items[0]?.state === "held";
-  if (opens && !lone && items.length > 0 && thread.isFetchedAfterMount) setOpens(false);
+  const fresh = thread.isFetchedAfterMount && thread.failureCount === 0;
+  const settling = opens && !fresh && thread.isFetching && thread.failureCount === 0;
+  if (opens && !settling && items.length > 0 && !(lone && fresh)) setOpens(false);
   const older = whole
     ? 0
     : Math.max(
@@ -258,7 +261,7 @@ export function EmailThread({
                 {now.mine ? t("agentEmail.waitingYou") : t("agentEmail.waitsOther", g)}
               </FactLine>
             ))}
-          {thread.isPending ? (
+          {thread.isPending || (settling && lone) ? (
             <LoadingList count={2} />
           ) : (
             <ol className="agp-list agp-mail__thread" ref={emails} tabIndex={-1}>

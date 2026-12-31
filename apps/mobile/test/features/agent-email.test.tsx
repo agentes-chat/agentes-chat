@@ -3,6 +3,7 @@ import { type AgentEmailItem, type AgentEmailThread, type ApiClient, ApiError, k
 import { PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import { isolate } from "@agenteschat/client/lib/format";
 import { environmentManager } from "@tanstack/react-query";
+import { useState } from "react";
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { EMAIL_HEALTH } from "../../../web/test/fakes/agent-email";
 import { emailDomainRefusals } from "../../../web/test/fakes/email-domain";
@@ -14,6 +15,7 @@ import {
   asked,
   controls,
   field,
+  leave,
   meAsAdmin,
   meWithRole,
   ORG_ID,
@@ -1036,6 +1038,8 @@ describe("a conversation", () => {
   const readings = (state: Awaited<ReturnType<typeof inSpam>>["state"]) => asked(state, "agentEmail.heldText").length;
   /** `inSpam`, by a press on its row in `folder`. */
   const pressedIn = (folder: "spam" | "inbox", ...rest: Parameters<typeof inSpam>) => {
+    // The row is pressed in the list, with no conversation up.
+    leave();
     openAgentEmailThread(ADA_ID, "th-1", folder);
     return inSpam(...rest);
   };
@@ -1106,6 +1110,39 @@ describe("a conversation", () => {
     Object.assign(items[0] ?? {}, { state: "held", reason: "person", text: null, releasable: true });
     await reread(client);
     expect(isOpen(/^Northwind Supplies/)).toBe("false");
+    expect(readings(state)).toBe(1);
+  });
+
+  test("opened again, it is read before it opens, and a double tap leaves nothing for a link to find", async () => {
+    let items: AgentEmailItem[] = [];
+    let turn: (on: boolean) => void = () => {};
+    function Stack() {
+      const [on, setOn] = useState(false);
+      turn = setOn;
+      return on ? <AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="spam" /> : null;
+    }
+    const { state } = await show(<Stack />, {
+      server: withMail((mail) => {
+        items = [item({ state: "held", reason: "injection", text: null, releasable: true })];
+        mail.conversations.set("th-1", { id: "th-1", subject: "Prize", items, more: false });
+        mail.heldTexts.set("it-1", "Click here");
+      }),
+    });
+    const goTo = async (taps: number) => {
+      await tell(() => turn(false));
+      if (taps) openAgentEmailThread(ADA_ID, "th-1", "spam");
+      await tell(() => turn(true));
+      if (taps > 1) openAgentEmailThread(ADA_ID, "th-1", "spam");
+      await tell(() => {});
+    };
+    await goTo(2);
+    expect(isOpen(/^Northwind Supplies/)).toBe("true");
+    await goTo(0);
+    expect(isOpen(/^Northwind Supplies/)).toBe("false");
+    expect(readings(state)).toBe(1);
+    items.push({ ...(items[0] as AgentEmailItem), id: "it-2", fromName: "Later" });
+    await goTo(1);
+    expect([isOpen(/^Northwind Supplies/), isOpen(/^Later/)]).toEqual(["false", "false"]);
     expect(readings(state)).toBe(1);
   });
 
