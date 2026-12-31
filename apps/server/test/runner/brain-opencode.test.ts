@@ -134,7 +134,9 @@ for (const [shape, lower] of Object.entries({ 'a "*" first': { "*": "ask", ...LO
 test("the turn's rules are its own agent's too, under a name of ours: rules for OpenCode's agents aren't for it", () => {
   for (const turn of [{}, { chat: true }, { mute: true }]) {
     const config = JSON.parse(opencodeConfig({ profile: "plan", ...turn }));
-    expect(config.agent).toEqual({ [OPENCODE_AGENT]: { mode: "primary", permission: config.permission } });
+    expect(config.agent[OPENCODE_AGENT]).toEqual({ mode: "primary", permission: config.permission });
+    // Words of a call never go to the model a second time, for a title.
+    expect(config.agent.title).toEqual("mute" in turn ? { disable: true } : undefined);
   }
 });
 
@@ -218,6 +220,8 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
     GH_CONFIG_DIR: "/home/p/.config/gh",
     ANTHROPIC_API_KEY: "sk-ant-x",
   });
+  // OpenCode 1's web server answers nobody else on the computer.
+  expect(env.OPENCODE_SERVER_PASSWORD).toMatch(/^[0-9a-f-]{36}$/);
   expect(env.Opencode_Config).toBeUndefined();
   expect(env.OPENCODE_PERMISSION).toBeUndefined();
   expect(env.OPENCODE_DISABLE_CLAUDE_CODE).toBeUndefined();

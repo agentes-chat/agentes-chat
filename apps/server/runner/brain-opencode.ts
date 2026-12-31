@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import type { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
@@ -285,7 +286,11 @@ export function opencodeConfig(input: {
   return JSON.stringify({
     // For the subagents 1.x's `task` starts; the turn's own agent has them by name.
     permission,
-    agent: { [OPENCODE_AGENT]: { mode: "primary", permission } },
+    agent: {
+      [OPENCODE_AGENT]: { mode: "primary", permission },
+      // Its title would be a second call to the model, with the call's words in it.
+      ...(input.mute ? { title: { disable: true } } : {}),
+    },
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
     share: "disabled",
     autoupdate: false,
@@ -627,6 +632,8 @@ export function opencodeTurnEnv(input: {
   env.OPENCODE_CONFIG_DIR = input.configDir;
   env.OPENCODE_CONFIG_CONTENT = input.config;
   if (input.account?.key) env[OPENCODE_KEY_ENV] = input.account.key;
+  // OpenCode 1's `acp` opens a web server on 127.0.0.1 that runs commands and shows conversations to whoever asks.
+  env.OPENCODE_SERVER_PASSWORD = randomUUID();
   env.OPENCODE_DISABLE_PROJECT_CONFIG = "1";
   env.OPENCODE_DISABLE_AUTOUPDATE = "1";
   // Language servers would be downloaded, unpinned, into each agent's home.
