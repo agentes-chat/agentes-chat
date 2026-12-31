@@ -35,9 +35,9 @@ import { type AgentRun, askedByRunOf, isCliFailure } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { scrubSignIns } from "./tool-detail";
 import { LOCKED_RUN, upFrontTool } from "./tools/directory";
-import { outsideFed } from "./tools/run-policy";
+import { outsideFed, WIDGET_UP_FRONT_MAX, widgetUpFront } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
-import type { ToolContext } from "./tools/types";
+import type { ToolContext, ToolDefinition } from "./tools/types";
 
 const {
   agents,
@@ -513,12 +513,20 @@ const RIGHT_HAND_UP_FRONT = [
 /**
  * The tool groups of a run whose Claude Code turns are locked to our tools (`LOCKED_RUN`). The person's own browser is
  * listed wherever the run has it: its page is read before the first turn, and its lines run as they are written, which
- * a call through `use_tool` doesn't do (ADR 0341 §7).
+ * a call through `use_tool` doesn't do (ADR 0341 §7). `widgetTools`: what a widget's refresh was granted, which starts
+ * with what it reads with in hand (`widgetUpFront`, ADR 0135 §19), as on an unlocked turn.
  */
-export const lockedToolGroups = (agent: Pick<Agent, "builtin">): string[] => [
+export const lockedToolGroups = (
+  agent: Pick<Agent, "builtin">,
+  widgetTools: readonly ToolDefinition[] = [],
+): string[] => [
   LOCKED_RUN,
   upFrontTool(PERSONAL_BROWSER),
   ...(isRightHand(agent) ? ["setup", ...RIGHT_HAND_UP_FRONT.map(upFrontTool)] : []),
+  ...widgetTools
+    .filter(widgetUpFront)
+    .slice(0, WIDGET_UP_FRONT_MAX)
+    .map((t) => upFrontTool(t.name)),
 ];
 
 /** Whether a computer turn has no shell of its own (`turnLock`: `chat` or `files`). */

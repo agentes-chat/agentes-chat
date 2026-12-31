@@ -3055,7 +3055,10 @@ async function executeRunInner(
     needsContext && every && agent ? lockAtStart({ db, machines: deps.machines }, agent, authority) : null,
   ]);
   // The tools granted are the same either way (`listsTheSame`): only which of them are listed changes.
-  if (lock === "chat" && agent) ctx.loadedGroups = lockedToolGroups(agent);
+  if (lock === "chat" && agent) {
+    const from = await authority();
+    ctx.loadedGroups = lockedToolGroups(agent, from.kind === "routine" && from.brief?.widget ? granted : []);
+  }
   prof.part("tools_granted");
   // Both tools may be behind find_tools. Check the grant, independent of which group is open.
   const canReviewImages =

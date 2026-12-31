@@ -10,7 +10,9 @@ import {
   type BrainTool,
   type BrainTurn,
   bridgeToolsFor,
+  channelTopic,
   createApprovalRequestToolSource,
+  createDashboard,
   createIntegrationApp,
   createJobHandlers,
   createPersonalBrowserToolSource,
@@ -19,22 +21,29 @@ import {
   decideApproval,
   drainOutbox,
   EVERY_TOOL,
+  executeRoutineRun,
   executeToolForRun,
   grantScopes,
+  insertWidget,
   listApprovals,
   type MachineStatus,
   openDm,
   postAsApp,
   postPersonMessage,
+  queueRoutineRun,
   RIGHT_HAND,
   rightHandPrompt,
   setAgentBrain,
+  syncWidgetRoutine,
+  type ToolDefinition,
+  type ToolSource,
   turnLock,
 } from "../src";
 import { enableCaches } from "../src/cache";
 import { absorbBrowserCall, type ToolSideEffects } from "../src/run-tools";
 import { computerAgent, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { routineDeps, routineRow } from "./routine-fixtures";
 
 /**
  * A Claude Code turn locked to our tools (`turnLock` `chat`) has no ToolSearch, so every tool it is given goes whole on
@@ -74,6 +83,7 @@ async function world(
   options: {
     status?: Partial<MachineStatus>;
     reply?: NonNullable<Parameters<typeof setup>[0]>["reply"];
+    toolSources?: ToolSource[];
     script?: (n: number, turn: BrainTurn, machineId: string) => AsyncIterable<BrainEvent> | BrainEvent[];
   } = {},
 ) {
@@ -93,6 +103,7 @@ async function world(
       createProductHelpToolSource("selfhost"),
       createTeamStatusToolSource(),
       createPersonalBrowserToolSource({ pubsub: createMemoryPubSub(), secret: "test" }),
+      ...(options.toolSources ?? []),
     ],
   });
   f = fx;
@@ -357,6 +368,70 @@ test("a computer whose commands are off lists short", async () => {
   expect(w.listed[0]?.groups).toEqual(LOCKED);
 }, 60_000);
 
+test("a widget's refresh in a locked turn has its connected apps' reads in hand, and no other tool of theirs", async () => {
+  const crm = Bun.randomUUIDv7();
+  const appTool = (name: string, scope: string): ToolDefinition => ({
+    name,
+    description: name,
+    inputSchema: { type: "object", properties: {} },
+    scope,
+    connectionId: crm,
+    connectorLabel: "CRM",
+    execute: async () => ({ content: "ok" }),
+  });
+  const w = await world({
+    toolSources: [
+      { name: "crm", tools: async () => [appTool("crm_list_deals", "crm:read"), appTool("crm_update_deal", "crm:write")] },
+    ],
+  });
+  const { fx } = w;
+  await fx.db.insert(schema.connectorConnections).values({
+    id: crm,
+    orgId: fx.org.id,
+    connector: "crm",
+    label: "CRM",
+    toolPrefix: "crm",
+    serverUrl: "https://mcp.example.com",
+    authType: "none",
+  });
+  await fx.db
+    .insert(schema.agentScopes)
+    .values(
+      ["crm:read", "crm:write"].map((scope) => ({ orgId: fx.org.id, agentId: fx.agent.id, connectionId: crm, scope })),
+    );
+  await fx.db.delete(schema.agentScopes).where(eq(schema.agentScopes.scope, "sandbox:run"));
+  const dash = { db: fx.db, pubsub: fx.pubsub, context: fx.context };
+  const board = await createDashboard(dash, fx.owner.id, fx.org.id, {
+    title: "Sales",
+    audience: "private",
+    editPolicy: "owner",
+  });
+  const widget = await insertWidget(dash, {
+    orgId: fx.org.id,
+    dashboardId: board.id,
+    agentId: fx.agent.id,
+    title: "Open deals",
+    prompt: "How many deals are open.",
+    format: "kpi",
+    schedule: "manual",
+    spec: { kind: "kpi", value: 1 },
+    createdByUserId: fx.owner.id,
+  });
+  const routineId = (await syncWidgetRoutine(dash, fx.org.id, widget.id, { ensure: true })) ?? "";
+  const queued = await queueRoutineRun({ db: fx.db }, await routineRow(fx, routineId), new Date(), "manual");
+  await executeRoutineRun(routineDeps(fx), queued?.id ?? "");
+  await w.drain();
+  const refresh = w.listed[0] as Listed;
+  said("a widget's refresh", refresh);
+  expect(names(refresh.tools)).toContain("crm_list_deals");
+  expect(names(refresh.tools)).not.toContain("crm_update_deal");
+  expect(refresh.tools.find((t) => t.name === "crm_list_deals")?.upFront).toBe(true);
+  // Any other run of the agent finds them.
+  await w.post(fx.general.id, "@dev is the site up?");
+  expect(w.listed.at(-1)?.groups).toEqual(LOCKED);
+  expect(names(w.listed.at(-1)?.tools)).not.toContain("crm_list_deals");
+}, 60_000);
+
 test("the person's own browser is in hand in a locked turn, only where the run has it", async () => {
   const w = await world();
   const { fx } = w;
@@ -420,6 +495,24 @@ test("a browser or phone call through use_tool is the same step on the reply as 
   expect(direct.browser).toHaveLength(1);
   expect(through).toEqual(direct);
 });
+
+test("the live line of a browser call through use_tool says the site, as a direct one's does", async () => {
+  const url = "https://example.com/menu";
+  const w = await world({
+    script: async function* (_n, turn, machineId) {
+      const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+      await executeToolForRun(w.fx.jobDeps, id, { id: "direct", name: "browser_open", input: { url } });
+      yield* throughUseTool(w.fx, turn, machineId, [{ tool: "browser_open", arguments: { url } }]);
+    },
+  });
+  const lines: unknown[] = [];
+  w.fx.pubsub.subscribe(channelTopic(w.fx.general.id), (e) => {
+    if (e.type === "agent.tool" && e.tool) lines.push([e.tool, e.detail]);
+  });
+  await w.post(w.fx.general.id, "@dev open the menu");
+  const line = ["browser_open", "example.com/menu"];
+  expect(lines).toEqual([line, line]);
+}, 60_000);
 
 test("a person's message to an ordinary agent: picking its list reads nothing its start didn't already", async () => {
   const w = await world();
