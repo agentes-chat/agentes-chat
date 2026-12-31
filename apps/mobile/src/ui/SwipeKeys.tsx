@@ -75,7 +75,7 @@ export function SwipeKeys({
           place={keys.length - 1 - i}
           count={keys.length}
           leads={leads && i === keys.length - 1}
-          parted={i < keys.length - 1 && !(leads && i === keys.length - 2)}
+          parted={i > 0 && !(leads && i === keys.length - 1)}
           toward={toward}
           x={x}
           taken={taken}
@@ -106,7 +106,10 @@ function Key({
   place: number;
   count: number;
   leads: boolean;
-  /** The next one toward the edge is as quiet: a hairline between the two, or they read as one. */
+  /**
+   * The one beside it toward the row is as quiet: a hairline between the two, or they read as one. This key has it, the
+   * one drawn over the other: on the edge underneath, a width that ends at half a pixel covers it.
+   */
   parted: boolean;
   toward: 1 | -1;
   x: SharedValue<number>;
@@ -163,7 +166,7 @@ function Key({
         </Animated.View>
       </Pressable>
       {parted ? (
-        <View style={[styles.line, toward === 1 ? styles.start : styles.end, { backgroundColor: colors.separator }]} />
+        <View style={[styles.line, toward === 1 ? styles.end : styles.start, { backgroundColor: colors.separator }]} />
       ) : null}
     </Animated.View>
   );
