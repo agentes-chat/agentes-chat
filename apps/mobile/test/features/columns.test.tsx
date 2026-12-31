@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { useCallback } from "react";
-import { type FakeState, on, press, pressable, Stacked, seedState, show, swipeBack, words } from "../render";
+import { ENG_ID, type FakeState, on, press, pressable, Stacked, seedState, show, swipeBack, words } from "../render";
+import { notification } from "./fixtures";
 
 const { useFocusEffect } = await import("expo-router/react-navigation");
 const { useLocalSearchParams } = await import("expo-router");
@@ -53,15 +54,11 @@ function Files() {
 
 const alone = { isFocused: () => true, addListener: () => () => {} };
 
-async function open(width: number, state: FakeState = seedState()) {
+async function open(width: number, places = <Places />, state: FakeState = seedState()) {
   heard = [];
   await show(
     <Stacked
-      first={
-        <PlacesSeat navigation={alone}>
-          <Places />
-        </PlacesSeat>
-      }
+      first={<PlacesSeat navigation={alone}>{places}</PlacesSeat>}
       screens={{ "/chat/[channelId]": Chat, "/files": Files }}
       layout={(stack) => <Columns {...stack} />}
     />,
@@ -155,5 +152,25 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(heard).toEqual(["in sight", "gone"]);
     await press("Show the list");
     expect(heard).toEqual(["in sight", "gone", "in sight"]);
+  });
+
+  test("of two notices about one conversation, only the one opened is marked in the inbox beside it", async () => {
+    const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
+    const state = seedState();
+    const source = { channelId: ENG_ID };
+    const actors = [{ type: "user" as const, id: "u-joao" }];
+    state.notifications = ["First", "Second"].map((text) =>
+      notification({ id: text, source, actors, latest: { text } }),
+    );
+    const marked = () =>
+      on()
+        .getAllByRole("button")
+        .filter((row) => row.getAttribute("aria-selected") === "true")
+        .map((row) => row.getAttribute("aria-label"));
+    await open(SIDE, <ActivityScreen />, state);
+    expect(marked()).toEqual([]);
+    await press(/Second/);
+    expect(page()).toBe(ENG_ID);
+    expect(marked()).toEqual([expect.stringContaining("Second")]);
   });
 });

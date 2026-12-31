@@ -1,3 +1,4 @@
+import type { Href } from "expo-router";
 import { type Fold, foldInside } from "@/ui/window-shape";
 
 /**
@@ -69,6 +70,20 @@ export interface ColumnsNow {
 /** Whether the list is in sight: always with nothing open (it is all there is to pick from), else as it was left. */
 export const listInSight = ({ kind, page, whole, shown, over }: ColumnsNow): boolean =>
   kind === "one" || (!whole && (page === null || (kind === "beside" ? shown : over)));
+
+/** An address in words, whichever way it was given: a route's own name with its params in it. */
+export function hrefWords(href: Href): string {
+  if (typeof href === "string") return href;
+  const params = new URLSearchParams();
+  let path = href.pathname;
+  for (const [name, value] of Object.entries(href.params ?? {})) {
+    if (value === undefined || value === null) continue;
+    const words = encodeURIComponent(String(value));
+    if (path.includes(`[${name}]`)) path = path.replace(`[${name}]`, words);
+    else params.append(name, String(value));
+  }
+  return params.size > 0 ? `${path}?${params}` : path;
+}
 
 /** The params of a page's address that say how it opens, never which page it is. */
 const HOW = new Set(["still", "m", "end", "handoff"]);

@@ -1,6 +1,7 @@
+import type { Href } from "expo-router";
 import { useSyncExternalStore } from "react";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
-import { type ColumnsKind, type ColumnsNow, listInSight } from "./logic";
+import { type ColumnsKind, type ColumnsNow, hrefWords, listInSight, pageAddress } from "./logic";
 
 let now: ColumnsNow = { kind: "one", page: null, above: [], whole: false, shown: true, over: false };
 let read = false;
@@ -84,9 +85,10 @@ export function useColumns<T>(select: (now: ColumnsNow) => T): T {
 /** Whether the list is in sight. */
 export const useListInSight = () => useColumns(listInSight);
 
-/** Whether this address is the page open beside its list: its row stays lit. Never on a phone. */
-export const useOpenBeside = (address: string | null): boolean =>
-  useColumns((n) => n.kind !== "one" && address !== null && n.page?.address === address);
+/** Whether the page open beside the list is what `href` opens: its row stays lit. Never on a phone. */
+export const useOpenBeside = (href: Href | null): boolean =>
+  useColumns((n) => n.page !== null && n.kind !== "one" && isAt(n.page.address, href));
+const isAt = (address: string, href: Href | null) => href !== null && address === pageAddress(hrefWords(href));
 
 /** The address of the page open beside the list; null with none, and on a phone. */
 export const useOpenPage = (): string | null =>

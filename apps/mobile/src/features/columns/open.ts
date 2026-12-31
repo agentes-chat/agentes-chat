@@ -1,21 +1,7 @@
 import type { Href, ImperativeRouter } from "expo-router";
 import { landsOnRoot, stillHref } from "../links/landing";
-import { asksMore, pageAddress } from "./logic";
+import { asksMore, hrefWords, pageAddress } from "./logic";
 import { columns } from "./store";
-
-/** An address in words, whichever way it was given: a route's own name with its params in it. */
-function hrefWords(href: Href): string {
-  if (typeof href === "string") return href;
-  const params = new URLSearchParams();
-  let path = href.pathname;
-  for (const [name, value] of Object.entries(href.params ?? {})) {
-    if (value === undefined || value === null) continue;
-    const words = encodeURIComponent(String(value));
-    if (path.includes(`[${name}]`)) path = path.replace(`[${name}]`, words);
-    else params.append(name, String(value));
-  }
-  return params.size > 0 ? `${path}?${params}` : path;
-}
 
 /**
  * Something asked for in the list, with the window in columns (ADR 0212): it takes the page's place, with no slide, as

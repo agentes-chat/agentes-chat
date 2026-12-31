@@ -23,7 +23,6 @@ import {
 import { useInList } from "@/ui/area";
 import { router } from "@/ui/navigation";
 import type { RowAction } from "../channel-sectors/menus";
-import { pageAddress } from "../columns/logic";
 import { useOpenBeside } from "../columns/store";
 import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
@@ -117,8 +116,7 @@ export const ConversationItem = memo(function ConversationItem({
   const { avatar } = size;
   const roomy = size === ROOMY_ROW;
   // The conversation open beside the list (ADR 0212) keeps its row lit.
-  const href = hrefOf(r);
-  const lit = useOpenBeside(href && pageAddress(href));
+  const lit = useOpenBeside(hrefOf(r));
   const facts = useOwnWords(r, read);
   const agentDm = r.kind === "dm" && r.with.type === "agent";
   // An agent's role (its Função, "Ops") beside its name as a tag, as the web's lists show it: read once for the list

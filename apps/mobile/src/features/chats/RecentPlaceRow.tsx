@@ -5,7 +5,6 @@ import { recentDid, recentFace, recentName, recentWhere } from "@agenteschat/cli
 import { useTranslation } from "react-i18next";
 import { ListRow, Text, useRowSize } from "@/ui";
 import { router } from "@/ui/navigation";
-import { pageAddress } from "../columns/logic";
 import { useOpenBeside } from "../columns/store";
 import { recentHref } from "../links/logic";
 import { Face } from "../shared/Face";
@@ -33,7 +32,7 @@ export function RecentPlaceRow({
   const { t, i18n } = useTranslation();
   const dir = useDirectory();
   const now = useNow(60_000);
-  const lit = useOpenBeside(pageAddress(recentHref(p)));
+  const lit = useOpenBeside(recentHref(p));
   const prefetch = usePrefetchConversation(useOrgId());
   const face = recentFace(p);
   const last = p.lastMessage;

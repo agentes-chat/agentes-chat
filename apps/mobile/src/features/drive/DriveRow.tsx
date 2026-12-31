@@ -5,11 +5,14 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, IconButton, LIST_PREVIEW, ListRow, PixelOrbit, Text, useRowSize } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { useOpenBeside } from "../columns/store";
 import { FileThumb } from "../files/FileThumb";
 import { wrappingName } from "../files/file-row";
+import { fileRoute } from "../files/logic";
 import { PresentFaces } from "../live-files/shared/HereFaces";
 import { useColors } from "../shared/hooks";
 import { useFileSays } from "./file-says";
+import { driveRef } from "./logic";
 import type { Uploading } from "./useDriveUpload";
 
 export interface FileDoors {
@@ -38,6 +41,8 @@ export const DriveRow = memo(function DriveRow({
   const c = useColors();
   const { avatar, portrait } = useRowSize();
   const says = useFileSays(a, present);
+  // The file open beside the list (ADR 0212) keeps its row lit.
+  const open = useOpenBeside(fileRoute(driveRef(a)));
   return (
     <ListRow
       onPress={() => doors.open(a)}
@@ -46,7 +51,7 @@ export const DriveRow = memo(function DriveRow({
       accessibilityLabel={says.said}
       accessibilityActions={[says.more]}
       onAccessibilityAction={() => doors.hold(a)}
-      lit={marked}
+      lit={marked || open}
       leading={<FileThumb artifact={a} size={avatar} radius={portrait.borderRadius} />}
       title={a.kind === "file" ? wrappingName(a.title) : a.title}
       titleLines={2}

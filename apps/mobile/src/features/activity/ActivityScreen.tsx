@@ -290,6 +290,7 @@ function Days({
   const { t } = useTranslation();
   // What comes in among them shows once they made room for it.
   const motion = useReducedMotion() ? null : AMONG_OTHERS;
+  const [picked, onPick] = useState<string | null>(null);
   return days.map(([day, group]) => (
     <Animated.View key={day} {...motion}>
       <SectionHeader title={t(`mobile.activity.day.${day}`)} />
@@ -304,6 +305,8 @@ function Days({
             act={act}
             warm={warm}
             clock={day === "yesterday"}
+            picked={picked === n.id}
+            onPick={onPick}
           />
         </Animated.View>
       ))}
