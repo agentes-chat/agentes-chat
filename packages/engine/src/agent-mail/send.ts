@@ -6,13 +6,13 @@ import {
   type AgentMailSent,
   MailAuthError,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, inArray, lt, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, type SentFile, sentFileOf } from "../artifacts";
 import { recordAudit } from "../audit";
 import { plainLines } from "../email/inert";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { shownName, withBytes } from "../mail/files";
-import { addressDomain, oneLine } from "../mail/text";
+import { addressDomain, mailboxOf, oneLine } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
 import { enqueue } from "../outbox";
 import { standingRefusal } from "../standing";
@@ -33,7 +33,7 @@ import {
 } from "./limits";
 import { type AgentMailPicture, aiLine, emailHtml, pictureFile, type Signer } from "./signature";
 
-const { agentMailItems, agentMailThreads, agentRunSteps, agents, approvals } = schema;
+const { agentAddresses, agentMailItems, agentMailThreads, agentRunSteps, agents, approvals } = schema;
 
 /** How long the provider remembers a request's key: a repeat within it never sends twice, one after it could. */
 const KEY_LIFE_MS = 24 * 3600_000;
@@ -83,6 +83,7 @@ export const STOPPED = {
   archived: "This agent is archived, so it sends no email.",
   workspace_paused: "Work here is paused, so no email goes out.",
   sending_paused: "Sending email is paused here.",
+  recipient_off: "This email goes to an address that takes no email, so it was not sent to anyone.",
 } as const;
 
 /** Everyone it goes to. */
@@ -105,10 +106,10 @@ export function signed(
   return [...lines, "", ...signature].join("\n").trimStart();
 }
 
-/** Why nothing leaves this address now; null: it may. The admins hear of a pause met here (`tellOfPause`). */
+/** Why this email doesn't leave now; null: it may. The admins hear of a pause met here (`tellOfPause`). */
 export async function sendStopped(
   db: Executor,
-  addressId: string | null,
+  { addressId, recipients }: { addressId: string | null; recipients: string[] },
   now: Date,
 ): Promise<{ code: keyof typeof STOPPED; message: string } | null> {
   const settings = addressId ? await mailSettings(db, { id: addressId }) : null;
@@ -118,10 +119,35 @@ export async function sendStopped(
   const { orgId, agentId } = settings.address;
   if (settings.agent.archivedAt) return stopped("archived");
   if (await standingRefusal(db, orgId, agentId)) return stopped("workspace_paused");
+  const off = await switchedOff(db, orgId, recipients);
+  if (off) return stopped("recipient_off", ` ${off}`);
   const health = await emailHealth(db, orgId, now);
   if (health.status !== "paused") return null;
   await tellOfPause(db, orgId, health, now);
   return stopped("sending_paused", ` ${pausedWhy(health)}`);
+}
+
+/**
+ * Which of `recipients` are agents' addresses that are off, in words for the agent; null: none. Their inboxes refuse
+ * email, which would come back and count in the workspace's bounces. Of another workspace's it says only what its mail
+ * server would.
+ */
+async function switchedOff(db: Executor, orgId: string, recipients: string[]): Promise<string | null> {
+  const rows = await db
+    .select({ address: agentAddresses.address, orgId: agentAddresses.orgId })
+    .from(agentAddresses)
+    .where(and(eq(agentAddresses.enabled, false), inArray(agentAddresses.address, recipients.map(mailboxOf))));
+  if (rows.length === 0) return null;
+  const owner = new Map(rows.map((row) => [row.address, row.orgId]));
+  const off = recipients.filter((a) => owner.has(mailboxOf(a)));
+  return [
+    ...off.map((a) =>
+      owner.get(mailboxOf(a)) === orgId
+        ? `${a} is a colleague agent's, whose email is turned off: write to them in the chat instead.`
+        : `${a} takes no email.`,
+    ),
+    ...(off.length < recipients.length ? [`To write to the others, send an email without ${off.join(", ")}.`] : []),
+  ].join(" ");
 }
 
 export const pausedWhy = ({ metric, resumesAt }: Awaited<ReturnType<typeof emailHealth>>) =>
@@ -176,9 +202,9 @@ export async function sendOwnEmail(
         .where(eq(agentMailItems.id, mail.answers.id));
       if (answered?.state === "held") return refused("This email is in Spam now, so it is not answered.");
     }
-    const stopped = await sendStopped(tx, mail.addressId, now);
-    if (stopped) return refused(stopped.message);
     const recipients = everyone(mail);
+    const stopped = await sendStopped(tx, { addressId: mail.addressId, recipients }, now);
+    if (stopped) return refused(stopped.message);
     const limit = await sendLimitReached(tx, { orgId, agentId }, recipients, now);
     if (limit) return refused(limit);
     if (mail.answers) {
@@ -247,7 +273,8 @@ export async function deliver(
   now = new Date(),
 ): Promise<SendResult> {
   const settings = item.addressId ? await mailSettings(db, { id: item.addressId }) : null;
-  const stopped = await sendStopped(db, item.addressId, now);
+  const recipients = everyone({ to: item.toAddresses, cc: item.ccAddresses, bcc: item.bccAddresses });
+  const stopped = await sendStopped(db, { addressId: item.addressId, recipients }, now);
   if (!settings || stopped) return fail(db, item, stopped?.code ?? "address_gone", stopped?.message);
   if (now.getTime() - item.at.getTime() > KEY_LIFE_MS) return fail(db, item, "expired");
   const mail = agentMailFor(item.orgId);

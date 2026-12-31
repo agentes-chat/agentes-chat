@@ -465,7 +465,7 @@ function ownMailTools(o: {
       const { answers } = email;
       const memberId = mailFed(authority) && !ctx.approved && answers?.internal ? answers.memberId : null;
       if (memberId && (await mailWriterLeft(ctx.db, ctx.orgId, { memberId }))) return refuse(WRITER_LEFT);
-      const stopped = await sendStopped(ctx.db, email.addressId, now);
+      const stopped = await sendStopped(ctx.db, { addressId: email.addressId, recipients }, now);
       if (stopped) return refuse(stopped.message);
       const limit = await sendLimitReached(ctx.db, ctx, recipients, now);
       if (limit) return refuse(limit);
