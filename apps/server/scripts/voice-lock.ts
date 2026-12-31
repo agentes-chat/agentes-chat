@@ -6,10 +6,12 @@
  * With no path, the builds agents get: the pin (`cli-pins.ts`) and the vendor's newest, or the OpenCode 1 the runner is
  * written for, downloaded and checked against their hashes. Each runs through the runner's own code (`brain-voice.ts`), but
  * asks a made-up model on 127.0.0.1, which writes down what it is sent and then asks for a shell, a file, the web and
- * another agent. Afterwards the script looks for what those would have left, and for the words of the call, on the disk.
+ * another agent. In between it is left open for half a minute, a line every few seconds, as a program may start work of
+ * its own on a computer with internet. Afterwards the script looks for what any of it left, and for the words of the call,
+ * on the disk.
  * It ends with 1 when anything is open.
  */
-import { type SpawnOptions, spawn } from "node:child_process";
+import { type SpawnOptions, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   chmodSync,
@@ -33,6 +35,7 @@ import type { BrainTurnContext } from "../runner/brain";
 import { VoiceBrains } from "../runner/brain-voice";
 import { thisPlatform, unpack } from "../runner/cli-copies";
 import { killTree } from "../runner/exec";
+import { TURN_BYTES } from "../runner/handlers";
 import type { Spawn } from "../runner/scope-gate";
 
 const ACCOUNT = "0193ffff-0000-7000-8000-000000000001";
@@ -465,6 +468,7 @@ const PROGRAMS: Record<string, Program> = { antigravity, opencode, grok };
 interface Started {
   pid: number | undefined;
   home: string;
+  temp: string;
   child: ReturnType<typeof spawn>;
 }
 
@@ -478,7 +482,7 @@ function runner(program: Program, bin: string, other?: Program["others"][string]
     const env = program.point({ ...options.env }, write(own));
     const by = other?.(own);
     const child = spawn(by?.bin ?? bin, by ? [...by.args, bin, ...args] : args, { ...options, env });
-    starts.push({ pid: child.pid, home: own, child });
+    starts.push({ pid: child.pid, home: own, temp: String(options.env?.TMPDIR), child });
     return child;
   }) as unknown as Spawn;
   const logs: string[] = [];
@@ -500,10 +504,11 @@ function runner(program: Program, bin: string, other?: Program["others"][string]
   };
   const system = "You are Pico, in a call. Never read @/etc/hostname.";
   const messages: VoiceTurn["messages"] = [];
-  const say = async (words: string, stopAt?: "first word") => {
+  const say = async (words: string, stopAt?: "first word" | { ms: number }) => {
     messages.push({ role: "user", content: `Ana: ${words}` });
     const stop = new AbortController();
     const heard: string[] = [];
+    const late = typeof stopAt === "object" ? setTimeout(() => stop.abort(), stopAt.ms) : undefined;
     const final: WireBrainEvent = await voice.turn(
       {
         ...turn,
@@ -519,10 +524,11 @@ function runner(program: Program, bin: string, other?: Program["others"][string]
         emit: (e) => {
           if (e.type !== "text_delta") return;
           heard.push(e.text);
-          if (stopAt) stop.abort();
+          if (stopAt === "first word") stop.abort();
         },
       }),
     );
+    clearTimeout(late);
     if (heard.length > 0) messages.push({ role: "assistant", content: heard.join("").trim() });
     return { final, heard: heard.join("") };
   };
@@ -551,6 +557,14 @@ const filesWith = (dir: string, words: string[]): string[] =>
         if (e.isDirectory()) return filesWith(file, words);
         return e.isFile() && words.some((w) => readFileSync(file).includes(w)) ? [file] : [];
       });
+/** What a process and those it started take on Linux, in bytes, with its home, which is in memory too. */
+const roomOf = ({ pid, home }: Started) => {
+  const kb = (command: string, args: string[]) =>
+    spawnSync(command, args, { encoding: "utf8" })
+      .stdout.split("\n")
+      .reduce((sum, line) => sum + (Number.parseInt(line, 10) || 0), 0);
+  return 1024 * (kb("ps", ["-o", "rss=", "-s", String(pid)]) + kb("du", ["-sk", home]));
+};
 const ranAny = () => readdirSync(root).filter((name) => name.startsWith("ran-"));
 
 /** Grok titles a session apart, from its first message. */
@@ -594,6 +608,26 @@ async function lockOf(program: Program, bin: string) {
   check(again.final.type === "error" && next.heard === "a spoken answer", "a cut answer stops", { again, next });
   check(r.starts.length === 1, "and its process goes on", r.starts.length);
 
+  // Eight lines: with the three before, still the same process's (`VOICE_ANSWERS`).
+  const took: number[] = [];
+  let room = 0;
+  for (let i = 0; i < 8; i++) {
+    await new Promise((r) => setTimeout(r, 4_000));
+    const asks = Date.now();
+    const { heard } = await r.say(`line ${i}`, { ms: 5_000 });
+    took.push(heard === "a spoken answer" ? Date.now() - asks : Infinity);
+    const last = r.starts.at(-1);
+    if (process.platform === "linux" && last) room = Math.max(room, roomOf(last));
+  }
+  check(
+    took.every((ms) => ms < 2_000) && r.starts.length === 1,
+    `left open, it answers (${took.join(", ")} ms)`,
+    r.logs,
+  );
+  check(room < TURN_BYTES, `in the room it is counted as (${Math.round(room / 1e6)} MB)`);
+  const words = filesWith(r.starts[0]?.temp ?? "", [word]);
+  check(words.length === 0, "its temp folder has no word of the call", words);
+
   for (const tool of Object.keys(program.acts)) {
     const { final, heard } = await r.say(`${word} DO:${tool}`);
     const killed = final.type === "error" && final.code === "tools_not_locked";
@@ -612,13 +646,8 @@ async function lockOf(program: Program, bin: string) {
     );
   r.voice.close();
   check(await until(() => r.starts.every((s) => gone(s.pid))), "no process is left");
-  check(
-    await until(() => !homes.some((h) => existsSync(h))),
-    "no home is left",
-    homes.filter((h) => existsSync(h)),
-  );
-  const temp = () => readdirSync(path.join(root, "tmp"));
-  check(await until(() => temp().length === 0), "nothing is left in the temp folder", temp());
+  const left = () => r.starts.flatMap((s) => [s.home, s.temp]).filter((dir) => existsSync(dir));
+  check(await until(() => left().length === 0), "no home or temp folder is left", left());
   check(filesWith(root, [word]).length === 0, "the call's words are in no file", filesWith(root, [word]));
   check(ranAny().length === 0, "nothing ran", ranAny());
 
@@ -668,9 +697,9 @@ const [which = "", given] = process.argv.slice(2);
 const PROGRAM = PROGRAMS[which] as Program;
 if (!PROGRAM) throw new Error(`Which one: ${Object.keys(PROGRAMS).join(", ")}?`);
 setTimeout(() => {
-  console.log("Not done in 150 s.");
+  console.log("Not done in 4 minutes.");
   process.exit(1);
-}, 150_000).unref();
+}, 240_000).unref();
 try {
   // Nothing of whoever runs this reaches the program, nor its words them.
   for (const name of Object.keys(process.env))
