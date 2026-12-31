@@ -5,7 +5,7 @@ import { show } from "./render";
 
 const { useCoverScroll } = await import("../src/ui/cover");
 
-test("a page whose bar is measured late is at rest under it, not pulled, though the list moved before that was heard", async () => {
+test("a page whose bar is measured late is at rest under it, not pulled, whether its list says that it moved or not", async () => {
   let page = { down: () => 0, scroll: (_offset: number) => {}, measure: (_bar: number) => {} };
   function Page() {
     const [bar, measure] = useState(64);
@@ -21,6 +21,10 @@ test("a page whose bar is measured late is at rest under it, not pulled, though 
   page.scroll(-100);
   await act(async () => page.measure(100));
   expect(page.down()).toBe(0);
-  page.scroll(-70);
-  expect(page.down()).toBe(30);
+  await act(async () => page.measure(80));
+  expect(page.down()).toBe(0);
+  // Read further down, it stays where it is read.
+  page.scroll(-50);
+  await act(async () => page.measure(100));
+  expect(page.down()).toBe(50);
 });

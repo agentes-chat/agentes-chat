@@ -29,13 +29,15 @@ export function useCoverScroll(rest = 0) {
   const y = useSharedValue(0);
   const restOffset = useSharedValue(rest);
   const offset = useSharedValue(-rest);
-  // A bar measured late (the iPhone Duo's, open) moves where the list rests, and the list with it, which may tell of
-  // its move before this does: counted from the old place, a page at rest stayed "pulled" until the next scroll.
+  // A bar measured late (the iPhone Duo's, open) moves where the list rests, and the list with it, which may say so
+  // before this does, or not at all: counted from the old place, a page at rest stayed "pulled" until the next scroll.
   useEffect(() => {
     scheduleOnUI(() => {
       "worklet";
-      if (restOffset.get() === rest) return;
+      const was = restOffset.get();
+      if (was === rest) return;
       restOffset.set(rest);
+      if (Math.abs(offset.get() + was) < 1) offset.set(-rest);
       y.set(offset.get() + rest);
     });
   }, [rest, restOffset, offset, y]);
