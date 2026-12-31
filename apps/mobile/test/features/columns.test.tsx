@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { useCallback } from "react";
+import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { AtFoot } from "../foot";
 import {
   ENG_ID,
   type FakeState,
@@ -19,6 +21,7 @@ const { useFocusEffect } = await import("expo-router/react-navigation");
 const { useLocalSearchParams } = await import("expo-router");
 const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
+const { columns } = await import("../../src/features/columns/store");
 const { PushedHeader } = await import("../../src/features/shared/parts");
 const { Button } = await import("../../src/ui/Button");
 const { router } = await import("../../src/ui/navigation");
@@ -155,6 +158,33 @@ describe("a large window in columns (ADR 0212)", () => {
     await press(beside as HTMLElement);
     expect(list()).toBe(false);
     expect(page()).toBe("Eng");
+  });
+
+  test("what the + offers in the list is over once the person goes on with the page", async () => {
+    const places = (
+      <>
+        <Places />
+        <AtFoot />
+      </>
+    );
+    const offers = () => pressable("Task") !== null;
+    await open(SIDE, places);
+    await press("Open Eng");
+    await press("New");
+    expect(offers()).toBe(true);
+    await press("See the files of Eng");
+    expect(offers()).toBe(false);
+    // With the page under the list, a tap on it puts the list away: called again, it comes with nothing over it.
+    await open(UPRIGHT, places);
+    await press("Open Eng");
+    await press("Show the list");
+    await press("New");
+    const [under] = on().getAllByRole("button", { name: "Hide the list" });
+    await press(under as HTMLElement);
+    // A finger from the page's edge.
+    await act(async () => columns.show(true));
+    expect(list()).toBe(true);
+    expect(offers()).toBe(false);
   });
 
   test("put away beside the page, the list stays away for the next one opened, until it is called", async () => {

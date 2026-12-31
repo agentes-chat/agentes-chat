@@ -68,7 +68,7 @@ export const columns = {
     finger = side;
     if (side === "page") for (const hear of [...pageHeard]) hear();
   },
-  /** Told as the finger comes down on the page: what was opened in the list for a moment, its menu, is done with. */
+  /** Told as the finger comes down on the page: what was opened in the list for a moment (its menu, "New") is over. */
   onPage(hear: () => void) {
     pageHeard.add(hear);
     return () => void pageHeard.delete(hear);

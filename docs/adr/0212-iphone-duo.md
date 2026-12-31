@@ -142,11 +142,11 @@ place read kept across sizes. The rest of this ADR stands.
      the page darkened under it. The iPhone Duo open upright.
    - **One**: compact width, a phone's app as it was.
 3. **One button calls the list and puts it away**, first in the page's bar, where a phone's has the way back, in the
-   system's mark for a sidebar. Beside the page it is the person's choice, kept on the device, and a menu open in it
-   closes with a touch on the page. Over it the list leaves by itself once something is picked, and with a tap on the
-   page, a finger, or Android's back. On an iPhone a finger from the page's edge pulls it out. With nothing open the
-   list is always there, and the page says in one line where what is opened comes. A picture, a presentation and the
-   usage's story take the whole window.
+   system's mark for a sidebar. Beside the page it is the person's choice, kept on the device, and the menu or "New"
+   open in it closes with a touch on the page. Over it the list leaves by itself once something is picked, and with a
+   tap on the page, a finger, or Android's back. On an iPhone a finger from the page's edge pulls it out. With nothing
+   open the list is always there, and the page says in one line where what is opened comes. A picture, a presentation
+   and the usage's story take the whole window.
 4. **What is picked in the list takes the page's place**, with no slide, and the row of what is open stays marked. What
    the page itself opens is pushed over it, as on a phone, and its bar has the way back. Which of the two a press meant
    is where the finger came down (`columns.touched`). A sheet asked for on either side comes over the window, the page

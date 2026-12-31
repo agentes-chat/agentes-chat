@@ -3,6 +3,8 @@ import { memo, useEffect } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { PERF_BENCH } from "@/lib/perf-bench";
+import { useInList } from "@/ui/area";
+import { columns } from "../columns/store";
 import { onPlaceAsked } from "../links/place-asked";
 import { stage } from "../preview/stage";
 import { useOrgId } from "../shared/hooks";
@@ -56,7 +58,8 @@ export const BottomBar = memo(function BottomBar({ control, motion, parts, glass
 /**
  * What puts the search and "New" away besides their ×, in a leaf that draws nothing: another workspace, whatever goes to
  * one of the places by its name, and Android's back (the search hears its own). A screen opened from the search leaves
- * it as it was, to come back to, its keyboard down.
+ * it as it was, to come back to, its keyboard down. In a large window's column, what "New" offers is done with as the
+ * person goes on with the page or puts the list away.
  */
 function BarEnds({ control }: { control: BarControl }) {
   const focused = useIsFocused();
@@ -73,6 +76,11 @@ function BarEnds({ control }: { control: BarControl }) {
   useEffect(() => {
     if (!focused) control.field.get()?.blur();
   }, [focused, control]);
+  const inList = useInList();
+  const offers = useBarState(control, (s) => s.make === "all");
+  useEffect(() => {
+    if (inList && offers) return focused ? columns.onPage(control.picked) : control.picked();
+  }, [inList, offers, focused, control]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the workspace is what ends it
   useEffect(() => () => control.close(), [orgId, control]);
   useEffect(() => onPlaceAsked(control.linked), [control]);

@@ -1024,13 +1024,16 @@ const dismissTo = (to: Href) => {
 /** A screen in `Stacked`: its place, whether it is the one on top, and its own address parameters. */
 const Placed = React.createContext<{ at: number; top: boolean; params?: Record<string, string> } | null>(null);
 const useOnTop = () => React.useContext(Placed)?.top ?? true;
+const { IsFocusedContext } = await import("expo-router/build/react-navigation/core/useIsFocused");
 /** Whether the screen has the focus: on top of its stack, with nothing over the app's. */
 const useFocus = () => {
   const inApp = useSyncExternalStore(
     (changed) => hear("screen", changed).remove,
     () => now.focused,
   );
-  return useOnTop() && inApp;
+  const top = useOnTop();
+  // A part of the app that says by itself when it is in front: the list beside its page, in columns.
+  return (React.useContext(IsFocusedContext) as boolean | undefined) ?? (top && inApp);
 };
 /** Heard, as the navigation's own is: nothing is drawn as the focus comes and goes. */
 const useFocusEffect = (effect: () => (() => void) | undefined) => {
