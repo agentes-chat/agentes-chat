@@ -55,11 +55,11 @@ function keptWords(t: TFunction, { late, renews, date, price, onWeb }: PlanKept,
 }
 
 /**
- * The same in one thought, on top of the conversations. `ended`: the plan's payment had failed when the workspace was
- * deleted, so the billing service ends it.
+ * The same in one thought, on top of the conversations. `justDeleted`: a payment that failed had failed before the
+ * deletion, which then ends the plan.
  */
-export function keptInShort(t: TFunction, { late, renews, date, onWeb }: PlanKept, ended: boolean) {
-  if (late) return t(ended ? "planMove.late" : "mobile.settings.plan.short.late");
+export function keptInShort(t: TFunction, { late, renews, date, onWeb }: PlanKept, justDeleted: boolean) {
+  if (late) return t(justDeleted ? "planMove.late" : "mobile.settings.plan.short.late");
   if (!date) return joinSentences(t, t("mobile.settings.plan.short.unknown"), onWeb);
   if (!renews) return t("mobile.settings.plan.short.ends", { date });
   return joinSentences(t, t("mobile.settings.plan.short.renews", { date }), onWeb);
@@ -113,8 +113,11 @@ export function PlanMoveSection({ plan, kept }: { plan: PlanMove; kept: PlanKept
   );
 }
 
-/** A button per workspace the plan can go to: the one asked busy, every one disabled meanwhile, a refusal as a toast. */
-export function PlanMoveButtons({ plan, size }: { plan: PlanMove; size?: "sm" }) {
+/**
+ * A button per workspace the plan can go to: the one asked busy, every one disabled meanwhile, a refusal as a toast.
+ * `disabled`: whether it can still go isn't known yet.
+ */
+export function PlanMoveButtons({ plan, size, disabled }: { plan: PlanMove; size?: "sm"; disabled?: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { move } = plan;
@@ -127,7 +130,7 @@ export function PlanMoveButtons({ plan, size }: { plan: PlanMove; size?: "sm" })
       wrap
       label={t("mobile.settings.plan.move", { name: to.name })}
       loading={move.isPending && move.variables === to.id}
-      disabled={move.isPending}
+      disabled={disabled || move.isPending}
       onPress={() => plan.start(to, (error) => toast({ title: errorText(t, error), icon: "x" }))}
     />
   ));

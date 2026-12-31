@@ -34,8 +34,11 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const me = useClosingMe().data;
   const owner = restorable(org);
   const due = !!deletion.dueAt && Date.parse(deletion.dueAt) > Date.now();
-  const ended = kept?.late === true && Date.now() - Date.parse(deletion.requestedAt ?? "") < ENDS_WITHIN_MS;
-  const moves = due && plan.targets.length > 0 && !plan.movedTo && !ended;
+  // Just deleted, only a plan known to be paid for is offered: a move of one that ended is refused after the app said
+  // that it is on its way.
+  const justDeleted = Date.now() - Date.parse(deletion.requestedAt ?? "") < ENDS_WITHIN_MS;
+  const mayHaveEnded = justDeleted && kept !== null && (kept.late || !kept.date);
+  const moves = due && plan.targets.length > 0 && !plan.movedTo && !mayHaveEnded;
   const title = deletingText(t, i18n.language, org.name, deletion);
   const sub = [deletedByText(t, i18n.language, deletion, me?.user.id), due && !owner ? t("deleting.membersOnly") : null]
     .filter(Boolean)
@@ -43,11 +46,11 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const more = plan.movedTo
     ? { words: t("planMove.moving", { name: plan.movedTo }), loading: false }
     : due && kept?.mine
-      ? { words: keptInShort(t, kept, ended), loading: kept.loading }
+      ? { words: keptInShort(t, kept, justDeleted), loading: kept.loading }
       : null;
   return (
     <HomeNotice icon="trash" waiting title={title} sub={sub} more={more}>
-      {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
+      {moves ? <PlanMoveButtons plan={plan} size="sm" disabled={justDeleted && kept?.loading} /> : null}
       {owner ? (
         <Button
           variant="primary"

@@ -2702,7 +2702,7 @@
       "short": {
         "renews": "Twój plan jest opłacony do {{date}}, potem się odnowi.",
         "ends": "Twój plan jest opłacony do {{date}} i się nie odnowi.",
-        "unknown": "Jeśli Twój plan się odnawiał, nadal się odnawia.",
+        "unknown": "Twój plan może się nadal odnawiać.",
         "late": "Ostatnia płatność za Twój plan nie przeszła. Bez niej plan się skończy."
       }
     },

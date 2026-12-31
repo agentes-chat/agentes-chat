@@ -5966,7 +5966,7 @@
     "value": "Your plan is paid until {{date}} and doesn't renew."
   },
   "settings.plan.short.unknown": {
-    "value": "If your plan was renewing, it still renews."
+    "value": "Your plan may still renew."
   },
   "settings.plan.short.late": {
     "value": "Your plan's last payment didn't go through. Without it, the plan ends."

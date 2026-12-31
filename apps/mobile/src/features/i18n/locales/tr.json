@@ -2455,7 +2455,7 @@
       "short": {
         "renews": "Planınızın ücreti {{date}} tarihine kadar ödendi, sonra yenilenir.",
         "ends": "Planınızın ücreti {{date}} tarihine kadar ödendi ve plan yenilenmez.",
-        "unknown": "Planınız yenileniyorduysa yenilenmeye devam eder.",
+        "unknown": "Planınız yenilenmeye devam ediyor olabilir.",
         "late": "Planınızın son ödemesi gerçekleşmedi. Ödenmezse plan sona erer."
       }
     },

@@ -2455,7 +2455,7 @@
       "short": {
         "renews": "Dein Tarif ist bis {{date}} bezahlt und verlängert sich dann.",
         "ends": "Dein Tarif ist bis {{date}} bezahlt und verlängert sich nicht.",
-        "unknown": "Falls dein Tarif sich bisher verlängert hat, tut er das weiterhin.",
+        "unknown": "Dein Tarif verlängert sich möglicherweise noch.",
         "late": "Die letzte Zahlung für deinen Tarif ist nicht durchgegangen. Ohne sie endet er."
       }
     },

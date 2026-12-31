@@ -2332,7 +2332,7 @@
       "short": {
         "renews": "Paketmu dibayar sampai {{date}}, lalu diperpanjang.",
         "ends": "Paketmu dibayar sampai {{date}} dan tidak diperpanjang.",
-        "unknown": "Jika paketmu diperpanjang otomatis, itu tetap berjalan.",
+        "unknown": "Paketmu mungkin masih diperpanjang.",
         "late": "Pembayaran terakhir paketmu gagal. Jika tidak dibayar, paket berakhir."
       }
     },

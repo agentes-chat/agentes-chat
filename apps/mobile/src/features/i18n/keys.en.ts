@@ -2803,7 +2803,8 @@ export const featureKeysEn = {
       short: {
         renews: "Your plan is paid until {{date}}, then renews.",
         ends: "Your plan is paid until {{date}} and doesn't renew.",
-        unknown: "If your plan was renewing, it still renews.",
+        /** Its day couldn't be read, nor whether it was canceled or its last payment failed. */
+        unknown: "Your plan may still renew.",
         /** Its payment failed after the workspace was deleted: the card is still tried again. */
         late: "Your plan's last payment didn't go through. Without it, the plan ends.",
       },

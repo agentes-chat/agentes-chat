@@ -2574,7 +2574,7 @@
       "short": {
         "renews": "Tu plan está pagado hasta el {{date}} y luego se renueva.",
         "ends": "Tu plan está pagado hasta el {{date}} y no se renueva.",
-        "unknown": "Si tu plan se renovaba, sigue renovándose.",
+        "unknown": "Es posible que tu plan aún se renueve.",
         "late": "El último pago de tu plan no se concretó. Sin él, el plan termina."
       }
     },

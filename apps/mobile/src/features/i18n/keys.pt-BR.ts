@@ -2590,7 +2590,7 @@ export const featureKeysPtBR = {
       short: {
         renews: "Seu plano está pago até {{date}} e renova.",
         ends: "Seu plano está pago até {{date}} e não renova.",
-        unknown: "Se seu plano renovava, continua renovando.",
+        unknown: "Seu plano ainda pode renovar.",
         late: "O último pagamento do seu plano não passou. Sem ele, o plano termina.",
       },
     },
