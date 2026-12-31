@@ -53,11 +53,11 @@ import { useTranslation } from "react-i18next";
 import { SetupAsks, SetupCardView, StepDialog, useDoneSay } from "@/components/AgentSetup";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenAppStore } from "@/components/app-store-context";
-import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
 import { useConnectAi } from "@/components/connect-ai-context";
+import { HoldPlanButton } from "@/components/HoldPlanButton";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -233,9 +233,9 @@ export function FirstRunCard({ agent, channelId }: { agent: Agent; channelId: st
       ...(s === "plan" && state === "open" && words.action && billingUrl
         ? {
             actionNode: (
-              <BillingLinkButton orgId={org.id} from="hold" size="sm" variant="primary">
+              <HoldPlanButton orgId={org.id} size="sm" variant="primary">
                 {words.action}
-              </BillingLinkButton>
+              </HoldPlanButton>
             ),
           }
         : {}),

@@ -6,7 +6,9 @@ setupDom();
 import type { AiStatus, ApiClient, Message, OrgStanding, TeamProposalCard } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
+import { fakeMicrophone } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { fakeBillingService } from "./billing-service";
 import {
   ADA_ID,
   createFakeApi,
@@ -507,4 +509,121 @@ test("the receipt of a channel message nobody mentioned says it is kept, with th
   expect(receipt.textContent).toContain("Guardada. Os agentes respondem quando o workspace tiver um plano");
   expect(within(receipt).getByRole("button", { name: PLANS })).toBeTruthy();
   expect(within(receipt).queryByRole("button", { name: "Conectar uma IA" })).toBeNull();
+});
+
+describe("the workspace already has its plan, until the hold lifts", () => {
+  const HERE = "O plano Equipe já está neste workspace. Os agentes começam em instantes.";
+  const PAID = "Pagamento recebido. O plano do agentes.chat começa em instantes.";
+  const ENDED: OrgStanding = { state: "hold", reason: "ended" };
+  let restore = () => {};
+  afterEach(() => restore());
+
+  const channel = (state: State) =>
+    state.messages.push(wall(), {
+      ...wall(),
+      id: "m-mine",
+      author: { type: "person", id: "u-walter" },
+      body: "alguém aí?",
+      meta: {},
+      receipts: { seenBy: [], pickedBy: [], handled: [], blocked: [], noAi: true, kept: true },
+    });
+  const receipt = () => [...document.querySelectorAll(".ac-receipt__words")].at(-1) as HTMLElement;
+  /** Each place with a way to a plan, opened, and what holds that way. */
+  const places: Record<string, (state: State, search: string) => Promise<HTMLElement>> = {
+    "the right hand's first rows": async (state, search) => {
+      withRightHand(state, { setup: { role: null, done: [] } });
+      await open(state, `dm/agent/${LODI_ID}${search}`);
+      return document.querySelector(".setup-row") as HTMLElement;
+    },
+    "a kept message's card": async (state, search) => {
+      channel(state);
+      await open(state, `c/${ENG_ID}${search}`);
+      return card();
+    },
+    "the line under a kept message": async (state, search) => {
+      channel(state);
+      await open(state, `c/${ENG_ID}${search}`);
+      return receipt();
+    },
+    "Connect an AI": async (state, search) => {
+      await open(state, `c/${ENG_ID}?connect=ai${search.replace("?", "&")}`);
+      return screen().getByRole("dialog");
+    },
+    "the invite dialog": async (state, search) => {
+      await open(state, `c/${ENG_ID}${search}`);
+      await click(screen().getAllByRole("button", { name: "Convidar pessoas" })[0] as Element);
+      return screen().getByRole("dialog");
+    },
+    "the welcome wizard's last step": async (state, search) => {
+      withRightHand(state, { setup: { role: null, done: [] } });
+      // Shown once a person in a browser.
+      localStorage.clear();
+      await open(state, `?arrival=beta${search.replace("?", "&")}`);
+      const dialog = screen().getByRole("dialog");
+      for (let n = 1; n < 7; n++) await click(within(dialog).getByRole("button", { name: /^Próximo/ }), 2);
+      return dialog.querySelector(".wiz-board") as HTMLElement;
+    },
+  };
+  const paying = (standing: OrgStanding) =>
+    held(seedState({ aiStatus: noAi(ADA_ID), authConfig: { billingUrl: BILLING } }), standing);
+  const WAY = /^(Ver planos|Ver planos do agentes\.chat|Assinar de novo)$/;
+
+  for (const [name, at] of Object.entries(places))
+    test(`${name}: says so in place of a way to buy one`, async () => {
+      restore = fakeBillingService();
+      expect(within(await at(paying(HOLD), "")).getByRole("button", { name: WAY })).toBeTruthy();
+      cleanup();
+      restore();
+      restore = fakeBillingService({ name: "Equipe" });
+      const here = await at(paying(HOLD), "");
+      expect(here.textContent).toContain(HERE);
+      expect(within(here).queryByRole("button", { name: WAY })).toBeNull();
+      cleanup();
+      restore();
+      restore = fakeBillingService();
+      const paid = await at(paying(HOLD), "?paid=1");
+      expect(paid.textContent).toContain(PAID);
+      expect(within(paid).queryByRole("button", { name: WAY })).toBeNull();
+    });
+
+  test("a voice message's toast says so too, with nothing to press", async () => {
+    restore = fakeBillingService({ name: "Equipe" });
+    const mic = fakeMicrophone();
+    const state = paying(ENDED);
+    state.media = { voiceAvailable: true };
+    await open(state, undefined, (api) => {
+      api.voice.allowed = async () => ({ allowed: false, reason: "plan" });
+    });
+    await act(async () => {
+      fireEvent.pointerDown(screen().getByRole("button", { name: "Gravar áudio" }), { button: 0 });
+      fireEvent.pointerUp(window);
+    });
+    await settle(4);
+    mic();
+    const toast = document.querySelector(".ac-toast") as HTMLElement;
+    expect(toast.textContent).toContain(HERE);
+    expect(within(toast).queryByRole("button", { name: WAY })).toBeNull();
+  });
+
+  test("until the billing service answers, the way keeps its room unseen; a failed payment keeps its fix", async () => {
+    let answer = (_: unknown) => {};
+    restore = fakeBillingService(new Promise((done) => (answer = done)));
+    const state = paying(ENDED);
+    channel(state);
+    await open(state);
+    const way = () => within(card()).queryByText("Assinar de novo")?.closest("button");
+    expect(way()?.style.visibility).toBe("hidden");
+    await act(async () => answer({ name: "Equipe" }));
+    await settle(4);
+    expect(way()).toBeUndefined();
+    expect(card().querySelector(".rq__foot")?.textContent).toBe(HERE);
+    cleanup();
+    restore();
+    restore = fakeBillingService({ name: "Equipe", late: {} });
+    const late = paying({ state: "hold", reason: "unpaid" });
+    channel(late);
+    await open(late);
+    expect(within(card()).getByRole("button", { name: "Atualizar o pagamento" })).toBeTruthy();
+    expect(card().textContent).not.toContain(HERE);
+  });
 });

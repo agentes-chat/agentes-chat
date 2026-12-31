@@ -1,0 +1,35 @@
+/* In a small button's place and as tall, on one line or two: what is around it doesn't move when the answer comes. */
+.hold-words {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h-sm);
+  font-size: var(--text-sm);
+  line-height: calc(var(--control-h-sm) / 2);
+  color: var(--ink2);
+  text-align: start;
+  text-wrap: pretty;
+}
+/* A card's foot starts at its buttons' plates: the words start on the card's text. */
+.rq__foot > .hold-words {
+  padding-inline: var(--space-2);
+}
+/* Ending a setup row's title line, whose height a small button there sets: the title keeps its room. */
+.setup-row:has(.hold-words) {
+  --mediarow-axis: var(--control-h-sm);
+}
+.setup-row .hold-words {
+  max-width: 60cqi;
+}
+@container (max-width: 439px) {
+  .setup-row .hold-words {
+    max-width: none;
+  }
+}
+/* Words over the unseen ones they replace, in the room of the longer. */
+.hold-over {
+  display: grid;
+  min-width: 0;
+}
+.hold-over > * {
+  grid-area: 1 / 1;
+}

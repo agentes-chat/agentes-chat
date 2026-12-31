@@ -59,13 +59,14 @@ import { AiWayOutButton, useAiWayOut, WayOutPill } from "@/components/AiWayOut";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenBilling } from "@/components/BillingLinkButton";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
+import { useHoldLifting } from "@/components/HoldPlanButton";
 import { useOrg } from "@/components/org-context";
 import { RequestDone, RequestNote, RequestOpen } from "@/components/RequestCard";
+import { UNSEEN } from "@/components/Standing";
 import { TeamTemplatesDialog } from "@/components/TeamPlan";
 import { useComputerEdition } from "@/components/WorkspaceComputer";
 import { useWhoThinks } from "@/components/who-thinks-context";
 import { useDirectory } from "@/hooks/useDirectory";
-import { usePaidReturn } from "@/lib/paid-return";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { useChannelEvents } from "@/realtime/context";
@@ -333,13 +334,13 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
   const billingUrl = useAuthConfig().data?.billingUrl;
-  const paid = usePaidReturn(org.id, hold !== null);
+  const lifting = useHoldLifting();
   const billing = useOpenBilling(org.id, "hold");
   const [templates, setTemplates] = useState(false);
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const ai = aiStateOf(status.data, card.agentId);
-  const state = keptCardState({ hold, paid, ready: ai !== undefined && ai !== "no_ai" });
+  const state = keptCardState({ hold, paid: lifting.words !== null, ready: ai !== undefined && ai !== "no_ai" });
   const answer = connect?.answered[message.id];
   const mayAnswer =
     card.forUserId === me.user.id ||
@@ -397,7 +398,7 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   const code = hold ?? "payment";
   const canPay = can(org, "manage_billing") && Boolean(billingUrl);
   // With no team yet, the way to one needs no model.
-  const noTeam = state === "held" && isRightHand(agent) && can(org, "create_agents") && dir.agents.every(isRightHand);
+  const noTeam = isRightHand(agent) && can(org, "create_agents") && dir.agents.every(isRightHand);
   const pays = state === "held" && canPay;
   return (
     <>
@@ -405,17 +406,24 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
         title={t("noAi.kept.title")}
         hint={t(code === "payment" ? "noAi.kept.plan" : "standing.billing.sub")}
         actions={
-          pays || noTeam ? (
+          pays || noTeam || lifting.words ? (
             <>
+              {lifting.words && <span className="hold-words">{lifting.words}</span>}
               {pays && (
-                <Button size="sm" variant="primary" loading={billing.isPending} onClick={() => billing.mutate()}>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={billing.isPending}
+                  onClick={() => billing.mutate()}
+                  {...(lifting.loading && UNSEEN)}
+                >
                   {t(`standing.billing.cta.${code}`)}
                 </Button>
               )}
               {noTeam && (
                 <Button
                   size="sm"
-                  variant={pays ? "ghost" : "primary"}
+                  variant={pays || lifting.words ? "ghost" : "primary"}
                   disabled={billing.isPending}
                   onClick={() => setTemplates(true)}
                 >

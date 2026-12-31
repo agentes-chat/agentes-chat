@@ -16,9 +16,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useAppStore } from "@/components/app-store-context";
-import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { useFirstRun } from "@/components/FirstRun";
+import { HoldPlanButton, useHoldLifting } from "@/components/HoldPlanButton";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { useOrg } from "@/components/org-context";
 import { useFirstRunPowers } from "@/components/Standing";
@@ -217,6 +217,7 @@ function useBoard(lead: Agent | undefined, own: Agent | undefined, leave: (then:
   const status = useAiStatus(org.id);
   const catalog = useCatalog();
   const billingUrl = useAuthConfig().data?.billingUrl;
+  const { words: lifting } = useHoldLifting();
   const bought = usePaidPlan(org.id, org.standing);
   const named = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
   const connect = useConnectAi();
@@ -239,12 +240,13 @@ function useBoard(lead: Agent | undefined, own: Agent | undefined, leave: (then:
         key: "plan",
         done: false,
         dim: false,
-        text: t(modeKey(org, "arrival.welcome.ready.rows.planTodo")),
-        action: powers.pay ? (
-          <BillingLinkButton orgId={org.id} from="hold" size="sm">
-            {t("arrival.welcome.ready.rows.planAction")}
-          </BillingLinkButton>
-        ) : null,
+        text: lifting ?? t(modeKey(org, "arrival.welcome.ready.rows.planTodo")),
+        action:
+          powers.pay && !lifting ? (
+            <HoldPlanButton orgId={org.id} size="sm">
+              {t("arrival.welcome.ready.rows.planAction")}
+            </HoldPlanButton>
+          ) : null,
       });
     else if (standingActive(org.standing))
       rows.push({
