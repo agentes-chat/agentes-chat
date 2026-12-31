@@ -704,8 +704,10 @@ export async function opencodeVoice(input: { dir: string; cwd: string; key: stri
     HOME: dir,
     USERPROFILE: dir,
     OPENCODE_DB: ":memory:",
-    // No plugin but its own.
+    // No plugin but its own. It still installs their npm package into every new config folder, which took one core and
+    // 0.7 GB for over 30 seconds and left answers unheard (1.19.3): npm finds nothing offline, and it goes on without.
     OPENCODE_PURE: "1",
+    npm_config_offline: "true",
   };
   const port = await freePort();
   const check = async () => {

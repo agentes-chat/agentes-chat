@@ -46,6 +46,7 @@ else {
     const config = JSON.parse(OPENCODE_CONFIG_CONTENT);
     if (mode !== "own_agent") agent = config.agent[config.default_agent].prompt;
     Object.assign(about, { config, db: OPENCODE_DB, pure: OPENCODE_PURE, signedIn: Boolean(OPENCODE_API_KEY) });
+    Object.assign(about, { key: OPENCODE_API_KEY, offline: process.env.npm_config_offline });
     const runs = JSON.parse(OPENCODE_CONFIG_CONTENT.replace("{env:OPENCODE_API_KEY}", OPENCODE_API_KEY));
     // It fills them in, and says whose computer it is.
     Object.assign(runs, { username: "ana", command: {}, plugin: [], mode: {} });

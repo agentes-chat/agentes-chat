@@ -47,6 +47,7 @@ interface Line {
   tmp?: string;
   db?: string;
   pure?: string;
+  offline?: string;
   signedIn?: boolean;
   leaked?: string | null;
   content?: string;
@@ -449,7 +450,7 @@ test.if(posix)(
     ]);
     const [start, ...others] = s.starts();
     expect(others).toEqual([]);
-    expect(start).toMatchObject({ db: ":memory:", pure: "1", signedIn: true, leaked: null });
+    expect(start).toMatchObject({ db: ":memory:", pure: "1", offline: "true", signedIn: true, leaked: null });
     expect(start?.home?.startsWith(s.account)).toBe(false);
     expect(start?.config).toMatchObject({
       permission: { "**": "deny" },
