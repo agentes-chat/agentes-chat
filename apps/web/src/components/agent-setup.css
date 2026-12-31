@@ -27,7 +27,9 @@
   padding: calc(var(--action-clear) + (var(--control-h-sm) - 22px) / 2) var(--space-4) var(--space-2h);
 }
 .setup-cl__head b {
+  min-width: 0;
   font-size: var(--text-base);
+  overflow-wrap: anywhere;
 }
 .setup-cl__head small {
   flex: none;

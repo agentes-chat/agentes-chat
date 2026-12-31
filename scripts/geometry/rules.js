@@ -4041,8 +4041,8 @@
      * into the 10 of its head stood 2 from "3 of 5"). Measured from the words' own edge, or the badge's they are in, to
      * the whole plate, on the plate's line. Where something hovers, as `ghostedge`.
      * Not judged: the parts of one control and the tool strips drawn as one (`ONE`), a link in its sentence, words in a
-     * plated button (`btngap`), a "·" or a "/" between two things, what a scroller hides, and what stands in a box of its
-     * own (a bar over a message). A toast's × and a sidebar row's actions show no plate, so there is nothing to measure.
+     * plated button (`btngap`), a "·" or a "/" between two things, what a scroller hides or a mask fades, and what stands in
+     * a box of its own (a bar over a message). A toast's × and a sidebar row's actions show no plate, so there is nothing to measure.
      */
     platewords(out) {
       if (innerWidth < 640) return;
@@ -4067,12 +4067,14 @@
         }
         return null;
       };
+      const inSentence = (el) =>
+        style(el).display === "inline" && (ownText(el.parentElement) || inSentence(el.parentElement));
       // Some show only while their row is pointed at: what is out of sight now is looked at too.
       const idle = [...document.querySelectorAll(CONTROL)].filter(
         (el) =>
           !el.matches(":disabled,[aria-disabled=true],svg *") &&
           !el.closest(ONE) &&
-          !(style(el).display === "inline" && ownText(el.parentElement)) &&
+          !inSentence(el) &&
           !(shows(el) && plateOf(el)),
       );
       if (!idle.length) return;
@@ -4106,7 +4108,13 @@
             // The words' badge ends further out than they do, and a box that cuts them further in: both are read below.
             if (Math.max(plate.left - r.right, r.left - plate.right) >= 3 * EDGE_MIN || el.contains(p)) continue;
             let both = p;
-            for (; !both.contains(el); both = both.parentElement) boxOf(both);
+            // Words that fade out where the buttons come over them (a widget's title) end where they fade.
+            let fades = false;
+            for (; !both.contains(el); both = both.parentElement) {
+              boxOf(both);
+              fades ||= style(both).maskImage !== "none";
+            }
+            if (fades) continue;
             for (let q = el.parentElement; q !== both; q = q.parentElement) boxOf(q);
             beside.push({ el, plate, p, r, both });
           }
@@ -4114,8 +4122,7 @@
       for (const [p, cls] of classes) cls === null ? p.removeAttribute("class") : p.setAttribute("class", cls);
       // What stands apart: a box of its own around the plate or the words (a bar over a message, a card, a button).
       const apart = (el, both) => {
-        for (let q = el.parentElement; q !== both; q = q.parentElement)
-          if (hasSurface(style(q))) return true;
+        for (let q = el.parentElement; q !== both; q = q.parentElement) if (hasSurface(style(q))) return true;
         return false;
       };
       // What a scroller shows of the plate: a tab past its strip's end is under what stands there, out of sight.
@@ -4140,8 +4147,7 @@
           const b = boxOf(q);
           // A badge's own edge is what stands there, a link's too (`a.ac-chip`).
           const badge = b.height <= 32 && (q.matches(".ac-chip") || !q.matches(CONTROL));
-          // Words that fade out where the buttons come over them (a widget's title) end where they fade.
-          own ||= /absolute|fixed/.test(s.position) || s.maskImage !== "none" || (hasSurface(s) && !badge);
+          own ||= /absolute|fixed/.test(s.position) || (hasSurface(s) && !badge);
           if (hasSurface(s)) ({ left, right, top, bottom } = b);
           else if (s.overflowX !== "visible") {
             [left, right] = [Math.max(left, b.left), Math.min(right, b.right)];

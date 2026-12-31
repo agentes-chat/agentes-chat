@@ -6548,6 +6548,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
 .composer-quote__who {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--ink2);
 }
@@ -9914,7 +9915,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .agp-addacct__head {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 .agp-addacct__head > .ac-btn {
   margin-inline-start: -8px;
