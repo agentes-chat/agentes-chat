@@ -62,6 +62,7 @@ export function pageName(title: string): string | null {
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
+const QUERY = new RegExp(`^\\?[^\\s"<>\`{}|\\\\^#${LINK_END}]*`);
 /** What each link in `text` to the page at `address` carries after `?`. `/deals/70` and `/deals/7/files` are others. */
 export function pageLinks(text: string, address: string): string[] {
   const links = new Set<string>();
@@ -69,7 +70,7 @@ export function pageLinks(text: string, address: string): string[] {
     if (!/(^|[^\w.-]|[^\w.-]www\.|^www\.)$/i.test(text.slice(Math.max(0, index - 5), index))) continue;
     const end = index + found.length;
     const rest = text.slice(end, end + DEVICE_LIMITS.url).replace(/^\//, "");
-    let [query] = /^\?[^\s"<>`{}|\\^#]*/.exec(rest) ?? [];
+    let [query] = QUERY.exec(rest) ?? [];
     // What closes the sentence or the Markdown around it is no part of it.
     while (query && ".,;:!?)]*~'".includes(query.at(-1) ?? "")) query = query.slice(0, -1);
     if (query !== undefined) links.add(query.slice(1));
