@@ -595,7 +595,7 @@ async function lockOf(program: Program, bin: string) {
   let r = runner(program, bin);
   const open = await r.warm();
   check(open.open, `it opens (${open.ms} ms)`, r.logs);
-  if (!open.open) return;
+  if (!open.open) return r.voice.close();
   check(
     asked.length > 0 && asked.every((a) => a.body.includes("CHECK") && !a.body.includes("Ana")),
     "before the call it is told only our own line",
