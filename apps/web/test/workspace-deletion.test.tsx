@@ -391,9 +391,11 @@ describe("a plan its payer would lose with the workspace", () => {
   let restoreBilling = () => {};
   afterEach(() => restoreBilling());
   /** Their paid workspace at `path`, the billing service answering `plan`; `beta`: their other one, with no plan. */
-  const paid = (path: string, extra: { deletion?: OrgDeletion; beta?: null; plan?: unknown } = {}) => {
+  const paid = async (path: string, extra: { deletion?: OrgDeletion; beta?: null; plan?: unknown } = {}) => {
     const { plan = RENEWS, ...rest } = extra;
     restoreBilling = fakeBillingService(plan);
+    // The line on top's code comes with it.
+    await import("@/components/PlanKept");
     return open(path, { beta: unpaid, state: withBilling(), paysPlan: true, ...rest });
   };
   const asked = async () => {
