@@ -5,8 +5,11 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
+import { type AgySignIn, agySignInOf, agyVoiceHome } from "../../runner/agy-home";
+import { AGY_VOICE } from "../../runner/brain-antigravity";
 import { opencodeConfig, opencodeForeign } from "../../runner/brain-opencode";
 import { memoryFolder, StartsEach, VOICE_ANSWERS, VoiceBrains, withVoice } from "../../runner/brain-voice";
+import { AcpVoice, withCheck } from "../../runner/brain-voice-acp";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
@@ -61,6 +64,12 @@ interface Line {
 
 type Mode = "own_agent" | "wrong_code" | "tool_first" | "mute" | "foreign" | "refuses";
 type Kind = "antigravity" | "opencode" | "grok";
+const fakeSpawn = ((_file: string, args: string[], options: SpawnOptions) =>
+  spawn(process.execPath, [FAKE, ...args], {
+    ...options,
+    env: { ...options.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" },
+  })) as unknown as Spawn;
+
 /** The file of the account's folder each signs in with. */
 const SIGN_IN: Record<Kind, [string, string]> = {
   antigravity: [".gemini/antigravity-cli/antigravity-oauth-token", '{"access_token":"fake"}'],
@@ -71,7 +80,7 @@ const SIGN_IN: Record<Kind, [string, string]> = {
   ],
 };
 
-function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity", memAvailable = () => 64e9) {
+function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity", memAvailable = () => 64e9, deltaMs = 5) {
   const root = tempDir("voice-agy-");
   dirs.push(root);
   const account = path.join(root, "account");
@@ -85,11 +94,6 @@ function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity", memAvai
   process.env.FAKE_AGY_LOG = log;
   for (const name of ["FAKE_OPENCODE_LOG", "FAKE_GROK_LOG"]) process.env[name] = path.join(root, "one-turn.log");
   if (mode) process.env.FAKE_VOICE = mode;
-  const fakeSpawn = ((_file: string, args: string[], options: SpawnOptions) =>
-    spawn(process.execPath, [FAKE, ...args], {
-      ...options,
-      env: { ...options.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" },
-    })) as unknown as Spawn;
   /** The accounts it was told are signed out. */
   const refused: string[] = [];
   const accounts = {
@@ -104,7 +108,7 @@ function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity", memAvai
     root: voiceRoot,
     accounts,
     spawn: fakeSpawn,
-    deltaMs: 5,
+    deltaMs,
     memAvailable,
     log: (line) => logs.push(line),
   });
@@ -281,6 +285,18 @@ for (const [act, why] of [
     expect(s.starts()).toHaveLength(2);
   });
 
+test.if(posix)("a word written just before a tool isn't said", async () => {
+  const s = setup(undefined, undefined, undefined, undefined, 1_000);
+  const out = await s.say([them("Ana: hi")], "BEGINS, TOOL");
+  expect(out).toMatchObject({ words: "", final: { type: "error", code: "tools_not_locked" } });
+});
+
+test.if(posix)("a tool between two answers kills it too, with nobody asking anything", async () => {
+  const s = setup();
+  expect((await s.say([them("Ana: hi")], "IDLE_ACT")).final).toMatchObject({ type: "done", text: "answer 1" });
+  await waitFor(() => !alive(s.starts()[0]?.pid));
+});
+
 test.if(posix)("cut midway: the words stop at once, and the next answer is the same process's", async () => {
   const s = setup();
   const stop = new AbortController();
@@ -303,6 +319,31 @@ test.if(posix)("a cut it doesn't heed kills it", async () => {
   expect(cut.final).toMatchObject({ code: "canceled" });
   expect(Date.now() - began).toBeLessThan(5_000);
   await waitFor(() => !alive(s.starts()[0]?.pid));
+});
+
+test.if(posix)("a cut it doesn't heed: it is killed there, whoever asked", async () => {
+  const { root, account } = setup();
+  agyVoiceHome(root, agySignInOf(account) as AgySignIn, withCheck("You are Pico.", "c0de"));
+  const voice = await AcpVoice.start({
+    ...AGY_VOICE,
+    code: "c0de",
+    cwd: root,
+    env: { ...process.env, HOME: root, TMPDIR: root },
+    spawn: fakeSpawn,
+    startMs: 5_000,
+    interruptMs: 100,
+    signal: new AbortController().signal,
+    log: () => {},
+  });
+  if (typeof voice === "string") throw new Error(voice);
+  try {
+    const stop = new AbortController();
+    const how = { say: () => stop.abort(), signal: stop.signal, deltaMs: 0, interruptMs: 100 };
+    expect(await voice.answer([{ type: "text", text: "HANG" }], how)).toMatchObject({ cut: true, gone: true });
+    await waitFor(() => voice.exited);
+  } finally {
+    voice.close();
+  }
 });
 
 test.if(posix)(
@@ -450,6 +491,20 @@ test.if(posix)("in memory: a folder of this runner's alone, emptied at its start
   expect(readdirSync(elsewhere)).toEqual(["theirs"]);
   expect(memoryFolder("/runner/voice", path.join(shm, "none"))).toBeNull();
 });
+
+for (const kind of ["antigravity", "opencode", "grok"] as const)
+  test.if(posix)(
+    `${kind}: its home is in the runner's memory folder, with none of the computer's own keys`,
+    async () => {
+      process.env.GEMINI_API_KEY = "not-for-calls";
+      const s = setup(undefined, true, kind);
+      const runner = s.v as unknown as { memory: string };
+      // Only Linux has one.
+      if (runner.memory === s.voiceRoot) runner.memory = path.join(s.root, "memory");
+      expect(await s.warm()).toEqual({ open: true, started: true });
+      expect(s.starts()).toMatchObject([{ home: expect.stringContaining(`${runner.memory}/`), leaked: null }]);
+    },
+  );
 
 test.if(posix)(
   "OpenCode 1 kept open: our agent told our text alone, every tool refused, its conversation in memory",

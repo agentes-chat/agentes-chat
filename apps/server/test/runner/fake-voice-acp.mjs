@@ -8,7 +8,7 @@
 // $FAKE_VOICE: "own_agent" (it never finds ours), "wrong_code", "tool_first" (a tool at the check), "mute" (it never opens
 // a session), "foreign" (settings that aren't ours), "refuses" (a version that takes no such start). In a message: "TOOL", "PLAN",
 // "OTHER_SESSION" and "ASKS" do what no answer may and go on talking; "SLOW" talks until it is canceled, "LATE" also
-// after, "HANG" doesn't stop; "CRASH" ends the process, "CRASH_ONCE" only the first one asked, "CRASH_LATE" after a word;
+// after, "HANG" doesn't stop; "BEGINS" says a word before what it does, "IDLE_ACT" uses a tool once its answer is over; "CRASH" ends the process, "CRASH_ONCE" only the first one asked, "CRASH_LATE" after a word;
 // "BROKEN" is a request that failed; "REPEATS" a refusal with the key it was sent; "SAYS[…]" says those chunks, as its model wrote them.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -150,6 +150,7 @@ else {
       if (text.includes("LATE")) say("late words");
       return end({ stopReason: "cancelled", usage });
     }
+    if (text.includes("BEGINS")) say("about to ");
     if (text.includes("TOOL")) update({ sessionUpdate: "tool_call", name: "run_command", status: "failed" });
     if (text.includes("PLAN")) update({ sessionUpdate: "plan", entries: [] });
     if (text.includes("OTHER_SESSION"))
@@ -158,6 +159,8 @@ else {
     say("answer ");
     say(`${++answers}`);
     end();
+    if (text.includes("IDLE_ACT"))
+      setTimeout(() => update({ sessionUpdate: "tool_call", name: "run_command", status: "pending" }), 50);
   };
 
   createInterface({ input: process.stdin }).on("line", (line) => {
