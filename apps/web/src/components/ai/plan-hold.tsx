@@ -5,7 +5,7 @@ import { planHoldOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { SettingNote } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
-import { BillingLinkButton } from "@/components/BillingLinkButton";
+import { HoldPlanButton } from "@/components/HoldPlanButton";
 import { useOrg } from "@/components/org-context";
 
 // Apart from the plans' steps (`ConnectAiSteps.tsx`): cards everywhere (a message's, the Home's first steps) read the
@@ -32,9 +32,9 @@ export function PlanHold({ hold }: { hold: BillingHold }) {
       <SettingNote icon="alert">{t("connectAi.billing")}</SettingNote>
       {canPay ? (
         <span className="ac-acts">
-          <BillingLinkButton orgId={org.id} from="hold" size="sm" variant="primary">
+          <HoldPlanButton orgId={org.id} size="sm" variant="primary">
             {t(`standing.billing.cta.${hold}`)}
-          </BillingLinkButton>
+          </HoldPlanButton>
         </span>
       ) : (
         <SettingNote icon="lock">{t("standing.billing.askAdmin")}</SettingNote>

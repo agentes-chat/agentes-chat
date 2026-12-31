@@ -363,8 +363,10 @@ it, and can be used in another workspace of theirs that has none.
   whoever manages billing. Their one button is the billing link with no `plan`: the billing service offers the plan
   first and moves it, and says so on its own page, whose way back is the plain address: nothing was paid, so no
   `?paid=1`. Back in the app before the hold lifts, a held workspace whose `offer.json` names a `plan` in force says
-  that plan starts in a moment, offers none, and asks `GET /me` again until the hold is gone. `org.standing` drops the
-  billing answer the app kept, so it always speaks of the plan as it is now.
+  that plan starts in a moment, offers none, and asks `GET /me` again until the hold is gone. Every other way to a plan
+  (`HoldPlanButton`: a card, a line, a dialog, a toast) says the same in the button's place, back from paying too. A
+  plan whose payment failed keeps its button, the fix. `org.standing` drops the billing answer the app kept, so it
+  always speaks of the plan as it is now.
 - **Deleting.** To its payer, the dialog and the line of a workspace being deleted say the paid date and the next charge,
   both from `plan` in `offer.json`, with the way to cancel the renewal: the billing link with `page=cancel` beside the
   token, as `theme` and `period` are. A billing service that doesn't know it opens its usual page. Any other owner reads

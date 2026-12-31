@@ -54,7 +54,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { OnlyYouNote } from "@/components/AgentAudience";
 import { usePlanHold } from "@/components/ai/plan-hold";
-import { BillingLinkButton } from "@/components/BillingLinkButton";
+import { HoldPlanButton, useHoldLifting } from "@/components/HoldPlanButton";
 import { MembersFull } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { InviteModeQuestion } from "@/components/WorkspaceModeDialog";
@@ -171,6 +171,7 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
   const dir = useDirectory(org.id);
   const again = useInviteDialog();
   const held = usePlanHold() !== null;
+  const { words: lifting } = useHoldLifting();
   // A server that sends no email invites through the link only.
   const byLink = !sendsEmail(useAuthConfig().data);
   const [how, setHow] = useState<"mail" | "link">("mail");
@@ -306,13 +307,14 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
       >
         <DialogBody>
           <p>{t("standing.billing.invites")}</p>
+          {lifting && <p>{lifting}</p>}
         </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>{t("common.close")}</Button>
-          {can(org, "manage_billing") && (
-            <BillingLinkButton orgId={org.id} from="hold" variant="primary">
+          {can(org, "manage_billing") && !lifting && (
+            <HoldPlanButton orgId={org.id} variant="primary">
               {t("standing.billing.cta.payment")}
-            </BillingLinkButton>
+            </HoldPlanButton>
           )}
         </DialogFooter>
       </Dialog>
