@@ -372,7 +372,7 @@ export function EventPillResult({
             {pending ? (
               <ActivityIndicator size="small" color={c.ink2} style={styles.spinner} />
             ) : (
-              <Icon name="check" size={MARK} color={c.ok} />
+              <Icon name="check" size={MARK} own color={c.ok} />
             )}
           </LineIcon>
         )}
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   result: { minHeight: BUTTON_SIZES.sm.height, flexDirection: "row", alignItems: "center", gap: 4 },
   resultWords: { flexShrink: 1 },
   // A button's room before it is wider than a mark's: the check stands by the last word.
-  resultAlone: { marginLeft: -SPACE[2] },
+  resultAlone: { marginLeft: -SPACE[3] },
   resultSlot: { flexShrink: 1 },
   resultRoom: { height: 0, overflow: "hidden", paddingHorizontal: BUTTON_SIZES.sm.padding },
   // Smaller letters on the sentence's middle end half a point over its baseline.

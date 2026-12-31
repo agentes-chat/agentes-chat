@@ -719,6 +719,21 @@ describe("turning on voice messages", () => {
     expect(within(card).getByRole("img", { name: "Ligado" })).toBeTruthy();
   });
 
+  test("while the model is on its way a spinner stands in the check's place, and the button keeps its room", async () => {
+    const state = withLodiCard(
+      seedState({
+        media: { speechState: "installing", speechOwner: { userId: "u-walter", name: "Walter" } },
+        speechKey: { provider: null, hint: null, state: "off", envProviders: [] },
+        speechLocal: { ...local, status: { state: "downloading", doneBytes: 1e8, totalBytes: 7.7e8 } },
+      }),
+      voiceCard,
+    );
+    await go(state);
+    const card = screen().getByRole("group", { name: "Mensagens de voz" });
+    expect(within(card).getByRole("img", { name: "Baixando o modelo de voz" })).toBeTruthy();
+    expect(within(card).getByText("Baixar 738 MB").closest(".offer__held[inert]")).toBeTruthy();
+  });
+
   test("anyone else asks the owner from it", async () => {
     const state = withLodiCard(
       seedState({ media: { speechState: "none", speechOwner: { userId: "u-joao", name: "João" } } }),

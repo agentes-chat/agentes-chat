@@ -393,21 +393,6 @@
   font-size: calc(var(--msg-text) - 1.5px);
   line-height: var(--msg-line);
 }
-/* A request's one action stands beside its words, wrapped or not: once taken its room stays, and alone on a line it
-   would leave that line empty. */
-.channel__messages[data-look="compact"]
-  .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child)
-  > .ac-eventpill__frame {
-  display: flex;
-  align-items: baseline;
-}
-.channel__messages[data-look="compact"]
-  .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child)
-  > .ac-eventpill__frame
-  > * {
-  display: block;
-  margin: 0;
-}
 .channel__messages[data-look="compact"] .ac-eventpill__action {
   min-height: 0;
   font-size: inherit;

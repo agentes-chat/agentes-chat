@@ -47,7 +47,7 @@ export function OfferShell({
   const who = action === null && (pending || blocked || ask);
   return (
     <AskWaiting
-      forMe={action !== null && !done}
+      forMe={action !== null && !done && !pending}
       mark={logo || icon}
       words={title}
       done={action === null && done ? done : undefined}
