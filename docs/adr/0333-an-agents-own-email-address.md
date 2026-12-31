@@ -160,7 +160,8 @@ address is on for every agent.
     and only then is it taken in, with the limits of any other email of its sender's. One MillionSend has deleted by then is
     taken in from what we keep of it, if anything, and not answered. Only a person in the app reads a held email's text, and
     each reading is on record in the audit log: no tool, prompt, search or notification of an agent's has it, nor a program
-    connected over `/mcp`. In its conversation a held email is one line, and only opening that line asks for the text. "Not
+    connected over `/mcp`. In its conversation a held email is one line, and only opening that line asks for the text, or
+    pressing its row in the Spam folder when it is alone in its conversation, which then comes open: that press was for it. "Not
     spam" is inside too, under the reason, so nobody lets the agent at an email without seeing why it was held.
 21. **Files of the Drive go on an email only by a person's yes**, unless the agent never asks. `file_ids` on
     `mail_own_send` and `mail_own_reply` takes up to 10, 10 MB in all, each read as the agent; a document goes in the
@@ -310,7 +311,10 @@ address is on for every agent.
 - A server where the feature is turned off later still deletes the email it has in its time.
 - Turning an address off keeps it and its inbox. A job then has the inbox refuse email while the sender's server hands it
   over (`receiving`: 550 5.2.1), so that server tells its sender: we send no email about it. A MillionSend from before
-  that field goes on taking the email. What still arrives is dropped, and not brought in later.
+  that field goes on taking the email. What still arrives is dropped, and not brought in later. Our own agents' email
+  to such an address is refused before it leaves, for all its recipients and also after a person approved it, or it
+  would come back and count in the workspace's bounces: the agent hears to write to a colleague in the chat instead, and
+  of another workspace's address, or in an outsider's run of any, only that it takes no email.
 - Resetting a workspace deletes its agents, so its assistant gets a new address: the old name can't be told apart from
   one given again.
 - An email somebody let out of MillionSend's quarantine there is taken in here by the next look at it, but for one a person
