@@ -9,7 +9,7 @@
 // a session), "foreign" (settings that aren't ours), "refuses" (a version that takes no such start). In a message: "TOOL", "PLAN",
 // "OTHER_SESSION" and "ASKS" do what no answer may and go on talking; "SLOW" talks until it is canceled, "LATE" also
 // after, "HANG" doesn't stop; "CRASH" ends the process, "CRASH_ONCE" only the first one asked, "CRASH_LATE" after a word;
-// "BROKEN" is a request that failed; "SAYS[…]" says those chunks, as its model wrote them.
+// "BROKEN" is a request that failed; "REPEATS" a refusal with the key it was sent; "SAYS[…]" says those chunks, as its model wrote them.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -40,6 +40,7 @@ else {
   } else if (kind === "grok") {
     about.signedIn = existsSync(process.env.GROK_AUTH_PATH);
     about.grokHome = process.env.GROK_HOME;
+    about.key = Object.values(JSON.parse(readFileSync(process.env.GROK_AUTH_PATH, "utf8")))[0].key;
   } else {
     const { OPENCODE_CONFIG_CONTENT, OPENCODE_API_KEY, OPENCODE_SERVER_PASSWORD, OPENCODE_DB, OPENCODE_PURE } =
       process.env;
@@ -97,6 +98,11 @@ else {
       const why = "API error (status 429 Too Many Requests): You have hit your weekly usage limit";
       return send({ id, error: { code: -32003, message: "Rate limited", data: why } });
     }
+    if (text.includes("REPEATS"))
+      return send({
+        id,
+        error: { code: -32603, message: "Internal error", data: `Incorrect key Bearer ${about.key}` },
+      });
     if (text === "CHECK") {
       if (mode === "tool_first") update({ sessionUpdate: "tool_call", name: "run_command", status: "failed" });
       say(mode === "wrong_code" ? "ready" : (/answer only (\S+)\.\s*$/.exec(agent)?.[1] ?? "What should I check?"));

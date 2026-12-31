@@ -17,6 +17,7 @@ import {
   type AccountGrant,
   accountEnv,
   accountSignIn,
+  OPENCODE_KEY_ENV,
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
@@ -174,9 +175,6 @@ export function resetOpencodeConfig(dir: string) {
 /** What of `OPENCODE_HOME_LOADED` is in `<home>/.opencode`. */
 export const opencodeHomePlanted = (home: string) =>
   OPENCODE_HOME_LOADED.filter((name) => existsSync(path.join(home, ".opencode", name)));
-
-/** The env name an account's key reaches the `opencode` provider through. */
-export const OPENCODE_KEY_ENV = "OPENCODE_API_KEY";
 
 export const OPENCODE_MCP_SERVER = "ag";
 

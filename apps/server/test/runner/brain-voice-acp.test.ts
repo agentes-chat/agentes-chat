@@ -531,6 +531,22 @@ for (const kind of ["opencode", "grok"] as const)
     expect(s.starts()).toEqual([]);
   });
 
+for (const kind of ["opencode", "grok"] as const)
+  test.if(posix)(
+    `${kind}: a refusal that repeats the key it was sent leaves without it, the runner's log too`,
+    async () => {
+      const s = setup(undefined, true, kind);
+      const { final } = await s.say([them("Ana: hi")], "REPEATS");
+      expect(final).toMatchObject({
+        type: "error",
+        message: expect.stringMatching(/Incorrect key Bearer \[secret:\w+\]/),
+      });
+      const [, signIn] = SIGN_IN[kind];
+      const key = /"key":"([^"]+)"/.exec(signIn)?.[1] as string;
+      expect(JSON.stringify(final) + s.logs.join()).not.toContain(key);
+    },
+  );
+
 for (const [free, warm] of [
   [64e9, true],
   [1.2e9, false],

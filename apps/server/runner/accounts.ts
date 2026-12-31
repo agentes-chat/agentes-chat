@@ -984,13 +984,18 @@ export async function accountSignIn(
   };
 }
 
+/** The env name an account's OpenCode key reaches its CLI through. */
+export const OPENCODE_KEY_ENV = "OPENCODE_API_KEY";
+
 /** The redaction of a CLI on an account also hides the key or token it got (an agent's shell could print a key). */
 export function withSignIn(secrets: TaskSecrets | null | undefined, signIn: AccountSignIn): TaskSecrets | null {
   const secret = signIn.planKey
     ? { name: planOf(signIn.planKey.provider)?.claudeCode.tokenEnv ?? "PLAN_KEY", value: signIn.planKey.key }
     : signIn.token
       ? { name: "CLAUDE_CODE_OAUTH_TOKEN", value: signIn.token }
-      : null;
+      : signIn.opencodeKey
+        ? { name: OPENCODE_KEY_ENV, value: signIn.opencodeKey }
+        : null;
   if (!secret) return secrets ?? null;
   const before = secrets?.redact ?? ((text: string) => text);
   return {

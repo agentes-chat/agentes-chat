@@ -12,6 +12,7 @@ import {
   type VoiceTurn,
   type WireBrainEvent,
 } from "@agenteschat/adapters/machine-protocol";
+import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import { claudeCodeModel, planForTurn, planOf } from "@agenteschat/providers/plans";
 import {
   ACCOUNT_MISSING_MESSAGE,
@@ -58,7 +59,7 @@ import { AcpVoice, acpInput, withCheck } from "./brain-voice-acp";
 import { CodexVoice, type CodexVoiceInput } from "./brain-voice-codex";
 import { freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
 import { RunnerError } from "./errors";
-import { voiceToolsBreach } from "./mcp";
+import { redactDeep, voiceToolsBreach } from "./mcp";
 import { runTmpEnv } from "./paths";
 
 /**
@@ -350,7 +351,8 @@ async function answerOnOpen(t: Talker, proc: OpenVoice, content: Content, o: Ans
   }
   if (out.wrote) t.written.push({ text: out.wrote, cut: out.cut });
   t.answers++;
-  const final = out.cut ? canceled() : out.final;
+  // A refusal may repeat the key it was sent.
+  const final = out.cut ? canceled() : (redactDeep(out.final, o.redact) as WireBrainEvent | undefined);
   return { ...(final ? { final } : {}), spoke: out.wrote !== "", gone: out.gone };
 }
 
@@ -805,6 +807,8 @@ export class VoiceBrains implements RouteHolder {
     const effort = isBrainEffort(req.effort) ? req.effort : undefined;
     const secret = signIn.planKey?.key ?? signIn.token ?? signIn.opencodeKey;
     const known = signIn.home ? withSignIn(null, signIn as AccountSignIn)?.redact : undefined;
+    // Its CLI may renew it at any time.
+    const grokKey = () => String((kind === "grok" && signIn.home && readGrokAuth(signIn.home)?.entry.key) || "");
     return {
       sig: createHash("sha256")
         .update(JSON.stringify([system, model, effort, req.account, secret]))
@@ -814,7 +818,8 @@ export class VoiceBrains implements RouteHolder {
       model,
       effort,
       ctx,
-      redact: (text) => redactTokenShapes(known ? known(text) : text),
+      redact: (text) =>
+        redactSecrets(redactTokenShapes(known ? known(text) : text), [{ name: "GROK_SIGN_IN", value: grokKey() }]),
     };
   }
 
@@ -934,7 +939,7 @@ export class VoiceBrains implements RouteHolder {
         ...(this.o.spawn ? { spawn: this.o.spawn } : {}),
         startMs: patient ? OPEN_WARM_MS : OPEN_START_MS,
         signal: opening.signal,
-        log: (line) => this.log(`[${launch.ctx.agent.handle}] ${line}`),
+        log: (line) => this.log(`[${launch.ctx.agent.handle}] ${launch.redact(line)}`),
       };
       const proc = await (seat.kind === "codex"
         ? this.openCodex(seat, launch, how)
