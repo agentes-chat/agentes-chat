@@ -6,7 +6,7 @@ import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSprin
 import { SvgXml } from "react-native-svg";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { PERF_BENCH } from "@/lib/perf-bench";
-import { useContentWidth } from "@/ui/area";
+import { useAreaWidth } from "@/ui/area";
 import { haptics } from "@/ui/haptics";
 import { rippleOf } from "@/ui/ripple";
 import { tabGlyphSvg } from "@/ui/tabGlyphs";
@@ -73,7 +73,8 @@ export const BarPlaces = memo(function BarPlaces({
 }) {
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
-  const width = useContentWidth();
+  // Under the field, which takes the screen from side to side.
+  const width = useAreaWidth();
   const goTo = useGoToPlace();
   const draw = useRef<((place: BarTab) => void) | null>(null);
   const tab = useBarState(control, (s) => s.tab);

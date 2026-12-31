@@ -4,7 +4,7 @@ import { act } from "../../../../packages/ui/node_modules/@testing-library/react
 import { above } from "../chat";
 import { AtFoot, type Foot } from "../foot";
 import { animate, goTo, motion as preference, pressBack, styleOf } from "../native";
-import { ADA_ID, controls, field, meWithRole, phone, press, seedState, settle, show, type, words } from "../render";
+import { ADA_ID, controls, field, meWithRole, on, phone, press, seedState, settle, show, type, words } from "../render";
 
 const { useAnimatedRef } = await import("react-native-reanimated");
 const { TeamPeek } = await import("../../src/features/chats/TeamPeek");
@@ -45,6 +45,22 @@ test("another workspace gives the four places back, wherever the list before it 
   expect(motion.fold.get()).toBe(1);
   await act(async () => control.close());
   expect({ fold: motion.fold.get(), folded: control.get().folded }).toEqual({ fold: 0, folded: false });
+});
+
+test("with an iPhone Duo's clock at one side, the four places stand under the middle of the field", async () => {
+  const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
+  const width = 466;
+  await show(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 84, bottom: 34 }}>
+      <AtFoot />
+    </SafeAreaInsetsContext.Provider>,
+    { width, height: 678 },
+  );
+  const ends = ["Chats", "Inbox"].map((place) => {
+    const { left = 0, width: wide = 0 } = styleOf(on().getByRole("tab", { name: place }));
+    return left + wide / 2;
+  });
+  expect((ends[0] ?? 0) + (ends[1] ?? 0)).toBe(width);
 });
 
 test("a link to the place under the search shows that place; a screen opened from the search leaves it to come back to", async () => {

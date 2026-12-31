@@ -10,7 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics, TabFoot, useReducedMotion } from "@/ui";
-import { useContentWidth } from "@/ui/area";
+import { useAreaWidth } from "@/ui/area";
 import { usePullPastEnd } from "../chat/ChatPeek";
 import { armedAfter, PEEK_SIZE } from "../chat/peek";
 import { AgentFace } from "../shared/Face";
@@ -36,7 +36,7 @@ export const TeamPeek = memo(function TeamPeek({
   agents: string;
 }) {
   const foot = useContext(TabFoot);
-  const width = useContentWidth();
+  const width = useAreaWidth();
   // Across the screen on the tab bar; on the field of our bar, as many faces as its straight top holds.
   const span = teamPeekSpan(width, foot?.bar !== undefined);
   const row = useMemo(() => teamRow(agents ? agents.split(" ").slice(0, span.faces) : []), [agents, span.faces]);

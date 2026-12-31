@@ -15,6 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { frameClock } from "@/agent/clock";
 import { LivePause, useStillWhileScrolling } from "@/agent/live";
+import { useBleed } from "./area";
 import { BarGround } from "./BarFade";
 import { CoverBarBackdrop, FadingHeaderTitle } from "./cover";
 import { chatScrollAnchor } from "./EdgeBlur";
@@ -183,6 +184,9 @@ export interface ListSight {
  *
  * Its words grow with the system's text size as far as a conversation's (`CONTENT_MAX_SCALE`): a tab is a list, and
  * past it a row told three letters of each name.
+ *
+ * The list is as wide as the screen and what it holds keeps clear of the system's sides (an iPhone Duo's clock): the art
+ * behind the bar runs under them.
  */
 export function LargeTitleScreen(own: LargeTitleScreenProps) {
   // A frame draws the same screen inside it (`frame`).
@@ -262,6 +266,7 @@ function SystemTitleScreen({
 }: LargeTitleScreenProps) {
   const { colors } = useTheme();
   const safe = useSafeAreaInsets();
+  const sides = useBleed();
   const foot = useContext(TabFoot);
   const ownBar = foot?.bar;
   const covered = useCovered(ownBar);
@@ -315,7 +320,7 @@ function SystemTitleScreen({
           keyboardShouldPersistTaps="handled"
           // Our bar takes it to its top, which the insets left to the system put over what React Native counts.
           scrollToOverflowEnabled={ownBar !== undefined}
-          contentContainerStyle={{ paddingBottom: bottomInset + (foot?.height ?? 0) }}
+          contentContainerStyle={[sides.in, { paddingBottom: bottomInset + (foot?.height ?? 0) }]}
         >
           {subtitle ? (
             <Text variant="small" tone="muted" style={styles.subtitle}>
@@ -378,6 +383,7 @@ function DrawnTitleScreen({
   const { colors } = useTheme();
   const headerHeight = useBarHeight();
   const safe = useSafeAreaInsets();
+  const sides = useBleed();
   const foot = useContext(TabFoot);
   const footRoom = foot?.height ?? 0;
   const ownBar = foot?.bar;
@@ -456,7 +462,7 @@ function DrawnTitleScreen({
       {chatScrollAnchor}
       {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
       <View
-        style={art ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}
+        style={art ? [{ marginTop: -headerHeight, paddingTop: headerHeight }, sides.out, sides.in] : undefined}
         onLayout={backdrop ? (e) => head.set(e.nativeEvent.layout.height - headerHeight) : undefined}
       >
         {backdrop?.(at)}
@@ -514,11 +520,14 @@ function DrawnTitleScreen({
         : {})}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{
-        paddingTop: IOS || ownPull ? 0 : headerHeight,
-        paddingBottom: bottomInset + (IOS ? 0 : footRoom),
-        minHeight: least,
-      }}
+      contentContainerStyle={[
+        sides.in,
+        {
+          paddingTop: IOS || ownPull ? 0 : headerHeight,
+          paddingBottom: bottomInset + (IOS ? 0 : footRoom),
+          minHeight: least,
+        },
+      ]}
     >
       {ownPull ? (
         <PulledContent page={page} top={headerHeight}>
