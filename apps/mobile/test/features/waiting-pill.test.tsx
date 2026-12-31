@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { ApiError, type AppNotification } from "@agenteschat/client";
 import { useConversationWaits } from "@agenteschat/client/lib/conversation-waits";
 import { notification } from "../../../web/test/fakes/notifications";
-import { ADA_ID, asked, controls, ENG_ID, ORG_ID, press, seedState, show, until, words } from "../render";
+import { ADA_ID, asked, controls, ENG_ID, ORG_ID, press, pressable, seedState, show, until, words } from "../render";
 
 const { WaitingHereBar } = await import("../../src/features/chat/asks");
 
@@ -28,7 +28,7 @@ const waits = (over: Partial<AppNotification> & Pick<AppNotification, "id" | "ki
     source: { channelId: ENG_ID, messageId: `m-${over.id}`, ...over.source },
   });
 
-test("a card that waits further up says who proposes what, and × puts it away, with a way back", async () => {
+test("a card that waits further up says what it is, as it says itself, and × puts it away, with a way back", async () => {
   const state = seedState({
     notifications: [
       waits({
@@ -40,12 +40,14 @@ test("a card that waits further up says who proposes what, and × puts it away, 
     ],
   });
   await show(<Pill />, { state });
-  await until(() => expect(words()).toContain("Ada proposes a change · A role for the new team"));
+  await until(() => expect(words()).toContain("Change proposal · A role for the new team"));
+  // Whose it is, the face says; a screen reader hears the sentence.
+  expect(pressable(/^Ada proposes a change/)).not.toBeNull();
   await press("Dismiss");
   expect(asked(state, "notifications.done")).toEqual([[ORG_ID, "role", true]]);
-  expect(words()).not.toContain("proposes a change");
+  expect(words()).not.toContain("Change proposal");
   await press("Undo");
-  await until(() => expect(words()).toContain("Ada proposes a change"));
+  await until(() => expect(words()).toContain("Change proposal"));
 });
 
 test("a refused × says why and leaves the card waiting", async () => {
@@ -62,9 +64,25 @@ test("a refused × says why and leaves the card waiting", async () => {
       };
     },
   });
-  await until(() => expect(words()).toContain("Ada asks to install the skill Brand"));
+  await until(() => expect(words()).toContain("Install a skill · Brand"));
   await press("Dismiss");
-  await until(() => expect(words()).toContain("Ada asks to install the skill Brand"));
+  await until(() => expect(words()).toContain("Install a skill · Brand"));
+});
+
+test("put away, a card brings the next one, which the pill counts till then", async () => {
+  const state = seedState({
+    notifications: [
+      waits({ id: "team", kind: "change_request", source: { action: "team_proposal" }, latest: { text: "Sales" } }),
+      waits({ id: "app", kind: "change_request", source: { action: "connect_app", label: "Gmail" } }),
+    ],
+  });
+  await show(<Pill />, { state });
+  await until(() => expect(words()).toContain("+1"));
+  const first = words().includes("Gmail") ? "Gmail" : "Sales";
+  await press("Dismiss");
+  expect(words()).not.toContain("+1");
+  expect(words()).not.toContain(first);
+  expect(words()).toContain(first === "Gmail" ? "New team · Sales" : "Connect Gmail");
 });
 
 test("an agent stopped on an answer keeps its pill", async () => {

@@ -76,7 +76,7 @@ export function DockPill({
       {end ? (
         <View style={[styles.pill, styles.split, surface]}>
           {back}
-          <PressScale {...press} style={styles.shrink} contentStyle={styles.main}>
+          <PressScale {...press} style={styles.shrink} contentStyle={[styles.main, styles.before]}>
             {words}
           </PressScale>
           {over(
@@ -140,6 +140,8 @@ const styles = StyleSheet.create({
   pill: { height: TOUCH, borderRadius: TOUCH / 2, borderCurve: "continuous" },
   split: { flexDirection: "row", alignItems: "center" },
   main: { height: TOUCH, borderRadius: TOUCH / 2, justifyContent: "center", paddingLeft: ROOM, paddingRight: SPACE[3] },
+  // The rule stands as far from the words as from what is past it.
+  before: { paddingRight: SPACE[2] },
   line: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   end: { flexDirection: "row", alignItems: "center" },
   mark: { width: PILL_MARK, height: PILL_MARK, alignItems: "center", justifyContent: "center" },

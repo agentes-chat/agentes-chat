@@ -169,10 +169,12 @@ The line over the field said "1 waiting on you here" of a card further up, named
 had answered it, with no way to put it away: someone did what it asked, came back, and it was still there.
 
 - **It says what it is.** A card that offers a step (a change, an agent, a team, an app, a skill) has the words of the
-  others: "Lodi proposes a change · What every agent knows" (`waitingBarOf`, `waitingBarWords`).
+  others: "Lodi proposes a change · What every agent knows" (`waitingBarOf`, `waitingBarWords`). The phone's line, whose
+  face says whose it is, has the card's own first line instead: "Change proposal · What every agent knows".
 - **It can be put away.** Those cards stop nobody: their agent went on (ADR 0172, addenda of 2026-12-23 and 25). Their
-  line has a ×, which marks the inbox row done, with Undo, and leaves the card in the conversation, still there to
-  answer (`mayPutAway`). An approval, a question, a secret and help on a screen hold their agent and keep their line.
+  line has a ×, which marks the inbox row done, with Undo, leaves the card in the conversation, still there to answer
+  (`mayPutAway`), and brings the next one. An approval, a question, a secret and help on a screen hold their agent and
+  keep their line.
 - **Answered, it leaves**, in the cases that kept it:
   - A yes said in words. When the agent then makes that very change (`actNow`), its card still waiting on that person
     ends as already so, and its row with it (`closeSameCards`).

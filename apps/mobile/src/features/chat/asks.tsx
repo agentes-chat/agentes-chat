@@ -1656,8 +1656,8 @@ function PillWords({ parts }: { parts: readonly { bold: boolean; text: string }[
 /**
  * Requests that have no card to answer on here (another conversation's, a thread's, an older one's): the same pill, a
  * link to the message that asks. With several, its end says how many more and goes on to the next. A card that only
- * offers a step may be put away from here too (`mayPutAway`): its row in Caixa is done, as a swipe there does it, and
- * the card stays where it was posted.
+ * offers a step is put away from here instead (`mayPutAway`), which brings the next: its row in Caixa is done, as a
+ * swipe there does it, and the card stays where it was posted.
  */
 export function WaitingHereBar({
   items,
@@ -1679,6 +1679,7 @@ export function WaitingHereBar({
   const notice = waitingNotice(t, item, count, origin, (id) => dir.agentById.get(id)?.name);
   const link = notice.kind === "link";
   const away = mayPutAway(item);
+  const more = t("ask.bar.more", { count: count - 1 });
   const putAway = () => {
     const row = waitingNotification(item);
     // The pill is gone by the time the server answers.
@@ -1705,29 +1706,36 @@ export function WaitingHereBar({
       role={link ? "link" : "button"}
       onPress={() => onOpen(item)}
       end={
-        next || away ? (
-          <>
-            {next ? (
-              <Pressable
-                onPress={next}
-                accessibilityRole="button"
-                accessibilityLabel={t("ask.dock.next")}
-                android_ripple={rippleOf(c.ripple, { borderless: true, radius: TOUCH / 2 })}
-                style={({ pressed }) => [styles.pillNext, pressed && !ANDROID && styles.pressed]}
-              >
-                <Text variant="subhead" tone="muted">
-                  {t("ask.bar.more", { count: count - 1 })}
-                </Text>
-              </Pressable>
-            ) : null}
-            {away ? <IconButton icon="x" small label={t("island.dismiss")} onPress={putAway} /> : null}
-          </>
+        away ? (
+          <View style={styles.pillShut}>
+            <IconButton icon="x" small label={t("island.dismiss")} onPress={putAway} />
+          </View>
+        ) : next ? (
+          <Pressable
+            onPress={next}
+            accessibilityRole="button"
+            accessibilityLabel={t("ask.dock.next")}
+            android_ripple={rippleOf(c.ripple, { borderless: true, radius: TOUCH / 2 })}
+            style={({ pressed }) => [styles.pillNext, pressed && !ANDROID && styles.pressed]}
+          >
+            <Text variant="subhead" tone="muted">
+              {more}
+            </Text>
+          </Pressable>
         ) : undefined
       }
     >
       <PillWords
-        parts={[{ bold: true, text: notice.title }, ...(link && origin ? [{ bold: false, text: ` · ${origin}` }] : [])]}
+        parts={[
+          { bold: true, text: notice.title },
+          ...(notice.detail ? [{ bold: false, text: ` · ${notice.detail}` }] : []),
+        ]}
       />
+      {away && next ? (
+        <Text variant="subhead" tone="muted">
+          {more}
+        </Text>
+      ) : null}
     </DockPill>
   );
 }
@@ -1857,4 +1865,6 @@ const styles = StyleSheet.create({
   waitMark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
   // "+1" at a pill's end, the next request: a finger's target of its own.
   pillNext: { minWidth: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  // The × in the pill's round end, near the middle of it.
+  pillShut: { width: ICON_BUTTON_SIZE, alignItems: "center" },
 });
