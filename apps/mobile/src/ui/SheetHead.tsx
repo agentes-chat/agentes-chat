@@ -222,7 +222,7 @@ function PinnedHead({ tray, onClose }: { tray: Tray; onClose: () => void }) {
   const { onClose: close = onClose, onBack = deep ? tray.back : undefined, ...rest } = head ?? {};
   return (
     <>
-      {lined ? <ReconnectLine style={styles.reconnect} /> : null}
+      <ReconnectLine style={styles.reconnect} />
       <View style={[styles.pinned, lined && styles.underLine]}>
         <SheetHead {...rest} onClose={close} onBack={onBack} page={moved ? key : undefined} />
       </View>

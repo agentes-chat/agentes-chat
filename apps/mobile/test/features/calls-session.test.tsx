@@ -1,5 +1,12 @@
 import { afterEach, expect, mock, setSystemTime, spyOn, test } from "bun:test";
-import { type Agent, type ApiClient, ApiError, type DesktopStatus, type DesktopViewState } from "@agenteschat/client";
+import {
+  type Agent,
+  type ApiClient,
+  ApiError,
+  type DesktopStatus,
+  type DesktopViewState,
+  RECONNECT_QUIET_MS,
+} from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
@@ -96,7 +103,10 @@ mock.module("expo-camera", () => ({
   Camera: { requestCameraPermissionsAsync: async () => ({ granted: true }) },
   CameraView: () => null,
 }));
-mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
+mock.module("expo-network", () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  useNetworkState: () => ({}),
+}));
 /** The notifications this phone shows of itself, by name. */
 const notices = new Map<string, { title: string; sound?: boolean; data?: Record<string, unknown> }>();
 mock.module("expo-notifications", () => ({
@@ -120,6 +130,8 @@ const { CallerRing, ControlTakenOver, OngoingCallNotice, useCallStrip, useLiveCa
   "../../src/features/calls/entry"
 );
 const { CallTop } = await import("../../src/features/calls/CallBar");
+const { ReconnectPill } = await import("../../src/features/shared/ReconnectPill");
+const { RealtimeProvider } = await import("../../src/providers/realtime");
 const { callKeys, useCallPresence, useMySeat } = await import("../../src/features/calls/queries");
 const { onTheFloor } = await import("../../src/features/calls/logic");
 const { hrefForPush } = await import("../../src/features/links/logic");
@@ -448,6 +460,35 @@ test("on a phone call, the page and the bar say so in place of the clock", async
   await act(async () => otherCall(false));
   await settle();
   expect(words()).not.toContain("another call");
+});
+
+test("the app's own connection down is said over the call's title", async () => {
+  await inCall(
+    undefined,
+    <RealtimeProvider>
+      <ReconnectPill />
+    </RealtimeProvider>,
+  );
+  await settle();
+  const app = lines.at(-1);
+  await act(async () => app?.open());
+  const waits: (() => void)[] = [];
+  const real = globalThis.setTimeout;
+  const clock = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms?: number) =>
+    ms === RECONNECT_QUIET_MS ? waits.push(run) : real(run, ms)) as never);
+  try {
+    await act(async () => app?.drop());
+    await act(async () => {
+      for (const run of waits) run();
+    });
+    await settle();
+  } finally {
+    clock.mockRestore();
+  }
+  const [line, ...more] = document.querySelectorAll("[role=alert]");
+  expect([line?.textContent?.includes("Try again"), more.length]).toEqual([true, 0]);
+  const minimize = on().getByLabelText("Minimize the call");
+  expect((line as Element).compareDocumentPosition(minimize) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test("an ordinary end closes its page by itself, one the person has to know of stays", async () => {

@@ -1,16 +1,17 @@
 import { expect, jest, test } from "bun:test";
-import { act } from "react";
+import { act, type ReactNode, useState } from "react";
 import { notification } from "../../../web/test/fakes/notifications";
 import { openChat, sockets } from "../chat";
 import { ADA_ID } from "../render";
 
-const { given } = await import("../native");
+const { given, styleOf } = await import("../native");
 const { StyleSheet, View } = await import("react-native");
 const { SafeAreaInsetsContext, useSafeAreaInsets } = await import("react-native-safe-area-context");
 const { CallTop } = await import("../../src/features/calls/CallBar");
 const { NoticeIsland } = await import("../../src/features/island/NoticeIsland");
 const { island } = await import("../../src/features/island/island");
 const { ReconnectPill } = await import("../../src/features/shared/ReconnectPill");
+const { PlaceSky } = await import("../../src/sky/PlaceSky");
 const { Sheet, SheetTitle, Text } = await import("../../src/ui");
 
 const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
@@ -22,28 +23,37 @@ const Page = () => (
 );
 /** What `CallTop` draws around the pages on a phone whose clock takes `CLOCK` points. */
 const CLOCK = 47;
-const Pages = () => (
+const Pages = ({ children = <Page /> }: { children?: ReactNode }) => (
   <SafeAreaInsetsContext.Provider value={{ top: CLOCK, right: 0, bottom: 0, left: 0 }}>
-    <CallTop inside>
-      <Page />
-    </CallTop>
+    <CallTop inside>{children}</CallTop>
   </SafeAreaInsetsContext.Provider>
 );
 const page = () => document.querySelector('[data-testid="page"]') as Element;
 const clear = () => StyleSheet.flatten(given.get(page())?.style)?.paddingTop;
 const lines = () => [...document.querySelectorAll("[role=alert]")];
+/** Whether a line's words are in sight and heard. */
+const said = (line: Element) =>
+  styleOf(line).opacity !== 0 && given.get(line)?.importantForAccessibility !== "no-hide-descendants";
 const before = (a: Element, b: Element | null) =>
   Boolean(b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-test("a dropped connection is a line of its own over the page and in an open sheet's head, and both have their place back once it returns", async () => {
+test("a dropped connection is a line over the page, or in an open sheet's head while there is one, and both have their place back once it returns", async () => {
+  let open: (on: boolean) => void = () => undefined;
+  const Asks = () => {
+    const [on, set] = useState(true);
+    open = set;
+    return (
+      <Sheet open={on} onClose={() => {}}>
+        <SheetTitle title="Send the answer?" />
+      </Sheet>
+    );
+  };
   await openChat({
     over: (
       <>
         <ReconnectPill />
         <Pages />
-        <Sheet open onClose={() => {}}>
-          <SheetTitle title="Send the answer?" />
-        </Sheet>
+        <Asks />
       </>
     ),
   });
@@ -65,6 +75,12 @@ test("a dropped connection is a line of its own over the page and in an open she
     expect(before(inSheet, sheet?.querySelector("[role=heading]") ?? null)).toBe(true);
     // Nothing lies over what the sheet asks.
     expect(document.querySelector("[data-over-sheets]")).toBeNull();
+    // Said once: the page keeps the line's room, so it stays where it is as the sheet goes, and has the words back.
+    expect([over, inSheet].map(said)).toEqual([false, true]);
+    await act(async () => open(false));
+    await pass(1);
+    expect(lines().map((line) => [line === over, said(line)])).toEqual([[true, true]]);
+    expect(clear()).toBe(0);
 
     await act(async () => sockets.at(-1)?.open());
     expect(lines()).toEqual([]);
@@ -114,5 +130,35 @@ test("the reminder of what waits goes down with the page's header, and back", as
   } finally {
     jest.useRealTimers();
     await act(async () => island.dismiss(waits.id));
+  }
+});
+
+test("over a page with a sky the line's goes up with the page's, and the bar's own comes in there as in the bar", async () => {
+  const y = { value: 0 };
+  const at = { y, bar: 44, head: { value: 64 } } as unknown as Parameters<typeof PlaceSky>[0]["at"];
+  await openChat({
+    over: (
+      <>
+        <ReconnectPill />
+        <Pages>
+          <PlaceSky at={at} />
+        </Pages>
+      </>
+    ),
+  });
+  jest.useFakeTimers();
+  try {
+    await act(async () => sockets.at(-1)?.drop());
+    await pass(120_000);
+    const ground = lines()[0]?.previousElementSibling as Element;
+    const [goes, bar] = [...ground.children] as [Element, Element];
+    expect(styleOf(goes).transform).toEqual([{ translateY: -0 }]);
+    expect(styleOf(bar).opacity).toBe(0);
+    y.value = 300;
+    expect(styleOf(goes).transform).toEqual([{ translateY: -300 }]);
+    expect(styleOf(bar)).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }] });
+  } finally {
+    await act(async () => sockets.at(-1)?.open());
+    jest.useRealTimers();
   }
 });

@@ -75,6 +75,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
   const arrived = usePushEnded();
   const [away, setAway] = useState(false);
   const out = takes + TAKES;
+  const late = takes - FOLDS.to;
   useAnimatedReaction(
     () => y.value > out,
     (now, before) => {
@@ -114,14 +115,14 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
           {inPane ? null : chatScrollAnchor}
           <LivePause paused={!arrived || away}>
             <View pointerEvents="none" style={[styles.sky, { height: bar + tall }]}>
-              <PlaceSky at={at} look={look} head={tall} melt={melt} />
+              <PlaceSky at={at} look={look} head={tall} melt={melt} late={late} />
             </View>
             <View style={{ paddingTop: bar, paddingHorizontal: side }}>{head(at, arrived)}</View>
           </LivePause>
           <View style={{ paddingHorizontal: side }}>{children}</View>
         </ListGlide.Provider>
       </Animated.ScrollView>
-      <PlaceSkyBar at={at} look={look} late={takes - FOLDS.to} />
+      <PlaceSkyBar at={at} look={look} late={late} />
       {/* Ours and not the bar's title: on iOS 26 a view of our own there stands in a glass capsule. */}
       <Animated.View
         pointerEvents="none"

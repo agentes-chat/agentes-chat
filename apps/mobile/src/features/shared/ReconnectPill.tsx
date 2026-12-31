@@ -1,11 +1,11 @@
 import { type ReconnectCause, reconnectCause, useApi, useReconnectCause } from "@agenteschat/client";
 import { useNetworkState } from "expo-network";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRealtime } from "@/providers/realtime";
-import { CHROME_MAX_SCALE, FADE_IN, LineIcon, Pressable, Text, TextCap, useTheme, weights } from "@/ui";
+import { CHROME_MAX_SCALE, FADE_IN, LineIcon, motion, Pressable, Text, TextCap, useTheme, weights } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SCREEN_X, SPACE, TOOL_H, TOUCH } from "@/ui/rhythm";
 import { createValueStore, useValueOf } from "../chat/screen/hooks";
@@ -17,6 +17,8 @@ const said = createValueStore<{ cause: ReconnectCause; retry: () => void } | nul
 export const useReconnecting = () => useValueOf(said);
 /** The height of the line over the pages; 0 while there is none. */
 export const reconnectRoom = createValueStore(0);
+/** What is open over the pages with a line of its own, the one in front last. */
+const over = createValueStore<readonly string[]>([]);
 
 /**
  * A dropped live connection, said small and late: nothing for its first two minutes (it retries by itself), then
@@ -41,20 +43,47 @@ export function ReconnectPill() {
   return null;
 }
 
-/** Why the connection is down, and one way out: one line on the ground it is put on, which makes room for it. */
-export function ReconnectLine({ style }: { style?: ViewStyle }) {
+/**
+ * Why the connection is down, and one way out: one line on the ground it is put on, which makes room for it. Said once:
+ * under an open sheet or a call's page, the one behind (`page`: the pages') keeps its room without its words. `tone`:
+ * theirs, for a ground the quiet one doesn't read on.
+ */
+export function ReconnectLine({
+  page = false,
+  tone = "muted",
+  style,
+}: {
+  page?: boolean;
+  tone?: "muted" | "ink2";
+  style?: ViewStyle;
+}) {
   const { t } = useTranslation();
   const { colors, reducedMotion: reduced } = useTheme();
   const { width } = useWindowDimensions();
+  const id = useId();
+  useEffect(() => {
+    if (page) return;
+    over.set([...over.get(), id]);
+    return () => over.set(over.get().filter((other) => other !== id));
+  }, [page, id]);
+  const front = useValueOf(over).at(-1);
+  const behind = front !== undefined && front !== id;
   const now = useReconnecting();
   if (!now) return null;
   const { cause, retry } = now;
   return (
-    <Animated.View entering={reduced ? undefined : FADE_IN} accessibilityRole="alert" style={[styles.line, style]}>
+    <Animated.View
+      entering={reduced ? undefined : FADE_IN}
+      accessibilityRole="alert"
+      accessibilityElementsHidden={behind}
+      importantForAccessibility={behind ? "no-hide-descendants" : "auto"}
+      pointerEvents={behind ? "none" : "auto"}
+      style={[styles.line, style, reduced ? null : FADES, behind && styles.behind]}
+    >
       <TextCap max={CHROME_MAX_SCALE}>
         <View style={styles.why}>
-          {width < ROOM ? null : <LineIcon variant="footnote" name={ICON[cause]} size={16} color={colors.muted} />}
-          <Text variant="footnote" tone="muted" style={styles.words}>
+          {width < ROOM ? null : <LineIcon variant="footnote" name={ICON[cause]} size={16} color={colors[tone]} />}
+          <Text variant="footnote" tone={tone} style={styles.words}>
             {t(`reconnect.${cause}`)}
           </Text>
         </View>
@@ -74,6 +103,9 @@ export function ReconnectLine({ style }: { style?: ViewStyle }) {
   );
 }
 
+/** Its words, as a sheet opens over them and as it goes. */
+const FADES = { transitionProperty: "opacity" as const, transitionDuration: motion.base };
+
 const LINE = TOOL_H;
 /** On a narrower phone the longest languages need the icon's room to stay on one line, most of all in a short sheet. */
 const ROOM = 390;
@@ -82,6 +114,7 @@ const SLOP = { top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2, left: SPACE[
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingHorizontal: SCREEN_X },
+  behind: { opacity: 0 },
   why: { flex: 1, flexDirection: "row", gap: SPACE[2] },
   words: { flex: 1 },
   act: { minHeight: LINE, justifyContent: "center" },

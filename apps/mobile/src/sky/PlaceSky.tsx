@@ -56,10 +56,19 @@ export interface PlaceSkyProps {
  * the page and melts under it, with clouds at three depths that a pull and the scroll leave behind one another. Pulled
  * down, more of the sky comes from over the screen. A place draws again at every message and step, and none of this with
  * it. `root` is the view it is drawn in, whose corner is the screen's while the page rests. `head`: how tall what stands
- * under the bar is where it isn't a place's, and `melt` over how much of its foot that sky melts.
+ * under the bar is where it isn't a place's, and `melt` over how much of its foot that sky melts. `late`: the bar's own
+ * (`PlaceSkyBar`), for what goes on with both over the page.
  */
-export const PlaceSky = memo(function PlaceSky({ at, under, look, head, melt, root }: SkyArtProps) {
-  useTellsTopGround(useMemo(() => ({ at, under, look, head, melt }), [at, under, look, head, melt]));
+export const PlaceSky = memo(function PlaceSky({
+  at,
+  under,
+  look,
+  head,
+  melt,
+  late,
+  root,
+}: SkyArtProps & { late?: number | undefined }) {
+  useTellsTopGround(useMemo(() => ({ at, under, look, head, melt, late }), [at, under, look, head, melt, late]));
   return <SkyArt at={at} under={under} look={look} head={head} melt={melt} root={root} />;
 });
 
@@ -69,7 +78,10 @@ export interface SkyArtProps extends PlaceSkyProps {
   root?: RefObject<ComponentRef<typeof View> | null> | undefined;
 }
 
-/** That sky alone, for what goes on with it over the page (`PageLine`). */
+/** What a page's sky is, for what goes on with it over the page (`PageLine`). */
+export type PageSky = Omit<SkyArtProps, "root"> & { late?: number | undefined };
+
+/** That sky alone. */
 export function SkyArt({ at, under = 0, look: own, head = SKY_HEAD, melt = SKY_MELT, root }: SkyArtProps) {
   const workspace = useSkyLook();
   const look = own ?? workspace;
@@ -136,8 +148,11 @@ function Layer({
 /** Over how much of its foot the bar's own sky melts, and how much deeper than the header's it is there. */
 const BAR_MELT = 26;
 const BAR_LIFT = 34;
-/** How much of the bar's sky stands over the screen while it is still on its way up with the header's. */
-const BAR_OVER = 96;
+/**
+ * How much of the bar's sky stands over the page: while it is still on its way up with the header's, and where the clock
+ * and a line over the page stand on it (`PageLine`), at the largest text sizes too.
+ */
+const BAR_OVER = 160;
 
 /**
  * What a place's bar stands on once the list goes under it: the sky's own foot, which the header's comes up to and stops
@@ -150,7 +165,7 @@ export const PlaceSkyBar = memo(function PlaceSkyBar({
   under = 0,
   look: own,
   late = 0,
-}: PlaceSkyProps & { late?: number }) {
+}: PlaceSkyProps & { late?: number | undefined }) {
   const workspace = useSkyLook();
   const look = own ?? workspace;
   const moving = useSkyMoves();
@@ -213,8 +228,10 @@ function BarCloud({
   const goes = useAnimatedStyle(() => {
     const gone = y.value - late;
     const top = barCloudAt(place, tall, bar, reduced ? 0 : gone);
+    // Out by the page's top as it came in by the bar's foot: a line over the page (`PageLine`) shows it go.
+    const seen = Math.min(1, (bar - top) / COMES_IN, (top + tall) / tall);
     return {
-      opacity: smooth(FOLDED_CLOUDS.from, FOLDED_CLOUDS.to, gone) * Math.min(1, Math.max(0, (bar - top) / COMES_IN)),
+      opacity: smooth(FOLDED_CLOUDS.from, FOLDED_CLOUDS.to, gone) * Math.max(0, seen),
       transform: [{ translateY: Math.round(top / STEP) * STEP }],
     };
   });
