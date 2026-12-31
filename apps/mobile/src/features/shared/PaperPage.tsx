@@ -14,7 +14,7 @@ import {
   useTheme,
 } from "@/ui";
 import { useReadableSide } from "@/ui/area";
-import { BarGround } from "@/ui/BarFade";
+import { BarGround, GROUND_IN } from "@/ui/BarFade";
 import { BAR_MAX_SCALE, CoverBarBackdrop, useCoverScroll } from "@/ui/cover";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
 import { SPACE } from "@/ui/rhythm";
@@ -33,7 +33,7 @@ const GROUND = 12;
 /** How long before a cover has gone from under the bar its ground starts to come. */
 const COVER_LEFT = 24;
 /** How far a page that opens with an art this tall (`cover`) goes before the ground of its bar comes in over it. */
-export const groundComes = (cover: number, bar: number) => Math.max(0, cover - bar - COVER_LEFT);
+export const groundComes = (cover: number, covers: number) => Math.max(0, cover - covers - COVER_LEFT);
 
 /** What the parts of a page share: the title among its words, and the bar that says it once that one is gone. */
 export interface Paper {
@@ -41,6 +41,11 @@ export interface Paper {
   y: SharedValue<number>;
   /** Where the bar ends: the content starts at the screen's own top, under it. */
   bar: number;
+  /**
+   * How much of the page the bar covers once it says the title: as far down as `bar`, but on an iPhone Duo, whose bar
+   * has the large title on its own line (`pageBarLines`). A page that says it there from the start begins after this.
+   */
+  covers: number;
   /** How far the page goes for its title to be under the bar whole. 0 until it is laid out. */
   gone: SharedValue<number>;
 }
@@ -53,12 +58,12 @@ export interface Paper {
  * scrolls by a camera of its own.
  */
 export function usePaper(moved?: SharedValue<number>) {
-  const { bar } = usePageBar();
+  const { bar, covers } = usePageBar();
   const scrolled = useCoverScroll();
   const { onScroll } = scrolled;
   const y = moved ?? scrolled.y;
   const gone = useSharedValue(0);
-  const paper = useMemo<Paper>(() => ({ y, bar, gone }), [y, bar, gone]);
+  const paper = useMemo<Paper>(() => ({ y, bar, covers, gone }), [y, bar, covers, gone]);
   return { paper, onScroll };
 }
 
@@ -93,13 +98,14 @@ export function PaperHead({
   const { colors } = useTheme();
   const readable = useReadableSide();
   const side = wide ? PAGE_X : PAGE_X + readable;
-  const { bar, gone } = paper;
+  const { bar, covers, gone } = paper;
   return (
     <View style={{ paddingTop: bar + TOP }}>
       <PaperAnchor />
       <View
         style={{ paddingHorizontal: side }}
-        onLayout={({ nativeEvent: { layout } }) => gone.set(layout.y + layout.height - bar)}
+        // On the bar's own line (`covers`) it is under it as soon as the bar has its ground.
+        onLayout={({ nativeEvent: { layout } }) => gone.set(Math.max(GROUND_IN, layout.y + layout.height - covers))}
       >
         {switcher ? (
           <PressScale
@@ -178,20 +184,20 @@ export function PaperBar({
   const { colors } = useTheme();
   const { row, end: endRoom } = usePageBar();
   const reduced = useReducedMotion();
-  const { y, bar, gone } = paper;
+  const { y, covers, gone } = paper;
   const said = useAnimatedStyle(() => {
     const end = gone.get();
     const k = always ? 1 : end > 0 ? progress(y.get(), end - TAKES, end) : 0;
     return { opacity: k, transform: [{ translateY: reduced ? 0 : (1 - k) * FROM_UNDER }] };
   }, [y, gone, always, reduced]);
   const end = endRoom((actions?.length ?? 0) + (right ? 1 : 0), action?.label);
-  const from = groundComes(cover, bar);
+  const from = groundComes(cover, covers);
   return (
     <>
       {IOS || joined ? (
-        <BarGround y={y} bar={bar} color={colors.bg} from={from} />
+        <BarGround y={y} bar={covers} color={colors.bg} from={from} />
       ) : (
-        <CoverBarBackdrop y={y} from={from} to={from + GROUND} height={bar} />
+        <CoverBarBackdrop y={y} from={from} to={from + GROUND} height={covers} />
       )}
       <Animated.View
         pointerEvents="none"

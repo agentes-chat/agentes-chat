@@ -43,7 +43,7 @@ export function BrandHero({
 }) {
   const { colors: c, scheme } = useTheme();
   const { top } = useSafeAreaInsets();
-  const { y, bar, gone } = paper;
+  const { y, bar, covers, gone } = paper;
   return (
     <View>
       <CoverParallax y={y} style={styles.art}>
@@ -58,7 +58,10 @@ export function BrandHero({
       {/* Under the clear bar: on Android as tall as the navigator says it is (Material 3's 64 under the clock). */}
       <View style={[styles.hero, { paddingTop: Platform.OS === "android" ? bar : top + UNDER_CLOCK }]}>
         <View style={[styles.mark, lifted ? { boxShadow: MARK_SHADOW } : null]}>{mark}</View>
-        <View style={styles.name} onLayout={({ nativeEvent: { layout } }) => gone.set(layout.y + layout.height - bar)}>
+        <View
+          style={styles.name}
+          onLayout={({ nativeEvent: { layout } }) => gone.set(layout.y + layout.height - covers)}
+        >
           <Text variant="display2" accessibilityRole="header" numberOfLines={2} style={styles.words}>
             {title}
           </Text>

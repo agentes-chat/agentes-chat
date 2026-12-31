@@ -141,12 +141,14 @@ export interface LargeTitleScreenProps {
 /**
  * Where a page is, for the art behind its bar (`backdrop`) and what that turns into once the page goes under it
  * (`barGround`): how far it has gone up from rest, under zero while it is pulled down; the bar's height with the status
- * bar's; and how tall what stands under the bar over the art is (`below`).
+ * bar's; and how tall what stands under the bar over the art is (`below`). `sooner`: by how many points of the page's way
+ * its bar takes what stands there before the page comes to it (`pageBarLines`, an iPhone Duo's).
  */
 export interface ArtPlace {
   y: SharedValue<number>;
   bar: number;
   head: SharedValue<number>;
+  sooner?: number;
 }
 
 /** And what its pull is at, for the art that tells it (`pullArt`). */

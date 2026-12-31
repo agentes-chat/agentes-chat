@@ -75,7 +75,7 @@ export function AlbumScreen({
   const side = useReadableSide();
   const width = useContentWidth() - 2 * (side + SCREEN_X);
   const { paper, onScroll } = usePaper();
-  const { bar } = paper;
+  const { covers } = paper;
   const linked = useMemo(() => decodeFileList(files), [files]);
   const ratios = useMemo(() => decodeRatios(rawRatios, linked.length), [rawRatios, linked.length]);
   const queries = useArtifacts(
@@ -134,9 +134,9 @@ export function AlbumScreen({
   const getItemLayout = useCallback(
     (_: ArrayLike<Item> | null | undefined, index: number) => {
       const frame = offsets[index] ?? { offset: 0, length: 0 };
-      return { index, length: frame.length + GAP, offset: bar + GAP + frame.offset };
+      return { index, length: frame.length + GAP, offset: covers + GAP + frame.offset };
     },
-    [offsets, bar],
+    [offsets, covers],
   );
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<Item>) => (
@@ -200,7 +200,7 @@ export function AlbumScreen({
         style={[styles.screen, { backgroundColor: c.bg }]}
         contentContainerStyle={{ paddingHorizontal: side + SCREEN_X, paddingBottom: insets.bottom + SPACE[6] }}
         ListHeaderComponent={
-          <View style={{ height: bar + GAP }}>
+          <View style={{ height: covers + GAP }}>
             <PaperAnchor />
           </View>
         }

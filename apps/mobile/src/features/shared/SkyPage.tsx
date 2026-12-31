@@ -62,7 +62,7 @@ export interface SkyPageProps {
 export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop = 0, children }: SkyPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { bar, row } = usePageBar();
+  const { bar, covers, row } = usePageBar();
   const side = useReadableSide();
   const bleed = useBleed();
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -72,11 +72,15 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
   const { hold, settle } = useStillWhileScrolling();
   const { y, onScroll } = useCoverScroll();
   const nothing = useSharedValue(0);
-  const at = useMemo<ArtPlace>(() => ({ y, bar, head: nothing }), [y, bar, nothing]);
+  // An iPhone Duo's bar comes further down than where the page starts: it takes who the page is about that much sooner.
+  const sooner = covers - bar;
+  const at = useMemo<ArtPlace>(() => ({ y, bar, head: nothing, sooner }), [y, bar, nothing, sooner]);
+  const inBar = useMemo<ArtPlace>(() => ({ y, bar: covers, head: nothing }), [y, covers, nothing]);
+  const taken = takes - sooner;
   // What lives in the sky starts once the slide has the threads no more, and rests while it is out of sight.
   const arrived = usePushEnded();
   const [away, setAway] = useState(false);
-  const out = takes + TAKES;
+  const out = taken + TAKES;
   useAnimatedReaction(
     () => y.value > out,
     (now, before) => {
@@ -89,7 +93,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
     if (toTop) list.current?.scrollTo({ y: 0, animated: !reduced });
   }, [toTop, list, reduced]);
   const said = useAnimatedStyle(() => {
-    const k = progress(y.value, takes, takes + TAKES);
+    const k = progress(y.value, taken, taken + TAKES);
     return { opacity: k, transform: [{ translateY: reduced ? 0 : (1 - k) * FROM_UNDER }] };
   });
   return (
@@ -123,7 +127,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
           <View style={{ paddingHorizontal: side }}>{children}</View>
         </ListGlide.Provider>
       </Animated.ScrollView>
-      <PlaceSkyBar at={at} look={look} late={takes - FOLDS.to} />
+      <PlaceSkyBar at={inBar} look={look} late={taken - FOLDS.to} />
       {/* Ours and not the bar's title: on iOS 26 a view of our own there stands in a glass capsule. */}
       <Animated.View
         pointerEvents="none"
@@ -142,10 +146,10 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
 export const FEET = { transformOrigin: "50% 100%" } as const;
 
 /** They shrink onto their name as the page goes up, over `shrinks` points of it, until the bar says who (`standing`). */
-export function useStands({ y }: ArtPlace, shrinks: number) {
+export function useStands({ y, sooner = 0 }: ArtPlace, shrinks: number) {
   const reduced = useReducedMotion();
   return useAnimatedStyle(() => {
-    const { scale, opacity } = standing(y.value, shrinks, reduced);
+    const { scale, opacity } = standing(y.value, shrinks - sooner, reduced);
     return { opacity, transform: [{ scale }] };
   });
 }

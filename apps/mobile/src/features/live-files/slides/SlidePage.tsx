@@ -336,13 +336,13 @@ export function SlidePage({ id, file, first }: { id: string; file: LiveFile; fir
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={SCROLL_BARS}
           contentContainerStyle={{
-            paddingTop: paper.bar + SPACE[4] - STAGE_AIR,
+            paddingTop: paper.covers + SPACE[4] - STAGE_AIR,
             paddingBottom: dockRoom(os, insets.bottom),
           }}
         >
           <PaperAnchor />
           {skeleton ? (
-            <View style={[styles.bones, { top: paper.bar + SPACE[4], left: side, width }]}>
+            <View style={[styles.bones, { top: paper.covers + SPACE[4], left: side, width }]}>
               <SkeletonOver leaving={landing}>
                 <SlideBones width={width} step={slideHeight(width)} count={1} />
               </SkeletonOver>

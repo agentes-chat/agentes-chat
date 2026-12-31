@@ -66,11 +66,11 @@ export function CoverStep({
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { paper, onScroll } = usePaper();
-  const { y, bar, gone } = paper;
+  const { y, bar, covers, gone } = paper;
   // The scene goes up behind the bar: on Android the navigator's own (Material 3's 64 points under the clock).
   const cover = (ANDROID ? bar : insets.top + BAR_HEIGHT) + COVER_SCENE;
   // Whether the bar still stands over the sky, its ground less than half in.
-  const turns = groundComes(cover, bar) + GROUND_HALF;
+  const turns = groundComes(cover, covers) + GROUND_HALF;
   const [overSky, setOverSky] = useState(true);
   useAnimatedReaction(
     () => y.value < turns,
@@ -101,7 +101,9 @@ export function CoverStep({
           <Text
             variant="display2"
             accessibilityRole="header"
-            onLayout={({ nativeEvent: { layout } }) => gone.set(cover + UNDER_SCENE + layout.y + layout.height - bar)}
+            onLayout={({ nativeEvent: { layout } }) =>
+              gone.set(cover + UNDER_SCENE + layout.y + layout.height - covers)
+            }
           >
             {title}
           </Text>
