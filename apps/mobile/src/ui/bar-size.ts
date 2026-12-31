@@ -12,13 +12,30 @@ export const MATERIAL_BAR = { height: 64, edge: 4, titleGap: 4, button: 48 } as 
 const IOS_BAR = 52;
 
 /**
- * An iPhone Duo's ends here however it is held (ADR 0212), and the top inset doesn't say it: closed or on its side there
- * is none, its clock being at the window's side, and upright the clock is on the bar's own line.
+ * An iPhone Duo's (iOS 27, ADR 0212), the same however it is held: from the window's top, where it starts, where the line
+ * of its buttons and its title does, and where it ends. The top inset doesn't say it: closed or on its side there is
+ * none, the clock being at the window's side, and upright the clock is on the bar's own line, which the inset takes.
  */
-const DUO_BAR = 82;
+export const DUO_BAR = { top: 24, line: 26, end: 82 } as const;
 
 /** Where the bar ends on `os` under a top inset this tall, for what stands over the whole app, with no stack to ask. */
 export function barEnd(os: OS, inset: number): number {
   if (os === "android") return inset + MATERIAL_BAR.height;
-  return inset === 0 || inset >= DUO_BAR ? DUO_BAR : inset + IOS_BAR;
+  return inset === 0 || inset >= DUO_BAR.end ? DUO_BAR.end : inset + IOS_BAR;
+}
+
+/** What the stack takes an iPhone's bar for under the top inset, and on a screen wider than it is tall. */
+const TAKEN_FOR = 54;
+const TAKEN_FOR_WIDE = 32;
+
+/**
+ * Where an iPhone's bar ends, by what the stack says (`said`) under a top inset this tall. Until the system has told it,
+ * the stack goes by a guess, right on every iPhone but a Duo, where each page was laid out by it and then moved. There
+ * the bar is known: with something of the system's in it (`titled`) it ends where it always does, and with nothing,
+ * closed or on its side, the system says it ends where it starts.
+ */
+export function iphoneBar(said: number, inset: number, titled: boolean): number {
+  if (inset >= DUO_BAR.end) return said === inset + TAKEN_FOR ? DUO_BAR.end : said;
+  if (inset > 0 || (said !== TAKEN_FOR && said !== TAKEN_FOR_WIDE)) return said;
+  return titled ? DUO_BAR.end : DUO_BAR.top;
 }

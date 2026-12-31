@@ -106,7 +106,7 @@ export const AgendaHalf = memo(function AgendaHalf({
   const big = Math.min(CONTENT_MAX_SCALE, Math.max(1, useFontScale()));
   const small = Math.min(CHROME_MAX_SCALE, useFontScale());
   const hour = HOUR * big;
-  const { bar } = usePageBar();
+  const { bar } = usePageBar(true);
   const shape = useMemo(() => headShape(bar, small), [bar, small]);
   const across = useMemo(() => hoursShape(small), [small]);
   const side = useReadableSide();

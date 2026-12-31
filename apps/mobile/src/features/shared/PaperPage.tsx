@@ -182,7 +182,7 @@ export function PaperBar({
   cover?: number;
 } & PaperBarEnd) {
   const { colors } = useTheme();
-  const { row, end: endRoom } = usePageBar();
+  const { row, start, end: endRoom } = usePageBar();
   const reduced = useReducedMotion();
   const { y, covers, gone } = paper;
   const said = useAnimatedStyle(() => {
@@ -206,7 +206,7 @@ export function PaperBar({
         importantForAccessibility={always ? "auto" : "no-hide-descendants"}
         style={[styles.small, row, said]}
       >
-        <View style={IOS ? [styles.before, { width: end }] : styles.arrow} />
+        <View style={IOS ? [styles.before, { minWidth: start, width: end }] : { width: start }} />
         <Text
           variant="title"
           numberOfLines={1}
@@ -230,9 +230,6 @@ export function PaperBar({
   );
 }
 
-/** What the way back takes at its start. */
-const BACK_ROOM = IOS ? 72 : 64;
-
 const styles = StyleSheet.create({
   // As wide as its words, so what is pressed is what is read.
   switcher: { alignSelf: "flex-start", maxWidth: "100%" },
@@ -241,8 +238,7 @@ const styles = StyleSheet.create({
   small: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center" },
   // On the iPhone the title stands in the bar's middle while it fits there, then gives up the room before it first. As
   // widths: React Native keeps the first `flexBasis` a mounted view had, and a page's buttons come once its file is read.
-  before: { minWidth: BACK_ROOM, flexGrow: 1, flexShrink: 1000 },
-  arrow: { width: BACK_ROOM },
+  before: { flexGrow: 1, flexShrink: 1000 },
   words: { flexShrink: 1 },
   after: { flexGrow: 1, flexShrink: 0 },
 });

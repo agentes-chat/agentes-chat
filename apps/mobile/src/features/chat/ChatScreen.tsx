@@ -4,7 +4,6 @@ import { questionWorkTitle, workIsOver, worksBelow } from "@agenteschat/client/l
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import { useQueryClient } from "@tanstack/react-query";
-import { HeaderHeightContext } from "expo-router/react-navigation";
 import {
   type ComponentRef,
   startTransition,
@@ -35,6 +34,7 @@ import { BAR_FADE, barFade } from "@/ui/bar-fade";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
 import { ChatEdgeScope, EdgeBlur } from "@/ui/EdgeBlur";
 import { ToastAnchorInView } from "@/ui/Toast";
+import { useBarHeight } from "@/ui/useBarHeight";
 import { AgentSetupIntro } from "../agents/setup/SetupCard";
 import { OpenHandoffProvider } from "../browser/open";
 import { useCallStrip } from "../calls/entry";
@@ -680,8 +680,8 @@ function Chat({
   // Only a floating header needs an inset in the list. The native Android header already laid the
   // entire screen out below it, including the wallpaper and pinned messages.
   // Peeked at from the list (iOS's long press): no bar and no composer, only its title at the top of the plate (no
-  // stack's header there to measure: read without `useHeaderHeight`, which throws where there is none).
-  const barHeight = useContext(HeaderHeightContext) ?? 0;
+  // stack's header there to measure).
+  const barHeight = useBarHeight();
   const headerHeight = peeking ? PEEK_BAR : OPAQUE_BAR ? 0 : barHeight;
   const { band: topBand, hold: topHold } = barFade(headerHeight);
   const lift = Math.max(0, bottomPad - KEYBOARD_GAP);

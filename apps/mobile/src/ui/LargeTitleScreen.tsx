@@ -1,5 +1,4 @@
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Platform, type ScrollEvent, StyleSheet, View, type ViewStyle } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -40,6 +39,7 @@ import { TextCap } from "./text-scale";
 import { useTheme } from "./theme";
 import { systemHoldsTitle, titleFold } from "./title-snap";
 import { CONTENT_MAX_SCALE } from "./type-scale";
+import { useBarHeight } from "./useBarHeight";
 import { useNearEnd } from "./useNearEnd";
 import { useRestingBar } from "./useRestingBar";
 
@@ -267,7 +267,7 @@ function SystemTitleScreen({
   const covered = useCovered(ownBar);
   const barLook = useScrollUnderPushedOptions();
   const actionOptions = useHeaderActionOptions({ right: actions, tail, left, leftActions });
-  const { rest, hold, release } = useRestingBar(useHeaderHeight(), pull?.refreshing ?? false);
+  const { rest, hold, release } = useRestingBar(useBarHeight(), pull?.refreshing ?? false);
   const still = useStillList({
     onScrollBeginDrag: useCallback(() => {
       hold();
@@ -376,7 +376,7 @@ function DrawnTitleScreen({
   pastEnd,
 }: LargeTitleScreenProps) {
   const { colors } = useTheme();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useBarHeight();
   const safe = useSafeAreaInsets();
   const foot = useContext(TabFoot);
   const footRoom = foot?.height ?? 0;

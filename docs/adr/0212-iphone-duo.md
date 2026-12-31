@@ -167,7 +167,8 @@ place read kept across sizes. The rest of this ADR stands.
    A page that draws its own title has no title of the system's, and that bar is told to end where it starts: closed or
    on its side, the large title stands on the bar's line and the small one takes the same line after it. Upright, the
    clock is on that line and the top inset is as tall as the bar. `pageBarLines` says where the line is and how much of
-   the page the bar covers.
+   the page the bar covers. Until the system has told the bar's height, the stack takes an ordinary iPhone's for it, and
+   each page opened 30 or 54 points off and then moved: `useBarHeight` knows a Duo's from the first frame.
 
 T3 Code's app, which lays out the same device well, was read for this: its conversation has the whole width upright and
 its list is a drawer. Ours adds the row that stays marked, the choice kept on its side and the fold.

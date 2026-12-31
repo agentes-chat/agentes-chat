@@ -150,7 +150,7 @@ export const RoutinesHalf = memo(function RoutinesHalf({
       : []),
   ];
 
-  const { bar } = usePageBar();
+  const { bar } = usePageBar(true);
   const scale = Math.min(CHROME_MAX_SCALE, useFontScale());
   const shape = useMemo(() => headShape(bar, scale), [bar, scale]);
   const side = useReadableSide();

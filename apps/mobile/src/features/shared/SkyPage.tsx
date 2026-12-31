@@ -20,6 +20,7 @@ import { DRAG_DISMISS } from "@/ui/auth/AuthScaffold";
 import { useCoverScroll } from "@/ui/cover";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
 import { ListGlide, useListGlide } from "@/ui/list-glide";
+import { PAGE_X } from "@/ui/page";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { useColors, usePushEnded } from "./hooks";
@@ -62,7 +63,7 @@ export interface SkyPageProps {
 export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop = 0, children }: SkyPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { bar, covers, row } = usePageBar();
+  const { bar, covers, row, beside } = usePageBar();
   const side = useReadableSide();
   const bleed = useBleed();
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -77,6 +78,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
   const at = useMemo<ArtPlace>(() => ({ y, bar, head: nothing, sooner }), [y, bar, nothing, sooner]);
   const inBar = useMemo<ArtPlace>(() => ({ y, bar: covers, head: nothing }), [y, covers, nothing]);
   const taken = takes - sooner;
+  const ends = beside === "nothing" ? PAGE_X : BUTTONS;
   // What lives in the sky starts once the slide has the threads no more, and rests while it is out of sight.
   const arrived = usePushEnded();
   const [away, setAway] = useState(false);
@@ -133,7 +135,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.small, row, { left: insets.left + BUTTONS, right: insets.right + BUTTONS }, said]}
+        style={[styles.small, row, { left: insets.left + ends, right: insets.right + ends }, said]}
       >
         {small}
       </Animated.View>
