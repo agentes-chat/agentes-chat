@@ -15,7 +15,7 @@ import type { SkyLook } from "@/sky/PixelSky";
 import { PlaceSky, PlaceSkyBar } from "@/sky/PlaceSky";
 import { FOLDS } from "@/sky/pixel-sky";
 import { type ArtPlace, type HeaderAction, LivePause, useReducedMotion } from "@/ui";
-import { useReadableSide } from "@/ui/area";
+import { useBleed, useReadableSide } from "@/ui/area";
 import { DRAG_DISMISS } from "@/ui/auth/AuthScaffold";
 import { useCoverScroll } from "@/ui/cover";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
@@ -32,6 +32,8 @@ const FOOT = 40;
 /** Over how many points the bar takes what the page is about, and how far under its place it comes from. */
 const TAKES = 24;
 const FROM_UNDER = 6;
+/** What the bar's buttons take at each of its ends. */
+const BUTTONS = 72;
 
 export interface SkyPageProps {
   /** The sky the page stands in: its own, whatever the hour of the workspace's. */
@@ -54,14 +56,15 @@ export interface SkyPageProps {
 /**
  * The page of someone (an agent, you): they stand large in a sky of their own, which goes with the page and melts into it,
  * and once the page has taken them under the bar the bar says who, small. The bar's own sky comes in only then, so it
- * never covers what the page is about while that is still there. On a large screen (ADR 0212) the sky runs edge to edge
- * and the content keeps to the readable column.
+ * never covers what the page is about while that is still there. On a large screen (ADR 0212) the sky runs edge to edge,
+ * under what the system keeps at the window's side too, and the content keeps to the readable column.
  */
 export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop = 0, children }: SkyPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { bar, row } = usePageBar();
   const side = useReadableSide();
+  const bleed = useBleed();
   const list = useAnimatedRef<Animated.ScrollView>();
   const glide = useListGlide(list);
   // A measuring build's preview takes the page under the bar; nothing in any other build.
@@ -90,7 +93,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
     return { opacity: k, transform: [{ translateY: reduced ? 0 : (1 - k) * FROM_UNDER }] };
   });
   return (
-    <View style={[styles.page, { backgroundColor: c.bg }]}>
+    <View style={[styles.page, bleed.out, { backgroundColor: c.bg }]}>
       <Animated.ScrollView
         ref={list}
         showsVerticalScrollIndicator={SCROLL_BARS}
@@ -107,7 +110,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={DRAG_DISMISS}
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingBottom: insets.bottom + FOOT }}
+        contentContainerStyle={{ ...bleed.in, paddingBottom: insets.bottom + FOOT }}
       >
         <ListGlide.Provider value={glide}>
           {chatScrollAnchor}
@@ -126,7 +129,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.small, row, said]}
+        style={[styles.small, row, { left: insets.left + BUTTONS, right: insets.right + BUTTONS }, said]}
       >
         {small}
       </Animated.View>
@@ -151,11 +154,8 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   // Not clipped: a pull shows the sky that stands over the screen.
   sky: { position: "absolute", top: 0, left: 0, right: 0 },
-  // Clear of the bar's buttons on both sides.
   small: {
     position: "absolute",
-    left: 72,
-    right: 72,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
