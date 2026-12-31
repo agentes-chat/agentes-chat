@@ -12,16 +12,15 @@ import Animated, {
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { AreaContext } from "@/ui/area";
-import { activeWindowFold } from "@/ui/fold-room";
 import { haptics } from "@/ui/haptics";
 import { withAlpha } from "@/ui/palette";
 import { useTheme } from "@/ui/theme";
-import { useWide, useWindowFold } from "@/ui/WindowShape";
 import { routesUp, type StackRoute } from "../links/landing";
 import { PagesContext, ShapeContext } from "./context";
-import { type ColumnsShape, columnsOf, routeAddress, takesWindow } from "./logic";
+import { type ColumnsShape, pageStart, routeAddress, takesWindow } from "./logic";
 import { MOVES, reaches, SCRIM, travels } from "./motion";
 import { columns, useListInSight } from "./store";
+import { useWindowColumns } from "./window";
 
 /** What the main stack hands whoever lays it out (its `layout`): its screens, and the stack drawn as on a phone. */
 interface StackLayout {
@@ -49,11 +48,7 @@ const EDGE = 16;
  * leaves what is open there as it was: its scroll, what is being typed. The places are drawn again in the column.
  */
 export function Columns({ state, descriptors, navigation, children }: StackLayout) {
-  const wide = useWide();
-  const { width } = useWindowDimensions();
-  const { left, right } = useSafeAreaInsets();
-  const fold = activeWindowFold(useWindowFold());
-  const window = useMemo(() => columnsOf({ wide, width, left, right, fold }), [wide, width, left, right, fold]);
+  const window = useWindowColumns();
   const routes = routesUp(state);
   const tabs = routes[0]?.name === TABS ? routes[0] : undefined;
   // A stack with no places under it (a link's first moment) is a phone's.
@@ -119,7 +114,7 @@ function Pages({ shape, open, children }: { shape: ColumnsShape; open: boolean; 
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const inSight = useListInSight();
-  const start = shape.kind === "beside" && inSight ? shape.list + shape.gap : 0;
+  const start = inSight ? pageStart(shape) : 0;
   const area = useMemo(() => (start > 0 ? { width: width - start, list: false } : null), [start, width]);
   const around = useMemo(() => (start > 0 ? { ...insets, left: 0 } : insets), [start, insets]);
   // What stands under the list over it is out of reach, and of a screen reader's.

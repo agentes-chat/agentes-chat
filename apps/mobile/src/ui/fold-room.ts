@@ -89,7 +89,7 @@ export function insetPastFold(room: FoldRoom, side: number) {
 }
 
 /** Side insets (the safe area's) kept clear of the fold too: on each side, the safe area's or the room's, the larger. */
-export function sidesPastFold(sides: { left: number; right: number }, room: FoldRoom | null) {
+export function sidesPastFold(sides: { left: number; right: number }, room: Omit<FoldRoom, "side"> | null) {
   return room ? { left: Math.max(sides.left, room.left), right: Math.max(sides.right, room.right) } : sides;
 }
 
@@ -114,11 +114,12 @@ export function footSides(side: number, margin: number, room: FoldRoom | null): 
 export const TOAST_SIDE = 12;
 
 /**
- * Where the toast's layer goes, as insets from the window's sides: `TOAST_SIDE` from each, the toast centered between
- * them and never wider. With an active fold dividing the window, the same inside the room past it: the toast stands in
- * the middle of that half, as wide as it allows at most, never across the curve.
+ * Where the toast's layer goes, as insets from the window's sides: `TOAST_SIDE` from each, or from what the system keeps
+ * there (`system`: an iPhone Duo's camera and clock, closed or on its side), the toast centered between them and never
+ * wider. With an active fold dividing the window, the same inside the room past it: the toast stands in the middle of
+ * that half, as wide as it allows at most, never across the curve.
  */
-export function toastInsets(width: number, fold: Fold | null): { left: number; right: number } {
-  const room = foldRoom(width, fold);
-  return { left: TOAST_SIDE + (room?.left ?? 0), right: TOAST_SIDE + (room?.right ?? 0) };
+export function toastInsets(width: number, fold: Fold | null, system: { left: number; right: number }) {
+  const { left, right } = sidesPastFold(system, foldRoom(width, fold));
+  return { left: TOAST_SIDE + left, right: TOAST_SIDE + right };
 }

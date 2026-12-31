@@ -59,6 +59,7 @@ import { useNoticeTitle } from "../activity/noticeTitle";
 import { useCallBarRoom } from "../calls/bar";
 import { useRowDirectory } from "../chat/row-data";
 import { columns } from "../columns/store";
+import { usePageStart } from "../columns/window";
 import { isDashboardNotice } from "../dashboards/logic";
 import { notificationHref, notificationWebPath } from "../links/logic";
 import { openWebPath } from "../links/open-web";
@@ -67,7 +68,7 @@ import { useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { TextArea } from "../shared/TextArea";
 import { island } from "./island";
-import { CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
+import { CAMERA, type IslandShape, islandSides, islandSize, islandTop, PILL_HEIGHT } from "./logic";
 
 /** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
 const CAMERA_INSET = 59;
@@ -103,6 +104,7 @@ export function NoticeIsland() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: screenHeight } = useWindowDimensions();
   const foldRoom = useFoldRoom();
+  const page = usePageStart();
   const { status } = useRealtime();
   const orgId = useOrgId();
   const snap = useSyncExternalStore(island.subscribe, island.get, island.get);
@@ -155,8 +157,9 @@ export function NoticeIsland() {
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
-  const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
+  const { words, glass } = islandSides(shape, { system: insets, room, page });
+  const width = windowWidth - words.left - words.right;
   const top = islandTop(shape, { inset: insets.top, call, camera, os });
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
@@ -164,6 +167,11 @@ export function NoticeIsland() {
   // Only while open: the last open height outlives it, and a closed pill must keep its swipe away.
   const scrolls = shape === "open" && openHeight > openMax;
   const size = islandSize(shape, { width, camera, openHeight, openMax, touch: TOUCH });
+  // The glass as the island sees it, which stands in the middle of the words' room.
+  const ground = {
+    left: glass.left - words.left - (width - size.w) / 2,
+    width: windowWidth - glass.left - glass.right,
+  };
   // The island made shorter for the keyboard: the reply being typed scrolls into what is left of it.
   useEffect(() => {
     if (!scrolls || replyEnd === null || keyboardHeight === 0) return;
@@ -232,14 +240,14 @@ export function NoticeIsland() {
       <Animated.View
         pointerEvents="box-none"
         exiting={reducedMotion ? undefined : OVERLAY_OUT}
-        style={[styles.place, { top }, room && { left: room.left, right: room.right }]}
+        style={[styles.place, { top, left: words.left, right: words.right }]}
       >
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.frame, { width: size.w, height: size.h }, frame]}>
             {shape === "small" ? (
-              <ReminderBackdrop camera={camera} width={width} />
+              <ReminderBackdrop camera={camera} ground={ground} />
             ) : (
-              <NoticeBackdrop n={lead.n} width={width} top={call ? top - insets.top - call : top} height={h} />
+              <NoticeBackdrop n={lead.n} ground={ground} top={call ? top - insets.top - call : top} height={h} />
             )}
             <Animated.View style={[styles.content, reveal]}>
               <Animated.View
@@ -303,12 +311,12 @@ function useAgentColor(n: AppNotification) {
  */
 function NoticeBackdrop({
   n,
-  width,
+  ground,
   top,
   height,
 }: {
   n: AppNotification;
-  width: number;
+  ground: { left: number; width: number };
   top: number;
   height: SharedValue<number>;
 }) {
@@ -318,7 +326,7 @@ function NoticeBackdrop({
   const tint = color ? (bodyTones(color)[2] ?? base) : base;
   const veil = useAnimatedStyle(() => ({ height: top + height.value }));
   return (
-    <Animated.View pointerEvents="none" style={[styles.veil, { width, top: -top }, veil]}>
+    <Animated.View pointerEvents="none" style={[styles.veil, ground, { top: -top }, veil]}>
       <Glass style={StyleSheet.absoluteFill} />
       <LinearGradient colors={[withAlpha(tint, 0.16), base]} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={[base, withAlpha(base, 0.58), withAlpha(base, 0)]} style={styles.tail} />
@@ -327,7 +335,7 @@ function NoticeBackdrop({
 }
 
 /** Extend the toolbar's colour into the reminder and fade it into the conversation below. */
-function ReminderBackdrop({ camera, width }: { camera: boolean; width: number }) {
+function ReminderBackdrop({ camera, ground }: { camera: boolean; ground: { left: number; width: number } }) {
   const { colors } = useTheme();
   if (camera) return null;
   return (
@@ -335,7 +343,7 @@ function ReminderBackdrop({ camera, width }: { camera: boolean; width: number })
       pointerEvents="none"
       colors={[colors.chrome, colors.glassSolid, withAlpha(colors.glassSolid, 0)]}
       locations={[0, 0.6, 1]}
-      style={[styles.reminder, { width }]}
+      style={[styles.reminder, ground]}
     />
   );
 }
@@ -739,7 +747,7 @@ function IslandFace({ n, size, round = false }: { n: AppNotification; size: numb
 }
 
 const styles = StyleSheet.create({
-  place: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100 },
+  place: { position: "absolute", alignItems: "center", zIndex: 100 },
   frame: { alignItems: "center" },
   content: { overflow: "hidden" },
   veil: { position: "absolute" },

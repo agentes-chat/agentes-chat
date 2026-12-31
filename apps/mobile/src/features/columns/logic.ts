@@ -48,6 +48,9 @@ export function columnsOf({ wide, width, left, right, fold }: ColumnsWindow): Co
   return { kind: "over", list: Math.min(LIST.max, width - LEAVES) };
 }
 
+/** Where the page starts in the window with the list in sight. */
+export const pageStart = (shape: ColumnsShape) => (shape.kind === "beside" ? shape.list + shape.gap : 0);
+
 /** What takes the whole window while it is in front, with a way out of its own: no list beside it nor over it. */
 const WHOLE: ReadonlySet<string> = new Set(["images", "slides-show/[id]", "usage-recap", "me/scan"]);
 export const takesWindow = (route: string | undefined): boolean => route !== undefined && WHOLE.has(route);

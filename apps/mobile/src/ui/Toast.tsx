@@ -248,7 +248,7 @@ function ToastLayer({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   // Never on the call's own buttons.
   const call = useCallBarRoom();
-  const sides = toastInsets(width, activeWindowFold(useWindowFold()));
+  const sides = toastInsets(width, activeWindowFold(useWindowFold()), insets);
   return (
     <TrueSheetOverlay>
       {/* As wide as the screen (or the half past the fold), the capsule centered in it: only the capsule takes a
@@ -503,7 +503,7 @@ function rubberband(overshoot: number, dimension = 80, constant = 0.55) {
 function SnackbarLayer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const sides = toastInsets(width, activeWindowFold(useWindowFold()));
+  const sides = toastInsets(width, activeWindowFold(useWindowFold()), insets);
   // The same list until an anchor comes or goes: the worklet below is made again only then.
   const anchors = useSyncExternalStore(onAnchors, publishedAnchors);
   const { height: keyboard, progress } = useKeyboardContext().reanimated;

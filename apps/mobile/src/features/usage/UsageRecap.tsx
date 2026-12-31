@@ -157,7 +157,13 @@ function Story({
       </View>
       <Pressable style={[styles.side, styles.before]} onPress={() => go(at - 1)} aria-hidden />
       <Pressable style={[styles.side, styles.after]} onPress={() => go(at + 1)} aria-hidden />
-      <View style={[styles.top, { top: insets.top + SPACE[2] }]} pointerEvents="box-none">
+      <View
+        style={[
+          styles.top,
+          { top: insets.top + SPACE[2], left: insets.left + SPACE[4], right: insets.right + SPACE[4] },
+        ]}
+        pointerEvents="box-none"
+      >
         <View style={styles.bars} aria-hidden>
           {scenes.map((scene, i) => (
             <Bar key={scene} i={i} place={place} played={played} />
@@ -239,7 +245,7 @@ const styles = StyleSheet.create({
   side: { position: "absolute", top: 0, bottom: 0 },
   before: { left: 0, width: "36%" },
   after: { right: 0, width: "64%" },
-  top: { position: "absolute", left: 16, right: 16, gap: 8 },
+  top: { position: "absolute", gap: 8 },
   bars: { flexDirection: "row", gap: 4 },
   bar: { flex: 1, height: 3, backgroundColor: "rgba(255, 255, 255, 0.3)" },
   filled: { height: 3, backgroundColor: "#ffffff" },

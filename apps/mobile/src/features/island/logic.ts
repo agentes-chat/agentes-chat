@@ -1,5 +1,5 @@
 import { barEnd } from "../../ui/bar-size";
-import { TOAST_SIDE } from "../../ui/fold-room";
+import { sidesPastFold, TOAST_SIDE } from "../../ui/fold-room";
 import type { OS } from "../../ui/type-scale";
 
 /** On iPhones with a camera island, only the small reminder shares its line. */
@@ -18,6 +18,25 @@ export function islandTop(
 ) {
   if (shape === "small") return camera ? CAMERA.top : call + barEnd(os, inset);
   return call + inset + 4;
+}
+
+interface Sides {
+  left: number;
+  right: number;
+}
+
+/**
+ * From the window's sides, where the island's words stand (`words`) and what its glass spans (`glass`). An iPhone Duo
+ * closed or on its side has its camera and its clock at one of them (`system`): the words end before those and the glass
+ * runs on under them. Folded like a book, all of it keeps to the half past the fold (`room`). What a request leaves as
+ * it waits is under the page's title: beside the list, it stands over the page alone, which starts at `page`.
+ */
+export function islandSides(
+  shape: IslandShape,
+  { system, room, page }: { system: Sides; room: Sides | null; page: number },
+): { words: Sides; glass: Sides } {
+  const glass = { left: room?.left ?? (shape === "small" ? page : 0), right: room?.right ?? 0 };
+  return { words: sidesPastFold(system, glass), glass };
 }
 
 /** Both reading states use the same edges, including on a fold. Only the waiting reminder shrinks. */
