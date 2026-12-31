@@ -1,6 +1,7 @@
 import {
   ApiError,
   type OrgSummary,
+  type PlanMove,
   useApi,
   useAuthConfig,
   useBillingAnswer,
@@ -35,7 +36,8 @@ import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddPasswordDialog } from "@/components/AddPassword";
-import { PlanMoveLine } from "@/components/PlanMove";
+import { PlanKept } from "@/components/PlanKept";
+import { PlanMoveButtons } from "@/components/PlanMove";
 import { useLocalServerHere } from "@/components/ThisMac";
 import { useNow } from "@/hooks/useNow";
 import { useZipDownload } from "@/hooks/useZipDownload";
@@ -231,6 +233,31 @@ export function ResetWorkspaceDialog({
         </DialogFooter>
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * The payer's line in the dialog that deletes the workspace: what becomes of the plan, with a button per workspace of
+ * theirs it can go to under it; once asked, where it is going.
+ */
+function PlanMoveLine({ orgId, plan }: { orgId: string; plan: PlanMove }) {
+  const { t } = useTranslation();
+  return (
+    <li className="ac-iconline">
+      <Icon name="coin" size={16} />
+      {plan.movedTo ? (
+        <span role="status">{t("planMove.moving", { name: plan.movedTo })}</span>
+      ) : (
+        <div>
+          <PlanKept orgId={orgId} />
+          {plan.targets.length > 0 && (
+            <div className="deletion-acts">
+              <PlanMoveButtons plan={plan} size="sm" />
+            </div>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
