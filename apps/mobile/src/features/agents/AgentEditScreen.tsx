@@ -187,9 +187,12 @@ function EditForm({ id }: { id: string }) {
         <GroupedFooter>{t("rightHand.instructions.everyoneNote", agentGrammar(agent.name))}</GroupedFooter>
       ) : null}
       {rightHand ? (
-        <GroupedList>
-          <OwnInstructionsRow agentId={id} />
-        </GroupedList>
+        <>
+          <Gap />
+          <GroupedList>
+            <OwnInstructionsRow agentId={id} />
+          </GroupedList>
+        </>
       ) : null}
     </>
   );

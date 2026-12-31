@@ -24,7 +24,7 @@ export function RightHandRows({ agent }: { agent: Agent }) {
   const permissions = t("rightHand.profile.permissions");
   return (
     <>
-      <Part>
+      <Part headless>
         <GroupedList>
           <OwnInstructionsRow agentId={agent.id} />
         </GroupedList>

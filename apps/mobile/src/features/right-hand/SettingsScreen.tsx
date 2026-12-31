@@ -96,7 +96,7 @@ export function RightHandSettingsScreen() {
     // The budget's number pad and the guidance have no key that closes them: the system's bar over the keyboard does.
     <SettingsPage title={agent.name} subtitle={t("rightHand.label")} toolbar>
       <Computer agentId={agent.id} name={agent.name} />
-      <PartHeader>{t("rightHand.settings.groupMine")}</PartHeader>
+      <PartHeader overRows>{t("rightHand.settings.groupMine")}</PartHeader>
       <GroupedList>
         <OwnInstructionsRow agentId={agent.id} />
       </GroupedList>
