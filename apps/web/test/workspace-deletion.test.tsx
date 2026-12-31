@@ -425,6 +425,26 @@ describe("a plan its payer would lose with the workspace", () => {
     return (sent as { planStays?: true }).planStays;
   };
 
+  // First, before any test loads the lines' code: here it comes after the banner is drawn, as on a first visit.
+  test("being deleted, the plan's lines have their room from the first frame, before their code and the billing service", async () => {
+    const drawn = new Map<Element | null, string | null | undefined>();
+    const watch = new MutationObserver(() => {
+      const text = document.querySelector(".deleting-banner .outage__text");
+      const plan = text?.querySelector(".plan-kept") ?? null;
+      if (text) drawn.set(plan, plan?.textContent);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    restoreBilling = fakeBillingService(new Promise(() => {}));
+    const deletion = { dueAt: soon(6), requestedAt: new Date().toISOString(), requestedBy: null };
+    await open(`/org/${ORG_ID}`, { beta: null, state: withBilling(), paysPlan: true, deletion });
+    watch.disconnect();
+    const lines = document.querySelector<HTMLElement>(".deleting-banner .plan-kept");
+    expect(lines?.style.visibility).toBe("hidden");
+    expect(lines?.textContent).toContain("Cancelar a renovação");
+    // The room, then the lines themselves.
+    expect([...drawn.values()]).toEqual([lines?.textContent, lines?.textContent]);
+  });
+
   test("deleting it says the plan goes on renewing, with the way to cancel that, and it moves in one click", async () => {
     const left: string[] = [];
     setNavigateAway((url) => left.push(url));
