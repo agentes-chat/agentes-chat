@@ -95,6 +95,7 @@ import {
   STICK_TO_END_THRESHOLD,
   scrollMotion,
   whenAtEnd,
+  whenAtNewEnd,
 } from "../scroll";
 import { StoppedRunsContext, StopsMovedOnContext } from "../stopped-runs";
 import { SwipeTimeFrame } from "../swipe-time";
@@ -191,6 +192,7 @@ export function useListPlacement({
   asks,
   keyboardAt,
   keyboardMoves,
+  roomIn,
   settled,
   cachedSlide,
   hasPin,
@@ -209,6 +211,7 @@ export function useListPlacement({
   asks: AskStore;
   keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
   keyboardMoves: ListEnd["keyboardMoves"];
+  roomIn: ListEnd["roomIn"];
   settled: boolean;
   cachedSlide: boolean;
   hasPin: boolean;
@@ -433,28 +436,31 @@ export function useListPlacement({
     // Opening at its latest message, it shows only once it sits at its end (nearly every opening finds it there):
     // nothing of it moves under the person's eyes. Measuring builds note how far from it it was (`perf-bench`).
     let looks = 0;
-    const atEnd = (there: () => void) =>
-      whenAtEnd({
-        gap: () => {
-          // What is new came in these very frames: the list goes to its line, no longer to its end.
-          if (goingToLine.current) return 0;
-          const gap = listRef.current?.getState().distanceFromEnd;
-          if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
-          return gap;
-        },
-        go: () => void listRef.current?.scrollToEnd({ animated: false }),
-        there,
-      });
-    atEnd(() => {
-      // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
-      // anything shows, or the conversation opened and moved up a moment later. One foreseen has its room already.
-      inPlace.current = true;
-      const foreseen = asks.getAway();
-      lookNow();
-      if (asks.getAway() !== foreseen) requestAnimationFrame(() => atEnd(show));
-      else show();
+    const end = {
+      gap: () => {
+        // What is new came in these very frames: the list goes to its line, no longer to its end.
+        if (goingToLine.current) return 0;
+        const gap = listRef.current?.getState().distanceFromEnd;
+        if (PERF_BENCH) noteChatOpeningValue(`endGap${looks++}`, gap);
+        return gap;
+      },
+      go: () => {
+        if (!goingToLine.current) void listRef.current?.scrollToEnd({ animated: false });
+      },
+    };
+    whenAtEnd({
+      ...end,
+      there: () => {
+        // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
+        // anything shows, or the conversation opened and moved up a moment later. One foreseen has its room already.
+        inPlace.current = true;
+        const foreseen = asks.getAway();
+        lookNow();
+        if (asks.getAway() === foreseen) show();
+        else requestAnimationFrame(() => whenAtNewEnd({ ...end, roomIn, there: show }));
+      },
     });
-  }, [asks, listShown, listPlaced, watchList, lookNow, listRef, revealDuration]);
+  }, [asks, listShown, listPlaced, watchList, lookNow, listRef, revealDuration, roomIn]);
   // Shown by `SHOW_LIST_MS` whatever happened (measuring builds say so: `perf-bench`).
   const revealLate = useCallback(() => {
     if (PERF_BENCH && !revealing.current) markChatOpening("revealLate");

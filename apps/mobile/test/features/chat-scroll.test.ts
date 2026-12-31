@@ -15,6 +15,7 @@ import {
   scrollRowReader,
   unreadOnOpening,
   unseenBelow,
+  whenAtNewEnd,
 } from "../../src/features/chat/scroll";
 import { message } from "./fixtures";
 
@@ -41,6 +42,49 @@ describe("a short conversation above the composer", () => {
     expect(clampedOpeningEnd({ ...clamped, isFollowingEnd: false }, 106, 0)).toBe(false);
     expect(clampedOpeningEnd({ ...clamped, scroll: 15 }, 106, 0)).toBe(false);
   });
+});
+
+/**
+ * Where a conversation shows when a pill came over its field as it opened. The list counts the pill's room and any scroll
+ * it sends at once; the scroll view has that room `late` frames on, and stops a scroll at the end it has by then.
+ */
+const shownOverPill = (late: number, listSays: number) => {
+  const end = 206;
+  const list = { at: listSays };
+  const view = { at: 154, end: 154 };
+  let shownAt: number | undefined;
+  const frames: (() => void)[] = [];
+  const forRoom: (() => void)[] = [];
+  whenAtNewEnd(
+    {
+      roomIn: (run) => forRoom.push(run),
+      gap: () => end - list.at,
+      go: () => {
+        list.at = end;
+        view.at = Math.min(end, view.end);
+      },
+      there: () => {
+        shownAt = view.at;
+      },
+    },
+    (run) => frames.push(run),
+  );
+  for (let frame = 0; frame < 40 && shownAt === undefined; frame++) {
+    if (frame === late) {
+      view.end = end;
+      for (const run of forRoom.splice(0)) run();
+    }
+    for (const run of frames.splice(0)) run();
+  }
+  return shownAt;
+};
+
+test("a conversation that opens with a pill over its field shows with its last line over both", () => {
+  for (const late of [0, 1, 2, 6]) {
+    expect(shownOverPill(late, 154)).toBe(206);
+    // Told of the room, the list may have gone there by itself, and take itself for arrived.
+    expect(shownOverPill(late, 206)).toBe(206);
+  }
 });
 
 test("only a glide that starts as the finger leaves is the person's scroll", () => {

@@ -823,6 +823,7 @@ function Chat({
     asks,
     keyboardAt,
     keyboardMoves: listEnd.keyboardMoves,
+    roomIn: listEnd.roomIn,
     settled,
     cachedSlide,
     hasPin,
