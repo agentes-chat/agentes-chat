@@ -187,7 +187,8 @@ export class AcpVoice {
         interruptMs: launch.interruptMs,
       });
       if (voice.breach) return await refuse("never", voice.breach);
-      if (check.final?.type !== "done") return await refuse("failed", check.final ? check.final.type : "it ended");
+      if (check.final?.type !== "done")
+        return await refuse("failed", check.final?.type === "error" ? check.final.code : "it ended");
       if (!check.wrote.toLowerCase().includes(launch.code))
         return await refuse("never", "it isn't running as our agent");
       if (check.used) voice.before = { input: check.used.input, output: check.used.output };
