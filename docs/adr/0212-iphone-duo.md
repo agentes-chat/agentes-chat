@@ -2,17 +2,16 @@
 
 - Status: Accepted
 - Date: 2026-11-20
-- Code: side insets `useSideInsets` in `apps/mobile/src/ui/navigation.tsx` (the screen option presets);
-  orientation `apps/mobile/src/lib/orientation.ts` (`homeOrientation`, `followScreens`, `holdOrientation`, used by
-  `src/features/computer/useSideways.ts`); two panes `src/ui/two-pane.ts` (`paneFrames`, `WIDE_MIN`) and
-  `src/ui/TwoPane.tsx` (`TwoPane`, `useWide`, `DuoProvider`, mounted in `src/providers/AppProviders.tsx`); the window's
-  fold and what floats over a whole screen `src/ui/fold-room.ts` (`foldRoom`, `besideFold`, `padPastFold`,
-  `toastInsets`) read through `useWindowFold` and `useFoldRoom` (`src/ui/TwoPane.tsx`); the native module
-  `apps/mobile/modules/duo-layout` (`DuoRegionsView`); the iOS build `.github/workflows/ios.yml`; tests
-  `apps/mobile/test/two-pane.test.ts`, `apps/mobile/test/fold-room.test.ts`; the list-and-detail splits
-  `src/features/shared/split-store.ts` and `src/features/shared/SplitPanes.tsx`, used by `features/chats/ChatsSplit.tsx`
-  (Conversations, Threads), `features/agents/AgentsSplit.tsx`, `features/me/MeScreen.tsx` and
-  `features/settings/SettingsScreen.tsx` (tests `apps/mobile/test/features/*-split.test.ts`, `split-store.test.ts`)
+- Code: the columns `apps/mobile/src/features/columns/*` (`logic.ts` `columnsOf`, `store.ts`, `open.ts` `openBeside`,
+  `Columns.tsx`, `Ground.tsx`, `ListButton.ts`, `focus.tsx`; addendum of 2026-12-31), laid out by
+  `apps/mobile/app/(app)/(main)/_layout.tsx`; the width a screen has `src/ui/area.ts`; side insets `useSideInsets` in
+  `src/ui/navigation.tsx` (the screen option presets); orientation `src/lib/orientation.ts` (`homeOrientation`,
+  `followScreens`, `holdOrientation`, used by `src/features/computer/useSideways.ts`); the window's size class and fold
+  `src/ui/WindowShape.tsx` (`useWide`, `useWindowFold`, `DuoProvider`, mounted in `src/providers/AppProviders.tsx`) and
+  `src/ui/window-shape.ts`; what floats over a whole screen `src/ui/fold-room.ts` (`foldRoom`, `besideFold`,
+  `padPastFold`, `toastInsets`) read through `useFoldRoom`; the native module `apps/mobile/modules/duo-layout`
+  (`DuoRegionsView`); the iOS build `.github/workflows/ios.yml`; tests `apps/mobile/test/columns.test.ts`,
+  `apps/mobile/test/features/columns.test.tsx`, `apps/mobile/test/fold-room.test.ts`
 
 ## Context
 
@@ -122,3 +121,44 @@ keeps to the readable column and a thread or mission opens pushed, as anywhere e
 line and its half of the handoff are gone. Every conversation pushed over the tabs, one opened from Threads included,
 is now Conversas' to take into its pane when the device opens (§8); Conversations, Agents, You and the workspace's
 settings keep their two panes as before.
+
+## Addendum (2026-12-31): the places in a column, and what they open beside it
+
+§4, §7 and §8 put a list and its detail side by side screen by screen: Conversations, Agents, You and the settings each
+had a split of its own, with its own store, its own bar in the pane and its own way of handing a page over as the
+device closed. On a real device that failed where people hold it most. Open upright, the window is 669 points wide: the
+list kept 40% of it for good, the conversation had what was left, and the system's tab bar floated over both. Nobody
+could put the list away. Gone with this addendum: `TwoPane`, `SplitPanes`, the split stores, `Pane` and its bar, the
+place read kept across sizes. The rest of this ADR stands.
+
+1. **The app's places stand in a column; what they open is the page.** The column holds the very screens a phone has
+   under its pages, with the bar at their foot (ADR 0035, addendum of 2026-12-22), so a wide window has no tab bar of
+   the system's nor a work line of its own any more. The page is the main stack, whole: a conversation, an agent, a
+   file, You, a section of the settings. Any row of any place opens beside it, and a new screen needs nothing for it.
+2. **The window says how the two share it** (`columnsOf`), by its width and the fold, never by the device's pose:
+   - **Beside**: the list takes 40% of the width, from 320 to 380 points, while the page keeps 460 or more. The iPhone
+     Duo open on its side, an iPad, folded like a book: then they part at the fold, nothing in the curve.
+   - **Over**: with less than that, the page has the whole window and the list comes over it from the left, 380 wide,
+     the page darkened under it. The iPhone Duo open upright.
+   - **One**: compact width, a phone's app as it was.
+3. **One button calls the list and puts it away**, first in the page's bar, where a phone's has the way back, in the
+   system's mark for a sidebar. Beside the page it is the person's choice, kept on the device. Over it the list leaves
+   by itself once something is picked, and with a tap on the page, a finger, or Android's back. On an iPhone a finger
+   from the page's edge pulls it out. With nothing open the list is always there, and the page says in one line where
+   what is opened comes. A picture, a presentation and the usage's story take the whole window.
+4. **What is picked in the list takes the page's place**, with no slide, and the row of what is open stays marked. What
+   the page itself opens is pushed over it, as on a phone, and its bar has the way back. Which of the two a press meant
+   is where the finger came down (`columns.touched`). A form not saved asks before it is left, as it does going back.
+5. **Folding, opening and turning move nothing.** The page's stack keeps its place in the app's tree in all three
+   layouts, so what is open stays as it was: the scroll, what is being typed, what stands over it. Closed, the page is
+   the phone's screen and the way back leads to the places. Only the column is drawn again.
+6. **The places in the column count as in sight.** The router has one screen in front, the page, and would tell the
+   lists beside it that nobody sees them: they hear the list come and go as focus instead (`ListFocus`).
+7. **A screen reads the width it has** (`useContentWidth`, `useReadableSide`), its column's or the window's, less what
+   the system keeps at its sides. A sky runs under that too (`useAreaWidth`, `useBleed`): open on its side, the iPhone
+   Duo keeps its clock and the bar's buttons in a strip on the right.
+
+T3 Code's app, which lays out the same device well, was read for this: its conversation has the whole width upright and
+its list is a drawer. Ours adds the row that stays marked, the choice kept on its side and the fold.
+
+Web: its sidebar already folds away.

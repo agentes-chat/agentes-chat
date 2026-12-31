@@ -32,8 +32,8 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  * The stack's listeners: the slide's hold on the shared clock (`slideListeners`), the lightbox told as a screen
  * starts to come or go (`noteScreenMove`: it comes back as the screen it opened over slides back in), and a screen
  * opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A
- * conversation drops it itself too (`useSettleStill`); the pages a split pushes in place when an iPhone Duo closes
- * (ADR 0212: You's, the settings' sections, an agent's) and a start screen that isn't a conversation have only this.
+ * conversation drops it itself too (`useSettleStill`); any other page opened beside a large window's list (ADR 0212)
+ * and a start screen that isn't a conversation have only this.
  */
 const stackListeners = ({
   navigation,

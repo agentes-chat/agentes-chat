@@ -21,10 +21,10 @@ const tap = () => haptics.light();
 
 /**
  * The end of Chats (iOS, `LargeTitleScreen`'s `pastEnd`): pulled past its last row, the team peeks up from behind
- * the search's field at the foot, wherever the field is (in a wide window, the tab bar), the right hand in the middle
- * first, the others out from it, looking up at the person; the phone taps once as the last one arrives, and they go
- * back down with the bounce. The conversation's peek (`ChatPeek`) with a row of faces: the same pull read on the UI
- * thread, the same numbers, transform and opacity only, still frames, no touch.
+ * the search's field at the foot, wherever the field is, the right hand in the middle first, the others out from it,
+ * looking up at the person; the phone taps once as the last one arrives, and they go back down with the bounce. The
+ * conversation's peek (`ChatPeek`) with a row of faces: the same pull read on the UI thread, the same numbers,
+ * transform and opacity only, still frames, no touch.
  *
  * `agents`: who peeks (`teamPeekers`), their ids joined by spaces, so the row is drawn again only for another team.
  */
