@@ -406,7 +406,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PIXELS = 40_000_000;
 /** Scaled to cover the picture's box, an upload far longer than that box would take more than this: it isn't drawn. */
 const MAX_SCALED = 12_000_000;
-/** An upload heavier than this as a PNG goes as a JPEG. Lighter, it is a logo or words: sharper as a PNG. */
+/** Up to this an upload stays a PNG, exact: it is a logo or words. Heavier, it goes as a JPEG where that weighs less. */
 const HEAVY = 60 * 1024;
 /** Never an SVG: it is a document, and drawing one a stranger wrote can run for as long as they like. */
 const FORMATS = new Set(["png", "jpeg", "webp"]);
@@ -454,7 +454,7 @@ async function redraw(file: Uint8Array, o: Framing): Promise<DrawnPicture | null
     if (o.use === "picture")
       for (let y = 0; y < PX_H; y++) for (let x = 0; x < PX_W; x++) rgba[(y * PX_W + x) * 4 + 3] = cornerAlpha(x, y);
     const png = await new Bun.Image(rgbaPng(rgba, PX_W, PX_H)).png({ compressionLevel: 9 }).bytes();
-    const small = o.use === "picture" ? png.byteLength <= HEAVY : png.byteLength <= jpeg.bytes.byteLength;
+    const small = png.byteLength <= Math.max(o.use === "picture" ? HEAVY : 0, jpeg.bytes.byteLength);
     return small ? { bytes: png, contentType: "image/png" } : jpeg;
   } catch {
     // Not a picture after all, a broken one, or too many pixels.

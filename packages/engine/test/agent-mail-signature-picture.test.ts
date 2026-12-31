@@ -224,6 +224,19 @@ const SKY = painted(800, 200, (x, y) => {
   return [250 - x * 0.24 + grain(31), 190 - x * 0.1 + grain(17), 110 + y * 0.2 + grain(23), 255];
 });
 
+test("a picture that weighs less as a PNG than as a JPEG stays exact", async () => {
+  // As lines of small print: every pixel one of eight grays, with nothing to do with the one beside it.
+  const gray = (x: number, y: number) =>
+    36 * (Math.imul(Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263), 31) >>> 29);
+  const print = painted(800, 200, (x, y) => [gray(x, y), gray(x, y), gray(x, y), 255]);
+  const { bytes, contentType } = (await redrawPicture(print, { x: 0.5, y: 0.5, use: "picture" })) as DrawnPicture;
+  expect(contentType).toBe("image/png");
+  // Heavier than what stays a PNG in any case, or it would prove nothing.
+  expect(bytes.byteLength).toBeGreaterThan(60 * 1024);
+  const { at } = pixelsOf(bytes);
+  expect([at(301, 77)[0], at(302, 77)[0]]).toEqual([gray(301, 77), gray(302, 77)]);
+});
+
 test("a photo stays smooth and light, alone or behind the agent", async () => {
   const alone = (await redrawPicture(SKY, { x: 0.5, y: 0.5, use: "picture" })) as DrawnPicture;
   const photo = (await redrawPicture(SKY, { x: 0.5, y: 0.5, use: "photo" }))?.bytes as Uint8Array;
