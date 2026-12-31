@@ -167,8 +167,12 @@ export async function listUsableVault(
 ): Promise<VaultItemForAgent[]> {
   const person = given ?? (await vaultPersonOfRun(deps.db, run));
   const state = await loadVault(deps.db, run.orgId);
-  let items = state.items.filter((item) => usable(item, connectionOf(state, item), person, run.agentId));
-  const ownNames = new Set(items.filter((item) => item.ownerUserId).map((item) => item.keyName));
+  const may = state.items.filter((item) => usable(item, connectionOf(state, item), person, run.agentId));
+  const lastFirst = [...may].sort(keyOrder(state, person.personId, run.agentId)).reverse();
+  const taken = new Map(lastFirst.map((item) => [item.keyName, item]));
+  // What was given to the agent first: a list cut short (`shown`) still has it.
+  const picked = givenTo(state, run.agentId);
+  let items = [...may.filter(picked), ...may.filter((item) => !picked(item))];
   if (filter.kind) items = items.filter((item) => item.kind === filter.kind);
   const site = filter.site?.trim();
   if (site) items = items.filter((item) => forSite(item, site));
@@ -199,9 +203,13 @@ export async function listUsableVault(
       inList.has(item.id) ? (contacts.get(item.id) ?? null) : null,
       placeOf(deps.sources, connectionOf(state, item)),
     ),
-    ...(item.keyName && !item.ownerUserId && ownNames.has(item.keyName) ? { behindOwn: true as const } : {}),
+    ...behind(item, taken.get(item.keyName)),
   }));
 }
+
+/** Whether a command that names this key gets another of its name, the person's own or the team's (`keyOrder`). */
+const behind = (item: ItemRow, taken: ItemRow | undefined): Pick<VaultItemForAgent, "behind"> =>
+  item.keyName && taken && !item.ownerUserId !== !taken.ownerUserId ? { behind: scopeOf(taken.ownerUserId) } : {};
 
 /** The names of the keys shared with an agent that `userId` sees in the app: what they may hand its tool servers. */
 export async function sharedKeyNames(db: Executor, orgId: string, agentId: string, userId: string): Promise<string[]> {
@@ -455,11 +463,19 @@ export async function releaseVaultLogin(
   return { item: agentView(item, null, placeOf(deps.sources, connection)), password, rule };
 }
 
-/** Prefers the person's own key over the team's, a built-in one over an external one, then the newest. */
-const keyOrder = (personId: string | null) => (a: ItemRow, b: ItemRow) => {
+/** Whether an item was given to the agent, not only its person's to use (`VaultRunPerson.asThem`). */
+const givenTo = (state: VaultState, agentId: string) => (item: ItemRow) =>
+  sharedWithAgent(effectiveColumns(item, connectionOf(state, item)), agentId);
+
+/**
+ * Which key of a name a command gets: one given to the agent over one it only reaches as its person, so a command never
+ * changes accounts by itself; then the person's own over the team's, a built-in one over an external one, the newest.
+ */
+const keyOrder = (state: VaultState, personId: string | null, agentId: string) => {
+  const given = givenTo(state, agentId);
   const rank = (item: ItemRow) =>
-    (item.ownerUserId && item.ownerUserId === personId ? 0 : 2) + (item.connectionId ? 1 : 0);
-  return rank(a) - rank(b) || b.updatedAt.getTime() - a.updatedAt.getTime();
+    (given(item) ? 0 : 4) + (item.ownerUserId && item.ownerUserId === personId ? 0 : 2) + (item.connectionId ? 1 : 0);
+  return (a: ItemRow, b: ItemRow) => rank(a) - rank(b) || b.updatedAt.getTime() - a.updatedAt.getTime();
 };
 
 /**
@@ -519,7 +535,7 @@ function readyFor(
   const of = (who: VaultRunPerson, id: string) =>
     state.items
       .filter((item) => item.keyName === name && usable(item, connectionOf(state, item), who, id))
-      .sort(keyOrder(person.personId));
+      .sort(keyOrder(state, who.personId, id));
   const [lent] = lender ? of({ ...person, asThem: false }, lender) : [];
   const ready = of(person, agentId).filter((item) => !lender || item === lent);
   const fits = (item: ItemRow) => !place || !sharedPlaceRefusal(item, connectionOf(state, item), place);
@@ -646,7 +662,8 @@ export async function releaseVaultKeys(
       key.ownerUserId === approver.personId &&
       usable(key, connectionOf(state, key), approver, run.agentId) &&
       fits(key);
-    const item = ready.find(fits) ?? keys.filter(ownersKey).sort(keyOrder(approver?.personId ?? null))[0];
+    const item =
+      ready.find(fits) ?? keys.filter(ownersKey).sort(keyOrder(state, approver?.personId ?? null, run.agentId))[0];
     if (!item && ready[0]) assertProfileMay(ready[0], connectionOf(state, ready[0]), place);
     if (!item) {
       const known = keys.filter((key) => access(key) !== "hidden");

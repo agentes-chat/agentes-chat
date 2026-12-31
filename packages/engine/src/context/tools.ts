@@ -73,7 +73,7 @@ import { forwardedThrough, surfaceOfMessage } from "../surfaces/config";
 import { outsideContextNote, promptName } from "../surfaces/outside-posts";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
-import { neutralizeUntrusted, quotedName, untrustedBlock } from "../untrusted";
+import { neutralizeUntrusted, quotedLabel, quotedName, quotedUntrusted, untrustedBlock } from "../untrusted";
 import { wikiHitsForAgent, wikiReplacedNotes } from "../wiki";
 import { inWorkspaceWords } from "../workspace-mode";
 import { answeredProposal, placeRows, settleRequested } from "./asked";
@@ -156,13 +156,13 @@ export function itemLabel(
 }
 
 /**
- * An item as a model reads it after its label: a quote's words alone (`isQuote`), else its title and content; then
- * where its full, current version lives, if it keeps one.
+ * An item as a model reads it after its label: a quote's words alone (`isQuote`), else its title, as the label it is,
+ * and content; then where its full, current version lives, if it keeps one.
  */
 export const itemText = (
   item: Pick<ContextItem, "title" | "content" | "evidence"> & Partial<Pick<ContextItem, "link">>,
   content = item.content,
-) => `${item.title && !isQuote(item) ? `${item.title}: ` : ""}${content}${linkText(item.link)}`;
+) => `${item.title && !isQuote(item) ? `${quotedLabel(item.title)}: ` : ""}${content}${linkText(item.link)}`;
 
 const linkText = (link: string | null | undefined) => (link ? ` (source: ${link})` : "");
 
@@ -2265,7 +2265,7 @@ export async function retrieveForRun(
     .filter((i) => !seen.has(i.id))
     .slice(0, ALSO_SHOWN);
   const also = rest.length
-    ? `- Also in your memory, open with expand: ${rest.map((i) => `${cutText(nameOf(i), 50)} (id ${i.id})`).join("; ")}`
+    ? `- Also in your memory, open with expand: ${rest.map((i) => `${quotedUntrusted(nameOf(i), 50)} (id ${i.id})`).join("; ")}`
     : "";
   if (also && used + also.length <= budget) lines.push(also);
   return { text: lines.join("\n"), itemIds: [...seen], matchedIds: [...seen].filter((id) => matched.has(id)) };
@@ -2320,7 +2320,9 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
     "What people asked every agent to keep, in their words: it holds in all your work.",
     ...lines,
     ...(rest.length
-      ? [`More team memory, open with expand: ${rest.map((i) => `${cutText(nameOf(i), 50)} (id ${i.id})`).join("; ")}`]
+      ? [
+          `More team memory, open with expand: ${rest.map((i) => `${quotedUntrusted(nameOf(i), 50)} (id ${i.id})`).join("; ")}`,
+        ]
       : []),
   ].join("\n");
 }
@@ -2329,7 +2331,7 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
 const TEAM_PROMPT_CHARS = 6000;
 
 /** An item named in one line: its title, or a quote's own words (`isQuote`: its title is the agent's, for people). */
-const nameOf = (i: ContextItem) => (isQuote(i) ? i.content : i.title || i.content).replace(/\s+/g, " ");
+const nameOf = (i: ContextItem) => (isQuote(i) ? i.content : i.title || i.content);
 
 const filterAsync = async <T>(list: T[], keep: (item: T) => Promise<boolean>) => {
   const kept = await Promise.all(list.map(keep));

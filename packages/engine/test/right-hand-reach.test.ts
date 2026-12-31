@@ -260,6 +260,38 @@ describe("the Vault, in your own conversation", () => {
     expect(await released(his, "SUPPORT_TOKEN")).toBe("refused");
   });
 
+  test("a key given to it goes before one it only has as theirs, as before they had two of a name", async () => {
+    await setup();
+    const { ana, dev } = v;
+    const { db } = v.f;
+    const save = (scope: "personal" | "team", agentIds: string[], secret: string) =>
+      createVaultItem(v.deps, ana.id, v.f.org.id, {
+        kind: "key",
+        scope,
+        title: `A ${scope} key`,
+        keyName: "SHOP_TOKEN",
+        secret,
+        access: access({ everyone: scope === "team", agentIds }),
+      });
+    // Sorted by title, the ones given to it come last.
+    await key(ana.id, "A_TOKEN", "personal", { agentIds: [dev.id] });
+    const team = await save("team", [lodi, dev.id], "fake-value-of-the-team");
+    const own = await save("personal", [dev.id], "fake-value-of-anas");
+    const run = await asked(ana.id);
+    const listed = async () => (await listUsableVault(v.deps, run)).map((i) => [i.id, i.behind]);
+    expect(await released(run, "SHOP_TOKEN")).toBe("fake-value-of-the-team");
+    const [first, ...others] = await listed();
+    expect(first).toEqual([team.id, undefined]);
+    expect(others).toContainEqual([own.id, "team"]);
+    // Given both, her own goes first, as for any agent.
+    await db
+      .update(schema.vaultItems)
+      .set({ agentIds: [lodi] })
+      .where(eq(schema.vaultItems.id, own.id));
+    expect(await released(run, "SHOP_TOKEN")).toBe("fake-value-of-anas");
+    expect(await listed()).toContainEqual([team.id, "personal"]);
+  });
+
   test("where others read, or in words that aren't theirs, it keeps only what was given to it", async () => {
     await setup();
     const { bruno, dora, dev } = v;
@@ -597,6 +629,17 @@ describe("the Vault, in your own conversation", () => {
     const { db, org } = v.f;
     const own = await asked(ana.id, { body: "When you read the errors, tell me only the new ones" });
     expect(await ownWords({ ...own, db, triggerMessageId: await triggerOf(own) })).toBe(ana.id);
+    // What goes beside her words, or a button that sends them, keeps her keys from it, never her say.
+    const besides: Record<string, unknown>[] = [
+      { media: { kind: "gif", title: "hello" } },
+      { codingRefs: { errors: { id: "s", title: "Errors", app: "example" } } },
+      { untyped: true },
+    ];
+    for (const meta of besides) {
+      const run = await asked(ana.id, { meta });
+      const ctx = { ...run, db, triggerMessageId: await triggerOf(run) };
+      expect([meta, await ownWords(ctx), (await learnTrust(ctx)).trust]).toEqual([meta, ana.id, "high"]);
+    }
     const passed = await asked(ana.id, { meta: passedOn(dora.id), body: "" });
     const joined = await asked(ana.id, { body: "Look at this too" });
     await insertMessage(db, {

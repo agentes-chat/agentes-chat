@@ -46,13 +46,14 @@ export interface RightHandReach {
  * Whether words of somebody besides its person may be behind a run. What it leaves for later runs to read (a memory, a
  * rule, a skill) is then no more theirs than the run was, or those runs would take from it what this one may not do.
  * For any agent: a message passed on inside the app, whose words are its author's. For the right hand in their own
- * conversation: all that keeps it from their reach.
+ * conversation: all that keeps it from their reach, but what they sent themselves with something beside it (a GIF, a
+ * session they name, a button's words), which counts as theirs as it does for any agent.
  */
 export async function othersWordsBehind(db: Executor, run: Parameters<typeof rightHandReach>[1]): Promise<boolean> {
-  const { asked } = await askedMessages(db, run, [run.runId]);
-  if (asked.some((m) => forwardedOf((asWritten(m) ?? m).meta))) return true;
   const reach = await rightHandReach(db, run);
-  return reach?.alone === true && !reach.full;
+  if (reach?.alone) return !reach.full && !(await askedByThem(db, run, reach.personId, sentByThem));
+  const { asked } = await askedMessages(db, run, [run.runId]);
+  return asked.some((m) => forwardedOf((asWritten(m) ?? m).meta));
 }
 
 /** `RightHandReach` of a run, read at each use and never kept; null for any other agent, and when it works for nobody. */
@@ -140,14 +141,19 @@ export const startedByTime = (triggerType: string, event: Record<string, unknown
 
 type Asked = Awaited<ReturnType<typeof messagesAsked>>[number];
 
-/** Whether all that the run and every run it goes on from were asked is `personId`'s own (`BEHIND`). */
-async function askedByThem(db: Executor, run: { orgId: string; agentId: string; runId: string }, personId: string) {
+/** Whether all that the run and every run it goes on from were asked is `personId`'s own (`BEHIND`), a message by `own`. */
+async function askedByThem(
+  db: Executor,
+  run: { orgId: string; agentId: string; runId: string },
+  personId: string,
+  own: typeof theirOwn = theirOwn,
+) {
   const seen = new Set<string>();
   for (let from = [run.runId]; from.length > 0; ) {
     for (const id of from) seen.add(id);
     const read = await askedOfRuns(db, run, from, personId);
     if (!read) return false;
-    const behind = await Promise.all(read.asked.map((m) => goesOnFrom(db, run.orgId, m, personId)));
+    const behind = await Promise.all(read.asked.map((m) => goesOnFrom(db, run.orgId, m, personId, own)));
     if (behind.includes(null)) return false;
     from = [...new Set([...read.goesOn, ...behind.flatMap((ids) => ids ?? [])])].filter((id) => !seen.has(id));
   }
@@ -155,10 +161,16 @@ async function askedByThem(db: Executor, run: { orgId: string; agentId: string; 
 }
 
 /** The runs a message in the list goes on from, to be judged in turn; null for one that isn't in it. */
-async function goesOnFrom(db: Executor, orgId: string, row: Asked, personId: string): Promise<string[] | null> {
+async function goesOnFrom(
+  db: Executor,
+  orgId: string,
+  row: Asked,
+  personId: string,
+  own: typeof theirOwn,
+): Promise<string[] | null> {
   const m = asWritten(row);
   if (!m) return null;
-  if (m.authorType === "person") return theirOwn(m, personId) ? preparedFor(db, orgId, m) : null;
+  if (m.authorType === "person") return own(m, personId) ? preparedFor(db, orgId, m) : null;
   if (m.authorType !== "agent") return null;
   const notice = m.meta.notice as Partial<Notice> | undefined;
   // Without a notice: a job of its own on the computer that ended, or its own reply, which Continuar goes on from.
@@ -171,7 +183,7 @@ async function goesOnFrom(db: Executor, orgId: string, row: Asked, personId: str
   if (side !== "goes_on" && !(side === "marked" && notice?.refs?.goesOn)) return null;
   const ids = passedOnAsks(m);
   const asks = ids.length > 0 ? await messagesAsked(db, orgId, ids) : [];
-  if (asks.length < ids.length || !asks.every((ask) => theirOwn(asWritten(ask), personId))) return null;
+  if (asks.length < ids.length || !asks.every((ask) => own(asWritten(ask), personId))) return null;
   const [from, works] = await Promise.all([cameFromRun(db, orgId, m), noticedWorkRuns(db, orgId, m.meta)]);
   const runs = [...(from ? [from] : []), ...works, ...(notice?.refs?.alsoRunIds?.split(",") ?? [])];
   return runs.length > 0 ? runs : null;
@@ -199,6 +211,16 @@ function theirOwn(m: Asked | null, personId: string): boolean {
   if (brief) return brief.ownWords === true;
   if (!Object.keys(m.meta).every((mark) => BEHIND.said.has(mark))) return false;
   return m.meta.choiceReply ? asksAsPerson(m) : wordsOf(m).typed.trim() !== "";
+}
+
+/**
+ * Whether a person's message is `personId`'s for what a run leaves behind (`othersWordsBehind`): sent as them
+ * (`asksAsPerson`) and not one they passed on, whatever else is beside it. What came from outside with it counts on its
+ * own (`carriesOutside`).
+ */
+function sentByThem(m: Asked | null, personId: string): boolean {
+  if (m?.authorType !== "person" || m.authorUserId !== personId) return false;
+  return routineBriefOf(m.meta) ? theirOwn(m, personId) : asksAsPerson(m) && !m.meta.forwarded;
 }
 
 /**

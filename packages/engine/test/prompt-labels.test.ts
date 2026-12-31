@@ -68,6 +68,7 @@ const TABLES = {
     labels: "name description hostname",
     other: "kind tokenHash hostKey os arch runnerVersion workspace audienceMode connectedReplica",
   },
+  contextItems: { labels: "title", other: "scopeType subjectKey content link createdByKind" },
   threads: { labels: "title", other: "createdBy closedBy archivedBy" },
   approvals: {
     labels: "title detail why",
@@ -170,6 +171,16 @@ async function world() {
     serverUrl: "https://example.example.com",
     authType: "none",
   });
+  await insertContextItem(db, {
+    orgId: org.id,
+    kind: "fact",
+    scopeType: "org",
+    title: "Errors",
+    content: "They are listed by noon",
+    createdByKind: "person",
+    createdById: owner.id,
+    trust: "high",
+  });
   for (const agentId of [lodi, agent.id]) {
     const channelId = (await openPersonAgentDm(db, org.id, owner.id, agentId)).id;
     // What a person said to it, and a request of another run of its, still waiting here.
@@ -269,6 +280,7 @@ test("a name, a role or a title anybody can write is data in every prompt that r
     "approvals.title",
     "channels.topic",
     "connectorConnections.label",
+    "contextItems.title",
     "issueProjects.name",
     "issues.title",
     "machines.description",

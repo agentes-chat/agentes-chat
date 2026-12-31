@@ -59,6 +59,16 @@ const STARTS = { servers: 10, tools: 300 };
 /** Claude Code's name for a server in its tools' names: each character outside `[A-Za-z0-9_-]` becomes `_`. */
 export const toolServerName = (server: string) => server.replace(/[^A-Za-z0-9_-]/g, "_");
 
+/** The servers of a computer that agents may lend: its owner's, on a computer they brought. */
+const lendable = (machine: MachineRow | null): LocalMcpServerInfo[] =>
+  machine &&
+  machine.executors?.mode !== "system" &&
+  ownersComputer(machine) &&
+  // Before it the program can't keep a hidden tool from the turn (`OWN_MCP_TOOLS_PROTOCOL`).
+  machine.protocol >= OWN_MCP_TOOLS_PROTOCOL
+    ? (reportedServers(machine) ?? [])
+    : [];
+
 /**
  * Every way `personId`'s right hand may have a server of `machine` now, the preferred one of each server first: from
  * their own agent, then the one that hides least. An agent gives while it uses the server there itself and answers them
@@ -70,11 +80,9 @@ async function lentServers(
   personId: string,
   machine: MachineRow | null,
 ): Promise<LentServer[]> {
-  if (!machine || machine.orgId !== orgId || machine.executors?.mode === "system" || !ownersComputer(machine))
+  const reported = lendable(machine);
+  if (!machine || machine.orgId !== orgId || reported.length === 0 || !(await getMembership(db, personId, orgId)))
     return [];
-  // Before it the program can't keep a hidden tool from the turn (`OWN_MCP_TOOLS_PROTOCOL`).
-  const reported = machine.protocol >= OWN_MCP_TOOLS_PROTOCOL ? (reportedServers(machine) ?? []) : [];
-  if (reported.length === 0 || !(await getMembership(db, personId, orgId))) return [];
   const [lenders, picked] = await Promise.all([
     db
       .select({
@@ -203,12 +211,13 @@ export async function rightHandServers(
   warm = false,
 ): Promise<RightHandServers | null> {
   if (!turn.session) return null;
+  const machine = await getMachine(db, turn.orgId, turn.session.machineId);
+  // Most computers have none to lend: nothing behind the run is read for them.
+  if (lendable(machine).length === 0) return null;
   const reach = await rightHandReach(db, turn);
   const typing = warm && !reach && turn.channelId ? await soleReader(db, turn.channelId, turn.agentId) : null;
   const personId = reach?.full ? reach.personId : typing;
   if (!personId) return null;
-  const { machineId } = turn.session;
-  const machine = await getMachine(db, turn.orgId, machineId);
   const { now, later } = starting(oneEach(await lentServers(db, turn.orgId, personId, machine)));
   if (now.length === 0) return null;
   const servers = await withKeys(db, turn.orgId, turn.agentId, personId, machine, now);
