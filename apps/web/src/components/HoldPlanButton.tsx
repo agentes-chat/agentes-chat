@@ -1,7 +1,7 @@
 import { useAuthConfig, useBillingAnswer } from "@agenteschat/client";
-import { billingHoldOf, planFactsOf } from "@agenteschat/client/lib/billing";
+import { type BillingHold, billingHoldOf, planFactsOf } from "@agenteschat/client/lib/billing";
 import { can } from "@agenteschat/client/lib/permissions";
-import type { ButtonProps } from "@agenteschat/ui";
+import { type ButtonProps, SettingNote } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { BillingLinkButton, useOpenBilling } from "@/components/BillingLinkButton";
 import { useOrg } from "@/components/org-context";
@@ -37,6 +37,32 @@ export function HoldPlanButton({ orgId, ...button }: { orgId: string } & Omit<Bu
   const { words, loading } = useHoldLifting();
   if (words) return <span className="hold-words">{words}</span>;
   return <BillingLinkButton orgId={orgId} from="hold" {...button} {...(loading && UNSEEN)} />;
+}
+
+/**
+ * A plan a workspace with no agentes.chat plan in force can't use, in place of its steps: why, and the way to that
+ * plan for whoever pays (anyone else reads who can). A hold stops the Model Gateway for keys too, so no key is offered
+ * as a way around it.
+ */
+export function PlanHold({ hold }: { hold: BillingHold }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const billingUrl = useAuthConfig().data?.billingUrl;
+  const canPay = can(org, "manage_billing") && Boolean(billingUrl);
+  return (
+    <>
+      <SettingNote icon="alert">{t("connectAi.billing")}</SettingNote>
+      {canPay ? (
+        <span className="ac-acts">
+          <HoldPlanButton orgId={org.id} size="sm" variant="primary">
+            {t(`standing.billing.cta.${hold}`)}
+          </HoldPlanButton>
+        </span>
+      ) : (
+        <SettingNote icon="lock">{t("standing.billing.askAdmin")}</SettingNote>
+      )}
+    </>
+  );
 }
 
 /**
