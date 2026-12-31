@@ -133,7 +133,7 @@ export const phone = {
   pickerAsked: [] as unknown[],
   /** The rows a list was told to go to by itself (`scrollToIndex`), in order. */
   rows: [] as number[],
-  /** The window's width: a phone's held upright; a large screen's shows two panes. */
+  /** The window's width: a phone's held upright; a large screen's is laid out in columns. */
   width: 390,
   height: 844,
   /** The system's text size, 1 at its default. */
@@ -462,6 +462,7 @@ function View({ ref, children, ...p }: Props) {
       ref={own}
       {...aria(p)}
       onTouchStart={p.onTouchStart ? (e) => p.onTouchStart(lands(e, e.currentTarget)) : undefined}
+      onClickCapture={p.onClickCapture}
       // One that takes the finger keeps it from the button it stands in.
       onClick={p.onStartShouldSetResponder?.() ? (e) => e.stopPropagation() : activates ? activate : undefined}
     >
@@ -1034,22 +1035,26 @@ const useFocus = () => {
 /** Heard, as the navigation's own is: nothing is drawn as the focus comes and goes. */
 const useFocusEffect = (effect: () => (() => void) | undefined) => {
   const top = useOnTop();
+  // A part of the app that says by itself when it is in front: the list beside its page, in columns.
+  const own = React.useContext(NavigationContext);
   useEffect(() => {
     let undo: (() => void) | undefined;
     let on = false;
     const follow = () => {
-      if (on === (top && now.focused)) return;
+      if (on === (own ? own.isFocused() : top && now.focused)) return;
       on = !on;
       if (on) undo = effect();
       else undo?.();
     };
     follow();
-    const { remove } = hear("screen", follow);
+    const deaf = own
+      ? ["focus", "blur"].map((event) => own.addListener(event, follow))
+      : [hear("screen", follow).remove];
     return () => {
-      remove();
+      for (const stop of deaf) stop();
       if (on) undo?.();
     };
-  }, [effect, top]);
+  }, [effect, top, own]);
 };
 const useParams = () => {
   const first = useSyncExternalStore(
@@ -1083,19 +1088,35 @@ function routed(to: Href, routes: string[]) {
     return { route, params };
   }
 }
+interface StackedRoute {
+  key: string;
+  name: string;
+  params?: object | undefined;
+}
+/** What the router hands whoever lays its stack out (`Stack`'s `layout`), as far as the app's own reads it. */
+interface StackedLayout {
+  state: { index: number; routes: StackedRoute[] };
+  descriptors: Record<string, { render: () => ReactNode }>;
+  navigation: { dispatch: (action: { type: string; payload: object }) => void; isFocused: () => boolean };
+  children: ReactNode;
+}
+
 /**
  * A flow's screens as the phone stacks them: what one pushes covers it, its state kept, and back uncovers it. `screens`:
  * each by its route's path; one that isn't there is only told (`phone.opened`). `starts`: the app starts with these
- * over the first, and its router says that nothing can be dismissed until they are up.
+ * over the first, and its router says that nothing can be dismissed until they are up. `layout`: the stack's own, the
+ * first screen the tabs.
  */
 export function Stacked({
   first,
   screens,
   starts = [],
+  layout,
 }: {
   first: ReactNode;
   screens: Record<string, ComponentType>;
   starts?: Href[];
+  layout?: (stack: StackedLayout) => ReactNode;
 }) {
   const [links, setLinks] = useState(starts);
   useLayoutEffect(() => {
@@ -1115,13 +1136,33 @@ export function Stacked({
   const drawn = links.flatMap((to, i) => {
     const { route, params } = routed(to, Object.keys(screens)) ?? {};
     const Screen = route && screens[route];
-    return Screen ? [{ key: `${i} ${route}`, at: i + 1, params, ui: <Screen /> }] : [];
+    if (!Screen) return [];
+    // As the router's: another link opened in its place is another screen of the stack.
+    const is = { key: `${i} ${resolveHref(to)}`, name: route.slice(1), params };
+    return [{ key: `${i} ${route}`, at: i + 1, params, to, is, ui: <Screen /> }];
   });
-  return [{ key: "first", at: 0, ui: first }, ...drawn].map(({ key, ui, ...place }, i) => (
-    <Placed key={key} value={{ ...place, top: i === drawn.length }}>
-      <div hidden={i < drawn.length}>{ui}</div>
-    </Placed>
-  ));
+  const tabs = { key: "first", name: "(tabs)" };
+  const all = [{ key: "first", at: 0, is: tabs, ui: first, params: undefined }, ...drawn].map(
+    ({ key, ui, is, at, params }, i) => (
+      <Placed key={key} value={{ at, params, top: i === drawn.length }}>
+        <NavigationRouteContext value={layout && is}>
+          <div hidden={i < drawn.length}>{ui}</div>
+        </NavigationRouteContext>
+      </Placed>
+    ),
+  );
+  if (!layout) return all;
+  const reset = (kept: StackedRoute[]) =>
+    put(drawn.filter((d) => kept.some((r) => r.key === d.is.key)).map((d) => d.to));
+  return layout({
+    state: { index: drawn.length, routes: [tabs, ...drawn.map((d) => d.is)] },
+    descriptors: { first: { render: () => first } },
+    navigation: {
+      dispatch: ({ payload }) => reset((payload as StackedLayout["state"]).routes),
+      isFocused: () => now.focused,
+    },
+    children: all,
+  });
 }
 
 const router = only("router", {
@@ -1231,6 +1272,8 @@ function Bar({ options: o = {} }: { options?: Props }) {
   );
 }
 const inContext = (name: string) => Object.assign(React.createContext<Any>(undefined), { displayName: name });
+const NavigationContext = inContext("Navigation");
+const NavigationRouteContext = inContext("NavigationRoute");
 /** What the screen has the system draw round it, as it last said it (`navigation.setOptions`). */
 let said: Props = {};
 export const screenOptions = (): Readonly<Props> => said;
@@ -1349,8 +1392,8 @@ standIn("expo-router/react-navigation", () => ({
   useFocusEffect,
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
-  NavigationContext: inContext("Navigation"),
-  NavigationRouteContext: inContext("NavigationRoute"),
+  NavigationContext,
+  NavigationRouteContext,
 }));
 standIn("expo-router/build/link/preview/native", () => ({
   NativeLinkPreview: View,
