@@ -112,7 +112,7 @@ export function whenAtEnd(
 }
 
 /**
- * The same for a list whose room under its last message changed before anybody saw it (a pill over the field). The list
+ * The same for a list whose room under its last message grew before anybody saw it (a pill over the field). The list
  * counts a room as soon as it is told one, and the scroll view has it a frame or two later. Sent to its end in between,
  * it went no further than the old one and nothing said so: the conversation opened with its last lines behind the dock.
  * So it is sent once the scroll view has the room (`roomIn`), wherever the list says it is by then.

@@ -824,6 +824,7 @@ function Chat({
     keyboardAt,
     keyboardMoves: listEnd.keyboardMoves,
     roomIn: listEnd.roomIn,
+    openingDock,
     settled,
     cachedSlide,
     hasPin,

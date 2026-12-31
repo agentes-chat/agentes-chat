@@ -193,6 +193,7 @@ export function useListPlacement({
   keyboardAt,
   keyboardMoves,
   roomIn,
+  openingDock,
   settled,
   cachedSlide,
   hasPin,
@@ -212,6 +213,8 @@ export function useListPlacement({
   keyboardAt: ReturnType<typeof useReanimatedKeyboardAnimation>;
   keyboardMoves: ListEnd["keyboardMoves"];
   roomIn: ListEnd["roomIn"];
+  /** The dock's height the list was given room for as it came (`openingDockHeight`). */
+  openingDock: number;
   settled: boolean;
   cachedSlide: boolean;
   hasPin: boolean;
@@ -452,15 +455,16 @@ export function useListPlacement({
       ...end,
       there: () => {
         // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
-        // anything shows, or the conversation opened and moved up a moment later. One foreseen has its room already.
+        // anything shows, or the conversation opened and moved up a moment later. One foreseen came with the screen: the
+        // dock is taller all the same than the list was first given room for.
         inPlace.current = true;
         const foreseen = asks.getAway();
         lookNow();
-        if (asks.getAway() === foreseen) show();
+        if (asks.getAway() === foreseen && dock.get() - openingDock < 1) show();
         else requestAnimationFrame(() => whenAtNewEnd({ ...end, roomIn, there: show }));
       },
     });
-  }, [asks, listShown, listPlaced, watchList, lookNow, listRef, revealDuration, roomIn]);
+  }, [asks, dock, listShown, listPlaced, watchList, lookNow, listRef, openingDock, revealDuration, roomIn]);
   // Shown by `SHOW_LIST_MS` whatever happened (measuring builds say so: `perf-bench`).
   const revealLate = useCallback(() => {
     if (PERF_BENCH && !revealing.current) markChatOpening("revealLate");
