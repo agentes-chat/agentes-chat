@@ -4067,8 +4067,10 @@
         }
         return null;
       };
+      // A button is never `inline`, though it is a word of its sentence (a link to a page not written yet).
       const inSentence = (el) =>
-        style(el).display === "inline" && (ownText(el.parentElement) || inSentence(el.parentElement));
+        (style(el).display === "inline" || (style(el).display === "inline-block" && ownText(el))) &&
+        (ownText(el.parentElement) || inSentence(el.parentElement));
       // Some show only while their row is pointed at: what is out of sight now is looked at too.
       const idle = [...document.querySelectorAll(CONTROL)].filter(
         (el) =>

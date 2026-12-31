@@ -1357,8 +1357,8 @@ html:not([data-pointer]) .issues-dest:focus-visible {
     var(--space-2);
   vertical-align: top;
 }
-/* "Saved" takes the pencil's place while it shows. */
-.issue-bartitle:has(> .issue-bartitle__saved[data-show]) .issue-inplace__pen {
+/* "Saved" takes the pencil's place while it shows, but not from under the keyboard: hidden, it would lose the focus. */
+.issue-bartitle:has(> .issue-bartitle__saved[data-show]) .issue-inplace__pen:not(:focus-visible) {
   visibility: hidden;
 }
 .issue-bartitle > .issue-inplace__title.ac-inlinename {

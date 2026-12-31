@@ -9280,6 +9280,10 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   width: auto;
   padding-inline: calc((var(--bar-btn) - var(--bar-icon)) / 2);
 }
+/* The count 8 from the next button's plate, the end of its own being part of them. */
+.ac-msg__actions .ac-btn--sm:not(.ac-btn--icon, :last-child) {
+  margin-inline-end: calc(var(--space-2) - (var(--bar-btn) - var(--bar-icon)) / 2);
+}
 .ac-msg__actions .ac-btn--sm .ac-icon {
   width: var(--bar-icon);
   height: var(--bar-icon);
