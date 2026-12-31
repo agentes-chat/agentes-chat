@@ -19,18 +19,20 @@ export const BUDGET = {
    * question for the person's location or a choice shows in the chat; 797: the calls for a change to a skill, a wiki
    * folder's repository and who may use an app, and what each is refused for, on code that already filled 796; 798:
    * what Home shows and in what order, ADR 0135, a few lines on code that already filled 797; 799: Home's own name on
-   * the card of a widget taken off it, ADR 0135, three lines on code that already filled 798; 800: the
-   * English words of the tool servers a person's right hand uses, ADR 0137, on code that already filled 799).
+   * the card of a widget taken off it, ADR 0135, three lines on code that already filled 798; 801: the
+   * English words of the tool servers a person's right hand uses, ADR 0137, over a KiB on code that already filled 799).
    */
-  startJs: 800,
+  startJs: 801,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
    * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121:
    * the dark theme's three tones, ADR 0339: the grounds of the other two and what each adds to a fill that is a share
    * of the ink, a quarter of a KiB on styles that already filled 120, and a list of who has access told in sections, a
-   * text with its changes marked in place, and a settings row whose control goes under its words from their edge).
+   * text with its changes marked in place, and a settings row whose control goes under its words from their edge; 122:
+   * an offer taken keeps its card as one line, ADR 0061, about 200 bytes, and words 8 from the plate of the button
+   * beside them, about ten short rules, on styles that already filled 121).
    */
-  startCss: 121,
+  startCss: 122,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,

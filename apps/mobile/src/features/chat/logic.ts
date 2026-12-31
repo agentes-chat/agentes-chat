@@ -62,8 +62,15 @@ import { byTime, placedAt, upsertMessage } from "@agenteschat/client/lib/timelin
 import { usagePauseCardOf } from "@agenteschat/client/lib/usage-pause";
 import { sameByline } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
-import { type ConversationWait, waitingBarOf } from "@agenteschat/client/lib/waiting";
+import {
+  type ConversationWait,
+  mayPutAway,
+  type WaitingBar,
+  waitingBarOf,
+  waitingBarWords,
+} from "@agenteschat/client/lib/waiting";
 import { space } from "@agenteschat/tokens";
+import { LINK_END } from "@agenteschat/tokens/link-end";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
@@ -1247,24 +1254,24 @@ export const bubbleInk = (tone: ChatTone, colors: Pick<AppColors, "onAction">) =
   tone === "ink" ? colors.onAction : tone === "strong" ? "#ffffff" : undefined;
 
 /**
- * An address's pill in a message's words (a known service's, any other site's: `LinkPillText`). Off a bubble, on the
- * sunken plate. On a bubble no plate, where its gray made a third gray on the bubble's (ADR 0259): its words take a
- * link's underline in its place, so it still reads as a link. Over a solid bubble of mine (`ink`, the bubble's words'
- * color) its words and icons take that color, as a mention's and code's do, and its underline that color at half, as
- * the web's: the page's ink vanished there.
+ * An address, a file's or a task's name among a message's words (`LinkPillText`, `FilePillText`, `IdRefText`): with a
+ * link's underline and no plate, for behind words that wrap a plate is a rectangle in steps (ADR 0259). Over a solid
+ * bubble of mine (`ink`, the bubble's words' color) its words and icons take that color, as a mention's and code's do,
+ * and its underline that color at half, as the web's: the page's ink vanished there.
  */
-export function pillLook(bubble: boolean, colors: Pick<AppColors, "ink" | "muted" | "faint" | "sunken">, ink?: string) {
+export function namedLook(colors: Pick<AppColors, "ink" | "muted" | "faint">, ink?: string) {
+  const color = ink ?? colors.ink;
   const line = ink ? `${ink}80` : colors.faint;
   return {
-    pill: { backgroundColor: bubble ? "transparent" : colors.sunken, color: ink ?? colors.ink },
-    words: bubble ? { textDecorationLine: "underline" as const, textDecorationColor: line } : null,
+    color,
+    words: { color, textDecorationLine: "underline" as const, textDecorationColor: line },
     icon: ink ?? colors.muted,
   };
 }
 
 /**
- * A message's, a file's or an id's pill in a message's words: the page's ink on the sunken plate, and over a solid
- * bubble of mine (`ink`) the bubble's words' color on a plate of it, as a mention's (the web's `.channel-ref` there).
+ * A message's or a session's chip in a message's words: the page's ink on the sunken plate, and over a solid bubble of
+ * mine (`ink`) the bubble's words' color on a plate of it, as a mention's (the web's `.channel-ref` there).
  * In any other bubble (`bubble`) the plate is code's: the sunken one is the page's, near black over a bubble in the dark
  * theme and the gray bubble's own color in the light one.
  */
@@ -1401,9 +1408,24 @@ export function awayAskNotice(t: TFunction, { ask, more, workTitle }: AwayAsk, n
   return { parts, action, label: `${more > 0 ? `${words}, ${t("ask.bar.more", { count: more })}` : words}. ${action}` };
 }
 
+/** What a request out of view asks, in one plain sentence ("Lodi propõe uma mudança"). */
+function barSentence(t: TFunction, bar: WaitingBar, name: string) {
+  const { key, values } = waitingBarWords(bar, name);
+  return t(key, { ...values, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "");
+}
+
+/** What a card that offers a step is, in its own first line's words. */
+function offerWords(t: TFunction, { kind, about }: WaitingBar) {
+  if (kind === "app")
+    return about ? t("actionCard.connect_app.title", { name: about }) : t("actionCard.connect_app.mcp");
+  return kind === "skill" ? t("actionCard.install_skill.title") : t(`ask.card.${kind}`);
+}
+
 /**
  * A request in another conversation is a shortcut below the working line. Its destination is known before its
- * title loads. Show the origin beside the short title and keep the full question in the accessible name.
+ * title loads. Show the origin beside the short title and keep the full question in the accessible name. A card that
+ * offers a step here has its own name alone, which fits whole beside the ×: the pill's face says whose it is, and what
+ * it is about is on the card.
  */
 export function waitingNotice(
   t: TFunction,
@@ -1420,12 +1442,14 @@ export function waitingNotice(
     ? t("ask.bar.here", { count })
     : elsewhere && bar.kind === "question"
       ? t("question.group", { agent: name })
-      : t(`ask.bar.${bar.kind}`, { name, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "");
+      : barSentence(t, bar, name);
   const words = [title, bar?.what].filter(Boolean).join(" · ");
   const action = item.fromThread ? t("threads.open") : t("ask.bar.see");
   const label = [words, origin, action].filter(Boolean).join(" · ");
-  if (elsewhere) return { kind: "link", icon: item.fromThread ? "reply" : "chat", title, label } as const;
-  return { kind: "local", avatar: agent ? bar.agentId : null, title: words, label } as const;
+  if (elsewhere)
+    return { kind: "link", icon: item.fromThread ? "reply" : "chat", title, detail: origin, label } as const;
+  if (bar && mayPutAway(item)) return { kind: "local", title: offerWords(t, bar), detail: "", label } as const;
+  return { kind: "local", title: words, detail: "", label } as const;
 }
 
 /**
@@ -1815,8 +1839,14 @@ const HAS_DIGIT = /\d/;
 const TRIM_URL_PUNCT = /[.,;:!?'"]/;
 // `*` and `_` open italic where they do on the web (`INLINE` in @agenteschat/ui/markdown): `2*3*4` stays as typed.
 // A link's words are bounded so that a run of "[" nothing closes doesn't read the rest of the text from each one.
-const INLINE_RE =
-  /(`[^`\n]+`)|(!?\[([^\]]{0,1000})\]\(([^)\s]*)\))|(\bhttps?:\/\/[^\s<>`]+)|(\*\*[^*\n]+\*\*)|((?<![\w*])\*(?!\s)[^*\n]+\*(?![\w*]))|(\b_(?!\s)[^_\n]+_\b)/g;
+const INLINE_RE = new RegExp(
+  [
+    /(`[^`\n]+`)|(!?\[([^\]]{0,1000})\]\(([^)\s]*)\))/.source,
+    `(\\bhttps?:\\/\\/[^\\s<>\`${LINK_END}]+)`,
+    /(\*\*[^*\n]+\*\*)|((?<![\w*])\*(?!\s)[^*\n]+\*(?![\w*]))|(\b_(?!\s)[^_\n]+_\b)/.source,
+  ].join("|"),
+  "g",
+);
 /** A link's words that carry a mark of their own. */
 const LABEL_TRIGGER = /[`*_]/;
 const INLINE_TRIGGER = /[`[*_]|https?:\/\//;

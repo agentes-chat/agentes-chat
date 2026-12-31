@@ -9603,7 +9603,7 @@
     "value": "Not now"
   },
   "teamWeek.dismissed": {
-    "value": "Nothing changes for now. Ask anything about the week here."
+    "value": "Nothing changes for now."
   },
   "teamWeek.change": {
     "value": "Change"
@@ -10856,12 +10856,6 @@
   "agentEmail.spam.person": {
     "value": "Someone here moved this sender's email to Spam, so {{name}} doesn't read it."
   },
-  "agentEmail.spam.show": {
-    "value": "Show text"
-  },
-  "agentEmail.spam.not": {
-    "value": "Not spam, let {{name}} read it"
-  },
   "agentEmail.spam.notSpam": {
     "value": "Not spam"
   },
@@ -11728,9 +11722,6 @@
   },
   "actionCard.proxy.everyComputer": {
     "value": "every computer in the workspace"
-  },
-  "actionCard.proxy.saved": {
-    "value": "Saved {{proxy}} for {{where}}"
   },
   "actionCard.proxy.adminOnly": {
     "value": "An admin saves it"
@@ -32277,7 +32268,7 @@
     "value": "Voice messages"
   },
   "voice.offer.download": {
-    "value": "Download {{size}} and turn on"
+    "value": "Download {{size}}"
   },
   "voice.offer.choose": {
     "value": "Choose how"
@@ -32287,9 +32278,6 @@
   },
   "voice.offer.askMember": {
     "value": "Ask to turn on voice messages"
-  },
-  "voice.offer.on": {
-    "value": "Voice messages are on: agents read them as text."
   },
   "voice.setup.memberTitle": {
     "value": "Voice isn't on here yet"
