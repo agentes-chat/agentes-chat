@@ -5,7 +5,7 @@ setupDom();
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ApiError, type InvitationPreview, NetworkError, type SignInOptions } from "@agenteschat/client";
+import { ApiError, type InvitationPreview, keys, NetworkError, type SignInOptions } from "@agenteschat/client";
 import { applyStyles, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createBetterAuthClient } from "@/auth/better-auth";
@@ -1928,12 +1928,13 @@ describe("Onboarding: the first question, then a team's name, which make the wor
     await settle(4);
     await click(screen().getByRole("radio", { name: /Para mim/ }), 8);
     await next();
-    expect(screen().getByRole("alert")).toBeTruthy();
+    // No hold in what this page read before being refused: the refusal is the newer word.
+    expect(screen().getByRole("alert").textContent).toContain("esperando um plano");
     await click(button(`Abrir ${mine.name}`), 8);
     expect(router.state.location.pathname.startsWith(`/org/${mine.id}`)).toBe(true);
   });
 
-  test("its plan is there and its hold still lifts: it has one, with no way to another", async () => {
+  test("its plan is there, its hold still lifting and then gone: it has one, with no way to another", async () => {
     const restore = fakeBillingService({ name: "Equipe" });
     try {
       const state = seedState({ authConfig: { billingUrl: "https://billing.example.com" } });
@@ -1944,14 +1945,21 @@ describe("Onboarding: the first question, then a team's name, which make the wor
       api.orgs.create = async () => {
         throw new ApiError(403, "org.create_unpaid", "Waiting", { orgId: mine.id });
       };
-      await renderApp("/onboarding", { api });
+      const { services } = await renderApp("/onboarding", { api });
       await settle(4);
       await click(screen().getByRole("radio", { name: /Para mim/ }), 8);
       await next();
       await settle(4);
-      expect(screen().getByRole("alert").textContent).toBe(`${mine.name} já tem um plano.`);
-      expect(screen().queryByRole("button", { name: "Ver planos do agentes.chat" })).toBeNull();
-      expect(button(`Abrir ${mine.name}`)).toBeTruthy();
+      const hasPlan = () => {
+        expect(screen().getByRole("alert").textContent).toBe(`${mine.name} já tem um plano.`);
+        expect(screen().queryByRole("button", { name: "Ver planos do agentes.chat" })).toBeNull();
+        expect(button(`Abrir ${mine.name}`)).toBeTruthy();
+      };
+      hasPlan();
+      mine.standing = { state: "active", reason: null };
+      await act(async () => services.queryClient.refetchQueries({ queryKey: keys.me }));
+      await settle(4);
+      hasPlan();
     } finally {
       restore();
     }

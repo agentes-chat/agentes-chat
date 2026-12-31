@@ -399,20 +399,20 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   const canPay = can(org, "manage_billing") && Boolean(billingUrl);
   // With no team yet, the way to one needs no model.
   const noTeam = isRightHand(agent) && can(org, "create_agents") && dir.agents.every(isRightHand);
-  // With the plan here its button leaves only its room, for the words over it, unless another button keeps the row.
-  const pays = canPay && (state === "held" || !noTeam);
+  // With the plan here the way to it leaves its room: for the words over it, or to keep the way to a team in its place.
   return (
     <>
       <RequestNote
         title={t("noAi.kept.title")}
         hint={t(code === "payment" ? "noAi.kept.plan" : "standing.billing.sub")}
         actions={
-          pays || noTeam ? (
+          canPay || noTeam ? (
             <>
-              {pays && (
+              {canPay && (
                 <Button
                   size="sm"
                   variant="primary"
+                  className={noTeam && lifting.words ? "hold-way--beside" : undefined}
                   loading={billing.isPending}
                   onClick={() => billing.mutate()}
                   {...((lifting.loading || lifting.words) && UNSEEN)}
@@ -423,7 +423,7 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
               {noTeam && (
                 <Button
                   size="sm"
-                  variant={pays || lifting.words ? "ghost" : "primary"}
+                  variant={canPay || lifting.words ? "ghost" : "primary"}
                   disabled={billing.isPending}
                   onClick={() => setTemplates(true)}
                 >
@@ -434,7 +434,7 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
           ) : undefined
         }
       >
-        <HoldOver spill={pays && !noTeam ? "always" : undefined}>
+        <HoldOver spill={canPay && !noTeam ? "always" : undefined}>
           {state === "held" && !canPay ? t("noAi.kept.askAdmin") : t(`noAi.kept.wait.${code}`)}
         </HoldOver>
       </RequestNote>
