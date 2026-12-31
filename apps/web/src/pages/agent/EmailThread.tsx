@@ -178,7 +178,8 @@ export function EmailThread({
   // lack an email or a virus found since: it is never opened by, and one alone in it isn't drawn until that read ends.
   const [opens, setOpens] = useState(fromSpam);
   const lone = items.length === 1 && !thread.data?.more && items[0]?.state === "held";
-  const fresh = thread.isFetchedAfterMount && thread.failureCount === 0;
+  // Marking it read writes what is kept, which alone counts as fetched: only an ended read says what is there now.
+  const fresh = thread.isFetchedAfterMount && thread.fetchStatus === "idle" && thread.failureCount === 0;
   const settling = opens && !fresh && thread.isFetching && thread.failureCount === 0;
   if (opens && !settling && items.length > 0 && !(lone && fresh)) setOpens(false);
   const older = whole
@@ -659,14 +660,16 @@ function HeldEmail({
               size="sm"
               loading={release.isPending}
               disabled={coming}
-              onClick={() =>
+              onClick={(event) => {
+                // The second press of a double one on the row that led here, now under the pointer.
+                if (event.detail > 1) return;
                 release.mutate(email, {
                   onSuccess: () => {
                     onReleased();
                     toast.show(t("agentEmail.spam.moved", agentGrammar(agent.name)));
                   },
-                })
-              }
+                });
+              }}
             >
               {t("agentEmail.spam.notSpam")}
             </Button>

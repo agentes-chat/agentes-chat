@@ -72,10 +72,12 @@ import { EmailSignature } from "./SignatureParts";
 
 /** The conversation whose row in Spam was just pressed, until its screen is up. Never a parameter: a link has those too. */
 let spamPressed: string | null = null;
+/** The conversation on screen: a second tap on its row opens no screen of its own, and says nothing to the next one. */
+let up: string | null = null;
 
 /** Opens one conversation of an agent's email from one of its folders. */
 export const openAgentEmailThread = (id: string, thread: string, folder: EmailFolder) => {
-  spamPressed = folder === "spam" ? thread : null;
+  spamPressed = folder === "spam" && thread !== up ? thread : null;
   router.push({ pathname: "/agent-email-thread/[id]", params: { id, thread, folder } });
 };
 
@@ -140,11 +142,16 @@ export function AgentEmailThreadScreen({
       if (spamPressed === threadId) spamPressed = null;
     };
     forget();
-    // Again as it goes: the second tap of a double one says so again, and opens no screen of its own.
-    return forget;
+    up = threadId;
+    return () => {
+      up = null;
+      // Again as it goes: a press right before it was up said so again.
+      forget();
+    };
   }, [threadId]);
   const lone = items.length === 1 && !conversation?.more && items[0]?.state === "held";
-  const fresh = thread.isFetchedAfterMount && thread.failureCount === 0;
+  // Marking it read writes what is kept, which alone counts as fetched: only an ended read says what is there now.
+  const fresh = thread.isFetchedAfterMount && thread.fetchStatus === "idle" && thread.failureCount === 0;
   const settling = opens && !fresh && thread.isFetching && thread.failureCount === 0;
   if (opens && !settling && items.length > 0 && !(lone && fresh)) setOpens(false);
   const title = t("agentPage.tabs.email");

@@ -306,6 +306,47 @@ test("opened again, it is read before it opens: with another email since it stay
   expect(readings(state)).toBe(before);
 });
 
+test("unread as its row went to Spam, it waits for the new read too: another email or a virus since counts", async () => {
+  for (const since of ["email", "virus"]) {
+    const { api, state, fake } = await open(TAB);
+    const items = fake.conversations.get("demo")?.items;
+    if (!items || !api.agentEmail) throw new Error("no sample");
+    await choose("Move to spam", document.querySelector('[data-mail="demo"]'));
+    await folder("Spam");
+    if (since === "virus") Object.assign(items[0] ?? {}, { reason: "virus", releasable: false });
+    else items.push({ ...(items[0] as (typeof items)[number]), id: "later", fromName: "Later" });
+    const { thread } = api.agentEmail;
+    let arrives = () => {};
+    api.agentEmail.thread = (...args) => new Promise((done) => (arrives = () => done(thread(...args))));
+    await click(button(/Can we move the demo/));
+    // Opened, it is marked read: that alone is no word of what is there now.
+    expect(state.calls.filter((c) => c.method === "agentEmail.markRead")).toHaveLength(1);
+    expect(document.querySelector(".agp-mail__spam")).toBeNull();
+    expect(readings(state)).toBe(0);
+    await act(async () => arrives());
+    await settle(6);
+    const lines = [...document.querySelectorAll(".agp-mail__spam [aria-expanded]")];
+    expect(lines.map((el) => el.getAttribute("aria-expanded"))).toEqual(
+      since === "virus" ? ["true"] : ["false", "false"],
+    );
+    expect(readings(state)).toBe(0);
+    cleanup();
+  }
+});
+
+test("the second press of a double one on its row lets nothing out", async () => {
+  const { state } = await open(TAB);
+  const released = () => state.calls.filter((c) => c.method === "agentEmail.release").length;
+  await folder("Spam");
+  await click(button(BANK));
+  await act(async () => fireEvent.click(button("Not spam") as Element, { detail: 2 }));
+  await settle(6);
+  expect(released()).toBe(0);
+  await act(async () => fireEvent.click(button("Not spam") as Element, { detail: 1 }));
+  await settle(6);
+  expect(released()).toBe(1);
+});
+
 test("let out and held again while it is open, it stays a line", async () => {
   const { state, fake, services } = await open(TAB);
   await folder("Spam");
