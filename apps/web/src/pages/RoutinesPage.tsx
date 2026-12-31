@@ -14,6 +14,7 @@ import type {
 } from "@agenteschat/client";
 import {
   ROUTINE_HOOK_METHODS,
+  useAiStatus,
   useChannels,
   useDms,
   useMachineOutages,
@@ -29,6 +30,7 @@ import {
   useRoutinesBulk,
   useRuleDescribe,
 } from "@agenteschat/client";
+import { runNeedsAi } from "@agenteschat/client/lib/ai-way-out";
 import { approvalTitle, ownActionName, routineVaultKey, splitOwnActions } from "@agenteschat/client/lib/approval-words";
 import { createsRoutinesFor, managesAgent } from "@agenteschat/client/lib/audience";
 import { itemWhen } from "@agenteschat/client/lib/calendar";
@@ -61,6 +63,12 @@ import {
 } from "@agenteschat/client/lib/routine-model";
 import { useRoutineSchedule } from "@agenteschat/client/lib/routine-schedule";
 import {
+  hearsTelegram,
+  TELEGRAM_APP,
+  telegramTrouble,
+  useTelegramLacks,
+} from "@agenteschat/client/lib/routine-telegram";
+import {
   blankLeft,
   ownWords,
   type RoutineTemplateOption,
@@ -74,6 +82,7 @@ import {
   hasFired,
   healthWords,
   isEventDriven,
+  isInLine,
   isRunAtWork,
   isRunning,
   isStoppable,
@@ -85,7 +94,9 @@ import {
   routineChannelOf,
   routineStateTime,
   routineStateWords,
+  runAtWork,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runPixels,
@@ -163,6 +174,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AiWayOutButton } from "@/components/AiWayOut";
 import { CancelAhead } from "@/components/ApprovalItem";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { useActors } from "@/components/actors";
@@ -191,7 +203,7 @@ import { RoutineHabitPermission, RoutineScriptRecord, RunScriptLine } from "@/co
 import { RoutineTemplateSelect } from "@/components/RoutineTemplates";
 import { useStopRoutine } from "@/components/StopRoutineDialog";
 import { SurfaceMark } from "@/components/SurfaceLink";
-import { TELEGRAM_APP, TelegramTriggerNote, useTelegramLacks } from "@/components/TelegramTrigger";
+import { TelegramTriggerNote } from "@/components/TelegramTrigger";
 import { useComputerEdition, useNamesComputers } from "@/components/WorkspaceComputer";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -237,11 +249,8 @@ const mailTrouble = (r: Routine) =>
     ? r.trigger.status
     : null;
 
-const hearsTelegram = (r: Routine | undefined) => r?.trigger.type === "event" && r.trigger.event === TELEGRAM_EVENT;
-
-/** What keeps a routine that waits on Telegram from starting. */
-const telegramTrouble = (r: Routine) => (r.active && r.trigger.type === "event" && r.trigger.lacks) || null;
-
+/** A run of it is working, not just in line: only then does its agent's face show it running. */
+const isWorking = (r: Routine) => isRunning(r) && !isInLine(r);
 /** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
 const isAtWork = (r: Routine) =>
   isRunning(r) || r.state === "waiting_person" || r.state === "waiting_computer" || r.state === "usage_paused";
@@ -777,7 +786,7 @@ function RoutineStateChip({ routine: r, className }: { routine: Routine; classNa
   const names = useNamesComputers(org.id);
   const state = routineStateWords(r, routineStateTime(t, i18n.language, r), names);
   return (
-    <Chip icon={r.state === "running" ? undefined : state.icon} tone={state.tone} className={className}>
+    <Chip icon={isWorking(r) ? undefined : state.icon} tone={state.tone} className={className}>
       {say(state)}
     </Chip>
   );
@@ -858,7 +867,7 @@ function useRoutineMenu(r: Routine, onDeleted?: () => void) {
   const controls = useRoutineControls(r);
   const action = controls.action;
   // The oldest at work: one queued behind it doesn't take its place in the question.
-  const atWork = r.recentRuns.findLast((x) => isRunAtWork(x.status, x.code))?.id ?? "";
+  const atWork = runAtWork(r) ?? "";
   const { askStop, dialog: stopDialog } = useStopRoutine(isStoppable(r) ? atWork : null);
   const [deleting, setDeleting] = useState(false);
   const openWidget = useOpenWidget();
@@ -989,7 +998,6 @@ function RoutineRow({
   const reminder = r.target.type === "conversation" && r.target.reminder === true;
   const done = isDoneOnce(r);
   const fired = hasFired(r);
-  const running = isRunning(r);
   const stoppable = isStoppable(r);
   // Trouble (a reason it paused, failures, waiting for a computer or a person) takes the next run's place.
   const showState = (!done && routineStateWords(r).tone === "waiting") || r.state === "usage_paused";
@@ -1058,7 +1066,7 @@ function RoutineRow({
         </span>
       )}
       <Button variant="bare" aria-haspopup="dialog" onClick={() => onOpen()}>
-        <AgentAvatar agentId={r.agentId} name={name} size="sm" running={running} />
+        <AgentAvatar agentId={r.agentId} name={name} size="sm" running={isWorking(r)} />
         <span className="routine-row__name">
           <span dir="auto">{menu.title}</span>
           <small dir="auto">{name}</small>
@@ -1292,7 +1300,7 @@ function RoutineDetails({
             <div className="routine-page__line">
               {tab === "runs" && (
                 <span className="routine-page__agent">
-                  <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isRunning(r)} />
+                  <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isWorking(r)} />
                   {name}
                 </span>
               )}
@@ -1441,7 +1449,7 @@ function RoutineDetails({
                         </small>
                       </span>
                       {a.canCancel && (
-                        <span className="ac-acts ac-captop">
+                        <span className="ac-acts">
                           <CancelAhead id={a.id} />
                         </span>
                       )}
@@ -1465,8 +1473,8 @@ function RoutineDetails({
               {runs.isLoading && list.length === 0 && <LoadingList count={3} avatar={false} />}
               {list.length > 0 && (
                 <ol className="routine-runs">
-                  {list.slice(0, 30).map((x) => (
-                    <RunItem key={x.id} run={x} routine={r} />
+                  {list.slice(0, 30).map((x, i) => (
+                    <RunItem key={x.id} run={x} routine={r} newest={runs.isSuccess && i === 0} />
                   ))}
                 </ol>
               )}
@@ -1703,6 +1711,23 @@ function RoutineFields({
       { type: "update", id: r.id, patch },
       { onSuccess: onSaved, onError: (error) => toast.show(errorText(t, error), "error") },
     );
+  const told = r.toldThere?.name;
+  // The person's own chat: what they asked for goes on until they say so here, with a way back in the toast.
+  const tellThere = (toldThere: boolean) =>
+    action.mutate(
+      { type: "update", id: r.id, patch: { toldThere } },
+      {
+        onSuccess: () => {
+          onSaved();
+          if (!toldThere)
+            toast.show(t("routines.toldThere.stopped", { surface: told }), "info", {
+              label: t("members.undo"),
+              run: () => tellThere(true),
+            });
+        },
+        onError: (error) => toast.show(errorText(t, error), "error"),
+      },
+    );
   const hint = (kind: ReturnType<typeof whereHint>) => t(`routines.panel.whereHint.${kind}`);
   // The routine's own agent, kept: its creator still edits it after losing that agent's routines. Another one only where
   // I may make a routine for it (`createsRoutinesFor`): moving it there is the server's create check in `updateRoutine`,
@@ -1796,6 +1821,22 @@ function RoutineFields({
         label={whereLabel}
         group={!edits}
         hint={{ name: t("common.about", { label: whereLabel }), text: visibility }}
+        example={
+          told && (
+            <>
+              {t("routines.toldThere.and", { surface: told })}
+              {" · "}
+              <Button
+                variant="link"
+                aria-label={`${t("routines.stop")}: ${told}`}
+                disabled={action.isPending}
+                onClick={() => tellThere(false)}
+              >
+                {t("routines.stop")}
+              </Button>
+            </>
+          )
+        }
       >
         {edits ? (
           <Select
@@ -1910,14 +1951,20 @@ const RUN_NODE_ICON: Record<RunStatus, IconName> = { ok: "check", silent: "dash"
 /**
  * One run: its outcome in plain words ("Contou o que achou", "Pulada: a anterior ainda estava rodando",
  * "Parada por Walter"), the agent's words when the viewer may read them, and where to go: the agent's
- * message ("Abrir na conversa") or the approval it waits for.
+ * message ("Abrir na conversa") or the approval it waits for. The newest, held or failed by its agent's AI, has the way
+ * out (`runNeedsAi`).
  */
-function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) {
+function RunItem({ run: x, routine: r, newest }: { run: RoutineRun; routine: Routine; newest: boolean }) {
   const { t, i18n } = useTranslation();
   const actors = useActors();
   const say = useSay();
+  const { org } = useOrg();
+  const ai = useAiStatus(org.id, newest).data?.agents.find((a) => a.agentId === r.agentId);
+  const needsAi = newest && runNeedsAi(x, ai);
   const pixel = runPixelStatus(x.status);
-  const atWork = isRunAtWork(x.status, x.code);
+  // A run in line is drawn as waiting: only one at work gets the running mark.
+  const atWork = isRunAtWork(x.status, x.code) && x.status !== "queued";
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
@@ -1931,7 +1978,10 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
             {outcome}
           </DetailsLink>
         ) : (
-          <b>{outcome}</b>
+          <div className="routine-runs__line ac-actline ac-actline--state">
+            <b>{outcome}</b>
+            {needsAi && <AiWayOutButton agentId={r.agentId} inline />}
+          </div>
         )}
         <RunScriptLine mark={x.script} />
         {words && (
@@ -1942,7 +1992,15 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
         <RunChatLink run={x} />
         {r.canManage && x.calls ? <RunCalls routine={r} run={x} count={x.calls} /> : null}
       </div>
-      <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      {models ? (
+        <Tip tip={models} look="ac-msg__tip" align="end" tabIndex={0} aria-description={models}>
+          <time className="routine-runs__model-time" dateTime={x.at}>
+            {whenAt(t, i18n.language, x.at)}
+          </time>
+        </Tip>
+      ) : (
+        <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      )}
     </li>
   );
 }
@@ -2504,11 +2562,7 @@ export function RoutineDialog({
         ? "telegram"
         : routine.trigger.type,
   );
-  const theirs = routine !== undefined && routine.createdByUserId !== me.user.id;
-  const lacksNow = useTelegramLacks(org.id, agentId, { picked: kind === "telegram", theirs });
-  // Someone else's own bot isn't listed here: what their saved routine lacks is the server's word.
-  const telegramLacks =
-    theirs && routine.trigger.type === "event" && hearsTelegram(routine) ? (routine.trigger.lacks ?? null) : lacksNow;
+  const telegramLacks = useTelegramLacks(org.id, agentId, { picked: kind === "telegram", routine, me: me.user.id });
   const openStore = useOpenAppStore();
   const pickKind = (next: RoutineTriggerKind) => {
     setKind(next);

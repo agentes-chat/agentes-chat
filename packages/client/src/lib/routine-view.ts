@@ -1,3 +1,4 @@
+import { modelLabelOf } from "@agenteschat/providers/catalog";
 import type { TFunction } from "i18next";
 import type {
   ApiRule,
@@ -32,6 +33,10 @@ export interface Words {
 /** A run still at work: queued, running, or waiting for a person or the computer; not one waiting days for an AI. */
 export const isRunAtWork = (status: RoutineRunStatus, code?: string | null) =>
   (status === "queued" && code !== "waiting_ai_back") || status === "running" || status === "waiting";
+
+/** The run it has at work; undefined with none. A question about stopping one is over once this is another's id. */
+export const runAtWork = (r: Pick<Routine, "recentRuns">) =>
+  r.recentRuns.filter((x) => isRunAtWork(x.status, x.code)).at(-1)?.id;
 
 /** Parar, not "Rodar agora": a run working now, or one waiting on its plan or budget (it picks up again by itself). */
 export const isStoppable = (r: Pick<Routine, "state">) => r.state === "running" || r.state === "usage_paused";
@@ -82,6 +87,9 @@ export function runPixels(runs: readonly RoutineRun[]): { status: RunStatus; wei
 export const RUN_CODES = [
   "previous_running",
   "previous_waiting",
+  "previous_in_line",
+  "previous_paused",
+  "previous_outage",
   "waiting_computer",
   "waiting_ai",
   "waiting_plan",
@@ -135,6 +143,10 @@ export const RUN_CODES = [
   "our_error",
 ] as const;
 
+export function runModels(run: RoutineRun): string {
+  return run.models?.map((id) => modelLabelOf(id)).join(", ") ?? "";
+}
+
 /**
  * A run's outcome in plain words (`routines.outcome.<status>`, or `routines.code.<code>` for why it
  * ended): "Contou o que achou", "Nada novo", "Pulada: a anterior ainda estava rodando", "Parada por
@@ -183,13 +195,23 @@ export function runOutcome(
   return { key: fallback, values: {} };
 }
 
+/** The run it has in line while none of its runs is working; undefined once one is. */
+function runInLine(runs: readonly RoutineRun[]) {
+  if (runs.some((x) => x.status === "running")) return undefined;
+  return runs.find((x) => x.status === "queued" && x.code !== "waiting_ai_back");
+}
+
+/** Its state is "running", but what it has is still in line: no words or motion may say it is working. */
+export const isInLine = (r: Pick<Routine, "state"> & Partial<Pick<Routine, "recentRuns">>) =>
+  r.state === "running" && Boolean(runInLine(r.recentRuns ?? []));
+
 /**
- * What a routine at work says on its line: "Rodando agora", or, while its run waits in line behind another routine
- * of the same agent, "Na fila: espera a rotina X terminar".
+ * What a routine at work says on its line: "Rodando agora", or, while its run is still in line, "Na fila" (behind
+ * another routine of the same agent: "Na fila: espera a rotina X terminar").
  */
 export function atWorkWords(r: Pick<Routine, "recentRuns">): Words {
-  const behind = r.recentRuns.find((x) => x.status === "queued" && x.code === "waiting_routine");
-  return behind ? runOutcome(behind) : { key: "routines.runningNow", values: {} };
+  const queued = runInLine(r.recentRuns);
+  return queued ? runOutcome(queued) : { key: "routines.runningNow", values: {} };
 }
 
 /** "Abrir na conversa": the agent's message for this run (a thread opens as a thread). */
@@ -367,19 +389,22 @@ const PAUSED_REASONS = [
 
 /**
  * The state chip: "Ativa", "Pausada: o agente saiu do canal" (`routines.pausedReason.<reason>`), "Falhando
- * (3 seguidas)", "Esperando o MacBook do Walter desde 09:12", "Esperando alguém", "Rodando". `since` is
+ * (3 seguidas)", "Esperando o MacBook do Walter desde 09:12", "Esperando alguém", "Rodando", "Na fila". `since` is
  * said by the page (`whenAt`), so it comes in as a word. The computer goes by its name only where that tells
  * it apart (`namesComputer`, from `namesComputers`): else "Esperando o computador desde 09:12". A computer that is there
  * but can't run the agent's AI is not what it waits for: the chip says that instead, as the run's row does.
  */
 export function routineStateWords(
-  r: Pick<Routine, "state" | "active" | "pausedReason" | "failuresInRow" | "waitingFor" | "trigger" | "usagePause">,
+  r: Pick<Routine, "state" | "active" | "pausedReason" | "failuresInRow" | "waitingFor" | "trigger" | "usagePause"> &
+    Partial<Pick<Routine, "recentRuns">>,
   since = "",
   namesComputer = false,
 ): Words & { icon: "repeat" | "pause" | "alert" | "computer" | "waiting" | "spinner"; tone: "neutral" | "waiting" } {
   switch (r.state) {
     case "running":
-      return { key: "routines.state.running", values: {}, icon: "spinner", tone: "neutral" };
+      return isInLine(r)
+        ? { key: "routines.outcome.queued", values: {}, icon: "waiting", tone: "neutral" }
+        : { key: "routines.state.running", values: {}, icon: "spinner", tone: "neutral" };
     case "waiting_computer": {
       if (r.waitingFor?.ai) return { key: "routines.outcome.waitingAi", values: {}, icon: "computer", tone: "waiting" };
       const machine = namesComputer ? r.waitingFor?.machineName : "";

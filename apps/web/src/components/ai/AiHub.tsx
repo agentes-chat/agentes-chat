@@ -203,7 +203,7 @@ export function UsesButton({
   return (
     <Button
       size="sm"
-      className="ai-uses"
+      className="ai-uses ai-row__go"
       aria-haspopup="dialog"
       aria-label={button.said}
       onClick={() => connectAi.open({ who: source })}
@@ -246,7 +246,7 @@ function IdleRow({ hub }: { hub: AiHub }) {
       title={t("aiFlow.none")}
       sub={names}
     >
-      <Button size="sm" className="ai-uses" onClick={choose}>
+      <Button size="sm" className="ai-uses ai-row__go" onClick={choose}>
         {t("aiFlow.choose")}
       </Button>
       {picking && (
@@ -276,7 +276,7 @@ function AccountButton({ logins, blocks }: { logins: AiHubAccount[]; blocks: AiH
   const free = full?.free;
   if (connectAi && out)
     return (
-      <Button size="sm" onClick={() => connectAi.open({ again: out.id })}>
+      <Button size="sm" className="ai-row__go" onClick={() => connectAi.open({ again: out.id })}>
         {t(planOf(out.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
       </Button>
     );
@@ -285,6 +285,7 @@ function AccountButton({ logins, blocks }: { logins: AiHubAccount[]; blocks: AiH
     return (
       <Button
         size="sm"
+        className="ai-row__go"
         aria-label={t("aiFlow.pass", { count, name: whoName(t, { account: free }).inline })}
         onClick={() => connectAi.open({ who: { account: free.id }, agentIds: full.agentIds })}
       >
@@ -420,7 +421,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
         mark={a.provider ?? a.kind}
         off={a.status !== "active"}
         title={name.title}
-        sub={accountFacts(t, a)}
+        sub={accountFacts(t, a, undefined, computerNameOf(t, org.name, a.computer, isPersonal(org)))}
         state={<AccountState a={{ ...a, usage: newestUsage(logins) }} />}
         onOpen={() => setOpen(a.id)}
       >
@@ -667,7 +668,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
       open
       onOpenChange={(o) => !o && onClose()}
       title={pageTitle}
-      subtitle={main ? accountFacts(t, a, true) : title}
+      subtitle={main ? accountFacts(t, a, true, computerNameOf(t, org.name, a.computer, isPersonal(org))) : title}
       description={page === "manage" || page === "use" || page === "reply" ? hint(page) : undefined}
       // A page opened from a row: its title, the account under it, the way back before them; Esc goes back too.
       leading={
