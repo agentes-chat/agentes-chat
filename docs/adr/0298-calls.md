@@ -526,7 +526,9 @@ plan never leaves its computer.
   prompt per answer. Its home is a folder of that process alone, with a copy of the account's sign-in, our settings and
   one agent (`agyVoiceHome`): no tool, none of the CLI's own instructions, no server and no hook, which that CLI starts
   whatever the agent says. The one tool it still offers lists commands left running. The CLI writes the conversation to
-  that home, so on Linux the folder is in shared memory; it goes when the process ends, and at the runner's next start.
+  that home, so on Linux the folder is in shared memory. Google's sign-in is copied into it, where elsewhere the CLI reads
+  the account's in place (an agent's own worker has a copy too). The folder goes when the process ends. After a runner that
+  was killed it stays, with that copy and some of the call's words, until the runner's next start or a reboot.
   A sign-in the system's keychain holds (macOS, Windows) can't be copied, and there the CLI starts for each answer.
 - **What it must show first.** ACP never names the agent, and a CLI that doesn't find ours runs its own, with 15 tools,
   and says nothing. So our instructions hold a random code, and the first message is ours, before any word of the call:
