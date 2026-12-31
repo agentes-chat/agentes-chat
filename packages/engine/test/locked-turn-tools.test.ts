@@ -1,5 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
-import { createMemoryPubSub, createMemoryRateLimiter, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
+import {
+  channelTopic,
+  createMemoryPubSub,
+  createMemoryRateLimiter,
+  MACHINE_PROTOCOL_VERSION,
+} from "@agenteschat/adapters";
 import { and, desc, eq, schema, sql, tracingLogger } from "@agenteschat/db";
 import { type ModelRequest, ProviderError } from "@agenteschat/providers";
 import { everyToolSource } from "../eval/turns";
@@ -10,7 +15,6 @@ import {
   type BrainTool,
   type BrainTurn,
   bridgeToolsFor,
-  channelTopic,
   createApprovalRequestToolSource,
   createDashboard,
   createIntegrationApp,
@@ -381,7 +385,10 @@ test("a widget's refresh in a locked turn has its connected apps' reads in hand,
   });
   const w = await world({
     toolSources: [
-      { name: "crm", tools: async () => [appTool("crm_list_deals", "crm:read"), appTool("crm_update_deal", "crm:write")] },
+      {
+        name: "crm",
+        tools: async () => [appTool("crm_list_deals", "crm:read"), appTool("crm_update_deal", "crm:write")],
+      },
     ],
   });
   const { fx } = w;
@@ -499,7 +506,8 @@ test("a browser or phone call through use_tool is the same step on the reply as 
 test("the live line of a browser call through use_tool says the site, as a direct one's does", async () => {
   const url = "https://example.com/menu";
   const w = await world({
-    script: async function* (_n, turn, machineId) {
+    script: async function* (n, turn, machineId) {
+      if (n > 0) return yield* done();
       const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
       await executeToolForRun(w.fx.jobDeps, id, { id: "direct", name: "browser_open", input: { url } });
       yield* throughUseTool(w.fx, turn, machineId, [{ tool: "browser_open", arguments: { url } }]);
