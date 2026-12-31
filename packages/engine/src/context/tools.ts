@@ -276,7 +276,6 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               enum: ["message", "context_item", "issue", "file", "wiki", "action"],
             },
           },
-          channel: { type: "string", maxLength: 100, description: "Only this channel's messages, by its name" },
           limit: { type: "integer", minimum: 1, maximum: 20 },
         },
         required: ["query"],
@@ -1299,9 +1298,30 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
   return {
     name: "context",
     serves: tools.map((t) => t.name),
-    tools: async (ctx) => inWorkspaceWords(ctx.db, ctx.orgId, tools, personalWords(tools)),
+    tools: async (ctx) => {
+      const listed = await inWorkspaceWords(ctx.db, ctx.orgId, tools, personalWords(tools));
+      return (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId)) ? listed.map(inOneChannel) : listed;
+    },
   };
 }
+
+/**
+ * The right hand's `search_context` also takes a channel, which is how it searches one an administrator asked for by
+ * name (`asked-for.ts`). Every other agent's doesn't: its words would be in each of their prompts.
+ */
+const inOneChannel = (tool: ToolDefinition): ToolDefinition =>
+  tool.name !== "search_context"
+    ? tool
+    : {
+        ...tool,
+        inputSchema: {
+          ...tool.inputSchema,
+          properties: {
+            ...(tool.inputSchema.properties as Record<string, unknown>),
+            channel: { type: "string", maxLength: 100, description: "Only this channel's messages, by its name" },
+          },
+        },
+      };
 
 /** Memory tools only act on a person's request in the current turn (never on tool, webhook or document text). */
 /** The person behind the run (`authority.ts`); null for a routine's work and unattended runs. */

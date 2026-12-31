@@ -88,7 +88,7 @@ The addendum above also closed what an administrator asked for in so many words:
 
 **What opens.** A private channel they aren't in, and a page, task or file limited to others, for one reading call at a time, when two things name it (`packages/engine/src/asked-for.ts`):
 
-1. the call: `read_conversation`, `search_context` with its `channel`, `get_summary`, `expand`, `read_call_transcript`, `read_wiki_page`, `list_issues`, `read_artifact` or `list_artifacts`, whose input names it or gives its title;
+1. the call: `read_conversation`, `search_context` with its `channel` (an input only the right hand has), `get_summary`, `expand`, `read_call_transcript`, `read_wiki_page`, `list_issues`, `read_artifact` or `list_artifacts`, whose input names it or gives its title;
 2. the person, in what they typed for this run: its name or title, its number, its id or a link. A short answer ("yes, look there") counts with the message or the card it answers. While the previous answer read it, a question that goes on from it needs no name again.
 
 Naming a channel asks for what is in it: its threads, calls, tasks and files. The call's ids go with it into `withOwnReach`, and for those rows alone `adminReads`/`adminReadsSql` give the app's answer, so the administrator's right is asked again at each read.
