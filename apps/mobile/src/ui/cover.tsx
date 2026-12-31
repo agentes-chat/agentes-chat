@@ -83,8 +83,8 @@ export function useScrollFade(y: SharedValue<number>, from: number, to: number, 
 const ANDROID = Platform.OS === "android";
 
 /**
- * A title the app draws in a bar (one that fades in, a pane's): on Android Material 3's small app bar title (Title
- * Large: 22/28, regular), on iOS the system bar's semibold body.
+ * A title the app draws in a bar (one that fades in): on Android Material 3's small app bar title (Title Large: 22/28,
+ * regular), on iOS the system bar's semibold body.
  */
 export const BAR_TITLE: { variant: TextVariant; style: TextStyle } = ANDROID
   ? { variant: "title2", style: { fontWeight: "400" } }

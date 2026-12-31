@@ -77,7 +77,7 @@ type AnimatedViewStyle = ComponentProps<typeof Animated.View>["style"];
  * the "@" picker, and the composer's box with what stands over the field (the connection, a missing AI, who won't
  * answer, a request out of view, who works while there is no conversation yet) or what stands in its place. A
  * conversation shown over the whole window folded like a book keeps the picker and what is in the box to the half past
- * the fold, the box's background still across the screen (ADR 0212); in a pane they stay as they are.
+ * the fold, the box's background still across the screen (ADR 0212); in a column they stay as they are.
  */
 export function ChatDock({
   lift,

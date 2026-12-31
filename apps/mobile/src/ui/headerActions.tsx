@@ -5,8 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { ScrollToTopGuard } from "react-native-screens/experimental";
 import { useListAction } from "@/features/columns/ListButton";
+import { columns } from "@/features/columns/store";
 import { needsHeaderBlur } from "@/lib/nav";
 import { useScreenReaderOn } from "@/lib/screen-reader";
+import { useInList } from "./area";
 import { ComposeMenu } from "./ComposeMenu";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
@@ -49,8 +51,7 @@ export interface HeaderMenuItem {
 /**
  * A button in a native header: the system bar button on iOS (glass on iOS 26), our icon button on Android. With
  * `menu`, the button opens that menu from itself: the system's menu on iOS (above any screen, a modal one included),
- * Material 3's on Android (`BarMenu`). A pane's bar (ADR 0212) opens the same Material 3 menu from the button on
- * Android; on iOS it calls `onPress`, where the screen lists the same choices in the app's sheet.
+ * Material 3's on Android (`BarMenu`).
  */
 export interface HeaderAction {
   /** Our line icon (Android). */
@@ -208,6 +209,7 @@ export function useHeaderActionOptions({
   // The page beside a large window's list has the list's own button first (ADR 0212), where a phone's has the way back.
   const list = useListAction();
   const leftActions = list ? [list, ...(asked ?? [])] : asked;
+  const side = useInList() ? "list" : "page";
   const latest = useRef(right);
   const latestLeft = useRef(leftActions);
   useLayoutEffect(() => {
@@ -262,19 +264,23 @@ export function useHeaderActionOptions({
   return useMemo<NativeStackNavigationOptions>(() => {
     const [actions, lefts] = JSON.parse(signature) as Described[][];
     // The system's own bar hears its buttons' taps (iOS), and its menus their rows' (both): what those open grows from
-    // no part of ours.
+    // no part of ours, and is asked for by the column the bar is in.
+    const bySystem = () => {
+      forgetTouch();
+      columns.touched(side);
+    };
     const press = (i: number) => () => {
-      if (IOS) forgetTouch();
+      if (IOS) bySystem();
       const action = latest.current?.[i];
       if (!action?.disabled) action?.onPress();
     };
     // The row at that place in the latest menu: the same row as long as the menu keeps its rows in their places.
     const pick = (i: number, j: number) => () => {
-      forgetTouch();
+      bySystem();
       latest.current?.[i]?.menu?.[j]?.onPress();
     };
     const pressLeft = (i: number) => () => {
-      if (IOS) forgetTouch();
+      if (IOS) bySystem();
       latestLeft.current?.[i]?.onPress();
     };
     const options: NativeStackNavigationOptions = {};
@@ -452,7 +458,7 @@ export function useHeaderActionOptions({
           : undefined;
     }
     return options;
-  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink, off, reader]);
+  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink, off, reader, side]);
 }
 
 /**

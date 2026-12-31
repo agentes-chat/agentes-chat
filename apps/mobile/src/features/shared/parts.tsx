@@ -42,6 +42,7 @@ import { SOFT_RADIUS } from "@/ui/radius";
 import { SWITCH_H } from "@/ui/Toggle";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
+import { columns } from "../columns/store";
 import { useBubblePart } from "./bubble-part";
 import { GroupFace } from "./GroupFace";
 import { useColors, useOrgId } from "./hooks";
@@ -330,10 +331,15 @@ export function PushedHeader({
   const hasRight = Boolean(right);
   const named = name !== undefined;
   // The action's press always reaches its latest handler; the options change only with its word and state.
-  const press = useRef(action?.onPress);
+  const act = useRef(action?.onPress);
   useLayoutEffect(() => {
-    press.current = action?.onPress;
+    act.current = action?.onPress;
   });
+  // The iPhone's own bar hears its button: what it opens is asked for by this page, not by the list beside it.
+  const press = useCallback(() => {
+    columns.touched("page");
+    act.current?.();
+  }, []);
   const word = action?.label ?? null;
   const wordOff = action?.disabled ?? false;
   const wordOpens = action?.opens ?? false;
@@ -369,7 +375,7 @@ export function PushedHeader({
             )
           : text,
       ...(word !== null && IOS
-        ? { unstable_headerRightItems: () => [wordItem(word, wordOff, wordOpens, inks, () => press.current?.())] }
+        ? { unstable_headerRightItems: () => [wordItem(word, wordOff, wordOpens, inks, press)] }
         : // Said either way: a screen's options merge, so a bar that drops its system buttons for `right` would keep
           // them from the earlier options, and they hide `right` on iOS.
           IOS
@@ -394,14 +400,12 @@ export function PushedHeader({
                   label={word}
                   disabled={wordOff}
                   loading={wordBusy}
-                  onPress={() => press.current?.()}
+                  onPress={press}
                 />
               </View>
             )
           : undefined,
-      ...(hasActions
-        ? withWord(actionOptions, word, wordOff, wordOpens, wordBusy, inks, () => press.current?.())
-        : null),
+      ...(hasActions ? withWord(actionOptions, word, wordOff, wordOpens, wordBusy, inks, press) : null),
     }),
     [
       hasActions,
@@ -426,6 +430,7 @@ export function PushedHeader({
       wordOpens,
       wordBusy,
       inks,
+      press,
     ],
   );
   // Nothing of its own in the screen, only its options: the navigator finds a screen's list through its first

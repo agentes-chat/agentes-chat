@@ -481,7 +481,6 @@ function SlidingText({
 
 const styles = StyleSheet.create({
   slot: { alignItems: "center" },
-  // In a pane (ADR 0212) the pill stands in the middle of the bar on every platform: there is no back button beside it.
   measure: { position: "absolute", top: 0, left: 0, width: 1000, alignItems: "flex-start", opacity: 0 },
   pill: {
     flexDirection: "row",

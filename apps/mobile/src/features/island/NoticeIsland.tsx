@@ -57,6 +57,7 @@ import { noticeIcon } from "../activity/logic";
 import { useNoticeTitle } from "../activity/noticeTitle";
 import { useCallBarRoom } from "../calls/bar";
 import { useRowDirectory } from "../chat/row-data";
+import { columns } from "../columns/store";
 import { isDashboardNotice } from "../dashboards/logic";
 import { notificationHref, notificationWebPath } from "../links/logic";
 import { openWebPath } from "../links/open-web";
@@ -426,6 +427,9 @@ function useOpenNotice(n: AppNotification, onOpened: () => void) {
     if (!n.readAt) act.mutate({ type: "read", item: n, read: true });
     island.settle(n.id);
     onOpened();
+    // The island is in neither of a large window's columns: what it opens takes the page's place, as what is picked in
+    // the list does (ADR 0212).
+    columns.touched("list");
     // An approval opens in its sheet (held to approve there); the rest, where it happened.
     if (href) router.push(href);
     else if (web) openWebPath(web);

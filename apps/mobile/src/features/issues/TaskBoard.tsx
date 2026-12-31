@@ -47,8 +47,7 @@ export function TaskBoard({
   onStage: (stage: IssueStatus) => void;
   ref?: Ref<BoardPager>;
 }) {
-  // The width the pager lays out in: the readable column on a large screen (ADR 0212), the pane's in a split; the
-  // window's on a phone.
+  // The width the pager lays out in: the page's, its readable column on a large screen (ADR 0212).
   const width = useContentWidth() - 2 * useReadableSide() - SCREEN_X - PEEK - COLUMN_GAP;
   const step = width + COLUMN_GAP;
   const pager = useRef<ScrollViewInstance>(null);

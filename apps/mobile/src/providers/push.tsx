@@ -10,6 +10,7 @@ import { answerHref, STILL_HERE_KIND } from "@/features/calls/logic";
 import { registerCallActions, ringPressed, runCallAction } from "@/features/calls/push";
 import { takeRingAlong } from "@/features/calls/rings";
 import { hereInCall, isCallInFront } from "@/features/calls/session";
+import { columns } from "@/features/columns/store";
 import { registerDeviceActions, runDeviceAction } from "@/features/devices/push";
 import { useAfterLaunch } from "@/features/launch/after-launch";
 import { isRevealed, markCame, markComing, useShown } from "@/features/launch/launched";
@@ -253,8 +254,12 @@ export function PushProvider({ children }: { children: ReactNode }) {
               closeToHome();
             }
             if (web) openWebPath(web);
-            // Under the opening it is there in place: sliding in, it would come over a home the sky was folding into.
-            else router.push(isRevealed() || !anchor ? to : (stillHref(to) as typeof to), anchor);
+            else {
+              // In a large window's columns it takes the page's place, as what is picked in the list does (ADR 0212).
+              columns.touched("list");
+              // Under the opening it is there in place: sliding in, it would come over a home the sky was folding into.
+              router.push(isRevealed() || !anchor ? to : (stillHref(to) as typeof to), anchor);
+            }
             // Once the router has it on the stack.
             setTimeout(() => markCame("notification"), 0);
           };

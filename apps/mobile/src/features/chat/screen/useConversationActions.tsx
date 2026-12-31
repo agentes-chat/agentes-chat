@@ -427,8 +427,8 @@ export function useConversationActions({
     router.push(channelMembersHrefs.list(channelId));
   };
 
-  // What the conversation's options are about: its sheet ("…" on Android and in a pane, the pill of a thread or of a
-  // person's DM) and the system's menu "…" opens from iOS's bar (`ChatHeader`) list the same rows from it
+  // What the conversation's options are about: its sheet ("…" on Android, the pill of a thread or of a person's DM)
+  // and the system's menu "…" opens from iOS's bar (`ChatHeader`) list the same rows from it
   // (`useThreadOptionRows`, `useChannelOptionRows`).
   const options: ConversationOptionsOf =
     info && isThread

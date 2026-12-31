@@ -98,8 +98,13 @@ function usePicked(routes: readonly StackRoute[], navigation: StackLayout["navig
   }, [top]);
 }
 
-const touchedPage = () => columns.touched("page");
-const touchedList = () => columns.touched("list");
+/** Which side hears a press: the one a finger landed on, or TalkBack's, which no finger makes. */
+const heard = (side: "list" | "page") => {
+  const touched = () => columns.touched(side);
+  return { onTouchStart: touched, onClickCapture: touched };
+};
+const IN_LIST = heard("list");
+const IN_PAGE = heard("page");
 
 /**
  * The page's side: the stack, over the whole window or what the list leaves of it. The list called or put away beside
@@ -118,7 +123,7 @@ function Pages({ shape, open, children }: { shape: ColumnsShape; open: boolean; 
     <View
       collapsable={false}
       style={[styles.side, styles.end, { left: start }]}
-      onTouchStart={shape.kind === "one" ? undefined : touchedPage}
+      {...(shape.kind === "one" ? null : IN_PAGE)}
       accessibilityElementsHidden={under}
       importantForAccessibility={under ? "no-hide-descendants" : "auto"}
     >
@@ -210,7 +215,7 @@ function List({
         accessibilityElementsHidden={!inSight}
         importantForAccessibility={inSight ? "auto" : "no-hide-descendants"}
         onAccessibilityEscape={() => columns.leave()}
-        onTouchStart={touchedList}
+        {...IN_LIST}
       >
         <View collapsable={false} style={[styles.column, { backgroundColor: colors.bg }, edge]}>
           <AreaContext.Provider value={area}>
