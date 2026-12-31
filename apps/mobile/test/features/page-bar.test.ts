@@ -38,20 +38,21 @@ describe("a page's own small title in the bar", () => {
 });
 
 describe("a page as it opens, before the system has told where its bar ends", () => {
-  /** What the stack guesses first, then what the system says, under that top inset. */
-  const TOLD: [string, { inset: number; titled: boolean; guess: number; said: number }][] = [
-    ["an iPhone", { inset: 62, titled: false, guess: 116, said: 116 }],
-    ["an iPhone Duo closed, its title the page's", { inset: 0, titled: false, guess: 54, said: 24 }],
-    ["an iPhone Duo closed, its title the system's", { inset: 0, titled: true, guess: 54, said: 82 }],
-    ["an iPhone Duo on its side, the list put away", { inset: 0, titled: false, guess: 32, said: 24 }],
-    ["an iPhone Duo upright", { inset: 82, titled: false, guess: 136, said: 82 }],
+  /** What the stack guesses first, then what the system says, under that top inset, in a window this wide. */
+  const TOLD: [string, { inset: number; side: number; titled: boolean; guess: number; said: number }][] = [
+    ["an iPhone", { inset: 62, side: 402, titled: false, guess: 116, said: 116 }],
+    ["an iPhone with a home button, its clock hidden", { inset: 0, side: 375, titled: false, guess: 54, said: 54 }],
+    ["an iPhone Duo closed, its title the page's", { inset: 0, side: 466, titled: false, guess: 54, said: 24 }],
+    ["an iPhone Duo closed, its title the system's", { inset: 0, side: 466, titled: true, guess: 54, said: 82 }],
+    ["an iPhone Duo on its side, the list put away", { inset: 0, side: 669, titled: false, guess: 32, said: 24 }],
+    ["an iPhone Duo upright", { inset: 82, side: 669, titled: false, guess: 136, said: 82 }],
   ];
-  test.each(TOLD)("%s: it is where it will be, and never moves", (_, { inset, titled, guess, said }) => {
-    expect(iphoneBar(guess, inset, titled)).toBe(said);
-    expect(iphoneBar(said, inset, titled)).toBe(said);
+  test.each(TOLD)("%s: it is where it will be, and never moves", (_, { inset, side, titled, guess, said }) => {
+    expect(iphoneBar(guess, inset, titled, side)).toBe(said);
+    expect(iphoneBar(said, inset, titled, side)).toBe(said);
   });
 
-  test("a sheet, which has no inset of its own, keeps the bar it is told", () => {
-    expect(iphoneBar(56, 0, false)).toBe(56);
+  test("where no stack has a bar there is none, on an iPhone Duo upright too", () => {
+    expect(iphoneBar(0, 82, false, 669)).toBe(0);
   });
 });

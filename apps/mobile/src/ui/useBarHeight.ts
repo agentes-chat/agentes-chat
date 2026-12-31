@@ -1,6 +1,6 @@
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useContext } from "react";
-import { Platform } from "react-native";
+import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { iphoneBar } from "./bar-size";
 
@@ -14,5 +14,6 @@ const IPHONE = Platform.OS === "ios" && !Platform.isPad;
 export function useBarHeight(titled = true): number {
   const said = useContext(HeaderHeightContext) ?? 0;
   const { top } = useSafeAreaInsets();
-  return IPHONE ? iphoneBar(said, top, titled) : said;
+  const { width, height } = useWindowDimensions();
+  return IPHONE ? iphoneBar(said, top, titled, Math.min(width, height)) : said;
 }

@@ -104,8 +104,11 @@ export function PaperHead({
       <PaperAnchor />
       <View
         style={{ paddingHorizontal: side }}
-        // On the bar's own line (`covers`) it is under it as soon as the bar has its ground.
-        onLayout={({ nativeEvent: { layout } }) => gone.set(Math.max(GROUND_IN, layout.y + layout.height - covers))}
+        // On the bar's own line (`covers`) it goes under the ground the bar takes, and the small one comes only after
+        // that: one over the other, neither could be read.
+        onLayout={({ nativeEvent: { layout } }) =>
+          gone.set(Math.max(GROUND_IN + TAKES, layout.y + layout.height - covers))
+        }
       >
         {switcher ? (
           <PressScale

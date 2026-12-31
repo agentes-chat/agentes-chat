@@ -27,15 +27,21 @@ export function barEnd(os: OS, inset: number): number {
 /** What the stack takes an iPhone's bar for under the top inset, and on a screen wider than it is tall. */
 const TAKEN_FOR = 54;
 const TAKEN_FOR_WIDE = 32;
+/** The widest iPhone with a home button, whose top inset goes with its clock (a picture opened whole hides it). */
+const HOME_BUTTON = 414;
 
 /**
- * Where an iPhone's bar ends, by what the stack says (`said`) under a top inset this tall. Until the system has told it,
- * the stack goes by a guess, right on every iPhone but a Duo, where each page was laid out by it and then moved. There
- * the bar is known: with something of the system's in it (`titled`) it ends where it always does, and with nothing,
- * closed or on its side, the system says it ends where it starts.
+ * Where an iPhone's bar ends, by what the stack says (`said`, 0 with no bar) under a top inset this tall, in a window
+ * whose shorter side is `side`. Until the system has told it, the stack goes by a guess, right on every iPhone but a
+ * Duo, where each page was laid out by it and then moved. There the bar is known: with something of the system's in it
+ * (`titled`) it ends where it always does, and with nothing, closed or on its side, the system says it ends where it
+ * starts.
  */
-export function iphoneBar(said: number, inset: number, titled: boolean): number {
-  if (inset >= DUO_BAR.end) return said === inset + TAKEN_FOR ? DUO_BAR.end : said;
-  if (inset > 0 || (said !== TAKEN_FOR && said !== TAKEN_FOR_WIDE)) return said;
+export function iphoneBar(said: number, inset: number, titled: boolean, side: number): number {
+  if (!said) return 0;
+  const guess = said === inset + TAKEN_FOR || said === inset + TAKEN_FOR_WIDE;
+  // Upright. As it turns, the other way's may still be told for a moment.
+  if (inset >= DUO_BAR.end) return guess ? DUO_BAR.end : Math.max(said, DUO_BAR.end);
+  if (inset > 0 || side <= HOME_BUTTON || !guess) return said;
   return titled ? DUO_BAR.end : DUO_BAR.top;
 }
