@@ -48,6 +48,7 @@ import {
   PersonAvatar,
   Pressable,
   RADIUS,
+  RowPressable,
   SkeletonList,
   Text,
   useFontScale,
@@ -256,7 +257,11 @@ export function AgentEmailThreadScreen({
             i < older ? null : (
               <View key={item.id}>
                 {inSpam(i) && inSpam(i - 1) ? null : <Gap />}
-                <GroupedPiece first={!(inSpam(i) && inSpam(i - 1))} last={!(inSpam(i) && inSpam(i + 1))}>
+                <GroupedPiece
+                  first={!(inSpam(i) && inSpam(i - 1))}
+                  last={!(inSpam(i) && inSpam(i + 1))}
+                  lead={MEDIA_ROW.card.face + MEDIA_ROW.card.gap}
+                >
                   <EmailCard
                     threadId={threadId}
                     item={item}
@@ -357,30 +362,37 @@ function EmailLine({
   const { i18n } = useTranslation();
   const c = useColors();
   const when = useWhen();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={[who, meta, clockAt(i18n.language, at)].filter(Boolean).join(", ")}
-      onPress={onPress}
-      style={({ pressed }) => [row ? styles.row : null, pressed ? styles.pressed : null]}
-    >
-      <MediaRow
-        face={face}
-        name={isolate(breaksAfterAt(who))}
-        {...(meta ? { meta: breaksAfterAt(meta) } : {})}
-        cut={row && !open}
-        end={
-          <View style={styles.when}>
-            <Text variant="footnote" tone="muted" style={LIST_TIME}>
-              {when.short(at)}
-            </Text>
-            <View style={open ? styles.flip : null}>
-              <Icon name="chev" size={14} color={c.faint} />
-            </View>
+  const press = {
+    accessibilityRole: "button",
+    accessibilityState: { expanded: open },
+    accessibilityLabel: [who, meta, clockAt(i18n.language, at)].filter(Boolean).join(", "),
+    onPress,
+  } as const;
+  const line = (
+    <MediaRow
+      face={face}
+      name={isolate(breaksAfterAt(who))}
+      {...(meta ? { meta: breaksAfterAt(meta) } : {})}
+      cut={row && !open}
+      end={
+        <View style={styles.when}>
+          <Text variant="footnote" tone="muted" style={LIST_TIME}>
+            {when.short(at)}
+          </Text>
+          <View style={open ? styles.flip : null}>
+            <Icon name="chev" size={14} color={c.faint} />
           </View>
-        }
-      />
+        </View>
+      }
+    />
+  );
+  return row ? (
+    <RowPressable {...press} style={styles.row}>
+      {line}
+    </RowPressable>
+  ) : (
+    <Pressable {...press} style={({ pressed }) => (pressed ? styles.pressed : null)}>
+      {line}
     </Pressable>
   );
 }
