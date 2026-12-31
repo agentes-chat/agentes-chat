@@ -366,7 +366,7 @@ export const LookBubblesNoTimes: Story = {
   name: "Look: bubbles in a side panel, no times",
   decorators: [
     (Story) => (
-      <div style={{ width: 336 }}>
+      <div style={{ maxWidth: 336 }}>
         <Story />
       </div>
     ),
