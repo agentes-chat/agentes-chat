@@ -1803,7 +1803,7 @@ async function doSpokenTurn(
   if (!req.agent) throw new RunnerError("bad_request", "A brain turn belongs to an agent");
   const { voice } = ctx;
   if (!voice) throw new RunnerError("unsupported", "This runner can't speak in calls");
-  const oneTurn = async () => {
+  const oneTurn = async (): Promise<MachineReplies["brain.turn"]> => {
     const one = voice.oneTurn(req);
     const emit = (frame: RunnerFrame) => {
       if (!scope.signal.aborted || (frame.type === "brain.event" && frame.event.type === "usage")) scope.emit?.(frame);

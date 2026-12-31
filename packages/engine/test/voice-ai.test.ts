@@ -7,6 +7,7 @@ import {
   type MachineRequest,
   VOICE_BRAIN_PROTOCOL,
   VOICE_CODEX_PROTOCOL,
+  VOICE_OPEN_PROTOCOL,
   VOICE_YIELDS_PROTOCOL,
   type VoiceServiceConfig,
   type WireBrainEvent,
@@ -151,6 +152,7 @@ async function world(
   const woken: string[] = [];
   const ended: string[] = [];
   const processes = new Set<string>();
+  const startEach = new Set<string>();
   let script: Script = answers;
   const hub = {
     status: async () => ({ ...status }),
@@ -164,13 +166,17 @@ async function world(
       if (request.op === "brain.warm") {
         warms.push(request);
         const end = request.voice?.end === true;
+        if (startEach.has(request.kind)) return { open: false, started: false };
         const started = !end && !processes.has(request.session.id);
         if (end) processes.delete(request.session.id);
         else processes.add(request.session.id);
         return { open: !end, started };
       }
       if (request.op !== "brain.turn") throw new Error(`no ${request.op} here`);
-      processes.add(request.session.id);
+      const cold = startEach.has(request.kind);
+      if (cold && request.voice?.yields)
+        throw new MachineRequestError("unsupported", "This CLI can't answer from an open process");
+      if (!cold) processes.add(request.session.id);
       const n = turns.push(request) - 1;
       const signal = opts.signal ?? new AbortController().signal;
       const event = (e: WireBrainEvent) =>
@@ -181,7 +187,7 @@ async function world(
           canceled(signal),
         ]);
         await fx.pubsub.publish(brainTopic(request.runId), { type: "brain.done", machineId: id });
-        return { final };
+        return { final: cold ? { ...final, timings: { warm: false, cold: "exec" } } : final };
       } finally {
         ended.push(request.runId);
       }
@@ -297,6 +303,8 @@ async function world(
     ended,
     /** The processes its computer keeps open, by session: cleared, they closed with nobody told. */
     processes,
+    /** The CLIs that start for each answer there, as their computer says itself. */
+    startEach,
     voice,
     room,
     ask,
@@ -315,6 +323,14 @@ async function world(
 async function onCodex(w: Awaited<ReturnType<typeof world>>, protocol = MACHINE_PROTOCOL_VERSION) {
   await w.agentSet({ brain: "codex", brainAccountId: null, brainModel: null });
   w.status.executors = { ...w.status.executors, codex: { version: "1.0.0", loggedIn: true } } as never;
+  w.status.protocol = protocol;
+}
+/** An agent of the workspace on a Gemini plan its computer signed in. */
+const GEMINI = "0193cccc-0000-7000-8000-00000000000a";
+async function onGemini(w: Awaited<ReturnType<typeof world>>, protocol = MACHINE_PROTOCOL_VERSION) {
+  await w.account(GEMINI, w.fx.owner.id, { kind: "antigravity" });
+  await w.agentSet({ brain: "antigravity", brainAccountId: GEMINI, brainModel: null });
+  w.status.executors = { ...w.status.executors, antigravity: { version: "1.6.6", loggedIn: false } } as never;
   w.status.protocol = protocol;
 }
 type Refused = { said: string; cost?: number; code?: string; ai?: string; say?: string; forYou?: boolean };
@@ -977,6 +993,65 @@ test("Codex on a computer that keeps its process: opened at the join, short wait
   await w.until(() => w.processes.size === 0);
 });
 
+test("Gemini on a computer that says what it can: opened at the join, closed at the end, and it decides, its computer choosing the small model", async () => {
+  const w = await world();
+  await onGemini(w);
+  await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." });
+  await w.until(() => w.warms.length === 1);
+  expect((await w.ask()).said).toBe("On it.");
+  expect(w.warms[0]).toMatchObject({ kind: "antigravity", account: GEMINI, session: w.turns[0]?.session });
+  await w.join(w.bia.id);
+  // One chosen to speak never decides.
+  await w.agentSet({ brainModel: "gemini-4-argon-high" });
+  await w.look();
+  w.run(listing('["a1"]'));
+  expect(await w.who("is it out")).toMatchObject({ answer: [w.agentId], reason: "plan 1" });
+  expect(w.turns.at(-1)).toMatchObject({ kind: "antigravity", voice: { yields: true } });
+  expect(w.turns.at(-1)?.model).toBeUndefined();
+  await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "", end: true });
+  await w.until(() => w.processes.size === 0);
+});
+
+for (const protocol of [VOICE_BRAIN_PROTOCOL, VOICE_CODEX_PROTOCOL, VOICE_OPEN_PROTOCOL - 1])
+  test(`Gemini on a computer at ${protocol}: nothing opens and it never decides, it only answers`, async () => {
+    const w = await world();
+    await onGemini(w, protocol);
+    await w.join(w.bia.id);
+    await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." });
+    expect((await w.who("is it out")).reason).toBe("rule");
+    expect((await w.ask()).said).toBe("On it.");
+    expect(w.warms).toHaveLength(0);
+    expect(w.turns).toHaveLength(1);
+  });
+
+test("a computer that says its CLI can't stay open: the next agent decides, and its answers have a start's wait", async () => {
+  const w = await world();
+  await onGemini(w);
+  w.startEach.add("antigravity");
+  const max = await bring(w, "Max", { brain: "claude_code", brainAccountId: OWNS });
+  await w.join(w.bia.id);
+  await w.look();
+  await w.until(() => w.warms.some((r) => decides(r) && r.agent?.id === max));
+  expect(w.warms.filter(decides).map((r) => r.agent?.id)).toEqual([w.agentId, max]);
+  w.run(listing('["a1"]'));
+  expect(await w.who("is it out")).toMatchObject({ reason: "plan 1" });
+  expect(w.turns.map((t) => t.agent?.id)).toEqual([max]);
+  w.run(async (turn, io, n) => {
+    await Bun.sleep(400);
+    return answers(turn, io, n);
+  });
+  for (let i = 0; i < 2; i++) expect((await w.ask()).said).toBe("On it.");
+});
+
+test("a decision its computer refuses goes by the rule at once, and that agent isn't asked again", async () => {
+  const w = await world();
+  await onGemini(w);
+  w.startEach.add("antigravity");
+  await w.join(w.bia.id);
+  expect(await w.who("is it out")).toMatchObject({ reason: "rule", failed: "unsupported" });
+  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+});
+
 test("a computer whose program starts Codex for each answer opens nothing for it, and never decides", async () => {
   const w = await world();
   await onCodex(w, VOICE_CODEX_PROTOCOL - 1);
@@ -1543,6 +1618,7 @@ test("the service hanging up stops the decision, and counts nothing against its 
 test("only agents whose AI starts anew each time, or whose computer is getting ready: the rule, and nothing waits or is asked", async () => {
   const w = await world({ platform: { resolve: async () => ({ apiKey: "server-key-not-real" }) } });
   await w.agentSet({ brain: "cursor", brainAccountId: null, brainModel: null });
+  w.status.protocol = VOICE_OPEN_PROTOCOL - 1;
   w.status.executors = { ...w.status.executors, cursor: { version: "2026.11.01", loggedIn: true } } as never;
   expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
   await w.agentSet({ brain: "claude_code", brainAccountId: OWNS });
