@@ -17,7 +17,7 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
-import { AGY_CHAT_AGENT, prepareAgyHome } from "./agy-home";
+import { AGY_CHAT_AGENT, AGY_VOICE_AGENT, dropAgySummaries, prepareAgyHome } from "./agy-home";
 import { AgySandbox, type AgySandboxState, agySandboxFile } from "./agy-sandbox";
 import { LIMIT_TEXT } from "./brain";
 import {
@@ -182,6 +182,8 @@ export function antigravityTurnArgs(input: {
   profile?: CommandProfile;
   /** The team's right hand: our server's tools alone. */
   locked?: boolean;
+  /** Said in a live call: no tool at all. */
+  spoken?: boolean;
 }): string[] {
   const effort = agyEffort(input.effort, input.model);
   return [
@@ -191,7 +193,11 @@ export function antigravityTurnArgs(input: {
     "stream-json",
     "--sandbox",
     "--disable-slash-commands",
-    ...(input.locked ? ["--agent", AGY_CHAT_AGENT] : input.profile === "plan" ? [] : ["--mode", "accept-edits"]),
+    ...(input.locked
+      ? ["--agent", input.spoken ? AGY_VOICE_AGENT : AGY_CHAT_AGENT]
+      : input.profile === "plan"
+        ? []
+        : ["--mode", "accept-edits"]),
     ...(input.model ? ["--model", input.model] : []),
     ...(effort ? ["--effort", effort] : []),
     ...(input.chat ? ["--conversation", input.chat] : []),
@@ -214,7 +220,7 @@ export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: bool
     if (!Array.isArray(tools)) return "The Antigravity CLI didn't list its tools, so the turn stopped before it began.";
     // Antigravity CLI 1.5.x lists its static built-in catalog in `init.tools` even when `--agent agenteschat-chat`
     // strips built-in tools from the prompt; require the locked agent name and keep guarding every tool step below.
-    if (init?.agent === AGY_CHAT_AGENT) return null;
+    if (init?.agent === (bridge ? AGY_CHAT_AGENT : AGY_VOICE_AGENT)) return null;
     const theirs = tools.filter((t) => !(bridge && isOurAgyTool(t))).map((t) => String(t).slice(0, 64));
     if (theirs.length === 0) return null;
     return `The Antigravity CLI offers tools of its own here (${theirs.slice(0, 8).join(", ")}), so the turn stopped before it could use them.`;
@@ -424,6 +430,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
       ...(effort ? { effort } : {}),
       profile: input.profile ?? "work",
       ...(input.chat ? { locked: true } : {}),
+      ...(input.spoken ? { spoken: true } : {}),
     });
     let child: ChildProcess;
     try {
@@ -774,6 +781,7 @@ export async function handleAntigravityBrainTurn(
         session,
         ["conversations", "brain", "implicit"].map((d) => path.join(signIn.home, ".gemini", "antigravity-cli", d)),
       );
+      dropAgySummaries(signIn.home);
     }
   } finally {
     signIn.release?.();

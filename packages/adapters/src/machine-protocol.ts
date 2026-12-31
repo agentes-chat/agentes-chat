@@ -3624,6 +3624,8 @@ export interface VoiceTurn {
    * and gives its own up first.
    */
   yields?: true;
+  /** Written once the call is over, never said: nobody waits for it, so it isn't on the small model answers are. */
+  written?: true;
 }
 
 /**

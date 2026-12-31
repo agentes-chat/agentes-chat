@@ -1247,6 +1247,7 @@ async function writeOnce(
     system: ask.system,
     messages: [{ role: "user", content: text }],
     notes: how,
+    written: true,
   };
   return turnOnComputer({ ...deps, hub }, call, agentId, ai, voice, "after", { signal });
 }

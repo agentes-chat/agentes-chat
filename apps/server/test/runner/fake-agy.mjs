@@ -17,7 +17,7 @@
 // the CLI's own and ours, or $FAKE_AGY_TOOLS), a text delta, a shell step (none with "BRIDGE_ONLY"), a call to our
 // server (a tool of the CLI's own with "OWN_TOOL"), the last delta with usage and the result. "LIMIT": an AGY_ERROR
 // quota line on stderr and exit 3, and again at every later turn of that conversation, as the CLI does. "WORDS": words alone, no tool; "SLOW": stops after the first words. A conversation is
-// kept as a file of its own; with no token our server offers nothing. "ENV": the shell step's output is the env. `--effort` with a `--model` named in
+// kept as a file of its own and a line in `conversation_summaries.db`; with no token our server offers nothing. "ENV": the shell step's output is the env. `--effort` with a `--model` named in
 // $FAKE_AGY_NO_EFFORT: refused before the turn starts, exit 1. "MISSPELT" with "LAZY_MCP": the call to our server written
 // first with no server, then with its name misspelt, each refused by the CLI (ACTIVE, then ERROR); "UNSAID": answered
 // (DONE) with no server named. $FAKE_AGY_RESULT_FIRST: a turn that can't start (that effort, or a `--conversation` it
@@ -191,6 +191,7 @@ if (args[0] === "-p") {
   const kept = path.join(dir, "conversations", `${conversation}.db`);
   const refusedBefore = existsSync(kept) && readFileSync(kept, "utf8").includes("LIMIT");
   writeFileSync(kept, refusedBefore ? `LIMIT ${prompt}` : prompt);
+  appendFileSync(path.join(dir, "conversation_summaries.db"), `${conversation} ${prompt}\n`);
   const agent = flag("--agent");
   const lazyMcp = prompt.includes("LAZY_MCP");
   const tools = env.FAKE_AGY_TOOLS

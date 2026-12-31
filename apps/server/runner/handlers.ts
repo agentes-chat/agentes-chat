@@ -31,6 +31,7 @@ import {
   type WireBrainEvent,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
+import { ANTIGRAVITY_SPOKEN_MODELS } from "@agenteschat/providers/plans";
 import { allowedForOthers, realFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
 import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
@@ -947,7 +948,17 @@ async function scrubbed(ctx: HandlerContext, req: MachineRequest, err: unknown):
   return clean === message ? err : new RunnerError(code, clean);
 }
 
-async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: RequestScope): Promise<unknown> {
+/** What an agent says in a call, with the small model it says it on where none was chosen: root knows what each account lists. */
+function onSpokenModel(accounts: AccountManager | undefined, req: MachineRequest): MachineRequest {
+  if ((req.op !== "brain.turn" && req.op !== "brain.warm") || !req.voice || req.model) return req;
+  if (req.kind !== "antigravity" || !req.account || ("written" in req.voice && req.voice.written)) return req;
+  const listed = accounts?.listedModels(req.kind, req.account);
+  const model = ANTIGRAVITY_SPOKEN_MODELS.find((id) => listed?.some((m) => m.id === id));
+  return model ? { ...req, model } : req;
+}
+
+async function routeRequest(ctx: HandlerContext, asked: MachineRequest, scope: RequestScope): Promise<unknown> {
+  const req = onSpokenModel(ctx.accounts, asked);
   // Protocol 9: paused by the owner. What already runs finishes; status, output and cancel still answer.
   if ((NEW_WORK_OPS.has(req.op) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
   if (req.op === "maestri") {

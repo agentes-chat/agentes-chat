@@ -86,7 +86,7 @@ function setup(kind: Kind) {
   } as unknown as HandlerContext;
   const stop = new AbortController();
   const frames: RunnerFrame[] = [];
-  const say = async (notes: string, over: Record<string, unknown> = {}) => {
+  const say = async (notes: string, over: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => {
     const req = {
       op: "brain.turn",
       kind,
@@ -102,6 +102,7 @@ function setup(kind: Kind) {
       account: ACCOUNT,
       agent: AGENT,
       voice: { callId: "c", system: "You are Pico.", messages: [{ role: "user", content: "Ana: hi" }], notes, ...over },
+      ...more,
     } as unknown as MachineRequest;
     const scope = { signal: stop.signal, output: () => {}, emit: (f: RunnerFrame) => void frames.push(f) };
     return ((await handleRequest(ctx, req, scope)) as { final: WireBrainEvent }).final;
@@ -178,6 +179,26 @@ const alive = (pid: number) => {
     return false;
   }
 };
+
+test.if(posix)("Gemini speaks on the small model its account lists, told nothing of the CLI's own", async () => {
+  const t = setup("antigravity");
+  const listed = ["gemini-4-neon-high", "gemini-4-hydrogen-low"];
+  Object.assign(t.accounts, {
+    listedModels: (_kind: string, of?: string) => (of === ACCOUNT ? listed.map((id) => ({ id })) : undefined),
+  });
+  const model = () => /"--model","([^"]+)"/.exec(t.logged().trim().split("\n").at(-1) ?? "")?.[1];
+  await t.say("WORDS");
+  expect(model()).toBe("gemini-4-hydrogen-low");
+  expect(t.logged()).toContain('"--agent","agenteschat-voice"');
+  listed.push("gemini-helium-low");
+  await t.say("WORDS");
+  expect(model()).toBe("gemini-helium-low");
+  // What was chosen speaks, and what is written after the call isn't on the small one.
+  await t.say("WORDS", {}, { model: "gemini-4-argon-high" });
+  expect(model()).toBe("gemini-4-argon-high");
+  await t.say("WORDS", { written: true });
+  expect(model()).toBeUndefined();
+});
 
 const shown = { pictures: [{ name: "Ana's screen now", mediaType: "image/png", data: btoa("pixels") }] };
 

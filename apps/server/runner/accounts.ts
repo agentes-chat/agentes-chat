@@ -3164,8 +3164,10 @@ export class AccountManager {
    * folder), kept across restarts: a folder lent to an agent is never looked at again. Every account's once, the one
    * listing the most first: accounts of one CLI can be on different plans (a free Google account lists no Gemini 4
    * model), and the models offered are the computer's. A removed account's go with its folder. Undefined before any.
+   * `of`: that account's alone.
    */
-  listedModels(kind: ListingKind): CursorModelInfo[] | undefined {
+  listedModels(kind: ListingKind, of?: string): CursorModelInfo[] | undefined {
+    if (of) return this.listedBy(kind).get(of);
     const lists = [...this.listedBy(kind)]
       .filter(([id]) => id === "" || (existsSync(this.dirOf(kind, id)) && !this.isOthers(kind, id)))
       .map(([, list]) => list)

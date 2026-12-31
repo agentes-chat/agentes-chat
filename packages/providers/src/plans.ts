@@ -745,6 +745,12 @@ export const ANTIGRAVITY_MODELS: readonly { id: string; label: string }[] = [
 ];
 
 /**
+ * The small models an agent speaks on in a call when none was chosen, the first its account lists: the CLI left to
+ * itself takes its largest, which thinks for seconds before the first word.
+ */
+export const ANTIGRAVITY_SPOKEN_MODELS: readonly string[] = ["gemini-helium-low", "gemini-4-hydrogen-low"];
+
+/**
  * The Antigravity CLI's own catalog decides which models it lists and runs: 1.5.0 has Gemini 4 Argon and 3.8 Flash
  * only, Gemini 4 Neon and Hydrogen came with 1.5.12 (on a Gemini API key) and 1.5.13 (Google AI Pro and Ultra, with
  * the app's 2.34.0; changelog read 2026-11-21). An older CLI never lists them, whatever the account's plan.
