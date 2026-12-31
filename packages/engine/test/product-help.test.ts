@@ -68,8 +68,18 @@ describe("product_help: the help pages for agents", () => {
 
   test("a refund, past payments and a plan with no workspace left are answered with the payments page", () => {
     const asked = {
-      en: ["how do I get a refund", "see my payments", "cancel the plan of a deleted workspace"],
-      "pt-BR": ["quero reembolso", "ver meus pagamentos", "cancelar o plano de um workspace apagado"],
+      en: [
+        "how do I get a refund",
+        "I want my money back",
+        "see my payments",
+        "cancel the plan of a deleted workspace",
+      ],
+      "pt-BR": [
+        "quero reembolso",
+        "quero meu dinheiro de volta",
+        "ver meus pagamentos",
+        "cancelar o plano de um workspace apagado",
+      ],
     };
     for (const [locale, questions] of Object.entries(asked) as [keyof typeof asked, string[]][])
       for (const question of questions)
