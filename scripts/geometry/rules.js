@@ -4018,15 +4018,15 @@
      * icon button reads clear of its glyph at rest, and touched the plate the pointer lit (a × pulled out by its plate
      * into the 10 of its head stood 2 from "3 of 5"). Measured from the words' own edge, or the badge's they are in, to
      * the whole plate, on the plate's line. Where something hovers, as `ghostedge`.
-     * Not judged: the parts of one control and the tool strips drawn as one (`ONE`), a wiki link in its sentence, words
-     * in a plated button (`btngap`), a "·" or a "/" between two things, and what stands in a box of its own (a bar over a
-     * message). A toast's × and a sidebar row's actions show no plate, so there is nothing to measure.
+     * Not judged: the parts of one control and the tool strips drawn as one (`ONE`), a link in its sentence, words in a
+     * plated button (`btngap`), a "·" or a "/" between two things, what a scroller hides, and what stands in a box of its
+     * own (a bar over a message). A toast's × and a sidebar row's actions show no plate, so there is nothing to measure.
      */
     platewords(out) {
       if (innerWidth < 640) return;
       const CONTROL = "button,a,summary,[role=button]";
       const ONE =
-        ".ac-split,.ac-seg,.ac-input-affix,.ac-searchfield,.ac-filter,.ac-composer,.ac-formatbar,.wiki-bar,.cnv-bar,.cnv-dock,.cnv-zoom,.sheet-tools,.sl-tools";
+        ".ac-split,.ac-seg,.ac-input-affix,.ac-searchfield,.ac-formatbar,.wiki-bar,.cnv-bar,.cnv-dock,.cnv-zoom,.sheet-tools,.sl-tools";
       // Opacity up to the body only: the check's own page is clear.
       const clear = (el) => el !== document.body && (+style(el).opacity === 0 || clear(el.parentElement));
       const shows = (el) => el.checkVisibility({ visibilityProperty: true }) && !clear(el);
@@ -4048,8 +4048,9 @@
       // Some show only while their row is pointed at: what is out of sight now is looked at too.
       const idle = [...document.querySelectorAll(CONTROL)].filter(
         (el) =>
-          !el.matches(":disabled,[aria-disabled=true],svg *,.wiki-link") &&
+          !el.matches(":disabled,[aria-disabled=true],svg *") &&
           !el.closest(ONE) &&
+          !(style(el).display === "inline" && ownText(el.parentElement)) &&
           !(shows(el) && plateOf(el)),
       );
       if (!idle.length) return;
@@ -4076,7 +4077,7 @@
         if (!/[\p{L}\p{N}]/u.test(n.data) || p.closest("svg,.sr-only,.ac-sr-only,[inert]") || !shows(p)) continue;
         // A "·" or a "/" between two things is no word.
         range.setStart(n, n.data.search(/[^\s·/]/));
-        range.setEnd(n, n.data.length);
+        range.setEnd(n, n.data.search(/[\s·/]*$/));
         for (const r of range.getClientRects())
           for (const { el, plate } of plates) {
             if (r.width <= 1 || Math.min(plate.bottom, r.bottom) - Math.max(plate.top, r.top) < r.height / 2) continue;
@@ -4084,6 +4085,7 @@
             if (Math.max(plate.left - r.right, r.left - plate.right) >= 3 * EDGE_MIN || el.contains(p)) continue;
             let both = p;
             for (; !both.contains(el); both = both.parentElement) boxOf(both);
+            for (let q = el.parentElement; q !== both; q = q.parentElement) boxOf(q);
             beside.push({ el, plate, p, r, both });
           }
       }
@@ -4091,18 +4093,33 @@
       // What stands apart: a box of its own around the plate or the words (a bar over a message, a card, a button).
       const apart = (el, both) => {
         for (let q = el.parentElement; q !== both; q = q.parentElement)
-          if (hasSurface(style(q)) || /absolute|fixed/.test(style(q).position)) return true;
+          if (hasSurface(style(q))) return true;
         return false;
       };
-      for (const { el, plate, p, r, both } of beside) {
+      // What a scroller shows of the plate: a tab past its strip's end is under what stands there, out of sight.
+      const cut = (el, plate, both) => {
+        let { left, right, top, bottom } = plate;
+        for (let q = el.parentElement; q !== both; q = q.parentElement)
+          if (style(q).overflowX !== "visible") {
+            const b = boxOf(q);
+            [left, right] = [Math.max(left, b.left), Math.min(right, b.right)];
+            [top, bottom] = [Math.max(top, b.top), Math.min(bottom, b.bottom)];
+          }
+        return { left, right, top, bottom };
+      };
+      for (const { el, plate: whole, p, r, both } of beside) {
         if (apart(el, both)) continue;
+        const plate = cut(el, whole, both);
+        if (plate.right - plate.left < 1) continue;
         let { left, right, top, bottom } = r;
         let own = false;
         for (let q = p; q !== both; q = q.parentElement) {
           const s = style(q);
           const b = boxOf(q);
-          own ||= /absolute|fixed/.test(s.position) || (hasSurface(s) && (q.matches(CONTROL) || b.height > 32));
-          // A badge's own edge is what stands there.
+          // A badge's own edge is what stands there, a link's too (`a.ac-chip`).
+          const badge = b.height <= 32 && (q.matches(".ac-chip") || !q.matches(CONTROL));
+          // Words that fade out where the buttons come over them (a widget's title) end where they fade.
+          own ||= /absolute|fixed/.test(s.position) || s.maskImage !== "none" || (hasSurface(s) && !badge);
           if (hasSurface(s)) ({ left, right, top, bottom } = b);
           else if (s.overflowX !== "visible") {
             [left, right] = [Math.max(left, b.left), Math.min(right, b.right)];
