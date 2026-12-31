@@ -2297,8 +2297,13 @@ export async function retrieveForRun(
   const core = new Set([...team, ...pinned, ...personal, ...said].map((i) => i.id));
   const candidates = [...team, ...pinned, ...personal, ...said, ...searched, ...own, ...holders];
   const fromDm = dm ? await Promise.all(candidates.map((i) => dm.item(i))) : null;
+  // What the right hand opened when its person asked by name (`asked-for.ts`) is told in that conversation alone.
+  const told = await tellOpened(
+    { db, orgId: input.orgId, agentId: input.agentId },
+    [...candidates, ...often].filter((i) => !i.channelIds.includes(input.channelId)).map((i) => i.id),
+  );
   const picked = pickDistinct(
-    candidates.filter((_, i) => fromDm?.[i] !== false),
+    candidates.filter((c, i) => fromDm?.[i] !== false && !told.has(c.id)),
     input.known ?? "",
   );
   const matched = new Set(searched.map((i) => i.id));
@@ -2319,7 +2324,7 @@ export async function retrieveForRun(
     if (!saidIds.has(item.id)) used += line.length;
   }
   const rest = (dm ? await filterAsync(often, (i) => dm.item(i)) : often)
-    .filter((i) => !seen.has(i.id))
+    .filter((i) => !seen.has(i.id) && !told.has(i.id))
     .slice(0, ALSO_SHOWN);
   const also = rest.length
     ? `- Also in your memory, open with expand: ${rest.map((i) => `${quotedUntrusted(nameOf(i), 50)} (id ${i.id})`).join("; ")}`

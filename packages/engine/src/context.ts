@@ -1683,9 +1683,22 @@ async function runContext(db: Database, run: AgentRun, agent: Agent, options: Ru
   }
   const rangeCut = range !== null && (before.length < fetched || fetched >= Math.max(1, options.maxMessages - 1));
   const earlierCut = threadCut || (!range && fetched >= Math.max(1, options.maxMessages - 1));
+  // A session opened from its person's conversation with it starts without what they asked for there by name
+  // (`asked-for.ts`).
+  const told =
+    range && range.channelId !== run.channelId
+      ? await tellOpened(
+          { db, orgId: run.orgId, agentId: agent.id },
+          before.map((m) => m.id),
+        )
+      : new Set<string>();
   const everything: Message[] = background
     ? [trigger]
-    : [...before.reverse(), ...(root ? [rangeRoot(root, range !== null)] : []), ...thread.reverse()];
+    : [
+        ...before.filter((m) => !told.has(m.id)).reverse(),
+        ...(root ? [rangeRoot(root, range !== null)] : []),
+        ...thread.reverse(),
+      ];
   if (!everything.some((m) => m.id === trigger.id)) everything.push(trigger);
   // A confidential message (ADR 0190) is read whole only in its own thread, by a run the lock holds. Anywhere else
   // the stub stands in its place, with nothing of its meta: a card keeps what its agent typed there.

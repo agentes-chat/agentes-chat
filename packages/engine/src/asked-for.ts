@@ -1,6 +1,7 @@
-import { rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { and, eq, inArray, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { runChain } from "./authority";
 import { answeredProposal, typedFor } from "./context/asked";
+import { mayCoverMore, PERIOD_SUMMARY_READS_DAYS } from "./context/summary-sources";
 import { messageIdOf } from "./message-links";
 import { fold } from "./names-in";
 import { inTheApp, withOwnReach } from "./own-reach";
@@ -184,8 +185,9 @@ export async function openedByRuns(db: ToolContext["db"], orgId: string, runIds:
 }
 
 /**
- * Of these messages and summaries of conversations, the ones that tell what the right hand opened by name: the answers
- * of the runs that did, and a summary with one among its sources. They stay in the person's own conversation with it,
+ * Of these messages and memories, the ones that tell what the right hand opened by name: the answers of the runs that
+ * did, and what was made from one (a summary, a correction that quotes it). A summary that may cover more than it names
+ * (`mayCoverMore`) counts with every answer of the time it covers. They stay in the person's own conversation with it,
  * where they asked; anything that would carry them out of there leaves them out.
  */
 export async function tellOpened(
@@ -193,13 +195,23 @@ export async function tellOpened(
   ids: string[],
 ): Promise<Set<string>> {
   if (ids.length === 0 || !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))) return new Set();
+  const items = await ctx.db
+    .select({ id: contextItems.id, kind: contextItems.kind, sourceIds: contextItems.sourceIds })
+    .from(contextItems)
+    .where(and(eq(contextItems.orgId, ctx.orgId), inArray(contextItems.id, ids)));
+  const more = items.filter(mayCoverMore).map((i) => i.id);
   const told = rowsOf<{ id: string; run_id: string }>(
     await ctx.db.execute(sql`select m.id, m.agent_run_id as run_id from ${messages} m
       where m.org_id = ${ctx.orgId}::uuid and m.id = any(${uuidArray(ids)}) and m.agent_run_id is not null
       union select i.id, m.agent_run_id from ${contextItems} i
         join ${messages} m on m.org_id = i.org_id and m.id = any(i.source_ids) and m.agent_run_id is not null
         where i.org_id = ${ctx.orgId}::uuid and i.id = any(${uuidArray(ids)})
-          and i.kind in ('thread_summary', 'period_summary')`),
+      union select i.id, m.agent_run_id from ${contextItems} i
+        join ${messages} m on m.org_id = i.org_id and m.channel_id = any(i.channel_ids) and m.agent_run_id is not null
+          and m.created_at <= i.covers_until
+          and case when i.kind = 'thread_summary' then coalesce(m.thread_id, m.id)::text = i.scope_id
+            else m.created_at >= i.created_at - make_interval(days => ${PERIOD_SUMMARY_READS_DAYS}) end
+        where i.org_id = ${ctx.orgId}::uuid and i.id = any(${uuidArray(more)})`),
   );
   const opened = await openedByRuns(ctx.db, ctx.orgId, [...new Set(told.map((t) => t.run_id))]);
   return new Set(told.filter((t) => opened.has(t.run_id)).map((t) => t.id));
