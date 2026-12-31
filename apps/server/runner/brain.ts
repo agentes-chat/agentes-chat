@@ -1110,6 +1110,12 @@ const ZERO_WIDTH = "\u200b";
 export const neutralizeFileMentions = (text: string) =>
   text.replace(/(^|[\s。、？！])@(?=["'~./\\]|\S*[/\\])/g, `$1${ZERO_WIDTH}@`);
 
+/**
+ * The same for any other CLI, by another sign: Grok Build reads the file with the mark ahead of the `@` too, wherever no
+ * letter or digit is (1.0.70). An address (`ana@example.com`) stays one.
+ */
+export const plainFileMentions = (text: string) => text.replace(/(?<![A-Za-z0-9])@(?=["'~./\\]|\S*[/\\])/g, "＠");
+
 /** Whatever the CLI would act on in a user message itself rather than hand to the model (`!`, `#`, `/` up front). */
 export const neutralizeCliInput = (text: string) =>
   neutralizeFileMentions(text).replace(/^(\s*)([!#/])/, `$1${ZERO_WIDTH}$2`);

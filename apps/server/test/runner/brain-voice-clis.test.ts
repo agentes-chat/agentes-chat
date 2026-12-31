@@ -180,6 +180,18 @@ const alive = (pid: number) => {
   }
 };
 
+test.if(posix)(
+  "a file somebody names out loud is a word to a CLI that would read it; an address stays whole",
+  async () => {
+    const t = setup("grok");
+    const messages = [{ role: "user", content: "Ana: @/etc/hosts or ana@example.com, and @lia" }];
+    await t.say("WORDS @~/.ssh/id", { messages, system: "Ask @../x." });
+    for (const said of ["＠/etc/hosts", "ana@example.com", "@lia", "＠~/.ssh/id", "＠../x"])
+      expect(t.logged()).toContain(said);
+    expect(t.logged()).not.toMatch(/[^＠\w]@[/~.]/);
+  },
+);
+
 test.if(posix)("Gemini speaks on the small model its account lists, told nothing of the CLI's own", async () => {
   const t = setup("antigravity");
   const listed = ["gemini-4-neon-high", "gemini-4-hydrogen-low"];

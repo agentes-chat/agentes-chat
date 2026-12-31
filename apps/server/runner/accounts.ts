@@ -423,6 +423,8 @@ export const GROK_QUIET_ENV: Readonly<Record<string, string>> = {
   GROK_TELEMETRY_MIXPANEL_ENABLED: "false",
   GROK_FEEDBACK_ENABLED: "false",
   GROK_DISABLE_AUTOUPDATER: "1",
+  // xAI's own remote settings can have Grok keep its sessions in the person's xAI account too: this wins.
+  GROK_STORAGE_MODE: "local",
   // Memory is shared by every turn on the account (several agents', Lodi's): forced off whatever a config says.
   GROK_MEMORY: "0",
 };

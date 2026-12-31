@@ -37,6 +37,7 @@ import {
   endedError,
   errorEvent,
   neutralizeCliInput,
+  plainFileMentions,
   RUN_ID,
   redactTokenShapes,
   SESSION_ID,
@@ -661,8 +662,11 @@ export class VoiceBrains implements RouteHolder {
         ...req,
         session: { id: req.session.id, resume: false },
         cwd: "",
-        system: voiceSystem(voice),
-        prompt: [...(shown.length > 0 ? [seen] : []), voicePrompt(newVoiceMemory(), voice)?.text].join("\n\n"),
+        // One text for most of these CLIs, which read a file named in it by themselves.
+        system: plainFileMentions(voiceSystem(voice)),
+        prompt: plainFileMentions(
+          [...(shown.length > 0 ? [seen] : []), voicePrompt(newVoiceMemory(), voice)?.text].join("\n\n"),
+        ),
         mcp: { token: "" },
         permissions: { mode: "chat" },
       },
