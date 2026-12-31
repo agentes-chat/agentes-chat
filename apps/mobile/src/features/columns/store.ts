@@ -16,6 +16,8 @@ function set(next: Partial<ColumnsNow>) {
 
 /** Where the finger last came down, on the list or on the page: what opens next is that side's. */
 let finger: "list" | "page" = "page";
+/** Who asked to be told as the finger comes down on the page (`onPage`). */
+const pageHeard = new Set<() => void>();
 /** The main stack, as far as whoever opens something from the list asks. */
 interface MainStack {
   isFocused(): boolean;
@@ -64,6 +66,12 @@ export const columns = {
   },
   touched(side: "list" | "page") {
     finger = side;
+    if (side === "page") for (const hear of [...pageHeard]) hear();
+  },
+  /** Told as the finger comes down on the page: what was opened in the list for a moment, its menu, is done with. */
+  onPage(hear: () => void) {
+    pageHeard.add(hear);
+    return () => void pageHeard.delete(hear);
   },
   /** Whether what opens now was asked for in the list, with a page beside it or under it to open in. */
   fromList: () => now.kind !== "one" && finger === "list",

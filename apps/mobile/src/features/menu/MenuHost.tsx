@@ -16,6 +16,7 @@ import { closeWaitingRows } from "@/ui/swipe-open";
 import { TextCap } from "@/ui/text-scale";
 import { Paper, useTheme } from "@/ui/theme";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
+import { columns } from "../columns/store";
 import { useAfterLaunch } from "../launch/after-launch";
 import { WORKSPACES_ACROSS } from "../me/WorkspacesPages";
 import { stage } from "../preview/stage";
@@ -43,10 +44,10 @@ const TABS_ROUTE = "(tabs)";
  * front or at a tap on its name; a strip of it stays in sight, and a tap on that, a pull to the left or Android's back
  * brings it over again.
  *
- * On a large window it lies under them in their column (ADR 0212), at the column's width. Its own state redraws the panel
- * alone: the tabs keep their elements. The home moves by a transform on the UI thread; its corners, edge and hush are the
- * same frame's. The panel is made a moment after the launch, hidden, and reads what it shows from the first touch that may
- * open it.
+ * On a large window it lies under them in their column (ADR 0212), at the column's width, and a finger on the page beside
+ * closes it too. Its own state redraws the panel alone: the tabs keep their elements. The home moves by a transform on
+ * the UI thread; its corners, edge and hush are the same frame's. The panel is made a moment after the launch, hidden,
+ * and reads what it shows from the first touch that may open it.
  *
  * One view holds the tabs, moves and clips them: the iPhone's test tools (XCTest, and what stands on it) stop reading a
  * screen some 60 views deep, and Conversas' widgets are near it.
@@ -154,6 +155,9 @@ export function MenuHost({ children }: { children: ReactNode }) {
       if (searching || tab !== from) close();
     });
   }, [open, bar, close]);
+
+  // Beside a page, a finger on that page goes on with it: the places come back over the menu meanwhile.
+  useEffect(() => (open && inList ? columns.onPage(close) : undefined), [open, inList, close]);
 
   useFocusEffect(
     useCallback(() => {
