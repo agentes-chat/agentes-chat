@@ -1,6 +1,7 @@
+import { ApiError } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import type { FakeState } from "../../test/fake-api";
+import { type FakeState, NOW } from "../../test/fake-api";
 import { ORG_ID, screen } from "../app";
 import { onPage, openMenuInView, press } from "../plays";
 import {
@@ -14,6 +15,7 @@ import {
   saveClaudeKey,
   TEAM_ACCOUNTS,
   thinking,
+  USAGE,
   WORK,
   withAccounts,
   withTeamAccounts,
@@ -237,12 +239,88 @@ const openAccount = async () => {
   return dialogs.at(-1) as HTMLElement;
 };
 
+const limitsRead = (minutes: number) => [
+  {
+    ...WORK,
+    usage: {
+      ...USAGE,
+      at: new Date(NOW.getTime() - minutes * 60_000).toISOString(),
+    },
+  },
+  CHATGPT,
+  KEY,
+];
+
 /** An account's own dialog: owner, plan, usage windows, who thinks with it, who may use it. */
 export const AccountDialog: StoryObj = list({
+  prepare: withAccounts(limitsRead(5)),
   play: async () => {
     const dialog = await openAccount();
     await expect(dialog).toBeVisible();
+    await expect(within(dialog).getByText("Updated 5 min ago")).toBeVisible();
   },
+});
+
+export const OlderLimits: StoryObj = list({
+  prepare: withAccounts(limitsRead(15)),
+  play: async () => {
+    const dialog = await openAccount();
+    await expect(within(dialog).getByText("Updated 15 min ago")).toBeVisible();
+  },
+});
+
+export const LimitsNotRead: StoryObj = list({
+  prepare: withAccounts([{ ...WORK, usage: null }, CHATGPT, KEY]),
+  play: async () => {
+    await openAccount();
+  },
+});
+
+const refreshLimits = async () => {
+  const dialog = await openAccount();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Refresh limits" }));
+};
+
+export const RefreshPending: StoryObj = list({
+  prepare: async (api) => {
+    withAccounts(limitsRead(5))(api);
+    api.machines.refreshPlanUsage = () => new Promise(() => {});
+  },
+  writes: 1,
+  play: async () => {
+    await refreshLimits();
+    const dialog = within(document.body).getAllByRole("dialog").at(-1) as HTMLElement;
+    await expect(within(dialog).getByText("Refreshing limits")).toBeVisible();
+    await expect(within(dialog).getByText("Updated 5 min ago")).toBeVisible();
+  },
+});
+
+export const RefreshFull: StoryObj = list({
+  prepare: async (api) => {
+    withAccounts(accounts)(api);
+    api.machines.refreshPlanUsage = async () => ({
+      account: {
+        ...WORK,
+        usage: {
+          source: "probe",
+          at: new Date().toISOString(),
+          windows: [{ kind: "five_hour", usedPercent: 100, resetsAt: "2099-01-01T00:00:00Z" }],
+        },
+      },
+      full: true,
+    });
+  },
+  play: refreshLimits,
+});
+
+export const RefreshFailed: StoryObj = list({
+  prepare: async (api) => {
+    withAccounts(accounts)(api);
+    api.machines.refreshPlanUsage = async () => {
+      throw new ApiError(409, "account.usage_unavailable", "No reading");
+    };
+  },
+  play: refreshLimits,
 });
 
 /** Its agents, from that dialog: the same list as "Who uses?". */

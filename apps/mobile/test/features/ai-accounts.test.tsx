@@ -1,10 +1,11 @@
-import { expect, test } from "bun:test";
-import type { AiAccounts, ApiClient, Credential } from "@agenteschat/client";
+import { expect, setSystemTime, test } from "bun:test";
+import { type AiAccounts, type ApiClient, ApiError, type Credential, type MachineAccount } from "@agenteschat/client";
 import { fakeMachinesOf } from "../../../web/test/fake-api";
 import {
   asked,
   controls,
   field,
+  leave,
   meWithRole,
   ORG_ID,
   phone,
@@ -46,6 +47,124 @@ const login = (over: Partial<Account> = {}): Account => ({
   computer: "Office",
   ...over,
 });
+test("only the owner refreshes limits and sees pending, fresh room, full and a read error", async () => {
+  let complete: (value: { account: MachineAccount; full: boolean }) => void = () => {};
+  const calls: string[] = [];
+  let fail = false;
+  const a = login({
+    status: "active",
+    usage: {
+      source: "probe",
+      at: new Date(Date.now() - 5 * 60_000).toISOString(),
+      windows: [{ kind: "five_hour", usedPercent: 40 }],
+    },
+  });
+  await show(<AiAccountScreen accountId="a1" />, {
+    server: (api) => {
+      withLogins([a])(api);
+      api.machines.refreshPlanUsage = async (_org, _machine, accountId) => {
+        calls.push(accountId);
+        if (fail) throw new ApiError(409, "account.usage_unavailable", "No reading");
+        return new Promise((resolve) => {
+          complete = resolve;
+        });
+      };
+    },
+  });
+  expect(words()).toMatch(/Updated 5\smin\sago/);
+  await press("Refresh limits");
+  expect(calls).toEqual(["a1"]);
+  expect(controls()).toContain("Refreshing limits (off)");
+  expect(words()).toMatch(/Updated 5\smin\sago/);
+  complete({
+    account: {
+      ...a,
+      usage: { source: "probe", at: new Date().toISOString(), windows: [{ kind: "five_hour", usedPercent: 25 }] },
+    },
+    full: false,
+  });
+  await until(() => expect(words()).toContain("Limits refreshed. The plan has room."));
+  expect(words()).toContain("Updated now");
+  await press("Refresh limits");
+  complete({
+    account: {
+      ...a,
+      usage: { source: "probe", at: new Date().toISOString(), windows: [{ kind: "five_hour", usedPercent: 100 }] },
+    },
+    full: true,
+  });
+  await until(() => expect(words()).toContain("Limits refreshed. The plan is still at its limit."));
+  fail = true;
+  await press("Refresh limits");
+  expect(words()).toContain("Could not read fresh limits. Try again.");
+  await show(<AiAccountScreen accountId="a1" />, {
+    server: withLogins([
+      login({
+        status: "active",
+        mine: false,
+        ownerId: "other",
+        usage: {
+          source: "probe",
+          windows: [{ kind: "five_hour", usedPercent: 40 }],
+          at: new Date(Date.now() - 15 * 60_000).toISOString(),
+        },
+      }),
+    ]),
+  });
+  expect(controls()).not.toContain("Refresh limits");
+  expect(words()).toMatch(/Updated 15\smin\sago/);
+});
+
+test("the usage age ticks while the account stays open and appears only once", async () => {
+  const every = globalThis.setInterval;
+  const after = globalThis.setTimeout;
+  globalThis.setInterval = ((run: () => void, ms: number) => every(run, ms === 30_000 ? 50 : ms)) as typeof setInterval;
+  globalThis.setTimeout = ((run: () => void, ms: number) => after(run, ms === 30_000 ? 50 : ms)) as typeof setTimeout;
+  const start = Date.now();
+  try {
+    setSystemTime(start);
+    await show(<AiAccountScreen accountId="a1" />, {
+      server: withLogins([
+        login({
+          status: "active",
+          usage: {
+            source: "probe",
+            at: new Date(start - 15 * 60_000).toISOString(),
+            windows: [{ kind: "five_hour", usedPercent: 40 }],
+          },
+        }),
+      ]),
+    });
+    expect(words().match(/Updated 15\smin\sago/g)).toHaveLength(1);
+    setSystemTime(start + 60_000);
+    await until(() => expect(words().match(/Updated 16\smin\sago/g)).toHaveLength(1));
+  } finally {
+    leave();
+    globalThis.setInterval = every;
+    globalThis.setTimeout = after;
+    setSystemTime();
+  }
+});
+
+test("an active owner sees Grok's unavailable limits without a refresh action", async () => {
+  await show(<AiAccountScreen accountId="a1" />, {
+    server: withLogins([login({ kind: "grok", status: "active" })]),
+  });
+  expect(words()).toContain("Grok Build doesn't share usage here.");
+  expect(controls()).not.toContain("Refresh limits");
+});
+
+test("missing or invalid usage times leave an owner's refresh available", async () => {
+  for (const usage of [
+    null,
+    { source: "probe" as const, at: "not-a-date", windows: [{ kind: "five_hour" as const, usedPercent: 40 }] },
+  ]) {
+    await show(<AiAccountScreen accountId="a1" />, { server: withLogins([login({ status: "active", usage })]) });
+    expect(controls()).toContain("Refresh limits");
+    expect(words()).not.toContain("Updated");
+  }
+});
+
 const computer = (machineId: string, name: string): AiAccounts["computers"][number] => ({
   machineId,
   name,

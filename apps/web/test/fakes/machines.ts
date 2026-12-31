@@ -523,6 +523,16 @@ export function createFakeMachines(ctx: MockContext, log: (method: string, ...ar
         log("machines.removeAccount", orgId, machineId, accountId);
         ai = { ...ai, accounts: ai.accounts.filter((x) => x.id !== accountId) };
       },
+      refreshPlanUsage: async (orgId, machineId, accountId) => {
+        log("machines.refreshPlanUsage", orgId, machineId, accountId);
+        const a = ai.accounts.find((x) => x.id === accountId && x.machineId === machineId);
+        if (!a?.mine || !a.usage) throw new MockNotFoundError("No usage reading");
+        a.usage = { ...a.usage, source: "probe", at: new Date().toISOString() };
+        return {
+          account: clone(a),
+          full: a.usage.limited === true || a.usage.windows.some((w) => w.kind !== "other" && w.usedPercent >= 100),
+        };
+      },
       retryAccount: async (orgId, machineId, accountId) => {
         log("machines.retryAccount", orgId, machineId, accountId);
         const a = ai.accounts.find((x) => x.id === accountId);

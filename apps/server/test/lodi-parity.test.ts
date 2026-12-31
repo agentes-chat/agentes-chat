@@ -47,6 +47,7 @@ const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, ne
 const OWN_SAFETY = "the person's own word: their yes to AI, a report and a block, never said for them by an AI";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  "POST /machines/:machineId/accounts/:accountId/refresh-usage": "only the owner asks to bypass the plan usage cache",
   "PUT /api/app/me/ai-sharing": OWN_SAFETY,
   "POST /messages/:messageId/report": OWN_SAFETY,
   "PUT /me/blocks/:userId": OWN_SAFETY,

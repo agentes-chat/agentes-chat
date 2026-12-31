@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { type AiAccounts, type AiComputer, ApiError, type PlanUsage } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
@@ -169,6 +169,91 @@ async function hub({
 
 const row = (name: string) => aiRows().find((r) => rowTitle(r) === name);
 const dialog = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
+test("an owner refreshes only this account, sees pending, measured room, full and a read failure", async () => {
+  const { api } = await hub({
+    accounts: [{ ...WORK, usage: { ...usage(40), at: new Date(Date.now() - 5 * 60_000).toISOString() } }],
+  });
+  const requests: string[] = [];
+  let release: (value: Awaited<ReturnType<typeof api.machines.refreshPlanUsage>>) => void = () => {};
+  api.machines.refreshPlanUsage = async (_org, _machine, id) => {
+    requests.push(id);
+    return new Promise((resolve) => {
+      release = resolve;
+    });
+  };
+  await click(button(row("Trabalho") as HTMLElement, /^Trabalho Max/));
+  const box = dialog();
+  expect(within(box).getByText("Atualizado há 5 min")).toBeTruthy();
+  await click(button(box, "Atualizar limites"));
+  expect(requests).toEqual([WORK.id]);
+  expect(button(box, "Atualizando limites").hasAttribute("disabled")).toBe(true);
+  expect(within(box).getByText("Atualizado há 5 min")).toBeTruthy();
+  await act(async () => release({ account: { ...WORK, usage: usage(25) }, full: false }));
+  await settle(6);
+  expect(within(box).getByText("Limites atualizados. Há espaço no plano.")).toBeTruthy();
+  expect(within(box).getByText("Atualizado agora")).toBeTruthy();
+  await click(button(box, "Atualizar limites"));
+  await act(async () => release({ account: { ...WORK, usage: usage(100) }, full: true }));
+  await settle(6);
+  expect(within(box).getByText("Limites atualizados. O plano continua no limite.")).toBeTruthy();
+  api.machines.refreshPlanUsage = async () => {
+    throw new ApiError(409, "account.usage_unavailable", "No reading");
+  };
+  await click(button(box, "Atualizar limites"));
+  expect(within(box).getByText("Não foi possível ler limites novos. Tente novamente.")).toBeTruthy();
+});
+
+test("the usage age ticks while the account stays open and appears only once", async () => {
+  const start = Date.now();
+  try {
+    setSystemTime(start);
+    await hub({ accounts: [{ ...WORK, usage: { ...usage(40), at: new Date(start - 15 * 60_000).toISOString() } }] });
+    await click(button(row("Trabalho") as HTMLElement, /^Trabalho/));
+    expect(within(dialog()).getAllByText("Atualizado há 15 min")).toHaveLength(1);
+    setSystemTime(start + 60_000);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(within(dialog()).getAllByText("Atualizado há 16 min")).toHaveLength(1);
+  } finally {
+    cleanup();
+    setSystemTime();
+  }
+});
+
+test("missing or invalid usage times leave an owner's refresh available", async () => {
+  for (const shown of [null, { ...usage(40), at: "not-a-date" }]) {
+    await hub({ accounts: [{ ...WORK, usage: shown }], bare: true });
+    await click(button(row("Trabalho") as HTMLElement, /^Trabalho/));
+    expect(button(dialog(), "Atualizar limites").hasAttribute("disabled")).toBe(false);
+    expect(within(dialog()).queryByText(/^Atualizado/)).toBeNull();
+    cleanup();
+  }
+});
+
+test("an active owner sees Grok's unavailable limits without a refresh action", async () => {
+  await hub({ accounts: [{ ...WORK, kind: "grok", usage: null }], bare: true });
+  await click(button(row("Trabalho") as HTMLElement, /^Trabalho/));
+  expect(within(dialog()).getByText("Grok Build não mostra o uso por aqui.")).toBeTruthy();
+  expect(within(dialog()).queryAllByRole("button", { name: "Atualizar limites" }).length).toBe(0);
+});
+
+test("another account's manager sees its limits without an owner refresh action", async () => {
+  await hub({
+    accounts: [
+      {
+        ...WORK,
+        mine: false,
+        ownerId: "another-person",
+        usage: { ...usage(40), at: new Date(Date.now() - 15 * 60_000).toISOString() },
+      },
+    ],
+  });
+  await click(button(row("Trabalho") as HTMLElement, /^Trabalho/));
+  expect(within(dialog()).queryByRole("button", { name: "Atualizar limites" })).toBeNull();
+  expect(within(dialog()).getByText("Atualizado há 15 min")).toBeTruthy();
+});
+
 /** "Quem usa?" as drawn: each agent, its line and whether it is checked. */
 const who = (box: HTMLElement) =>
   [...box.querySelectorAll<HTMLElement>(".who-list .scope-row:not(.who-list__all)")].map((r) => [

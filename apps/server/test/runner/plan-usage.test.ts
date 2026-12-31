@@ -540,6 +540,15 @@ test("coding plans: each provider's endpoint, the key only in Authorization, no 
   }
 
   expect(await fetchPlanKeyUsage("zai", KEY, { fetch: scripted(429, {}).fetch })).toBe("backoff");
+  for (const [value, delay] of [
+    ["120", 120_000],
+    [new Date(NOW + 120_000).toUTCString(), 120_000],
+    ["0", 0],
+  ] as const) {
+    const retry = (async () =>
+      new Response("", { status: 429, headers: { "Retry-After": value } })) as unknown as typeof fetch;
+    expect(await fetchPlanKeyUsage("zai", KEY, { fetch: retry, now: NOW })).toEqual({ retryAt: NOW + delay });
+  }
   expect(await fetchPlanKeyUsage("kimi", KEY, { fetch: scripted(401, { error: KEY }).fetch })).toBeNull();
   expect(await fetchPlanKeyUsage("opencode", KEY, { fetch: scripted(200, { usage: {} }).fetch })).toBeNull();
   const thrown = (async () => {

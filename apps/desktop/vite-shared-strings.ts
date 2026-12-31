@@ -11,6 +11,7 @@ const groups = [
   "agentPackage",
   "agentPage",
   "aiAccounts",
+  "aiHub",
   "audience",
   "auth",
   "brain",
