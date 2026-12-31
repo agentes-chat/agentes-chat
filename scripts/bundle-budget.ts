@@ -20,9 +20,10 @@ export const BUDGET = {
    * folder's repository and who may use an app, and what each is refused for, on code that already filled 796; 798:
    * what Home shows and in what order, ADR 0135, a few lines on code that already filled 797; 799: Home's own name on
    * the card of a widget taken off it, ADR 0135, three lines on code that already filled 798; 800: the
-   * English words of the tool servers a person's right hand uses, ADR 0137, on code that already filled 799).
+   * English words of the tool servers a person's right hand uses, ADR 0137, on code that already filled 799; 801: the
+   * English words of each person's own instructions to it, ADR 0137, on code that already filled 800).
    */
-  startJs: 800,
+  startJs: 801,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
    * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121:
