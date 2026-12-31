@@ -38,6 +38,15 @@
     align-content: center;
   }
 }
+/* In a card with another button, its room keeps that one in its place where the two stand one on the other. Off a phone,
+   in a card at its full width, they stand side by side (but in Russian) and that one takes the end. */
+@media (min-width: 641px) {
+  @container (min-width: 400px) {
+    .rq__foot > .hold-way--beside {
+      display: none;
+    }
+  }
+}
 /* A dialog's footer in one line: the unseen button gives its end to the one that stays. */
 @media (min-width: 641px) {
   .hold-way--gone {

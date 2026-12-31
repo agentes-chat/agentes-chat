@@ -622,6 +622,31 @@ describe("the workspace already has its plan, until the hold lifts", () => {
       expect(buttons()).toBe(before);
     });
 
+  test("the right hand with no team: the button under the way to a plan keeps its place once the plan is here", async () => {
+    let answer = (_: unknown) => {};
+    restoreBilling();
+    restoreBilling = fakeBillingService(new Promise((done) => (answer = done)));
+    const state = withRightHand(held(seedState({ aiStatus: noAi(LODI_ID), authConfig: { billingUrl: BILLING } })));
+    state.agents = state.agents.filter((a) => a.id === LODI_ID);
+    state.messages.push(wall(LODI_ID));
+    await open(state);
+    // The row's buttons in order, each with whether it is seen.
+    const row = () =>
+      [...card().querySelectorAll<HTMLElement>(".rq__foot > .ac-btn")].map((b) => [
+        b.textContent,
+        b.style.visibility !== "hidden",
+      ]);
+    const waiting = row();
+    expect(waiting).toEqual([
+      [PLANS, false],
+      ["Ver modelos de time", true],
+    ]);
+    await act(async () => answer({ name: "Equipe" }));
+    await settle(4);
+    expect(seen(card())).toContain(HERE);
+    expect(row()).toEqual(waiting);
+  });
+
   test("a voice message's toast says so too, with nothing to press", async () => {
     restoreBilling();
     restoreBilling = fakeBillingService({ name: "Equipe" });

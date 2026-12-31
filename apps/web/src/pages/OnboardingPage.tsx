@@ -16,7 +16,7 @@ import {
   useStartFirstAgent,
   type WorkspaceMode,
 } from "@agenteschat/client";
-import { billingHoldOf, planChoiceOf, planDiscountOf } from "@agenteschat/client/lib/billing";
+import { billingHoldOf, planChoiceOf, planDiscountOf, standingActive } from "@agenteschat/client/lib/billing";
 import { accountOutOfReach } from "@agenteschat/client/lib/deletion";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import {
@@ -685,6 +685,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
           <UnpaidNote
             orgId={unpaidElsewhere}
             org={me.data?.organizations.find((o) => o.id === unpaidElsewhere)}
+            readSince={me.dataUpdatedAt > save.submittedAt}
             billing={Boolean(authConfig?.billingUrl)}
           />
         )}
@@ -1248,19 +1249,31 @@ function StepHost({
 
 /**
  * Owning a workspace that waits for its first plan: said in place, with the way into that workspace (someone who came
- * back to this page after making it was looking for it, not for another) and the way to its plan. With that plan there
- * and its hold still lifting, that it has one.
+ * back to this page after making it was looking for it, not for another) and the way to its plan. With that plan there,
+ * its hold still lifting or gone, that it has one. `readSince`: `org` was read after the refusal, which an older read
+ * with no hold doesn't undo.
  */
-function UnpaidNote({ orgId, org, billing }: { orgId: string; org: OrgSummary | undefined; billing: boolean }) {
+function UnpaidNote({
+  orgId,
+  org,
+  readSince,
+  billing,
+}: {
+  orgId: string;
+  org: OrgSummary | undefined;
+  readSince: boolean;
+  billing: boolean;
+}) {
   const { t } = useTranslation();
-  const { words: lifting, loading } = useLiftingOf(org);
+  const { words, loading } = useLiftingOf(org);
+  const planned = words !== null || (readSince && org !== undefined && standingActive(org.standing));
   const name = org?.name;
   const navigate = useNavigate();
   return (
     <>
       <p className="onb__status ac-iconline" role="alert">
         <Icon name="pause" size={14} />
-        <span>{lifting ? t("surface.view.plan.has", { org: name }) : t("standing.createUnpaid")}</span>
+        <span>{planned ? t("surface.view.plan.has", { org: name }) : t("standing.createUnpaid")}</span>
       </p>
       {(name || billing) && (
         <div className="row">
@@ -1269,7 +1282,7 @@ function UnpaidNote({ orgId, org, billing }: { orgId: string; org: OrgSummary | 
               {t("standing.createUnpaidOpen", { name })}
             </Button>
           )}
-          {billing && !lifting && (
+          {billing && !planned && (
             <BillingLinkButton orgId={orgId} from="new_workspace" icon="external" {...(loading && UNSEEN)}>
               {t("standing.billing.cta.payment")}
             </BillingLinkButton>
