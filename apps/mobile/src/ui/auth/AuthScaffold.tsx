@@ -14,7 +14,7 @@ import { AgentAvatar } from "@/agent/AgentAvatar";
 import type { AgentLookInput } from "@/agent/looks";
 import type { AgentMode } from "@/agent/poses";
 import { Sky, WorkspaceSky } from "@/sky/Sky";
-import { useReadableSide } from "../area";
+import { useBleed, useReadableSide } from "../area";
 import { usePulse } from "../Skeleton";
 import { EVEN_LINES, Text } from "../Text";
 import { useTheme } from "../theme";
@@ -139,7 +139,9 @@ export function AuthScaffold({
   const insets = useSafeAreaInsets();
   // On a large screen the question and its answer keep to the readable column, the sky still edge to edge (ADR 0212).
   const side = useReadableSide();
-  const skyStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+  // The sky runs under what the system keeps at the window's sides too, where the page's words don't go.
+  const bleed = useBleed();
+  const skyStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...bleed.out } as const;
   const bar = toolbar ? TOOLBAR_HEIGHT : 0;
   // A field that has the focus as its screen comes in: the keyboard starts to come before the page listens for it, and
   // on a short window it stayed over the field. Asked once more when the keyboard is up.
@@ -156,13 +158,14 @@ export function AuthScaffold({
           and the footer stays over the keyboard, as it did on a screen that shrank. */}
       <KeyboardAwareScrollView
         ref={page}
+        style={bleed.out}
         mode="layout"
         bottomOffset={bar + FIELD_CLEARANCE}
         extraKeyboardSpace={bar}
         keyboardShouldPersistTaps="handled"
         // A drag down the screen takes the keyboard down with the finger, as the system's own forms do.
         keyboardDismissMode={DRAG_DISMISS}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 16 }}
+        contentContainerStyle={[bleed.in, { flexGrow: 1, paddingBottom: insets.bottom + 16 }]}
       >
         <View
           style={{ height: insets.top + SKY[sky], zIndex: 1 }}

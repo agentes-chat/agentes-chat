@@ -103,10 +103,13 @@ const LIST_UP_MAX_MS = 120;
 const OPAQUE_BAR = Platform.OS === "android";
 const ANDROID = Platform.OS === "android";
 
-/** What an iPhone's pushed conversation fills, its bar clear over it: the window, or its column of a large one. */
-const screenBox = (column: number | undefined) => {
+/**
+ * What an iPhone's pushed conversation fills, its bar clear over it: the window, or its column of a large one, clear of
+ * what the system keeps at its `sides`.
+ */
+const screenBox = (column: number | undefined, sides: { left: number; right: number }) => {
   const { width, height } = Dimensions.get("window");
-  return { width: column ?? width, height };
+  return { width: (column ?? width) - sides.left - sides.right, height };
 };
 
 /**
@@ -290,23 +293,28 @@ function Chat({
   // painted in the first frame, and the screen's layout corrects it where that is wrong. Peeked at (a preview of
   // another size) and on Android, it waits for that layout as before.
   const [wallSize, setWallSize] = useState<{ width: number; height: number } | null>(() =>
-    walled && Platform.OS === "ios" && !peeking ? screenBox(column) : null,
+    walled && Platform.OS === "ios" && !peeking ? screenBox(column, insets) : null,
+  );
+  // The background goes on to the window's edge, under the clock an iPhone Duo keeps at its right.
+  const wallBox = useMemo(
+    () => wallSize && { width: wallSize.width + insets.right, height: wallSize.height },
+    [wallSize, insets.right],
   );
   const screenSize = useRef<{ width: number; height: number } | null>(null);
   const walledRef = useRef(walled);
   walledRef.current = walled;
   // The box a push fills is already known. A preview needs its own measurement.
   const [{ listUp, size: openingSize }, askListUp] = useReducer(firstListFrame, sliding && !peeking, (fullPush) =>
-    initialListFrame(Platform.OS === "ios", fullPush, () => screenBox(column)),
+    initialListFrame(Platform.OS === "ios", fullPush, () => screenBox(column, insets)),
   );
   if (PERF_BENCH && listUp) markChatOpening("listUp");
   const fullPageReady = !peeking && Boolean((isThread ? threadMessages.data : top.data)?.length);
   useEffect(() => {
     if (listUp) return;
-    if (fullPageReady && !screenSize.current) startTransition(() => askListUp(screenBox(column)));
+    if (fullPageReady && !screenSize.current) startTransition(() => askListUp(screenBox(column, insets)));
     const timer = setTimeout(() => askListUp(null), LIST_UP_MAX_MS);
     return () => clearTimeout(timer);
-  }, [listUp, fullPageReady, column]);
+  }, [listUp, fullPageReady, column, insets]);
   const onScreenLayout = useCallback(
     (e: LayoutChangeEvent) => {
       if (PERF_BENCH) markChatOpening("layout");
@@ -840,7 +848,7 @@ function Chat({
         walled ? null : (
           <BarFade color={c.bg} bar={headerHeight} reach={UNDER_BAR_FADE} ownGround />
         )
-      ) : walled && wallSize ? (
+      ) : walled && wallBox ? (
         <>
           {isThread ? null : (
             <EdgeBlur edge="top" color={c.bg} hold={topHold} wash={false} style={{ top: 0, height: topBand }} />
@@ -848,8 +856,8 @@ function Chat({
           <WallpaperBand
             wallpaper={backdrop.wallpaper}
             strength={backdrop.strength}
-            width={wallSize.width}
-            height={wallSize.height}
+            width={wallBox.width}
+            height={wallBox.height}
             band={topBand}
             solid={topHold}
           />
@@ -858,7 +866,7 @@ function Chat({
       ) : (
         <BarFade color={c.bg} bar={headerHeight} />
       ),
-    [walled, wallSize, isThread, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
+    [walled, wallBox, isThread, headerHeight, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
   );
   // Over the conversation, under the header: the soft edge (`topEdge`) while the list doesn't draw it. Not under a
   // pinned bar or card: the list already starts below them, and a header-tall edge there was a dark band over the first
@@ -899,12 +907,12 @@ function Chat({
             onLayout={onScreenLayout}
           >
             {PERF_BENCH ? <OpeningMark at="wall" /> : null}
-            {walled && wallSize ? (
+            {walled && wallBox ? (
               <ChatWallpaper
                 wallpaper={backdrop.wallpaper}
                 strength={backdrop.strength}
-                width={wallSize.width}
-                height={wallSize.height}
+                width={wallBox.width}
+                height={wallBox.height}
                 style={styles.wallpaper}
               />
             ) : null}
@@ -1178,7 +1186,7 @@ function Chat({
                   measureDock={measureDock}
                   bottomPad={bottomPad}
                   walled={walled}
-                  wallSize={wallSize}
+                  wallSize={wallBox}
                   backdrop={backdrop}
                   keyboardAt={keyboardAt}
                   greeting={
