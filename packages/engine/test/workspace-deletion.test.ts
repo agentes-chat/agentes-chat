@@ -575,6 +575,26 @@ describe("deleting a workspace", () => {
     expect(events).toEqual([]);
   });
 
+  test("what the app said of the plan is kept with the deletion and in the feed, as its first request said it", async () => {
+    f = await setup();
+    enableOperatorEvents();
+    const ask = (said?: { planStays: true }) => scheduleDeletion(deletionDeps(), f.owner.id, f.org.id, "owner", said);
+    const kept = async () => (await feedOf("organization.deletion_requested")).map((e) => e.data);
+    // An app from before the field, then a newer one while it is being deleted already: it stays as first asked.
+    const old = { dueAt: (await ask()).dueAt.toISOString(), via: "owner" };
+    await ask({ planStays: true });
+    expect(await kept()).toEqual([old]);
+    // Taken back and asked again, each request says its own.
+    await restoreWorkspace(deletionDeps(), f.owner.id, f.org.id);
+    const said = { dueAt: (await ask({ planStays: true })).dueAt.toISOString(), via: "owner", planStays: true };
+    await ask();
+    expect(await kept()).toEqual([old, said]);
+    expect((await auditOf("organization.deletion_scheduled")).map((a) => a.details)).toEqual([old, said]);
+    await restoreWorkspace(deletionDeps(), f.owner.id, f.org.id);
+    const last = { dueAt: (await ask()).dueAt.toISOString(), via: "owner" };
+    expect(await kept()).toEqual([old, said, last]);
+  });
+
   test("holds refuse no deletion: a trust hold and the operator's deletion hold make the purge wait, billing holds don't; a suspension refuses its owners", async () => {
     f = await setup();
     const deps = deletionDeps();

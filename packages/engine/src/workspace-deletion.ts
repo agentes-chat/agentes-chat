@@ -260,9 +260,15 @@ export async function pruneDeletionCodes(db: Database, now = new Date()) {
  * Deletes a workspace after `WORKSPACE_DELETION_DAYS` (`org.delete` then): it turns read-only for everyone now, and
  * its work stops. `owner`: an owner asked (read again under the lock), refused while it is suspended, and its members are
  * emailed. `account`: its only member deleted their account, whatever its standing. Already being deleted, it keeps
- * its date (`scheduled` false) and nobody is told again.
+ * its date (`scheduled` false) and nobody is told again. `planStays`: the app said the plan goes on (`closeForDeletion`).
  */
-export async function scheduleDeletion(deps: DeletionDeps, actorId: string, orgId: string, via: DeletionVia) {
+export async function scheduleDeletion(
+  deps: DeletionDeps,
+  actorId: string,
+  orgId: string,
+  via: DeletionVia,
+  { planStays }: { planStays?: true } = {},
+) {
   const { dueAt, closed } = await deps.db.transaction(async (tx) => {
     await lockOrgMembers(tx, orgId);
     if (via === "owner") {
@@ -275,7 +281,7 @@ export async function scheduleDeletion(deps: DeletionDeps, actorId: string, orgI
       const refusal = closedRefusal(me.standing);
       if (refusal instanceof OrgPausedError) throw refusal;
     }
-    return closeForDeletion(tx, { actorId, orgId, via, emails: deps.emails });
+    return closeForDeletion(tx, { actorId, orgId, via, planStays, emails: deps.emails });
   });
   if (closed) await afterClosing(deps, closed);
   return { dueAt, scheduled: closed !== null };
@@ -286,11 +292,19 @@ export async function scheduleDeletion(deps: DeletionDeps, actorId: string, orgI
  * `WORKSPACE_DELETION_DAYS` out, who asked, the audit row, the operator's event and `org.delete` at the date. A computer
  * it still waits for is awaited no more, as for a hold. With `emails` and an owner's deletion, every member is told in
  * their language and time zone. The jobs carry no org_id, so the workspace's cascade leaves them. `closed` is null when
- * it already was being deleted: it keeps its date.
+ * it already was being deleted: it keeps its date, and what the first request said. `planStays`, kept in the audit row
+ * and the event: whoever asked read that the plan stays with its payer and goes on renewing. A billing service stops the
+ * renewal without it, as older apps say (ADR 0079).
  */
 export async function closeForDeletion(
   tx: Executor,
-  input: { actorId: string; orgId: string; via: DeletionVia; emails?: { publicUrl: string } | null },
+  input: {
+    actorId: string;
+    orgId: string;
+    via: DeletionVia;
+    planStays?: true;
+    emails?: { publicUrl: string } | null;
+  },
 ): Promise<{ dueAt: Date; closed: Closed | null }> {
   const { actorId, orgId, via } = input;
   const [row] = await tx
@@ -315,18 +329,19 @@ export async function closeForDeletion(
     .delete(machineProvisioning)
     .where(and(eq(machineProvisioning.orgId, orgId), ne(machineProvisioning.state, "ready")));
   const due = dueAt.toISOString();
+  const said = { dueAt: due, via, ...(input.planStays ? { planStays: true } : {}) };
   await recordAudit(tx, {
     orgId,
     actor: { type: "person", id: actorId },
     action: "organization.deletion_scheduled",
     target: { type: "organization", id: orgId },
-    details: { dueAt: due, via },
+    details: said,
   });
   await recordOperatorEvent(tx, {
     type: "organization.deletion_requested",
     orgId,
     userId: actorId,
-    data: { dueAt: due, via },
+    data: said,
   });
   const by = { id: actorId, name: await nameOf(tx, actorId) };
   if (input.emails && via === "owner") {
