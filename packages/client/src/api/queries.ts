@@ -186,6 +186,7 @@ import type {
   ConnectionAudience,
   ConnectionResources,
   CustomServer,
+  DeleteWorkspaceInput,
   DeletionProofInput,
   DirectMessage,
   DmRead,
@@ -1219,7 +1220,7 @@ export function useDeleteWorkspace(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (proof: DeletionProofInput) => api.orgs.deleteWorkspace(orgId, proof),
+    mutationFn: (input: DeleteWorkspaceInput) => api.orgs.deleteWorkspace(orgId, input),
     meta: { silent: true },
     onSuccess: ({ dueAt }) => {
       const me = qc.getQueryData<Me | null>(keys.me);

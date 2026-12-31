@@ -734,6 +734,12 @@ export interface DeletionProofInput {
   password?: string;
 }
 
+/** `POST /organizations/{id}/deletion`: the proof, and what the person was told of the plan. */
+export interface DeleteWorkspaceInput extends DeletionProofInput {
+  /** The app said that the plan stays with whoever pays for it and goes on renewing (ADR 0079). Left out otherwise. */
+  planStays?: true;
+}
+
 /** `GET /account/deletion`: what deleting my account would close, leave and remove. */
 export interface AccountDeletionPlan {
   /**
@@ -8641,7 +8647,7 @@ export type BrainUnavailable =
   | "not_installed"
   /** Its runner hasn't said which CLIs it has yet. */
   | "not_reported"
-  /** Its runner doesn't run this CLI on the computer's system (Cursor on Windows, for one). */
+  /** Its runner doesn't run this CLI on the computer's system (Devin on Windows, for one). */
   | "system"
   /** It is there and can't start: the computer's row has its error (`Machine.cliErrors`). */
   | "cant_start"
