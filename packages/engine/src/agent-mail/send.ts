@@ -106,10 +106,13 @@ export function signed(
   return [...lines, "", ...signature].join("\n").trimStart();
 }
 
-/** Why this email doesn't leave now; null: it may. The admins hear of a pause met here (`tellOfPause`). */
+/**
+ * Why this email doesn't leave now; null: it may. The admins hear of a pause met here (`tellOfPause`). `tellsTeam`: the
+ * words may say whose address is a colleague's.
+ */
 export async function sendStopped(
   db: Executor,
-  { addressId, recipients }: { addressId: string | null; recipients: string[] },
+  { addressId, recipients, tellsTeam }: { addressId: string | null; recipients: string[]; tellsTeam?: boolean },
   now: Date,
 ): Promise<{ code: keyof typeof STOPPED; message: string } | null> {
   const settings = addressId ? await mailSettings(db, { id: addressId }) : null;
@@ -119,7 +122,7 @@ export async function sendStopped(
   const { orgId, agentId } = settings.address;
   if (settings.agent.archivedAt) return stopped("archived");
   if (await standingRefusal(db, orgId, agentId)) return stopped("workspace_paused");
-  const off = await switchedOff(db, orgId, recipients);
+  const off = await switchedOff(db, tellsTeam ? orgId : null, recipients);
   if (off) return stopped("recipient_off", ` ${off}`);
   const health = await emailHealth(db, orgId, now);
   if (health.status !== "paused") return null;
@@ -129,10 +132,10 @@ export async function sendStopped(
 
 /**
  * Which of `recipients` are agents' addresses that are off, in words for the agent; null: none. Their inboxes refuse
- * email, which would come back and count in the workspace's bounces. Of another workspace's it says only what its mail
- * server would.
+ * email, which would come back and count in the workspace's bounces. Of one that isn't of the workspace `team` it says
+ * only what its mail server would.
  */
-async function switchedOff(db: Executor, orgId: string, recipients: string[]): Promise<string | null> {
+async function switchedOff(db: Executor, team: string | null, recipients: string[]): Promise<string | null> {
   const rows = await db
     .select({ address: agentAddresses.address, orgId: agentAddresses.orgId })
     .from(agentAddresses)
@@ -142,7 +145,7 @@ async function switchedOff(db: Executor, orgId: string, recipients: string[]): P
   const off = recipients.filter((a) => owner.has(mailboxOf(a)));
   return [
     ...off.map((a) =>
-      owner.get(mailboxOf(a)) === orgId
+      owner.get(mailboxOf(a)) === team
         ? `${a} is a colleague agent's, whose email is turned off: write to them in the chat instead.`
         : `${a} takes no email.`,
     ),
@@ -157,16 +160,16 @@ export const pausedWhy = ({ metric, resumesAt }: Awaited<ReturnType<typeof email
  * Sends one email of a run's tool call (`key`: the call's own; `approvalId`: a person said yes to it). The same call
  * again only tells what became of the email it began, so it never leaves twice. The caller checked who may receive it;
  * this checks what may have changed since, and the limits, one send of the workspace at a time. `attach`: the files it
- * carries, or why it can't go with them.
+ * carries, or why it can't go with them. `tellsTeam`: as `sendStopped` takes it.
  */
 export async function sendOwnEmail(
   db: Database,
-  call: { orgId: string; agentId: string; runId: string; key: string; approvalId?: string },
+  call: { orgId: string; agentId: string; runId: string; key: string; approvalId?: string; tellsTeam?: boolean },
   email: OwnEmail,
   attach: () => SentFile[] | Promise<SentFile[] | string> = () => [],
   now = new Date(),
 ): Promise<SendResult> {
-  const { orgId, agentId, runId, key, approvalId } = call;
+  const { orgId, agentId, runId, key, approvalId, tellsTeam } = call;
   // A file may have changed since the call began the email, which takes nothing back.
   const [begun] = await db.select().from(agentMailItems).where(eq(agentMailItems.sendKey, key));
   if (begun) return outcome(begun) ?? LATER;
@@ -203,7 +206,7 @@ export async function sendOwnEmail(
       if (answered?.state === "held") return refused("This email is in Spam now, so it is not answered.");
     }
     const recipients = everyone(mail);
-    const stopped = await sendStopped(tx, { addressId: mail.addressId, recipients }, now);
+    const stopped = await sendStopped(tx, { addressId: mail.addressId, recipients, tellsTeam }, now);
     if (stopped) return refused(stopped.message);
     const limit = await sendLimitReached(tx, { orgId, agentId }, recipients, now);
     if (limit) return refused(limit);
