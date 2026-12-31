@@ -75,8 +75,7 @@ export function createWithdrawRequestToolSource(deps: { pubsub?: PubSub } = {}):
           : { content: "Only the person who asked for this work can change it." };
       }
       // It reads the reason: what this run was asked is behind it too from then on (`askedOfRuns`).
-      if (reason && waiting && !waiting.workId)
-        await addRunStep(ctx.db, waiting, "context", { [CARRIES_ON]: ctx.runId });
+      if (reason && waiting) await addRunStep(ctx.db, waiting, "context", { [CARRIES_ON]: ctx.runId });
       if (open.kind === "approval")
         return (await withdrawApproval(d, ctx, id, reason))
           ? { content: "Withdrawn: it will not be done, and nobody waits on it." }

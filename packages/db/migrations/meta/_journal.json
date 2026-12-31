@@ -3671,10 +3671,38 @@
       "breakpoints": true
     },
     {
-      "idx": 577,
+      "idx": 578,
       "version": "7",
-      "when": 1798660725342,
-      "tag": "0577_right_hand_own_rights",
+      "when": 1798660354201,
+      "tag": "0578_skill_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 579,
+      "version": "7",
+      "when": 1798660354202,
+      "tag": "0579_wiki_folders_git_and_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 580,
+      "version": "7",
+      "when": 1798660354203,
+      "tag": "0580_connector_audience",
+      "breakpoints": true
+    },
+    {
+      "idx": 581,
+      "version": "7",
+      "when": 1798660354204,
+      "tag": "0581_skill_approver_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 582,
+      "version": "7",
+      "when": 1798674672954,
+      "tag": "0582_right_hand_own_rights",
       "breakpoints": true
     }
   ]

@@ -25,8 +25,10 @@ import { hookMethodsOf, routineHookKeys } from "./routine-hooks";
 import { nextRoutineTime, requireHearingsOwner, requireTrustSetter, updateRoutine } from "./routines";
 import { enqueueIndex } from "./search";
 import { revertSettings } from "./settings-proposals";
+import { requireRightHandWriter } from "./skill-access";
+import { changeRedone, changeUndone } from "./skill-changes";
 import { restoreSkillSnapshot, type SkillSnapshot } from "./skill-updates";
-import { requireRightHandWriter, sameSkillScope, writeSkillBody } from "./skills";
+import { sameSkillScope, writeSkillBody } from "./skills";
 import { closeThread, getThread, reopenThread, updateThread } from "./threads";
 import { canonicalJson } from "./tools/json-schema";
 import { deleteWikiPage, getWikiPage, getWikiVersion, restoreWikiPage, updateWikiPage } from "./wiki";
@@ -680,7 +682,11 @@ handlers["skill.updated"] = async (deps, a, _userId, direction) => {
     const [from, to] = (direction === "undo" ? [a.after, a.before] : [a.before, a.after]) as SkillSnapshot[];
     const at = direction === "undo" ? skill.version === from?.version : skill.body === from?.body;
     if (!from || !to || !at || (direction === "redo" && skill.description !== from.description)) throw changedSince();
-    await restoreSkillSnapshot(deps.db, skill, to);
+    const row = await restoreSkillSnapshot(deps.db, skill, to);
+    // One a person had approved waits for them again, as undone on the skill's page (`undoSkillUpdate`).
+    const { changeId } = obj(a.params);
+    if (typeof changeId === "string")
+      await (direction === "undo" ? changeUndone(deps, skill, changeId) : changeRedone(deps.db, changeId, row.version));
     return undefined;
   }
   const [from, to] =

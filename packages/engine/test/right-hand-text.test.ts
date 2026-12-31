@@ -1,11 +1,17 @@
 import { afterEach, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  approveSkillChange,
+  changeSkillAccess,
   createRole,
   decideProposal,
+  deleteSkill,
   editAgent,
   enabledSkills,
   ensureRightHand,
+  getSkill,
+  listSkills,
+  openSkillChanges,
   saveSkill,
   setAgentSkills,
   setMemberRoles,
@@ -38,11 +44,11 @@ async function world() {
   const lead = await addMember(f.db, f.org.id, "member", "lia");
   await setMemberRoles(f.db, f.owner.id, f.org.id, lead.id, [edits.id]);
   const admin = await addMember(f.db, f.org.id, "admin", "walt");
-  const skill = (userId: string, name: string, owner?: string) =>
+  const skill = (userId: string, name: string, owner?: string, body = "# Steps\n1. Do it.") =>
     saveSkill({ db: f.db, blobs: f.artifactDeps.blobs }, userId, f.org.id, {
       name,
       description: "How to do it.",
-      body: "# Steps\n1. Do it.",
+      body,
       metadata: {},
       source: "manual",
       ...(owner ? { owner } : {}),
@@ -107,12 +113,29 @@ test("the team's skills it has on: which, and what they say", async () => {
   // Sent again as it is (a page saves its whole list), nothing changes and nothing is refused.
   await on(lead.id, lodi);
   await expect(on(lead.id, lodi, false)).rejects.toMatchObject(refused);
-  await expect(updateSkill(deps, lead.id, org.id, team.id, { body: "# Steps\n1. After." })).rejects.toMatchObject(
-    refused,
-  );
-  // The same name saved again is a new version of it.
-  await expect(skill(lead.id, "send-invoices")).rejects.toMatchObject(refused);
-  await updateSkill(deps, admin.id, org.id, team.id, { body: "# Steps\n1. After." });
+  // Lia answers for it, and still what she writes, by hand or as the same name saved again, waits for an administrator.
+  await updateSkill(deps, lead.id, org.id, team.id, { body: "# Steps\n1. After." });
+  await skill(lead.id, "send-invoices", undefined, "# Steps\n1. Later.");
+  const [change] = await openSkillChanges(db, lead.id, org.id, team.id);
+  if (!change) throw new Error("no change");
+  expect(change).toMatchObject({ status: "waiting", mayDecide: false });
+  expect((await getSkill(db, lead.id, org.id, team.id)).body).toBe("# Steps\n1. Before.");
+  await expect(approveSkillChange(deps, lead.id, org.id, change.id)).rejects.toMatchObject({
+    code: "skill.not_decider",
+  });
+  const asked = await db.select().from(schema.notifications).where(eq(schema.notifications.kind, "skill_update"));
+  expect(asked.flatMap((n) => (n.doneAt ? [] : n.userId)).sort()).toEqual([f.owner.id, admin.id].sort());
+  await expect(deleteSkill(db, lead.id, org.id, team.id)).rejects.toMatchObject(refused);
+  // Who sees it stays hers to say.
+  expect((await listSkills(db, lead.id, org.id)).find((s) => s.id === team.id)?.you).toEqual({
+    level: "suggest",
+    manages: true,
+    answers: false,
+    deletes: false,
+  });
+  await changeSkillAccess(db, lead.id, org.id, team.id, { everyone: "use" });
+  await approveSkillChange(deps, admin.id, org.id, change.id);
+  expect((await getSkill(db, lead.id, org.id, team.id)).body).toBe("# Steps\n1. Later.");
 
   // Their own skill, on for it in their conversations alone, doesn't become everyone's when they share it.
   const mine = await skill(lead.id, "my-way", lead.id);

@@ -80,15 +80,8 @@ import {
   settingsRows,
   type WantedLine,
 } from "../settings-proposals";
-import {
-  editedByAgents,
-  onRightHand,
-  pinBlobs,
-  runsCode,
-  skillFolderFiles,
-  writeSkillBody,
-  writeSkillChange,
-} from "../skills";
+import { onRightHand } from "../skill-access";
+import { editedByAgents, pinBlobs, runsCode, skillFolderFiles, writeSkillBody, writeSkillChange } from "../skills";
 import { ALL_TOOLS, type ScopeGrant } from "../tools/scopes";
 import {
   type ContextItem,

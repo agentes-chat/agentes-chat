@@ -15,15 +15,6 @@ import { joinNames, relativeTime } from "./format";
 import { headingOf } from "./markdown";
 import { ownerSplit, ownerTabsShown } from "./owner-split";
 
-/**
- * Whether only an administrator changes this skill (the server's `requireRightHandWriter`): a team one the right hand
- * has on, which it follows in everyone's own conversation with it.
- */
-export const rightHandFollows = (
-  skill: Pick<Skill, "ownerUserId" | "agentIds"> | undefined,
-  rightHandId: string | undefined,
-) => !!skill && !skill.ownerUserId && !!rightHandId && (skill.agentIds ?? []).includes(rightHandId);
-
 /** A save refused because the skill moved past the version it was begun on (`saveSkillText`). */
 export const skillChangedMeanwhile = (error: unknown) =>
   error instanceof ApiError && error.code === "skill.changed_meanwhile";
@@ -193,7 +184,10 @@ export function skillUpdateErrorText(t: TFunction, code: string) {
 
 /** A daily update refused for its starter's rights: "Ligar de novo" turns it on again with the presser's. */
 export const relightsSkillUpdate = (code: string | null | undefined) =>
-  code === "skill.auto_update_owner_gone" || code === "auto_update_owner_gone" || code === "forbidden";
+  code === "skill.auto_update_owner_gone" ||
+  code === "auto_update_owner_gone" ||
+  code === "forbidden" ||
+  code === "connector.not_for_you";
 
 /** The update from its link that waits for a person (not kept out), or null. */
 export const waitingUpdate = (s: Pick<Skill, "pendingUpdate">) =>
@@ -278,7 +272,9 @@ export function skillUpdateWords(t: TFunction, lang: string, s: SkillDetail) {
       ? {
           title: pending.edited
             ? t("skills.pending.edited")
-            : t("skills.pending.title", { files: pending.scripts.join(", ") }),
+            : pending.scripts.length > 0
+              ? t("skills.pending.title", { files: pending.scripts.join(", ") })
+              : t("skills.pending.titleText"),
           since: t("skills.pending.linkSince", { when: when(pending.at) }),
           lead: [
             ...(pending.edited ? [t("skills.pending.editedLead")] : []),
