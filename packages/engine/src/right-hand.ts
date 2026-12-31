@@ -22,6 +22,7 @@ import {
 } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
+import { PERSONAL_BROWSER } from "./browser/types";
 import { caches } from "./cache";
 import { ForbiddenError } from "./errors";
 import type { ModelGateway } from "./gateway";
@@ -509,9 +510,16 @@ const RIGHT_HAND_UP_FRONT = [
   "cancel_reminder",
 ] as const;
 
-/** The tool groups of a run whose Claude Code turns are locked to our tools (`LOCKED_RUN`). */
-export const lockedToolGroups = (agent: Pick<Agent, "builtin">): string[] =>
-  isRightHand(agent) ? [LOCKED_RUN, "setup", ...RIGHT_HAND_UP_FRONT.map(upFrontTool)] : [LOCKED_RUN];
+/**
+ * The tool groups of a run whose Claude Code turns are locked to our tools (`LOCKED_RUN`). The person's own browser is
+ * listed wherever the run has it: its page is read before the first turn, and its lines run as they are written, which
+ * a call through `use_tool` doesn't do (ADR 0341 §7).
+ */
+export const lockedToolGroups = (agent: Pick<Agent, "builtin">): string[] => [
+  LOCKED_RUN,
+  upFrontTool(PERSONAL_BROWSER),
+  ...(isRightHand(agent) ? ["setup", ...RIGHT_HAND_UP_FRONT.map(upFrontTool)] : []),
+];
 
 /** Whether a computer turn has no shell of its own (`turnLock`: `chat` or `files`). */
 export const locksTurn = async (...args: Parameters<typeof turnLock>) => (await turnLock(...args)) !== null;

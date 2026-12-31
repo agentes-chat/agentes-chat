@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { createMemoryRateLimiter, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
+import { createMemoryPubSub, createMemoryRateLimiter, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, desc, eq, schema, sql, tracingLogger } from "@agenteschat/db";
 import { type ModelRequest, ProviderError } from "@agenteschat/providers";
 import { everyToolSource } from "../eval/turns";
@@ -13,6 +13,7 @@ import {
   createApprovalRequestToolSource,
   createIntegrationApp,
   createJobHandlers,
+  createPersonalBrowserToolSource,
   createProductHelpToolSource,
   createTeamStatusToolSource,
   decideApproval,
@@ -49,6 +50,9 @@ afterEach(async () => {
   f = undefined;
   await current?.close();
 });
+
+/** A locked run's groups, but the right hand's. */
+const LOCKED = ["locked_run", "tool:personal_browser"];
 
 type Listed = { groups: string[] | undefined; tools: BrainTool[]; every: BrainTool[]; turn: BrainTurn };
 
@@ -88,6 +92,7 @@ async function world(
       createApprovalRequestToolSource(),
       createProductHelpToolSource("selfhost"),
       createTeamStatusToolSource(),
+      createPersonalBrowserToolSource({ pubsub: createMemoryPubSub(), secret: "test" }),
     ],
   });
   f = fx;
@@ -270,7 +275,7 @@ test("what a locked turn doesn't list runs through use_tool, asks as itself, and
   expect(await lastRun(w.fx)).toMatchObject({ status: "done" });
   const [before, after] = w.listed as [Listed, Listed];
   said("an agent with Run code off", before);
-  expect(before.groups).toEqual(["locked_run"]);
+  expect(before.groups).toEqual(LOCKED);
   expect(names(before.tools)).not.toContain("deploy_service");
   expect(JSON.stringify(after.tools)).toBe(JSON.stringify(before.tools));
   // What was decided reads under the tool's own name, as after a direct call.
@@ -312,7 +317,7 @@ test("an app's message lists short; a person's message and Files only list every
   said("an app's message", outside);
   expect(person.groups).toEqual([EVERY_TOOL]);
   expect(JSON.stringify(person.tools)).toBe(JSON.stringify(person.every));
-  expect(outside.groups).toEqual(["locked_run"]);
+  expect(outside.groups).toEqual(LOCKED);
   expect(sizeOf(outside.tools)).toBeLessThan(sizeOf(outside.every) / 2);
   // Each run's list goes with the lock its turns get.
   const lock = async (runId: string) => {
@@ -349,7 +354,29 @@ test("a computer whose commands are off lists short", async () => {
   const access = { tools: { commands: false, claude: true } } as MachineStatus["access"];
   const w = await world({ status: { access } });
   await w.post(w.fx.general.id, "@dev is the site up?");
-  expect(w.listed[0]?.groups).toEqual(["locked_run"]);
+  expect(w.listed[0]?.groups).toEqual(LOCKED);
+}, 60_000);
+
+test("the person's own browser is in hand in a locked turn, only where the run has it", async () => {
+  const w = await world();
+  const { fx } = w;
+  const orgId = fx.org.id;
+  const agentId = fx.agent.id;
+  await fx.db.delete(schema.agentScopes).where(eq(schema.agentScopes.scope, "sandbox:run"));
+  await grantScopes(fx.db, orgId, agentId, [{ connectionId: null, scope: "browser:use" }]);
+  const [device] = await fx.db
+    .insert(schema.browserDevices)
+    .values({ orgId, ownerUserId: fx.owner.id, tokenHash: "x" })
+    .returning();
+  await fx.db.insert(schema.browserDeviceGrants).values({ orgId, deviceId: device?.id ?? "", agentId });
+  const dm = await openDm(fx.db, fx.owner.id, orgId, { agentId });
+  await w.post(dm.id, "Fill in the form in my browser");
+  await w.post(fx.general.id, "@dev is the site up?");
+  const [alone, channel] = w.listed as [Listed, Listed];
+  expect(alone.groups).toEqual(LOCKED);
+  expect(names(alone.tools)).toContain("personal_browser");
+  expect(names(channel.every)).not.toContain("personal_browser");
+  expect(names(channel.tools)).not.toContain("personal_browser");
 }, 60_000);
 
 test("the key standing in for Lodi's plan lists the core tools, and its plan's own list again when the key is refused", async () => {

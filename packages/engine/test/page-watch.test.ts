@@ -4,7 +4,9 @@ import {
   approvalsLevelOf,
   grantScopes,
   localToolPrompt,
+  lockAtStart,
   ownMcpFields,
+  runAuthorityById,
   SANDBOX_SCOPE,
   tellPageWatch,
   turnLock,
@@ -74,6 +76,9 @@ test("the turn a watched page wakes has no shell, none of the owner's servers an
   if (!run) throw new Error("no run");
   const turn = { orgId, agentId, runId: run.id };
   expect(await turnLock(f.db, agent, turn)).toBe("chat");
+  // The list the run starts with goes by the same lock.
+  const authority = () => runAuthorityById(deps.db, orgId, run.id);
+  expect(await lockAtStart(deps, agent, authority)).toBe("chat");
   expect(
     await ownMcpFields(deps, { ...turn, session: { machineId: mac.machineId } }, { id: agentId, handle: "dev" }, false),
   ).toEqual({ withheld: [{ name: "notes", why: expect.stringContaining("page"), reason: "watch" }] });
