@@ -75,7 +75,7 @@ import { Route as OrgOrgIdSkillsIndexRouteImport } from './routes/org.$orgId.ski
 import { Route as OrgOrgIdSkillsSkillIdRouteImport } from './routes/org.$orgId.skills.$skillId'
 import { Route as OrgOrgIdThreadsIndexRouteImport } from './routes/org.$orgId.threads.index'
 import { Route as OrgOrgIdThreadsThreadIdRouteImport } from './routes/org.$orgId.threads.$threadId'
-import { Route as OrgOrgIdWikiSlugRouteImport } from './routes/org.$orgId.wiki_.$slug'
+import { Route as OrgOrgIdWikiSlugRouteImport } from './routes/org.$orgId.wiki.$slug'
 import { Route as OrgOrgIdAgentsAgentIdIndexRouteImport } from './routes/org.$orgId.agents.$agentId.index'
 import { Route as OrgOrgIdAgentsAgentIdMemoryRouteImport } from './routes/org.$orgId.agents.$agentId.memory'
 import { Route as OrgOrgIdAppTestRunsAppIndexRouteImport } from './routes/org.$orgId.app-test-runs.$app.index'
@@ -436,9 +436,9 @@ const OrgOrgIdThreadsThreadIdRoute = OrgOrgIdThreadsThreadIdRouteImport.update({
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
 const OrgOrgIdWikiSlugRoute = OrgOrgIdWikiSlugRouteImport.update({
-  id: '/wiki_/$slug',
-  path: '/wiki/$slug',
-  getParentRoute: () => OrgOrgIdRoute,
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => OrgOrgIdWikiRoute,
 } as any)
 const OrgOrgIdAgentsAgentIdIndexRoute =
   OrgOrgIdAgentsAgentIdIndexRouteImport.update({
@@ -633,7 +633,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/team': typeof OrgOrgIdTeamRoute
   '/org/$orgId/unreads': typeof OrgOrgIdUnreadsRoute
   '/org/$orgId/waiting': typeof OrgOrgIdWaitingRoute
-  '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
+  '/org/$orgId/wiki': typeof OrgOrgIdWikiRouteWithChildren
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
   '/org/$orgId/app-conversation/$app': typeof OrgOrgIdAppConversationAppRoute
@@ -726,7 +726,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/team': typeof OrgOrgIdTeamRoute
   '/org/$orgId/unreads': typeof OrgOrgIdUnreadsRoute
   '/org/$orgId/waiting': typeof OrgOrgIdWaitingRoute
-  '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
+  '/org/$orgId/wiki': typeof OrgOrgIdWikiRouteWithChildren
   '/org/$orgId': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
   '/org/$orgId/app-conversation/$app': typeof OrgOrgIdAppConversationAppRoute
@@ -821,7 +821,7 @@ export interface FileRoutesById {
   '/org/$orgId/team': typeof OrgOrgIdTeamRoute
   '/org/$orgId/unreads': typeof OrgOrgIdUnreadsRoute
   '/org/$orgId/waiting': typeof OrgOrgIdWaitingRoute
-  '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
+  '/org/$orgId/wiki': typeof OrgOrgIdWikiRouteWithChildren
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
   '/org/$orgId/app-conversation/$app': typeof OrgOrgIdAppConversationAppRoute
@@ -836,7 +836,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/$section': typeof OrgOrgIdSettingsSectionRoute
   '/org/$orgId/skills/$skillId': typeof OrgOrgIdSkillsSkillIdRoute
   '/org/$orgId/threads/$threadId': typeof OrgOrgIdThreadsThreadIdRoute
-  '/org/$orgId/wiki_/$slug': typeof OrgOrgIdWikiSlugRoute
+  '/org/$orgId/wiki/$slug': typeof OrgOrgIdWikiSlugRoute
   '/org/$orgId/apps/': typeof OrgOrgIdAppsIndexRoute
   '/org/$orgId/code/': typeof OrgOrgIdCodeIndexRoute
   '/org/$orgId/dashboards/': typeof OrgOrgIdDashboardsIndexRoute
@@ -1119,7 +1119,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/$section'
     | '/org/$orgId/skills/$skillId'
     | '/org/$orgId/threads/$threadId'
-    | '/org/$orgId/wiki_/$slug'
+    | '/org/$orgId/wiki/$slug'
     | '/org/$orgId/apps/'
     | '/org/$orgId/code/'
     | '/org/$orgId/dashboards/'
@@ -1648,12 +1648,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdThreadsThreadIdRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
-    '/org/$orgId/wiki_/$slug': {
-      id: '/org/$orgId/wiki_/$slug'
-      path: '/wiki/$slug'
+    '/org/$orgId/wiki/$slug': {
+      id: '/org/$orgId/wiki/$slug'
+      path: '/$slug'
       fullPath: '/org/$orgId/wiki/$slug'
       preLoaderRoute: typeof OrgOrgIdWikiSlugRouteImport
-      parentRoute: typeof OrgOrgIdRoute
+      parentRoute: typeof OrgOrgIdWikiRoute
     }
     '/org/$orgId/agents/$agentId/': {
       id: '/org/$orgId/agents/$agentId/'
@@ -1833,6 +1833,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface OrgOrgIdWikiRouteChildren {
+  OrgOrgIdWikiSlugRoute: typeof OrgOrgIdWikiSlugRoute
+}
+
+const OrgOrgIdWikiRouteChildren: OrgOrgIdWikiRouteChildren = {
+  OrgOrgIdWikiSlugRoute: OrgOrgIdWikiSlugRoute,
+}
+
+const OrgOrgIdWikiRouteWithChildren = OrgOrgIdWikiRoute._addFileChildren(
+  OrgOrgIdWikiRouteChildren,
+)
+
 interface OrgOrgIdRouteChildren {
   OrgOrgIdAppExecutionsRoute: typeof OrgOrgIdAppExecutionsRoute
   OrgOrgIdApprovalsRoute: typeof OrgOrgIdApprovalsRoute
@@ -1851,7 +1863,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdTeamRoute: typeof OrgOrgIdTeamRoute
   OrgOrgIdUnreadsRoute: typeof OrgOrgIdUnreadsRoute
   OrgOrgIdWaitingRoute: typeof OrgOrgIdWaitingRoute
-  OrgOrgIdWikiRoute: typeof OrgOrgIdWikiRoute
+  OrgOrgIdWikiRoute: typeof OrgOrgIdWikiRouteWithChildren
   OrgOrgIdIndexRoute: typeof OrgOrgIdIndexRoute
   OrgOrgIdAgentsNewRoute: typeof OrgOrgIdAgentsNewRoute
   OrgOrgIdAppConversationAppRoute: typeof OrgOrgIdAppConversationAppRoute
@@ -1866,7 +1878,6 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsSectionRoute: typeof OrgOrgIdSettingsSectionRoute
   OrgOrgIdSkillsSkillIdRoute: typeof OrgOrgIdSkillsSkillIdRoute
   OrgOrgIdThreadsThreadIdRoute: typeof OrgOrgIdThreadsThreadIdRoute
-  OrgOrgIdWikiSlugRoute: typeof OrgOrgIdWikiSlugRoute
   OrgOrgIdAppsIndexRoute: typeof OrgOrgIdAppsIndexRoute
   OrgOrgIdCodeIndexRoute: typeof OrgOrgIdCodeIndexRoute
   OrgOrgIdDashboardsIndexRoute: typeof OrgOrgIdDashboardsIndexRoute
@@ -1918,7 +1929,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdTeamRoute: OrgOrgIdTeamRoute,
   OrgOrgIdUnreadsRoute: OrgOrgIdUnreadsRoute,
   OrgOrgIdWaitingRoute: OrgOrgIdWaitingRoute,
-  OrgOrgIdWikiRoute: OrgOrgIdWikiRoute,
+  OrgOrgIdWikiRoute: OrgOrgIdWikiRouteWithChildren,
   OrgOrgIdIndexRoute: OrgOrgIdIndexRoute,
   OrgOrgIdAgentsNewRoute: OrgOrgIdAgentsNewRoute,
   OrgOrgIdAppConversationAppRoute: OrgOrgIdAppConversationAppRoute,
@@ -1933,7 +1944,6 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsSectionRoute: OrgOrgIdSettingsSectionRoute,
   OrgOrgIdSkillsSkillIdRoute: OrgOrgIdSkillsSkillIdRoute,
   OrgOrgIdThreadsThreadIdRoute: OrgOrgIdThreadsThreadIdRoute,
-  OrgOrgIdWikiSlugRoute: OrgOrgIdWikiSlugRoute,
   OrgOrgIdAppsIndexRoute: OrgOrgIdAppsIndexRoute,
   OrgOrgIdCodeIndexRoute: OrgOrgIdCodeIndexRoute,
   OrgOrgIdDashboardsIndexRoute: OrgOrgIdDashboardsIndexRoute,

@@ -163,7 +163,7 @@ function computer({
     } else {
       one.exited = new Promise((resolve) => stdin.on("end", () => resolve(0)));
       stdin.resume();
-      say({ type: "hello", token: "", version: "0", protocol: 128, os: "linux", arch: "x64" });
+      say({ type: "hello", token: "", version: "0", protocol: 130, os: "linux", arch: "x64" });
     }
     void one.exited.then(() => (one.isGone = true));
     return one;

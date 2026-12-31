@@ -3066,7 +3066,7 @@ export class BrowserManager {
   }
 
   /**
-   * `browser.look` (protocol 130, ADR 0412 §11): a page of the server's as somebody would see it, in a Chrome of its own
+   * `browser.look` (protocol 132, ADR 0412 §11): a page of the server's as somebody would see it, in a Chrome of its own
    * with no window, no port and nobody signed in (`lookAtPage`). One at a time for an agent.
    */
   async look(

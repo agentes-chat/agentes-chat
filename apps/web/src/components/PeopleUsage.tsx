@@ -19,6 +19,7 @@ import {
   useRoles,
   useSetPersonLimits,
 } from "@agenteschat/client";
+import { amountProblem, amountText, parseAmount } from "@agenteschat/client/lib/amounts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   formatDecimal,
@@ -47,7 +48,6 @@ import {
   usagePeriod,
 } from "@agenteschat/client/lib/person-usage";
 import { rolePicksInSight, settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
-import { parseAmount } from "@agenteschat/client/lib/text";
 import {
   AvatarStack,
   agentGradient,
@@ -63,7 +63,6 @@ import {
   GroupHeading,
   Icon,
   InfoHint,
-  Input,
   Locked,
   Meter,
   Refreshing,
@@ -89,6 +88,7 @@ import type { TFunction } from "i18next";
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
+import { AmountInput } from "@/components/AmountInput";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { AgentsAiTab } from "@/components/ai/AgentsAiTab";
 import { fileSaver } from "@/components/artifacts/fileSaver";
@@ -155,7 +155,7 @@ export function UsageTabs({
   const show = (next: UsageTab) =>
     void navigate({
       to: ".",
-      search: ((s: Record<string, unknown>) => ({ ...s, tab: next, person: undefined })) as never,
+      search: ((s: Record<string, unknown>) => ({ ...s, tab: next, person: undefined, by: undefined })) as never,
       replace: true,
       resetScroll: false,
     });
@@ -752,8 +752,12 @@ function PersonDrawer({
   const l = data?.limit;
   const paid = data?.estimated && paidText(t, i18n.language, data.paidUsd);
   const submitRaise = () => {
-    const v = parseAmount(raising ?? "");
-    if (!userId || !(v > 0)) return;
+    const v = parseAmount(raising ?? "", i18n.language);
+    if (!userId || raising === null) return;
+    if (!(v > 0)) {
+      toast.show(amountProblem(t, i18n.language, raising) ?? t("agent.budgetInvalid"), "error");
+      return;
+    }
     raise.mutate([userId, v], {
       onSuccess: () => {
         setRaising(null);
@@ -828,7 +832,11 @@ function PersonDrawer({
               </span>
               {raising === null ? (
                 <span className="pu-limit__acts">
-                  <Button size="sm" variant="primary" onClick={() => setRaising(String(l.raiseToUsd ?? l.limitUsd))}>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => setRaising(amountText(i18n.language, l.raiseToUsd ?? l.limitUsd ?? 0))}
+                  >
                     {l.requested && l.raiseToUsd
                       ? t("peopleUsage.actions.raise", { amount: formatUsd(i18n.language, l.raiseToUsd) })
                       : t("peopleUsage.drawer.raise")}
@@ -844,11 +852,11 @@ function PersonDrawer({
                   }}
                 >
                   <Locked when={raise.isPending}>
-                    <Input
+                    <AmountInput
+                      bare
                       aria-label={t("peopleUsage.drawer.raiseTo")}
-                      inputMode="decimal"
                       value={raising}
-                      onChange={(e) => setRaising(e.target.value)}
+                      onValueChange={setRaising}
                       className="pu-amount"
                       autoFocus
                     />
@@ -939,7 +947,10 @@ type Choice = "default" | "none" | "amount";
 const choiceOf = (v: number | null | undefined, has: boolean, allowDefault: boolean): Choice =>
   !has && allowDefault ? "default" : v === null || v === undefined ? "none" : "amount";
 
-/** One limit: "Usar o padrão" (not for the default itself), "Sem limite" or an amount a month. */
+/**
+ * One limit: "Usar o padrão" (not for the default itself), "Sem limite" or an amount a month, NaN while what is typed
+ * is no amount.
+ */
 function LimitPick({
   id,
   label,
@@ -956,22 +967,27 @@ function LimitPick({
   onChange: (next: { has: boolean; value: number | null }) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const toast = useToast();
   const choice = choiceOf(value, has, allowDefault);
-  const [text, setText] = useState(value ? new Intl.NumberFormat(i18n.language).format(value) : "");
+  const [text, setText] = useState(value ? amountText(i18n.language, value) : "");
+  const wrong = Number.isNaN(value);
   return (
     <span className="pu-pick">
       {choice === "amount" && (
         <span className="pu-usd">
           <span aria-hidden="true">{usdSign(i18n.language)}</span>
-          <Input
+          <AmountInput
+            bare
             aria-label={label}
-            inputMode="decimal"
-            value={text || (value ? String(value) : "")}
-            onChange={(e) => {
-              setText(e.target.value);
-              const n = parseAmount(e.target.value);
-              if (n > 0) onChange({ has: true, value: n });
+            value={text || (value ? amountText(i18n.language, value) : "")}
+            invalid={wrong}
+            onValueChange={(typed) => {
+              setText(typed);
+              onChange({ has: true, value: parseAmount(typed, i18n.language) || Number.NaN });
             }}
+            onBlur={() =>
+              wrong && toast.show(amountProblem(t, i18n.language, text) ?? t("agent.budgetInvalid"), "error")
+            }
             className="pu-amount"
           />
         </span>
@@ -982,15 +998,13 @@ function LimitPick({
         className="pu-pick__select"
         aria-label={label}
         value={choice}
-        onValueChange={(c) =>
-          onChange(
-            c === "default"
-              ? { has: false, value: null }
-              : c === "none"
-                ? { has: true, value: null }
-                : { has: true, value: parseAmount(text) || 20 },
-          )
-        }
+        onValueChange={(c) => {
+          if (c !== "amount") return onChange({ has: c === "none", value: null });
+          const usd = parseAmount(text, i18n.language) || 20;
+          // Text that is no amount gives way too: the field shows what will be saved.
+          setText(amountText(i18n.language, usd));
+          onChange({ has: true, value: usd });
+        }}
         options={[
           ...(allowDefault ? [{ value: "default" as const, label: t("peopleUsage.limits.useDefault") }] : []),
           { value: "none", label: t("peopleUsage.limits.none") },
@@ -1027,6 +1041,7 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
   const roleList = rolePicksInSight(org, allRoles, Object.keys(limits.data?.roles ?? {}))
     ? allRoles.filter((r) => r.kind === "custom")
     : [];
+  const wrong = [draft.defaultUsd, ...Object.values(draft.roles), ...Object.values(draft.people)].some(Number.isNaN);
   const people = dir.members.filter((m) => m.userId in draft.people);
   const others = dir.members.filter((m) => !(m.userId in draft.people) && m.role !== "owner");
   const set = (patch: Partial<PersonLimits>) => setDraft((d) => (d ? { ...d, ...patch } : d));
@@ -1116,7 +1131,7 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
                       placeholder={t("peopleUsage.limits.addPerson")}
                       value={undefined}
                       align="end"
-                      onValueChange={(id) => setIn("people", id, { has: true, value: draft.defaultUsd ?? 20 })}
+                      onValueChange={(id) => setIn("people", id, { has: true, value: draft.defaultUsd || 20 })}
                       options={others.map((m) => ({
                         value: m.userId,
                         label: m.name,
@@ -1151,6 +1166,7 @@ function LimitsView({ switcher }: { switcher: ReactNode }) {
             <Button
               variant="primary"
               loading={save.isPending}
+              disabled={wrong}
               onClick={() =>
                 save.mutate([draft], {
                   onSuccess: (saved) => {

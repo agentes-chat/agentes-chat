@@ -3603,92 +3603,197 @@
     {
       "idx": 560,
       "version": "7",
-      "when": 1798477371377,
-      "tag": "0560_workspace_apps",
+      "when": 1798482215905,
+      "tag": "0560_version_sender_sha256",
       "breakpoints": true
     },
     {
       "idx": 561,
       "version": "7",
-      "when": 1798477372377,
-      "tag": "0561_workspace_app_put_away_index",
+      "when": 1798499979598,
+      "tag": "0561_run_bridge",
       "breakpoints": true
     },
     {
       "idx": 562,
       "version": "7",
-      "when": 1798477373377,
-      "tag": "0562_workspace_app_audit_index",
+      "when": 1798501798265,
+      "tag": "0562_cli_releases_agents",
       "breakpoints": true
     },
     {
       "idx": 563,
       "version": "7",
-      "when": 1798477374377,
-      "tag": "0563_workspace_app_profile_accounts",
+      "when": 1798547238452,
+      "tag": "0563_server_calls",
       "breakpoints": true
     },
     {
       "idx": 564,
       "version": "7",
-      "when": 1798477375377,
-      "tag": "0564_workspace_app_folders",
+      "when": 1798564582836,
+      "tag": "0564_department_budget",
       "breakpoints": true
     },
     {
       "idx": 565,
       "version": "7",
-      "when": 1798477376377,
-      "tag": "0565_workspace_app_agreed_fields",
-      "breakpoints": true
-    },
-    {
-      "idx": 566,
-      "version": "7",
-      "when": 1798477377377,
-      "tag": "0566_workspace_app_go_lives",
+      "when": 1798572791229,
+      "tag": "0565_agent_mail_signature",
       "breakpoints": true
     },
     {
       "idx": 567,
       "version": "7",
-      "when": 1798477378377,
-      "tag": "0567_workspace_app_certificates_ending",
+      "when": 1798582005927,
+      "tag": "0567_connection_resources",
       "breakpoints": true
     },
     {
       "idx": 568,
       "version": "7",
-      "when": 1798477379377,
-      "tag": "0568_workspace_app_cut_executions",
+      "when": 1798591004583,
+      "tag": "0568_access_records",
       "breakpoints": true
     },
     {
       "idx": 569,
       "version": "7",
-      "when": 1798477380377,
-      "tag": "0569_workspace_app_accounts_by_key",
+      "when": 1798591072786,
+      "tag": "0569_two_step_sign_in",
       "breakpoints": true
     },
     {
-      "idx": 570,
+      "idx": 576,
       "version": "7",
-      "when": 1798477381377,
-      "tag": "0570_workspace_app_lent_collections",
+      "when": 1798656160335,
+      "tag": "0576_coding_asked_run",
       "breakpoints": true
     },
     {
-      "idx": 571,
+      "idx": 578,
       "version": "7",
-      "when": 1798477382377,
-      "tag": "0571_workspace_app_directory_emails",
+      "when": 1798660354201,
+      "tag": "0578_skill_access",
       "breakpoints": true
     },
     {
-      "idx": 572,
+      "idx": 579,
       "version": "7",
-      "when": 1798495996555,
-      "tag": "0572_workspace_app_storage_waits",
+      "when": 1798660354202,
+      "tag": "0579_wiki_folders_git_and_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 580,
+      "version": "7",
+      "when": 1798660354203,
+      "tag": "0580_connector_audience",
+      "breakpoints": true
+    },
+    {
+      "idx": 581,
+      "version": "7",
+      "when": 1798660354204,
+      "tag": "0581_skill_approver_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 582,
+      "version": "7",
+      "when": 1798674672954,
+      "tag": "0582_right_hand_own_rights",
+      "breakpoints": true
+    },
+    {
+      "idx": 583,
+      "version": "7",
+      "when": 1798674673954,
+      "tag": "0583_workspace_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 584,
+      "version": "7",
+      "when": 1798674674954,
+      "tag": "0584_workspace_app_put_away_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 585,
+      "version": "7",
+      "when": 1798674675954,
+      "tag": "0585_workspace_app_audit_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 586,
+      "version": "7",
+      "when": 1798674676954,
+      "tag": "0586_workspace_app_profile_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 587,
+      "version": "7",
+      "when": 1798674677954,
+      "tag": "0587_workspace_app_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 588,
+      "version": "7",
+      "when": 1798674678954,
+      "tag": "0588_workspace_app_agreed_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 589,
+      "version": "7",
+      "when": 1798674679954,
+      "tag": "0589_workspace_app_go_lives",
+      "breakpoints": true
+    },
+    {
+      "idx": 590,
+      "version": "7",
+      "when": 1798674680954,
+      "tag": "0590_workspace_app_certificates_ending",
+      "breakpoints": true
+    },
+    {
+      "idx": 591,
+      "version": "7",
+      "when": 1798674681954,
+      "tag": "0591_workspace_app_cut_executions",
+      "breakpoints": true
+    },
+    {
+      "idx": 592,
+      "version": "7",
+      "when": 1798674682954,
+      "tag": "0592_workspace_app_accounts_by_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 593,
+      "version": "7",
+      "when": 1798674683954,
+      "tag": "0593_workspace_app_lent_collections",
+      "breakpoints": true
+    },
+    {
+      "idx": 594,
+      "version": "7",
+      "when": 1798674684954,
+      "tag": "0594_workspace_app_directory_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 595,
+      "version": "7",
+      "when": 1798674685954,
+      "tag": "0595_workspace_app_storage_waits",
       "breakpoints": true
     }
   ]

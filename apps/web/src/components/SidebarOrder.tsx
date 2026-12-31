@@ -34,13 +34,14 @@ export function useSectionOrder(orgId: string, personal = false) {
   const apps = useWorkspaceApps(orgId).data;
   const hasApps = Boolean(apps && (apps.apps.length > 0 || apps.ask));
   const there = (sections: readonly SidebarSection[]) => sections.filter((id) => id !== "apps" || hasApps);
-  const order = there(useSidebarOrder(orgId, personal));
+  const { order: sections, read } = useSidebarOrder(orgId, personal);
+  const order = there(sections);
   const save = useSetSidebarOrder(orgId, personal);
   const dragging = useRef<SidebarSection | null>(null);
   const [mark, setMark] = useState<{ id: SidebarSection; where: "before" | "after" } | null>(null);
   const defaults = there(sidebarSections(personal));
   const put = (next: SidebarSection[]) => {
-    if (!sameOrder(next, order)) save.mutate(sameOrder(next, defaults) ? null : next);
+    if (read.data && !sameOrder(next, order)) save.mutate(sameOrder(next, defaults) ? null : next);
   };
 
   const restore: MenuEntry = {
@@ -59,7 +60,7 @@ export function useSectionOrder(orgId: string, personal = false) {
         id: "move-up",
         label: t("contextMenu.moveUp"),
         icon: "chevronUp",
-        disabled: i <= 0,
+        disabled: !read.data || i <= 0,
         run: () => put(moveSection(order, id, -1)),
       },
       {
@@ -67,7 +68,7 @@ export function useSectionOrder(orgId: string, personal = false) {
         id: "move-down",
         label: t("contextMenu.moveDown"),
         icon: "chevronDown",
-        disabled: i >= order.length - 1,
+        disabled: !read.data || i >= order.length - 1,
         run: () => put(moveSection(order, id, 1)),
       },
       restore,
@@ -144,5 +145,5 @@ export function useSectionOrder(orgId: string, personal = false) {
     </div>
   );
 
-  return { order, defaults, entries, restore, block, put };
+  return { order, defaults, entries, restore, block, put, read };
 }

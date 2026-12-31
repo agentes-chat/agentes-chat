@@ -12,13 +12,13 @@ import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { usePanGesture } from "react-native-gesture-handler";
-import { PdfUtil, PdfView } from "react-native-pdf-light";
+import { type PageDim, PdfUtil, PdfView } from "react-native-pdf-light";
 import { appHeaders, useSessionCookie } from "@/lib/auth";
 import { Button, EmptyState, PressScale, SCREEN_X } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { iconOf } from "../files/file-row";
 import { PageBones } from "../files/PageBones";
-import { PDF_GAP, pdfLayout, readablePages } from "../files/pdf";
+import { readablePages } from "../files/pdf";
 import { appFileCopy } from "../files/source";
 import { ViewerVideo } from "../files/VideoPlayer";
 import { ZoomPicture } from "../files/ZoomPicture";
@@ -179,11 +179,25 @@ function Picture({ uri, cacheKey, room, onRetry }: { uri: string; cacheKey: stri
 }
 const nothing = () => {};
 
-function Pages({ uri, pages, width }: { uri: string; pages: Parameters<typeof pdfLayout>[0]; width: number }) {
+/** Over the first page and under each. */
+const PDF_GAP = SPACE[3];
+
+/** Every page as wide as there is room for, one under the other. */
+function sheetsOf(pages: readonly PageDim[], width: number) {
+  let offset = PDF_GAP;
+  return pages.map((page, index) => {
+    const height = Math.max(1, Math.round((width * page.height) / page.width));
+    const sheet = { index, offset, height, length: height + PDF_GAP };
+    offset += sheet.length;
+    return sheet;
+  });
+}
+
+function Pages({ uri, pages, width }: { uri: string; pages: readonly PageDim[]; width: number }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const wide = Math.max(1, width - SCREEN_X * 2);
-  const sheets = pdfLayout(pages, wide);
+  const sheets = sheetsOf(pages, wide);
   if (failed) return <LoadFailed size="page" onRetry={() => setFailed(false)} />;
   return (
     <FlatList

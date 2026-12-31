@@ -568,7 +568,7 @@ const REVOKED_KEPT_DAYS = 365;
 export const pruneRevokedTokens = (db: Database) =>
   db.delete(revoked).where(lt(revoked.revokedAt, sql`now() - ${REVOKED_KEPT_DAYS} * interval '1 day'`));
 
-export async function getMachine(db: Database, orgId: string, machineId: string): Promise<MachineRow | null> {
+export async function getMachine(db: Executor, orgId: string, machineId: string): Promise<MachineRow | null> {
   const [row] = await db
     .select()
     .from(machines)

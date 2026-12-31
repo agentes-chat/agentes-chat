@@ -1,6 +1,6 @@
 import { and, type Executor, eq, inArray, isNull, schema } from "@agenteschat/db";
 import { enqueue } from "./outbox";
-import { quotedUntrusted, untrustedBlock } from "./untrusted";
+import { asOneEntry, quotedLabel, untrustedBlock } from "./untrusted";
 
 const { issues, artifacts } = schema;
 
@@ -59,24 +59,25 @@ export async function issueWorkBrief(
         .from(artifacts)
         .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, issue.artifactIds), isNull(artifacts.deletedAt)))
     : [];
-  const criteria = issue.criteria.map((c, i) => `${i + 1}. [${c.done ? "x" : " "}] ${c.text}`).join("\n");
+  const criteria = issue.criteria.map((c, i) => `${i + 1}. [${c.done ? "x" : " "}] ${asOneEntry(c.text)}`).join("\n");
   const prs = issue.pullRequests.map((p) => `- #${p.number} ${p.url}`).join("\n");
   const here = options.inConversation ?? true;
   // What an app wrote is outside text (ADR 0250, ADR 0409 §9): a person who asks for it to be done asks no more than that.
   const byApp = issue.createdByType === "app";
-  const title = byApp ? quotedUntrusted(issue.title, 300) : `"${issue.title}"`;
+  const title = quotedLabel(issue.title);
   const text = issue.description.trim();
-  const description = byApp && text ? untrustedBlock(`task #${issue.number}, made by an app`, text, 50_000) : text;
+  const description =
+    byApp && text ? untrustedBlock(`task #${issue.number}, made by an app`, text, 50_000) : `  ${asOneEntry(text)}`;
   return [
     asked ? `# Your task: issue #${issue.number}` : `# This conversation: task #${issue.number}`,
     asked
       ? `You were asked to implement issue #${issue.number} ${title} (status: ${issue.status}).`
       : `This is the conversation of task #${issue.number} ${title} (status: ${issue.status}). Someone called you into it: answer what they ask about the task.`,
-    description ? `## Description\n${description}` : "",
+    text ? `## Description\n${description}` : "",
     criteria ? `## Acceptance criteria\n${criteria}` : "",
     prs ? `## Pull requests linked\n${prs}` : "",
     files.length
-      ? `## Files attached to the issue\n${files.map((f) => `- ${f.title} (artifact ${f.id})`).join("\n")}\nOpen each with \`read_artifact\` before you work on it: pictures and PDFs are shown to you, documents, sheets and audio come as text.`
+      ? `## Files attached to the issue\n${files.map((f) => `- ${quotedLabel(f.title)} (artifact ${f.id})`).join("\n")}\nOpen each with \`read_artifact\` before you work on it: pictures and PDFs are shown to you, documents, sheets and audio come as text.`
       : "",
     [
       "## How to work on it",

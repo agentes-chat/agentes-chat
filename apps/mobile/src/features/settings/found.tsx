@@ -1,4 +1,4 @@
-import { useAuthConfig, useLinksShown, useTakesBlocks, useWorkspaceApps } from "@agenteschat/client";
+import { useAuthConfig, useLinksShown, useMe, useSignIns, useTakesBlocks, useWorkspaceApps } from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { markTerms, searchTerms } from "@agenteschat/client/lib/search-filters";
 import { Fragment, useMemo } from "react";
@@ -10,6 +10,7 @@ import { useMePickers } from "../me/pickers";
 import { NoMatch } from "../shared/FirstUse";
 import { useLatest } from "../shared/parts";
 import { useOpenPage } from "../shared/SplitPanes";
+import { useBillingShown } from "./BillingScreen";
 import { usePersonalView } from "./hooks";
 import {
   type FoundSetting,
@@ -37,16 +38,47 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const links = useLinksShown() === true;
   const lent = useWorkspaceApps(orgId).data?.on === true;
   const takesBlocks = useTakesBlocks();
+  const twoStep = useMe().data?.user.twoStep !== undefined;
+  const recentSignIns = useSignIns().data?.recent !== undefined;
+  const billing = useBillingShown();
   const active = Boolean(q.trim());
   const index = useMemo(
     () =>
       active
         ? prepareSettings(
-            settingsIndex({ org, others, appIcon, about, contact, feedback, links, lent, takesBlocks }),
+            settingsIndex({
+              org,
+              others,
+              billing,
+              appIcon,
+              about,
+              contact,
+              feedback,
+              links,
+              lent,
+              takesBlocks,
+              twoStep,
+              recentSignIns,
+            }),
             (key) => t(key),
           )
         : [],
-    [active, org, others, appIcon, about, contact, feedback, links, lent, takesBlocks, t],
+    [
+      active,
+      org,
+      others,
+      billing,
+      appIcon,
+      about,
+      contact,
+      feedback,
+      links,
+      lent,
+      takesBlocks,
+      twoStep,
+      recentSignIns,
+      t,
+    ],
   );
   return useMemo(() => findSettings(q, index), [q, index]);
 }

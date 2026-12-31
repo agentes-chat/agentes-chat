@@ -47,7 +47,7 @@ import {
   wordOf,
 } from "./operator-paging";
 import { jobsOfRun } from "./outbox";
-import { LEAD } from "./reply-policy";
+import { LEAD, ROUTED_AGAIN } from "./reply-policy";
 import { rightHandReaches } from "./right-hand";
 import { ADMIN_LEAD, DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
 import { PROPOSE_SCRIPT_TOOL } from "./routine-scripts/tool";
@@ -1027,6 +1027,7 @@ const messageColumns = {
  * holds what a model said about the message, which is never returned.
  */
 const ROUTING_MARKERS: ReadonlySet<string> = new Set([
+  ROUTED_AGAIN,
   "follow-up",
   "alone",
   "default",

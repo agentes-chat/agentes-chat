@@ -45,9 +45,10 @@ import {
   noticeCategoryOf,
   noticeOn,
   noticePrefsOf,
+  noticePrefsSql,
   readNoticePrefs,
 } from "./notice-prefs";
-import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
+import { mutedFor, type NotificationActor, type NotificationLatest, type NotificationSource } from "./notifications";
 import { enqueue } from "./outbox";
 import { type PushLocale, type PushTextInput, pushLocale, renderPush } from "./push-messages";
 import { routinePlanWaits, routineRunsOpen } from "./routine-plan-waits";
@@ -57,6 +58,7 @@ import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
   pushDevices,
+  liveActivityDevices,
   notifications,
   agents,
   users,
@@ -79,7 +81,7 @@ const {
  * What pushes: what the person chose in this workspace (`noticeOn`, ADR 0071 §8; by default everything in
  * "Esperando você", mentions, DMs from a person, an agent's answer to them, and missions or routines that
  * stopped or failed). Not what is read, done or snoozed by the time the job runs. Grouped notifications push
- * once per group while unread (only the event that opened the row pushes). Something not waiting on the
+ * once per group while unread (only the first event the person wants to hear pushes). Something not waiting on the
  * person waits `PUSH_ACTIVE_DELAY_MS` while they have the app open (ADR 0071 §5): read meanwhile, it never
  * pushes. A missed call never waits: it takes its ring's place on their devices (ADR 0298).
  */
@@ -179,6 +181,7 @@ export type PushDeviceInput =
       sandbox?: boolean;
       /** The app's version, from its `X-Agentes-App-Version` header. */
       appVersion?: string | null;
+      sessionId?: string;
       sharedWith?: readonly string[];
       elsewhere?: boolean;
     }
@@ -211,9 +214,24 @@ export function pushWorthy(
   now: Date,
   prefs: NoticePrefs = {},
 ): boolean {
-  if (!noticeOn(prefs, row)) return false;
+  if (!toldAs(row, prefs)) return false;
   if (row.readAt || row.doneAt) return false;
   return !(row.snoozedUntil && row.snoozedUntil.getTime() > now.getTime());
+}
+
+/**
+ * A notification as their devices are told of it, null when they want nothing of it. Someone they didn't pick may have
+ * joined it after whoever they did (`noticeFromOn`): it is still that one's, without the words, which are the newest's.
+ */
+function toldAs<R extends Pick<NotificationRow, "kind" | "waiting" | "actors" | "latest">>(
+  row: R,
+  prefs: NoticePrefs,
+): R | null {
+  if (noticeOn(prefs, row)) return row;
+  const from = row.actors.find((actor) => noticeOn(prefs, { ...row, actors: [actor] }));
+  if (!from) return null;
+  const { title } = row.latest as NotificationLatest;
+  return { ...row, actors: [from], latest: title ? { title } : {} };
 }
 
 /**
@@ -298,10 +316,11 @@ const MAX_SHARED_ACCOUNTS = 8;
  * (`sharedWith`, ADR 0183): then each account hears its own pushes there.
  * Keeps the newest `MAX_PUSH_DEVICES` per person.
  *
- * A browser belongs to the session that turned it on (ADR 0071): signing out,
- * signing out everywhere, or the session running out stops its pushes, which
- * matters on a computer people share. False when that session is no longer
- * the person's (ended meanwhile): nothing is registered.
+ * It belongs to the session that registered it (ADR 0071): signing out, here
+ * or from another device, or a password reset stops its pushes, which matters
+ * on a computer people share and on a phone somebody else holds. False when
+ * that session is no longer the person's (ended meanwhile): nothing is
+ * registered.
  */
 export async function registerPushDevice(
   db: Database,
@@ -310,13 +329,7 @@ export async function registerPushDevice(
   now = new Date(),
 ): Promise<boolean> {
   if (await accountClosed(db, userId)) return false;
-  if (input.platform === "web") {
-    const [live] = await db
-      .select({ id: sessions.id })
-      .from(sessions)
-      .where(and(eq(sessions.id, input.sessionId), eq(sessions.userId, userId), gt(sessions.expiresAt, now)));
-    if (!live) return false;
-  }
+  if (input.sessionId && !(await sessionLives(db, userId, input.sessionId, now))) return false;
   const device =
     input.platform === "web"
       ? {
@@ -333,7 +346,7 @@ export async function registerPushDevice(
           token: input.token,
           platform: input.platform,
           webKeys: null,
-          sessionId: null,
+          sessionId: input.sessionId ?? null,
           locale: input.locale,
           appId: input.platform === "ios" ? (input.appId ?? null) : null,
           apnsSandbox: input.platform === "ios" && input.sandbox === true,
@@ -381,6 +394,28 @@ export async function registerPushDevice(
   const extra = devices.slice(0, Math.max(0, devices.length - MAX_PUSH_DEVICES)).map((d) => d.id);
   if (extra.length > 0) await db.delete(pushDevices).where(inArray(pushDevices.id, extra));
   return true;
+}
+
+/** Whether a session is `userId`'s and still on. */
+export async function sessionLives(db: Database, userId: string, sessionId: string, now: Date): Promise<boolean> {
+  const [live] = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), gt(sessions.expiresAt, now)));
+  return live !== undefined;
+}
+
+/**
+ * Forgets the person's phones registered with no session (by a server from before phones said theirs), when sessions of
+ * theirs end: which of them it was can't be known. One still signed in registers again within a day of being opened.
+ */
+export async function forgetUnboundPhones(db: Executor, userId: string) {
+  await db
+    .delete(pushDevices)
+    .where(and(eq(pushDevices.userId, userId), ne(pushDevices.platform, "web"), isNull(pushDevices.sessionId)));
+  await db
+    .delete(liveActivityDevices)
+    .where(and(eq(liveActivityDevices.userId, userId), isNull(liveActivityDevices.sessionId)));
 }
 
 /** Forgets one of the person's devices (sign-out, notifications turned off). Other people's tokens are untouched. */
@@ -816,10 +851,12 @@ async function missedBehind(db: Database, ring: NotificationRow, phones: { id: s
 /** What a push says, the same for every device: `renderPush` puts it in each one's language. */
 async function pushWords(
   db: Database,
-  row: NotificationRow,
+  notice: NotificationRow,
   stalled: Awaited<ReturnType<typeof stalledRoutines>>,
+  prefs: NoticePrefs,
   waits?: number,
 ) {
+  const row = toldAs(notice, prefs) ?? notice;
   const source = row.source as NotificationSource;
   const latest = row.latest as NotificationLatest;
   const actor = row.actors[0];
@@ -954,7 +991,10 @@ async function deliverRow(
 ): Promise<PushDelivery> {
   const none: PushDelivery = { sent: 0, removed: 0, failed: 0 };
   const { db } = deps;
-  if (!pushWorthy(row, now, await readNoticePrefs(db, row.orgId, row.userId))) return none;
+  const prefs = await readNoticePrefs(db, row.orgId, row.userId);
+  if (!pushWorthy(row, now, prefs)) return none;
+  // Muted while the push was held for them (`held`): it stays in their inbox alone.
+  if (options.held && (await mutedFor(db, row.orgId, row, [row.userId])).has(row.userId)) return none;
   if (!(await isNoticeShown(db, row))) return none;
   const ringEnds = row.kind === "call_incoming" ? row.createdAt.getTime() + RING_MS : null;
   if (ringEnds !== null && now.getTime() >= ringEnds) return none;
@@ -974,7 +1014,8 @@ async function deliverRow(
   }
   // Before the devices: held for them, it is news now to an app with another workspace open. A ring has `call.ring`.
   const first = !options.held && !options.ring && !options.only && ringEnds === null;
-  const words = first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled, options.waits) : null;
+  const words =
+    first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled, prefs, options.waits) : null;
   if (words) {
     const devices = [...targets.phones, ...targets.browsers].map((d) => d.locale);
     const at = options.at ?? row.updatedAt.toISOString();
@@ -1020,7 +1061,7 @@ async function deliverRow(
   }
 
   const source = row.source as NotificationSource;
-  const { text, actor, image } = words ?? (await pushWords(db, row, stalled, options.waits));
+  const { text, actor, image } = words ?? (await pushWords(db, row, stalled, prefs, options.waits));
   const data: Record<string, unknown> = { orgId: row.orgId, kind: row.kind, notificationId: row.id };
   if (deps.server) data.server = deps.server;
   // Whose it is: a phone or browser signed in to this server with several accounts opens it as theirs (ADR 0183).
@@ -1204,13 +1245,15 @@ export async function noticeInWords(
   now = new Date(),
 ): Promise<{ notice: NoticeElsewhereEvent; ring?: { locale: PushLocale; from: string; why: string } } | null> {
   const [row] = await db.select().from(notifications).where(eq(notifications.id, notificationId));
-  if (!row || !pushWorthy(row, now, await readNoticePrefs(db, row.orgId, row.userId))) return null;
+  if (!row) return null;
+  const prefs = await readNoticePrefs(db, row.orgId, row.userId);
+  if (!pushWorthy(row, now, prefs)) return null;
   if (rangOut(row, now)) return null;
   const stalled = row.kind === "routine_stalled" ? await stalledRoutines(db, row) : null;
   if (stalled?.quiet) return null;
   const workspace = await workspaceOf(db, row.orgId, row.userId);
   if (!workspace) return null;
-  const { text } = await pushWords(db, row, stalled);
+  const { text } = await pushWords(db, row, stalled, prefs);
   // Not `updatedAt`: what merged into it meanwhile would make it another one.
   const notice = elsewhereEvent(row, workspace, text, [], (row.alertedAt ?? row.updatedAt).toISOString());
   if (row.kind !== "call_incoming") return { notice };
@@ -1230,7 +1273,7 @@ export async function noticesSince(db: Database, userId: string, since: Date, no
       row: notifications,
       orgName: organizations.name,
       standing: STANDING_COLUMNS,
-      prefs: organizationMembers.noticePrefs,
+      prefs: noticePrefsSql,
     })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))

@@ -38,13 +38,13 @@
   The two that are a computer brain's alone are `packages/engine/src/workspace-apps/folder-tools.ts`, listed where
   `ctx.bridge` says that the call came from a computer. `folder.ts` beside it lays a Version down and reads the folder back,
   `packages/adapters/src/app-sandbox/editor.ts` is what stands beside the source, with the compiler settings the build has
-  (`build/compiler.ts`), and the runner keeps the folder (`apps/server/runner/app-folder.ts`, `app.folder` on protocol 129,
+  (`build/compiler.ts`), and the runner keeps the folder (`apps/server/runner/app-folder.ts`, `app.folder` on protocol 131,
   `packages/adapters/src/app-folder.ts`). It is `workspace-apps/<handle>-<8 of the app's id>/` of the agent's own folder there,
   with the source in `source/`; what was fetched is in `reference/app.json`, by which an edit is told from a file as it was. Every
   write names the file it takes the place of, so nobody's edit is ever written over: a folder that can't be submitted any more
   gets another name (`set_aside`). Both tools end as `change_app` does. What was written there is noted by its hashes in
   `folder-records.ts` (table `workspace_app_folders`), by which a deleted app's files go again (`let_go` of `app.folder`, on
-  protocol 134). Tests: `apps/server/test/runner/app-folder*.test.ts`.
+  protocol 136). Tests: `apps/server/test/runner/app-folder*.test.ts`.
   A failure names the file and the line of the app's own source (§7): a build keeps its map from what runs to the
   source (`packages/adapters/src/app-sandbox/build/`), which is stored with the Version and served to nobody, and
   `packages/engine/src/workspace-apps/in-source.ts` puts the places right wherever one is read. A plain call's record
@@ -53,7 +53,7 @@
   the key it is changed for and what a look's page may ask (table `workspace_app_looks`), `tool.ts` the tool,
   `visit.ts` the page of a test's Visit. The page it opens is `apps/web/src/app-look/main.ts`, which asks by
   `apps/server/src/routes/app-look.ts` alone, and the agent's computer shows it in a Chrome of its own
-  (`apps/server/runner/browser-look.ts`, `browser.look` on protocol 130, `packages/adapters/src/page-look.ts`). Tests:
+  (`apps/server/runner/browser-look.ts`, `browser.look` on protocol 132, `packages/adapters/src/page-look.ts`). Tests:
   `packages/engine/test/workspace-app-{in-source,read-activity,look}.test.ts`, `apps/server/test/app-look.test.ts`,
   `apps/server/test/runner/browser-look.test.ts`, and the whole way in a real Chrome, with the page that looks for a
   way out, `bun run check:app-look`.

@@ -25,8 +25,8 @@ import {
 } from "@agenteschat/db";
 import { cutMarked } from "../../format";
 import { checkDate, cleanLabels } from "../../issues";
-import { cleanBody, cleanFolder, cleanTags, cleanTitle, keepSlashes } from "../../wiki";
-import { wikiSlug } from "../../wiki-links";
+import { cleanBody, cleanFolder, cleanTags, cleanTitle } from "../../wiki";
+import { keepSlashes, wikiSlug } from "../../wiki-links";
 import { NotTaken } from "../app-files/path";
 import { filesAt } from "../app-files/records";
 import type { AppRef, StepWrite } from "../database";

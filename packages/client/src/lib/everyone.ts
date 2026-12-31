@@ -1,9 +1,9 @@
-import { everyoneWord, isEveryoneWord } from "@agenteschat/i18n/everyone";
+import { everyoneWord, isEveryoneWord, mentionsEveryone } from "@agenteschat/i18n/everyone";
 import { mentionsHandle } from "./markdown";
 import { can } from "./permissions";
 import { appAuthor } from "./via";
 
-export { everyoneWord, isEveryoneWord };
+export { everyoneWord, isEveryoneWord, mentionsEveryone };
 
 /**
  * Whether the "@" list offers the mention of everyone (`@todos`), the server's rule (`insertMessageWithRuns`): the

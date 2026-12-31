@@ -45,6 +45,7 @@ import { folderPickable } from "./runner-update";
 import { replyThreadOf } from "./runs";
 import { hopLimitReached, runStretchOf } from "./stretch";
 import type { ToolContext } from "./tools/types";
+import { quotedName } from "./untrusted";
 
 const { machines, machineAccessRequests, agentRuns } = schema;
 
@@ -284,9 +285,9 @@ async function wakePermissionWaiter(
   const delivered = await deps.db.transaction((tx) =>
     deliverNoticeToRun(tx, run, {
       kind: "wait_result",
-      text: permissionAllowedText(computer, permission),
-      from: `The agentes.chat app on ${computer}`,
-      refs: { runId: run.id, permission },
+      text: permissionAllowedText(quotedName(computer), permission),
+      from: "The agentes.chat app on that computer",
+      refs: { runId: run.id, permission, goesOn: "1" },
     }),
   );
   await publishDelivery(deps.pubsub, delivered).catch(() => {});

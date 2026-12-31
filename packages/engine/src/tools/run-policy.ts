@@ -8,6 +8,7 @@ import {
   fromApp,
   mailFed,
   type RunAuthority,
+  unknownOrigin,
 } from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
 import { ANSWER_TOOL, assignedPolicy } from "./assigned-policy";
@@ -554,6 +555,9 @@ export function toolKind(tool: PolicyTool): ToolKind {
   return tool.sensitive ? { kind: "external" } : { kind: "unknown" };
 }
 
+/** It only reads and asks nobody: a step's calls of such tools, next to each other, run at the same time. */
+export const toolOnlyReads = (tool: PolicyTool) => !tool.sensitive && toolKind(tool).kind === "read";
+
 export const REFUSALS = {
   routineElsewhere:
     "This is a routine's background work: it can't manage routines or reminders, propose events, change channels, or ask for secrets or permissions. Put it in hand_off; the people decide. To come back to blocked work yourself, set a follow_up.",
@@ -603,6 +607,8 @@ export const REFUSALS = {
     "hand_in_answer ends work a Workspace app gave you, and nobody gave you any here: just reply where you were asked.",
   watchOnly:
     "A page's words started this run (a value their browser watched), so it only answers: here you can read and reply, but not change, send or start anything, nor use their browser. Say what changed and what you would do; their answer starts it.",
+  unknownOrigin:
+    "The work that started this can't be found any more, so nothing says what it may change: here you only read. Say in your result what is left to do.",
   widgetToolOnly: "update_widget belongs to a widget's update run; in a conversation, use create_widget instead.",
   scriptAnswer:
     "This firing's work is done and its record is kept: this turn is only about the routine's script. Read what you need and call propose_routine_script, or say in one line why no script fits. Nothing else runs now: no posting, handing off, saving, updating or asking anyone.",
@@ -727,6 +733,8 @@ export function toolPolicy(
   const assigned = assignedTo(authority);
   if (assigned) return assignedPolicy(assigned, tool, what, asks);
   if (what.kind === "answer") return refuse(REFUSALS.answerToolOnly);
+  if (unknownOrigin(authority))
+    return ["directory", "computer", "read", "pass"].includes(what.kind) ? ALLOW : refuse(REFUSALS.unknownOrigin);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (what.kind === "app") {
     if (authority.kind !== "person") return refuse(REFUSALS.appsNeedPerson);

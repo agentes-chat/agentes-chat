@@ -13,7 +13,7 @@
   command line), `visit-page.ts` (the verbs over Chrome's own protocol, the check of an address and the guard inside
   Chrome) and `visit-script.ts` (what reads the page, in a world of its own), beside agents' in `browser.ts`, which go
   first. What the server and the runner say to each other, the closed list of commands and `readVisitCommand`, which the
-  runner puts every one through, is `packages/adapters/src/visits.ts`, on protocol 128 (`VISITS_PROTOCOL` in
+  runner puts every one through, is `packages/adapters/src/visits.ts`, on protocol 130 (`VISITS_PROTOCOL` in
   `machine-protocol.ts`): an older runner is never sent one, and the picker says why. On the server
   `packages/engine/src/workspace-apps/visits/`: `approved.ts` what a Version declares and a person approved (table
   `workspace_app_browsers`), `bind.ts` which computer, and why one opens none, `service.ts` a Visit from its opening to its
@@ -69,7 +69,7 @@
   the app's, with profiles of the test's own that go with it (`owed` to the computer as an app's are). There alone the
   builder may see the page as it stands (`workspace-apps/looks/visit.ts`): `visit.look`, the picture that whoever watches
   one gets, asked for with the page's words, and with dots over what the platform typed.
-  Handing over and watching (§10), on protocol 131 (`VISIT_HANDS_PROTOCOL`). On the computer: who has the page
+  Handing over and watching (§10), on protocol 133 (`VISIT_HANDS_PROTOCOL`). On the computer: who has the page
   (`visit.hold`, in `visits.ts`), which refuses the code's commands meanwhile; the picture (`visit.look`), what a person
   does (`visit.hand`, `visit-hands.ts`), and what an agent reads and does by the numbers of the page's elements
   (`visit.drive`, `visit-seen.ts`). On the server, for a person `packages/engine/src/workspace-apps/hand-offs/` (table
@@ -93,7 +93,7 @@
   the line ends the work with `visit_expired`. A Step's failure is handed over after its last try, and only with a page
   open; the Step fails still, and the error that the body catches carries the work and the page. A failure it doesn't catch
   stops that work and Halts the execution.
-  Masked on later Visits (§8), on protocol 133 (`VISIT_MASKS_PROTOCOL`): `visits/masks.ts` (which accounts, and what is
+  Masked on later Visits (§8), on protocol 135 (`VISIT_MASKS_PROTOCOL`): `visits/masks.ts` (which accounts, and what is
   refused; table `workspace_app_profile_accounts`, names alone), `toOpenWith` and `toHide` of `accounts/service.ts`, and
   `masks` of `visit.open`, one list sealed to a one-use key of that Visit, which the runner opens before its Chrome starts
   and keeps in memory (`visit-secrets.ts`). An older runner opens the Visits that have nothing to mask, and the others are
@@ -107,7 +107,7 @@
   KiB (ADR 0413): a profile that was opened with more is refused, and of the execution's the ones opened last count. A
   picture shows dots over a masked value wherever it stands as it was typed, for an agent as for whoever watches; the
   person who has control sees the page as those do.
-  A certificate (§9), on protocol 132 (`VISIT_CERTIFICATES_PROTOCOL`). On the computer `visit-certificates.ts`: the store in
+  A certificate (§9), on protocol 134 (`VISIT_CERTIFICATES_PROTOCOL`). On the computer `visit-certificates.ts`: the store in
   memory (`/dev/shm`) made with `pk12util` and `certutil`, the rules in the profile's settings file, and the sweep of what a
   runner that died left; root installs the package those come in (`libnss3-tools`) as the first certificate comes
   (`certificateTools` of `system-visits.ts`). On the server `visits/certificates.ts` (which browsers show one and to which

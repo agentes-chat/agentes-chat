@@ -140,7 +140,7 @@ describe("what a person shared since is theirs", () => {
     });
     await setWikiPageAudience({ db: f.db }, f.owner.id, f.org.id, ids.page, { userIds: wider, roleIds: [] });
     await setIssueAudience(f, person(f.owner.id), f.org.id, ids.task, {
-      ...{ mode: "people", userIds: wider, channelId: null },
+      ...{ mode: "people", userIds: wider },
     });
     await m.open({ type: "person", id: caio });
     expect([await seenBy(dora, ids), await seenBy(caio, ids)]).toEqual([ALL, []]);
@@ -158,7 +158,7 @@ describe("what a person shared since is theirs", () => {
     });
     await setWikiPageAudience({ db: f.db }, f.owner.id, f.org.id, ids.page, { userIds: fewer, roleIds: [] });
     await setIssueAudience(f, person(f.owner.id), f.org.id, ids.task, {
-      ...{ mode: "people", userIds: fewer, channelId: null },
+      ...{ mode: "people", userIds: fewer },
     });
     // The very people they chose, for a while.
     await m.open({ type: "person", id: caio }, null);
@@ -190,7 +190,7 @@ describe("what a person shared since is theirs", () => {
       await m.make("tasks", { title: "Everyone's", for: bia }),
     ];
     await setIssueAudience(f, person(f.owner.id), f.org.id, tasks[1]?.id as string, {
-      ...{ mode: "everyone", userIds: [], channelId: null },
+      ...{ mode: "everyone", userIds: [] },
     });
     await m.open({ type: "person", id: bia }, null);
     for (const { id } of tasks) {

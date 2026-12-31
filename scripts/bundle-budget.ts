@@ -16,16 +16,24 @@ export const BUDGET = {
    * the English words of the voice setup's choices, rebuilt with one way per option; 794: with the web's own settings
    * row gone, Notifications no longer shares a chunk with the web push code the shell loads, so the bundler splits that
    * code, the outside chat app's row and its QR code into chunks of their own, some preloaded; 796: the card an agent's
-   * question for the person's location or a choice shows in the chat).
+   * question for the person's location or a choice shows in the chat; 797: the calls for a change to a skill, a wiki
+   * folder's repository and who may use an app, and what each is refused for, on code that already filled 796; 798:
+   * what Home shows and in what order, ADR 0135, a few lines on code that already filled 797; 799: Home's own name on
+   * the card of a widget taken off it, ADR 0135, three lines on code that already filled 798; 801: the
+   * English words of the tool servers a person's right hand uses, ADR 0137, over a KiB on code that already filled 799;
+   * 802: the English words of a paid plan that outlives its workspace, ADR 0079, about fifteen lines on code that
+   * already filled 801).
    */
-  startJs: 796,
+  startJs: 802,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
    * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer;
    * 121: what changed in an edited message, read in one flow, ADR 0336, beside a Workspace app's page and its row in the
-   * sidebar, ADR 0410).
+   * sidebar, ADR 0410; 122: the dark theme's three tones, ADR 0339, a list of who has access told in sections, a text
+   * with its changes marked in place, a settings row whose control goes under its words from their edge, and an offer
+   * taken that keeps its card as one line, ADR 0061).
    */
-  startCss: 121,
+  startCss: 122,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
@@ -36,9 +44,11 @@ export const BUDGET = {
    * screens load; 245: the chat's page, now the biggest: a message reported and a person blocked, ADR 0347, and a quote
    * drawn in the message box as the card it is once sent, beside an app's posts, its cards and what a comment on its page
    * is about, ADR 0409 §10 and 0412 §12; 246: what others changed while the connection was lost, in the older pages of a
-   * conversation too, and its place kept on WebKit, a few lines on code that already filled 245).
+   * conversation too, and its place kept on WebKit, a few lines on code that already filled 245;
+   * 248: the way to Meta Ads' ad accounts and Pages, ADR 0170, a face before every name a line says does something, and
+   * how a colleague's folded result starts, ADR 0034, on code that already filled 246).
    */
-  chunk: 246,
+  chunk: 248,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -104,9 +114,14 @@ export const BUDGET = {
    * ended and why, ADR 0302, beside what an agent may see of the app it builds, ADR 0412 §11;
    * 443: how wide a conversation gets on a large screen; 444: the list of the workspace's people that an app asks to
    * read, ADR 0409 §6, and a database with no limit on what one query of an app writes, ADR 0404 §10; 445: a message
-   * reported and a person blocked, ADR 0347, and a phone's question before it sends to AI, ADR 0346.
+   * reported and a person blocked, ADR 0347, and a phone's question before it sends to AI, ADR 0346; 455:
+   * the signature under an agent's emails, its kinds, backgrounds and what each is refused for, ADR 0333, choosing which
+   * steps of a call's recap become tasks, ADR 0298, two-step sign-in, ADR 0352, the wiki's folders with their access and
+   * their own Git repositories, ADR 0023 and 0319, who sees and edits a skill and the way of a change to it, ADR 0348,
+   * who may use each connected app, ADR 0350, whose notifications a person gets, the phone's widget with the agents at
+   * work, and the tool servers a person's right hand uses, ADR 0137.
    */
-  locale: 445,
+  locale: 455,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

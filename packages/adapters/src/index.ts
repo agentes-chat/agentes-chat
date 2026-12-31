@@ -18,6 +18,7 @@ import type { VaultSources } from "./vault/source";
 import type { VoiceService } from "./voice-service";
 import type { WebPushSender } from "./web-push";
 
+export { addressesIn, siteOf } from "./addresses";
 export * from "./agent-mail";
 export * from "./agent-mail-fake";
 export * from "./app-database";
@@ -79,6 +80,7 @@ export { createOnePasswordSource } from "./vault/onepassword";
 export * from "./vault/site";
 export * from "./vault/source";
 export * from "./visits";
+export * from "./voice-server";
 export * from "./voice-service";
 export * from "./web-push";
 

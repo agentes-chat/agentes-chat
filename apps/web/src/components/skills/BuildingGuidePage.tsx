@@ -1,15 +1,15 @@
 import { useBuildingGuide } from "@agenteschat/client";
-import { joinNames } from "@agenteschat/client/lib/format";
 import { skillBodyToRead } from "@agenteschat/client/lib/skills";
-import { Disclosure, EmptyState, Icon } from "@agenteschat/ui";
+import { Button, Disclosure, EmptyState, Icon, PageHeader } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
 import { usePageTitle } from "@/lib/page-title";
-import { SkillFaces, SkillMark } from "./common";
+import { SideList, SideRow } from "./SkillAside";
 import "./skills.css";
 
 /**
@@ -25,16 +25,25 @@ export function BuildingGuidePage() {
   const title = t("skills.guide.title");
   usePageTitle([title, t("skills.title")]);
   const nameOf = (agentId: string) => dir.agentById.get(agentId)?.name ?? t("channel.unknownAgent");
-  const back = (
-    <Link to="/org/$orgId/skills" params={{ orgId: org.id }} className="ac-back">
-      <Icon name="chevronLeft" />
-      {t("skills.title")}
-    </Link>
+  const top = (
+    <div className="sk-one__top">
+      <PageHeader
+        title={title}
+        meta={t("skills.guide.about")}
+        lead={
+          <Button asChild variant="ghost" iconOnly aria-label={t("skills.title")}>
+            <Link to="/org/$orgId/skills" params={{ orgId: org.id }}>
+              <Icon name="chevronLeft" />
+            </Link>
+          </Button>
+        }
+      />
+    </div>
   );
   if (!guide.data)
     return (
       <div className="page page--full sk-one">
-        {back}
+        {top}
         {guide.isError ? (
           <ErrorState error={guide.error} onRetry={() => void guide.refetch()} />
         ) : guide.isSuccess ? (
@@ -47,48 +56,33 @@ export function BuildingGuidePage() {
   const { body, files, agentIds } = guide.data;
   return (
     <div className="page page--full sk-one">
-      {back}
-      <header className="sk-one__head ac-faceline">
-        <SkillMark skill={{ icon: "code" }} size="xl" />
-        <div className="sk-one__main">
-          <div className="sk-one__titles">
-            <h1 className="ac-captop">{title}</h1>
-            <p className="sk-one__line sk-one__line--whole">{t("skills.guide.about")}</p>
-          </div>
-        </div>
-      </header>
-      <dl className="sk-strip">
-        <div>
-          <dt>{t("skills.one.who")}</dt>
-          <dd>
-            {agentIds.length > 0 ? (
-              <>
-                <SkillFaces ids={agentIds} nameOf={nameOf} max={4} />
-                <span className="sk-strip__names">{joinNames(agentIds.map(nameOf), t)}</span>
-              </>
-            ) : (
-              <span className="muted">{t("skills.one.nobody")}</span>
-            )}
-          </dd>
-        </div>
-      </dl>
-      <div className="sk-one__grid" data-whole>
-        <section className="sk-one__doc" aria-labelledby="sk-guide-how">
-          <h2 id="sk-guide-how">{t("skills.one.how")}</h2>
+      {top}
+      <div className="sk-one__grid">
+        <div className="sk-one__doc">
           <div className="sk-one__body">
             <Markdown source={skillBodyToRead(body, title)} />
           </div>
-        </section>
-        <section aria-labelledby="sk-guide-topics">
-          <h2 id="sk-guide-topics">{t("skills.guide.topics")}</h2>
-          {files.map((file) => (
-            <Disclosure key={file.path} summary={file.title}>
-              <div className="sk-one__body">
-                <Markdown source={skillBodyToRead(file.text, file.title)} />
-              </div>
-            </Disclosure>
-          ))}
-        </section>
+          <section className="sk-side" aria-labelledby="sk-guide-topics">
+            <h2 id="sk-guide-topics">{t("skills.guide.topics")}</h2>
+            {files.map((file) => (
+              <Disclosure key={file.path} summary={file.title}>
+                <div className="sk-one__body">
+                  <Markdown source={skillBodyToRead(file.text, file.title)} />
+                </div>
+              </Disclosure>
+            ))}
+          </section>
+        </div>
+        <aside className="sk-one__side">
+          <SideList title={t("skills.one.agents")}>
+            {agentIds.length === 0 && <li className="sk-side__none">{t("skills.one.nobody")}</li>}
+            {agentIds.map((id) => (
+              <li key={id}>
+                <SideRow lead={<AgentAvatar agentId={id} name={nameOf(id)} size="sm" />} name={nameOf(id)} disabled />
+              </li>
+            ))}
+          </SideList>
+        </aside>
       </div>
     </div>
   );

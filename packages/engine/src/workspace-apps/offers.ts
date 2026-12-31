@@ -69,7 +69,8 @@ export const grantedApp = () =>
     areAppsOn() ? undefined : sql`false`,
   );
 
-const NO_CONNECTION = grantKey(null, "");
+/** What the key of a grant with no connection starts with (`grantKey`, whose module may load after this one). */
+const NO_CONNECTION = "builtin|";
 /** The connections an agent holds something of, a Workspace app's among them. */
 export const heldConnections = (granted: Iterable<string>): string[] => [
   ...new Set([...granted].filter((key) => !key.startsWith(NO_CONNECTION)).map((key) => key.slice(0, key.indexOf("|")))),

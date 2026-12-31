@@ -73,7 +73,7 @@ export const ActivityRow = memo(function ActivityRow({
   const when = useWhen();
   const toast = useToast();
   const refused = useErrorToast();
-  // No screen of its own in the app (the workspace's billing hold): its page on the web, so a tap is never a dead end.
+  // No screen of its own here (the workspace's billing hold): the page its web path opens, so a tap is never a dead end.
   // An app's notice with nowhere to go stays: its words are all there is.
   const web = href || isAppNotice(n) ? null : notificationWebPath(n, orgId);
   const unread = n.readAt === null;
@@ -111,7 +111,7 @@ export const ActivityRow = memo(function ActivityRow({
           : n.kind === "plan_near_limit"
             ? (planNearLimitLine(t, i18n.language, n.latest) ?? "")
             : // What the right hand found (ADR 0177 §1) is the title itself: nothing under it says it again.
-              n.kind === "team_watch" || n.kind === "budget_paused"
+              n.kind === "team_watch" || n.kind === "budget_paused" || n.kind === "department_budget"
               ? ""
               : failed
                 ? failed.sub
@@ -224,7 +224,7 @@ export const ActivityRow = memo(function ActivityRow({
             leading={leading}
             title={byNames ? names : (wants?.title ?? title)}
             // What the workspace itself tells has only its title, whose end says why.
-            titleLines={workspaceHeadline(n) ? 0 : 2}
+            titleLines={workspaceHeadline(n) || n.kind === "department_budget" ? 0 : 2}
             time={time}
             {...(waits ? { trailing: <Chip size="sm" label={waits} tone="wait" /> } : {})}
             sub={second || null}

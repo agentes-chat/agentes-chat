@@ -10,6 +10,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   askersOf,
   channelOf,
+  departmentBudgetLine,
   headlineName,
   runFailedGroupOf,
   widgetNoticeOf,
@@ -188,7 +189,7 @@ export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; c
         <Icon name="lock" size={16} />
       </span>
     );
-  if (n.kind === "usage_limit")
+  if (n.kind === "usage_limit" || n.kind === "department_budget")
     return (
       <span className={cx("nt-sys", className)} aria-hidden="true">
         <Icon name="wallet" size={16} />
@@ -286,6 +287,7 @@ type WhatKey =
   | "adminAskWebhook"
   | "adminAskVoice"
   | "adminAskConnector"
+  | "adminAskAi"
   | "talkRequest"
   | "reaction";
 
@@ -346,6 +348,7 @@ export function Headline({
   if (n.kind === "team_watch") return <>{teamWatchLine(t, n)}</>;
   if (n.kind === "budget_paused")
     return t("chat.body.usage_paused_budget", { agent: name, percent: n.latest.percent ?? 0 });
+  if (n.kind === "department_budget") return departmentBudgetLine(t, n);
   switch (n.kind) {
     case "mention":
       if (n.source.issueId) return k("mentionComment", { name });
@@ -483,7 +486,8 @@ export function Headline({
     case "change_request":
       // A card of a workspace change sent on (`source.action`): neither about an agent nor a new one.
       if (n.source.action === "team_proposal") return k("changeRequestTeam", { name, count: n.latest.agents ?? 0 });
-      if (n.source.action === "connect_app") return k("adminAskConnector", { name, service: n.source.label ?? "" });
+      if (n.source.action === "connect_app")
+        return k("adminAskConnector", { names, count, service: n.source.label ?? "" });
       if (n.source.action === "install_skill") return k("changeRequestSkill", { name, skill: n.source.label ?? "" });
       if (n.source.action) return k("changeRequestAction", { name });
       if (
@@ -520,17 +524,27 @@ export function Headline({
     case "admin_ask":
       return n.latest.reason === "channel_agent"
         ? k("adminAskChannel", {
-            name,
+            names,
+            count,
             agent: (n.source.agentId && dir.anyAgent(n.source.agentId)?.name) || t("channel.unknownAgent"),
             label: n.source.label ?? "",
           })
         : n.latest.reason === "webhook"
-          ? k("adminAskWebhook", { name, service: n.latest.title ?? "" })
+          ? k("adminAskWebhook", { names, count, service: n.latest.title ?? "" })
           : n.latest.reason === "voice"
-            ? k("adminAskVoice", { name })
+            ? k("adminAskVoice", { names, count })
             : n.latest.reason === "connector"
-              ? k("adminAskConnector", { name, service: n.latest.title ?? "" })
-              : k("adminAskCreate", { name });
+              ? k("adminAskConnector", { names, count, service: n.latest.title ?? "" })
+              : n.latest.reason === "agent_ai"
+                ? k("adminAskAi", {
+                    names,
+                    count,
+                    agent:
+                      (n.source.agentId && dir.anyAgent(n.source.agentId)?.name) ||
+                      n.source.label ||
+                      t("channel.unknownAgent"),
+                  })
+                : k("adminAskCreate", { name });
     case "talk_request":
       return k("talkRequest", {
         name,

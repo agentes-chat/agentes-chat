@@ -19,9 +19,11 @@ import {
   type BuildingGuide,
   type SkillDetail,
   type SkillEvent,
+  type SkillText,
   type SkillUse,
 } from "@agenteschat/client";
 import { clone, type MockContext, MockNotFoundError, mockId, perOrg } from "./context";
+import { createFakeSkillChanges, type FakeSkillChanges, teamAccess } from "./skill-changes";
 
 const CHOICES = [
   { path: "skills/deploy", name: "deploy", description: "Antes de qualquer deploy." },
@@ -59,7 +61,7 @@ export function createFakeSkills(
   ctx: MockContext,
   log: (method: string, ...args: unknown[]) => void,
   github: () => "none" | "refused" | "ok" = () => "none",
-): ApiClient["skills"] {
+): { client: ApiClient["skills"]; changes: FakeSkillChanges } {
   const assigned = new Map<string, Set<string>>();
   /** Names of skills removed here: a pick named like one replaces it, as the server says. */
   const removed = new Set<string>();
@@ -77,6 +79,10 @@ export function createFakeSkills(
   const eventsOf = new Map<string, SkillEvent[]>();
   /** A skill's text before the change asked in words: Desfazer brings it back. */
   const asked = new Map<string, string>();
+  /** The texts a skill had, by version: "Usar esta versão" brings one back. */
+  const kept = new Map<string, Map<number, SkillText>>();
+  /** The version each change an agent made (`changes`) gave its skill. */
+  const versionBy = new Map<string, number>();
   /** "Aprende sozinho" per agent (on unless turned off). */
   const learnsOf = new Map<string, boolean>();
   const store = perOrg(async (orgId) => {
@@ -84,9 +90,20 @@ export function createFakeSkills(
     if (!ctx.seed) return list;
     const agents = await ctx.lookup.agents(orgId);
     const now = ctx.now().toISOString();
+    // Each answers to the person here, as one they installed: tests pass one on, or close it, where it matters.
+    const responsibleUserId = (await ctx.lookup.me())?.user.id ?? null;
     const add = (s: Omit<SkillDetail, "id" | "metadata" | "createdAt" | "updatedAt">) => {
-      const skill: SkillDetail = { ...s, id: mockId("skill"), metadata: {}, createdAt: now, updatedAt: now };
+      const skill: SkillDetail = {
+        responsibleUserId,
+        access: teamAccess(),
+        ...s,
+        id: mockId("skill"),
+        metadata: {},
+        createdAt: now,
+        updatedAt: now,
+      };
       list.push(skill);
+      for (const [i, c] of (skill.changes ?? []).entries()) versionBy.set(c.id, skill.version - i);
       return skill.id;
     };
     const review = add({
@@ -109,7 +126,6 @@ export function createFakeSkills(
         },
       ],
       files: [
-        { path: "SKILL.md", size: 120, mime: "text/markdown", status: "stored" },
         { path: "checklist.md", size: 40, mime: "text/markdown", status: "stored" },
         { path: "scripts/lint.sh", size: 30, mime: "text/x-sh", status: "script" },
         { path: "scripts/old.py", size: 20, mime: "text/x-python", status: "ignored" },
@@ -123,7 +139,7 @@ export function createFakeSkills(
       sourceUrl: null,
       defaultForNewAgents: true,
       body: "# Relatório semanal\n\nDecisões, entregas e pendências.",
-      files: [{ path: "SKILL.md", size: 60, mime: "text/markdown", status: "stored" }],
+      files: [],
     });
     const care = add({
       name: "Atendimento",
@@ -145,10 +161,7 @@ export function createFakeSkills(
           undone: false,
         },
       ],
-      files: [
-        { path: "SKILL.md", size: 50, mime: "text/markdown", status: "stored" },
-        { path: "respostas.txt", size: 20, mime: "text/plain", status: "stored" },
-      ],
+      files: [{ path: "respostas.txt", size: 20, mime: "text/plain", status: "stored" }],
     });
     const first = agents[0];
     if (first) {
@@ -182,13 +195,46 @@ export function createFakeSkills(
   const holders = async (orgId: string, id: string) =>
     (await ctx.lookup.agents(orgId)).filter((a) => assigned.get(a.id)?.has(id)).map((a) => a.id);
   const weekOf = (id: string) => [...(weekUses.get(id)?.values() ?? [])].reduce((n, x) => n + x, 0);
+  const byAgent = (id: string) => Object.fromEntries(weekUses.get(id) ?? []);
   /** A line of a skill's history done here. */
-  const remember = async (id: string, e: Pick<SkillEvent, "kind" | "words" | "before" | "after">, person = true) => {
+  const remember = async (
+    id: string,
+    e: Pick<SkillEvent, "kind" | "words" | "before" | "after"> & Partial<SkillEvent>,
+    person = true,
+  ) => {
     const me = person ? (await ctx.lookup.me())?.user.id : undefined;
     const by = me ? { type: "person" as const, id: me } : null;
-    const line = { ...e, id: mockId("event"), at: ctx.now().toISOString(), by, undoable: false, undone: false };
+    const line = { by, ...e, id: mockId("event"), at: ctx.now().toISOString(), undoable: false, undone: false };
     eventsOf.set(id, [...(eventsOf.get(id) ?? []), line]);
   };
+  const textsOf = (id: string) => {
+    const texts = kept.get(id) ?? new Map<number, SkillText>();
+    kept.set(id, texts);
+    return texts;
+  };
+  const { fake, viewerOf, submit, openOf, undone, api } = createFakeSkillChanges(
+    ctx,
+    log,
+    store,
+    async (_orgId, s, text, by, line) => {
+      const before = { description: s.description, body: s.body };
+      textsOf(s.id).set(s.version, before);
+      asked.set(s.id, before.body);
+      const at = ctx.now().toISOString();
+      Object.assign(s, text, {
+        version: s.version + 1,
+        updatedAt: at,
+        lastUpdate: {
+          fromVersion: s.version,
+          at,
+          agentId: by?.type === "agent" ? by.id : null,
+          byUserId: by?.type === "person" ? by.id : null,
+        },
+      });
+      await remember(s.id, { ...line, by, before: before.body, after: text.body, version: s.version });
+    },
+    textsOf,
+  );
   /** Its history, newest first: what was done here, the agents' changes, then how it came. */
   const historyOf = async (s: SkillDetail): Promise<SkillEvent[]> => {
     const me = (await ctx.lookup.me())?.user.id;
@@ -199,6 +245,7 @@ export function createFakeSkills(
         id: c.id,
         at: c.at,
         kind: "agent",
+        version: versionBy.get(c.id) ?? null,
         by: { type: "agent", id: c.agentId },
         before: c.before,
         after: c.after,
@@ -211,23 +258,34 @@ export function createFakeSkills(
       id: `made-${s.id}`,
       at: s.createdAt,
       kind: s.source === "manual" || madeBy ? "created" : "installed",
+      version: 1,
       by: madeBy ?? (me ? { type: "person", id: me } : null),
     };
     const all = [...clone(eventsOf.get(s.id) ?? []).reverse(), ...agents, origin];
     // As the server: Desfazer takes back the newest change while the skill still is at the version it made.
     const newest = all.find(
       (e) =>
-        e.kind === "agent" || e.kind === "rewritten" || e.kind === "link" || (e.kind === "edited" && e.after !== null),
+        e.kind === "agent" ||
+        e.kind === "rewritten" ||
+        e.kind === "restored" ||
+        e.kind === "link" ||
+        (e.kind === "edited" && e.after !== null),
     );
+    for (const e of all) if (e.version && e.version !== s.version) e.restorable = textsOf(s.id).has(e.version);
     if (newest && s.lastUpdate && !newest.undone) newest.undoable = true;
     return all;
   };
   const detail = async (orgId: string, id: string): Promise<SkillDetail> => {
     const s = await find(orgId, id);
+    const you = await viewerOf(orgId, s);
+    if (!you && !s.ownerUserId) throw new ApiError(404, "skill.not_found", "This skill isn't here");
     return {
       ...clone(s),
+      ...(you ? { you } : {}),
+      open: await openOf(orgId, s),
       agentIds: await holders(orgId, id),
       weekUses: weekOf(id),
+      weekByAgent: byAgent(id),
       uses: clone(usesOf.get(id) ?? []),
       history: await historyOf(s),
     };
@@ -239,7 +297,18 @@ export function createFakeSkills(
     s: Omit<SkillDetail, "id" | "metadata" | "createdAt" | "updatedAt" | "version">,
   ) => {
     const at = ctx.now().toISOString();
-    const skill: SkillDetail = { ...s, id: mockId("skill"), version: 1, metadata: {}, createdAt: at, updatedAt: at };
+    const team = s.ownerUserId
+      ? {}
+      : { responsibleUserId: (await ctx.lookup.me())?.user.id ?? null, access: teamAccess() };
+    const skill: SkillDetail = {
+      ...team,
+      ...s,
+      id: mockId("skill"),
+      version: 1,
+      metadata: {},
+      createdAt: at,
+      updatedAt: at,
+    };
     (await store(orgId)).push(skill);
     return clone(skill);
   };
@@ -283,15 +352,31 @@ export function createFakeSkills(
       enabled: assigned.get(agentId)?.has(s.id) ?? false,
       agentWeekUses: weekUses.get(s.id)?.get(agentId) ?? 0,
     }));
-  return {
-    list: async (orgId) =>
-      Promise.all(
-        (await store(orgId)).map(async ({ body: _b, files: _f, ...s }) => ({
-          ...clone(s),
-          agentIds: await holders(orgId, s.id),
-          weekUses: weekOf(s.id),
-        })),
-      ),
+  const client: ApiClient["skills"] = {
+    ...api,
+    list: async (orgId) => {
+      const rows = await Promise.all(
+        (await store(orgId)).map(async (skill) => {
+          const { body: _b, files: _f, ...s } = skill;
+          const you = await viewerOf(orgId, skill);
+          if (!you && !s.ownerUserId) return null;
+          const open = await openOf(orgId, skill);
+          const mine = open.find((c) => c.mine)?.status;
+          const decide = open.filter((c) => c.mayDecide);
+          return {
+            ...clone(s),
+            ...(you ? { you } : {}),
+            toDecide: decide.length,
+            nextToDecide: decide.at(-1) ?? null,
+            myChange: mine === "checking" || mine === "returned" || mine === "waiting" ? mine : null,
+            agentIds: await holders(orgId, s.id),
+            weekUses: weekOf(s.id),
+            weekByAgent: byAgent(s.id),
+          };
+        }),
+      );
+      return rows.filter((s) => s !== null);
+    },
     get: detail,
     create: async (orgId, input) => {
       log("skills.create", orgId, input);
@@ -303,7 +388,7 @@ export function createFakeSkills(
         source: "manual",
         sourceUrl: null,
         defaultForNewAgents: input.defaultForNewAgents ?? false,
-        files: [{ path: "SKILL.md", size: input.body.length, mime: "text/markdown", status: "stored" }],
+        files: [],
       });
     },
     import: async (orgId, input, upload) => {
@@ -343,7 +428,7 @@ export function createFakeSkills(
         sourceUrl: url,
         ...(via.via ? { sourceVia: via.via } : {}),
         defaultForNewAgents: false,
-        files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+        files: [],
       });
     },
     importPicked: async (orgId, url, paths, forAgentId, personal) => {
@@ -369,7 +454,7 @@ export function createFakeSkills(
             sourceUrl: `${url}/tree/HEAD/${path}`,
             ...(url.includes("/contoso/") ? { sourceVia: "github" as const } : {}),
             defaultForNewAgents: false,
-            files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+            files: [],
           }),
         );
       }
@@ -397,7 +482,7 @@ export function createFakeSkills(
             source: "upload",
             sourceUrl: null,
             defaultForNewAgents: false,
-            files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+            files: [],
           }),
         );
       }
@@ -420,7 +505,7 @@ export function createFakeSkills(
             source: "upload",
             sourceUrl: null,
             defaultForNewAgents: false,
-            files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+            files: [],
           }),
         );
       }
@@ -499,6 +584,7 @@ export function createFakeSkills(
       const done = s.lastUpdate?.waited || s.lastUpdate?.byUserId ? eventsOf.get(id)?.at(-1) : undefined;
       if (last) last.undone = true;
       if (done) done.undone = true;
+      undone(id, s.version);
       Object.assign(s, {
         lastUpdate: null,
         version: s.version + 1,
@@ -564,30 +650,44 @@ export function createFakeSkills(
         source: "manual",
         sourceUrl: null,
         defaultForNewAgents: defaultForNewAgents ?? false,
-        files: [{ path: "SKILL.md", size: draft.body.length, mime: "text/markdown", status: "stored" }],
+        files: [],
       });
       for (const agentId of agentIds) assigned.set(agentId, new Set(assigned.get(agentId)).add(made.id));
       return detail(orgId, made.id);
     },
     // Lodi's proposal adds the asked words as a last step; nothing changes until it is saved.
-    propose: async (orgId, id, words) => {
-      log("skills.propose", orgId, id, words);
+    propose: async (orgId, id, words, text) => {
+      log("skills.propose", orgId, id, words, ...(text ? [text] : []));
       const change = words.trim();
       if (!change) throw new ApiError(400, "skill.change_empty", "Say what to change.");
       const s = await find(orgId, id);
-      return { description: s.description, body: `${s.body}\n\n${change}`, version: s.version };
+      const on = text ?? s;
+      return { description: on.description, body: `${on.body}\n\n${change}`, version: s.version };
     },
     saveText: async (orgId, id, input) => {
       log("skills.saveText", orgId, id, input);
       const s = await find(orgId, id);
       if (s.version !== input.version)
         throw new ApiError(409, "skill.changed_meanwhile", "The skill changed meanwhile.", { version: s.version });
+      const text = { description: input.description, body: input.body };
+      const you = await viewerOf(orgId, s);
+      if (!s.ownerUserId && !you?.answers) {
+        const words = input.words ?? null;
+        const change = await submit(
+          orgId,
+          s,
+          text,
+          { kind: words ? "rewrite" : "edit", words },
+          you?.level ?? "suggest",
+        );
+        return { ...(await detail(orgId, id)), change: change.status === "applied" ? null : change };
+      }
       const me = (await ctx.lookup.me())?.user.id ?? null;
       const before = s.body;
+      textsOf(id).set(s.version, { description: s.description, body: before });
       asked.set(id, before);
       Object.assign(s, {
-        body: input.body,
-        description: input.description,
+        ...text,
         version: s.version + 1,
         lastUpdate: { fromVersion: s.version, at: ctx.now().toISOString(), agentId: null, byUserId: me },
         updatedAt: ctx.now().toISOString(),
@@ -597,6 +697,35 @@ export function createFakeSkills(
         words: input.words ?? null,
         before,
         after: s.body,
+        version: s.version,
+      });
+      return detail(orgId, id);
+    },
+    restoreVersion: async (orgId, id, version) => {
+      log("skills.restoreVersion", orgId, id, version);
+      const s = await find(orgId, id);
+      const old = textsOf(id).get(version);
+      if (!old) throw new ApiError(404, "skill.version_gone", "This version is no longer kept");
+      const you = await viewerOf(orgId, s);
+      if (!you?.answers) {
+        const change = await submit(orgId, s, old, { kind: "restore", fromVersion: version }, you?.level ?? "suggest");
+        return { ...(await detail(orgId, id)), change: change.status === "applied" ? null : change };
+      }
+      const me = (await ctx.lookup.me())?.user.id ?? null;
+      const before = s.body;
+      textsOf(id).set(s.version, { description: s.description, body: before });
+      asked.set(id, before);
+      Object.assign(s, old, {
+        version: s.version + 1,
+        lastUpdate: { fromVersion: s.version, at: ctx.now().toISOString(), agentId: null, byUserId: me },
+      });
+      await remember(id, {
+        kind: "restored",
+        words: null,
+        before,
+        after: s.body,
+        version: s.version,
+        fromVersion: version,
       });
       return detail(orgId, id);
     },
@@ -620,4 +749,5 @@ export function createFakeSkills(
       return forAgent(orgId, agentId);
     },
   };
+  return { client, changes: fake };
 }

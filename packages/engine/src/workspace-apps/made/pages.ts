@@ -10,14 +10,13 @@ import {
   cleanTags,
   cleanTitle,
   freeSlug,
-  keepSlashes,
   OPEN,
   type PageRow,
   placement,
   readersAs,
   summaryOf,
 } from "../../wiki";
-import { syncWikiLinks, wikiSlug } from "../../wiki-links";
+import { keepSlashes, syncWikiLinks, wikiSlug } from "../../wiki-links";
 import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
 import { keepReceipt } from "../executions/state";

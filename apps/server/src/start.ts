@@ -10,7 +10,6 @@ import {
   createComposioClient,
   createComposioMailConnector,
   createDiskBlobStore,
-  createDomainDns,
   createErrorReporter,
   createGiphyGifs,
   createImapConnectionTester,
@@ -97,6 +96,9 @@ import {
   hasFontFiles,
   isAgentesCloud,
   isBlockedAddress,
+  isDeadlock,
+  isLockTimeout,
+  keepAccessRecords,
   laneLimits,
   listHosts,
   loadManagedCaptchaPolicy,
@@ -108,6 +110,7 @@ import {
   openAppDatabases,
   pauseKilledApps,
   poolNeededFor,
+  postCardsHeldHere,
   publicHostAddress,
   publicHttpsFetch,
   queueEmbeddingBackfill,
@@ -119,7 +122,6 @@ import {
   STARTUP_RAMP_MS,
   SURFACE_PREFIX,
   serverLending,
-  setAgentMailServer,
   setApprovalWording,
   setFontsDir,
   setMessageLinkBase,
@@ -138,6 +140,7 @@ import {
   vapidKeys,
   vapidSubject,
   widenDmHowTos,
+  writeAccess,
 } from "@agenteschat/engine";
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
 import {
@@ -147,6 +150,7 @@ import {
   enableOpenRouterModels,
 } from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
+import { startAgentMail } from "./agent-mail";
 import { createApp } from "./app";
 import { watchAppDatabases } from "./app-database";
 import { watchAppSandbox } from "./app-sandbox";
@@ -175,6 +179,7 @@ import { takeRouteTimes } from "./route-times";
 import type { AppDeps } from "./routes/app/context";
 import { workerHealth } from "./routes/health";
 import { reportRunProfile } from "./run-reports";
+import { serverCallsOf } from "./server-calls";
 import { startTelemetry } from "./telemetry";
 import { releaseOf, version } from "./version";
 import { type BootTask, startWorkers } from "./workers";
@@ -221,6 +226,7 @@ export function applyBootSwitches(config: Config) {
   setMessageLinkBase(config.PUBLIC_URL);
   // The operator API's events feed records only while that API is on (ADR 0056).
   enableOperatorEvents(Boolean(config.OPERATOR_API_TOKEN));
+  keepAccessRecords(config.ACCESS_RECORDS_DAYS, config.AGENTES_SECRET, config.COUNTRY_FROM_CLOUDFLARE);
   setSurfaces(surfacesFromConfig(config).map((s) => s.surface));
   // What the server itself says of an approval (a push, an outside chat surface) reads as the apps' cards do.
   setApprovalWording(approvalWording);
@@ -303,8 +309,10 @@ async function boot(
 
   const database = createDatabase({
     url: config.DATABASE_URL,
+    ...(config.DATABASE_DIRECT_URL && { directUrl: config.DATABASE_DIRECT_URL }),
     poolMax: config.DATABASE_POOL_MAX,
     applicationName: `agentes:${config.SERVER_ROLE}:${hostname()}`,
+    idleTimeoutMs: config.DATABASE_IDLE_TIMEOUT_MS,
     timeouts: {
       statementMs: config.DATABASE_STATEMENT_TIMEOUT_MS,
       lockMs: config.DATABASE_LOCK_TIMEOUT_MS,
@@ -347,6 +355,7 @@ async function boot(
   // say on the key wrappers; the GIF provider asks it on every call.
   let gifKey: GifKey | null = null;
   const agentMail = agentMailOf(config);
+  const serverCalls = serverCallsOf(config, { db: database.db, keyWrappers, log });
   const defaults: Adapters = {
     search: createPostgresSearchResolver(database.db),
     // PGlite (native mode) is one process: nothing to tell other replicas. A break in delivery stops every app's live
@@ -427,12 +436,14 @@ async function boot(
     ),
     // Product analytics' collector (ADR 0274): the apps' events and the workspaces' own, only with `ANALYTICS_API_URL`.
     productAnalytics: createProductAnalyticsSender(productAnalyticsOf(config)),
-    // Calls with agents (ADR 0298), only with `VOICE_SERVICE_URL` and its token.
-    voice: createVoiceService({
-      url: config.VOICE_SERVICE_URL,
-      token: config.VOICE_SERVICE_TOKEN,
-      onFailure: (failure) => log.warn("voice service didn't answer", failure),
-    }),
+    // Calls with agents (ADR 0298): the voice service of `VOICE_SERVICE_URL` with its token, else agentes.chat's.
+    voice:
+      serverCalls?.voice ??
+      createVoiceService({
+        url: config.VOICE_SERVICE_URL,
+        token: config.VOICE_SERVICE_TOKEN,
+        onFailure: (failure) => log.warn("voice service didn't answer", failure),
+      }),
   };
   // Product analytics is optional (ADR 0274 §5): a value it can't use is named here, never a refusal to start.
   const unusedAnalytics = unusedAnalyticsSettings(process.env, config);
@@ -546,12 +557,7 @@ async function boot(
   // Each workspace key's own model list (openai, anthropic, gemini, deepseek, moonshot), read at most hourly per key.
   enableModelListing({ keyWrappers: () => [adapters.keyWrapper], fetch, endpointFetch });
   applyBootSwitches(config);
-  const ownDomains = {
-    orgs: agentMail?.ownDomainOrgs ?? [],
-    appHost: new URL(config.PUBLIC_URL).hostname,
-    dns: createDomainDns(isBlockedAddress),
-  };
-  setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, ownDomains, agentMail?.newAddresses);
+  startAgentMail(config, adapters);
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.
   enableProductEvents(Boolean(adapters.productAnalytics));
@@ -646,6 +652,7 @@ async function boot(
     emailArt,
     log,
     errors,
+    serverCalls: serverCalls?.calls,
   });
   // The saved Jev key, before anything calls Jev (vision reads it synchronously); the saved GitHub App likewise.
   await engine.jevKey.ready();
@@ -890,6 +897,7 @@ async function boot(
     outbox,
     builtInDatabase: !database.client,
     role: config.SERVER_ROLE,
+    accessRecordsDays: config.ACCESS_RECORDS_DAYS,
     bootTasks,
     errors,
     // The channels its push relay opened are its own sender's to close (ADR 0210 addendum of 2026-12-01).
@@ -910,6 +918,12 @@ async function boot(
   const appSandboxWatch = appSandbox
     ? watchAppSandbox(appSandbox, log, (killed) => pauseKilledApps({ db: database.db }, killed))
     : undefined;
+  // What the requests here noted of where accounts are used from (ADR 0353): one statement a minute, for all of them.
+  const accessNotes = setInterval(
+    () =>
+      void writeAccess(database.db).catch((error: unknown) => log.warn("access records not written yet", { error })),
+    60_000,
+  );
   let stopping = false;
   const load = worker
     ? null
@@ -965,6 +979,7 @@ async function boot(
       speechLocal: engine.speechLocal,
       voice: engine.voice,
       calls: engine.calls,
+      serverCalls: serverCalls?.calls,
       gitProxy: engine.gitProxy,
       pushRelaySender: relayServeSender(direct),
       live: engine.live,
@@ -1108,6 +1123,7 @@ async function boot(
         calls: engine.calls,
         jev: engine.jevKey,
       });
+  const callLinks = engine.calls && (await serverCalls?.answer(engine.calls));
   if (operator && config.OPERATOR_API_TOKEN) {
     log.info("operator API listening", { url: `http://${config.HOST}:${operator.port}${OPERATOR_API_PREFIX}` });
   }
@@ -1187,6 +1203,8 @@ async function boot(
       engine.machineHub.drain(MCP_DRAIN_MS),
       appsGone,
     ]);
+    // After the last run and call that could hold one, and after the turns that ended here posted theirs.
+    await postCardsHeldHere();
     if (interrupted.length > 0) log.info("runs handed back for the next instance", { runs: interrupted });
     if (handed > 0) log.info("jobs handed back for the next instance", { jobs: handed });
     // What live files hold that isn't stored yet is stored, now that no run here changes them (ADR 0196 §4).
@@ -1194,6 +1212,7 @@ async function boot(
     // Browser tabs, left open so they saw those runs finish, reconnect to the next instance.
     // Their close frames get a moment to leave before the forced stop cuts the sockets.
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
+    callLinks?.stop();
     await server?.stop(true);
     await Promise.all([listenersEnd, socketsEnd]);
     await appSandbox?.close();
@@ -1201,6 +1220,10 @@ async function boot(
     await Promise.race([engine.appAccounts?.settled(), Bun.sleep(JOB_DRAIN_MS)]);
     appWatchers?.close();
     await appDatabases?.close();
+    clearInterval(accessNotes);
+    await writeAccess(database.db, Date.now(), true).catch((error: unknown) =>
+      log.warn("the last access records were lost", { error }),
+    );
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();
     await database.close();
@@ -1243,7 +1266,11 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
   if (migrate) {
     log.info("applying database migrations");
     try {
-      await database.migrate();
+      await database.migrate((blockedBy, deadlock) =>
+        deadlock
+          ? log.warn("a migration lost a deadlock with another query: rolled back, tried again shortly")
+          : log.warn("a migration waited too long for a lock: rolled back, tried again shortly", { blockedBy }),
+      );
     } catch (error) {
       if (error instanceof MigrationMismatchError) {
         // Never re-run or skip a changed migration against a real database.
@@ -1254,6 +1281,10 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
         await log.flush(EXIT_FLUSH_MS);
         process.exit(MIGRATION_MISMATCH_EXIT);
       }
+      if (isLockTimeout(error) || isDeadlock(error))
+        log.error(
+          "gave up waiting for a lock on the database: nothing was lost, run it again once what holds it has ended",
+        );
       throw error;
     }
   }

@@ -67,6 +67,7 @@ import { enqueueAnalyticsDelete, firstIn, productEvent } from "./product-events"
 import { ensureRightHand, followOwner } from "./right-hand";
 import { queueWelcome } from "./right-hand-welcome";
 import { addMemberRolesInTx, createDefaultRoles, givableRoleIds, rolesStillThere, stillGivableRoleIds } from "./roles";
+import { passSkillsOn } from "./skill-access";
 import {
   accountClosed,
   accountInUse,
@@ -132,6 +133,8 @@ export interface Membership {
   standing?: WorkspaceStanding;
   /** What opens when the app starts here (listMemberships). */
   start?: StartChoice;
+  /** Its people are led to set up two-step sign-in (listMemberships, ADR 0352). */
+  twoStepRequired?: boolean;
   /** The person pays for the workspace's plan, as the billing service said (listMemberships, ADR 0079). */
   paysPlan?: boolean;
   /** Whether the person sees what agents did under each reply (listMemberships, `setShowActivity`). */
@@ -235,6 +238,7 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       agentStyle: organizationMembers.agentStyle,
       chatPrefs: organizationMembers.chatPrefs,
       mode: schema.organizationSettings.mode,
+      twoStepRequired: sql<boolean>`coalesce(${schema.organizationSettings.requireTwoStep}, false)`,
       mailSlug: schema.organizationSettings.mailSlug,
       mailNewAgents: schema.organizationSettings.mailNewAgents,
       mailDomain: schema.agentMailDomains.domain,
@@ -1082,11 +1086,14 @@ export async function myAccount(db: Database, userId: string) {
       aiSharing: users.aiSharing,
       productAnalytics: users.productAnalytics,
       productAnalyticsAsk: users.productAnalyticsAsk,
+      twoStep: users.twoFactorEnabled,
+      twoStepOffAt: schema.twoFactors.offAt,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
       emailUndelivered: users.emailUndelivered,
     })
     .from(users)
+    .leftJoin(schema.twoFactors, eq(schema.twoFactors.userId, users.id))
     .where(eq(users.id, userId));
   return {
     deletionDueAt: row?.deletionDueAt ?? null,
@@ -1099,6 +1106,8 @@ export async function myAccount(db: Database, userId: string) {
     aiSharing: row?.aiSharing ?? null,
     productAnalytics: row?.productAnalytics ?? null,
     productAnalyticsAsk: row?.productAnalyticsAsk ?? true,
+    twoStep: row?.twoStep ?? false,
+    twoStepOffAt: row?.twoStepOffAt ?? null,
     emailUndelivered: row?.emailUndelivered ?? null,
   };
 }
@@ -1472,7 +1481,7 @@ async function takeOut(
   const { enqueueMakersChanged } = await import("./workspace-apps/database/changes");
   const { dropOwnOfMember } = await import("./workspace-apps/accounts/own");
   const { dropViewsOfMember } = await import("./workspace-apps/views/lend");
-  const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks } = await db.transaction(
+  const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks, passed } = await db.transaction(
     async (tx) => {
       await lockOrgMembers(tx, orgId);
       const outsideOf = await outsideOfMember(tx, orgId, targetUserId);
@@ -1569,6 +1578,17 @@ async function takeOut(
           ),
         );
       await settleOrgPointers(tx, orgId);
+      // And who each app is for (ADR 0350): invited back later, they wait to be let in again.
+      await tx
+        .update(schema.connectorConnections)
+        .set({ audienceUserIds: sql`array_remove(${schema.connectorConnections.audienceUserIds}, ${targetUserId})` })
+        .where(
+          and(
+            eq(schema.connectorConnections.orgId, orgId),
+            sql`${targetUserId} = any(${schema.connectorConnections.audienceUserIds})`,
+          ),
+        );
+      caches.connections.delete(`${orgId}:active`);
       // Their home and private dashboards go, with their widgets' routines (ADR 0135).
       await dropMemberDashboards(tx, orgId, targetUserId);
       // They leave every task they were on (ADR 0188): a task is never assigned to someone who can't open it.
@@ -1594,6 +1614,8 @@ async function takeOut(
       const appHeir = heir && (await mayOwnApps(tx, orgId, heir)) ? heir : await longestOwner(tx, orgId, targetUserId);
       await passApps(tx, { orgId, from: targetUserId, heir: appHeir, by: remover });
       await enqueueMakersChanged(tx, orgId);
+      // The skills they answered for go the same way (ADR 0348).
+      const passed = await passSkillsOn(tx, orgId, targetUserId, heir);
       await dropAgentRules(
         tx,
         orgId,
@@ -1628,7 +1650,7 @@ async function takeOut(
       const toApi = await offPlansNotOwners(tx, orgId, touched);
       const changed = [...new Set([...touched, ...released.agents.flatMap((a) => a.agentIds)])];
       await followOwner(tx, orgId);
-      return { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks };
+      return { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks, passed };
     },
   );
   forgetConnectionCaches(orgId);
@@ -1658,6 +1680,9 @@ async function takeOut(
       );
     }
   }
+  const { reaskRoleSkillChanges, reaskSkillChanges } = await import("./skill-changes");
+  await reaskSkillChanges({ db, pubsub: options.pubsub }, orgId, passed).catch(() => {});
+  await reaskRoleSkillChanges({ db, pubsub: options.pubsub }, orgId).catch(() => {});
   await announceReleasedAccounts({ db, pubsub: options.pubsub }, released);
   const by = remover ? { type: "person" as const, id: remover } : SYSTEM;
   for (const { computer, freed } of removed) {
@@ -2356,7 +2381,7 @@ async function invitedAccount(db: Database, email: string) {
 }
 
 /** Whether the workspace has no seat left (`assertMemberRoom`), said on the invite page before any account is made. */
-async function seatsFull(db: Executor, orgId: string) {
+export async function seatsFull(db: Executor, orgId: string) {
   try {
     await assertMemberRoom(db, orgId);
     return false;
@@ -2370,7 +2395,8 @@ async function seatsFull(db: Executor, orgId: string) {
  * What the invite page shows before signing in (`email` is empty for an org link): the organization and its logo,
  * who invited (their name), the role and its first agents. Only for a valid token, which reached the person.
  * A link that was turned off, expired, or whose workspace is paused or being deleted, and an email invitation to a
- * workspace paused or being deleted, say only that (`closed`), never why. An email invitation also says how its
+ * workspace paused or being deleted, say only that (`closed`), and whether it's the workspace that takes nobody now
+ * (`paused`), never why. An email invitation also says how its
  * address signs in (`account`) and whether the workspace is full (`full`), before anyone makes an account
  * (ADR 0090). One that works also says who the workspace is for (`mode`): a personal one's page speaks of the
  * person who invited, not of a team or of its name ("Personal"), ADR 0159.
@@ -2423,6 +2449,7 @@ export async function previewInvitation(db: Database, token: string, now = new D
         invitedBy: null,
         agents: [],
         closed: true as const,
+        ...(link.open ? {} : { paused: true as const }),
       };
     }
     const [creator] = link.link.createdByUserId
@@ -2452,6 +2479,7 @@ export async function previewInvitation(db: Database, token: string, now = new D
       invitedBy: null,
       agents: [],
       closed: true as const,
+      paused: true as const,
     };
   }
   // What accepting would give now, and who sent it only while they're still here.

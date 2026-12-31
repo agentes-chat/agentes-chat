@@ -284,10 +284,10 @@ describe("a page a test's Visit is on", () => {
     const kept = await t.f.db.select().from(schema.workspaceAppTestRecords);
     expect(JSON.stringify(kept)).not.toMatch(/Orders of|\/9j\//);
 
-    t.computer.protocol = 130;
+    t.computer.protocol = 132;
     expect((await look({ version: 2, visit: "site" })).content).toMatch(/studio.*show you the page of a Visit/);
     t.computer.offline = true;
-    t.computer.protocol = 131;
+    t.computer.protocol = 133;
     expect((await look({ version: 2, visit: "site" })).isError).toBe(true);
   });
 
