@@ -154,48 +154,52 @@ export const isAppOf = (
  * Connect cards still waiting in an inbox for an app that is connected and works: nothing told them as it did (its
  * tools couldn't be read then, or its sign-in came back by itself), and in the apps the card reads as connected, with
  * nothing left to press. Each settles as it would have. One whose tools can't be read yet only stops waiting on people:
- * its agent hears of it once there are tools to go on with.
+ * its agent hears of it once there are tools to go on with. Most cards wait for an app nobody connected and stay, so
+ * every one is read, `page` at a time.
  */
-export async function settleMissedConnectCards(deps: { db: Database; pubsub?: PubSub }): Promise<number> {
+export async function settleMissedConnectCards(deps: { db: Database; pubsub?: PubSub }, page = 500): Promise<number> {
   const { db } = deps;
   const { notifications } = schema;
   const card = sql.raw(`m.meta->'actionCard'`);
-  const open = rowsOf<{
-    org_id: string;
-    id: string;
-    person: string | null;
-    connector: string | null;
-    url: string | null;
-  }>(
-    await db.execute(sql`select distinct n.org_id, m.id, ${card}->>'forUserId' as person,
-        ${card}->'params'->>'connector' as connector, ${card}->'params'->>'url' as url
-      from ${notifications} n
-      join ${messages} m on m.id = (n.source->>'messageId')::uuid and m.org_id = n.org_id and m.deleted_at is null
-        and m.created_at > ${new Date(Date.now() - CARD_WAITS_MS).toISOString()}::timestamptz
-      where n.kind = 'change_request' and n.done_at is null and n.group_key like ${`${cardAskGroup("")}%`}
-        and n.source->>'action' = 'connect_app'
-      limit 500`),
-  );
-  let settled = 0;
-  for (const { org_id: orgId, id, person, ...app } of open) {
-    const working = (await activeConnections(db, orgId)).find(
-      (c) =>
-        c.status !== "needs_reconnect" &&
-        !isOwnGitAccount(c) &&
-        (!c.ownerUserId || c.ownerUserId === person) &&
-        isAppOf(app, c),
+  const since = new Date(Date.now() - CARD_WAITS_MS).toISOString();
+  const waitingAfter = async (last: string | null) =>
+    rowsOf<{ org_id: string; id: string; person: string | null; connector: string | null; url: string | null }>(
+      await db.execute(sql`select distinct n.org_id, m.id, ${card}->>'forUserId' as person,
+          ${card}->'params'->>'connector' as connector, ${card}->'params'->>'url' as url
+        from ${notifications} n
+        join ${messages} m on m.id = (n.source->>'messageId')::uuid and m.org_id = n.org_id and m.deleted_at is null
+          and m.created_at > ${since}::timestamptz ${last ? sql`and m.id > ${last}::uuid` : sql``}
+        where n.kind = 'change_request' and n.done_at is null and n.group_key like ${`${cardAskGroup("")}%`}
+          and n.source->>'action' = 'connect_app'
+        order by m.id limit ${page}`),
     );
-    if (!working) continue;
-    const [tool] = isCustom(working)
-      ? await db
-          .select({ id: customTools.id })
-          .from(customTools)
-          .where(and(eq(customTools.connectionId, working.id), isNull(customTools.removedAt)))
-          .limit(1)
-      : [true];
-    settled +=
-      (tool ? await settleConnectCards(deps, working) : 0) ||
-      (await resolveNotifications(deps, orgId, { groupKey: cardAskGroup(id) }));
+  const connections = new Map<string, Awaited<ReturnType<typeof activeConnections>>>();
+  let settled = 0;
+  let open = await waitingAfter(null);
+  while (open.length > 0) {
+    for (const { org_id: orgId, id, person, ...app } of open) {
+      const active = connections.get(orgId) ?? (await activeConnections(db, orgId));
+      connections.set(orgId, active);
+      const working = active.find(
+        (c) =>
+          c.status !== "needs_reconnect" &&
+          !isOwnGitAccount(c) &&
+          (!c.ownerUserId || c.ownerUserId === person) &&
+          isAppOf(app, c),
+      );
+      if (!working) continue;
+      const [tool] = isCustom(working)
+        ? await db
+            .select({ id: customTools.id })
+            .from(customTools)
+            .where(and(eq(customTools.connectionId, working.id), isNull(customTools.removedAt)))
+            .limit(1)
+        : [true];
+      settled +=
+        (tool ? await settleConnectCards(deps, working) : 0) ||
+        (await resolveNotifications(deps, orgId, { groupKey: cardAskGroup(id) }));
+    }
+    open = open.length < page ? [] : await waitingAfter(open.at(-1)?.id ?? null);
   }
   return settled;
 }

@@ -329,6 +329,17 @@ test("a card whose app got connected with nobody telling it leaves the inbox, an
   expect(await noticesFor(f, linear.id)).toHaveLength(1);
 });
 
+test("the cards of an app nobody connected never keep a later one from being settled", async () => {
+  f = await setup();
+  const why = "To read the issues.";
+  await offer(f, await runFor(f, f.owner.id, "Sentry"), { app: "Sentry", why });
+  await offer(f, await runFor(f, f.owner.id, "Notion"), { app: "Notion", why });
+  await offer(f, await runFor(f, f.owner.id, "Linear"), { app: "Linear", why });
+  await connection(f, { connector: "linear", serverUrl: "https://mcp.linear.app/mcp" });
+  expect(await settleMissedConnectCards(f, 1)).toBe(1);
+  expect((await waiting(f, f.owner.id)).map((w) => w.source.label).sort()).toEqual(["Notion", "Sentry"]);
+});
+
 test("a server connected with no tool read yet stops waiting on people, and its agent hears of it once there is one", async () => {
   f = await setup();
   const url = "https://mcp.acme.example.com/mcp";
