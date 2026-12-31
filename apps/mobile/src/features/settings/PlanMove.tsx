@@ -1,6 +1,7 @@
 import { keys, type PlanMove, useAuthConfig, useBillingAnswer, useMe } from "@agenteschat/client";
-import { billingHoldOf, keptPlan, planFactsOf } from "@agenteschat/client/lib/billing";
+import { ANY_RENEWAL, billingHoldOf, keptPlan, planFactsOf } from "@agenteschat/client/lib/billing";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { joinSentences } from "@agenteschat/client/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,9 +12,9 @@ import { Gap } from "./parts";
 
 /**
  * What becomes of a workspace's plan when it is deleted (ADR 0079), as the web says it: to its payer the day it is paid
- * until and its renewal, then where that is canceled (`cancel`), on the website and never here, since the stores allow
- * no way to a page that takes a payment. To anyone else, that it stays with whoever pays. Null with no plan. Read again
- * back in the app.
+ * until (`line`), then its renewal and where that is canceled (`renewal`), on the website and never here, since the
+ * stores allow no way to a page that takes a payment. To anyone else, that it stays with whoever pays. Null with no
+ * plan. While `loading`, the words that take the most room, to be drawn unseen. Read again back in the app.
  */
 export function usePlanKept(orgId: string) {
   const { t, i18n } = useTranslation();
@@ -22,16 +23,11 @@ export function usePlanKept(orgId: string) {
   const org = useMe().data?.organizations.find((o) => o.id === orgId);
   const { answer, loading } = useBillingAnswer(orgId, i18n.language, org?.paysPlan === true);
   useRefetchOnReturn(useCallback(() => qc.invalidateQueries({ queryKey: keys.limits(orgId) }), [qc, orgId]));
-  const hold = billingHoldOf(org?.standing);
-  if (!billed || !org || hold === "payment" || hold === "ended") return null;
+  if (!billed || !org || billingHoldOf(org.standing) !== null) return null;
   if (!org.paysPlan) return { mine: false, line: t("deleteOrg.plan"), loading: false };
-  const { line, renews } = keptPlan(t, i18n.language, planFactsOf(answer));
-  return {
-    mine: true,
-    line: renews ? t("common.joinSentences", { a: line, b: renews }) : line,
-    cancel: renews === null ? undefined : t("planMove.cancelOnWeb"),
-    loading,
-  };
+  const { line, renews, hint } = keptPlan(t, i18n.language, loading ? ANY_RENEWAL : planFactsOf(answer));
+  const renewal = renews === null ? undefined : joinSentences(t, renews, t("planMove.cancelOnWeb"));
+  return { mine: true, line, renewal, hint, loading };
 }
 
 /**
@@ -59,11 +55,9 @@ export function PlanMoveSection({ orgId, plan }: { orgId: string; plan: PlanMove
             <GroupedRow
               key="plan"
               icon="wallet"
-              label={kept.line}
+              label={kept.renewal ? `${kept.line}\n${kept.renewal}` : kept.line}
               labelLines={0}
-              status={kept.cancel}
-              subLines={0}
-              hint={kept.mine ? { name: t("common.about", { label: kept.line }), text: t("planMove.how") } : undefined}
+              hint={kept.hint ? { name: t("common.about", { label: kept.line }), text: kept.hint } : undefined}
             />
           )}
         </GroupedList>

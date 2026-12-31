@@ -2,6 +2,7 @@ import { type OrgDeletion, type OrgSummary, useClosingMe, usePlanMove, useRestor
 import { deletedByText, deletingText, restorable } from "@agenteschat/client/lib/deletion";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, useToast } from "@/ui";
 import { PlanMoveButtons, usePlanKept } from "../settings/PlanMove";
@@ -32,30 +33,34 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const sub = [
     deletedByText(t, i18n.language, deletion, me?.user.id),
     due && !owner ? t("deleting.membersOnly") : null,
-    ...(due && kept?.mine && !plan.movedTo ? [kept.line, kept.cancel] : []),
+    ...(due && kept?.mine && !plan.movedTo ? [kept.line, kept.renewal] : []),
     plan.movedTo ? t("planMove.moving", { name: plan.movedTo }) : null,
   ]
     .filter(Boolean)
     .join(" ");
+  const waits = due && kept?.loading === true;
+  // Unseen, its room kept, until the billing service answers: its words never change under the person.
   return (
-    <HomeNotice icon="trash" waiting title={title} sub={sub}>
-      {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
-      {owner ? (
-        <Button
-          variant="primary"
-          size="sm"
-          wide
-          label={t("deleting.restore")}
-          loading={restore.isPending}
-          disabled={restore.isPending}
-          onPress={() =>
-            restore.mutate(undefined, {
-              onSuccess: () => toast({ title: t("deleting.restored", { name: org.name }) }),
-              onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-            })
-          }
-        />
-      ) : null}
-    </HomeNotice>
+    <View collapsable={false} aria-hidden={waits} style={{ opacity: waits ? 0 : 1 }}>
+      <HomeNotice icon="trash" waiting title={title} sub={sub}>
+        {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
+        {owner ? (
+          <Button
+            variant="primary"
+            size="sm"
+            wide
+            label={t("deleting.restore")}
+            loading={restore.isPending}
+            disabled={restore.isPending}
+            onPress={() =>
+              restore.mutate(undefined, {
+                onSuccess: () => toast({ title: t("deleting.restored", { name: org.name }) }),
+                onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+              })
+            }
+          />
+        ) : null}
+      </HomeNotice>
+    </View>
   );
 }
