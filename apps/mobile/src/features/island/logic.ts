@@ -1,4 +1,4 @@
-import { barHeight } from "../../ui/bar-size";
+import { barEnd } from "../../ui/bar-size";
 import { TOAST_SIDE } from "../../ui/fold-room";
 import type { OS } from "../../ui/type-scale";
 
@@ -8,10 +8,16 @@ export const PILL_HEIGHT = 48;
 
 export type IslandShape = "pill" | "small" | "open";
 
-/** A lasting reminder leaves the whole navigation bar visible, including the title and member faces. */
-export function islandTop(shape: IslandShape, inset: number, camera: boolean, os: OS) {
-  if (shape === "small") return camera ? CAMERA.top : inset + barHeight(os);
-  return inset + 4;
+/**
+ * A lasting reminder leaves the whole navigation bar visible, including the title and member faces. `call`: how much a
+ * call's bar takes over everything.
+ */
+export function islandTop(
+  shape: IslandShape,
+  { inset, call = 0, camera, os }: { inset: number; call?: number; camera: boolean; os: OS },
+) {
+  if (shape === "small") return camera ? CAMERA.top : call + barEnd(os, inset);
+  return call + inset + 4;
 }
 
 /** Both reading states use the same edges, including on a fold. Only the waiting reminder shrinks. */

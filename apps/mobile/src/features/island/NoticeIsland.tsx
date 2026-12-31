@@ -49,6 +49,7 @@ import {
   TOUCH,
   useFoldRoom,
   useTheme,
+  useWide,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
@@ -148,13 +149,15 @@ export function NoticeIsland() {
 
   // Never on the call's own buttons, nor on its green beside the camera: with a call on, all of it is under its bar.
   const call = useCallBarRoom();
-  const camera = os === "ios" && insets.top >= CAMERA_INSET && call === 0;
+  // A phone's screen alone has a camera in the middle of its top: an iPhone Duo's, open, has the bar's title there.
+  const wide = useWide();
+  const camera = os === "ios" && !wide && insets.top >= CAMERA_INSET && call === 0;
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  const top = islandTop(shape, insets.top + call, camera, os);
+  const top = islandTop(shape, { inset: insets.top, call, camera, os });
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
   const openMax = screenHeight - top - (keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 16);

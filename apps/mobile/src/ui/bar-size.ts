@@ -11,5 +11,14 @@ export const MATERIAL_BAR = { height: 64, edge: 4, titleGap: 4, button: 48 } as 
 /** The iPhone's, under the status bar: a conversation's 44-point pill with 4 points over and under it. */
 const IOS_BAR = 52;
 
-/** The bar's height under the top inset on `os`. */
-export const barHeight = (os: OS): number => (os === "android" ? MATERIAL_BAR.height : IOS_BAR);
+/**
+ * An iPhone Duo's ends here however it is held (ADR 0212), and the top inset doesn't say it: closed or on its side there
+ * is none, its clock being at the window's side, and upright the clock is on the bar's own line.
+ */
+const DUO_BAR = 82;
+
+/** Where the bar ends on `os` under a top inset this tall, for what stands over the whole app, with no stack to ask. */
+export function barEnd(os: OS, inset: number): number {
+  if (os === "android") return inset + MATERIAL_BAR.height;
+  return inset === 0 || inset >= DUO_BAR ? DUO_BAR : inset + IOS_BAR;
+}

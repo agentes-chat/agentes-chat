@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { CAMERA, islandSize, islandTop } from "../src/features/island/logic";
-import { barHeight } from "../src/ui/bar-size";
 import { TOAST_SIDE } from "../src/ui/fold-room";
 
 const phone = { width: 390, camera: false, openHeight: 260, openMax: 640, touch: 48 };
@@ -20,12 +19,25 @@ test("opening a notice preserves both edges on a phone, a folded pane or a table
 test("a persistent request clears the bar, a new one starts at the same height it opens at", () => {
   for (const os of ["ios", "android"] as const) {
     const inset = os === "ios" ? 44 : 24;
-    expect(islandTop("small", inset, false, os)).toBe(inset + barHeight(os));
-    expect(islandTop("pill", inset, false, os)).toBe(islandTop("open", inset, false, os));
-    expect(islandTop("open", inset, false, os)).toBeGreaterThanOrEqual(inset);
+    const at = { inset, camera: false, os };
+    expect(islandTop("small", at)).toBeGreaterThan(inset + 44);
+    expect(islandTop("pill", at)).toBe(islandTop("open", at));
+    expect(islandTop("open", at)).toBeGreaterThanOrEqual(inset);
+    // A call's bar stands over all of it.
+    expect(islandTop("small", { ...at, call: 48 })).toBe(islandTop("small", at) + 48);
   }
-  expect(islandTop("small", 59, true, "ios") + CAMERA.height).toBeLessThanOrEqual(59);
-  expect(islandTop("pill", 59, true, "ios")).toBeGreaterThanOrEqual(59);
+  const camera = { inset: 59, camera: true, os: "ios" } as const;
+  expect(islandTop("small", camera) + CAMERA.height).toBeLessThanOrEqual(59);
+  expect(islandTop("pill", camera)).toBeGreaterThanOrEqual(59);
+});
+
+test("on an iPhone Duo a persistent request stands right under the bar's title, however it is held", () => {
+  // Its title is from 26 to 70. Closed or on its side it has no top inset; upright the inset takes the bar's line.
+  for (const inset of [0, 82]) {
+    const top = islandTop("small", { inset, camera: false, os: "ios" });
+    expect(top).toBeGreaterThanOrEqual(70);
+    expect(top).toBeLessThan(100);
+  }
 });
 
 test("the camera has room above the text and the waiting reminder leaves it clear", () => {
