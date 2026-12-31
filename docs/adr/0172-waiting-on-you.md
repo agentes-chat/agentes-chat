@@ -170,7 +170,7 @@ had answered it, with no way to put it away: someone did what it asked, came bac
 
 - **It says what it is.** A card that offers a step (a change, an agent, a team, an app, a skill) has the words of the
   others: "Lodi proposes a change · What every agent knows" (`waitingBarOf`, `waitingBarWords`). The phone's line, whose
-  face says whose it is, has the card's own first line instead: "Change proposal · What every agent knows".
+  face says whose it is, has the card's own name alone, whole: "Change proposal", "Connect Mercado Pago".
 - **It can be put away.** Those cards stop nobody: their agent went on (ADR 0172, addenda of 2026-12-23 and 25). Their
   line has a ×, which marks the inbox row done, with Undo, leaves the card in the conversation, still there to answer
   (`mayPutAway`), and brings the next one. An approval, a question, a secret and help on a screen hold their agent and

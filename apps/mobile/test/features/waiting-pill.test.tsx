@@ -40,9 +40,9 @@ test("a card that waits further up says what it is, as it says itself, and × pu
     ],
   });
   await show(<Pill />, { state });
-  await until(() => expect(words()).toContain("Change proposal · A role for the new team"));
-  // Whose it is, the face says; a screen reader hears the sentence.
-  expect(pressable(/^Ada proposes a change/)).not.toBeNull();
+  await until(() => expect(words()).toContain("Change proposal"));
+  // Whose it is, the face says, and the card what it is about; a screen reader hears both.
+  expect(pressable(/^Ada proposes a change · A role for the new team/)).not.toBeNull();
   await press("Dismiss");
   expect(asked(state, "notifications.done")).toEqual([[ORG_ID, "role", true]]);
   expect(words()).not.toContain("Change proposal");
@@ -64,9 +64,9 @@ test("a refused × says why and leaves the card waiting", async () => {
       };
     },
   });
-  await until(() => expect(words()).toContain("Install a skill · Brand"));
+  await until(() => expect(words()).toContain("Install a skill"));
   await press("Dismiss");
-  await until(() => expect(words()).toContain("Install a skill · Brand"));
+  await until(() => expect(words()).toContain("Install a skill"));
 });
 
 test("put away, a card brings the next one, which the pill counts till then", async () => {
@@ -78,11 +78,11 @@ test("put away, a card brings the next one, which the pill counts till then", as
   });
   await show(<Pill />, { state });
   await until(() => expect(words()).toContain("+1"));
-  const first = words().includes("Gmail") ? "Gmail" : "Sales";
+  const [first, second] = words().includes("Gmail") ? ["Connect Gmail", "New team"] : ["New team", "Connect Gmail"];
   await press("Dismiss");
   expect(words()).not.toContain("+1");
   expect(words()).not.toContain(first);
-  expect(words()).toContain(first === "Gmail" ? "New team · Sales" : "Connect Gmail");
+  expect(words()).toContain(second);
 });
 
 test("an agent stopped on an answer keeps its pill", async () => {

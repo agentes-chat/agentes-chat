@@ -1424,7 +1424,8 @@ function offerWords(t: TFunction, { kind, about }: WaitingBar) {
 /**
  * A request in another conversation is a shortcut below the working line. Its destination is known before its
  * title loads. Show the origin beside the short title and keep the full question in the accessible name. A card that
- * offers a step here is named as it names itself, which fits beside the ×: the pill's face says whose it is.
+ * offers a step here has its own name alone, which fits whole beside the ×: the pill's face says whose it is, and what
+ * it is about is on the card.
  */
 export function waitingNotice(
   t: TFunction,
@@ -1447,13 +1448,7 @@ export function waitingNotice(
   const label = [words, origin, action].filter(Boolean).join(" · ");
   if (elsewhere)
     return { kind: "link", icon: item.fromThread ? "reply" : "chat", title, detail: origin, label } as const;
-  if (bar && mayPutAway(item))
-    return {
-      kind: "local",
-      title: offerWords(t, bar),
-      detail: bar.kind === "skill" ? bar.about : bar.what,
-      label,
-    } as const;
+  if (bar && mayPutAway(item)) return { kind: "local", title: offerWords(t, bar), detail: "", label } as const;
   return { kind: "local", title: words, detail: "", label } as const;
 }
 
