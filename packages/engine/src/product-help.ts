@@ -148,6 +148,13 @@ const missingText = (names: readonly string[], part: AgentPagePart, { handle, fa
     ...(facts.rightHand && SERVER_PARTS.includes(part) ? [ownServers(facts)] : []),
   ].join("\n");
 
+/** The right hand's two kinds of instructions (ADR 0137): one person's, and the workspace's, which has a tab too. */
+const OWN_INSTRUCTIONS = "rightHand.instructions.mine";
+const EVERYONES_INSTRUCTIONS = "rightHand.instructions.everyone";
+const everyones = (e: SettingsMapEntry, page: HelpPage | null) =>
+  e.title === EVERYONES_INSTRUCTIONS ||
+  (!!page?.facts.rightHand && (e.screen === "agent:instructions" || e.screen === "agent:skills"));
+
 /** A settings map entry as product_help answers it: its path, choices, help line, who may and how to open it. */
 function settingText(at: AppLocale, e: SettingsMapEntry, page: HelpPage | null) {
   const agents = e.screen.startsWith("agent:");
@@ -159,9 +166,16 @@ function settingText(at: AppLocale, e: SettingsMapEntry, page: HelpPage | null) 
     ...(e.hint ? [words(at, e.hint)] : []),
     ...(e.may
       ? [`Needs the permission: ${e.may.join(", ")}.`]
-      : agents
-        ? ["Needs: the agent's owner, one of its editors, or the permission manage_agents."]
-        : []),
+      : everyones(e, page)
+        ? ["Needs: an administrator of the workspace. Everyone's right hand follows it, whoever it answers."]
+        : agents
+          ? ["Needs: the agent's owner, one of its editors, or the permission manage_agents."]
+          : []),
+    ...(e.title === OWN_INSTRUCTIONS
+      ? [
+          "Each person's own: everybody may write them, administrators or not, and nobody else sees them. The right hand follows them only where it answers that person. What they ask it to always do in their conversation with it is kept there too.",
+        ]
+      : []),
     ...(agents && page ? [`On @${page.handle}'s page.`] : []),
     ...(!page && parts.length ? [showsOnly(parts)] : []),
     ...(e.note ? [NOTES[e.note]] : []),
@@ -334,7 +348,8 @@ export function productHelp(
   for (const h of ranked) {
     const part = off(h);
     const name = h.entry && words(locale, nameOf(h.entry));
-    if (!part || !name || h.score < least || said.has(name)) continue;
+    // The tab those instructions are on is there for whoever hasn't this row to it.
+    if (!part || !name || h.score < least || said.has(name) || h.entry?.title === EVERYONES_INSTRUCTIONS) continue;
     said.add(name);
     const group = missing.get(part) ?? { score: h.score, names: [] };
     missing.set(part, { ...group, names: [...group.names, name].slice(0, MAX_SECTIONS) });

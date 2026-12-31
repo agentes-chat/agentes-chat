@@ -10769,8 +10769,8 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
     box-shadow: 0 0 0 var(--landed-out, 0) var(--plate);
   }
 }
-/* A learned item's technical detail, folded under its plain summary */
-.agp-mem__details p {
+/* A learned item's technical detail, folded under its plain summary, and an instruction as its person wrote it */
+:is(.agp-mem__details p, .rh-instruction) {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

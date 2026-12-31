@@ -471,6 +471,32 @@ describe("a place on an agent's page is said only when it is there", () => {
       }
   });
 
+  test("asked how to change its instructions, the right hand leads with the person's own and says whose the others are", async () => {
+    const { fx, lodi, ask } = await world();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    for (const [locale, query] of [
+      ["en", "how do I change your instructions?"],
+      ["pt-BR", "como mudo as suas instruções?"],
+      ["de", "Wie ändere ich deine Anweisungen?"],
+    ] as const) {
+      await fx.db.update(schema.users).set({ locale });
+      const mine = serverText(locale, "rightHand.instructions.mine");
+      const tab = serverText(locale, "agentPage.tabs.instructions");
+      for (const person of [fx.owner.id, bia.id]) {
+        const { text, paths } = await ask(query, {}, lodi, person);
+        expect(paths[0]).toEndWith(` › ${mine}`);
+        expect(paths.some((p) => p.includes(` › ${tab}`))).toBe(true);
+        expect(text).toContain("everybody may write them, administrators or not");
+        expect(text).toContain("Needs: an administrator of the workspace.");
+        expect(text).not.toContain("manage_agents");
+      }
+    }
+    // Another agent's instructions are its owner's and editors' as ever.
+    const { text } = await ask("how do I change its instructions?", { agent: fx.agent.handle });
+    expect(text).toContain("Needs: the agent's owner, one of its editors");
+    expect(text).not.toContain(en.rightHand.instructions.mine);
+  });
+
   test("the right hand's own row is for who has servers there, and says nothing of another agent's", async () => {
     const { fx, lodi, ask, on } = await world();
     await on();
