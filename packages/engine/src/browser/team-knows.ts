@@ -1,5 +1,6 @@
 import { DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { BARE_LINK, LINK_END } from "@agenteschat/tokens/link-end";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
 import { cutText, escapeRegExp, pgSafeText } from "../format";
 import { replyExcerpt } from "../messages";
@@ -206,7 +207,10 @@ async function described(db: Database, { orgId, ownerUserId }: BrowserDeviceRow,
     if (h.kind === "message") {
       const room = named.find((c) => c.id === h.channelIds[0]);
       // The link itself says nothing: the words beside it do, else the thread it answers.
-      const words = replyExcerpt(h.snippet.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, " "), 100)
+      const words = replyExcerpt(
+        h.snippet.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(new RegExp(`${BARE_LINK}[${LINK_END}]*`, "g"), " "),
+        100,
+      )
         .replace(/[\s:,;-]+$/, "")
         .trim();
       const title = words || h.threadTitle || "";
