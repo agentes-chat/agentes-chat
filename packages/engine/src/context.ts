@@ -28,6 +28,7 @@ import { type Agent, getAgentCached } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
 import type { AiStatusDeps } from "./ai-status";
 import { aheadOf } from "./approvals";
+import { tellOpened } from "./asked-for";
 import { findsAgent, NO_PERSON, speakerFor, viaAgent } from "./audience";
 import { messageRoot, runAuthority, runPerson, UUID } from "./authority";
 import { type BlockSpecReader, blockStateNotes } from "./block-state";
@@ -2760,6 +2761,7 @@ async function saidThere(
 ) {
   const rows = await db
     .select({
+      id: messages.id,
       body: messages.body,
       meta: messages.meta,
       authorUserId: messages.authorUserId,
@@ -2792,8 +2794,13 @@ async function saidThere(
     )
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(ROUTINE_DELIVER_HISTORY * 2);
+  // What its person asked the right hand for by name (`asked-for.ts`) goes in no routine.
+  const told = await tellOpened(
+    { db, orgId, agentId },
+    rows.map((m) => m.id),
+  );
   return rows
-    .filter((m) => !m.meta.notice && m.meta.background !== true && !routineBriefOf(m.meta))
+    .filter((m) => !told.has(m.id) && !m.meta.notice && m.meta.background !== true && !routineBriefOf(m.meta))
     .slice(0, ROUTINE_DELIVER_HISTORY)
     .reverse()
     .map((m) => {

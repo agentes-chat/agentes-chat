@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  appPageLink,
   buildRunContext,
   createArtifact,
   createArtifactToolSource,
@@ -15,6 +16,7 @@ import {
   getIssue,
   getWikiPage,
   indexSource,
+  insertContextItem,
   insertMessage,
   learnRun,
   listChannels,
@@ -23,8 +25,10 @@ import {
   openDm,
   openPersonAgentDm,
   RIGHT_HAND,
+  type RoutineBrief,
   type ToolContext,
 } from "../src";
+import { openRoutineRoom } from "../src/routine-room";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 /**
@@ -65,6 +69,7 @@ async function asked(userId: string, body: string, written: Written = {}) {
       threadRootId: trigger.id,
       triggerMessageId: trigger.id,
       trigger: "mention",
+      background: written.meta?.background === true,
       hop: 1,
       status: "running",
     })
@@ -95,15 +100,35 @@ async function asked(userId: string, body: string, written: Written = {}) {
   };
   /** What it answers, which ends the turn. */
   const answer = async (text: string) => {
-    await insertMessage(f.db, {
+    const message = await insertMessage(f.db, {
       orgId: f.org.id,
       channelId,
       author: { type: "agent", agentId: lodi.id, runId: run.id, hop: 1 },
       body: text,
     });
     await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+    return message;
   };
   return { ctx, run, lodi, use, answer };
+}
+
+/** What fires a routine the owner set up in their own words, which reports to their DM with the right hand. */
+async function routineOfTheirs(): Promise<Written> {
+  const { ctx, lodi } = await asked(f.owner.id, "crie uma rotina");
+  const routineBrief: RoutineBrief = {
+    routineId: crypto.randomUUID(),
+    routineRunId: crypto.randomUUID(),
+    name: "Resumo",
+    creatorUserId: f.owner.id,
+    deliverTo: { channelId: ctx.channelId, threadId: null },
+    access: "act",
+    report: "always",
+    trigger: "schedule",
+    ownWords: true,
+    dueAt: new Date().toISOString(),
+  };
+  const room = await openRoutineRoom(f.db, f.org.id, lodi.id, routineBrief.routineId);
+  return { channelId: room.id, meta: { routineBrief, background: true } };
 }
 
 /** What Bia keeps from the owner's agents: a private channel, a page and a task limited to her and Caio. */
@@ -221,6 +246,22 @@ describe("an administrator asks their right hand for it by name", () => {
     expect(await opens(f.owner.id, "abra a mensagem do folha", { item_id: said.id }, "expand")).toBe(true);
   });
 
+  test("a call that carries only the id or the channel's link they wrote opens it, and no other channel", async () => {
+    f = await setup({ rightHand: true });
+    const { channel } = await biasOwn();
+    const page = appPageLink(f.org.id, `/c/${channel.id}`);
+    for (const ref of [channel.id, page]) {
+      expect(await opens(f.owner.id, `resuma ${ref}`, { channel: ref })).toBe(true);
+      const search = { query: "orçamento", channel: ref };
+      expect(await opens(f.owner.id, `ache o orçamento em ${ref}`, search, "search_context")).toBe(true);
+      expect(await opens(f.owner.id, "resuma aquele canal", { channel: ref })).toBe(false);
+    }
+    expect(await opens(f.owner.id, `resuma ${page}`, { message: page })).toBe(true);
+    expect(await opens(f.owner.id, `resuma ${page}`, { channel: channel.id })).toBe(true);
+    const general = appPageLink(f.org.id, `/c/${f.general.id}`);
+    expect(await opens(f.owner.id, `resuma ${general}`, { channel: page })).toBe(false);
+  });
+
   test("a page, a task or a file limited to others opens the same way", async () => {
     f = await setup({ rightHand: true });
     const { bia, channel, page, task } = await biasOwn();
@@ -300,8 +341,7 @@ describe("an administrator asks their right hand for it by name", () => {
     const outsideContext = [{ kind: "quoted", author: "@stranger", text: said }];
     expect(await closed({ meta: { outsideContext } }, "o que acha?")).not.toContain("sigiloso");
     // A routine, though its creator wrote it, and what they said aloud in a call.
-    const routineBrief = { routineId: crypto.randomUUID(), creatorUserId: f.owner.id, ownWords: true, report: "dm" };
-    expect(await closed({ meta: { routineBrief } })).not.toContain("sigiloso");
+    expect(await closed(await routineOfTheirs())).not.toContain("sigiloso");
     const [lodi] = await f.db.select().from(schema.agents).where(eq(schema.agents.builtin, RIGHT_HAND));
     const refs = { personId: f.owner.id, callId: crypto.randomUUID(), words: said };
     const aloud = {
@@ -364,7 +404,11 @@ describe("an administrator asks their right hand for it by name", () => {
     for (const id of [bia.id, caio.id])
       expect((await (await asked(id, question)).use("search_context", query)).content).not.toContain("private and");
 
-    await first.answer("Nada por aqui. O #folha também tem algo: quer que eu olhe lá?");
+    // Another channel whose name starts with this one's says nothing of it.
+    await first.answer("Nada no #folha-2025.");
+    const again = await asked(f.owner.id, question);
+    expect((await again.use("search_context", query)).content).toContain("#folha,");
+    await again.answer("Nada por aqui. O #folha também tem algo: quer que eu olhe lá?");
     const second = await asked(f.owner.id, "sim, olhe");
     expect((await second.use("search_context", query)).content).not.toContain("folha");
     expect((await second.use("read_conversation", { channel: "folha" })).content).toContain("sigiloso");
@@ -377,6 +421,52 @@ describe("an administrator asks their right hand for it by name", () => {
     await fourth.answer("Vendas em alta.");
     const fifth = await asked(f.owner.id, "e no mês passado, como elas ficaram em comparação com este?");
     expect((await fifth.use("read_conversation", { channel: "folha" })).content).not.toContain("sigiloso");
+  });
+
+  test("the answer stays where they asked: no later search, routine or other conversation brings it up", async () => {
+    f = await setup({ rightHand: true });
+    await biasOwn();
+    const first = await asked(f.owner.id, "o que decidiram no #folha?");
+    await first.use("read_conversation", { channel: "folha" });
+    const told = await first.answer("Falaram de cortes sigilosos nas férias.");
+    await indexSource(f.context, { orgId: f.org.id, kind: "message", sourceId: told.id });
+    const plain = await asked(f.owner.id, "quando são as férias?");
+    const open = await plain.answer("As férias coletivas são em julho.");
+    await indexSource(f.context, { orgId: f.org.id, kind: "message", sourceId: open.id });
+    const summary = await insertContextItem(f.db, {
+      orgId: f.org.id,
+      kind: "thread_summary",
+      scopeType: "thread",
+      scopeId: told.id,
+      title: "férias",
+      content: "férias: cortes sigilosos",
+      sourceIds: [open.id, told.id],
+      channelIds: [first.ctx.channelId],
+      trust: "high",
+    });
+    await indexSource(f.context, { orgId: f.org.id, kind: "context_item", sourceId: summary.id });
+
+    const later = await asked(f.owner.id, "bom dia, alguma coisa sobre férias?");
+    const found = (await later.use("search_context", { query: "férias" })).content;
+    expect(found).toContain("julho");
+    expect(found).not.toContain("sigilosos");
+    // Read back in that conversation, it is there.
+    expect((await later.use("read_conversation")).content).toContain("sigilosos");
+
+    const routine = await asked(f.owner.id, "resuma o que há sobre férias", await routineOfTheirs());
+    for (const o of [
+      await routine.use("search_context", { query: "férias" }),
+      await routine.use("read_conversation", { thread_id: first.ctx.channelId }),
+    ]) {
+      expect(o.content).toContain("julho");
+      expect(o.content).not.toContain("sigilosos");
+    }
+    for (const id of [told.id, summary.id])
+      expect((await routine.use("expand", { item_id: id })).content).not.toContain("sigilosos");
+    const options = { maxMessages: 30, toolsAvailable: true, routine: true };
+    const context = JSON.stringify(await buildRunContext(f.db, routine.run, routine.lodi, options));
+    expect(context).toContain("julho");
+    expect(context).not.toContain("sigilosos");
   });
 
   test("nothing is learned from it, and a later search doesn't show the step that read it", async () => {

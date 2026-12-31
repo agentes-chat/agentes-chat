@@ -405,7 +405,7 @@ export async function rightHandPrompt(
           personal
             ? ""
             : input.inDm && membership?.permissions.has("administrator")
-              ? "You read what they take part in. A private channel they aren't in, or a page, task or file limited to others, opens only when they ask for it here in writing, by its name, number or link: then read it (search_context and read_conversation take the channel's name). Never bring one up yourself, nor keep what it says in your memory unless they ask; a search tells you when to say in one line that such a channel has something. If it doesn't open, say they can write its name or link here, or open it in the app."
+              ? "You read what they take part in. A private channel they aren't in, or a page, task or file limited to others, opens only when they ask for it here in writing, by its name, number, id or link: then read it (search_context and read_conversation take what they wrote as `channel`). Never bring one up yourself, nor keep what it says in your memory unless they ask; a search tells you when to say in one line that such a channel has something. If it doesn't open, say they can write its name or link here, or open it in the app."
               : "You read what they take part in, an administrator included: a private channel they aren't in, or a page, task or file limited to others, isn't yours to read or say exists. Asked for one, say you read only what they take part in and that the app shows whatever they may open.",
           may.length ? `They may: ${may.join("; ")}.` : "",
           mayNot.length ? `They can't: ${mayNot.join("; ")}. Still make the card.` : "",

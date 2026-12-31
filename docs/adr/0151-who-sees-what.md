@@ -88,16 +88,16 @@ The addendum above also closed what an administrator asked for in so many words:
 
 **What opens.** A private channel they aren't in, and a page, task or file limited to others, for one reading call at a time, when two things name it (`packages/engine/src/asked-for.ts`):
 
-1. the call: `read_conversation`, `search_context` with its `channel` (an input only the right hand has), `get_summary`, `expand`, `read_call_transcript`, `read_wiki_page`, `list_issues`, `read_artifact` or `list_artifacts`, whose input names it or gives its title;
+1. the call: `read_conversation`, `search_context` with its `channel` (an input only the right hand has), `get_summary`, `expand`, `read_call_transcript`, `read_wiki_page`, `list_issues`, `read_artifact` or `list_artifacts`, whose input names it, by its name, id or link, or gives its title;
 2. the person, in what they typed for this run: its name or title, its number, its id or a link. A short answer ("yes, look there") counts with the message or the card it answers. While the previous answer read it, a question that goes on from it needs no name again.
 
 Naming a channel asks for what is in it: its threads, calls, tasks and files. The call's ids go with it into `withOwnReach`, and for those rows alone `adminReads`/`adminReadsSql` give the app's answer, so the administrator's right is asked again at each read.
 
 **What never does.** A search, a list, the prompt of a turn, the day's or the week's card: they name nothing, so they stay closed with no check of their own. A member, for whom the app opens nothing either. Any other agent, also when the right hand gives it the work. A routine, even in its creator's own words. A request made aloud in a call. A conversation others read, or an answer a guest hears. Words somebody else wrote: a message passed on, text from outside, one posted with a token. Other people's direct messages, which the app doesn't open. Limited boards stay as they were.
 
-**That there is something.** When an ordinary search finds its words in such channels too, its result ends with a line for the right hand to say so: which channel, nothing of what it holds. Only for that administrator in that same conversation, only on a hit, and not again within a day of its name being said there.
+**That there is something.** When an ordinary search finds its words in such channels too, its result ends with a line for the right hand to say so: which channel, nothing of what it holds. Only for that administrator in that same conversation, only on a hit, and not again within a day of its name being said there. For channels alone: a limited page, task or file that matches gets no such line.
 
-**What is left behind.** The step keeps what it opened (`data.opened`). Nothing is learned from such a run or from its answer, and a later search shows none of those steps. The answer itself stays in the conversation, like any other, for later turns there to read.
+**What is left behind.** The step keeps what it opened (`data.opened`). Nothing is learned from such a run or from its answer. The answer stays in the conversation where they asked, for later turns there to read, and nothing carries it out (`tellOpened`): no search returns it, a summary made from it or any step of its run, a routine isn't given it, even one that reports to that conversation, and no turn elsewhere, a routine's included, opens it by reading that conversation. What a later turn there says on its own from that answer, having opened nothing, is a message like any other.
 
 The code proves the person named the thing, not that they were asking about it: a channel called "sales" is named by a question about sales. The right hand then still has to choose to open it, and its instructions say not to unless asked.
 

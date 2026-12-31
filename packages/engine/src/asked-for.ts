@@ -40,6 +40,11 @@ const NAMES: Record<string, Record<string, Kind>> = {
 const TITLES = 20;
 
 const UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
+/** The id in what a call names something by: the id itself, or the first in its link after the workspace's own. */
+export const idIn = (ref: string, orgId: string): string | null =>
+  ref.match(UUIDS)?.find((id) => id.toLowerCase() !== orgId) ?? null;
+
 const uuidArray = (ids: string[]) => sql`${`{${ids.join(",")}}`}::uuid[]`;
 
 /** Closed to this person's agents, open to them in the app: what being an administrator adds. */
@@ -66,7 +71,7 @@ const channelsOf = (orgId: string, ids: string[]) => sql`(
 /** What `ref` names of `kind` that is closed to this person's agents and that they may open in the app. */
 async function closedNamed(ctx: ToolContext, person: string, kind: Kind, ref: string, title: boolean) {
   const user = sql`${person}::text`;
-  const id = messageIdOf(ref, ctx.orgId) ?? ref.match(UUIDS)?.[0] ?? null;
+  const id = messageIdOf(ref, ctx.orgId) ?? idIn(ref, ctx.orgId);
   const like = `%${ref.trim().replace(/[\\%_]/g, "\\$&")}%`;
   const live = sql`c.org_id = ${ctx.orgId}::uuid and c.kind = 'channel' and c.archived_at is null`;
   const read = async (query: SQL) =>
@@ -179,6 +184,34 @@ export async function openedByRuns(db: ToolContext["db"], orgId: string, runIds:
 }
 
 /**
+ * Of these messages and summaries of conversations, the ones that tell what the right hand opened by name: the answers
+ * of the runs that did, and a summary with one among its sources. They stay in the person's own conversation with it,
+ * where they asked; anything that would carry them out of there leaves them out.
+ */
+export async function tellOpened(
+  ctx: Pick<ToolContext, "db" | "orgId" | "agentId">,
+  ids: string[],
+): Promise<Set<string>> {
+  if (ids.length === 0 || !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))) return new Set();
+  const told = rowsOf<{ id: string; run_id: string }>(
+    await ctx.db.execute(sql`select m.id, m.agent_run_id as run_id from ${messages} m
+      where m.org_id = ${ctx.orgId}::uuid and m.id = any(${uuidArray(ids)}) and m.agent_run_id is not null
+      union select i.id, m.agent_run_id from ${contextItems} i
+        join ${messages} m on m.org_id = i.org_id and m.id = any(i.source_ids) and m.agent_run_id is not null
+        where i.org_id = ${ctx.orgId}::uuid and i.id = any(${uuidArray(ids)})
+          and i.kind in ('thread_summary', 'period_summary')`),
+  );
+  const opened = await openedByRuns(ctx.db, ctx.orgId, [...new Set(told.map((t) => t.run_id))]);
+  return new Set(told.filter((t) => opened.has(t.run_id)).map((t) => t.id));
+}
+
+/** `tellOpened` for what a call reads on purpose: none of them where the person asks in that same conversation. */
+export async function tellOpenedElsewhere(ctx: ToolContext, ids: string[]): Promise<Set<string>> {
+  const told = await tellOpened(ctx, ids);
+  return told.size > 0 && (await askedAlone(ctx)) ? new Set() : told;
+}
+
+/**
  * The ids this call opens past what its person takes part in (`withOwnReach`): what its input names, closed to their
  * agents, that they may open in the app now and asked for themselves. None for nearly every call, which costs one read.
  */
@@ -238,7 +271,8 @@ export async function closedChannelsNote(deps: SearchDeps, ctx: ToolContext, que
         and ${channels.visibility} = 'private'
         and not exists (select 1 from ${messages} told where told.org_id = ${ctx.orgId}::uuid
           and told.channel_id = ${ctx.channelId}::uuid and told.author_agent_id = ${ctx.agentId}::uuid
-          and told.created_at > now() - interval '1 day' and strpos(lower(told.body), '#' || ${channels.name}) > 0)`),
+          and told.created_at > now() - interval '1 day'
+          and lower(told.body) ~ ('#' || regexp_replace(${channels.name}, '([^[:alnum:]])', '\\\\\\1', 'g') || '(?![[:alnum:]_-])'))`),
   );
   if (closed.length === 0 || !(await askedAlone(ctx))) return null;
   const ids = closed.map((c) => c.id);
