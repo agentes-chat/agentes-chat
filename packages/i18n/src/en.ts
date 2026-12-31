@@ -26843,7 +26843,7 @@ export const en = {
     /** Opens the billing page where the renewal is canceled. */
     cancel: "Cancel the renewal",
     /** In place of `cancel` on the phone, right after `renews`: the stores allow no way to the billing page there. */
-    cancelOnWeb: "Cancel the renewal on the web.",
+    cancelOnWeb: "To cancel the renewal, use the web.",
     /** With no date known, then `cancel`. */
     warning:
       "Your plan stays yours and goes on renewing, unless you've canceled it or its last payment failed. You can use it in another workspace.",

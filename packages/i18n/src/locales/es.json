@@ -25201,7 +25201,7 @@
     "renews": "Sigue renovándose: {{amount}} en esa fecha.",
     "renewsThen": "Sigue renovándose en esa fecha.",
     "cancel": "Cancelar la renovación",
-    "cancelOnWeb": "Cancela la renovación en la web.",
+    "cancelOnWeb": "Para cancelar la renovación, usa la web.",
     "warning": "Tu plan sigue siendo tuyo y sigue renovándose, salvo que lo hayas cancelado o que el último pago haya fallado. Puedes usarlo en otro espacio de trabajo.",
     "late": "El último pago de tu plan no se concretó, así que termina con este espacio de trabajo.",
     "how": "Puede ir a otro espacio de trabajo que administres y que no tenga plan, con la misma tarjeta, el periodo ya pagado y la renovación, si sigue activa. No se cobra nada ahora y no se reembolsa nada.",

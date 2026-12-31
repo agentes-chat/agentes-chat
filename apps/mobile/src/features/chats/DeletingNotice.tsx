@@ -39,9 +39,15 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
     .filter(Boolean)
     .join(" ");
   const waits = due && kept?.loading === true;
-  // Unseen, its room kept, until the billing service answers: its words never change under the person.
+  // Unseen and out of reach (Android presses what is transparent), its room kept, until the billing service answers: its
+  // words never change under the person.
   return (
-    <View collapsable={false} aria-hidden={waits} style={{ opacity: waits ? 0 : 1 }}>
+    <View
+      collapsable={false}
+      aria-hidden={waits}
+      pointerEvents={waits ? "none" : "auto"}
+      style={{ opacity: waits ? 0 : 1 }}
+    >
       <HomeNotice icon="trash" waiting title={title} sub={sub}>
         {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
         {owner ? (

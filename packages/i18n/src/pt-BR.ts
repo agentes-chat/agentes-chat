@@ -25901,7 +25901,7 @@ export const ptBR = {
     renews: "Ele continua renovando: {{amount}} nessa data.",
     renewsThen: "Ele continua renovando nessa data.",
     cancel: "Cancelar a renovação",
-    cancelOnWeb: "Cancele a renovação no site.",
+    cancelOnWeb: "Para cancelar a renovação, use o site.",
     warning:
       "Seu plano continua com você e segue renovando, a não ser que você já tenha cancelado ou que o último pagamento tenha falhado. Use em outro workspace.",
     late: "O último pagamento do seu plano não passou, então ele termina com este workspace.",

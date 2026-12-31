@@ -42,8 +42,13 @@ export function PlanMoveSection({ plan, kept }: { plan: PlanMove; kept: ReturnTy
   return (
     <>
       <Gap />
-      {/* Unseen, its room kept, until the billing service answers. */}
-      <View collapsable={false} aria-hidden={kept.loading} style={{ opacity: kept.loading ? 0 : 1 }}>
+      {/* Unseen and out of reach (Android presses what is transparent), its room kept, until the billing service answers. */}
+      <View
+        collapsable={false}
+        aria-hidden={kept.loading}
+        pointerEvents={kept.loading ? "none" : "auto"}
+        style={{ opacity: kept.loading ? 0 : 1 }}
+      >
         <GroupedList>
           {plan.movedTo ? (
             <GroupedRow

@@ -24,7 +24,7 @@ const unseen = () =>
   [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.textContent?.includes("Your plan"));
 const PAID = "Your plan is paid until Aug 20, 2027. Use it in another workspace.";
 const RENEWS = "It goes on renewing: $360 on that date.";
-const ON_WEB = "Cancel the renewal on the web.";
+const ON_WEB = "To cancel the renewal, use the web.";
 const renewing = { name: "Team", next: { on: "2027-08-20", amount: "$360" } };
 
 test("deleting the only workspace tells its payer the plan goes on renewing, with nothing to press toward a payment", async () => {
@@ -101,9 +101,12 @@ test("the notice of a workspace being deleted says it too, to its payer", async 
   }) as typeof fetch;
   await show(<DeletingNotice />, { state });
   expect(unseen()).toBe(true);
+  // Android presses what is transparent.
+  expect(document.querySelector('[aria-hidden="true"][data-untouchable]')).not.toBeNull();
   await tell(answers);
   await settle();
   expect(unseen()).toBe(false);
+  expect(document.querySelector("[data-untouchable]")).toBeNull();
   expect(said()).not.toContain("renew");
   globalThis.fetch = answer;
 });
