@@ -638,8 +638,9 @@ export async function notifyCardWaits(
  * Closes the inbox rows of cards nobody has to answer any more, which would stand over their conversation for good. A
  * team, an app or a skill: ran out (a team's own time, `CARD_WAITS_MS` for the rest), deleted, or answered somewhere
  * that didn't close them (a skill installed from another link or .zip reads as done on the card too, `installSkillDone`
- * in the client). A workspace change: a week old, deleted or decided. A proposal: decided. The last two lose their row
- * as they are decided, but for one written at that very moment.
+ * in the client). A workspace change: a week old, deleted or decided; one a person sent on to whoever may decide
+ * (`askWorkspaceAction`) waits on them for as long as it takes. A proposal: decided. The last two lose their row as
+ * they are decided, but for one written at that very moment.
  */
 export async function expireCardAsks(deps: NotificationDeps): Promise<number> {
   const now = deps.now?.() ?? new Date();
@@ -663,9 +664,10 @@ export async function expireCardAsks(deps: NotificationDeps): Promise<number> {
       union all
       select n.id, n.org_id from ${schema.notifications} n
       where n.kind = 'change_request' and n.done_at is null and n.group_key like ${`${ACTION_ASK_GROUP}%`}
-        and (n.created_at <= ${waits} or not exists (select 1 from ${messages} m
-          where m.id = (n.source->>'messageId')::uuid and m.org_id = n.org_id and m.deleted_at is null
-            and ${card}->>'state' = 'pending'))
+        and ((n.created_at <= ${waits} and not n.actors @> '[{"type":"user"}]'::jsonb)
+          or not exists (select 1 from ${messages} m
+            where m.id = (n.source->>'messageId')::uuid and m.org_id = n.org_id and m.deleted_at is null
+              and ${card}->>'state' = 'pending'))
       union all
       select n.id, n.org_id from ${schema.notifications} n
       where n.kind = 'change_request' and n.done_at is null and n.source ? 'proposalId'

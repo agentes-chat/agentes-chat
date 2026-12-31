@@ -341,6 +341,20 @@ describe("roles through the right hand", () => {
     expect((await listWaiting(deps, f.owner.id, f.org.id)).count).toBe(0);
   });
 
+  test("a change sent on to whoever may decide waits on them for as long as they take", async () => {
+    f = await setup({ rightHand: true });
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Teste");
+    await act(f, await lodiRun(f, bia.id, "cria um cargo de marketing"), { action: "create_role", input: MARKETING });
+    const posted = await lastCard(f);
+    await askWorkspaceAction(deps, bia.id, f.org.id, posted?.id ?? "");
+    const aMonthLater = { ...deps, now: () => new Date(Date.now() + 30 * 24 * 3600_000) };
+    expect(await expireCardAsks(aMonthLater)).toBe(0);
+    expect((await listWaiting(deps, f.owner.id, f.org.id)).items.map((i) => i.source.messageId)).toEqual([
+      posted?.id ?? "",
+    ]);
+  });
+
   test("a key they don't hold is refused by the roles screen's rule: a card, nothing made", async () => {
     f = await setup({ rightHand: true });
     const lead = await addMember(f.db, f.org.id, "member", "Lia Lead");
