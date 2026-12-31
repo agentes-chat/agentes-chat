@@ -724,7 +724,6 @@ export async function opencodeVoice(input: { dir: string; cwd: string; key: stri
     small: OPENCODE_SPOKEN_MODELS,
     check,
     problem: (message: string) => opencodeProblem(message),
-    cacheApart: true as const,
   };
 }
 

@@ -317,6 +317,18 @@ test.if(posix)(
   },
 );
 
+for (const line of [
+  "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 163h14m37s.",
+  "Something it never told before",
+])
+  test.if(posix)(`a line of the CLI's own is never said, whatever it tells: ${line.slice(0, 30)}`, async () => {
+    const s = setup();
+    const out = await s.say([them("Ana: hi")], `OWN(${line}), LIMIT`);
+    expect(out.words).toBe("");
+    expect(out.final).toMatchObject({ type: "error", code: "plan_limit" });
+    expect(s.execs()).toHaveLength(1);
+  });
+
 for (const chunks of [
   ["⚠️", " Careful there."],
   ["Sure. ", "⚠ Error 401 is what I saw, not signed in"],

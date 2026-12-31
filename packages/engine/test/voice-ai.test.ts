@@ -993,7 +993,7 @@ test("Codex on a computer that keeps its process: opened at the join, short wait
   await w.until(() => w.processes.size === 0);
 });
 
-test("Gemini on a computer that says what it can: opened at the join, closed at the end, and it decides, its computer choosing the small model", async () => {
+test("Gemini on a computer that says what it can: opened at the join, closed at the end, and it decides in an outside meeting alone, its computer choosing the small model", async () => {
   const w = await world();
   await onGemini(w);
   await voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." });
@@ -1004,6 +1004,9 @@ test("Gemini on a computer that says what it can: opened at the join, closed at 
   // One chosen to speak never decides.
   await w.agentSet({ brainModel: "gemini-4-argon-high" });
   await w.look();
+  expect((await w.who("is it out")).reason).toBe("rule");
+  expect(w.turns).toHaveLength(1);
+  await sentOut(w, w.fx.owner.id);
   w.run(listing('["a1"]'));
   expect(await w.who("is it out")).toMatchObject({ answer: [w.agentId], reason: "plan 1" });
   expect(w.turns.at(-1)).toMatchObject({ kind: "antigravity", voice: { yields: true } });
@@ -1026,8 +1029,8 @@ for (const protocol of [VOICE_BRAIN_PROTOCOL, VOICE_CODEX_PROTOCOL, VOICE_OPEN_P
 
 test("a computer that says its CLI can't stay open: the next agent decides, and its answers have a start's wait", async () => {
   const w = await world();
-  await onGemini(w);
-  w.startEach.add("antigravity");
+  await onCodex(w, MACHINE_PROTOCOL_VERSION);
+  w.startEach.add("codex");
   const max = await bring(w, "Max", { brain: "claude_code", brainAccountId: OWNS });
   await w.join(w.bia.id);
   await w.look();
@@ -1045,8 +1048,8 @@ test("a computer that says its CLI can't stay open: the next agent decides, and 
 
 test("a decision its computer refuses goes by the rule at once, and that agent isn't asked again", async () => {
   const w = await world();
-  await onGemini(w);
-  w.startEach.add("antigravity");
+  await onCodex(w, MACHINE_PROTOCOL_VERSION);
+  w.startEach.add("codex");
   await w.join(w.bia.id);
   expect(await w.who("is it out")).toMatchObject({ reason: "rule", failed: "unsupported" });
   expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });

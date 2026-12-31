@@ -60,8 +60,8 @@ export interface AcpVoiceLaunch {
   problem: (message: string) => WireBrainEvent[];
   /** How the line begins that this CLI tells a failure in as if the agent had said it. The model can write it too. */
   failure?: RegExp;
-  /** Its input tokens leave the cache's out. */
-  cacheApart?: true;
+  /** How any line of the CLI's own begins, whatever it tells: it is the model's, and said, only if tokens went into it. */
+  own?: RegExp;
 }
 
 /** The models a session lists (`configOptions`), by id. */
@@ -96,7 +96,7 @@ export class AcpVoice {
 
   private constructor(
     private readonly child: ChildProcess,
-    private readonly o: Pick<AcpVoiceLaunch, "problem" | "failure" | "cacheApart">,
+    private readonly o: Pick<AcpVoiceLaunch, "problem" | "failure" | "own">,
   ) {
     this.acp = new AcpConnection(child.stdin as Writable, child.stdout as Readable, {
       onNotification: (method, params) => {
@@ -246,6 +246,7 @@ export class AcpVoice {
       let cut = false;
       let settled = false;
       let broken = false;
+      let held = "";
       let timer: ReturnType<typeof setTimeout> | undefined;
       let late: ReturnType<typeof setTimeout> | undefined;
       const flush = () => {
@@ -291,6 +292,10 @@ export class AcpVoice {
         // Never said, and never read for what it says: strangers can have the model write anything.
         broken ||= this.o.failure?.test(chunk) === true;
         if (broken) return;
+        if (held || this.o.own?.test(chunk)) {
+          held += chunk;
+          return;
+        }
         const text = wrote ? chunk : chunk.trimStart();
         wrote += text;
         if (cut || !text) return;
@@ -308,7 +313,11 @@ export class AcpVoice {
             if (cut) return finish();
             const used = this.used(reply?.usage ?? reply?._meta?.usage);
             // Nothing used: the CLI's own line, so it did as little as one that died. What starts next says why.
-            if (broken) return used ? failed("The agent's program failed midway.", used) : finish({}, true);
+            if ((broken || held) && !used) return finish({}, true);
+            if (broken) return failed("The agent's program failed midway.", used);
+            if (held && !wrote) held = held.trimStart();
+            wrote += held;
+            buf += held;
             finish({ final: { type: "done", text: wrote.trimEnd() }, ...(used ? { used } : {}) });
           },
           (err: unknown) => {
@@ -322,10 +331,12 @@ export class AcpVoice {
 
   /** The answer's tokens, every one read (the cache's too) and what it thought. A cut one says none, or the last one's. */
   private used(usage: Usage | undefined): OpenAnswer["used"] {
-    const apart = this.o.cacheApart ? count(usage?.cachedReadTokens) + count(usage?.cachedWriteTokens) : 0;
-    const input = count(usage?.inputTokens) + apart;
+    const cache = count(usage?.cachedReadTokens) + count(usage?.cachedWriteTokens);
+    const [read, wrote] = [count(usage?.inputTokens), count(usage?.outputTokens)];
+    // Some CLIs leave the cache's tokens out of the input: their total then has room for them beside it.
+    const input = count(usage?.totalTokens) >= read + wrote + cache ? read + cache : read;
     if (!input) return undefined;
-    const output = Math.max(count(usage?.outputTokens), count(usage?.totalTokens) - input);
+    const output = Math.max(wrote, count(usage?.totalTokens) - input);
     const { before } = this;
     this.before = { input: 0, output: 0 };
     return {

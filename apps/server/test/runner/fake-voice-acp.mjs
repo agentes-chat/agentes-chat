@@ -126,6 +126,11 @@ else {
       );
       return end({ stopReason: "end_turn" });
     }
+    const own = /OWN\((.*?)\)/.exec(text)?.[1];
+    if (own) {
+      say(`⚠ ${own}\n`);
+      return end({ stopReason: "end_turn" });
+    }
     const says = /SAYS(\[.*\])/.exec(text)?.[1];
     if (says) {
       for (const chunk of JSON.parse(says)) say(chunk);

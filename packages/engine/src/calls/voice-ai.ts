@@ -1434,6 +1434,9 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
       return { agentId, s, ...place, ai: { ...ai, agent: small ? agent : ai.agent } };
     }
     if (ai?.on !== "computer" || !staysOpen(ai) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
+    // A personal Google plan may hold only some hundred requests a week, and a busy call asks as many in an hour or two. An
+    // outside meeting asks about few of its lines.
+    if (!meeting && ai.plan.kind === "antigravity") continue;
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
