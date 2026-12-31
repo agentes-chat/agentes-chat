@@ -1704,6 +1704,7 @@ export function WaitingHereBar({
       }
       label={notice.label}
       role={link ? "link" : "button"}
+      toward={away ? null : "right"}
       onPress={() => onOpen(item)}
       end={
         away ? (
