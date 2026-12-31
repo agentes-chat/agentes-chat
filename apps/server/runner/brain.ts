@@ -1342,6 +1342,41 @@ export function repoInstructions(cwd: string): string {
   return `\n\n${REPO_HEADING}\n${files.join("\n\n").slice(0, REPO_INSTRUCTIONS_MAX)}`;
 }
 
+/** Most of a project's AGENTS.md a Codex thread starts with, in bytes: Codex's own `project_doc_max_bytes`. */
+export const CODEX_AGENTS_MAX_BYTES = 32 * 1024;
+
+/**
+ * A project's AGENTS.md for a new Codex thread: Codex reads none in a project it isn't told to trust, and ours never
+ * are (`codexOwnSettings`). The same files it would take: from the folder with `.git` down to `cwd`, or `cwd` alone,
+ * each one's AGENTS.override.md or else its AGENTS.md. "" with none.
+ */
+export function codexRepoInstructions(cwd: string): string {
+  const folders = [path.resolve(cwd)];
+  while (!existsSync(path.join(folders[0] as string, ".git"))) {
+    const up = path.dirname(folders[0] as string);
+    if (up === folders[0]) {
+      folders.splice(0, folders.length, path.resolve(cwd));
+      break;
+    }
+    folders.unshift(up);
+  }
+  let left = CODEX_AGENTS_MAX_BYTES;
+  const files = folders.flatMap((dir) => {
+    try {
+      const file = ["AGENTS.override.md", "AGENTS.md"]
+        .map((name) => path.join(dir, name))
+        .find((f) => statSync(f, { throwIfNoEntry: false })?.isFile());
+      const bytes = file && left > 0 ? readFileSync(file).subarray(0, left) : undefined;
+      left -= bytes?.length ?? 0;
+      const text = bytes?.toString("utf8").trim();
+      return text ? [`## ${file}\n${text}`] : [];
+    } catch {
+      return [];
+    }
+  });
+  return files.length === 0 ? "" : `\n\n${REPO_HEADING}\n${files.join("\n\n")}`;
+}
+
 /**
  * How a brain turn's Claude Code starts for its permission profile (ADR 0053 §3).
  * `work`: edits accepted in its folders, every command through our prompt tool

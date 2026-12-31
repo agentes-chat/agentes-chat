@@ -409,6 +409,8 @@ const defaultRun: Run = (command, args, input) =>
       run.file,
       run.args,
       {
+        // No project's: a CLI reads settings from the folder it starts in.
+        cwd: process.platform === "win32" ? homedir() : "/",
         encoding: "buffer",
         timeout: 8000,
         maxBuffer: 1024 * 1024,
