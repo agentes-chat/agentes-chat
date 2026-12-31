@@ -5063,8 +5063,8 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   padding-inline: var(--ghost-plate);
 }
 /* Before a row of actions a ghost leads (`.ac-acts`), its plate 8 from words as long as their column. On the words' end:
-   actions that wrap under them keep the row's edge. */
-.ac-list__row > :has(+ .ac-acts > .ac-btn--ghost:first-child) {
+   actions that wrap under them keep the row's edge. A media row's end keeps its own (`.ac-mediarow__end`). */
+.ac-list__row:not(.ac-mediarow) > :has(+ .ac-acts > .ac-btn--ghost:first-child) {
   margin-inline-end: var(--space-1);
 }
 /* The soft plate, as a message row's hover: the page's color was no change on a list on the page in light, and a
