@@ -59,7 +59,7 @@ import { AiWayOutButton, useAiWayOut, WayOutPill } from "@/components/AiWayOut";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenBilling } from "@/components/BillingLinkButton";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
-import { useHoldLifting } from "@/components/HoldPlanButton";
+import { HoldOver, useHoldLifting } from "@/components/HoldPlanButton";
 import { useOrg } from "@/components/org-context";
 import { RequestDone, RequestNote, RequestOpen } from "@/components/RequestCard";
 import { UNSEEN } from "@/components/Standing";
@@ -399,23 +399,23 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   const canPay = can(org, "manage_billing") && Boolean(billingUrl);
   // With no team yet, the way to one needs no model.
   const noTeam = isRightHand(agent) && can(org, "create_agents") && dir.agents.every(isRightHand);
-  const pays = state === "held" && canPay;
+  // With the plan here its button leaves only its room, for the words over it, unless another button keeps the row.
+  const pays = canPay && (state === "held" || !noTeam);
   return (
     <>
       <RequestNote
         title={t("noAi.kept.title")}
         hint={t(code === "payment" ? "noAi.kept.plan" : "standing.billing.sub")}
         actions={
-          pays || noTeam || lifting.words ? (
+          pays || noTeam ? (
             <>
-              {lifting.words && <span className="hold-words">{lifting.words}</span>}
               {pays && (
                 <Button
                   size="sm"
                   variant="primary"
                   loading={billing.isPending}
                   onClick={() => billing.mutate()}
-                  {...(lifting.loading && UNSEEN)}
+                  {...((lifting.loading || lifting.words) && UNSEEN)}
                 >
                   {t(`standing.billing.cta.${code}`)}
                 </Button>
@@ -434,7 +434,9 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
           ) : undefined
         }
       >
-        {state === "held" && !canPay ? t("noAi.kept.askAdmin") : t(`noAi.kept.wait.${code}`)}
+        <HoldOver spill={pays && !noTeam ? "always" : undefined}>
+          {state === "held" && !canPay ? t("noAi.kept.askAdmin") : t(`noAi.kept.wait.${code}`)}
+        </HoldOver>
       </RequestNote>
       {noTeam && <TeamTemplatesDialog open={templates} onClose={() => setTemplates(false)} />}
     </>

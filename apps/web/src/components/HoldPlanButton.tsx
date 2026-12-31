@@ -1,7 +1,8 @@
-import { useAuthConfig, useBillingAnswer } from "@agenteschat/client";
+import { type OrgSummary, useAuthConfig, useBillingAnswer } from "@agenteschat/client";
 import { type BillingHold, billingHoldOf, planFactsOf } from "@agenteschat/client/lib/billing";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type ButtonProps, SettingNote } from "@agenteschat/ui";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BillingLinkButton, useOpenBilling } from "@/components/BillingLinkButton";
 import { useOrg } from "@/components/org-context";
@@ -15,28 +16,64 @@ import "./hold-plan.css";
 /**
  * What stands in place of a way to a plan while this workspace, still held, already has one (ADR 0079): that it was
  * paid, or by its name that it is in force here, as the hold's banner says. Null when there is one to get. `loading`:
- * the billing service hasn't answered whoever manages billing, so neither is known.
+ * the billing service hasn't answered whoever manages billing, so neither is known. `asks`: it is asked, so the words
+ * may come after what they replace is on screen.
  */
-export function useHoldLifting() {
+export const useHoldLifting = () => useLiftingOf(useOrg().org);
+
+/** `useHoldLifting` of a workspace that isn't the one on screen; none, no words. */
+export function useLiftingOf(org: OrgSummary | undefined) {
   const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  const hold = billingHoldOf(org.standing);
-  const paid = usePaidReturn(org.id, hold !== null);
+  const hold = billingHoldOf(org?.standing);
+  const paid = usePaidReturn(org?.id ?? "", hold !== null);
   // A plan whose payment failed (`unpaid`) is still named, and its button is the fix.
   const asks = !paid && (hold === "payment" || hold === "ended") && can(org, "manage_billing");
-  const { answer, loading } = useBillingAnswer(org.id, i18n.language, asks);
+  const { answer, loading } = useBillingAnswer(org?.id ?? null, i18n.language, asks);
   const name = asks ? planFactsOf(answer)?.name : undefined;
   return {
     words: paid ? t("standing.billing.paid") : name ? t("sparePlan.on", { name }) : null,
     loading: asks && loading,
+    asks,
   };
 }
 
-/** The hold's way to the billing service, or in its place and as tall, that the plan is here (`useHoldLifting`). */
+/** The hold's way to the billing service. Unseen, its room kept, until it is known to lead to a plan to get. */
 export function HoldPlanButton({ orgId, ...button }: { orgId: string } & Omit<ButtonProps, "onClick" | "loading">) {
   const { words, loading } = useHoldLifting();
-  if (words) return <span className="hold-words">{words}</span>;
-  return <BillingLinkButton orgId={orgId} from="hold" {...button} {...(loading && UNSEEN)} />;
+  return <BillingLinkButton orgId={orgId} from="hold" {...button} {...((loading || words) && UNSEEN)} />;
+}
+
+/** As long as a plan's name gets, for the room its words take before it is known. */
+const ANY_PLAN = "agentes.chat";
+
+/**
+ * What a hold says while it waits for a plan (`children`), and over it, once the plan is here, that it is
+ * (`useHoldLifting`). Both take the room of the longer from the start, so nothing around them moves when the billing
+ * service answers. `spill`: with the room of an unseen `HoldPlanButton` right under it, which longer words then use.
+ * `note`: in the place of a button under a note.
+ */
+export function HoldOver({
+  children,
+  spill,
+  note,
+}: {
+  children: ReactNode;
+  spill?: "always" | "narrow";
+  note?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { words, asks } = useHoldLifting();
+  return (
+    <span className="hold-over" data-spill={spill} data-note={note || undefined}>
+      <span {...(words && UNSEEN)}>{children}</span>
+      {asks && spill !== "always" && (
+        <span className="hold-over__words" {...UNSEEN}>
+          {t("sparePlan.on", { name: ANY_PLAN })}
+        </span>
+      )}
+      {words && <span className="hold-over__words">{words}</span>}
+    </span>
+  );
 }
 
 /**
@@ -54,9 +91,11 @@ export function PlanHold({ hold }: { hold: BillingHold }) {
       <SettingNote icon="alert">{t("connectAi.billing")}</SettingNote>
       {canPay ? (
         <span className="ac-acts">
-          <HoldPlanButton orgId={org.id} size="sm" variant="primary">
-            {t(`standing.billing.cta.${hold}`)}
-          </HoldPlanButton>
+          <HoldOver note>
+            <HoldPlanButton orgId={org.id} size="sm" variant="primary">
+              {t(`standing.billing.cta.${hold}`)}
+            </HoldPlanButton>
+          </HoldOver>
         </span>
       ) : (
         <SettingNote icon="lock">{t("standing.billing.askAdmin")}</SettingNote>
