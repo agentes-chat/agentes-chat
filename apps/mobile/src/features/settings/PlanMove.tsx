@@ -14,7 +14,8 @@ import { Gap } from "./parts";
  * What becomes of a workspace's plan when it is deleted (ADR 0079), as the web says it: to its payer the day it is paid
  * until (`line`), then its renewal and where that is canceled (`renewal`), on the website and never here, since the
  * stores allow no way to a page that takes a payment. To anyone else, that it stays with whoever pays. Null with no
- * plan. While `loading`, the words that take the most room, to be drawn unseen. Read again back in the app.
+ * plan. While `loading`, the words that take the most room, to be drawn unseen. Read again back in the app. `stays`:
+ * they say that the plan goes on, which the deletion's request then says too (`planStays`).
  */
 export function usePlanKept(orgId: string) {
   const { t, i18n } = useTranslation();
@@ -24,19 +25,19 @@ export function usePlanKept(orgId: string) {
   const { answer, loading } = useBillingAnswer(orgId, i18n.language, org?.paysPlan === true);
   useRefetchOnReturn(useCallback(() => qc.invalidateQueries({ queryKey: keys.limits(orgId) }), [qc, orgId]));
   if (!billed || !org || billingHoldOf(org.standing) !== null) return null;
-  if (!org.paysPlan) return { mine: false, line: t("deleteOrg.plan"), loading: false };
-  const { line, renews, hint } = keptPlan(t, i18n.language, loading ? ANY_RENEWAL : planFactsOf(answer));
+  if (!org.paysPlan) return { mine: false, line: t("deleteOrg.plan"), loading: false, stays: true };
+  const facts = loading ? ANY_RENEWAL : planFactsOf(answer);
+  const { line, renews, hint } = keptPlan(t, i18n.language, facts);
   const renewal = renews === null ? undefined : joinSentences(t, renews, t("planMove.cancelOnWeb"));
-  return { mine: true, line, renewal, hint, loading };
+  return { mine: true, line, renewal, hint, loading, stays: !loading && !facts?.late };
 }
 
 /**
  * The plan on the page that deletes a workspace: `usePlanKept`'s words, the rest behind the ⓘ, then for its payer a
  * button per workspace it can go to; once asked, where it is going.
  */
-export function PlanMoveSection({ orgId, plan }: { orgId: string; plan: PlanMove }) {
+export function PlanMoveSection({ plan, kept }: { plan: PlanMove; kept: ReturnType<typeof usePlanKept> }) {
   const { t } = useTranslation();
-  const kept = usePlanKept(orgId);
   if (!kept) return null;
   return (
     <>

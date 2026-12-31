@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import type { OrgSummary } from "@agenteschat/client";
 import { fakeBillingService } from "../../../web/test/billing-service";
-import { controls, seedState, settle, show, tell, words } from "../render";
+import { asked, controls, press, seedState, settle, show, tell, type, words } from "../render";
 
 const { DeletingNotice } = await import("../../src/features/chats/DeletingNotice");
 const { DeleteWorkspaceScreen } = await import("../../src/features/settings/DeleteWorkspaceScreen");
@@ -56,6 +56,25 @@ test("an owner who doesn't pay reads who the plan stays with; with no plan, or r
   }
   await show(<DeleteWorkspaceScreen reset />, { state: billed(renewing) });
   expect(said()).not.toContain(PAID);
+});
+
+test("the request says that the plan stays when the screen did, and only then", async () => {
+  /** What the request says of the plan, deleted from the screen as it shows. */
+  const said = async (state: ReturnType<typeof seedState>) => {
+    await show(<DeleteWorkspaceScreen />, { state });
+    await press("Send code");
+    await type("Code from the email", "482913");
+    await press("Hold to delete", { hold: 800 });
+    const sent = asked(state, "orgs.deleteWorkspace").at(-1)?.[1];
+    expect(sent).toMatchObject({ code: "482913" });
+    return (sent as { planStays?: true }).planStays;
+  };
+  expect(await said(billed(renewing))).toBe(true);
+  expect(await said(billed(renewing, {}))).toBe(true);
+  // Its last payment failed, its words not there yet, or no plan at all.
+  expect(await said(billed({ name: "Team", late: { until: "2027-08-20" } }))).toBeUndefined();
+  expect(await said(billed(new Promise(() => {})))).toBeUndefined();
+  expect(await said(billed(undefined, { standing: { state: "hold", reason: "payment" } }))).toBeUndefined();
 });
 
 test("the notice of a workspace being deleted says it too, to its payer", async () => {
