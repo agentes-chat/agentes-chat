@@ -238,8 +238,7 @@ export { ToastHost, type ToastInput, useToast } from "./Toast";
 export { ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
 export { TrayBody } from "./TrayBody";
-export { DuoProvider, TwoPane, useFoldRoom, useWide, useWindowFold } from "./TwoPane";
-export { TabFoot, useOwnFoot } from "./tab-foot";
+export { TabFoot } from "./tab-foot";
 export { TextCap, TextScaleProvider, useFontScale, useTextScale } from "./text-scale";
 export {
   type AppColors,
@@ -267,3 +266,4 @@ export { createTray, type Tray, trayInFront, useSheetWay } from "./tray";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";
 export { useChanges } from "./useChanges";
 export { useLeaving } from "./useLeaving";
+export { DuoProvider, useFoldRoom, useWide, useWindowFold } from "./WindowShape";

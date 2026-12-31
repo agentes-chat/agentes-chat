@@ -2,15 +2,15 @@ import { type ReactNode, useMemo } from "react";
 import { Platform, StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReadableSide } from "./area";
 import { useFootRide } from "./Dock";
 import { DOCK, footGround, footOver } from "./dock-shape";
-import { usePane, useReadableSide } from "./pane";
 import { FootGround } from "./TabFoot";
 import { os } from "./Text";
 import { ToastAnchorInView } from "./Toast";
-import { useFoldRoom } from "./TwoPane";
 import { useTheme } from "./theme";
 import { LEAVES } from "./useFieldSurface";
+import { useFoldRoom } from "./WindowShape";
 
 /**
  * A page's one action (ADR 0339), its ink button at the page's foot: where its glass would stand (`Dock`), between the
@@ -34,11 +34,10 @@ export function PageFoot({
 }) {
   const { colors, reducedMotion } = useTheme();
   const insets = useSafeAreaInsets();
-  const below = usePane()?.below ?? 0;
   const side = DOCK.side + useReadableSide();
   const fold = useFoldRoom();
   const rest = footOver(os, insets.bottom);
-  const lift = useFootRide(rest, below, bar);
+  const lift = useFootRide(rest, bar);
   const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
   const ground = useMemo(() => ({ lift, ground: footGround(rest + height, false) }), [lift, rest, height]);
   return (
@@ -59,7 +58,7 @@ export function PageFoot({
         </Animated.View>
       </Animated.View>
       {Platform.OS === "android" && !aside ? (
-        <ToastAnchorInView height={rest + height} ridesKeyboard keyboardLift={rest - DOCK.keys.gap + below} />
+        <ToastAnchorInView height={rest + height} ridesKeyboard keyboardLift={rest - DOCK.keys.gap} />
       ) : null}
     </>
   );

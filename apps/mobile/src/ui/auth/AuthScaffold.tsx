@@ -9,7 +9,7 @@ import { AgentAvatar } from "@/agent/AgentAvatar";
 import type { AgentLookInput } from "@/agent/looks";
 import type { AgentMode } from "@/agent/poses";
 import { Sky, WorkspaceSky } from "@/sky/Sky";
-import { useReadableSide } from "../pane";
+import { useReadableSide } from "../area";
 import { usePulse } from "../Skeleton";
 import { EVEN_LINES, Text } from "../Text";
 import { useTheme } from "../theme";

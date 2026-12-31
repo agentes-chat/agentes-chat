@@ -1,10 +1,10 @@
 /**
- * What floats over a whole screen keeps clear of the iPhone Duo's fold (ADR 0212). Two panes split at the fold
- * themselves (`paneFrames`); outside them, while the device is folded like a book, a toast, a notice, a dock or a bar
+ * What floats over a whole screen keeps clear of the iPhone Duo's fold (ADR 0212). The window's columns part at the fold
+ * themselves (`columnsOf`); outside them, while the device is folded like a book, a toast, a notice, a dock or a bar
  * across the screen keeps to one side of the fold's division region, moved as little as it can be. Pure (no React
- * Native import), so it is unit-tested; `useWindowFold` and `useFoldRoom` (TwoPane.tsx) read it.
+ * Native import), so it is unit-tested; `useWindowFold` and `useFoldRoom` (WindowShape.tsx) read it.
  */
-import { type DuoRegions, type Fold, foldInside } from "./two-pane";
+import { type DuoRegions, type Fold, foldInside } from "./window-shape";
 
 /** The window's fold as `DuoProvider` reads it (`useWindowFold`), in the window's points. */
 export interface WindowFold {

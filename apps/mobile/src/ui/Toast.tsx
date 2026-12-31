@@ -42,12 +42,11 @@ import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { PRESS_DELAY } from "./PressScale";
 import { appColors, type Scheme, skyAccent, type ToastTone, toastToneOf, toneColor, withAccent } from "./palette";
-import { usePane } from "./pane";
 import { Text } from "./Text";
-import { useWindowFold } from "./TwoPane";
 import { motion, ThemeColorsOverride, useTheme } from "./theme";
 import { onAnchors, publishAnchor, publishedAnchors, snackbarFloor, type ToastAnchor } from "./toast-anchors";
 import { CHROME_MAX_SCALE, weights } from "./type-scale";
+import { useWindowFold } from "./WindowShape";
 
 export interface ToastInput {
   title: string;
@@ -163,10 +162,9 @@ export function useToastAnchor(anchor: ToastAnchor | null) {
 
 /**
  * Android: a bar docked at the foot of the screen it is drawn in, published while that screen is the one in view (a
- * screen pushed over it, or another tab, takes it back). `height`: the bar's, from that screen's bottom edge, which in
- * a pane (ADR 0212) stands over the window's by the pane's `below`. `keyboardLift`: a riding bar's, the `opened` offset
- * its sticky view is given, as it is (no `below` added: the conversation's `lift` holds it already). Draws nothing;
- * render it only on Android, so iOS's screens read no focus for it.
+ * screen pushed over it, or another tab, takes it back). `height`: the bar's, from the screen's bottom edge.
+ * `keyboardLift`: a riding bar's, the `opened` offset its sticky view is given. Draws nothing; render it only on
+ * Android, so iOS's screens read no focus for it.
  */
 export function ToastAnchorInView({
   height,
@@ -178,8 +176,7 @@ export function ToastAnchorInView({
   keyboardLift?: number;
 }) {
   const inView = useIsFocused();
-  const below = usePane()?.below ?? 0;
-  useToastAnchor(inView && height > 0 ? { height: height + below, ridesKeyboard, keyboardLift } : null);
+  useToastAnchor(inView && height > 0 ? { height, ridesKeyboard, keyboardLift } : null);
   return null;
 }
 

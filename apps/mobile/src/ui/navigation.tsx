@@ -26,6 +26,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { callPageCloses, callPageTakes } from "@/features/calls/page";
+import { openBeside } from "@/features/columns/open";
 import {
   isStill,
   landsOnRoot,
@@ -73,9 +74,16 @@ const going =
     go(...args);
   };
 
+/** Both open a screen: what the list of a large window's columns asks for takes the page's place (`openBeside`). */
 const WAYS = {
-  push: pushOnce(going((...args: Parameters<typeof expoRouter.push>) => expoRouter.push(...args))),
-  navigate: going((...args: Parameters<typeof expoRouter.navigate>) => expoRouter.navigate(...args)),
+  push: pushOnce(
+    going((...args: Parameters<typeof expoRouter.push>) => {
+      if (!openBeside(expoRouter, args[0])) expoRouter.push(...args);
+    }),
+  ),
+  navigate: going((...args: Parameters<typeof expoRouter.navigate>) => {
+    if (!openBeside(expoRouter, args[0])) expoRouter.navigate(...args);
+  }),
   replace: going((...args: Parameters<typeof expoRouter.replace>) => expoRouter.replace(...args)),
   dismissTo: going((...args: Parameters<typeof expoRouter.dismissTo>) => expoRouter.dismissTo(...args)),
 };

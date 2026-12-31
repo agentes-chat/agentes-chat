@@ -26,9 +26,9 @@ import { useScrollUnderPushedOptions } from "./navigation";
 import type { Grows } from "./near-end";
 import { PullDown, PulledContent, type PulledPage, useBouncePull, useFinger, usePulledPage } from "./PullDown";
 import { PullOrbit } from "./PullOrbit";
-import { ReadableColumn, usePane, usePaneHeader } from "./pane";
 import { PULL_HOLDS } from "./pull-down";
 import { type PullStage, usePullStage } from "./pull-stage";
+import { ReadableColumn } from "./ReadableColumn";
 import { RefreshControl } from "./RefreshControl";
 import { SCREEN_X } from "./rhythm";
 import { SCROLL_BARS } from "./scroll-bars";
@@ -183,13 +183,10 @@ export interface ListSight {
  * past it a row told three letters of each name.
  */
 export function LargeTitleScreen(own: LargeTitleScreenProps) {
-  const inPane = usePane() !== null;
   // A frame draws the same screen inside it (`frame`).
   const { frame, ...props } = own;
   if (frame) return frame(<LargeTitleScreen {...props} />);
-  const Titled = systemHoldsTitle(os, { drawn: props.drawnTitle === true, inPane })
-    ? SystemTitleScreen
-    : DrawnTitleScreen;
+  const Titled = systemHoldsTitle(os, props.drawnTitle === true) ? SystemTitleScreen : DrawnTitleScreen;
   return (
     <TextCap max={CONTENT_MAX_SCALE}>
       <Titled {...props} />
@@ -339,7 +336,6 @@ function SystemTitleScreen({
           <FootGround bar={ownBar} color={ground} />
         </>
       ) : null}
-      {foot?.node}
     </>
   );
 }
@@ -384,8 +380,7 @@ function DrawnTitleScreen({
   const footRoom = foot?.height ?? 0;
   const ownBar = foot?.bar;
   const covered = useCovered(ownBar);
-  // The system tab bar's room, unless our bar stands in its place: then the foot's height is all of it.
-  const endInset = IOS ? safe.bottom + (ownBar ? 0 : TAB_BAR) + footRoom : 0;
+  const endInset = IOS ? safe.bottom + footRoom : 0;
   // On iOS the scroll view is inset by the clear bar ourselves (contentInset, resting at minus the header height), and
   // its tab leaves it alone (`keepsOwnInsets`), or the system adds the bar's height to that again. Android lays it out
   // from the top, under the bar. Folded away for a search or standing in the bar itself, there is no title to settle.
@@ -451,30 +446,12 @@ function DrawnTitleScreen({
     }),
     [actionOptions, collapsed, title, inBar, y],
   );
-  // In a pane (ADR 0212) the same bar is the pane's own, clear over the art: the title that fades in, the mark at its
-  // start, the buttons at its end. Outside one this sets nothing.
-  const pane = usePane();
-  const paneTitle = useMemo(
-    () =>
-      collapsed ? title : inBar ? null : <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />,
-    [collapsed, title, inBar, y],
-  );
-  usePaneHeader({
-    title: paneTitle,
-    left: lead,
-    leftActions,
-    actions,
-    tail,
-    over: true,
-    // Its material comes in as its title does, as the system's bar outside a pane.
-    scroll: { y, from: FOLD.barFrom, to: FOLD.barTo },
-  });
   const ground = grouped ? colors.grouped : colors.bg;
   const art = Boolean(backdrop) || told;
   const held = (
     <ListGlide.Provider value={glide}>
       {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
-      {pane ? null : chatScrollAnchor}
+      {chatScrollAnchor}
       {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
       <View
         style={art ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}
@@ -491,7 +468,7 @@ function DrawnTitleScreen({
         <ReadableColumn {...(moves ? { moves } : {})}>{children}</ReadableColumn>
       </LayoutAnimationConfig>
       {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
-      {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
+      {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : safe.bottom} />}
       {pull && !told ? (
         // On iOS the content starts under the bar's inset: the gap opens above that.
         <View pointerEvents="none" style={[styles.pullMark, { top: -PULL_MARK - (IOS ? headerHeight : 0) }]}>
@@ -552,7 +529,7 @@ function DrawnTitleScreen({
   );
   return (
     <View style={[styles.screen, { backgroundColor: ground }]}>
-      {pane ? null : <Stack.Screen options={options} />}
+      <Stack.Screen options={options} />
       <TitleFocus covered={covered}>
         {pull && ownPull ? (
           <PullDown
@@ -585,14 +562,13 @@ function DrawnTitleScreen({
         bottom: IOS ? endInset : footRoom,
         lead: IOS ? 0 : headerHeight,
       })}
-      {backdrop && barGround && !pane ? (
+      {backdrop && barGround ? (
         <TitleFocus covered={covered}>{barGround(at)}</TitleFocus>
-      ) : IOS && !pane ? (
+      ) : IOS ? (
         <BarGround y={y} bar={headerHeight} color={ground} />
       ) : (
         <CoverBarBackdrop y={y} from={0} to={12} height={headerHeight} />
       )}
-      {foot?.node}
     </View>
   );
 }
@@ -679,10 +655,6 @@ const useArtY: (y: SharedValue<number>, page: PulledPage) => SharedValue<number>
 const NO_TITLE = () => <View />;
 /** How the large title folds into the bar on this system. */
 const FOLD = titleFold(os);
-/** Room for the system tab bar over the list's end (iOS; the floating bar and its margin), so the last row clears it. */
-const TAB_BAR = 76;
-/** Android's navigation bar under a tab's root: Material Components' bottom navigation, 80 over the system's inset. */
-const NAV_BAR = 80;
 
 /** The pull-down's gap, where the orbit sits (as much as the system's wheel takes). */
 const PULL_MARK = 56;

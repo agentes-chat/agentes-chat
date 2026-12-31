@@ -7,9 +7,9 @@ import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
 import { Text } from "./Text";
-import { useWide } from "./TwoPane";
 import { useReducedMotion, useTheme } from "./theme";
 import { OnGlass, Rises, useFieldSurface } from "./useFieldSurface";
+import { useWide } from "./WindowShape";
 
 /**
  * A notice and its way out (an agent with no AI and Connect above the box, a session that failed and Try again), as

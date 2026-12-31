@@ -2,10 +2,10 @@ import { type ComponentRef, memo, type ReactNode, type RefObject, useMemo } from
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import type { ArtPlace } from "@/ui";
+import { useContentWidth } from "@/ui/area";
 import { BarHold } from "@/ui/BarFade";
 import { BAR_FADE } from "@/ui/bar-fade";
 import { useScrollFade } from "@/ui/cover";
-import { useContentWidth } from "@/ui/pane";
 import { useReducedMotion } from "@/ui/theme";
 import {
   cloudSize,

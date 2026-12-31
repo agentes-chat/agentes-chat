@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
+import { useContentWidth } from "./area";
 import { InlineJoiner } from "./InlineIcon";
 import { Pressable } from "./Pressable";
-import { useContentWidth } from "./pane";
 import { READABLE_MAX } from "./readable";
 import { SPACE } from "./rhythm";
 import { os } from "./Text";
