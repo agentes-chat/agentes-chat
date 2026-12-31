@@ -181,11 +181,8 @@ function List({
   const dims = useAnimatedStyle(() => ({ opacity: at.get() }));
   const closes = usePanGesture(usePull(at, size, false, over && inSight));
   const calls = usePanGesture(usePull(at, size, true, pulls && !inSight));
-  const edge = over
-    ? styles.floats
-    : shape.kind === "beside" && shape.gap > 0
-      ? null
-      : { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.separator };
+  // Parted at a fold, or over a page, nothing else has to say where the list ends.
+  const line = !over && !(shape.kind === "beside" && shape.gap > 0);
   return (
     <>
       {over ? (
@@ -221,10 +218,11 @@ function List({
         onAccessibilityEscape={() => columns.leave()}
         {...IN_LIST}
       >
-        <View collapsable={false} style={[styles.column, { backgroundColor: colors.bg }, edge]}>
+        <View collapsable={false} style={[styles.column, { backgroundColor: colors.bg }, over ? styles.floats : null]}>
           <AreaContext.Provider value={area}>
             <SafeAreaInsetsContext.Provider value={around}>{children}</SafeAreaInsetsContext.Provider>
           </AreaContext.Provider>
+          {line ? <View pointerEvents="none" style={[styles.line, { backgroundColor: colors.separator }]} /> : null}
         </View>
       </Animated.View>
     </>
@@ -265,6 +263,9 @@ const styles = StyleSheet.create({
   side: { position: "absolute", top: 0, bottom: 0, left: 0 },
   end: { right: 0 },
   column: { flex: 1, overflow: "hidden" },
+  // Over what it holds, never a border: that took a third of a point, and two cards of half its width stood in one row
+  // each.
+  line: { position: "absolute", top: 0, bottom: 0, right: 0, width: StyleSheet.hairlineWidth },
   // Over a page, a panel of its own: its corners at the page are Material's largest container's, as the menu's home.
   floats: { borderTopRightRadius: 28, borderBottomRightRadius: 28, borderCurve: "continuous" },
 });
