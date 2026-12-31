@@ -18,33 +18,66 @@ const billed = (plan: unknown, org: Partial<OrgSummary> = { paysPlan: true }) =>
   Object.assign(state.me?.organizations[0] ?? {}, org);
   return state;
 };
-const said = () => words().replace(/\s+/g, " ");
-/** The plan's words are drawn unseen, their room kept. */
-const unseen = () =>
-  [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.textContent?.includes("Your plan"));
-const PAID = "Your plan is paid until Aug 20, 2027. Use it in another workspace.";
-const RENEWS = "It goes on renewing: $360 on that date.";
+/** Words that stay on one line are joined by spaces that don't break. */
+const plain = (text: string) => text.replace(/\s+/g, " ");
+const said = () => plain(words());
+/** What is drawn unseen, its room kept. */
+const unseen = () => plain([...document.querySelectorAll('[aria-hidden="true"]')].map((el) => el.textContent).join());
 const ON_WEB = "To cancel the renewal, use the web.";
+const RENEWS = `Paid until Aug 20, 2027, then renews for $360. ${ON_WEB}`;
+const SHORT = `Your plan is paid until Aug 20, 2027, then renews. ${ON_WEB}`;
+const MOVE = "Move plan to Northwind Support";
 const renewing = { name: "Team", next: { on: "2027-08-20", amount: "$360" } };
+const canceled = { name: "Team", ends: "2027-08-20" };
+const late = { name: "Team", late: { until: "2027-08-20" } };
+
+/** With another workspace of theirs, which has no plan. */
+const withAnother = (state: ReturnType<typeof billed>) => {
+  const acme = state.me?.organizations[0];
+  if (acme)
+    state.me?.organizations.push({
+      ...acme,
+      id: "00000000-0000-4000-8000-00000000009b",
+      name: "Northwind Support",
+      paysPlan: undefined,
+      deletion: undefined,
+      standing: { state: "hold", reason: "payment" },
+    } as OrgSummary);
+  return state;
+};
+/** Being deleted since `minutes` ago. */
+const deleting = (minutes = 0) => ({
+  paysPlan: true as const,
+  deletion: {
+    dueAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+    requestedAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+    requestedBy: null,
+  },
+});
 
 test("deleting the only workspace tells its payer the plan goes on renewing, with nothing to press toward a payment", async () => {
   await show(<DeleteWorkspaceScreen />, { state: billed(renewing) });
-  expect(said()).toContain(`${PAID} ${RENEWS}`);
-  expect(said()).toContain(ON_WEB);
+  expect(said()).toContain(RENEWS);
   expect(
     controls()
       .filter((c) => !c.endsWith("(off)"))
       .join(),
-  ).not.toMatch(/renewal|billing/i);
+  ).not.toMatch(/renewal|billing|Move/i);
 
-  await show(<DeleteWorkspaceScreen />, { state: billed({ name: "Team", ends: "2027-08-20" }) });
-  expect(said()).toContain(PAID);
-  expect(said()).not.toContain("renew");
+  await show(<DeleteWorkspaceScreen />, { state: billed(canceled) });
+  expect(said()).toContain("Paid until Aug 20, 2027. It doesn't renew.");
+  expect(said()).not.toContain(ON_WEB);
 
-  // Its last payment failed: deleting ends that plan.
-  await show(<DeleteWorkspaceScreen />, { state: billed({ name: "Team", late: { until: "2027-08-20" } }) });
-  expect(said()).toContain("Your plan's last payment didn't go through, so it ends with this workspace.");
-  expect(said()).not.toMatch(/renew|another workspace/);
+  // No answer came.
+  await show(<DeleteWorkspaceScreen />, { state: billed(null) });
+  expect(said()).toContain(`unless you've canceled it or its last payment failed. ${ON_WEB}`);
+
+  // Its last payment failed: deleting ends that plan, and moving it first is the one way it doesn't.
+  await show(<DeleteWorkspaceScreen />, { state: billed(late) });
+  expect(said()).toContain("Its last payment didn't go through, so it ends with this workspace.");
+  await show(<DeleteWorkspaceScreen />, { state: withAnother(billed(late)) });
+  expect(said()).toContain("It ends with this workspace unless you move it first.");
+  expect(controls()).toContain(MOVE);
 });
 
 test("an owner who doesn't pay reads who the plan stays with; with no plan, or resetting, nothing of one", async () => {
@@ -55,7 +88,7 @@ test("an owner who doesn't pay reads who the plan stays with; with no plan, or r
     expect(said()).not.toContain("plan");
   }
   await show(<DeleteWorkspaceScreen reset />, { state: billed(renewing) });
-  expect(said()).not.toContain(PAID);
+  expect(said()).not.toContain("Your plan");
 });
 
 test("the request says that the plan stays when the screen did, and only then", async () => {
@@ -72,41 +105,55 @@ test("the request says that the plan stays when the screen did, and only then", 
   expect(await said(billed(renewing))).toBe(true);
   expect(await said(billed(renewing, {}))).toBe(true);
   // Its last payment failed, its words not there yet, or no plan at all.
-  expect(await said(billed({ name: "Team", late: { until: "2027-08-20" } }))).toBeUndefined();
+  expect(await said(billed(late))).toBeUndefined();
   expect(await said(billed(new Promise(() => {})))).toBeUndefined();
   expect(await said(billed(undefined, { standing: { state: "hold", reason: "payment" } }))).toBeUndefined();
 });
 
-test("the notice of a workspace being deleted says it too, to its payer", async () => {
-  const deletion = {
-    dueAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
-    requestedAt: new Date().toISOString(),
-    requestedBy: null,
-  };
-  await show(<DeletingNotice />, { state: billed(renewing, { paysPlan: true, deletion }) });
-  expect(said()).toContain(`${PAID} ${RENEWS} ${ON_WEB}`);
-  expect(unseen()).toBe(false);
+test("the notice of a workspace being deleted says it in one thought, to its payer", async () => {
+  await show(<DeletingNotice />, { state: billed(renewing, deleting()) });
+  expect(said()).toContain(SHORT);
+  expect(said()).not.toMatch(/\$360|another workspace/);
+  await show(<DeletingNotice />, { state: billed(canceled, deleting()) });
+  expect(said()).toContain("Your plan is paid until Aug 20, 2027 and doesn't renew.");
+  await show(<DeletingNotice />, { state: billed(null, deleting()) });
+  expect(said()).toContain(`If your plan was renewing, it still renews. ${ON_WEB}`);
+  await show(<DeletingNotice />, { state: billed(renewing, { ...deleting(), paysPlan: undefined }) });
+  expect(said()).not.toMatch(/plan/i);
+});
 
-  // Until the billing service answers it waits unseen: never "goes on renewing" of a plan already canceled.
-  const answer = globalThis.fetch;
-  let answers = () => {};
-  const waiting = new Promise<void>((done) => {
-    answers = done;
-  });
-  const state = billed({ name: "Team", ends: "2027-08-20" }, { paysPlan: true, deletion });
-  const says = globalThis.fetch;
-  globalThis.fetch = (async (...asked: Parameters<typeof fetch>) => {
-    await waiting;
-    return says(...asked);
-  }) as typeof fetch;
-  await show(<DeletingNotice />, { state });
-  expect(unseen()).toBe(true);
-  // Android presses what is transparent.
-  expect(document.querySelector('[aria-hidden="true"][data-untouchable]')).not.toBeNull();
-  await tell(answers);
-  await settle();
-  expect(unseen()).toBe(false);
-  expect(document.querySelector("[data-untouchable]")).toBeNull();
-  expect(said()).not.toContain("renew");
-  globalThis.fetch = answer;
+test("a plan that was late when its workspace was deleted has ended: no move is offered, as it is for one late since", async () => {
+  await show(<DeletingNotice />, { state: withAnother(billed(late, deleting())) });
+  expect(said()).toContain("so it ends with this workspace.");
+  expect(controls()).not.toContain(MOVE);
+  await show(<DeletingNotice />, { state: withAnother(billed(late, deleting(60))) });
+  expect(said()).toContain("Your plan's last payment didn't go through. Without it, the plan ends.");
+  expect(controls()).toContain(MOVE);
+});
+
+test("only the plan's words wait for the billing service: what is known, and what is pressed, is there at once", async () => {
+  for (const [screen, org, waits] of [
+    [<DeletingNotice key="notice" />, deleting(), ["Restore workspace", MOVE]],
+    [<DeleteWorkspaceScreen key="page" />, { paysPlan: true }, ["Send code", MOVE]],
+  ] as const) {
+    let answer = (_: unknown) => {};
+    const state = withAnother(
+      billed(
+        new Promise((done) => {
+          answer = done;
+        }),
+        org,
+      ),
+    );
+    await show(screen, { state });
+    for (const name of waits) expect(controls()).toContain(name);
+    // Never "renews" of a plan already canceled: those words are only there for their room.
+    expect(unseen()).toContain(ON_WEB);
+    // Android presses what is transparent: nothing to press is.
+    expect(document.querySelector('[aria-hidden="true"] [role="button"]')).toBeNull();
+    await tell(() => answer(canceled));
+    await settle();
+    expect(unseen()).not.toContain("web");
+    expect(said()).toMatch(/aug 20, 2027(\. It| and) doesn't renew/i);
+  }
 });

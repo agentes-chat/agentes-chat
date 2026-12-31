@@ -24472,7 +24472,6 @@
     "renews": "Yenilenmeye devam eder: o tarihte {{amount}}.",
     "renewsThen": "O tarihte yenilenmeye devam eder.",
     "cancel": "Yenilemeyi iptal et",
-    "cancelOnWeb": "Yenilemeyi iptal etmek için web'i kullanın.",
     "warning": "Planınız sizde kalır, iptal etmediyseniz ve son ödemesi başarısız olmadıysa yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
     "late": "Planınızın son ödemesi gerçekleşmedi, bu yüzden plan bu çalışma alanıyla birlikte sona erer.",
     "how": "Yönettiğiniz ve planı olmayan başka bir çalışma alanına aynı kart, ödenmiş dönem ve hâlâ açıksa yenilemeyle geçebilir. Şimdi ücret alınmaz ve iade yapılmaz.",

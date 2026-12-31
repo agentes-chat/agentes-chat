@@ -2,17 +2,23 @@ import { type OrgDeletion, type OrgSummary, useClosingMe, usePlanMove, useRestor
 import { deletedByText, deletingText, restorable } from "@agenteschat/client/lib/deletion";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, useToast } from "@/ui";
-import { PlanMoveButtons, usePlanKept } from "../settings/PlanMove";
+import { keptInShort, PlanMoveButtons, usePlanKept } from "../settings/PlanMove";
 import { HomeNotice } from "./HomeNotice";
+
+/**
+ * How long a plan whose payment had failed may still show after the deletion that ends it, which the billing service
+ * does within minutes. One seen late past that failed later: it is still tried, and still moves.
+ */
+const ENDS_WITHIN_MS = 10 * 60_000;
 
 /**
  * On top of Conversas while the workspace is being deleted (ADR 0088 §7), in the outage notices' style: when it goes
  * and who deleted it, then Restaurar for its owners (the others read that only an owner can). The workspace reads as
- * ever meanwhile and takes no message, which its message boxes say. Nobody hears of a restore, so `GET /me` is asked
- * again: a restore takes the notice away, and once it's gone for good it leaves the list.
+ * ever meanwhile and takes no message, which its message boxes say. Its plan's payer reads in one thought what becomes
+ * of it, and may move it. Nobody hears of a restore, so `GET /me` is asked again: a restore takes the notice away, and
+ * once it's gone for good it leaves the list.
  */
 export function DeletingNotice() {
   const { org } = useOrg();
@@ -28,45 +34,36 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
   const me = useClosingMe().data;
   const owner = restorable(org);
   const due = !!deletion.dueAt && Date.parse(deletion.dueAt) > Date.now();
-  const moves = due && plan.targets.length > 0 && !plan.movedTo;
+  const ended = kept?.late === true && Date.now() - Date.parse(deletion.requestedAt ?? "") < ENDS_WITHIN_MS;
+  const moves = due && plan.targets.length > 0 && !plan.movedTo && !ended;
   const title = deletingText(t, i18n.language, org.name, deletion);
-  const sub = [
-    deletedByText(t, i18n.language, deletion, me?.user.id),
-    due && !owner ? t("deleting.membersOnly") : null,
-    ...(due && kept?.mine && !plan.movedTo ? [kept.line, kept.renewal] : []),
-    plan.movedTo ? t("planMove.moving", { name: plan.movedTo }) : null,
-  ]
+  const sub = [deletedByText(t, i18n.language, deletion, me?.user.id), due && !owner ? t("deleting.membersOnly") : null]
     .filter(Boolean)
     .join(" ");
-  const waits = due && kept?.loading === true;
-  // Unseen and out of reach (Android presses what is transparent), its room kept, until the billing service answers: its
-  // words never change under the person.
+  const more = plan.movedTo
+    ? { words: t("planMove.moving", { name: plan.movedTo }), loading: false }
+    : due && kept?.mine
+      ? { words: keptInShort(t, kept, ended), loading: kept.loading }
+      : null;
   return (
-    <View
-      collapsable={false}
-      aria-hidden={waits}
-      pointerEvents={waits ? "none" : "auto"}
-      style={{ opacity: waits ? 0 : 1 }}
-    >
-      <HomeNotice icon="trash" waiting title={title} sub={sub}>
-        {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
-        {owner ? (
-          <Button
-            variant="primary"
-            size="sm"
-            wide
-            label={t("deleting.restore")}
-            loading={restore.isPending}
-            disabled={restore.isPending}
-            onPress={() =>
-              restore.mutate(undefined, {
-                onSuccess: () => toast({ title: t("deleting.restored", { name: org.name }) }),
-                onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-              })
-            }
-          />
-        ) : null}
-      </HomeNotice>
-    </View>
+    <HomeNotice icon="trash" waiting title={title} sub={sub} more={more}>
+      {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
+      {owner ? (
+        <Button
+          variant="primary"
+          size="sm"
+          wide
+          label={t("deleting.restore")}
+          loading={restore.isPending}
+          disabled={restore.isPending}
+          onPress={() =>
+            restore.mutate(undefined, {
+              onSuccess: () => toast({ title: t("deleting.restored", { name: org.name }) }),
+              onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+            })
+          }
+        />
+      ) : null}
+    </HomeNotice>
   );
 }
