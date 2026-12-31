@@ -327,10 +327,11 @@ p {
   align-items: center;
   gap: var(--space-2);
 }
-/* On the strip it follows the buttons at their own gap; on phones it goes up to the title's line (responsive.css). */
+/* On the strip its plate stands 8 from the words or the button before it, the strip's own gap being 10; on phones it goes
+   up to the title's line (responsive.css). */
 .outage__close {
   flex: none;
-  margin-left: -6px;
+  margin-inline-start: -2px;
 }
 
 /* "Trocar o computador" */
