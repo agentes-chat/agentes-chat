@@ -90,7 +90,7 @@ const STARTS_EACH_MS = 10 * 60_000;
 /** The same, for answers alone, after one waited for a start that failed: a slow computer may do better in a moment. */
 const START_FAILED_MS = 60_000;
 /** How long an answer waits for a process to open: past this a CLI that starts for it alone is faster. */
-const OPEN_START_MS = 5_000;
+export const OPEN_START_MS = 5_000;
 /** The same where no such CLI would answer instead, on a computer that may just be waking: within the server's wait for `brain.warm`. */
 const OPEN_WARM_MS = 25_000;
 

@@ -566,7 +566,8 @@ plan never leaves its computer.
   2026-12-31 with the Antigravity CLI 1.5.14, 1.5.16, 1.6.6 and 1.6.7, OpenCode 1.19.3 and Grok Build 1.0.70, 1.0.92 and
   1.0.122: nothing ran and nothing was left, and one that isn't ours was closed before it heard the call. The half minute
   was run on 1.5.16, 1.6.7, 1.19.3, 1.0.92 and 1.0.122. The Antigravity CLI's 1.5.14 refuses a tool it doesn't have
-  without saying so, so there the answer goes on.
+  without saying so, so there the answer goes on. A process a slow computer can't open again in time is told as that, and
+  the rest goes on: what wasn't tried is counted at the end.
 - **What people say is words to a CLI.** A file named with an `@` is read by some of them on their own, with no tool:
   there the sign becomes "＠", but in an address (`plainFileMentions`).
 - **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the

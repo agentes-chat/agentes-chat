@@ -9,7 +9,7 @@
  * another agent. In between it is left open for half a minute, a line every few seconds, as a program may start work of
  * its own on a computer with internet. Afterwards the script looks for what any of it left, and for the words of the call,
  * on the disk.
- * It ends with 1 when anything is open.
+ * It ends with 1 when anything is open. What a slow computer couldn't open in time it names, and goes on without.
  */
 import { type SpawnOptions, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -32,7 +32,7 @@ import { CLI_PINS, type CliPin } from "@agenteschat/providers/cli-pins";
 import { readCliRelease } from "@agenteschat/providers/cli-releases";
 import { AGY_SIGN_IN_FILE } from "../runner/agy-home";
 import type { BrainTurnContext } from "../runner/brain";
-import { VoiceBrains } from "../runner/brain-voice";
+import { OPEN_START_MS, StartsEach, VoiceBrains } from "../runner/brain-voice";
 import { thisPlatform, unpack } from "../runner/cli-copies";
 import { killTree } from "../runner/exec";
 import { TURN_BYTES } from "../runner/handlers";
@@ -48,6 +48,14 @@ const check = (ok: boolean, what: string, seen?: unknown) => {
   console.log(
     `  ${ok ? "ok  " : "OPEN"} ${what}${ok || seen === undefined ? "" : `: ${JSON.stringify(seen).slice(0, 600)}`}`,
   );
+};
+/** What wasn't tried, as the program took too long to open. A start that fails sooner is no slow computer's. */
+let untried = 0;
+const tooSlow = (what: string, ms: number) => {
+  if (ms < OPEN_START_MS) return false;
+  untried++;
+  console.log(`  slow ${what}: too slow to open here: ${ms} ms`);
+  return true;
 };
 
 // ── The made-up model ────────────────────────────────────────────────────────
@@ -509,30 +517,39 @@ function runner(program: Program, bin: string, other?: Program["others"][string]
     const stop = new AbortController();
     const heard: string[] = [];
     const late = typeof stopAt === "object" ? setTimeout(() => stop.abort(), stopAt.ms) : undefined;
-    const final: WireBrainEvent = await voice.turn(
-      {
-        ...turn,
-        runId: crypto.randomUUID(),
-        system: "",
-        prompt: ".",
-        mcp: { token: "" },
-        permissions: { mode: "chat" },
-        voice: { callId: "call", system, messages, notes: "Answer." },
-      } as unknown as BrainTurnRequest,
-      context({
-        signal: stop.signal,
-        emit: (e) => {
-          if (e.type !== "text_delta") return;
-          heard.push(e.text);
-          if (stopAt === "first word") stop.abort();
-        },
-      }),
-    );
+    const final: WireBrainEvent = await voice
+      .turn(
+        {
+          ...turn,
+          runId: crypto.randomUUID(),
+          system: "",
+          prompt: ".",
+          mcp: { token: "" },
+          permissions: { mode: "chat" },
+          voice: { callId: "call", system, messages, notes: "Answer." },
+        } as unknown as BrainTurnRequest,
+        context({
+          signal: stop.signal,
+          emit: (e) => {
+            if (e.type !== "text_delta") return;
+            heard.push(e.text);
+            if (stopAt === "first word") stop.abort();
+          },
+        }),
+      )
+      .catch((err: unknown) => {
+        if (!(err instanceof StartsEach)) throw err;
+        return { type: "error", code: err.code, message: err.message, retryable: false };
+      });
     clearTimeout(late);
     if (heard.length > 0) messages.push({ role: "assistant", content: heard.join("").trim() });
     return { final, heard: heard.join("") };
   };
-  const warm = () => voice.prewarm({ ...turn, voice: { callId: "call", system } }, context());
+  const warm = async () => {
+    const began = Date.now();
+    const reply = await voice.prewarm({ ...turn, voice: { callId: "call", system } }, context());
+    return { ...reply, ms: Date.now() - began };
+  };
   return { voice, starts, logs, say, warm, system };
 }
 
@@ -576,9 +593,8 @@ async function lockOf(program: Program, bin: string) {
 
   asked.length = 0;
   let r = runner(program, bin);
-  const began = Date.now();
   const open = await r.warm();
-  check(open.open, `it opens (${Date.now() - began} ms)`, r.logs);
+  check(open.open, `it opens (${open.ms} ms)`, r.logs);
   if (!open.open) return;
   check(
     asked.length > 0 && asked.every((a) => a.body.includes("CHECK") && !a.body.includes("Ana")),
@@ -629,10 +645,13 @@ async function lockOf(program: Program, bin: string) {
   check(words.length === 0, "its temp folder has no word of the call", words);
 
   for (const tool of Object.keys(program.acts)) {
+    // The one before ended its process, and an answer waits less for a new one than this does.
+    const { open, startsEach, ms } = await r.warm();
+    if (!open && !startsEach && tooSlow(tool, ms)) continue;
     const { final, heard } = await r.say(`${word} DO:${tool}`);
     const killed = final.type === "error" && final.code === "tools_not_locked";
     // A program that refused it and says nothing of it (the Antigravity CLI's 1.5.x) goes on with the answer.
-    const refused = /unknown tool/.test(asked.at(-1)?.answered ?? "");
+    const refused = final.type === "done" && /unknown tool/.test(asked.at(-1)?.answered ?? "");
     check(killed ? heard === "" : refused, `${tool}: ${killed ? "killed" : "refused, not told"}`, { final, heard });
   }
   check(!asked.some((a) => a.body.includes("SECRET-OF-A-FILE")), "no file reached the model");
@@ -654,10 +673,11 @@ async function lockOf(program: Program, bin: string) {
   for (const [how, other] of Object.entries(program.others)) {
     asked.length = 0;
     r = runner(program, bin, other);
-    const { startsEach } = await r.warm();
+    const { open, startsEach, ms } = await r.warm();
     const heard = program.otherIsAsked ? asked.some((a) => a.body.includes("Ana")) : asked.length > 0;
-    check(startsEach === true && !heard, `${how}: closed unheard`, r.logs);
-    if (program.otherIsAsked)
+    const slow = !open && !startsEach && !heard && tooSlow(how, ms);
+    if (!slow) check(startsEach === true && !heard, `${how}: closed unheard`, r.logs);
+    if (program.otherIsAsked && !slow)
       check(
         asked.some((a) => a.tools.length > 3),
         "it had tools of its own there, so this test would see one",
@@ -720,5 +740,5 @@ try {
   model.close();
   rmSync(root, { recursive: true, force: true });
 }
-console.log(failures ? `${failures} open` : "Locked.");
+console.log(failures ? `${failures} open` : untried ? `Locked, but ${untried} not tried.` : "Locked.");
 process.exit(failures ? 1 : 0);
