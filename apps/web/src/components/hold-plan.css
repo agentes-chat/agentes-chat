@@ -44,3 +44,12 @@
     order: -1;
   }
 }
+/* In a card on a phone its lone main button fills the card (the kit's rule for a button right in the card's actions). */
+@media (max-width: 640px) {
+  .ai-panel .hold-over[data-note] {
+    flex: 1 1 auto;
+  }
+  .ai-panel .hold-over[data-note] > * {
+    display: grid;
+  }
+}
