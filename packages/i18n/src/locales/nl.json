@@ -3793,7 +3793,12 @@
       "group_other": "{{name}} leerde {{count}} manieren van werken",
       "applyAll_one": "Maak er een skill van",
       "applyAll_other": "Maak er {{count}} skills van",
-      "done": "Bevestigd"
+      "done": "Bevestigd",
+      "details": "Details bekijken",
+      "hideDetails": "Details verbergen",
+      "lastUsed": "Laatst gebruikt {{when}}",
+      "gone": "Deze les is na deze kaart gewijzigd of verwijderd.",
+      "effect": "Toepassen bevestigt deze les. De app kan er daarna een skill van maken."
     },
     "stalled": {
       "title": "Stappen staan stil in #{{number}} {{title}}",
@@ -3802,7 +3807,9 @@
       "action": "Parallel laten lopen",
       "message": "@{{handle}} de stappen {{steps}} hoeven niet op #{{on}} te wachten. Ga er parallel mee verder.",
       "messageNoAgent": "De stappen {{steps}} hoeven niet op #{{on}} te wachten. Ze kunnen parallel verder.",
-      "done": "Bericht verstuurd"
+      "done": "Bericht verstuurd",
+      "effect": "Toepassen plaatst een reactie van jou bij de taak en noemt {{agent}}.",
+      "effectNoAgent": "Toepassen plaatst een reactie van jou bij de taak."
     },
     "waiting": {
       "title_one": "{{count}} ding wacht op jou",
@@ -3848,9 +3855,9 @@
       "cost": "{{now}} per afgeronde taak deze week",
       "usual": "Normaal {{usual}}.",
       "usualWeek": "Normaal {{usual}} per week.",
-      "fix": {
-        "instructions": "Toepassen vraagt om een wijziging van de instructies.",
-        "settings": "Toepassen vraagt om een wijziging van de instellingen."
+      "effect": {
+        "instructions": "Toepassen stuurt {{name}} een bericht van jou met de vraag de instructies van {{agent}} te wijzigen. Er verandert nog niets.",
+        "settings": "Toepassen stuurt {{name}} een bericht van jou met de vraag de instellingen van {{agent}} te wijzigen. Er verandert nog niets."
       },
       "action": "Wijziging voorstellen",
       "message": {

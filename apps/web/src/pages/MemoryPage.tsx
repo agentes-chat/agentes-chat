@@ -2,9 +2,10 @@ import type { Agent, Memory, MemoryKind } from "@agenteschat/client";
 import { useArchiveMemories, useMemory, useMemoryAction } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { daysBetween, formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
+import { daysBetween, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { filterMemories, inMemoryTab, type MemoryTab, memoryTabOf } from "@agenteschat/client/lib/memories";
+import { memorySource } from "@agenteschat/client/lib/memory-source";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { excerpt } from "@agenteschat/client/lib/text";
@@ -48,26 +49,6 @@ import { useToast } from "@/lib/toast";
 import { workArea } from "@/lib/work-area";
 import { AgentNotFound } from "./agent/pieces";
 import "./memory.css";
-
-/** Where a memory came from, in the app's language ("Escrito por Walter em #eng · 12 out"); else the server's text. */
-export function memorySource(t: TFunction, language: string, m: Memory) {
-  const o = m.origin;
-  if (!o) return m.source;
-  const tt = t as unknown as (key: string, options: Record<string, string>) => string;
-  const how = tt(`memory.origin.${o.by}`, {
-    name: o.name ?? tt("memory.origin.someone", { defaultValue: "a person" }),
-    defaultValue: "",
-  });
-  if (!how) return m.source;
-  // A memory from a code session names the session, never its conversation's channel (ADR 0215 §19).
-  const where = o.session
-    ? tt("memory.origin.inSession", { title: o.session, defaultValue: "" })
-    : o.channel
-      ? tt("memory.origin.inChannel", { channel: o.channel, defaultValue: ` in #${o.channel}` })
-      : "";
-  const date = formatShortDate(language, o.at, false, "UTC");
-  return `${how}${where} · ${date}`;
-}
 
 export const KIND_ICON: Record<MemoryKind, IconName> = {
   decision: "check",

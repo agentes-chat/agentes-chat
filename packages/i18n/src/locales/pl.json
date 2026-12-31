@@ -4098,7 +4098,12 @@
       "applyAll_few": "Zrób {{count}} umiejętności",
       "applyAll_many": "Zrób {{count}} umiejętności",
       "applyAll_other": "Zrób {{count}} umiejętności",
-      "done": "Potwierdzono"
+      "done": "Potwierdzono",
+      "details": "Zobacz szczegóły",
+      "hideDetails": "Ukryj szczegóły",
+      "lastUsed": "Ostatnio użyto {{when}}",
+      "gone": "Ta lekcja została zmieniona lub usunięta po opublikowaniu tej karty.",
+      "effect": "Zastosowanie potwierdza tę lekcję. Aplikacja może potem zrobić z niej umiejętność."
     },
     "stalled": {
       "title": "Kroki stoją w #{{number}} {{title}}",
@@ -4109,7 +4114,9 @@
       "action": "Puść równolegle",
       "message": "@{{handle}} kroki {{steps}} nie muszą czekać na #{{on}}. Kontynuuj je równolegle.",
       "messageNoAgent": "Kroki {{steps}} nie muszą czekać na #{{on}}. Mogą iść równolegle.",
-      "done": "Wiadomość wysłana"
+      "done": "Wiadomość wysłana",
+      "effect": "Zastosowanie doda do zadania komentarz od ciebie ze wzmianką o {{agent}}.",
+      "effectNoAgent": "Zastosowanie doda do zadania komentarz od ciebie."
     },
     "waiting": {
       "title_one": "{{count}} rzecz czeka na ciebie",
@@ -4165,9 +4172,9 @@
       "cost": "{{now}} za każde ukończone zadanie w tym tygodniu",
       "usual": "Zwykle {{usual}}.",
       "usualWeek": "Zwykle {{usual}} na tydzień.",
-      "fix": {
-        "instructions": "Zastosowanie prosi o zmianę instrukcji.",
-        "settings": "Zastosowanie prosi o zmianę ustawień."
+      "effect": {
+        "instructions": "Zastosowanie wyśle do {{name}} wiadomość od ciebie z prośbą o zmianę instrukcji agenta {{agent}}. Na razie nic się nie zmienia.",
+        "settings": "Zastosowanie wyśle do {{name}} wiadomość od ciebie z prośbą o zmianę ustawień agenta {{agent}}. Na razie nic się nie zmienia."
       },
       "action": "Zaproponuj zmianę",
       "message": {

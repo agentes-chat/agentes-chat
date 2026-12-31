@@ -17,6 +17,7 @@ import {
   type TeamWeekRow,
   teamWeekApplyLabel,
   teamWeekCardOf,
+  teamWeekEffect,
   teamWeekEndedKey,
   teamWeekGroups,
   teamWeekGroupTitle,
@@ -263,7 +264,7 @@ test("an agent's week far off its usual: one row under its face, in every langua
   const en = tOf("en");
   expect(teamWeekRowText(en, "en", rows[0] as never, names)).toEqual({
     title: "Asked to redo their work 7 times this week",
-    line: "Usually 1 a week. Applying asks for a change to their instructions.",
+    line: "Usually 1 a week.",
     action: "Propose a change",
   });
   expect(teamWeekRowText(en, "en", rows[1] as never, names).title).toBe("Took 12 min for a typical run this week");
@@ -528,4 +529,23 @@ test("a row put away by Menos disso says how to bring it back", () => {
   expect(teamWeekEndedKey({ less: { [row.id]: at } }, row, "skipped")).toBe("teamWeek.lessDone");
   expect(teamWeekEndedKey({}, row, "skipped")).toBe("teamWeek.skipped");
   expect(teamWeekEndedKey({ less: { [row.id]: at } }, row, "gone")).toBe("teamWeek.gone");
+});
+
+test("a row says what applying it does: confirming a lesson, or words in the reader's name", () => {
+  const rows: TeamWeekRow[] = [
+    { id: "h", kind: "howto", agentId: "a", itemId: "i", title: "Fechar o mês", uses: 3 },
+    { id: "q", kind: "quality", agentId: "a", measure: "failed", now: 40, usual: 5, fix: "settings" },
+    { id: "s", kind: "stalled", issueId: "t", number: 1, title: "x", steps: [2], onNumber: 3, hours: 5, agentId: "a" },
+  ];
+  const reachable: TeamWeekNames = { ...names, handle: () => "ada" };
+  const say = (n: TeamWeekNames, lng = "pt-BR") => rows.map((r) => teamWeekEffect(tOf(lng), r, n, "Lodi"));
+  const [howto, quality, stalled] = say(reachable);
+  expect(howto).toBe("Aplicar confirma o aprendizado. Depois o app pode transformá-lo em skill.");
+  expect(quality).toContain("Aplicar envia uma mensagem sua para Lodi");
+  expect(quality).toContain("Nada muda ainda.");
+  expect(stalled).toContain("publica um comentário seu na tarefa, mencionando");
+  // No handle to mention: the comment still goes, and the row promises no mention.
+  expect(say({ ...names, handle: () => null })[2]).toBe("Aplicar publica um comentário seu na tarefa.");
+  expect(teamWeekEffect(tOf("en"), card.rows[1] as never, names, "Lodi")).toBeNull();
+  for (const lng of LOCALE_CODES) for (const words of say(reachable, lng)) expect(words).not.toContain("teamWeek.");
 });

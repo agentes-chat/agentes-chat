@@ -9383,6 +9383,21 @@
   "teamWeek.howto.done": {
     "value": "Confirmed"
   },
+  "teamWeek.howto.details": {
+    "value": "See details"
+  },
+  "teamWeek.howto.hideDetails": {
+    "value": "Hide details"
+  },
+  "teamWeek.howto.lastUsed": {
+    "value": "Last used {{when}}"
+  },
+  "teamWeek.howto.gone": {
+    "value": "This lesson was changed or removed after this card was posted."
+  },
+  "teamWeek.howto.effect": {
+    "value": "Applying confirms this lesson. The app may then make it a skill."
+  },
   "teamWeek.stalled.title": {
     "value": "Steps stopped in #{{number}} {{title}}"
   },
@@ -9403,6 +9418,12 @@
   },
   "teamWeek.stalled.done": {
     "value": "Message sent"
+  },
+  "teamWeek.stalled.effect": {
+    "value": "Applying posts a comment from you on the task, mentioning {{agent}}."
+  },
+  "teamWeek.stalled.effectNoAgent": {
+    "value": "Applying posts a comment from you on the task."
   },
   "teamWeek.waiting.title": {
     "value": {
@@ -9503,11 +9524,11 @@
   "teamWeek.quality.usualWeek": {
     "value": "Usually {{usual}} a week."
   },
-  "teamWeek.quality.fix.instructions": {
-    "value": "Applying asks for a change to their instructions."
+  "teamWeek.quality.effect.instructions": {
+    "value": "Applying sends {{name}} a message from you asking for a change to {{agent}}'s instructions. Nothing changes yet."
   },
-  "teamWeek.quality.fix.settings": {
-    "value": "Applying asks for a change to their settings."
+  "teamWeek.quality.effect.settings": {
+    "value": "Applying sends {{name}} a message from you asking for a change to {{agent}}'s settings. Nothing changes yet."
   },
   "teamWeek.quality.action": {
     "value": "Propose a change"
@@ -16094,6 +16115,30 @@
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
   },
+  "home.customize.open": {
+    "value": "Customize"
+  },
+  "home.customize.title": {
+    "value": "Customize Home"
+  },
+  "home.customize.show": {
+    "value": "Show on Home"
+  },
+  "home.customize.widgets": {
+    "value": "Widgets"
+  },
+  "home.customize.later": {
+    "value": "Shows up when there's something"
+  },
+  "home.customize.hide": {
+    "value": "Hide from Home"
+  },
+  "home.customize.hidden": {
+    "value": "“{{name}}” is hidden from Home"
+  },
+  "home.customize.organize": {
+    "value": "Organize widgets"
+  },
   "homeTeam.nameWorking": {
     "value": "{{name}} is working"
   },
@@ -16141,30 +16186,6 @@
   },
   "homeTeam.create": {
     "value": "Create your first agent"
-  },
-  "home.customize.open": {
-    "value": "Customize"
-  },
-  "home.customize.title": {
-    "value": "Customize Home"
-  },
-  "home.customize.show": {
-    "value": "Show on Home"
-  },
-  "home.customize.widgets": {
-    "value": "Widgets"
-  },
-  "home.customize.later": {
-    "value": "Shows up when there's something"
-  },
-  "home.customize.hide": {
-    "value": "Hide from Home"
-  },
-  "home.customize.hidden": {
-    "value": "“{{name}}” is hidden from Home"
-  },
-  "home.customize.organize": {
-    "value": "Organize widgets"
   },
   "notifications.title": {
     "value": "Inbox"

@@ -3788,7 +3788,12 @@
       "group_other": "{{name}} {{count}} çalışma yolu öğrendi",
       "applyAll_one": "Beceri yap",
       "applyAll_other": "{{count}} beceri yap",
-      "done": "Onaylandı"
+      "done": "Onaylandı",
+      "details": "Ayrıntıları gör",
+      "hideDetails": "Ayrıntıları gizle",
+      "lastUsed": "Son kullanım {{when}}",
+      "gone": "Bu bilgi, kart gönderildikten sonra değiştirildi veya kaldırıldı.",
+      "effect": "Uygulamak bu bilgiyi onaylar. Uygulama ardından bunu bir beceriye dönüştürebilir."
     },
     "stalled": {
       "title": "#{{number}} {{title}} görevindeki adımlar durdu",
@@ -3797,7 +3802,9 @@
       "action": "Paralel yürüt",
       "message": "@{{handle}} {{steps}} adımlarının #{{on}} için beklemesi gerekmiyor. Onlarla paralel devam et.",
       "messageNoAgent": "{{steps}} adımlarının #{{on}} için beklemesi gerekmiyor. Paralel ilerleyebilirler.",
-      "done": "Mesaj gönderildi"
+      "done": "Mesaj gönderildi",
+      "effect": "Uygulamak, göreve {{agent}} etiketlenen bir yorumunuzu gönderir.",
+      "effectNoAgent": "Uygulamak, göreve bir yorumunuzu gönderir."
     },
     "waiting": {
       "title_one": "{{count}} şey seni bekliyor",
@@ -3843,9 +3850,9 @@
       "cost": "Bu hafta biten görev başına {{now}}",
       "usual": "Genelde {{usual}}.",
       "usualWeek": "Genelde haftada {{usual}}.",
-      "fix": {
-        "instructions": "Uygulamak talimatlarında bir değişiklik ister.",
-        "settings": "Uygulamak ayarlarında bir değişiklik ister."
+      "effect": {
+        "instructions": "Uygulamak, {{name}} adlı yardımcıya {{agent}} talimatlarının değiştirilmesini isteyen bir mesajınızı gönderir. Henüz hiçbir şey değişmez.",
+        "settings": "Uygulamak, {{name}} adlı yardımcıya {{agent}} ayarlarının değiştirilmesini isteyen bir mesajınızı gönderir. Henüz hiçbir şey değişmez."
       },
       "action": "Değişiklik öner",
       "message": {

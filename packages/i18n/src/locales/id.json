@@ -3642,7 +3642,12 @@
       "uses": "Dipakai {{uses}}×",
       "group_other": "{{name}} belajar {{count}} cara kerja",
       "applyAll_other": "Jadikan {{count}} skill",
-      "done": "Dikonfirmasi"
+      "done": "Dikonfirmasi",
+      "details": "Lihat detail",
+      "hideDetails": "Sembunyikan detail",
+      "lastUsed": "Terakhir dipakai {{when}}",
+      "gone": "Pelajaran ini diubah atau dihapus setelah kartu ini dikirim.",
+      "effect": "Menerapkan akan mengonfirmasi pelajaran ini. Aplikasi lalu bisa menjadikannya skill."
     },
     "stalled": {
       "title": "Langkah berhenti di #{{number}} {{title}}",
@@ -3650,7 +3655,9 @@
       "action": "Jalankan paralel",
       "message": "@{{handle}} langkah {{steps}} tidak perlu menunggu #{{on}}. Lanjutkan secara paralel.",
       "messageNoAgent": "Langkah {{steps}} tidak perlu menunggu #{{on}}. Bisa berjalan paralel.",
-      "done": "Pesan terkirim"
+      "done": "Pesan terkirim",
+      "effect": "Menerapkan akan memposting komentar dari Anda di tugas, dengan menyebut {{agent}}.",
+      "effectNoAgent": "Menerapkan akan memposting komentar dari Anda di tugas."
     },
     "waiting": {
       "title_other": "{{count}} hal menunggumu",
@@ -3691,9 +3698,9 @@
       "cost": "{{now}} per tugas yang selesai minggu ini",
       "usual": "Biasanya {{usual}}.",
       "usualWeek": "Biasanya {{usual}} per minggu.",
-      "fix": {
-        "instructions": "Menerapkan akan meminta perubahan pada instruksinya.",
-        "settings": "Menerapkan akan meminta perubahan pada pengaturannya."
+      "effect": {
+        "instructions": "Menerapkan akan mengirim pesan dari Anda ke {{name}} yang meminta perubahan instruksi {{agent}}. Belum ada yang berubah.",
+        "settings": "Menerapkan akan mengirim pesan dari Anda ke {{name}} yang meminta perubahan pengaturan {{agent}}. Belum ada yang berubah."
       },
       "action": "Usulkan perubahan",
       "message": {

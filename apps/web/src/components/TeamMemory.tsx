@@ -1,5 +1,6 @@
 import { useMemoryAction, useTeamMemories } from "@agenteschat/client";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
+import { memorySource } from "@agenteschat/client/lib/memory-source";
 import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { Button, Card, CardHeader, Locked, overLimit } from "@agenteschat/ui";
@@ -10,7 +11,6 @@ import { type MemoryDraft, MemoryFields, memoryDraft } from "@/components/Memory
 import { useOrg } from "@/components/org-context";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { useToast } from "@/lib/toast";
-import { memorySource } from "@/pages/MemoryPage";
 
 /**
  * Memória do time (ADR 0167): what people asked every agent to keep, with who and when, under the context every agent

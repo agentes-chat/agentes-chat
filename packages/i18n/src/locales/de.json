@@ -3797,7 +3797,12 @@
       "group_other": "{{name}} hat {{count}} Arbeitsweisen gelernt",
       "applyAll_one": "Zum Skill machen",
       "applyAll_other": "Zu {{count}} Skills machen",
-      "done": "Bestätigt"
+      "done": "Bestätigt",
+      "details": "Details ansehen",
+      "hideDetails": "Details ausblenden",
+      "lastUsed": "Zuletzt genutzt {{when}}",
+      "gone": "Dieses Gelernte wurde nach dieser Karte geändert oder entfernt.",
+      "effect": "Anwenden bestätigt das Gelernte. Die App kann daraus dann einen Skill machen."
     },
     "stalled": {
       "title": "Schritte stehen still in #{{number}} {{title}}",
@@ -3806,7 +3811,9 @@
       "action": "Parallel starten",
       "message": "@{{handle}} die Schritte {{steps}} müssen nicht auf #{{on}} warten. Mach parallel mit ihnen weiter.",
       "messageNoAgent": "Die Schritte {{steps}} müssen nicht auf #{{on}} warten. Sie können parallel weiterlaufen.",
-      "done": "Nachricht gesendet"
+      "done": "Nachricht gesendet",
+      "effect": "Anwenden postet in deinem Namen einen Kommentar zur Aufgabe und erwähnt {{agent}}.",
+      "effectNoAgent": "Anwenden postet in deinem Namen einen Kommentar zur Aufgabe."
     },
     "waiting": {
       "title_one": "{{count}} Sache wartet auf dich",
@@ -3852,9 +3859,9 @@
       "cost": "{{now}} pro erledigter Aufgabe diese Woche",
       "usual": "Normal sind {{usual}}.",
       "usualWeek": "Normal sind {{usual}} pro Woche.",
-      "fix": {
-        "instructions": "Anwenden bittet um eine Änderung der Anweisungen.",
-        "settings": "Anwenden bittet um eine Änderung der Einstellungen."
+      "effect": {
+        "instructions": "Anwenden sendet {{name}} in deinem Namen die Bitte, die Anweisungen von {{agent}} zu ändern. Noch ändert sich nichts.",
+        "settings": "Anwenden sendet {{name}} in deinem Namen die Bitte, die Einstellungen von {{agent}} zu ändern. Noch ändert sich nichts."
       },
       "action": "Änderung vorschlagen",
       "message": {

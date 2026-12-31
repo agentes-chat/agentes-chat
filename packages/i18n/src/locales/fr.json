@@ -3946,7 +3946,12 @@
       "applyAll_one": "En faire une compétence",
       "applyAll_many": "En faire {{count}} compétences",
       "applyAll_other": "En faire {{count}} compétences",
-      "done": "Confirmé"
+      "done": "Confirmé",
+      "details": "Voir les détails",
+      "hideDetails": "Masquer les détails",
+      "lastUsed": "Dernière utilisation {{when}}",
+      "gone": "Cet apprentissage a été modifié ou supprimé après cette carte.",
+      "effect": "Appliquer confirme cet apprentissage. L'application pourra ensuite en faire une compétence."
     },
     "stalled": {
       "title": "Étapes à l’arrêt dans #{{number}} {{title}}",
@@ -3956,7 +3961,9 @@
       "action": "Lancer en parallèle",
       "message": "@{{handle}} les étapes {{steps}} n’ont pas besoin d’attendre #{{on}}. Continue-les en parallèle.",
       "messageNoAgent": "Les étapes {{steps}} n’ont pas besoin d’attendre #{{on}}. Elles peuvent avancer en parallèle.",
-      "done": "Message envoyé"
+      "done": "Message envoyé",
+      "effect": "Appliquer publie un commentaire de votre part sur la tâche, en mentionnant {{agent}}.",
+      "effectNoAgent": "Appliquer publie un commentaire de votre part sur la tâche."
     },
     "waiting": {
       "title_one": "{{count}} chose vous attend",
@@ -4007,9 +4014,9 @@
       "cost": "{{now}} par tâche terminée cette semaine",
       "usual": "D'habitude {{usual}}.",
       "usualWeek": "D'habitude {{usual}} par semaine.",
-      "fix": {
-        "instructions": "Appliquer demande un changement de ses instructions.",
-        "settings": "Appliquer demande un changement de ses réglages."
+      "effect": {
+        "instructions": "Appliquer envoie à {{name}} un message de votre part demandant de modifier les instructions de {{agent}}. Rien ne change pour l'instant.",
+        "settings": "Appliquer envoie à {{name}} un message de votre part demandant de modifier les réglages de {{agent}}. Rien ne change pour l'instant."
       },
       "action": "Proposer un changement",
       "message": {

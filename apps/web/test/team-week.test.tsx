@@ -309,6 +309,40 @@ test("approvals are a row that opens them under it, as the conversation draws th
   expect(group.querySelector(".tw__approvals")).toBeNull();
 });
 
+test("a lesson's whole text is read before applying, and each row says what applying does", async () => {
+  const s = lodiWeek(
+    card({
+      rows: [{ id: "howto:mem-4", kind: "howto", agentId: ADA_ID, itemId: "mem-4", title: "Pagamentos", uses: 2 }],
+    }),
+  );
+  const learned = s.memories.find((m) => m.id === "mem-4");
+  if (!learned) throw new Error("missing learning fixture");
+  const api = createFakeApi(s);
+  const list = api.memory.list;
+  let offline = true;
+  api.memory.list = async (...args) => {
+    if (offline) throw new TypeError("network failure");
+    return list(...args);
+  };
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Semana da equipe" });
+  expect(group.textContent).toContain("Aplicar confirma o aprendizado.");
+  expect(screen.queryByText(learned.text)).toBeNull();
+  await click(within(group).getByRole("button", { name: "Ver detalhes" }));
+  // A list that didn't load is retried, never read as a lesson that is gone.
+  const retry = await within(group).findByRole("button", { name: "Tentar de novo" });
+  expect(within(group).queryByText("Esse aprendizado foi alterado ou removido depois deste cartão.")).toBeNull();
+  offline = false;
+  await click(retry);
+  expect(await within(group).findByText(learned.text)).toBeTruthy();
+  expect(group.textContent).toContain(learned.source);
+  // Reading is not applying: the mark and the card's button are as they were.
+  expect(within(group).getByRole("button", { name: "Virar skill" })).toBeTruthy();
+  await click(within(group).getByRole("button", { name: "Ver detalhes" }));
+  expect(screen.queryByText(learned.text)).toBeNull();
+});
+
 test("each agent's suggestions under one face, in the order it first shows; the button says what the marked ones do", async () => {
   const s = lodiWeek(
     card({

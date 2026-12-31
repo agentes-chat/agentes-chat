@@ -4386,6 +4386,12 @@ export const en = {
       applyAll_one: "Make it a skill",
       applyAll_other: "Make {{count}} skills",
       done: "Confirmed",
+      details: "See details",
+      hideDetails: "Hide details",
+      lastUsed: "Last used {{when}}",
+      gone: "This lesson was changed or removed after this card was posted.",
+      /** On the row before applying: what the card's button does to it. */
+      effect: "Applying confirms this lesson. The app may then make it a skill.",
     },
     stalled: {
       /** `{{number}}` is the task's number, `{{title}}` its title. */
@@ -4397,6 +4403,9 @@ export const en = {
       message: "@{{handle}} steps {{steps}} don't need to wait for #{{on}}. Go on with them in parallel.",
       messageNoAgent: "Steps {{steps}} don't need to wait for #{{on}}. They can go on in parallel.",
       done: "Message sent",
+      /** On the row before applying. `{{agent}}`: the name of the task's agent. */
+      effect: "Applying posts a comment from you on the task, mentioning {{agent}}.",
+      effectNoAgent: "Applying posts a comment from you on the task.",
     },
     /** What waits on the reader besides approvals: `{{count}}` items, `{{since}}` when the oldest began ("Mon, 9:41"). */
     waiting: {
@@ -4451,10 +4460,12 @@ export const en = {
       cost: "{{now}} for each task they finished this week",
       usual: "Usually {{usual}}.",
       usualWeek: "Usually {{usual}} a week.",
-      /** After the usual: what the row's button does. */
-      fix: {
-        instructions: "Applying asks for a change to their instructions.",
-        settings: "Applying asks for a change to their settings.",
+      /** On the row before applying. `{{name}}`: the right hand. `{{agent}}`: the agent the row is about. */
+      effect: {
+        instructions:
+          "Applying sends {{name}} a message from you asking for a change to {{agent}}'s instructions. Nothing changes yet.",
+        settings:
+          "Applying sends {{name}} a message from you asking for a change to {{agent}}'s settings. Nothing changes yet.",
       },
       action: "Propose a change",
       /** Sent as the person to the right hand, in their DM with it: `{{what}}` and `{{usual}}` are the row's sentences. */

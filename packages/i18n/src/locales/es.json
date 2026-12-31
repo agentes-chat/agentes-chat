@@ -3941,7 +3941,12 @@
       "applyAll_one": "Convertir en habilidad",
       "applyAll_many": "Convertir {{count}} en habilidades",
       "applyAll_other": "Convertir {{count}} en habilidades",
-      "done": "Confirmado"
+      "done": "Confirmado",
+      "details": "Ver detalles",
+      "hideDetails": "Ocultar detalles",
+      "lastUsed": "Último uso {{when}}",
+      "gone": "Este aprendizaje se cambió o eliminó después de esta tarjeta.",
+      "effect": "Aplicar confirma el aprendizaje. Después la app puede convertirlo en skill."
     },
     "stalled": {
       "title": "Pasos detenidos en #{{number}} {{title}}",
@@ -3951,7 +3956,9 @@
       "action": "Liberar en paralelo",
       "message": "@{{handle}} los pasos {{steps}} no necesitan esperar a #{{on}}. Sigue con ellos en paralelo.",
       "messageNoAgent": "Los pasos {{steps}} no necesitan esperar a #{{on}}. Pueden seguir en paralelo.",
-      "done": "Mensaje enviado"
+      "done": "Mensaje enviado",
+      "effect": "Aplicar publica un comentario tuyo en la tarea, mencionando a {{agent}}.",
+      "effectNoAgent": "Aplicar publica un comentario tuyo en la tarea."
     },
     "waiting": {
       "title_one": "{{count}} cosa te espera",
@@ -4002,9 +4009,9 @@
       "cost": "{{now}} por cada tarea terminada esta semana",
       "usual": "Lo normal es {{usual}}.",
       "usualWeek": "Lo normal es {{usual}} por semana.",
-      "fix": {
-        "instructions": "Aplicar pide un cambio en sus instrucciones.",
-        "settings": "Aplicar pide un cambio en su configuración."
+      "effect": {
+        "instructions": "Aplicar envía a {{name}} un mensaje tuyo que pide cambiar las instrucciones de {{agent}}. Aún no cambia nada.",
+        "settings": "Aplicar envía a {{name}} un mensaje tuyo que pide cambiar los ajustes de {{agent}}. Aún no cambia nada."
       },
       "action": "Proponer un cambio",
       "message": {
