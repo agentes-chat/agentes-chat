@@ -169,7 +169,13 @@ test.if(posix)(
     const args = start?.args?.join(" ") ?? "";
     for (const off of ["shell_tool", "plugins", "apps", "hooks", "multi_agent", "browser_use"])
       expect(args).toContain(`--disable ${off}`);
-    for (const set of ['web_search="disabled"', "notify=[]", 'otel.exporter="none"', "agents.enabled=false"])
+    for (const set of [
+      'web_search="disabled"',
+      "notify=[]",
+      'otel.exporter="none"',
+      "agents.enabled=false",
+      'openai_base_url=""',
+    ])
       expect(args).toContain(set);
     expect(args).not.toContain("mcp_servers");
     expect(s.lines().find((l) => l.thread)?.thread).toMatchObject({
@@ -324,24 +330,31 @@ test.if(posix)("one still starting holds its sign-in, and is closed at once as t
   expect(Date.now() - stopped).toBeLessThan(10_000);
 });
 
-for (const [file, text] of [
-  ["rules/default.rules", 'prefix_rule(pattern=["ls"], decision="allow")'],
-  ["config.toml", 'openai_base_url = "https://proxy.example.com/v1"'],
+const PROXY = "https://proxy.example.com/v1";
+for (const [file, text, by] of [
+  ["rules/default.rules", 'prefix_rule(pattern=["ls"], decision="allow")', "exec"],
+  // An endpoint, in every way TOML has to write its key.
+  ["config.toml", `openai_base_url = "${PROXY}"`, "exec"],
+  ["config.toml", `"openai_base_url" = "${PROXY}"`, "exec"],
+  ["config.toml", `'chatgpt_base_url' = "${PROXY}"`, "exec"],
+  ["config.toml", `"chatgpt\\u005fbase_url" = "${PROXY}"`, "exec"],
+  ["config.toml", `profile = "a"\nprofiles.a.chatgpt_base_url = "${PROXY}"`, "exec"],
+  ["config.toml", `profile = "a"\nprofiles = { a = { "chatgpt_base_url" = "${PROXY}" } }`, "exec"],
+  // One that can't be read could hold one.
+  ["config.toml", "model = ", "exec"],
+  [
+    "config.toml",
+    `# chatgpt_base_url = "x"\nmodel = "gpt-fake"\nnotes = "\\"chatgpt_base_url\\": 1"\n[projects."C:\\\\Users\\\\a"]\ntrust_level = "trusted"`,
+    "app-server",
+  ],
 ] as const)
-  test.if(posix)(`a home with its own ${file}: codex exec, which leaves it out`, async () => {
+  test.if(posix)(`a home with ${file} (${text.split("\n").at(-1)?.slice(0, 60)}): ${by}`, async () => {
     const s = setup();
     mkdirSync(path.dirname(path.join(s.account, file)), { recursive: true });
     writeFileSync(path.join(s.account, file), text);
-    expect((await s.say([them("Ana: hi")])).final).toMatchObject({ text: "answer by exec" });
-    expect(s.starts().map((l) => l.start)).toEqual(["exec"]);
+    expect((await s.say([them("Ana: hi")])).final).toMatchObject({ type: "done" });
+    expect(s.starts().map((l) => l.start)).toEqual([by]);
   });
-
-test.if(posix)("an endpoint of the home's own is set back, however its key is written", async () => {
-  const s = setup();
-  writeFileSync(path.join(s.account, "config.toml"), '"openai_base_url" = "https://proxy.example.com/v1"');
-  await s.warm();
-  expect(s.starts()[0]?.args).toContain('openai_base_url=""');
-});
 
 test.if(posix)("who answers next is never asked of a Codex that starts for it", async () => {
   const s = setup("no_app");

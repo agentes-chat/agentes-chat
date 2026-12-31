@@ -29,7 +29,7 @@ const VOICE_CONFIG = [
   ...CODEX_STANDARD_CONFIG,
   CODEX_EXEC_NO_ANALYTICS,
   'model_provider="openai"',
-  // Empty is OpenAI's own: `plainHome` doesn't see every way TOML has to write this key.
+  // Empty is OpenAI's own, whichever layer of its config outside the home sets one.
   'openai_base_url=""',
   // A program of the person's that Codex runs after each turn, with its words.
   "notify=[]",
@@ -46,11 +46,15 @@ const VOICE_ARGS = [
   ...CODEX_CHAT_OFF.flatMap((feature) => ["--disable", feature]),
 ];
 
-/** Whether nothing of the home's own would reach the call: rules, or an endpoint of its own. */
+/**
+ * Whether nothing of the home's own would reach the call: rules, or an endpoint. Its config is parsed, as TOML has many
+ * ways to write a key; one that can't be (Node has no parser) counts as having an endpoint.
+ */
 function plainHome(home: string, cwd: string) {
   if (codexRulesNear(home, cwd)) return false;
   try {
-    return !/^\s*\w+_base_url\s*=/m.test(readFileSync(path.join(home, "config.toml"), "utf8"));
+    const config = Bun.TOML.parse(readFileSync(path.join(home, "config.toml"), "utf8"));
+    return !/"\w+_base_url":/.test(JSON.stringify(config));
   } catch (err) {
     return (err as NodeJS.ErrnoException).code === "ENOENT";
   }
