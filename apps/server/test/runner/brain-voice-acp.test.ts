@@ -567,6 +567,18 @@ test.if(posix)("OpenCode's own server is asked directly, never through the compu
   }
 });
 
+test.if(posix)(
+  "what a runner that was killed left, its programs' temp folders too, goes at the next start",
+  async () => {
+    const s = setup(undefined, true, "opencode");
+    await s.warm();
+    const [start] = s.starts();
+    expect(existsSync(start?.tmp as string)).toBe(true);
+    open.push(new VoiceBrains({ root: s.voiceRoot }));
+    expect(existsSync(start?.tmp as string)).toBe(false);
+  },
+);
+
 for (const [free, warm] of [
   [64e9, true],
   [1.2e9, false],

@@ -2377,7 +2377,7 @@ export interface BrainManagerOptions {
 }
 
 /** A CLI process's own temp folder (`runTmpEnv`), gone with the process. */
-export const brainTmpDir = (id: string) => path.join(os.tmpdir(), `agentes-run-${id}`);
+const brainTmpDir = (id: string) => path.join(os.tmpdir(), `agentes-run-${id}`);
 
 interface Live {
   key: string;

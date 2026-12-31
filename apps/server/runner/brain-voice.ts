@@ -35,7 +35,6 @@ import {
   type BrainTurnContext,
   brainKey,
   brainProfileLaunch,
-  brainTmpDir,
   ClaudeProcess,
   claudeBrainArgs,
   endedError,
@@ -878,7 +877,7 @@ export class VoiceBrains implements RouteHolder {
       const env: NodeJS.ProcessEnv = {
         ...(launched
           ? launched.env
-          : { ...(signIn.home ? accountEnv("claude_code", signIn.home) : process.env), ...runTmpEnv(brainTmpDir(id)) }),
+          : { ...(signIn.home ? accountEnv("claude_code", signIn.home) : process.env), ...runTmpEnv(this.tmpOf(id)) }),
         ENABLE_CLAUDEAI_MCP_SERVERS: "false",
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
         // `@path` in what a person says or writes would have the CLI read that file into the call.
@@ -986,7 +985,7 @@ export class VoiceBrains implements RouteHolder {
     const voice = await this.acpLaunch(kind, launch, { dir, cwd: how.cwd, system });
     if (!voice) return "never";
     // Some leave files in the temp folder that nothing deletes: 5 MB for each OpenCode that is killed.
-    const env = { ...voice.env, ...runTmpEnv(brainTmpDir(id)) };
+    const env = { ...voice.env, ...runTmpEnv(this.tmpOf(id)) };
     return AcpVoice.start({ ...voice, ...how, code, env, interruptMs: VOICE_INTERRUPT_MS });
   }
 
@@ -1021,9 +1020,16 @@ export class VoiceBrains implements RouteHolder {
     };
   }
 
+  /**
+   * A process's temp folder: under `root`, so the next start clears what a killed runner left. Never in memory: some load
+   * a library from it, which `/dev/shm` may refuse.
+   */
+  private tmpOf(id: string) {
+    return path.join(this.o.root, id, "tmp");
+  }
+
   private clean(dir: string, id: string) {
-    rmSync(dir, { recursive: true, force: true });
-    rmSync(brainTmpDir(id), { recursive: true, force: true });
+    for (const at of [dir, path.join(this.o.root, id)]) rmSync(at, { recursive: true, force: true });
   }
 
   private drop(seat: Seat) {
