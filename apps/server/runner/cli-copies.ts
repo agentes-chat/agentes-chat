@@ -908,7 +908,7 @@ const NAMES: Record<PinCli, string> = {
 const cliName = (cli: PinCli) => NAMES[cli];
 
 /** This system's name in the pins; null where none is pinned. */
-function thisPlatform(): PinPlatform | null {
+export function thisPlatform(): PinPlatform | null {
   const musl =
     process.platform === "linux" &&
     (existsSync("/lib/libc.musl-x86_64.so.1") || existsSync("/lib/libc.musl-aarch64.so.1"));

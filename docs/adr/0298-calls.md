@@ -493,11 +493,18 @@ plan never leaves its computer.
   the workspace's key where it chose that. Someone outside the agent's audience is not answered.
 - **Which model.** The one chosen, else the everyday one, never a judge's pick, at the lowest effort. A ChatGPT plan that
   refuses it speaks, and decides who answers, on Codex's small one, which the free plan has too, not on the default
-  Codex would choose: the same line is asked again at once.
+  Codex would choose: the same line is asked again at once. A Gemini plan's is chosen on the computer, which knows what
+  each account lists: the first of `ANTIGRAVITY_SPOKEN_MODELS`, as the CLI's own default is its largest. Not for what is
+  written after the call (`written`), which nobody waits for.
 - **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
-  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, and Codex from
-  protocol 128 on (`VOICE_CODEX_PROTOCOL`), keep one process per call, agent and account, opened by `POST /warm` once the
-  service has the prompt and closed by the same with `end`. The other CLIs start at each answer.
+  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, Codex from protocol
+  128 on (`VOICE_CODEX_PROTOCOL`) and the Antigravity CLI from 132 on keep one process per call, agent and account,
+  opened by `POST /warm` once the service has the prompt and closed by the same with `end`. The other CLIs start at each
+  answer.
+- **Which CLIs stay open** is the computer's to say from protocol 132 on (`VOICE_OPEN_PROTOCOL`): a warm start that
+  opened nothing answers `open: false`, a decision about who answers is refused there at once, and an answer that had to
+  start its CLI says `cold: "exec"`. That agent isn't asked to decide for 10 minutes, and the next one is. Below 132 the
+  server asks only the CLIs it knows stay open there, as an older runner would start any other for a decision.
 - **Codex's process** (`brain-voice-codex.ts`) is a `codex app-server` with one ephemeral thread, a Codex turn per
   answer. Codex isolates the thread (`isolatedDynamicTools`, experimental in codex-cli 0.180.0): the model is given our
   text and no tool at all, no MCP server and no instructions of the person's. The runner goes on only where Codex says it
@@ -513,6 +520,25 @@ plan never leaves its computer.
   just woke is slow: an answer waits 5 seconds for it, and after one that waited in vain, answers alone don't try again
   for a minute. `brain.warm` and a decision give it 25 seconds and try each time. An answer asked while that one opens
   waits for it, as for Claude Code's.
+- **The Antigravity CLI's process** (`brain-voice-acp.ts`) speaks the Agent Client Protocol, one session of `agy acp`, a
+  prompt per answer. Its home is a folder of that process alone, with a copy of the account's sign-in, our settings and
+  one agent (`agyVoiceHome`): no tool, none of the CLI's own instructions, no server and no hook, which that CLI starts
+  whatever the agent says. The one tool it still offers lists commands left running. The CLI writes the conversation to
+  that home, so on Linux the folder is in shared memory; it goes when the process ends, and at the runner's next start.
+  A sign-in the system's keychain holds (macOS, Windows) can't be copied, and there the CLI starts for each answer.
+- **What it must show first.** ACP never names the agent, and a CLI that doesn't find ours runs its own, with 15 tools,
+  and says nothing. So our instructions hold a random code, and the first message is ours, before any word of the call:
+  no code back, and the process is closed. That is one small request to the plan per process, counted with its first
+  answer. Then a tool call in any state, a plan, another session or any request of the CLI's to the runner kills it. An
+  answer that is cut keeps the process (`session/cancel`), and one that doesn't stop in half a second ends it. The CLI
+  tells a refusal of Google's as the agent's words ("⚠ agent executor error"), which are taken as the failure they are.
+- **The lock, on the real program:** `bun apps/server/scripts/voice-lock.ts [path/to/agy]`, daily and on changes to it
+  (`voice-lock.yml`). It runs the pinned build and the vendor's newest through the runner's own code against a made-up
+  model, which writes down what it is sent and asks for a shell, a file, the web and another agent, then looks for what
+  those would have left and for the call's words on the disk. Run on 1.5.14, 1.5.16 and 1.6.6 on Linux on 2026-12-30:
+  nothing ran and nothing was left. 1.5.14 refuses a tool it doesn't have without saying so, so there the answer goes on.
+- **What people say is words to a CLI.** A file named with an `@` is read by some of them on their own, with no tool:
+  there the sign becomes "＠", but in an address (`plainFileMentions`).
 - **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the
   person's limit hold, as for its runs.
 - **Deadlines** are the server's: 5 seconds to the first word on an open process, 8 on a key's model, 15 on a process

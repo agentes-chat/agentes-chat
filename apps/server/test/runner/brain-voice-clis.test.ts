@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import os from "node:os";
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
-import { VoiceBrains } from "../../runner/brain-voice";
+import { StartsEach, VoiceBrains } from "../../runner/brain-voice";
 import { agentsGoLast } from "../../runner/exec";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
@@ -210,6 +210,14 @@ test.if(posix)("Gemini speaks on the small model its account lists, told nothing
   expect(model()).toBe("gemini-4-argon-high");
   await t.say("WORDS", { written: true });
   expect(model()).toBeUndefined();
+});
+
+test.if(posix)("a CLI that starts for each answer says so, and is never started to decide who answers", async () => {
+  const t = setup("grok");
+  expect(await t.say("WORDS")).toMatchObject({ type: "done", timings: { warm: false, cold: "exec" } });
+  const started = t.logged();
+  expect(await t.say("Who answers?", { yields: true }).catch((err) => err)).toBeInstanceOf(StartsEach);
+  expect(t.logged()).toBe(started);
 });
 
 const shown = { pictures: [{ name: "Ana's screen now", mediaType: "image/png", data: btoa("pixels") }] };
