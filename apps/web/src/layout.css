@@ -6522,6 +6522,8 @@ html:not([data-pointer]) .save-wiki__page:focus-visible {
   place-items: center;
   width: 18px;
   height: 18px;
+  /* Its plate 8 from the words, the pill's and the bar's own gap being the icon's. */
+  margin-inline-start: calc(var(--space-2) - var(--icon-gap-sm));
   padding: 0;
   border: 0;
   border-radius: 5px;
@@ -12701,6 +12703,10 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .agp-file:first-child {
   border-top: 0;
 }
+/* Its plate 8 from words as long as their column. */
+.agp-file__open {
+  margin-inline-start: var(--space-1);
+}
 .agp-file__text {
   display: flex;
   flex: 1;
@@ -12751,6 +12757,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   }
   .agp-file__open {
     justify-self: start;
+    margin-inline-start: 0;
   }
 }
 /* "Carregar mais": the agent's next page of files, centred under them. */

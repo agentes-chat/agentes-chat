@@ -462,7 +462,6 @@ a.mi-ref:hover code {
 .mh__main {
   grid-column: 2;
   align-items: center;
-  column-gap: 12px;
 }
 .mh__text {
   min-width: 0;

@@ -4127,12 +4127,12 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 .ac-dialog__lead > .ac-btn--icon:only-child {
   margin-inline-start: calc((16px - var(--control-h-sm)) / 2);
 }
-.ac-dialog__acts,
-.ac-dialog__close {
+.ac-dialog__acts {
   flex: none;
 }
 /* A title as long as its column ends 8 from the close's plate, which reaches out into the head's gap. */
 .ac-dialog__close {
+  flex: none;
   margin-inline-start: var(--space-2);
 }
 /* Under the title on a narrow head, its actions wrap rather than run past the edge. */
@@ -5053,6 +5053,11 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
 .ac-list__row > .ac-captail:last-child > .ac-btn--ghost:last-child:not(.ac-btn--icon),
 .ac-list__row .ac-mediarow__end > .ac-btn--ghost:last-child:not(.ac-btn--icon) {
   padding-inline: var(--ghost-plate);
+}
+/* Before a row of actions a ghost leads (`.ac-acts`), its plate 8 from words as long as their column. On the words' end:
+   actions that wrap under them keep the row's edge. */
+.ac-list__row > :has(+ .ac-acts > .ac-btn--ghost:first-child) {
+  margin-inline-end: var(--space-1);
 }
 /* The soft plate, as a message row's hover: the page's color was no change on a list on the page in light, and a
    near-black hole on a list in a dialog in dark (outside the work area `--surface` is the darkest ground). */
@@ -11045,7 +11050,7 @@ button.ac-voice__play:active {
 .ac-voice__said {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .ac-voice__words {
   flex: 1;
@@ -11935,9 +11940,9 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
   border-radius: inherit;
   background: var(--ink);
 }
-/* The ×'s plate stands 8 from the card's edge; its glyph's air is most of the gap to the words. */
+/* The ×'s plate stands 8 from the card's edge and from the words. */
 .ac-composer__file-remove {
-  margin-inline-start: calc(-1 * var(--space-2));
+  margin-inline-start: calc(-1 * var(--space-1));
 }
 @media (prefers-reduced-motion: no-preference) {
   .ac-composer__file-still {
@@ -13593,7 +13598,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 var(--space-3);
+  gap: 0 var(--space-4);
   min-width: 0;
   margin-top: calc(-1 * var(--space-6));
 }
@@ -14358,8 +14363,9 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
 .ac-filter__trigger > .ac-filter__text {
   min-width: calc-size(max-content, min(size, 4em));
 }
+/* Its words end 8 from the ×'s plate. */
 .ac-filter--active .ac-filter__trigger {
-  padding-right: 4px;
+  padding-right: var(--space-2);
 }
 html:not([data-pointer]) .ac-filter__trigger:focus-visible,
 html:not([data-pointer]) .ac-filter__clear:focus-visible {
