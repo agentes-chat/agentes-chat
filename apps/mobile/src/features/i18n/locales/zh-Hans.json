@@ -309,15 +309,12 @@
     "channelPersonal": "群组对话",
     "channelFinePersonal": "围绕一个话题，和多个智能体一起。",
     "chatSearch": "搜索成员或智能体",
-    "to": "发给：",
     "people": "成员",
     "search": "成员或智能体",
     "create": "创建",
-    "routineHint": "智能体按计划自行完成",
     "wikiPage": "Wiki 页面",
     "event": "日程",
     "talk": "和某人聊天",
-    "inviteHint": "通过邮箱或链接",
     "agent": {
       "question": "它要做什么？"
     },

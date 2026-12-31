@@ -318,15 +318,12 @@
     "channelPersonal": "Grup sohbeti",
     "channelFinePersonal": "Tek bir konu için, birkaç ajanla.",
     "chatSearch": "Bir kişi veya ajan arayın",
-    "to": "Kime:",
     "people": "Kişiler",
     "search": "Kişi veya ajan",
     "create": "Oluştur",
-    "routineHint": "Bir ajan bunu kendi başına, planlanan saatte yapar",
     "wikiPage": "Wiki sayfası",
     "event": "Etkinlik",
     "talk": "Biriyle sohbet et",
-    "inviteHint": "E-posta veya bağlantıyla",
     "agent": {
       "question": "Bu ajan ne yapacak?"
     },

@@ -737,9 +737,6 @@
   "new.chatSearch": {
     "value": "Search for a person or an agent"
   },
-  "new.to": {
-    "value": "To:"
-  },
   "new.people": {
     "value": "People"
   },
@@ -749,9 +746,6 @@
   "new.create": {
     "value": "Create"
   },
-  "new.routineHint": {
-    "value": "An agent does it on their own, on a schedule"
-  },
   "new.wikiPage": {
     "value": "Wiki page"
   },
@@ -760,9 +754,6 @@
   },
   "new.talk": {
     "value": "Chat with someone"
-  },
-  "new.inviteHint": {
-    "value": "By email or link"
   },
   "new.agent.question": {
     "value": "What will this agent do?"

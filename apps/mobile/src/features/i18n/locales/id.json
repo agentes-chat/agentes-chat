@@ -309,15 +309,12 @@
     "channelPersonal": "Percakapan grup",
     "channelFinePersonal": "Untuk satu topik, dengan beberapa agen.",
     "chatSearch": "Cari orang atau agen",
-    "to": "Kepada:",
     "people": "Orang",
     "search": "Orang atau agen",
     "create": "Buat",
-    "routineHint": "Agen mengerjakannya sendiri, sesuai jadwal",
     "wikiPage": "Halaman wiki",
     "event": "Acara",
     "talk": "Mengobrol dengan seseorang",
-    "inviteHint": "Lewat email atau tautan",
     "agent": {
       "question": "Apa yang akan dikerjakannya?"
     },

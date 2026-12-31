@@ -336,15 +336,12 @@
     "channelPersonal": "Rozmowa grupowa",
     "channelFinePersonal": "Na jeden temat, z kilkoma agentami.",
     "chatSearch": "Szukaj osoby albo agenta",
-    "to": "Do:",
     "people": "Osoby",
     "search": "Osoba lub agent",
     "create": "Utwórz",
-    "routineHint": "Agent zrobi to sam, według harmonogramu",
     "wikiPage": "Strona wiki",
     "event": "Wydarzenie",
     "talk": "Porozmawiaj z kimś",
-    "inviteHint": "Przez e-mail lub link",
     "agent": {
       "question": "Czym będzie się zajmować?"
     },

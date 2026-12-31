@@ -363,21 +363,17 @@ export const featureKeysEn = {
     chat: "Chat with",
     name: "Name",
     channelFine: "For a team or a topic.",
-    /** A personal workspace's (ADR 0159): the New sheet's row and the line under the name. */
+    /** A personal workspace's (ADR 0159): the tile in "New" and the line under the name. */
     channelPersonal: "Group conversation",
     channelFinePersonal: "For one subject, with several agents.",
     chatSearch: "Search for a person or an agent",
-    /** The field on top of the New sheet, as a new message's: whom it is for. */
-    to: "To:",
     people: "People",
     search: "Person or agent",
     create: "Create",
-    routineHint: "An agent does it on their own, on a schedule",
     wikiPage: "Wiki page",
     event: "Event",
     /** The strip of people and agents under what there is to start. */
     talk: "Chat with someone",
-    inviteHint: "By email or link",
     agent: {
       question: "What will this agent do?",
     },

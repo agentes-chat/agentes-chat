@@ -327,15 +327,12 @@
     "channelPersonal": "Conversación en grupo",
     "channelFinePersonal": "Para un tema, con varios agentes.",
     "chatSearch": "Busca una persona o un agente",
-    "to": "Para:",
     "people": "Personas",
     "search": "Persona o agente",
     "create": "Crear",
-    "routineHint": "Un agente lo hace solo, según el horario",
     "wikiPage": "Página de la wiki",
     "event": "Evento",
     "talk": "Hablar con alguien",
-    "inviteHint": "Por correo o enlace",
     "agent": {
       "question": "¿Qué va a hacer?"
     },

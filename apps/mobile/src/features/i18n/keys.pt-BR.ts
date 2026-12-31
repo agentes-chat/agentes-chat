@@ -352,17 +352,13 @@ export const featureKeysPtBR = {
     channelPersonal: "Conversa em grupo",
     channelFinePersonal: "Para um assunto, com vários agentes.",
     chatSearch: "Buscar pessoa ou agente",
-    /** The field on top of the New sheet, as a new message's: whom it is for. */
-    to: "Para:",
     people: "Pessoas",
     search: "Pessoa ou agente",
     create: "Criar",
-    routineHint: "Um agente faz sozinho, no horário",
     wikiPage: "Página na wiki",
     event: "Evento",
     /** The strip of people and agents under what there is to start. */
     talk: "Conversar com alguém",
-    inviteHint: "Por e-mail ou link",
     agent: {
       question: "O que esse agente vai fazer?",
     },

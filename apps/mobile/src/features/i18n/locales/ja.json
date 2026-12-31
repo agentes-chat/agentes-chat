@@ -309,15 +309,12 @@
     "channelPersonal": "グループ会話",
     "channelFinePersonal": "ひとつの話題について、複数のエージェントと話せます。",
     "chatSearch": "人またはエージェントを検索",
-    "to": "宛先:",
     "people": "人",
     "search": "人またはエージェント",
     "create": "作成",
-    "routineHint": "エージェントが予定どおり自動で実行",
     "wikiPage": "Wikiページ",
     "event": "予定",
     "talk": "誰かと話す",
-    "inviteHint": "メールまたはリンクで",
     "agent": {
       "question": "何をしますか？"
     },

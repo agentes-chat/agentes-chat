@@ -318,15 +318,12 @@
     "channelPersonal": "Groepsgesprek",
     "channelFinePersonal": "Voor één onderwerp, met meerdere agents.",
     "chatSearch": "Zoek een persoon of een agent",
-    "to": "Aan:",
     "people": "Mensen",
     "search": "Persoon of agent",
     "create": "Maken",
-    "routineHint": "Een agent doet het zelf, volgens schema",
     "wikiPage": "Wikipagina",
     "event": "Afspraak",
     "talk": "Met iemand chatten",
-    "inviteHint": "Via e-mail of link",
     "agent": {
       "question": "Wat gaat hij doen?"
     },
