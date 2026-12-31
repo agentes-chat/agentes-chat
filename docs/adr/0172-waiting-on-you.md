@@ -162,3 +162,24 @@ label, which the phone reads as the place). The inbox doesn't draw the card: the
   whose message was deleted and skills that got here another way.
 - **None:** for a Connect card with no address ("Add MCP"): nothing in it says which server answers it.
 - **In a task's conversation** they wait on who reads the task, as do new agents and workspace changes.
+
+## Addendum (2026-12-31). A card's line says what it is, and leaves
+
+The line over the field said "1 waiting on you here" of a card further up, named no agent and stayed after the person
+had answered it, with no way to put it away: someone did what it asked, came back, and it was still there.
+
+- **It says what it is.** A card that offers a step (a change, an agent, a team, an app, a skill) has the words of the
+  others: "Lodi proposes a change · What every agent knows" (`waitingBarOf`, `waitingBarWords`).
+- **It can be put away.** Those cards stop nobody: their agent went on (ADR 0172, addenda of 2026-12-23 and 25). Their
+  line has a ×, which marks the inbox row done, with Undo, and leaves the card in the conversation, still there to
+  answer (`mayPutAway`). An approval, a question, a secret and help on a screen hold their agent and keep their line.
+- **Answered, it leaves**, in the cases that kept it:
+  - A yes said in words. When the agent then makes that very change (`actNow`), its card still waiting on that person
+    ends as already so, and its row with it (`closeSameCards`).
+  - The same change offered again to the same person in the same place keeps only the newest row, as an app or a skill.
+  - An app connected with nobody telling its card (its tools couldn't be read then, or a sign-in came back by itself):
+    `settleMissedConnectCards`, each minute, settles it as a connection does. With no tool read yet the row alone goes.
+  - A workspace change's row lasts seven days, as the other cards', and goes with its message; a proposal's goes once
+    it is decided, one written at that very moment included (`expireCardAsks`).
+- **The apps read it again** when they come back from the background (the phone's did only for the lists of its tabs), and
+  a row resolved while the list was on its way isn't put back by that older answer (`dropWaiting`).
