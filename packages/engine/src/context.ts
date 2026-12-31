@@ -1684,18 +1684,21 @@ async function runContext(db: Database, run: AgentRun, agent: Agent, options: Ru
   const rangeCut = range !== null && (before.length < fetched || fetched >= Math.max(1, options.maxMessages - 1));
   const earlierCut = threadCut || (!range && fetched >= Math.max(1, options.maxMessages - 1));
   // A session opened from its person's conversation with it starts without what they asked for there by name
-  // (`asked-for.ts`).
+  // (`asked-for.ts`), also where a reply repeats the start of the message it answers.
+  const answered = (m: Message) => (m.meta.replyTo as ReplyRef | null | undefined)?.messageId ?? "";
   const told =
     range && range.channelId !== run.channelId
-      ? await tellOpened(
-          { db, orgId: run.orgId, agentId: agent.id },
-          before.map((m) => m.id),
-        )
+      ? await tellOpened({ db, orgId: run.orgId, agentId: agent.id }, [
+          ...new Set(before.flatMap((m) => [m.id, answered(m)]).filter(Boolean)),
+        ])
       : new Set<string>();
   const everything: Message[] = background
     ? [trigger]
     : [
-        ...before.filter((m) => !told.has(m.id)).reverse(),
+        ...before
+          .filter((m) => !told.has(m.id))
+          .map((m) => (told.has(answered(m)) ? { ...m, meta: { ...m.meta, replyTo: null } } : m))
+          .reverse(),
         ...(root ? [rangeRoot(root, range !== null)] : []),
         ...thread.reverse(),
       ];

@@ -3,7 +3,7 @@ import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, o
 import { modelInfo } from "@agenteschat/providers";
 import { recordAgentActions } from "../agent-actions";
 import { handleOf } from "../agents";
-import { openedByRuns } from "../asked-for";
+import { openedByRuns, tellOpened } from "../asked-for";
 import { othersEditAgent } from "../audience";
 import { mailFed, runAuthorityById, steeredByOthers } from "../authority";
 import { cliWorkCall, runCliWork } from "../cli-work";
@@ -946,8 +946,11 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
     .orderBy(desc(messages.createdAt))
     .limit(LEARN_MESSAGES + 6);
   // An earlier answer with what was asked for by name (`asked-for.ts`) is no more to learn from than its own run.
-  const closed = await openedByRuns(db, run.orgId, [...new Set(rows.flatMap((m) => m.agentRunId ?? []))]);
-  const list = rows.filter((m) => !m.agentRunId || !closed.has(m.agentRunId)).reverse();
+  const told = await tellOpened(
+    { db, orgId: run.orgId, agentId: run.agentId },
+    rows.map((m) => m.id),
+  );
+  const list = rows.filter((m) => !told.has(m.id)).reverse();
   const people = [...new Set(list.flatMap((m) => (m.authorUserId ? [m.authorUserId] : [])))];
   const team = [...new Set(list.flatMap((m) => (m.authorAgentId ? [m.authorAgentId] : [])))];
   const [names, handles] = await Promise.all([

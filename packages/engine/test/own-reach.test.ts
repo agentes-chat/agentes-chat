@@ -28,6 +28,7 @@ import {
   messageLink,
   openDm,
   openPersonAgentDm,
+  postPersonMessage,
   RIGHT_HAND,
   type RoutineBrief,
   retrieveForRun,
@@ -568,14 +569,59 @@ describe("an administrator asks their right hand for it by name", () => {
     const routine = await asked(f.owner.id, "resuma o que há sobre férias", await routineOfTheirs());
     expect((await routine.use("search_context", { query: "férias" })).content).not.toContain("sigilosos");
     expect((await routine.use("expand", { item_id: item.id })).content).not.toContain("sigilosos");
+    // Nor by its name, in the line of what else is in its memory.
+    const memory = (channelId: string) =>
+      retrieveForRun(f.context, { orgId: f.org.id, agentId: first.lodi.id, channelId, text: "", budgetChars: 9000 });
+    expect((await memory(first.ctx.channelId)).text).toContain("sigilosos");
+    expect((await memory(routine.ctx.channelId)).text).not.toContain("sigilosos");
   });
 
-  test("nor a coding session opened from that conversation", async () => {
+  test("nor a message that quotes a passage of it, nor one that quotes that message", async () => {
     f = await setup({ rightHand: true });
     await biasOwn();
     const first = await asked(f.owner.id, "o que decidiram no #folha?");
     await first.use("read_conversation", { channel: "folha" });
-    await first.answer("Falaram de cortes sigilosos nas férias.");
+    const told = await first.answer("Falaram de cortes sigilosos nas férias.");
+    const text = "cortes sigilosos nas férias";
+    let quoted = told.id;
+    for (const own of ["isso vale para todos?", "e para as férias de julho?"]) {
+      const body = `> ${text}\n\n${own}`;
+      const sent = await postPersonMessage(f, f.owner.id, f.org.id, first.ctx.channelId, {
+        body,
+        quotes: [{ text, messageId: quoted }],
+      });
+      quoted = sent.id;
+      await indexSource(f.context, { orgId: f.org.id, kind: "message", sourceId: sent.id });
+    }
+    const later = await asked(f.owner.id, "bom dia, alguma coisa sobre férias?");
+    const routine = await asked(f.owner.id, "resuma o que há sobre férias", await routineOfTheirs());
+    for (const o of [
+      await later.use("search_context", { query: "férias" }),
+      await routine.use("search_context", { query: "férias" }),
+      await routine.use("read_conversation", { thread_id: first.ctx.channelId }),
+      await routine.use("expand", { item_id: quoted }),
+    ])
+      expect(o.content).not.toContain("sigilosos");
+    expect((await later.use("read_conversation")).content).toContain("sigilosos");
+    await later.answer("Nada de novo.");
+    f.provider.calls.length = 0;
+    await learnRun(f.context, { orgId: f.org.id, runId: later.run.id });
+    expect(JSON.stringify(f.provider.calls)).toContain("Nada de novo.");
+    expect(JSON.stringify(f.provider.calls)).not.toContain("sigilosos");
+  });
+
+  test("nor a coding session opened from that conversation, a reply to it or a quote of it included", async () => {
+    f = await setup({ rightHand: true });
+    await biasOwn();
+    const first = await asked(f.owner.id, "o que decidiram no #folha?");
+    await first.use("read_conversation", { channel: "folha" });
+    const told = await first.answer("Falaram de cortes sigilosos nas férias.");
+    const post = (body: string, input: Partial<Parameters<typeof postPersonMessage>[4]>) =>
+      postPersonMessage(f, f.owner.id, f.org.id, first.ctx.channelId, { body, ...input });
+    const reply = await post("põe isso no site", { replyTo: told.id });
+    expect(JSON.stringify(reply.meta)).toContain("sigilosos");
+    const passage = "cortes sigilosos";
+    await post(`> ${passage}\n\nserá?`, { quotes: [{ text: passage, messageId: told.id }] });
     const plain = await asked(f.owner.id, "abra uma sessão para o site");
     const last = await plain.answer("Abri a sessão do site.");
     const [session] = await f.db
@@ -593,11 +639,21 @@ describe("an administrator asks their right hand for it by name", () => {
     expect(await insertOriginRange(f.db, range)).toBe(true);
     const work = await asked(f.owner.id, "mude o título", { channelId, threadId: root.id });
     const run = { ...work.run, threadRootId: root.id };
-    const context = JSON.stringify(
-      await buildRunContext(f.db, run, work.lodi, { maxMessages: 30, toolsAvailable: true }),
-    );
-    expect(context).toContain("Abri a sessão do site.");
-    expect(context).not.toContain("sigilosos");
+    const read = async () => {
+      const context = JSON.stringify(
+        await buildRunContext(f.db, run, work.lodi, { maxMessages: 30, toolsAvailable: true }),
+      );
+      expect(context).toContain("Abri a sessão do site.");
+      expect(context).toContain("põe isso no site");
+      expect(context).not.toContain("sigilosos");
+    };
+    await read();
+    // Also when the answer is older than what the session starts with.
+    await f.db
+      .update(schema.threads)
+      .set({ contextFirstAt: new Date(reply.createdAt) })
+      .where(eq(schema.threads.rootMessageId, root.id));
+    await read();
   });
 
   test("nothing is learned from it, and a later search doesn't show the step that read it", async () => {

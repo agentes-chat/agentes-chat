@@ -3,6 +3,7 @@ import { runChain } from "./authority";
 import { answeredProposal, typedFor } from "./context/asked";
 import { mayCoverMore, PERIOD_SUMMARY_READS_DAYS } from "./context/summary-sources";
 import { messageIdOf } from "./message-links";
+import type { QuoteRef } from "./messages";
 import { fold } from "./names-in";
 import { inTheApp, withOwnReach } from "./own-reach";
 import { isRightHandId } from "./right-hand";
@@ -187,8 +188,9 @@ export async function openedByRuns(db: ToolContext["db"], orgId: string, runIds:
 /**
  * Of these messages and memories, the ones that tell what the right hand opened by name: the answers of the runs that
  * did, and what was made from one (a summary, a correction that quotes it). A summary that may cover more than it names
- * (`mayCoverMore`) counts with every answer of the time it covers. They stay in the person's own conversation with it,
- * where they asked; anything that would carry them out of there leaves them out.
+ * (`mayCoverMore`) counts with every answer of the time it covers. A message that quotes a passage of one counts too: it
+ * holds the passage in its own text. They stay in the person's own conversation with it, where they asked; anything that
+ * would carry them out of there leaves them out.
  */
 export async function tellOpened(
   ctx: Pick<ToolContext, "db" | "orgId" | "agentId">,
@@ -200,21 +202,33 @@ export async function tellOpened(
     .from(contextItems)
     .where(and(eq(contextItems.orgId, ctx.orgId), inArray(contextItems.id, ids)));
   const more = items.filter(mayCoverMore).map((i) => i.id);
-  const told = rowsOf<{ id: string; run_id: string }>(
-    await ctx.db.execute(sql`select m.id, m.agent_run_id as run_id from ${messages} m
-      where m.org_id = ${ctx.orgId}::uuid and m.id = any(${uuidArray(ids)}) and m.agent_run_id is not null
-      union select i.id, m.agent_run_id from ${contextItems} i
-        join ${messages} m on m.org_id = i.org_id and m.id = any(i.source_ids) and m.agent_run_id is not null
+  const says = sql`m.agent_run_id as run_id, m.meta->'quotes' as quotes`;
+  const mayTell = sql`(m.agent_run_id is not null or m.meta->'quotes' is not null)`;
+  const read = rowsOf<{ id: string; run_id: string | null; quotes: QuoteRef[] | null }>(
+    await ctx.db.execute(sql`select m.id, ${says} from ${messages} m
+      where m.org_id = ${ctx.orgId}::uuid and m.id = any(${uuidArray(ids)}) and ${mayTell}
+      union select i.id, ${says} from ${contextItems} i
+        join ${messages} m on m.org_id = i.org_id and m.id = any(i.source_ids) and ${mayTell}
         where i.org_id = ${ctx.orgId}::uuid and i.id = any(${uuidArray(ids)})
-      union select i.id, m.agent_run_id from ${contextItems} i
-        join ${messages} m on m.org_id = i.org_id and m.channel_id = any(i.channel_ids) and m.agent_run_id is not null
+      union select i.id, ${says} from ${contextItems} i
+        join ${messages} m on m.org_id = i.org_id and m.channel_id = any(i.channel_ids) and ${mayTell}
           and m.created_at <= i.covers_until
           and case when i.kind = 'thread_summary' then coalesce(m.thread_id, m.id)::text = i.scope_id
             else m.created_at >= i.created_at - make_interval(days => ${PERIOD_SUMMARY_READS_DAYS}) end
         where i.org_id = ${ctx.orgId}::uuid and i.id = any(${uuidArray(more)})`),
   );
-  const opened = await openedByRuns(ctx.db, ctx.orgId, [...new Set(told.map((t) => t.run_id))]);
-  return new Set(told.filter((t) => opened.has(t.run_id)).map((t) => t.id));
+  const quotedIn = (quotes: QuoteRef[] | null) =>
+    (Array.isArray(quotes) ? quotes : []).flatMap((q) => (q.source.kind === "message" ? [q.source.messageId] : []));
+  const [opened, quoted] = await Promise.all([
+    openedByRuns(ctx.db, ctx.orgId, [...new Set(read.flatMap((r) => r.run_id ?? []))]),
+    // A message quotes only ones written before it, so this ends.
+    tellOpened(ctx, [...new Set(read.flatMap((r) => quotedIn(r.quotes)))]),
+  ]);
+  return new Set(
+    read
+      .filter((r) => (r.run_id && opened.has(r.run_id)) || quotedIn(r.quotes).some((id) => quoted.has(id)))
+      .map((r) => r.id),
+  );
 }
 
 /** `tellOpened` for what a call reads on purpose: none of them where the person asks in that same conversation. */
