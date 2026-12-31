@@ -8,7 +8,7 @@ import { needsHeaderBlur } from "@/lib/nav";
 const PEEK_BAR = 44;
 const IOS = Platform.OS === "ios";
 /** iOS 26's bar goes on for this much under its buttons. */
-const UNDER_BUTTONS = IOS && !needsHeaderBlur(Platform.OS, Platform.Version) ? 10 : 0;
+export const UNDER_BUTTONS = IOS && !needsHeaderBlur(Platform.OS, Platform.Version) ? 10 : 0;
 
 /** A letter of the bar's word, about, and the air round it. */
 const LETTER = 9;

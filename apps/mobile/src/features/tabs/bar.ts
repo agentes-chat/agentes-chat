@@ -62,6 +62,14 @@ export type BarParts = ReturnType<typeof barParts>;
 export const barRoom = (os: OS, inset: number, parts: BarParts): number =>
   os === "ios" ? parts.top - inset : parts.top;
 
+/**
+ * Where the search's bar, `height` tall, starts over a place, so that its name stands on the line of the place's own:
+ * the system's bar there ends at `end` (0: the place hasn't said) and goes on for `under` past its buttons. The top
+ * `inset` alone doesn't say it: an iPhone Duo has its bar within that inset, or further down than it.
+ */
+export const searchTop = (end: number, height: number, under: number, inset: number): number =>
+  end > 0 ? end - under - height : inset;
+
 /** Where the places stand across a screen: the first one's middle, and how far the next is. */
 export interface Places {
   first: number;

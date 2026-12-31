@@ -24,6 +24,8 @@ export interface FootBar {
   covered: { get: () => boolean; subscribe: (listener: () => void) => () => void };
   /** Hands over how the list in front goes to its top (a tap on the place it is), and takes back what forgets it. */
   onTop: (run: () => void) => () => void;
+  /** Where the system's bar over the root in front ends, from the window's top. */
+  tops: (end: number) => void;
   /** What it stands on over a list, in the root's own color. */
   ground: GroundStops;
 }

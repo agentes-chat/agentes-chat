@@ -16,7 +16,8 @@ import { Paper } from "@/ui/theme";
 import { type SearchWords, useSearchModel, useSearchPull } from "../search/model";
 import { SearchBody } from "../search/SearchBody";
 import { FocusLive, useLatest } from "../shared/parts";
-import { BAR, type BarParts } from "./bar";
+import { UNDER_BUTTONS } from "../shared/usePageBar";
+import { BAR, type BarParts, searchTop } from "./bar";
 import { type BarControl, useBarState } from "./control";
 import type { BarMotion } from "./use-bar-motion";
 
@@ -35,7 +36,13 @@ const END = SPACE[6];
 export function SearchLayer({ control, motion, parts }: { control: BarControl; motion: BarMotion; parts: BarParts }) {
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
-  const { top } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const top = searchTop(
+    useBarState(control, (s) => s.top),
+    HEAD,
+    UNDER_BUTTONS,
+    insets.top,
+  );
   const q = useBarState(control, (s) => s.words);
   const words = useMemo<SearchWords>(
     () => ({
