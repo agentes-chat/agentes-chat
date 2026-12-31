@@ -1195,7 +1195,7 @@ export const CERTIFICATE_PROTOCOL = 127;
 export const VOICE_CODEX_PROTOCOL = 128;
 /**
  * From this protocol on the computer says which of its CLIs keep a process open to speak, so the server asks any of
- * them: `brain.warm` with `voice` answers `open: false` for one that starts for each answer, a decision (`voice.yields`)
+ * them: `brain.warm` with `voice` answers `startsEach` for one that starts for each answer, a decision (`voice.yields`)
  * is refused there at once (`unsupported`), and its answer says `cold: "exec"`. The Antigravity CLI is the first beside
  * Claude Code and Codex. An older runner would start it for a decision too, so the server never asks one to.
  */
@@ -3885,10 +3885,14 @@ export type BrainWarmRequest = Pick<
   voice?: { callId: string; system: string; yields?: true; end?: true };
 };
 
-/** `open`: the session has a CLI now; `started`: this request started it. */
+/**
+ * `open`: the session has a CLI now; `started`: this request started it. `startsEach`: this CLI can't keep one open to
+ * speak here, and still won't in a while (`VOICE_OPEN_PROTOCOL`); without it, `open: false` is of this moment.
+ */
 export interface BrainWarmReply {
   open: boolean;
   started: boolean;
+  startsEach?: true;
 }
 
 /** `brain.route` (protocol 24): one answer in `schema`'s shape from the account's CLI. */

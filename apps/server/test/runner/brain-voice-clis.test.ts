@@ -236,7 +236,8 @@ test("a CLI that starts for each answer has nothing to open at the join", async 
   const t = setup("grok");
   const warm = { op: "brain.warm", kind: "grok", agent: AGENT, voice: { callId: "c", system: "" } };
   const scope = { signal: t.stop.signal, output: () => {} };
-  expect(await handleRequest(t.ctx, warm as unknown as MachineRequest, scope)).toEqual({ open: false, started: false });
+  const reply = await handleRequest(t.ctx, warm as unknown as MachineRequest, scope);
+  expect(reply).toEqual({ open: false, started: false, startsEach: true });
 });
 
 test.if(posix)("on a person's own computer, an answer spoken in a call isn't put behind their programs", async () => {

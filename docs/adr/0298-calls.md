@@ -501,10 +501,11 @@ plan never leaves its computer.
   128 on (`VOICE_CODEX_PROTOCOL`) and the Antigravity CLI from 132 on keep one process per call, agent and account,
   opened by `POST /warm` once the service has the prompt and closed by the same with `end`. The other CLIs start at each
   answer.
-- **Which CLIs stay open** is the computer's to say from protocol 132 on (`VOICE_OPEN_PROTOCOL`): a warm start that
-  opened nothing answers `open: false`, a decision about who answers is refused there at once, and an answer that had to
-  start its CLI says `cold: "exec"`. That agent isn't asked to decide for 10 minutes, and the next one is. Below 132 the
-  server asks only the CLIs it knows stay open there, as an older runner would start any other for a decision.
+- **Which CLIs stay open** is the computer's to say from protocol 132 on (`VOICE_OPEN_PROTOCOL`): a warm start answers
+  `startsEach` where one can't, a decision about who answers is refused there at once (`unsupported`), and an answer that
+  had to start its CLI says `cold: "exec"`. That agent isn't asked to decide for 10 minutes, and the next one is. A start
+  that only failed says neither, and is tried again. Below 132 the server asks only the CLIs it knows stay open there, as
+  an older runner would start any other for a decision.
 - **Codex's process** (`brain-voice-codex.ts`) is a `codex app-server` with one ephemeral thread, a Codex turn per
   answer. Codex isolates the thread (`isolatedDynamicTools`, experimental in codex-cli 0.180.0): the model is given our
   text and no tool at all, no MCP server and no instructions of the person's. The runner goes on only where Codex says it
@@ -531,7 +532,9 @@ plan never leaves its computer.
   no code back, and the process is closed. That is one small request to the plan per process, counted with its first
   answer. Then a tool call in any state, a plan, another session or any request of the CLI's to the runner kills it. An
   answer that is cut keeps the process (`session/cancel`), and one that doesn't stop in half a second ends it. The CLI
-  tells a refusal of Google's as the agent's words ("⚠ agent executor error"), which are taken as the failure they are.
+  tells a refusal of Google's as the agent's words ("⚠ agent executor error"). They are never said, nor read for what they
+  say, as strangers can have the model write them: a new process answers, and then a CLI that starts, which says why it
+  can't in its own way.
 - **The lock, on the real program:** `bun apps/server/scripts/voice-lock.ts [path/to/agy]`, daily and on changes to it
   (`voice-lock.yml`). It runs the pinned build and the vendor's newest through the runner's own code against a made-up
   model, which writes down what it is sent and asks for a shell, a file, the web and another agent, then looks for what

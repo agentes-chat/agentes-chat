@@ -69,10 +69,13 @@ import { runTmpEnv } from "./paths";
 const VOICE_KINDS = ["claude_code", "codex", "antigravity"] as const;
 export type VoiceKind = (typeof VOICE_KINDS)[number];
 export const staysOpen = (kind: unknown): kind is VoiceKind => (VOICE_KINDS as readonly unknown[]).includes(kind);
-/** This computer's CLI can't keep a process open to speak: the caller runs the answer as `oneTurn`. Nothing went out. */
+/**
+ * This computer's CLI can't keep a process open to speak: the caller runs the answer as `oneTurn`. Nothing went out.
+ * `forNow`: this start failed, and the next one may not. The server hears which (`VOICE_OPEN_PROTOCOL`).
+ */
 export class StartsEach extends RunnerError {
-  constructor() {
-    super("unsupported", "This CLI can't answer from an open process");
+  constructor(readonly forNow = false) {
+    super(forNow ? "internal" : "unsupported", "This CLI can't answer from an open process");
   }
 }
 /** How long a CLI that can't keep one open isn't tried again. */
@@ -730,7 +733,7 @@ export class VoiceBrains implements RouteHolder {
       } finally {
         launch.signIn.release?.();
       }
-    }).catch(() => none);
+    }).catch((err: unknown) => (err instanceof StartsEach && !err.forNow ? { ...none, startsEach: true } : none));
   }
 
   private seat(req: Pick<BrainTurnRequest, "kind" | "session" | "account">, ctx: BrainTurnContext): Seat {
@@ -830,7 +833,7 @@ export class VoiceBrains implements RouteHolder {
     const { ctx, signIn } = launch;
     if (seat.kind !== "claude_code") {
       const each = this.startEach.get(signIn.home ?? "");
-      if (each && Date.now() < each.until && !(patient && each.answers)) throw new StartsEach();
+      if (each && Date.now() < each.until && !(patient && each.answers)) throw new StartsEach(each.answers);
     }
     this.makeRoom(seat);
     // Two processes on one sign-in race on its refresh token.
@@ -935,7 +938,7 @@ export class VoiceBrains implements RouteHolder {
       if (!opened) {
         if (proc === "never") this.startEach.set(home, { until: Date.now() + STARTS_EACH_MS });
         else if (!patient) this.startEach.set(home, { until: Date.now() + START_FAILED_MS, answers: true });
-        throw new StartsEach();
+        throw new StartsEach(proc === "failed");
       }
       this.startEach.delete(home);
       return this.talker(proc, launch);

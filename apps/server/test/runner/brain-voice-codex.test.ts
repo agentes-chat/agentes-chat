@@ -255,10 +255,10 @@ test.if(posix)("what it says about its work before the answer isn't said", async
   expect((await s.say([them("Ana: hi")], "ASIDE")).words).toBe("answer 1");
 });
 
-for (const [mode, joining] of [
+for (const [mode, joining, no] of [
   // The next one to join may find it well: only answers don't wait for it.
-  ["no_app", ["app-server"]],
-  ["open", []],
+  ["no_app", ["app-server"], {}],
+  ["open", [], { startsEach: true }],
 ] as const)
   test.if(posix)(
     `a Codex that can't (${mode}): the same answer comes from codex exec, and the next doesn't wait for it`,
@@ -269,7 +269,7 @@ for (const [mode, joining] of [
       expect(out.words).toBe("answer by exec");
       expect(out.frames.filter((f) => f.type === "brain.done")).toHaveLength(1);
       expect((await s.say([them("Ana: hi")])).final).toMatchObject({ type: "done" });
-      expect(await s.warm()).toEqual({ open: false, started: false });
+      expect(await s.warm()).toEqual({ open: false, started: false, ...no });
       expect(s.starts().map((l) => l.start)).toEqual(["app-server", "exec", "exec", ...joining]);
       expect(s.starts()[1]?.args).toContain("--ignore-user-config");
       expect(readdirSync(s.voiceRoot)).toEqual([]);
@@ -373,12 +373,18 @@ test("a home with no config is plain where nothing parses TOML, as on Node; one 
   }
 });
 
-test.if(posix)("who answers next is never asked of a Codex that starts for it", async () => {
-  const s = setup("no_app");
-  const ask = s.say([], "Who answers?", { voice: { yields: true } });
-  expect(await ask.catch((err) => err)).toBeInstanceOf(StartsEach);
-  expect(s.starts().map((l) => l.start)).toEqual(["app-server"]);
-});
+// Only one that can't for good says so: the server then asks another agent for a long while.
+for (const [mode, code] of [
+  ["no_app", "internal"],
+  ["open", "unsupported"],
+] as const)
+  test.if(posix)(`who answers next is never asked of a Codex that starts for it (${mode}: ${code})`, async () => {
+    const s = setup(mode);
+    const refused = await s.say([], "Who answers?", { voice: { yields: true } }).catch((err) => err);
+    expect(refused).toBeInstanceOf(StartsEach);
+    expect(refused.code).toBe(code);
+    expect(s.starts().map((l) => l.start)).toEqual(["app-server"]);
+  });
 
 test.if(posix)("dead before a word: a new process answers once with the whole call, then codex exec does", async () => {
   const s = setup();

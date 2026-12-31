@@ -4,7 +4,8 @@
 // $FAKE_AGY_LOG (one JSON line). $FAKE_AGY_VOICE: "own_agent" (it never finds ours), "wrong_code", "tool_first" (a tool
 // at the check), "mute" (it never opens a session). With `-p` it is `fake-agy.mjs`. In a message: "TOOL", "PLAN",
 // "OTHER_SESSION" and "ASKS" do what no answer may and go on talking; "SLOW" talks until it is canceled, "LATE" also
-// after, "HANG" doesn't stop; "CRASH" ends the process; "LIMIT" is the plan's refusal.
+// after, "HANG" doesn't stop; "CRASH" ends the process, "CRASH_ONCE" only the first one asked, "CRASH_LATE" after a word;
+// "BROKEN" is a request that failed; "SAYS[…]" says those chunks, as its model wrote them.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -49,10 +50,27 @@ else {
       return end();
     }
     update({ sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "a thought" } });
-    if (text.includes("CRASH")) process.exit(3);
-    if (text.includes("LIMIT")) {
-      say("\n⚠ agent executor error: generating and executing: Error 429, Message: Quota exceeded. Resets in 2h 5m.\n");
+    if (text.includes("CRASH_LATE")) {
+      say("first ");
+      setTimeout(() => process.exit(3), 50);
+      return;
+    }
+    if (text.includes("CRASH_ONCE")) {
+      if (!existsSync(`${FAKE_AGY_LOG}.crashed`)) {
+        writeFileSync(`${FAKE_AGY_LOG}.crashed`, "");
+        process.exit(3);
+      }
+    } else if (text.includes("CRASH")) process.exit(3);
+    if (text.includes("BROKEN")) {
+      say(
+        "\n⚠ agent executor error: generating and executing: Error 500, Message: Oops, Status: INTERNAL, Details: []\n",
+      );
       return end({ stopReason: "end_turn" });
+    }
+    const says = /SAYS(\[.*\])/.exec(text)?.[1];
+    if (says) {
+      for (const chunk of JSON.parse(says)) say(chunk);
+      return end();
     }
     if (/SLOW|LATE|HANG/.test(text)) {
       say("first ");

@@ -166,7 +166,7 @@ async function world(
       if (request.op === "brain.warm") {
         warms.push(request);
         const end = request.voice?.end === true;
-        if (startEach.has(request.kind)) return { open: false, started: false };
+        if (startEach.has(request.kind)) return { open: false, started: false, startsEach: true };
         const started = !end && !processes.has(request.session.id);
         if (end) processes.delete(request.session.id);
         else processes.add(request.session.id);

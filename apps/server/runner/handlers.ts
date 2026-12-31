@@ -1178,7 +1178,8 @@ async function routeRequest(ctx: HandlerContext, asked: MachineRequest, scope: R
       return doBrainTurn(ctx, req, scope, secrets);
     case "brain.warm": {
       if (req.voice) {
-        if (!staysOpen(req.kind) || !ctx.voice || !req.agent) return { open: false, started: false };
+        if (!staysOpen(req.kind)) return { open: false, started: false, startsEach: true };
+        if (!ctx.voice || !req.agent) return { open: false, started: false };
         requireTool(ctx, req.kind === "claude_code" ? "claude" : req.kind);
         if (req.kind !== "claude_code" && !req.voice.end) await ctx.cliEnsure?.(req.kind);
         return ctx.voice.prewarm(req, {
@@ -1818,9 +1819,9 @@ async function doSpokenTurn(
       await rm(one.spoken.dir, { recursive: true, force: true }).catch(() => {});
     }
   };
-  const startsEach = () => {
+  const startsEach = (why = new StartsEach()) => {
     // Who answers next is decided in a moment or by a rule: a CLI that starts for it is too slow.
-    if (req.voice?.yields) throw new StartsEach();
+    if (req.voice?.yields) throw why;
     return oneTurn();
   };
   if (!staysOpen(req.kind)) return startsEach();
@@ -1835,7 +1836,7 @@ async function doSpokenTurn(
     });
   } catch (err) {
     if (!(err instanceof StartsEach)) throw err;
-    return startsEach();
+    return startsEach(err);
   }
   signedOut(ctx, req, final);
   if (!scope.signal.aborted) scope.emit?.({ type: "brain.done", runId });

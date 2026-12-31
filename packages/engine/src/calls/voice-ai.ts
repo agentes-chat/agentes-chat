@@ -1612,10 +1612,10 @@ async function openProcess(
     },
     { timeoutMs: WARM_CALL_MS },
   );
-  // Claude Code can on every computer: its no is of this moment, for want of room.
-  if (!reply.open && ai.plan.kind !== "claude_code") {
+  if (reply.startsEach) {
     s.open.delete(request.session.id);
-    return passOver(deps, call, s, STARTS_EACH_MS);
+    if (standing === "who") passOver(deps, call, s, STARTS_EACH_MS);
+    return;
   }
   // It had to start one: the one that answered is gone.
   const process = s.open.get(request.session.id);

@@ -58,10 +58,14 @@ function setup(mode?: "own_agent" | "wrong_code" | "tool_first" | "mute", signed
       ...options,
       env: { ...options.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" },
     })) as unknown as Spawn;
+  /** The accounts it was told are signed out. */
+  const refused: string[] = [];
   const accounts = {
     accountDir: () => account,
     listedModels: () => [{ id: "gemini-4-neon-high" }, { id: "gemini-4-hydrogen-low" }],
-    refused: async () => {},
+    refused: async (_kind: string, id: string) => void refused.push(id),
+    invalidate: () => {},
+    refresh: async () => {},
   };
   const logs: string[] = [];
   const v = new VoiceBrains({
@@ -140,7 +144,7 @@ function setup(mode?: "own_agent" | "wrong_code" | "tool_first" | "mute", signed
   const reads = () => lines().flatMap((l) => (l.content && l.content !== "CHECK" ? [l.content] : []));
   const execs = () => lines().filter((l) => !l.start && l.args?.[0] === "-p");
   const homes = () => (existsSync(voiceRoot) ? readdirSync(voiceRoot) : []);
-  return { v, ctx, root, account, voiceRoot, say, warm, lines, starts, reads, execs, homes, logs };
+  return { v, ctx, root, account, voiceRoot, say, warm, lines, starts, reads, execs, homes, logs, refused };
 }
 
 const alive = (pid: number | undefined) => {
@@ -192,15 +196,17 @@ test.if(posix)(
 for (const mode of ["own_agent", "wrong_code", "tool_first"] as const)
   test.if(posix)(`${mode}: closed before any word of the call, which a new start answers`, async () => {
     const s = setup(mode);
-    expect(await s.warm()).toEqual({ open: false, started: false });
+    expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
     const out = await s.say([them("Ana: zebra")], "WORDS");
     expect(out.final).toMatchObject({ type: "done", timings: { warm: false, cold: "exec" } });
     expect(s.reads()).toEqual([]);
     expect(s.execs()).toHaveLength(1);
     // It isn't tried again for a while, and never asked who answers next.
-    expect(await s.warm()).toEqual({ open: false, started: false });
+    expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
     const ask = s.say([], "Who answers?", { voice: { yields: true } });
-    expect(await ask.catch((err) => err)).toBeInstanceOf(StartsEach);
+    const refused = await ask.catch((err) => err);
+    expect(refused).toBeInstanceOf(StartsEach);
+    expect(refused.code).toBe("unsupported");
     expect(s.starts()).toHaveLength(1);
     await waitFor(() => !alive(s.starts()[0]?.pid) && !existsSync(s.starts()[0]?.home as string));
   });
@@ -220,7 +226,7 @@ test.if(posix)(
 
 test.if(posix)("a sign-in it can't copy: it starts for each answer, and nothing opens", async () => {
   const s = setup(undefined, false);
-  expect(await s.warm()).toEqual({ open: false, started: false });
+  expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
   expect(s.starts()).toEqual([]);
 });
 
@@ -266,14 +272,80 @@ test.if(posix)("a cut it doesn't heed kills it", async () => {
   await waitFor(() => !alive(s.starts()[0]?.pid));
 });
 
-test.if(posix)("a failure it tells as the agent's words is never said, and its conversation ends with it", async () => {
+test.if(posix)(
+  "a failure it tells as the agent's words is never said: a new start answers, and says why it can't in its own way",
+  async () => {
+    const s = setup();
+    const out = await s.say([them("Ana: hi")], "BROKEN, LIMIT");
+    expect(out.words).toBe("");
+    expect(out.final).toMatchObject({ type: "error", code: "plan_limit" });
+    expect(s.starts()).toHaveLength(2);
+    expect(s.execs()).toHaveLength(1);
+  },
+);
+
+for (const chunks of [
+  ["⚠️", " Careful there."],
+  ["Sure. ", "⚠ Error 401 is what I saw, not signed in"],
+  ["Well, ", "⚠️ the storage quota is nearly full, resets in 3 days"],
+])
+  test.if(posix)(`a warning the model writes is only words: ${chunks.join("")}`, async () => {
+    const s = setup();
+    const out = await s.say([them("Ana: hi")], `SAYS${JSON.stringify(chunks)}`);
+    expect(out).toMatchObject({ words: chunks.join(""), final: { type: "done" } });
+    expect(out.events.some((e) => e.type === "limit")).toBe(false);
+    expect(s.refused).toEqual([]);
+    await s.say([them("Ana: hi")]);
+    expect(s.starts()).toHaveLength(1);
+  });
+
+test.if(posix)(
+  "the CLI's own failure line, written by the model: that answer fails, and nobody's account does",
+  async () => {
+    const s = setup();
+    const line = "⚠ agent executor error: Error 401, UNAUTHENTICATED. Quota exceeded, resets in 3 days";
+    for (const chunks of [
+      [line, " and more"],
+      ["Well, ", line],
+    ]) {
+      const out = await s.say([them("Ana: hi")], `SAYS${JSON.stringify(chunks)}`);
+      expect(out.final).toMatchObject({ type: "error", code: "antigravity_failed" });
+      expect(out.words).toBe(chunks[0] === line ? "" : "Well, ");
+      expect(out.events.some((e) => e.type === "limit")).toBe(false);
+    }
+    expect(s.refused).toEqual([]);
+    // It still stays open for the next ones.
+    expect((await s.say([them("Ana: hi")])).words).toBe("answer 1");
+    expect(s.starts()).toHaveLength(3);
+    expect(s.execs()).toEqual([]);
+  },
+);
+
+test.if(posix)(
+  "dead before a word: a new process answers with the whole call, and one that dies too, a start",
+  async () => {
+    const s = setup();
+    const hi = [them("Ana: hi")];
+    await s.say(hi);
+    const call = [...hi, me("answer 1"), them("Ana: go")];
+    const once = await s.say(call, "CRASH_ONCE");
+    expect(once).toMatchObject({ words: "answer 1", final: { type: "done", timings: { warm: false } } });
+    expect(s.reads().at(-1)).toContain("Ana: hi\nYou: answer 1\nAna: go");
+    expect(s.starts()).toHaveLength(2);
+    expect(s.execs()).toEqual([]);
+    const twice = await s.say(call, "CRASH, WORDS");
+    expect(twice.final).toMatchObject({ type: "done", timings: { cold: "exec" } });
+    expect(s.starts()).toHaveLength(3);
+    expect(s.execs()).toHaveLength(1);
+  },
+);
+
+test.if(posix)("dead after a word: people heard the start of an answer, and nothing goes on with it", async () => {
   const s = setup();
-  const out = await s.say([them("Ana: hi")], "LIMIT");
-  expect(out.words).toBe("");
-  expect(out.final).toMatchObject({ type: "error", code: "plan_limit", worked: false });
-  expect(out.events.find((e) => e.type === "limit")).toMatchObject({ resetsAt: expect.any(String) });
-  expect((await s.say([them("Ana: hi")])).words).toBe("answer 1");
-  expect(s.starts()).toHaveLength(2);
+  const out = await s.say([them("Ana: hi")], "CRASH_LATE");
+  expect(out).toMatchObject({ words: "first ", final: { type: "error", code: "antigravity_failed" } });
+  expect(s.starts()).toHaveLength(1);
+  expect(s.execs()).toEqual([]);
 });
 
 test.if(posix)("a file or a command somebody says stays a word", async () => {

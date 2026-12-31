@@ -48,9 +48,9 @@ export interface AcpVoiceLaunch {
   args: readonly string[];
   /** The one it speaks on; none: its own default. */
   model?: string;
-  /** What a failure's words mean, the final event last. */
+  /** What a refusal the CLI gives over the protocol means, the final event last. */
   problem: (message: string) => WireBrainEvent[];
-  /** A failure this CLI tells as if the agent had said it: its words are the first group. */
+  /** How the line begins that this CLI tells a failure in as if the agent had said it. The model can write it too. */
   failure: RegExp;
 }
 
@@ -202,6 +202,7 @@ export class AcpVoice {
       let buf = "";
       let cut = false;
       let settled = false;
+      let broken = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let late: ReturnType<typeof setTimeout> | undefined;
       const flush = () => {
@@ -222,12 +223,15 @@ export class AcpVoice {
         o.signal?.removeEventListener("abort", onAbort);
         resolve({ ...out, wrote, cut, gone });
       };
-      // The conversation keeps a failure's words, and some CLIs answer every later turn with them.
-      const failed = (message: string) => {
+      // The conversation keeps a failure, and some CLIs answer every later turn with it.
+      const failed = (message: string, used?: OpenAnswer["used"]) => {
         if (cut) return finish({}, true);
         const events = this.o.problem(message);
         const limit = events.find((e) => e.type === "limit");
-        finish({ final: events.at(-1) as WireBrainEvent, ...(limit ? { limit } : {}) }, true);
+        finish(
+          { final: events.at(-1) as WireBrainEvent, ...(limit ? { limit } : {}), ...(used ? { used } : {}) },
+          true,
+        );
       };
       const onAbort = () => {
         cut = true;
@@ -241,8 +245,9 @@ export class AcpVoice {
       const offExit = this.onExit(() => finish({}, true));
       this.broke = () => finish({}, true);
       this.hear = (chunk) => {
-        const failure = this.o.failure.exec(chunk);
-        if (failure) return failed((failure[1] ?? chunk).trim());
+        // Never said, and never read for what it says: strangers can have the model write anything.
+        broken ||= this.o.failure.test(chunk);
+        if (broken) return;
         const text = wrote ? chunk : chunk.trimStart();
         wrote += text;
         if (cut || !text) return;
@@ -256,10 +261,14 @@ export class AcpVoice {
           (reply) => {
             if (cut) return finish();
             const used = this.used(reply?.usage);
+            // Nothing used: the CLI's own line, so it did as little as one that died. What starts next says why.
+            if (broken) return used ? failed("The agent's program failed midway.", used) : finish({}, true);
             finish({ final: { type: "done", text: wrote.trimEnd() }, ...(used ? { used } : {}) });
           },
           (err: unknown) => {
-            if (!this.exited) failed(err instanceof Error ? err.message : String(err));
+            // Anything else is its end: its output closes a moment before it is seen to exit.
+            if (err instanceof AcpError) failed(err.message);
+            else finish({}, true);
           },
         );
     });

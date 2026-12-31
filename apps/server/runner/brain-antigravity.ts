@@ -311,8 +311,8 @@ export const AGY_VOICE: Omit<AcpVoiceLaunch, "model"> = {
   command: [AGY_BIN],
   args: ["acp", "--agent", AGY_VOICE_AGENT],
   problem: (message) => antigravityProblem(message),
-  // "⚠ agent executor error: generating and executing: Error 401, …" (1.6.6).
-  failure: /^\s*⚠\s*(.+)/s,
+  // "⚠ agent executor error: generating and executing: Error 401, …" (1.5.14, 1.6.6).
+  failure: /^\s*⚠ agent executor error: /,
 };
 
 const tokens = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
