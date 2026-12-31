@@ -12,7 +12,6 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { needsHeaderBlur } from "@/lib/nav";
 import {
@@ -202,10 +201,8 @@ function GlassPill({
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const screen = useContentWidth();
-  const inset = useSafeAreaInsets();
   const room = sides
-    ? // The bar's own width: the page's, less the side insets it keeps clear (a landscape notch, an iPad's edge).
-      centredRoom(screen - inset.left - inset.right, sides.left, sides.right, LIQUID, sides.back)
+    ? centredRoom(screen, sides.left, sides.right, LIQUID, sides.back)
     : pillRoom(screen, extraActions, leadRoom, LIQUID);
 
   const [nameWidth, setNameWidth] = useState<number | null>(null);
@@ -341,8 +338,7 @@ function BarTitle({
 }: HeaderPillProps) {
   const { colors } = useTheme();
   const screen = useContentWidth();
-  const inset = useSafeAreaInsets();
-  const room = materialBarTitleRoom(screen - inset.left - inset.right, extraActions, leadRoom);
+  const room = materialBarTitleRoom(screen, extraActions, leadRoom);
   const words = room - (lead ? leadSize + leadGap : 0) - (mark ? NAME_MARK_ROOM : 0);
   return (
     <View style={{ maxWidth: room }} pointerEvents="box-none">

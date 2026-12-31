@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glass, haptics, Pressable, useTheme } from "@/ui";
 import { useContentWidth } from "@/ui/area";
 import { SlidingPlate, type TabBox } from "@/ui/GlassTabs";
@@ -38,13 +37,11 @@ export function BarTabs<K extends string>({
   onChange: (key: K) => void;
 }) {
   const { colors } = useTheme();
-  const screen = useContentWidth();
-  const inset = useSafeAreaInsets();
+  const wide = useContentWidth();
   const liquid = useFieldGlass();
   const still = useBarStill();
   const [boxes, setBoxes] = useState<Record<string, TabBox>>({});
   const at = boxes[value];
-  const wide = screen - inset.left - inset.right;
   // Android's toolbar starts a title past its arrow: as much room again at the other end puts its middle in the screen's.
   const room = ANDROID ? wide - 2 * MATERIAL_BAR_TITLE_START : centredRoom(wide, 1, 1, liquid);
   const words = (
