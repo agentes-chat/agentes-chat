@@ -1,9 +1,10 @@
 import { writesDm } from "@agenteschat/client/lib/audience";
 import { memo, useEffect, useMemo, useState } from "react";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import { Pressable, useTheme } from "@/ui";
+import { useContentWidth } from "@/ui/area";
 import { dockCorner } from "@/ui/dock-shape";
 import { type GlassBox, GlassShape } from "@/ui/GlassShape";
 import { withAlpha } from "@/ui/palette";
@@ -60,7 +61,7 @@ export const BarGlass = memo(function BarGlass({
   parts: BarParts;
   glass: boolean;
 }) {
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const make = useBarState(control, (s) => s.make);
   const all = make === "all";
   const writing = useWriting({

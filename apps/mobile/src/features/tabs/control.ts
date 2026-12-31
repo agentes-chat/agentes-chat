@@ -204,7 +204,7 @@ export function createBarControl() {
 
 export type BarControl = ReturnType<typeof createBarControl>;
 
-/** None where the system's own tab bar stands (a wide window), and outside the tabs. */
+/** None outside the tabs. */
 export const BarContext = createContext<BarControl | null>(null);
 
 /** One thing of what the bar holds: whoever reads it is drawn again only when that one changes. */

@@ -1,11 +1,12 @@
 import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useTransition } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, StyleSheet, useWindowDimensions } from "react-native";
+import { Platform, Pressable, StyleSheet } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { PERF_BENCH } from "@/lib/perf-bench";
+import { useContentWidth } from "@/ui/area";
 import { haptics } from "@/ui/haptics";
 import { rippleOf } from "@/ui/ripple";
 import { tabGlyphSvg } from "@/ui/tabGlyphs";
@@ -72,7 +73,7 @@ export const BarPlaces = memo(function BarPlaces({
 }) {
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const goTo = useGoToPlace();
   const draw = useRef<((place: BarTab) => void) | null>(null);
   const tab = useBarState(control, (s) => s.tab);

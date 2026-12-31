@@ -12,7 +12,7 @@ import { PreviewOrg } from "@/providers/org";
 import { LandOn, router } from "@/ui/navigation";
 
 /** What the bar says is waiting, in the preview. */
-const COUNTS = { chats: 3, waiting: 2, along: false };
+const COUNTS = { chats: 3, waiting: 2 };
 
 /** Where the preview's tabs stand. */
 const BASE = "/preview";

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useOwnFoot, useTheme } from "@/ui";
+import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
+import { useContentWidth } from "@/ui/area";
 import { router } from "@/ui/navigation";
-import { useContentWidth } from "@/ui/pane";
 import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
@@ -13,15 +13,13 @@ import { useWorkspacesAcross } from "../me/WorkspacesPages";
 import { useMenu } from "./control";
 import { TITLE, titleScale } from "./logic";
 
-const ANDROID = Platform.OS === "android";
 /** The menu's glyph: its box, and the air its drawing leaves at the box's side. */
 export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
-/** What the bar's end takes of its width, with the air before it: you, and beside you the "+" of a wide window. */
+/** What the bar's end takes of its width, with the air before it: you. */
 const YOU = 68;
-const YOU_AND_NEW = ANDROID ? 112 : 120;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -30,10 +28,7 @@ const LARGE = systemText("title1", weights.bold);
 export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.lineHeight ?? 34, TITLE.size) };
 
 /** How wide what names the bar may be: all of it but what its end takes (you, unless said). */
-export function useBarRoom(end?: number): number {
-  const atFoot = useOwnFoot();
-  return useContentWidth() - PAGE_X - (end ?? (atFoot ? YOU : YOU_AND_NEW));
-}
+export const useBarRoom = (end: number = YOU): number => useContentWidth() - PAGE_X - end;
 
 const openWorkspaces = () => router.push("/workspaces-sheet");
 
@@ -52,20 +47,15 @@ export function UnreadDot() {
  * left, so its glyph stands there. Held, it opens the workspaces as a sheet. As the list goes under the bar the name
  * folds to about the size of a bar's own title; the glyph keeps its size and its place on every one of them. A dot over
  * the glyph says that something is unread in a workspace it leads to.
- *
- * Where there is no menu (a wide window) the title does what `without` says, or is only read.
  */
 export function BarTitle({
   y,
   said,
-  without,
   children,
 }: {
   y: SharedValue<number>;
   /** What a screen reader calls it. */
   said: string;
-  /** What it opens where there is no menu, and how a screen reader says that. */
-  without?: { said: string; open: () => void };
   /** The place's name, and what goes with it: they fold together. */
   children: ReactNode;
 }) {
@@ -76,8 +66,8 @@ export function BarTitle({
   const room = useBarRoom();
   const folds = useAnimatedStyle(() => ({ transform: [{ scale: titleScale(y.get()) }] }));
   const name = <Animated.View style={[barTitle.place, folds]}>{children}</Animated.View>;
-  const opens = menu ? { said: t("mobile.menu.title"), open: menu.open } : without;
-  if (!opens)
+  // Outside the tabs there is no menu: it is only read.
+  if (!menu)
     return (
       <View
         accessibilityRole="header"
@@ -90,21 +80,21 @@ export function BarTitle({
   return (
     <PressScale
       fill={false}
-      onPress={opens.open}
+      onPress={menu.open}
       onLongPress={openWorkspaces}
       delayLongPress={HOLD_MS}
       accessibilityRole="button"
-      accessibilityLabel={[said, opens.said, ...(elsewhere ? [t("mobile.menu.unreadElsewhere")] : [])].join(", ")}
+      accessibilityLabel={[said, t("mobile.menu.title"), ...(elsewhere ? [t("mobile.menu.unreadElsewhere")] : [])].join(
+        ", ",
+      )}
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
       style={[barTitle.press, { maxWidth: room }]}
     >
       <View style={barTitle.row}>
-        {menu ? (
-          <View style={barTitle.glyph}>
-            <Icon name="menu" size={GLYPH} color={colors.ink} />
-            {elsewhere ? <UnreadDot /> : null}
-          </View>
-        ) : null}
+        <View style={barTitle.glyph}>
+          <Icon name="menu" size={GLYPH} color={colors.ink} />
+          {elsewhere ? <UnreadDot /> : null}
+        </View>
         {name}
       </View>
     </PressScale>

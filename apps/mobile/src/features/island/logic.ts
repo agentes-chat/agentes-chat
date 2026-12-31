@@ -1,5 +1,5 @@
+import { barHeight } from "../../ui/bar-size";
 import { TOAST_SIDE } from "../../ui/fold-room";
-import { paneBarHeight } from "../../ui/pane-bar";
 import type { OS } from "../../ui/type-scale";
 
 /** On iPhones with a camera island, only the small reminder shares its line. */
@@ -10,7 +10,7 @@ export type IslandShape = "pill" | "small" | "open";
 
 /** A lasting reminder leaves the whole navigation bar visible, including the title and member faces. */
 export function islandTop(shape: IslandShape, inset: number, camera: boolean, os: OS) {
-  if (shape === "small") return camera ? CAMERA.top : inset + paneBarHeight(os);
+  if (shape === "small") return camera ? CAMERA.top : inset + barHeight(os);
   return inset + 4;
 }
 
