@@ -137,6 +137,7 @@ function OwnInstruction({ act, m, list }: { act: ReturnType<typeof useMemoryActi
   const { t } = useTranslation();
   const toast = useToast();
   const [draft, setDraft] = useState<string | null>(null);
+  const [edited, setEdited] = useState(false);
   useUnsavedInDialog(draft !== null && draft.trim() !== m.text);
   const limit = useTextLimit(ownInstructionRoom(list, m.id));
   const failed = (e: unknown) => toast.show(errorText(t, e), "error");
@@ -145,7 +146,16 @@ function OwnInstruction({ act, m, list }: { act: ReturnType<typeof useMemoryActi
       <li className="agp-mem">
         <span className="rh-instruction">{m.text}</span>
         <span className="agp-row">
-          <Button variant="link" disabled={act.isPending} onClick={() => setDraft(m.text)}>
+          <Button
+            variant="link"
+            // Back from its field, the keyboard goes on from here.
+            autoFocus={edited}
+            disabled={act.isPending}
+            onClick={() => {
+              setEdited(true);
+              setDraft(m.text);
+            }}
+          >
             {t("agentPage.memory.edit")}
           </Button>
           <Button

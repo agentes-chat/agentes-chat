@@ -516,13 +516,30 @@ describe("a place on an agent's page is said only when it is there", () => {
         expect(text).not.toContain("manage_agents");
       }
     }
-    // Another agent's instructions are its owner's and editors' as ever.
-    const { text } = await ask("how do I change its instructions?", { agent: fx.agent.handle });
-    expect(text).toContain("Needs: the agent's owner, one of its editors");
-    expect(text).not.toContain(en.rightHand.instructions.mine);
-    // Under its own help line, not the one the same card has on the right hand's page.
-    expect(text).toContain(serverText("en", "agent.instructionsHelp").split("{{")[0] as string);
-    expect(text).not.toContain(serverText("en", "rightHand.instructions.everyoneNote").split("}}")[1] as string);
+  });
+
+  test("asked how to change an ordinary agent's instructions, product_help leads with that agent's page and names none of the right hand's", async () => {
+    const { fx, ask } = await world();
+    for (const [locale, own, its] of [
+      ["en", "how do I change your instructions?", "how do I change this agent's instructions?"],
+      ["pt-BR", "como mudo as suas instruções?", "como mudo as instruções desse agente?"],
+      ["de", "Wie ändere ich deine Anweisungen?", "Wie ändere ich die Anweisungen dieses Agenten?"],
+    ] as const) {
+      await fx.db.update(schema.users).set({ locale });
+      for (const { text, paths } of [
+        await ask(own, {}, fx.agent),
+        await ask(its, { agent: "@dev" }),
+        await ask("how do I change an agent's instructions?", { agent: "any" }),
+      ]) {
+        expect(paths[0]).toContain(` › ${serverText(locale, "agentPage.tabs.instructions")}`);
+        for (const row of ["rightHand.instructions.mine", "rightHand.instructions.everyone"])
+          expect(paths.filter((p) => p.endsWith(` › ${serverText(locale, row)}`))).toEqual([]);
+        expect(text).toContain("Needs: the agent's owner, one of its editors");
+        // The card's help line there, not the one it has on the right hand's page.
+        expect(text).toContain(serverText(locale, "agent.instructionsHelp").replace(/\{\{\w+\}\}/g, "…"));
+        expect(text).not.toContain(serverText(locale, "rightHand.instructions.everyoneNote").split("}}")[1] as string);
+      }
+    }
   });
 
   test("asked for the rules a person gave it, the right hand answers with their own instructions", async () => {

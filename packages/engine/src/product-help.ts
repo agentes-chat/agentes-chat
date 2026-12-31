@@ -151,6 +151,8 @@ const missingText = (names: readonly string[], part: AgentPagePart, { handle, fa
 /** The right hand's two kinds of instructions (ADR 0137): one person's, and the workspace's, which has a tab too. */
 const OWN_INSTRUCTIONS = "rightHand.instructions.mine";
 const EVERYONES_INSTRUCTIONS = "rightHand.instructions.everyone";
+/** Rows only its page has: asked about any other agent's instructions, they would answer before that agent's own. */
+const RIGHT_HAND_INSTRUCTIONS = new Set<string | undefined>([OWN_INSTRUCTIONS, EVERYONES_INSTRUCTIONS]);
 /** Rules people gave an agent, a card of its Memory: on the right hand's page the asking person's are that first row. */
 const GIVEN_RULES = "agentPage.memory.rules";
 const OWN_ROW = SETTINGS_MAP.find((e) => e.title === OWN_INSTRUCTIONS);
@@ -245,6 +247,7 @@ export function productHelp(
   const asksOf = new Set(
     asked.flatMap((w) => (MINE.has(w) ? ["me" as const] : w.startsWith("agent") ? ["agent" as const] : [])),
   );
+  const rightHands = whose ? whose.facts.rightHand : !asksOf.has("agent");
   const who = asked.some((w) => WHO.has(w));
   const about = asked.filter((w) => !ASKING.has(w));
   const wanted = about.length ? about : asked;
@@ -273,6 +276,7 @@ export function productHelp(
     }),
     ...(settings ? SETTINGS_MAP : [])
       .filter((e) => !e.edition || e.edition === edition)
+      .filter((e) => rightHands || !RIGHT_HAND_INSTRUCTIONS.has(e.title))
       .map((e) => ({ e, entry: (whose?.facts.rightHand && e.card === GIVEN_RULES && OWN_ROW) || e }))
       .map(({ e, entry }) => ({
         key: `setting#${SETTINGS_MAP.indexOf(entry)}`,

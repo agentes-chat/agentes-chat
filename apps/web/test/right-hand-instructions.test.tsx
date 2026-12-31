@@ -47,6 +47,8 @@ const press = async (name: string | RegExp, within_: ReturnType<typeof within> =
   await act(async () => fireEvent.click(within_.getByRole("button", { name })));
   await settle(4);
 };
+const write = (name: string, value: string) =>
+  act(async () => fireEvent.change(mine().getByRole("textbox", { name }), { target: { value } }));
 const mine = () => within(screen().getByRole("dialog", { name: "Suas instruções" }));
 
 test("a member reads what they said in the DM, adds one, changes it and takes one back with Undo", async () => {
@@ -95,7 +97,7 @@ test("a member reads what they said in the DM, adds one, changes it and takes on
   expect(texts()).toEqual(["Comece pelo resultado.", "Me responda sempre em português."]);
 });
 
-test("on the keyboard, a second Enter on Cancel removes nothing", async () => {
+test("on the keyboard, Cancel and Save give the focus back to that instruction's Edit, never to its Remove", async () => {
   const state = member();
   state.memories.push(rule("said", "Me responda sempre em português.", "2026-12-01T10:00:00.000Z"));
   await open(state);
@@ -105,7 +107,37 @@ test("on the keyboard, a second Enter on Cancel removes nothing", async () => {
   cancel.focus();
   await press("Cancelar", mine());
   expect(cancel.isConnected).toBe(false);
-  expect(document.activeElement?.textContent).not.toBe("Remover");
+  const edit = () => mine().getByRole("button", { name: "Editar" });
+  expect(document.activeElement === edit()).toBe(true);
+  await press("Editar", mine());
+  await write("Editar instrução", "Me responda em português.");
+  await press("Salvar", mine());
+  expect(document.activeElement === edit()).toBe(true);
+});
+
+test("both fields grow with the text, so a long one is read whole while it is changed", async () => {
+  const height = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "scrollHeight");
+  Object.defineProperty(HTMLTextAreaElement.prototype, "scrollHeight", {
+    configurable: true,
+    get(this: HTMLTextAreaElement) {
+      return 20 * this.value.split("\n").length;
+    },
+  });
+  try {
+    const lines = (n: number) => Array.from({ length: n }, (_, i) => `Linha ${i + 1}`).join("\n");
+    const state = member();
+    state.memories.push(rule("said", lines(6), "2026-12-01T10:00:00.000Z"));
+    await open(state);
+    await press(/^Suas instruções/);
+    const box = (name: string) => mine().getByRole("textbox", { name }).style.height;
+    await write("Nova instrução", lines(9));
+    expect(box("Nova instrução")).toBe("180px");
+    await press("Editar", mine());
+    expect(box("Editar instrução")).toBe("120px");
+  } finally {
+    if (height) Object.defineProperty(HTMLTextAreaElement.prototype, "scrollHeight", height);
+    else Reflect.deleteProperty(HTMLTextAreaElement.prototype, "scrollHeight");
+  }
 });
 
 test("over the workspace's instructions a member can't change, their own stand in a card apart, with how many", async () => {
