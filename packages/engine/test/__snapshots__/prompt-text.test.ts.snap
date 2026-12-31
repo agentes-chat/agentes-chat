@@ -310,6 +310,11 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "channel": {
+            "description": "Only this channel's messages, by its name",
+            "maxLength": 100,
+            "type": "string",
+          },
           "kinds": {
             "items": {
               "enum": [

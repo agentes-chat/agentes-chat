@@ -81,3 +81,24 @@ Two questions keep the app's answer, through `inTheApp`:
 - **What a change does to other people.** Who hears of it, whose notification goes, who a mention reaches.
 
 What a person may do through an agent doesn't change: an administrator can still tell it to act on a channel, by naming it. The day's and the week's cards of the right hand (ADR 0137 §9, §14) are its words too, so they count what their reader takes part in. A person's own AI app, connected over MCP (ADR 0119), is the person using the app, not an agent of the workspace: it keeps the app's rule.
+
+## Addendum, 2026-12-31: a private channel opens to an administrator's right hand when they ask for it by name
+
+The addendum above also closed what an administrator asked for in so many words: told to look in a private channel they aren't in, their right hand sent them to the app, which opens it. What it was for is that nothing they hadn't looked for comes out. That stays, and asking opens.
+
+**What opens.** A private channel they aren't in, and a page, task or file limited to others, for one reading call at a time, when two things name it (`packages/engine/src/asked-for.ts`):
+
+1. the call: `read_conversation`, `search_context` with its `channel`, `get_summary`, `expand`, `read_call_transcript`, `read_wiki_page`, `list_issues`, `read_artifact` or `list_artifacts`, whose input names it or gives its title;
+2. the person, in what they typed for this run: its name or title, its number, its id or a link. A short answer ("yes, look there") counts with the message or the card it answers. While the previous answer read it, a question that goes on from it needs no name again.
+
+Naming a channel asks for what is in it: its threads, calls, tasks and files. The call's ids go with it into `withOwnReach`, and for those rows alone `adminReads`/`adminReadsSql` give the app's answer, so the administrator's right is asked again at each read.
+
+**What never does.** A search, a list, the prompt of a turn, the day's or the week's card: they name nothing, so they stay closed with no check of their own. A member, for whom the app opens nothing either. Any other agent, also when the right hand gives it the work. A routine, even in its creator's own words. A request made aloud in a call. A conversation others read, or an answer a guest hears. Words somebody else wrote: a message passed on, text from outside, one posted with a token. Other people's direct messages, which the app doesn't open. Limited boards stay as they were.
+
+**That there is something.** When an ordinary search finds its words in such channels too, its result ends with a line for the right hand to say so: which channel, nothing of what it holds. Only for that administrator in that same conversation, only on a hit, and not again within a day of its name being said there.
+
+**What is left behind.** The step keeps what it opened (`data.opened`). Nothing is learned from such a run or from its answer, and a later search shows none of those steps. The answer itself stays in the conversation, like any other, for later turns there to read.
+
+The code proves the person named the thing, not that they were asking about it: a channel called "sales" is named by a question about sales. The right hand then still has to choose to open it, and its instructions say not to unless asked.
+
+The day's card (ADR 0137) was not inside `withOwnReach`, against the addendum above: an administrator's could count work stuck in a private channel they aren't in, and offer what an agent learned there. It is now. What waits on them keeps the inbox's own list.
