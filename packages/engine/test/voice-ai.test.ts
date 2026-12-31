@@ -2458,6 +2458,8 @@ test("a CLI that takes the prompt as one argument reads a long call in parts it 
   const lines = () => read().flatMap((r) => [...r.said.matchAll(/line (\d+)\./g)].map((m) => Number(m[1])));
   const every = Array.from({ length: 100 }, (_, n) => n);
   expect(w.turns.map((t) => t.kind)).toEqual(["cursor", "cursor"]);
+  // Nobody waits for it: its computer leaves the model as it is.
+  expect(w.turns.every((t) => t.voice?.written === true)).toBe(true);
   expect(lines()).toEqual(every);
   for (const [i, r] of read().entries()) {
     expect(Buffer.byteLength(r.said + r.all)).toBeLessThan(120_000);
