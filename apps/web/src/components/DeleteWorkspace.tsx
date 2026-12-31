@@ -11,7 +11,7 @@ import {
   useResetWorkspace,
 } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
-import { billingHoldOf } from "@agenteschat/client/lib/billing";
+import { billingHoldOf, planFactsOf } from "@agenteschat/client/lib/billing";
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import { deletionDueFrom, deletionProof, proofToSend } from "@agenteschat/client/lib/deletion";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -73,9 +73,12 @@ export function DeleteWorkspaceDialog({
   const plan = usePlanMove(org.id);
   const mine = useMe().data?.organizations.find((o) => o.id === org.id);
   // Its payer's line opens as it stays: the plan is asked for before the dialog is.
-  useBillingAnswer(org.id, i18n.language, mine?.paysPlan === true);
+  const { answer, loading } = useBillingAnswer(org.id, i18n.language, mine?.paysPlan === true);
   // On any billing hold there is no plan in force.
   const hasPlan = Boolean(config?.billingUrl) && billingHoldOf(mine?.standing) === null;
+  // Whether the dialog says that the plan goes on, which the billing service then lets it do: not while its payer's
+  // line is unseen or says that it moves or, unpaid, ends.
+  const planStays = hasPlan && (!mine?.paysPlan || (!loading && !plan.movedTo && !planFactsOf(answer)?.late));
   const proof = useDeletionProof(open, org.id, del.error);
   const pending = del.isPending || proof.thisMac.pending;
   const zip = useZipDownload();
@@ -89,7 +92,7 @@ export function DeleteWorkspaceDialog({
   const edition = computerEdition(undefined, config?.workspaceComputer);
   const due = deletionDueFrom();
   const named = matchesName(name, org.name);
-  const submit = () => del.mutate(proof.input, { onSuccess: onDeleted });
+  const submit = () => del.mutate({ ...proof.input, ...(planStays ? { planStays } : {}) }, { onSuccess: onDeleted });
 
   return (
     <Dialog
