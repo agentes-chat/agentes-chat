@@ -2796,7 +2796,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 /* The check's ink on the edge its words' line starts from: it stands 3 in from its box. */
 .ac-eventpill__result > .ac-icon {
-  margin-inline-start: -3px;
+  position: relative;
+  inset-inline-start: -3px;
 }
 /* A request waiting for someone: its words in ink, what it asks for the kit's small button. Its words start on one
    edge whichever mark it has (the waiting square is 12, an icon 14). */
