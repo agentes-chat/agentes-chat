@@ -1,4 +1,3 @@
-import { SHEET_TOP } from "./rhythm";
 import type { OS } from "./type-scale";
 
 /** The navigation bar in numbers: pure, so what stands in it, under it, and the tests share them. */
@@ -34,9 +33,11 @@ export const clockAtSide = (os: OS, { top, left, right }: { top: number; left: n
 
 /** Where the camera, the clock and the battery end down the side of a closed iPhone Duo, a little air under them. */
 const DUO_CLOCK = 156;
+/** How far under its top a sheet begins to hold something: `SHEET_TOP`, a number so this module stays pure. */
+const SHEET_ROOM = 24;
 
 /** Whether a sheet whose top stands there holds something as high as a clock at the window's side, its × first. */
-export const besideClock = (top: number): boolean => top + SHEET_TOP < DUO_CLOCK;
+export const besideClock = (top: number): boolean => top + SHEET_ROOM < DUO_CLOCK;
 
 /** What the stack takes an iPhone's bar for under the top inset, and on a screen wider than it is tall. */
 const TAKEN_FOR = 54;
