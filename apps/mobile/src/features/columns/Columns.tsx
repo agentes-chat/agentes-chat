@@ -14,6 +14,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { AreaContext } from "@/ui/area";
 import { activeWindowFold } from "@/ui/fold-room";
 import { haptics } from "@/ui/haptics";
+import { withAlpha } from "@/ui/palette";
 import { useTheme } from "@/ui/theme";
 import { useWide, useWindowFold } from "@/ui/WindowShape";
 import { routesUp, type StackRoute } from "../links/landing";
@@ -181,14 +182,15 @@ function List({
   const dims = useAnimatedStyle(() => ({ opacity: at.get() }));
   const closes = usePanGesture(usePull(at, size, false, over && inSight));
   const calls = usePanGesture(usePull(at, size, true, pulls && !inSight));
-  // Parted at a fold, or over a page, nothing else has to say where the list ends.
+  const dark = scheme === "dark";
+  // Parted at a fold, nothing else has to say where the list ends.
   const line = !over && !(shape.kind === "beside" && shape.gap > 0);
   return (
     <>
       {over ? (
         <GestureDetector gesture={closes}>
           <Animated.View
-            style={[StyleSheet.absoluteFill, { backgroundColor: scheme === "dark" ? SCRIM.dark : SCRIM.light }, dims]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: dark ? SCRIM.dark : SCRIM.light }, dims]}
             pointerEvents={inSight ? "auto" : "none"}
           >
             <Pressable
@@ -223,6 +225,12 @@ function List({
             <SafeAreaInsetsContext.Provider value={around}>{children}</SafeAreaInsetsContext.Provider>
           </AreaContext.Provider>
           {line ? <View pointerEvents="none" style={[styles.line, { backgroundColor: colors.separator }]} /> : null}
+          {over ? (
+            <View
+              pointerEvents="none"
+              style={[styles.floats, styles.edge, { borderColor: withAlpha(colors.ink, dark ? 0.22 : 0.1) }]}
+            />
+          ) : null}
         </View>
       </Animated.View>
     </>
@@ -268,4 +276,6 @@ const styles = StyleSheet.create({
   line: { position: "absolute", top: 0, bottom: 0, right: 0, width: StyleSheet.hairlineWidth },
   // Over a page, a panel of its own: its corners at the page are Material's largest container's, as the menu's home.
   floats: { borderTopRightRadius: 28, borderBottomRightRadius: 28, borderCurve: "continuous" },
+  // Its edge, as the menu draws the home's: in the dark the page under it is as black as the list.
+  edge: { position: "absolute", top: 0, bottom: 0, left: -1, right: 0, borderWidth: StyleSheet.hairlineWidth },
 });
