@@ -43,7 +43,7 @@ import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cliSpawn, envValue, OPENCODE_BIN } from "./executors";
 import { CODEX_MCP_ENV, MCP_NAME_MAX_ENV, redactDeep, TOOL_NAME_MAX } from "./mcp";
-import { resolveForAgent } from "./paths";
+import { realFolder, resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { agentSecrets } from "./secrets";
 import { turnZoneEnv } from "./turn-zone";
@@ -183,13 +183,25 @@ export const OPENCODE_HOME_LOADED = [
   "tools",
 ] as const;
 
+/** A file's text, or null when it can't be read. */
+const textOf = (file: string) => {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+};
+
 /** Empties (or makes) the config folder, keeping only `OPENCODE_CONFIG_KEPT`, with our own `tsconfig.json`. */
 export function resetOpencodeConfig(dir: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  for (const name of readdirSync(dir)) {
+    if (!OPENCODE_CONFIG_KEPT.has(name)) rmSync(path.join(dir, name), { recursive: true, force: true });
+  }
   const tsconfig = path.join(dir, OPENCODE_TSCONFIG_FILE);
   const there = lstatSync(tsconfig, { throwIfNoEntry: false });
   // Written only when it isn't ours: Windows refuses to rename over a file another program holds open.
-  if (!there?.isFile() || readFileSync(tsconfig, "utf8") !== OPENCODE_TSCONFIG) {
+  if (!there?.isFile() || textOf(tsconfig) !== OPENCODE_TSCONFIG) {
     // A folder left in its place would fail the move, of this turn and of every later one.
     if (there?.isDirectory()) rmSync(tsconfig, { recursive: true, force: true });
     // Moved in whole: a turn beside this one never finds it missing or half written.
@@ -200,9 +212,6 @@ export function resetOpencodeConfig(dir: string) {
     } finally {
       rmSync(aside, { force: true });
     }
-  }
-  for (const name of readdirSync(dir)) {
-    if (!OPENCODE_CONFIG_KEPT.has(name)) rmSync(path.join(dir, name), { recursive: true, force: true });
   }
 }
 
@@ -229,15 +238,6 @@ export function opencodeSettingsNear(dir: string): boolean {
     here(folder) || (path.dirname(folder) !== folder && above(path.dirname(folder)));
   // OpenCode goes up from the folder's real path; the one named may be a link somewhere else.
   return above(path.resolve(dir)) || above(realFolder(dir));
-}
-
-/** A folder's real path, or its own when it can't be read. */
-function realFolder(dir: string): string {
-  try {
-    return realpathSync.native(dir);
-  } catch {
-    return path.resolve(dir);
-  }
 }
 
 /** The folder with `.git` that `dir` is in. */

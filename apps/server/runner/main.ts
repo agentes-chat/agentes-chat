@@ -616,11 +616,14 @@ async function worker(p: Parsed): Promise<number> {
   console.info = toStderr;
   console.debug = toStderr;
   process.stdout.on("error", () => {});
+  const folder = expandHome(dir);
+  // Started in our program's own folder (`inOwnFolder`): what it starts in turn begins in its agent's.
+  process.chdir(folder);
   return runWorker({
     agentId,
     browserPorts: browserPortsForUid(process.getuid?.() ?? 0),
     home: runnerHome(),
-    dir: expandHome(dir),
+    dir: folder,
     input: process.stdin,
     output: process.stdout,
     // The root runner's log stamps it.

@@ -55,8 +55,8 @@ export function selfCommand(p: ProcessShape, resolve: (p: string) => string = re
 }
 
 /**
- * `command` (`selfCommand`'s) for a program that starts this runner in a folder that isn't ours: our MCP server, which
- * each CLI starts where its turn works. Bun reads settings from the folder it starts in, so it goes to the script's
+ * `command` (`selfCommand`'s) for one that starts this runner in a folder that isn't ours: our MCP server, which a
+ * coding program starts in its turn's folder, and an agent's worker. Bun reads settings from the folder it starts in, so it goes to the script's
  * own folder first. Node reads none, and a compiled runner is built to read none (`desktop.yml`).
  */
 export function inOwnFolder(command: readonly string[], bun = Boolean(process.versions.bun)): string[] {

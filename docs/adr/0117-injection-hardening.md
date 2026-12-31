@@ -133,13 +133,16 @@ Four ways out stayed open after ADR 0109:
      when `codex exec` works in it. Every Codex turn and task names its folder and the ones above it untrusted for that
      run (`codexOwnSettings` in `mcp.ts`, a `-c projects={…}`), and writes nothing in the Codex home. Codex skips the
      AGENTS.md of an untrusted project, so the runner reads it (`codexRepoInstructions` in `brain.ts`) as Codex would:
-     from the repository's root down to the turn's folder, `AGENTS.override.md` before `AGENTS.md`, 32 KiB in all. Other
-     file names a person's own Codex config adds (`project_doc_fallback_filenames`) aren't read. It ends a new thread's
-     instructions; a thread that began without it, or with other words, is told once ahead of its next message.
+     from the repository's root down to the turn's folder, `AGENTS.override.md` before `AGENTS.md`, 32 KiB in all. What a
+     person's own Codex config says of those files (`project_doc_fallback_filenames`, `project_doc_max_bytes`,
+     `project_root_markers`) isn't followed. It ends a new thread's
+     instructions; a turn's thread that began without it, or with other words, is told once ahead of its next message,
+     and a background task gets it ahead of every prompt.
    - OpenCode 1: ADR 0132 §2.
-   - Our own program, which the coding programs start for our tools: Bun reads settings from the folder it starts in, so
-     it is told to start in our script's own folder (`inOwnFolder` in `launch.ts`), and the compiled runner is built to
-     read none (ADR 0036).
+   - Our own program, where a coding program starts it for our tools, as an agent's worker in system mode, and to check a
+     long script: Bun reads settings from the folder it starts in, so it is told to start in our script's own folder
+     (`inOwnFolder` in `launch.ts`), and the compiled runner is built to read none (ADR 0036). A worker then goes to its
+     agent's home before anything else, so what it starts begins there as before.
 
 ## Consequences (egress)
 

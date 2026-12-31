@@ -1,6 +1,16 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { type CodexSandbox, type MachineRequest, parseBrainEvent } from "@agenteschat/adapters";
 import { CODEX_AGENTS_MAX_BYTES, codexRepoInstructions } from "../../runner/brain";
@@ -1123,7 +1133,7 @@ test("a chat turn's kill names the tool a bare tool_call carries (Codex 0.178.0)
 });
 
 test("a project's AGENTS.md for Codex: from its root down to the turn's folder, as Codex would take them, 32 KiB in all", () => {
-  const root = tempDir("codex-agents-");
+  const root = realpathSync(tempDir("codex-agents-"));
   dirs.push(root);
   const repo = path.join(root, "repo");
   const app = path.join(repo, "apps", "web");
@@ -1144,6 +1154,11 @@ test("a project's AGENTS.md for Codex: from its root down to the turn's folder, 
   expect(codexRepoInstructions(app)).toBe(
     `${heading}${section(repo, "AGENTS.md", "root")}\n\n${section(app, "AGENTS.md", "web")}`,
   );
+  // Reached through a link: by its real path, as Codex goes up from there.
+  if (process.platform !== "win32") {
+    symlinkSync(app, path.join(root, "link"));
+    expect(codexRepoInstructions(path.join(root, "link"))).toBe(codexRepoInstructions(app));
+  }
   // An override stands in for its folder's; a folder of that name is none, and neither is a blank file.
   writeFileSync(path.join(app, "AGENTS.override.md"), "mine");
   rmSync(path.join(repo, "AGENTS.md"));

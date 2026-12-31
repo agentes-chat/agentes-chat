@@ -844,7 +844,7 @@ test.skipIf(!posix)(
 );
 
 test.skipIf(!posix)(
-  "a Codex task reads only our own settings, and its project's AGENTS.md comes from us, ahead of what it asks",
+  "a Codex task names its project untrusted, and its AGENTS.md comes from us, ahead of what it asks",
   async () => {
     const { ws, make, home, send, done } = setup();
     const cli = fakeClis(home);

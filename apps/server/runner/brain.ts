@@ -138,7 +138,7 @@ import {
   type WrittenCall,
   withHiddenTools,
 } from "./mcp";
-import { isInside, resolveForAgent, runTmpEnv } from "./paths";
+import { isInside, realFolder, resolveForAgent, runTmpEnv } from "./paths";
 import { resetIso } from "./plan-usage";
 import { claudeAtLeast, REPO_PLUGIN_MIN_CLAUDE, repoPlugin, repoPluginPrint } from "./repo-plugin";
 import type { Spawn } from "./scope-gate";
@@ -1346,16 +1346,17 @@ export function repoInstructions(cwd: string): string {
 export const CODEX_AGENTS_MAX_BYTES = 32 * 1024;
 
 /**
- * A project's AGENTS.md for a new Codex thread: Codex reads none in a project it isn't told to trust, and ours never
- * are (`codexOwnSettings`). The same files it would take: from the folder with `.git` down to `cwd`, or `cwd` alone,
- * each one's AGENTS.override.md or else its AGENTS.md. "" with none.
+ * A project's AGENTS.md for a new Codex thread: Codex reads none in a project named untrusted, as ours always are
+ * (`codexOwnSettings`). The same files it would take, by the folder's real path: from the one with `.git` down to
+ * `cwd`, or `cwd` alone, each one's AGENTS.override.md or else its AGENTS.md. "" with none.
  */
 export function codexRepoInstructions(cwd: string): string {
-  const folders = [path.resolve(cwd)];
+  const own = realFolder(cwd);
+  const folders = [own];
   while (!existsSync(path.join(folders[0] as string, ".git"))) {
     const up = path.dirname(folders[0] as string);
     if (up === folders[0]) {
-      folders.splice(0, folders.length, path.resolve(cwd));
+      folders.splice(0, folders.length, own);
       break;
     }
     folders.unshift(up);
