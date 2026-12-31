@@ -196,8 +196,8 @@ export const ANY_RENEWAL: PlanFacts = { name: "", next: { on: "2027-12-31", amou
 /**
  * What becomes of the plan of a workspace being deleted, to whoever pays for it (ADR 0079): it stays theirs, paid until
  * its day, and deleting stops no renewal, so `renews` says the next one, or null once it was canceled. With no such day
- * known (no answer), one line says it goes on. One whose last payment failed isn't paid for: it ends with the
- * workspace. `hint`: what moving it takes along.
+ * known (no answer), one line says it goes on, unless canceled or unpaid. One whose last payment failed isn't paid for:
+ * it ends with the workspace. `hint`: what moving it takes along.
  */
 export function keptPlan(
   t: TFunction,
