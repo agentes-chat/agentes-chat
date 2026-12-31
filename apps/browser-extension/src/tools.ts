@@ -5,6 +5,7 @@ import { CONTROLS, clean, editor, fill, focused, look, SECRET, typed } from "./d
 import { drawFace } from "./face";
 import { besideValue, type Locator, locate, readValue, saidBy, valueAt } from "./locate";
 import type { FromPage, PageAct, ToPage } from "./protocol";
+import { firstSight } from "./sight";
 import { isPrice } from "./value";
 
 /**
@@ -376,6 +377,8 @@ function serve(port: chrome.runtime.Port) {
     else if (message.type === "unmark") show(undefined);
     else if (message.type === "put") say({ type: "done", id: message.id, ok: put(message.text, message.auto) });
     else if (message.type === "undo") say({ type: "done", id: message.id, ok: undo() });
+    else if (message.type === "sight")
+      void firstSight(PAGE_LIMITS.shows).then((text) => say({ type: "done", id: message.id, ok: true, text }));
   });
   const end = () => {
     over.abort();

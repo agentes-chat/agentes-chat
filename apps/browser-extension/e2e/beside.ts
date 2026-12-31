@@ -34,10 +34,17 @@ function reply(agent: Mate, req: ModelRequest): FakeReply {
   return { chunks: ["", says], hold: Bun.sleep(THINK_MS) };
 }
 
+/** A page that says it is one of the app's own, at an address that isn't the server's. */
+const APP = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="agentes-chat" content="app">
+  <title>Dispositivos · agentes.chat</title><nav><a href="#">Drive</a></nav><main><h1>Dispositivos</h1>
+  <label for="help">Ajuda quando o outro estiver cheio</label>
+  <button id="help" role="switch" aria-checked="true"></button><p data-private>Código 7KQ2-M9X1</p></main></html>`;
+const html = { headers: { "content-type": "text/html" } };
 const site = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
-  fetch: () => new Response(Bun.file(resolve(import.meta.dir, "day.html"))),
+  fetch: ({ url }) =>
+    url.endsWith("/app") ? new Response(APP, html) : new Response(Bun.file(resolve(import.meta.dir, "day.html"))),
 });
 const at = (path: string) => `http://localhost:${site.port}${path}`;
 const { t, origin, owner, api, orgId, agentIds, ctx, beside, close } = await team(crew, reply);
@@ -79,6 +86,8 @@ try {
     return [box.x + box.width / 2, box.y + box.height / 2] as const;
   };
   cut = record();
+  // The browser gives an extension's pages a font of its own, and the panel reads in the app's.
+  assert.match(await panel.evaluate<string>("getComputedStyle(document.body).fontFamily"), /^"Source Sans 3/);
   await panel.has("O time já sabe");
   await panel.has("Pediram para parcelar em 3 vezes");
   await panel.has("Combinar a data das fotos da Padaria Modelo");
@@ -177,23 +186,38 @@ try {
   await picture("29-duas-abas");
   await pause(1500);
 
+  // Beside the app itself the agent is told what is in sight, but for what is private, and gets no tab of it.
+  await second.goto(at("/app"));
+  await panel.has("Dispositivos · agentes.chat");
+  await panel.enter("textarea", "Essa chave está ligada?");
+  await panel.press("Enter");
+  await until(async () => heard.at(-1)?.includes("Essa chave está ligada?"), "the question about the app");
+  assert.match(heard.at(-1) ?? "", /a page of agentes\.chat itself/);
+  assert.match(heard.at(-1) ?? "", /switch \\"Ajuda quando o outro estiver cheio\\" checked/);
+  assert.doesNotMatch(heard.at(-1) ?? "", /7KQ2|shared with you as tab/);
+  await picture("30-no-app");
+  await second.goto(DEAL);
+
   // What they forward to it in the app is here too, and gone once they delete it there.
   const dm = await json<{ channelId: string }>(await owner(`${api}/dms`, { json: { agentId: agentIds[0] } }));
   const passed = await json<{ id: string }>(
     await owner(`${api}/channels/${dm.channelId}/messages`, { json: { body: "", forward: said.id } }),
   );
   await panel.has("Encaminhada de Rui");
-  await picture("30-encaminhada");
+  await picture("31-encaminhada");
   await owner(`${api}/messages/${passed.id}`, { method: "DELETE" });
   await until(async () => !(await panel.text()).includes("Encaminhada de Rui"), "the panel without it");
 
-  // Nothing answers while an admin has every agent paused: the panel says why, until something does.
+  // Nothing answers while an admin has every agent paused: the panel says why, until something does. One at work as the
+  // pause comes would only go on later, with whatever is said to it meanwhile.
+  const runs = () => t.db.select().from(schema.agentRuns);
+  await until(async () => (await runs()).every(({ status }) => status === "done"), "every answer");
   const paused = "Theo não respondeu: um admin pausou todos os agentes";
   await json(await owner(`${api}/agents-pause`, { json: {} }));
   await panel.enter("textarea", "Reserva o dia 7?");
   await panel.press("Enter");
   await panel.has(paused);
-  await picture("31-pausados");
+  await picture("32-pausados");
   await json(await owner(`${api}/agents-pause`, { method: "DELETE" }));
   await panel.enter("textarea", "E agora, o que falta?");
   await panel.press("Enter");

@@ -6609,6 +6609,8 @@ const MessageLine = memo(function MessageLine({
       <Message
         agent={m.author.type === "agent"}
         data-message-id={live ? undefined : m.id}
+        // No agent but this thread's own is given these words (ADR 0190), nor one told what is on this page (ADR 0341).
+        data-private={m.meta?.confidential === true ? "" : undefined}
         data-run-id={live?.runId}
         data-live={live?.status}
         // What someone else wrote (an agent's answer, a teammate's message): lands at its start when long, read

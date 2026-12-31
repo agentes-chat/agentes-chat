@@ -651,6 +651,7 @@ function LinkFlow({
                   {link.data ? (
                     <CommandBlock
                       labelled
+                      secret
                       command={tab === "windows" ? link.data.commands.windows : link.data.commands.unix}
                     />
                   ) : (

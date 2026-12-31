@@ -29,6 +29,7 @@ import {
   SAM,
 } from "./fixtures/devices";
 import { renderApp, screen, settle, showIn } from "./render";
+import { told } from "./told";
 
 let home: string | undefined;
 /** The address this page is open at: the desktop app takes a pair link of an https server only. */
@@ -743,6 +744,8 @@ describe("Connect a device", () => {
     await click(within(chooser).getByRole("button", { name: /A server or VPS/ }));
     const dialog = screen().getByRole("dialog", { name: "Connect a server" });
     expect(dialog.querySelector("code")?.textContent).toBe("curl -fsSL https://app.agentes.chat/i/7KQ2-M9X1 | sh");
+    // The line lets a computer in: no agent asked about this page is given it.
+    expect(told(dialog)).not.toContain("7KQ2");
     expect(dialog.textContent).toContain("Works once, for 10 minutes");
     expect(dialog.textContent).toContain("Waiting for the server…");
     await click(within(dialog).getByRole("radio", { name: "Windows" }));
