@@ -92,6 +92,7 @@ export class AcpVoice {
   private model: string | undefined;
   /** It ended by itself with an error, before it answered anything: it doesn't know what it was started with. */
   private refusedStart = false;
+  private closing = false;
 
   private constructor(
     private readonly child: ChildProcess,
@@ -115,7 +116,8 @@ export class AcpVoice {
     const gone = (code: unknown) => {
       if (this.exited) return;
       this.exited = true;
-      this.refusedStart = typeof code === "number" && code > 0;
+      // Windows gives a code to one we ended too.
+      this.refusedStart = !this.closing && typeof code === "number" && code > 0;
       this.acp.close(new Error("It ended"));
       for (const handler of [...this.exits]) handler();
     };
@@ -222,6 +224,7 @@ export class AcpVoice {
   }
 
   close() {
+    this.closing = true;
     killTree(this.child, "SIGKILL");
   }
 
