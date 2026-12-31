@@ -496,11 +496,11 @@ plan never leaves its computer.
   Codex would choose: the same line is asked again at once. A Gemini plan's is chosen on the computer, which knows what
   each account lists: the first of `ANTIGRAVITY_SPOKEN_MODELS`, as the CLI's own default is its largest. Not for what is
   written after the call (`written`), which nobody waits for. On an OpenCode key an open process takes the first of
-  `OPENCODE_SPOKEN_MODELS` its session lists.
+  `OPENCODE_SPOKEN_MODELS` its session lists, and on a Grok plan of `GROK_SPOKEN_MODELS`, else its default at low effort.
 - **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
   tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, Codex from protocol
-  128 on (`VOICE_CODEX_PROTOCOL`) and, from 132 on, the Antigravity CLI and OpenCode 1 keep one process per call, agent
-  and account, opened by `POST /warm` once the service has the prompt and closed by the same with `end`. The other CLIs
+  128 on (`VOICE_CODEX_PROTOCOL`) and, from 132 on, the Antigravity CLI, OpenCode 1 and Grok Build 1.0 keep one process per
+  call, agent and account, opened by `POST /warm` once the service has the prompt and closed by the same with `end`. The other CLIs
   start at each answer.
 - **Which CLIs stay open** is the computer's to say from protocol 132 on (`VOICE_OPEN_PROTOCOL`): a warm start answers
   `startsEach` where one can't, a decision about who answers is refused there at once (`unsupported`), and an answer that
@@ -543,6 +543,13 @@ plan never leaves its computer.
   first message its own server says which settings it runs with (`/config`), and one that isn't ours closes it: a planted
   MCP server, plugin, instruction or rule shows there, though such a server has started by then. It takes the room of a
   coding CLI (0.6 GB measured). OpenCode 2's `acp` refuses the port and hides its server, so it starts for each answer.
+- **Grok Build 1.0's process** is `grok agent stdio` (`grokVoice`) in a `GROK_HOME` of its own, reading the account's
+  sign-in where it is (`GROK_AUTH_PATH`), so a renewed one is kept there too. Its session opens with a profile of ours:
+  our text in place of Grok's, no tool, nothing read from the computer. Grok drops a profile it can't take without a word
+  and runs its own agent with 23 tools, so it is asked first what it runs as (`_x.ai/session/info`: our agent, no tool)
+  and for its servers and hooks, which must be none. Grok reads a file somebody names with an `@` by itself: a rule
+  against reading stops that, beside our "＠". No sandbox, which on Linux refuses that rule without bubblewrap: there is
+  no tool to hold in it. Grok titles a session from its first message, which is our own line.
 - **The lock, on the real program:** `bun apps/server/scripts/voice-lock.ts [path/to/agy]`, daily and on changes to it
   (`voice-lock.yml`). It runs the pinned build and the vendor's newest through the runner's own code against a made-up
   model, which writes down what it is sent and asks for a shell, a file, the web and another agent, then looks for what

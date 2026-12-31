@@ -233,8 +233,8 @@ test.if(posix)("Codex sees what people show; another CLI is told it can't", asyn
 });
 
 test("a CLI that starts for each answer has nothing to open at the join", async () => {
-  const t = setup("grok");
-  const warm = { op: "brain.warm", kind: "grok", agent: AGENT, voice: { callId: "c", system: "" } };
+  const t = setup("cursor");
+  const warm = { op: "brain.warm", kind: "cursor", agent: AGENT, voice: { callId: "c", system: "" } };
   const scope = { signal: t.stop.signal, output: () => {} };
   const reply = await handleRequest(t.ctx, warm as unknown as MachineRequest, scope);
   expect(reply).toEqual({ open: false, started: false, startsEach: true });

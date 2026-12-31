@@ -49,8 +49,13 @@ export interface AcpVoiceLaunch {
   /** The one it speaks on; none: the first of `small` its session lists, else its own default. */
   model?: string;
   small?: readonly string[];
-  /** What it says of itself once its session is open, before any word goes in: why it isn't as it was started, or null. */
-  check?: () => Promise<string | null>;
+  /** What its session opens with beside the folder (`_meta`). */
+  meta?: Record<string, unknown>;
+  /**
+   * What it says of itself once its session is open, before any word goes in: why it isn't as it was started, or null.
+   * `ask`: a request of its own about that session.
+   */
+  check?: (ask: (method: string) => Promise<unknown>) => Promise<string | null>;
   /** What a refusal the CLI gives over the protocol means, the final event last. */
   problem: (message: string) => WireBrainEvent[];
   /** How the line begins that this CLI tells a failure in as if the agent had said it. The model can write it too. */
@@ -65,6 +70,12 @@ const listed = (options: unknown): unknown[] => {
   return all.find((o) => o?.id === "model")?.options?.map((o) => o?.value) ?? [];
 };
 
+type Usage = Record<string, unknown>;
+/** A refusal's words: some CLIs say only "Internal error" and leave why in `data`. */
+const wordsOf = ({ message, data }: AcpError) => {
+  const why = typeof data === "string" ? data : (data as { message?: unknown } | undefined)?.message;
+  return typeof why === "string" ? `${message}: ${why}` : message;
+};
 const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
 export class AcpVoice {
@@ -161,13 +172,14 @@ export class AcpVoice {
       const opened = await acp.request<{ sessionId?: unknown; configOptions?: unknown }>("session/new", {
         cwd,
         mcpServers: [],
+        ...(launch.meta ? { _meta: launch.meta } : {}),
       });
       if (typeof opened?.sessionId !== "string") return await refuse("never", "it opened no session");
       voice.session = opened.sessionId;
       const models = listed(opened.configOptions);
       voice.model = launch.model ?? launch.small?.find((id) => models.includes(id));
       if (voice.model) await acp.request("session/set_model", { sessionId: voice.session, modelId: voice.model });
-      const other = await launch.check?.();
+      const other = await launch.check?.((method) => acp.request(method, { sessionId: voice?.session }));
       if (other) return await refuse("never", other);
       const check = await voice.answer([{ type: "text", text: CHECK }], {
         say: () => {},
@@ -283,18 +295,21 @@ export class AcpVoice {
       };
       o.signal?.addEventListener("abort", onAbort, { once: true });
       this.acp
-        .request<{ usage?: Record<string, unknown> } | null>("session/prompt", { sessionId: this.session, prompt })
+        .request<{ usage?: Usage; _meta?: { usage?: Usage } } | null>("session/prompt", {
+          sessionId: this.session,
+          prompt,
+        })
         .then(
           (reply) => {
             if (cut) return finish();
-            const used = this.used(reply?.usage);
+            const used = this.used(reply?.usage ?? reply?._meta?.usage);
             // Nothing used: the CLI's own line, so it did as little as one that died. What starts next says why.
             if (broken) return used ? failed("The agent's program failed midway.", used) : finish({}, true);
             finish({ final: { type: "done", text: wrote.trimEnd() }, ...(used ? { used } : {}) });
           },
           (err: unknown) => {
             // Anything else is its end: its output closes a moment before it is seen to exit.
-            if (err instanceof AcpError) failed(err.message);
+            if (err instanceof AcpError) failed(wordsOf(err));
             else finish({}, true);
           },
         );
@@ -302,7 +317,7 @@ export class AcpVoice {
   }
 
   /** The answer's tokens, every one read (the cache's too) and what it thought. A cut one says none, or the last one's. */
-  private used(usage: Record<string, unknown> | undefined): OpenAnswer["used"] {
+  private used(usage: Usage | undefined): OpenAnswer["used"] {
     const apart = this.o.cacheApart ? count(usage?.cachedReadTokens) + count(usage?.cachedWriteTokens) : 0;
     const input = count(usage?.inputTokens) + apart;
     if (!input) return undefined;

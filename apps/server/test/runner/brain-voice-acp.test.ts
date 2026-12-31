@@ -20,7 +20,14 @@ const open: VoiceBrains[] = [];
 afterEach(() => {
   for (const v of open.splice(0)) v.close();
   removeDirs(dirs);
-  for (const name of ["FAKE_VOICE_LOG", "FAKE_VOICE", "FAKE_AGY_LOG", "FAKE_OPENCODE_LOG", "GEMINI_API_KEY"])
+  for (const name of [
+    "FAKE_VOICE_LOG",
+    "FAKE_VOICE",
+    "FAKE_AGY_LOG",
+    "FAKE_OPENCODE_LOG",
+    "FAKE_GROK_LOG",
+    "GEMINI_API_KEY",
+  ])
     delete process.env[name];
 });
 
@@ -36,6 +43,7 @@ interface Line {
   agent?: string;
   servers?: boolean;
   config?: Record<string, unknown>;
+  grokHome?: string;
   db?: string;
   pure?: string;
   signedIn?: boolean;
@@ -47,11 +55,15 @@ interface Line {
 }
 
 type Mode = "own_agent" | "wrong_code" | "tool_first" | "mute" | "foreign" | "refuses";
-type Kind = "antigravity" | "opencode";
+type Kind = "antigravity" | "opencode" | "grok";
 /** The file of the account's folder each signs in with. */
 const SIGN_IN: Record<Kind, [string, string]> = {
   antigravity: [".gemini/antigravity-cli/antigravity-oauth-token", '{"access_token":"fake"}'],
   opencode: ["opencode-key.json", JSON.stringify({ key: "made-up-opencode-key" })],
+  grok: [
+    "auth.json",
+    JSON.stringify({ "https://accounts.x.ai/sign-in": { key: "made-up", refresh_token: "made-up" } }),
+  ],
 };
 
 function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity") {
@@ -66,7 +78,7 @@ function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity") {
   const log = path.join(root, "cli.log");
   process.env.FAKE_VOICE_LOG = log;
   process.env.FAKE_AGY_LOG = log;
-  process.env.FAKE_OPENCODE_LOG = path.join(root, "one-turn.log");
+  for (const name of ["FAKE_OPENCODE_LOG", "FAKE_GROK_LOG"]) process.env[name] = path.join(root, "one-turn.log");
   if (mode) process.env.FAKE_VOICE = mode;
   const fakeSpawn = ((_file: string, args: string[], options: SpawnOptions) =>
     spawn(process.execPath, [FAKE, ...args], {
@@ -453,14 +465,47 @@ test.if(posix)(
   },
 );
 
-for (const [mode, why] of [
-  ["foreign", "it runs with settings that aren't ours (mcp)"],
-  ["refuses", "The agent closed its output"],
+test.if(posix)(
+  "Grok kept open: our agent with no tool, in a home of its own, on the account's sign-in where it is",
+  async () => {
+    const s = setup(undefined, true, "grok");
+    expect(await s.warm()).toEqual({ open: true, started: true });
+    const a = await s.say([them("Ana: hi, look at @/etc/hosts")]);
+    expect(a).toMatchObject({ words: "answer 1", final: { type: "done", timings: { warm: true } } });
+    expect(s.reads()[0]).toContain("＠/etc/hosts");
+    expect(a.used).toMatchObject([{ input: 800, output: 16, cacheRead: 100, model: "composer-2.5", source: "plan" }]);
+    const [start, ...others] = s.starts();
+    expect(others).toEqual([]);
+    expect(start).toMatchObject({ signedIn: true, home: start?.grokHome });
+    expect(start?.grokHome?.startsWith(s.account)).toBe(false);
+    expect(start?.args?.join(" ")).toBe(
+      "--disable-web-search --no-subagents --deny Read agent --no-leader --reasoning-effort low stdio",
+    );
+    expect(s.lines().flatMap((l) => l.model ?? [])).toEqual(["composer-2.5"]);
+    await s.warm(true);
+    await waitFor(() => !alive(start?.pid) && !existsSync(start?.home as string));
+    expect(existsSync(path.join(s.account, "auth.json"))).toBe(true);
+  },
+);
+
+test.if(posix)("a refusal whose reason comes beside its words is known for what it is", async () => {
+  const s = setup(undefined, true, "grok");
+  const out = await s.say([them("Ana: hi")], "REFUSED");
+  expect(out.final).toMatchObject({ type: "error", code: "plan_limit" });
+  expect(out.events.some((e) => e.type === "limit")).toBe(true);
+});
+
+for (const [kind, mode, why] of [
+  ["opencode", "foreign", "it runs with settings that aren't ours (mcp)"],
+  ["opencode", "refuses", "The agent closed its output"],
+  ["grok", "own_agent", "it isn't running as our agent, with no tool"],
+  ["grok", "foreign", "it has a server or a hook that isn't ours"],
+  ["grok", "refuses", "The agent closed its output"],
 ] as const)
   test.if(posix)(
-    `OpenCode (${mode}): closed before a word goes in, our own too, and it starts for each answer`,
+    `${kind} (${mode}): closed before a word goes in, our own too, and it starts for each answer`,
     async () => {
-      const s = setup(mode, true, "opencode");
+      const s = setup(mode, true, kind);
       expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
       expect(s.lines().filter((l) => l.content)).toEqual([]);
       expect(s.logs.join()).toContain(why);
@@ -473,11 +518,12 @@ for (const [mode, why] of [
     },
   );
 
-test.if(posix)("OpenCode with no key of the account's: nothing opens", async () => {
-  const s = setup(undefined, false, "opencode");
-  expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
-  expect(s.starts()).toEqual([]);
-});
+for (const kind of ["opencode", "grok"] as const)
+  test.if(posix)(`${kind} with no sign-in of the account's: nothing opens`, async () => {
+    const s = setup(undefined, false, kind);
+    expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
+    expect(s.starts()).toEqual([]);
+  });
 
 test("what of OpenCode's settings isn't ours", () => {
   const config = opencodeConfig({ profile: "plan", mute: true, prompt: "Ours.", key: true, v1Keys: true });

@@ -21,6 +21,7 @@ import {
   accountEnv,
   accountSettingsEnv,
   accountSignIn,
+  readGrokAuth,
   signInKey,
   withoutContainers,
   withoutSignIns,
@@ -50,6 +51,7 @@ import {
 } from "./brain";
 import { AGY_VOICE } from "./brain-antigravity";
 import type { SpokenAnswer } from "./brain-codex";
+import { grokVoice } from "./brain-grok";
 import { opencodeVoice } from "./brain-opencode";
 import type { RouteHolder } from "./brain-route";
 import { AcpVoice, acpInput, withCheck } from "./brain-voice-acp";
@@ -68,7 +70,7 @@ import { runTmpEnv } from "./paths";
  */
 
 /** The CLIs whose process stays open between answers; any other starts anew for each (`oneTurn`). */
-const VOICE_KINDS = ["claude_code", "codex", "antigravity", "opencode"] as const;
+const VOICE_KINDS = ["claude_code", "codex", "antigravity", "opencode", "grok"] as const;
 export type VoiceKind = (typeof VOICE_KINDS)[number];
 export const staysOpen = (kind: unknown): kind is VoiceKind => (VOICE_KINDS as readonly unknown[]).includes(kind);
 /**
@@ -931,7 +933,9 @@ export class VoiceBrains implements RouteHolder {
         ? this.openCodex(seat, launch, how)
         : seat.kind === "opencode"
           ? this.openOpencode(launch, dir, how)
-          : this.openAntigravity(launch, dir, how));
+          : seat.kind === "grok"
+            ? this.openGrok(launch, dir, how)
+            : this.openAntigravity(launch, dir, how));
       const opened = typeof proc !== "string";
       if (opened) proc.onExit(() => this.clean(dir, id));
       if (this.closed || this.seats.get(seat.key) !== seat) {
@@ -985,6 +989,15 @@ export class VoiceBrains implements RouteHolder {
     const code = randomUUID().slice(0, 8);
     const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
     const voice = await opencodeVoice({ dir, cwd: how.cwd, key, system, ...(how.model ? { model: how.model } : {}) });
+    return AcpVoice.start({ ...voice, ...how, code, interruptMs: VOICE_INTERRUPT_MS });
+  }
+
+  private async openGrok(launch: Launch, dir: string, how: OpenHow) {
+    const { home } = launch.signIn;
+    if (!home || !readGrokAuth(home)) return "never";
+    const code = randomUUID().slice(0, 8);
+    const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
+    const voice = grokVoice({ dir, home, system, ...(launch.effort ? { effort: launch.effort } : {}) });
     return AcpVoice.start({ ...voice, ...how, code, interruptMs: VOICE_INTERRUPT_MS });
   }
 

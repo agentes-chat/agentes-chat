@@ -694,7 +694,7 @@ const modelsIn = (v: unknown): CursorModelInfo[] =>
  * from any folder, which is what lending it to another agent rests on (probe: two fresh `GROK_HOME`s, one copied
  * `auth.json`, both sent that bearer to the chat proxy; ADR 0142 §4, amended by ADR 0059 §2).
  */
-const GROK_AUTH_FILE = "auth.json";
+export const GROK_AUTH_FILE = "auth.json";
 const MAX_GROK_AUTH_CHARS = 64_000;
 /** How long an access token lasts (7 days, its docs say): a copy dated further ahead than this isn't one. */
 export const GROK_TOKEN_MAX_MS = 8 * 24 * 3600_000;
