@@ -2778,7 +2778,6 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-eventpill__done {
   display: inline-block;
   width: 0;
-  white-space: nowrap;
 }
 /* Done, a tab in Bolhas is a plain line: its box goes and its room stays, the line nearer what stands under it. */
 .ac-eventpill--done {
@@ -2797,8 +2796,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 /* The check's ink on the edge its words' line starts from: it stands 3 in from its box. */
 .ac-eventpill__result > .ac-icon {
-  position: relative;
-  inset-inline-start: -3px;
+  margin-inline-start: -3px;
 }
 /* A request waiting for someone: its words in ink, what it asks for the kit's small button. Its words start on one
    edge whichever mark it has (the waiting square is 12, an icon 14). */
@@ -2826,13 +2824,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-msg[data-look="compact"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) > .ac-eventpill__frame {
   display: flex;
   align-items: baseline;
-}
-.ac-msg[data-look="compact"]
-  .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child)
-  > .ac-eventpill__frame
-  > * {
-  display: block;
-  margin: 0;
+  gap: 0;
 }
 /* "anywhere" would count a word cut at any letter as fitting. */
 .ac-msg[data-look="bubbles"] .ac-eventpill:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text,
