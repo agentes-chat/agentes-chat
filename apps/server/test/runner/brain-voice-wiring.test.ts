@@ -375,8 +375,8 @@ test("starting a process needs its own small room; short of it idle CLIs close f
   await waitFor(() => t.ran.length === 3);
 });
 
-// OpenCode 1 may stay open, and is as big as one.
-for (const kind of ["cursor", "opencode"])
+// The last three may stay open, or start for this answer: nobody knows before it is tried.
+for (const kind of ["cursor", "opencode", "antigravity", "grok"])
   test(`an answer by ${kind} takes a coding CLI's room, and only while it runs`, async () => {
     const free = { now: PERSON_TURN_MIN_FREE_BYTES };
     const t = admission(free, { now: false });

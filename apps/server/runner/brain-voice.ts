@@ -56,6 +56,7 @@ import { opencodeVoice } from "./brain-opencode";
 import type { RouteHolder } from "./brain-route";
 import { AcpVoice, acpInput, withCheck } from "./brain-voice-acp";
 import { CodexVoice, type CodexVoiceInput } from "./brain-voice-codex";
+import { freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
 import { RunnerError } from "./errors";
 import { voiceToolsBreach } from "./mcp";
 import { runTmpEnv } from "./paths";
@@ -73,6 +74,8 @@ import { runTmpEnv } from "./paths";
 const VOICE_KINDS = ["claude_code", "codex", "antigravity", "opencode", "grok"] as const;
 export type VoiceKind = (typeof VOICE_KINDS)[number];
 export const staysOpen = (kind: unknown): kind is VoiceKind => (VOICE_KINDS as readonly unknown[]).includes(kind);
+/** Whether that CLI takes a coding CLI's room to speak, kept open or not. The first two are known to be far smaller. */
+export const wholeCli = (kind: unknown) => kind !== "claude_code" && kind !== "codex";
 /**
  * This computer's CLI can't keep a process open to speak: the caller runs the answer as `oneTurn`. Nothing went out.
  * `forNow`: this start failed, and the next one may not. The server hears which (`VOICE_OPEN_PROTOCOL`).
@@ -501,6 +504,8 @@ export type VoiceBrainsOptions = Pick<
 > & {
   /** As `CodexAppServersOptions.onRateLimits`. */
   onRateLimits?: (account: string | null, rateLimits: unknown) => void;
+  /** Tests: the memory available now (`freeMemoryNow`). */
+  memAvailable?: () => number | null;
 };
 
 /** What starts any process but Claude Code's. */
@@ -670,6 +675,8 @@ export class VoiceBrains implements RouteHolder {
 
   private async startNext(seat: Seat, voice: VoiceTurn, req: BrainTurnRequest, ctx: BrainTurnContext) {
     if (seat.ended || seat.next || this.left(seat) || this.count(seat.agentId) >= VOICE_MAX_PROCESSES) return;
+    // One more beside the worn one is only for speed: short of memory, the next answer opens it in its place.
+    if (wholeCli(seat.kind) && ((this.o.memAvailable ?? freeMemoryNow)() ?? Infinity) < MIN_FREE_BYTES) return;
     const launch = await this.launch(seat.kind, voice.system, req, ctx);
     if ("type" in launch) return;
     try {

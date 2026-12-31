@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFil
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
 import { opencodeConfig, opencodeForeign } from "../../runner/brain-opencode";
-import { memoryFolder, StartsEach, VoiceBrains, withVoice } from "../../runner/brain-voice";
+import { memoryFolder, StartsEach, VOICE_ANSWERS, VoiceBrains, withVoice } from "../../runner/brain-voice";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
@@ -68,7 +68,7 @@ const SIGN_IN: Record<Kind, [string, string]> = {
   ],
 };
 
-function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity") {
+function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity", memAvailable = () => 64e9) {
   const root = tempDir("voice-agy-");
   dirs.push(root);
   const account = path.join(root, "account");
@@ -102,6 +102,7 @@ function setup(mode?: Mode, signedIn = true, kind: Kind = "antigravity") {
     accounts,
     spawn: fakeSpawn,
     deltaMs: 5,
+    memAvailable,
     log: (line) => logs.push(line),
   });
   open.push(v);
@@ -528,6 +529,21 @@ for (const kind of ["opencode", "grok"] as const)
     const s = setup(undefined, false, kind);
     expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
     expect(s.starts()).toEqual([]);
+  });
+
+for (const [free, warm] of [
+  [64e9, true],
+  [1.2e9, false],
+] as const)
+  test.if(posix)(`worn with ${free / 1e9} GB free: the next process opens ahead of its answer: ${warm}`, async () => {
+    const s = setup(undefined, true, "grok", () => free);
+    const call: Message[] = [them("Ana: hi")];
+    for (let i = 0; i < VOICE_ANSWERS; i++) {
+      const { words } = await s.say(call);
+      call.push(me(words), them(`Ana: ${i}`));
+    }
+    expect(await s.say(call)).toMatchObject({ words: "answer 1", final: { timings: { warm } } });
+    expect(s.starts()).toHaveLength(2);
   });
 
 test("what of OpenCode's settings isn't ours", () => {

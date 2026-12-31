@@ -54,7 +54,7 @@ import { type DevinBrainTurnRequest, handleDevinBrainTurn } from "./brain-devin"
 import { type GrokBrainTurnRequest, handleGrokBrainTurn } from "./brain-grok";
 import { handleOpencodeBrainTurn, type OpencodeBrainTurnRequest, steerOpencodeTurn } from "./brain-opencode";
 import { routeWithPlan } from "./brain-route";
-import { StartsEach, staysOpen, type VoiceBrains, withVoice } from "./brain-voice";
+import { StartsEach, staysOpen, type VoiceBrains, wholeCli, withVoice } from "./brain-voice";
 import { type BrowserManager, browserSetupText } from "./browser";
 import type { BrowserViews } from "./browser-views";
 import { allowedMerge, commandApproval, mergeOf, ownBranches } from "./command-gate";
@@ -2631,8 +2631,8 @@ export class RequestRunner {
   /**
    * Room to open the process an agent speaks in a call with, on its own small floor. Its answers on an open one ask
    * for none, so a call never takes the room of the agents' work. Three per agent at most (`VoiceBrains`), so where
-   * memory isn't known there is no count. `whole`: one that takes a coding CLI's room, as any that starts for each answer
-   * does, and OpenCode 1 kept open (measured: 0.6 GB).
+   * memory isn't known there is no count. `whole` (`wholeCli`): one that takes a coding CLI's room, as it may have to
+   * start for each answer.
    */
   private admitVoice(whole: boolean) {
     const free = this.memAvailable();
@@ -2657,7 +2657,7 @@ export class RequestRunner {
     const { reclaimBrains: close, warmBrain } = this.ctx;
     let taken: ReturnType<typeof this.admitVoice> = null;
     const admit = () => {
-      taken = this.admitVoice(oneTurn || req.kind === "opencode");
+      taken = this.admitVoice(wholeCli(req.kind));
       return taken !== null;
     };
     let room = nothing || (!oneTurn && (await warmBrain?.(key).catch(() => false))) || admit();
