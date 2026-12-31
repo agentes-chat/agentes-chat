@@ -32,8 +32,7 @@ on:
   merge_group:
     types: [checks_requested]
   push:
-    # feat/workspace-apps: only while that branch is being built. It checks and never builds or publishes an image.
-    branches: [main, feat/workspace-apps]
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
