@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -140,6 +140,13 @@ describe("on hold: a line on top of the work area", () => {
 
 describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs the workspace", () => {
   const BILLING = "https://billing.example.com";
+  let restoreBilling = () => {};
+  beforeEach(async () => {
+    // The banner's code comes with it, and it waits unseen for the billing service's answer.
+    await import("@/components/SparePlanFirst");
+    restoreBilling = fakeBillingService();
+  });
+  afterEach(() => restoreBilling());
 
   test("on the Cloud, the plan's line says why it costs: a computer connected here doesn't replace it, one's own server is free", async () => {
     const state = seedState();
@@ -185,23 +192,20 @@ describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs
 
   test("a plan they already paid for comes first, waiting for a plan or after one ended, only to who manages billing", async () => {
     const waiting = { plan: "team", until: "2027-08-20", renews: false };
-    const restore = fakeBillingService(undefined, { waiting, plans: [{ key: "team", name: "Equipe" }] });
-    try {
-      const { state, set } = await open({ state: "hold", reason: "payment" }, false, null, { billingUrl: BILLING });
-      const words = () => screen().getByRole("region", { name: STATUS }).textContent?.replaceAll("\u00a0", " ");
-      const own = "Seu plano Equipe está pago até 20 ago 2027Nada é cobrado agora, e ele não renova.Usar aqui";
-      expect(words()).toBe(own);
-      await act(async () => fireEvent.click(screen().getByRole("button", { name: "Usar aqui" })));
-      await settle(4);
-      expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "hold"]);
-      await set({ state: "hold", reason: "ended" });
-      expect(words()).toBe(own);
-      cleanup();
-      await open({ state: "hold", reason: "ended" }, false, null, { billingUrl: BILLING, role: "member" });
-      expect(words()).toContain("O plano do agentes.chat deste workspace terminou");
-    } finally {
-      restore();
-    }
+    restoreBilling();
+    restoreBilling = fakeBillingService(undefined, { waiting, plans: [{ key: "team", name: "Equipe" }] });
+    const { state, set } = await open({ state: "hold", reason: "payment" }, false, null, { billingUrl: BILLING });
+    const words = () => screen().getByRole("region", { name: STATUS }).textContent?.replaceAll("\u00a0", " ");
+    const own = "Seu plano Equipe está pago até 20 ago 2027Nada é cobrado agora, e ele não renova.Usar aqui";
+    expect(words()).toBe(own);
+    await act(async () => fireEvent.click(screen().getByRole("button", { name: "Usar aqui" })));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "hold"]);
+    await set({ state: "hold", reason: "ended" });
+    expect(words()).toBe(own);
+    cleanup();
+    await open({ state: "hold", reason: "ended" }, false, null, { billingUrl: BILLING, role: "member" });
+    expect(words()).toContain("O plano do agentes.chat deste workspace terminou");
   });
 
   test("waiting for its first plan with only the right hand: no banner, its own words say it", async () => {
