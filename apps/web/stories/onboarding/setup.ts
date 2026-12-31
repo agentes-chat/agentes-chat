@@ -93,9 +93,9 @@ const PLAN_LIST = {
 
 /**
  * A story's `beforeEach`: the billing service answers its plan list, and the rest of its answer (`choice`, the
- * plan picked before signing up, or `waiting`, one already paid for).
+ * plan picked before signing up, `waiting`, one already paid for, or `plan`, the one in force).
  */
-export const billingSays = (says?: { choice?: object; waiting?: object }) => () => {
+export const billingSays = (says?: { choice?: object; waiting?: object; plan?: object }) => () => {
   const real = window.fetch;
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);

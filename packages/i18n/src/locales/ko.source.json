@@ -16103,6 +16103,30 @@
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
   },
+  "home.customize.open": {
+    "value": "Customize"
+  },
+  "home.customize.title": {
+    "value": "Customize Home"
+  },
+  "home.customize.show": {
+    "value": "Show on Home"
+  },
+  "home.customize.widgets": {
+    "value": "Widgets"
+  },
+  "home.customize.later": {
+    "value": "Shows up when there's something"
+  },
+  "home.customize.hide": {
+    "value": "Hide from Home"
+  },
+  "home.customize.hidden": {
+    "value": "“{{name}}” is hidden from Home"
+  },
+  "home.customize.organize": {
+    "value": "Organize widgets"
+  },
   "homeTeam.nameWorking": {
     "value": "{{name}} is working"
   },
@@ -16150,30 +16174,6 @@
   },
   "homeTeam.create": {
     "value": "Create your first agent"
-  },
-  "home.customize.open": {
-    "value": "Customize"
-  },
-  "home.customize.title": {
-    "value": "Customize Home"
-  },
-  "home.customize.show": {
-    "value": "Show on Home"
-  },
-  "home.customize.widgets": {
-    "value": "Widgets"
-  },
-  "home.customize.later": {
-    "value": "Shows up when there's something"
-  },
-  "home.customize.hide": {
-    "value": "Hide from Home"
-  },
-  "home.customize.hidden": {
-    "value": "“{{name}}” is hidden from Home"
-  },
-  "home.customize.organize": {
-    "value": "Organize widgets"
   },
   "notifications.title": {
     "value": "Inbox"
@@ -59948,8 +59948,11 @@
   "planMove.deleting": {
     "value": "Your plan stays yours and goes on renewing. You can use it in another workspace."
   },
+  "planMove.late": {
+    "value": "Your plan's last payment didn't go through, so it ends with this workspace."
+  },
   "planMove.how": {
-    "value": "It can go to another workspace you run that has no plan, with the same card, paid period and renewal. Nothing is charged now and nothing is refunded."
+    "value": "It can go to another workspace you run that has no plan, with the same card, the paid period, and the renewal if it's still on. Nothing is charged now and nothing is refunded."
   },
   "planMove.button": {
     "value": "Move my plan to {{name}}"
@@ -59971,6 +59974,12 @@
   },
   "sparePlan.use": {
     "value": "Use it here"
+  },
+  "sparePlan.skip": {
+    "value": "Without a plan, {{agent}} doesn't start working and the first delivery waits. You can use yours later, in the workspace."
+  },
+  "sparePlan.on": {
+    "value": "The {{name}} plan is in this workspace now. Its agents start in a moment."
   },
   "billing.open": {
     "value": "Open billing page"

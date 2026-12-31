@@ -25905,7 +25905,8 @@ export const ptBR = {
     cancel: "Cancelar a renovação",
     warning: "Seu plano continua com você e segue renovando. Use em outro workspace.",
     deleting: "Seu plano continua com você e segue renovando. Use em outro workspace.",
-    how: "Ele pode ir para outro workspace que você administra e que não tenha plano, com o mesmo cartão, o período já pago e a renovação. Nada é cobrado agora e nada é reembolsado.",
+    late: "O último pagamento do seu plano não passou, então ele termina com este workspace.",
+    how: "Ele pode ir para outro workspace que você administra e que não tenha plano, com o mesmo cartão, o período já pago e a renovação, se ela ainda estiver ativa. Nada é cobrado agora e nada é reembolsado.",
     button: "Mover meu plano para {{name}}",
     moving: "Seu plano está indo para {{name}}. Chega em cerca de um minuto.",
   },
@@ -25915,6 +25916,8 @@ export const ptBR = {
     renewsThen: "Nada é cobrado agora. Ele renova nessa data.",
     ends: "Nada é cobrado agora, e ele não renova.",
     use: "Usar aqui",
+    skip: "Sem um plano, {{agent}} não começa a trabalhar e a primeira entrega fica esperando. Dá para usar o seu depois, no workspace.",
+    on: "O plano {{name}} já está neste workspace. Os agentes começam em instantes.",
   },
   /** The billing service (ADR 0079): this server shows no plan, price or currency, only the way there. */
   billing: {

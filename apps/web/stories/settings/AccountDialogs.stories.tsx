@@ -169,6 +169,12 @@ export const DeletePaidWorkspace: StoryObj = {
   beforeEach: () => fakeBillingService({ name: "Team", next: { on: "2027-08-20", amount: "$360" } }),
 };
 
+/** Its plan's last payment failed: that plan ends with it. */
+export const DeleteLateWorkspace: StoryObj = {
+  ...DeletePaidWorkspace,
+  beforeEach: () => fakeBillingService({ name: "Team", late: { until: "2027-08-20" } }),
+};
+
 /** General › Reset or delete › Reset workspace: everything goes but the people. */
 export const ResetWorkspace: StoryObj = settingsScreen(GENERAL, {
   play: async () => {

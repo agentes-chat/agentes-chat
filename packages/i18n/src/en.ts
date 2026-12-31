@@ -26848,8 +26848,10 @@ export const en = {
     warning: "Your plan stays yours and goes on renewing. You can use it in another workspace.",
     /** On the phone, on the line of a workspace being deleted. */
     deleting: "Your plan stays yours and goes on renewing. You can use it in another workspace.",
-    /** Behind the ⓘ beside any of these lines. */
-    how: "It can go to another workspace you run that has no plan, with the same card, paid period and renewal. Nothing is charged now and nothing is refunded.",
+    /** In place of those lines when the last payment failed: deleting ends that plan at once. */
+    late: "Your plan's last payment didn't go through, so it ends with this workspace.",
+    /** Behind the ⓘ beside any of these lines but `late`. */
+    how: "It can go to another workspace you run that has no plan, with the same card, the paid period, and the renewal if it's still on. Nothing is charged now and nothing is refunded.",
     button: "Move my plan to {{name}}",
     moving: "Your plan is moving to {{name}}. It's there in about a minute.",
   },
@@ -26863,6 +26865,10 @@ export const en = {
     /** Its renewal was canceled. */
     ends: "Nothing is charged now, and it doesn't renew.",
     use: "Use it here",
+    /** Pressed "Not now" beside `use` (`onboarding.flow.plan.skipText` with nothing paid). */
+    skip: "Without a plan, {{agent}} doesn't start working and the first delivery waits. You can use yours later, in the workspace.",
+    /** Once a plan is in force here, until the workspace's hold lifts: nothing was paid just now. */
+    on: "The {{name}} plan is in this workspace now. Its agents start in a moment.",
   },
   /** The billing service (ADR 0079): this server shows no plan, price or currency, only the way there. */
   billing: {

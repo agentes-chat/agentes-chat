@@ -24545,7 +24545,8 @@
     "cancel": "Verlängerung kündigen",
     "warning": "Dein Tarif bleibt deiner und verlängert sich weiterhin. Du kannst ihn in einem anderen Workspace nutzen.",
     "deleting": "Dein Tarif bleibt deiner und verlängert sich weiterhin. Du kannst ihn in einem anderen Workspace nutzen.",
-    "how": "Er kann in einen anderen Workspace, den du verwaltest und der keinen Tarif hat, mit derselben Karte, dem bezahlten Zeitraum und der Verlängerung. Jetzt wird nichts berechnet und nichts erstattet.",
+    "late": "Die letzte Zahlung für deinen Tarif ist nicht durchgegangen, deshalb endet er mit diesem Workspace.",
+    "how": "Er kann in einen anderen Workspace, den du verwaltest und der keinen Tarif hat, mit derselben Karte, dem bezahlten Zeitraum und der Verlängerung, falls sie noch aktiv ist. Jetzt wird nichts berechnet und nichts erstattet.",
     "button": "Meinen Tarif nach {{name}} verschieben",
     "moving": "Dein Tarif wird nach {{name}} verschoben. In etwa einer Minute ist er da."
   },
@@ -24554,7 +24555,9 @@
     "renews": "Jetzt wird nichts berechnet. Er verlängert sich an diesem Tag für {{price}}.",
     "renewsThen": "Jetzt wird nichts berechnet. Er verlängert sich an diesem Tag.",
     "ends": "Jetzt wird nichts berechnet, und er verlängert sich nicht.",
-    "use": "Hier nutzen"
+    "use": "Hier nutzen",
+    "skip": "Ohne Tarif fängt {{agent}} nicht an zu arbeiten, und die erste Lieferung wartet. Du kannst deinen später im Workspace nutzen.",
+    "on": "Der Tarif {{name}} ist jetzt in diesem Workspace. Die Agenten starten gleich."
   },
   "billing": {
     "open": "Abrechnungsseite öffnen",

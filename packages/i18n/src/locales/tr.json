@@ -24465,7 +24465,8 @@
     "cancel": "Yenilemeyi iptal et",
     "warning": "Planınız sizde kalır ve yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
     "deleting": "Planınız sizde kalır ve yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
-    "how": "Yönettiğiniz ve planı olmayan başka bir çalışma alanına aynı kart, ödenmiş dönem ve yenilemeyle geçebilir. Şimdi ücret alınmaz ve iade yapılmaz.",
+    "late": "Planınızın son ödemesi gerçekleşmedi, bu yüzden plan bu çalışma alanıyla birlikte sona erer.",
+    "how": "Yönettiğiniz ve planı olmayan başka bir çalışma alanına aynı kart, ödenmiş dönem ve hâlâ açıksa yenilemeyle geçebilir. Şimdi ücret alınmaz ve iade yapılmaz.",
     "button": "Planımı {{name}} alanına taşı",
     "moving": "Planınız {{name}} alanına taşınıyor. Yaklaşık bir dakika içinde orada olur."
   },
@@ -24474,7 +24475,9 @@
     "renews": "Şimdi ücret alınmaz. O tarihte {{price}} karşılığında yenilenir.",
     "renewsThen": "Şimdi ücret alınmaz. O tarihte yenilenir.",
     "ends": "Şimdi ücret alınmaz ve plan yenilenmez.",
-    "use": "Burada kullan"
+    "use": "Burada kullan",
+    "skip": "Plan olmadan {{agent}} çalışmaya başlamaz ve ilk teslim bekler. Planınızı daha sonra çalışma alanından kullanabilirsiniz.",
+    "on": "{{name}} planı artık bu çalışma alanında. Ajanlar birazdan başlıyor."
   },
   "billing": {
     "open": "Faturalandırma sayfasını aç",

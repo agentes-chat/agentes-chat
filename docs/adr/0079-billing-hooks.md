@@ -361,11 +361,16 @@ it, and can be used in another workspace of theirs that has none.
   before.
 - **Where it shows.** The onboarding's plan step and the hold banner (waiting for a first plan, or after one ended), to
   whoever manages billing. Their one button is the billing link with no `plan`: the billing service offers the plan
-  first and moves it, then sends the person back as from a payment (`?paid=1`).
+  first and moves it, and says so on its own page, whose way back is the plain address: nothing was paid, so no
+  `?paid=1`. Back in the app before the hold lifts, a held workspace whose `offer.json` names a `plan` in force says
+  that plan starts in a moment, offers none, and asks `GET /me` again until the hold is gone. `org.standing` drops the
+  billing answer the app kept, so it always speaks of the plan as it is now.
 - **Deleting.** To its payer, the dialog and the line of a workspace being deleted say the paid date and the next charge,
   both from `plan` in `offer.json`, with the way to cancel the renewal: the billing link with `page=cancel` beside the
   token, as `theme` and `period` are. A billing service that doesn't know it opens its usual page. Any other owner reads
-  that the plan stays with whoever pays for it.
+  that the plan stays with whoever pays for it. A plan whose last payment failed (`late`) isn't kept: the billing service
+  ends it at the request, and the dialog says it ends with the workspace. On any billing hold there is no plan to speak
+  of.
 - With no workspace left there is no billing link, so the billing service cancels by the payer's email and a code, on
   a page of its own that the help and the Terms name.
 - Deleting an *account* still stops the renewals of the plans it pays for (ADR 0088 §9): nobody else could.

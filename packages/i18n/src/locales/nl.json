@@ -24656,7 +24656,8 @@
     "cancel": "Verlenging opzeggen",
     "warning": "Je abonnement blijft van jou en wordt nog steeds verlengd. Je kunt het in een andere werkruimte gebruiken.",
     "deleting": "Je abonnement blijft van jou en wordt nog steeds verlengd. Je kunt het in een andere werkruimte gebruiken.",
-    "how": "Het kan naar een andere werkruimte die je beheert en die geen abonnement heeft, met dezelfde kaart, de betaalde periode en de verlenging. Er wordt nu niets in rekening gebracht en niets terugbetaald.",
+    "late": "De laatste betaling van je abonnement is niet gelukt, dus het stopt samen met deze werkruimte.",
+    "how": "Het kan naar een andere werkruimte die je beheert en die geen abonnement heeft, met dezelfde kaart, de betaalde periode en de verlenging, als die nog aanstaat. Er wordt nu niets in rekening gebracht en niets terugbetaald.",
     "button": "Mijn abonnement naar {{name}} verplaatsen",
     "moving": "Je abonnement gaat naar {{name}}. Het is er over ongeveer een minuut."
   },
@@ -24665,7 +24666,9 @@
     "renews": "Er wordt nu niets in rekening gebracht. Het wordt op die datum verlengd voor {{price}}.",
     "renewsThen": "Er wordt nu niets in rekening gebracht. Het wordt op die datum verlengd.",
     "ends": "Er wordt nu niets in rekening gebracht, en het wordt niet verlengd.",
-    "use": "Hier gebruiken"
+    "use": "Hier gebruiken",
+    "skip": "Zonder abonnement begint {{agent}} niet met werken en wacht de eerste levering. Je kunt het jouwe later gebruiken, in de workspace.",
+    "on": "Het abonnement {{name}} zit nu in deze werkruimte. De agents beginnen zo."
   },
   "billing": {
     "open": "Factureringspagina openen",

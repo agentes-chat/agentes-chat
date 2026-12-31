@@ -391,7 +391,10 @@ describe("a plan its payer would lose with the workspace", () => {
   let restoreBilling = () => {};
   afterEach(() => restoreBilling());
   /** Their paid workspace at `path`, the billing service answering `plan`; `beta`: their other one, with no plan. */
-  const paid = async (path: string, extra: { deletion?: OrgDeletion; beta?: null; plan?: unknown } = {}) => {
+  const paid = async (
+    path: string,
+    extra: { deletion?: OrgDeletion; beta?: null; plan?: unknown; role?: Role } = {},
+  ) => {
     const { plan = RENEWS, ...rest } = extra;
     restoreBilling = fakeBillingService(plan);
     // The line on top's code comes with it.
@@ -444,6 +447,24 @@ describe("a plan its payer would lose with the workspace", () => {
     expect(within(dialog).getByRole("button", { name: "Cancelar a renovação" })).toBeTruthy();
   });
 
+  test("its last payment failed: the plan ends with the workspace, nothing kept, renewed or canceled", async () => {
+    await paid(`/org/${ORG_ID}/settings`, { beta: null, plan: { name: "Equipe", late: { until: DAY_OF } } });
+    const dialog = await asked();
+    expect(dialog.querySelector(".plan-kept")?.textContent).toBe(
+      "O último pagamento do seu plano não passou, então ele termina com este workspace.",
+    );
+    expect(within(dialog).queryByRole("button", { name: "Cancelar a renovação" })).toBeNull();
+  });
+
+  test("a payer who no longer manages billing reads that it goes on, with no way that would fail", async () => {
+    const deletion = { dueAt: soon(6), requestedAt: new Date().toISOString(), requestedBy: null };
+    const { state } = await paid(`/org/${ORG_ID}`, { deletion, beta: null, role: "member" });
+    const line = screen().getByRole("region", { name: "Status do workspace" });
+    expect(planLines(line)).toBe("Seu plano continua com você e segue renovando. Use em outro workspace.");
+    expect(within(line).queryByRole("button", { name: "Cancelar a renovação" })).toBeNull();
+    expect(state.calls.some((c) => c.method === "orgs.billingOffer")).toBe(false);
+  });
+
   test("being deleted, its line says the same and offers the move beside Restaurar until the date", async () => {
     const deletion = { dueAt: soon(6), requestedAt: new Date().toISOString(), requestedBy: null };
     const { state } = await paid(`/org/${ORG_ID}/settings`, { deletion });
@@ -461,9 +482,11 @@ describe("a plan its payer would lose with the workspace", () => {
     const dialog = await asked();
     expect(dialog.textContent).toContain("O plano dele continua com quem paga por ele.");
     expect(within(dialog).queryByRole("button", { name: /Mover meu plano|Cancelar a renovação/ })).toBeNull();
-    cleanup();
-    await open(`/org/${ORG_ID}/settings`, { state: withBilling(), standing: { state: "hold", reason: "payment" } });
-    expect((await asked()).textContent).not.toContain("O plano dele");
+    for (const reason of ["payment", "unpaid", "ended"]) {
+      cleanup();
+      await open(`/org/${ORG_ID}/settings`, { state: withBilling(), standing: { state: "hold", reason } });
+      expect((await asked()).textContent).not.toContain("O plano dele");
+    }
   });
 });
 

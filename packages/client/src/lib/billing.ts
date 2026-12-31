@@ -190,18 +190,28 @@ export function planFactsOf(json: unknown): PlanFacts | null {
 
 const planDay = (locale: string, day: string) => formatShortDate(locale, dateOnly(day).toISOString(), true);
 
+/** Drawn unseen by `keptPlan` while the billing service answers: a renewal, whose lines take the most room. */
+export const ANY_RENEWAL: PlanFacts = { name: "", next: { on: "2027-12-31", amount: "$000" } };
+
 /**
  * What becomes of the plan of a workspace being deleted, to whoever pays for it (ADR 0079): it stays theirs, paid until
  * its day, and deleting stops no renewal, so `renews` says the next one, or null once it was canceled. With no such day
- * known (no answer, a late payment), one line says it goes on.
+ * known (no answer), one line says it goes on. One whose last payment failed isn't paid for: it ends with the
+ * workspace. `hint`: what moving it takes along.
  */
-export function keptPlan(t: TFunction, locale: string, plan: PlanFacts | null) {
+export function keptPlan(
+  t: TFunction,
+  locale: string,
+  plan: PlanFacts | null,
+): { line: string; renews: string | null; hint?: string } {
+  if (plan?.late) return { line: t("planMove.late"), renews: null };
+  const hint = t("planMove.how");
   const day = plan?.ends ?? plan?.next?.on;
-  if (!day) return { line: t("planMove.warning"), renews: "" };
+  if (!day) return { line: t("planMove.warning"), renews: "", hint };
   const line = t("planMove.paid", { date: keepWhole(planDay(locale, day)) });
-  if (!plan?.next) return { line, renews: null };
+  if (!plan?.next) return { line, renews: null, hint };
   const { amount } = plan.next;
-  return { line, renews: amount ? t("planMove.renews", { amount }) : t("planMove.renewsThen") };
+  return { line, renews: amount ? t("planMove.renews", { amount }) : t("planMove.renewsThen"), hint };
 }
 
 /**

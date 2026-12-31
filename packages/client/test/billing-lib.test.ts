@@ -409,15 +409,24 @@ describe("a plan its payer goes on with after its workspace", () => {
   const t = ((key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key)) as TFunction;
   const day = "Aug\u00a020,\u00a02027";
 
-  test("deleting stops no renewal: its day and the next charge, only its day once canceled, never quiet with neither", () => {
+  test("deleting stops no renewal: its day and the next charge, only its day once canceled, never quiet with no answer", () => {
     const kept = (plan: PlanFacts | null) => keptPlan(t, "en", plan);
     const paid = `planMove.paid ${JSON.stringify({ date: day })}`;
+    const hint = "planMove.how";
     const next = { on: "2027-08-20", amount: "$360" };
-    expect(kept({ name: "Team", next })).toEqual({ line: paid, renews: 'planMove.renews {"amount":"$360"}' });
-    expect(kept({ name: "Team", next: { on: "2027-08-20" } })).toEqual({ line: paid, renews: "planMove.renewsThen" });
-    expect(kept({ name: "Team", ends: "2027-08-20" })).toEqual({ line: paid, renews: null });
-    for (const plan of [null, { name: "Team", late: {} }])
-      expect(kept(plan)).toEqual({ line: "planMove.warning", renews: "" });
+    expect(kept({ name: "Team", next })).toEqual({ line: paid, renews: 'planMove.renews {"amount":"$360"}', hint });
+    expect(kept({ name: "Team", next: { on: "2027-08-20" } })).toEqual({
+      line: paid,
+      renews: "planMove.renewsThen",
+      hint,
+    });
+    expect(kept({ name: "Team", ends: "2027-08-20" })).toEqual({ line: paid, renews: null, hint });
+    expect(kept(null)).toEqual({ line: "planMove.warning", renews: "", hint });
+  });
+
+  test("one whose last payment failed ends with the workspace: nothing kept, renewed or canceled", () => {
+    for (const late of [{}, { until: "2027-08-20" }])
+      expect(keptPlan(t, "en", { name: "Team", late })).toEqual({ line: "planMove.late", renews: null });
   });
 
   test("one no workspace uses reads whole or not at all, and says it renews unless told it doesn't", () => {

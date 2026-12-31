@@ -25351,7 +25351,8 @@
     "cancel": "Annulla il rinnovo",
     "warning": "Il tuo piano resta tuo e continua a rinnovarsi. Puoi usarlo in un altro spazio di lavoro.",
     "deleting": "Il tuo piano resta tuo e continua a rinnovarsi. Puoi usarlo in un altro spazio di lavoro.",
-    "how": "Può passare a un altro spazio di lavoro che gestisci e che non ha un piano, con la stessa carta, il periodo già pagato e il rinnovo. Ora non viene addebitato nulla e nulla viene rimborsato.",
+    "late": "L'ultimo pagamento del tuo piano non è andato a buon fine, quindi termina con questo spazio di lavoro.",
+    "how": "Può passare a un altro spazio di lavoro che gestisci e che non ha un piano, con la stessa carta, il periodo già pagato e il rinnovo, se è ancora attivo. Ora non viene addebitato nulla e nulla viene rimborsato.",
     "button": "Sposta il mio piano in {{name}}",
     "moving": "Il tuo piano si sta spostando in {{name}}. Arriva in circa un minuto."
   },
@@ -25360,7 +25361,9 @@
     "renews": "Ora non viene addebitato nulla. Si rinnova in quella data per {{price}}.",
     "renewsThen": "Ora non viene addebitato nulla. Si rinnova in quella data.",
     "ends": "Ora non viene addebitato nulla, e non si rinnova.",
-    "use": "Usa qui"
+    "use": "Usa qui",
+    "skip": "Senza un piano, {{agent}} non inizia a lavorare e la prima consegna aspetta. Puoi usare il tuo dopo, nel workspace.",
+    "on": "Il piano {{name}} ora è in questo spazio di lavoro. Gli agenti partono tra un attimo."
   },
   "billing": {
     "open": "Apri la pagina di fatturazione",

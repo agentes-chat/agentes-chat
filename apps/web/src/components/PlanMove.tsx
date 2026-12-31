@@ -11,6 +11,7 @@ export function PlanMoveButtons({ plan, size }: { plan: PlanMove; size?: "sm" })
       key={to.id}
       type="button"
       size={size}
+      wrap
       loading={move.isPending && move.variables === to.id}
       disabled={move.isPending}
       onClick={() => plan.start(to)}

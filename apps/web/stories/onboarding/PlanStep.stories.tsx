@@ -51,6 +51,17 @@ export const PlanAlreadyPaid: StoryObj = {
   beforeEach: billingSays({ waiting: { plan: "team", until: "2027-08-20", renews: true, price: "$360" } }),
 };
 
+/** Once it is used here: that it starts, and nothing to buy, until the workspace's hold lifts. */
+export const PlanUsedHere: StoryObj = {
+  ...screen("/onboarding", {
+    state: () => atPlan(),
+    play: async () => {
+      await expect(await page().findByText(/is in this workspace now/, {}, { timeout: 5000 })).toBeVisible();
+    },
+  }),
+  beforeEach: billingSays({ plan: { name: "Team", next: { on: "2027-08-20", amount: "$360" } } }),
+};
+
 /** "Not now" asks first: without a plan the agent doesn't start. */
 export const NotNow: StoryObj = screen("/onboarding", {
   state: () => atPlan(),
