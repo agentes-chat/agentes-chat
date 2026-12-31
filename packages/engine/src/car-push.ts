@@ -2,8 +2,7 @@ import { and, asc, type Database, desc, eq, gt, inArray, isNull, or, schema, sql
 import { serverText } from "@agenteschat/i18n";
 import { waitsOnPersonSql } from "./app-answers";
 import { isConfidential } from "./confidential";
-import { previewMeta, readableBody, snippetOf } from "./message-preview";
-import { fileIdsOf } from "./messages";
+import { fileNamesOf, previewMeta, readableBody, snippetOf } from "./message-preview";
 import { quietNoticeSql } from "./notices";
 import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
 import { PUSH_BODY_MAX, type PushLocale } from "./push-messages";
@@ -207,7 +206,7 @@ export async function carPushOf(
   const words = open.map((m) => `${several ? `${m.by}: ` : ""}${readableBody(m.body, m.meta)}`);
   const body = words.join("\n\n");
   const nameOf = body.includes("@") ? await namesIn(db, row.orgId, channelId) : () => null;
-  const files = open.reduce((n, m) => n + fileIdsOf(m.meta).length, 0);
+  const files = open.reduce((n, m) => n + fileNamesOf(m.meta).length, 0);
   return {
     aloud,
     messageId,
