@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { CAMERA, islandSize, islandTop } from "../src/features/island/logic";
+import { barHeight } from "../src/ui/bar-size";
 import { TOAST_SIDE } from "../src/ui/fold-room";
-import { paneBarHeight } from "../src/ui/pane-bar";
 
 const phone = { width: 390, camera: false, openHeight: 260, openMax: 640, touch: 48 };
 
@@ -20,7 +20,7 @@ test("opening a notice preserves both edges on a phone, a folded pane or a table
 test("a persistent request clears the bar, a new one starts at the same height it opens at", () => {
   for (const os of ["ios", "android"] as const) {
     const inset = os === "ios" ? 44 : 24;
-    expect(islandTop("small", inset, false, os)).toBe(inset + paneBarHeight(os));
+    expect(islandTop("small", inset, false, os)).toBe(inset + barHeight(os));
     expect(islandTop("pill", inset, false, os)).toBe(islandTop("open", inset, false, os));
     expect(islandTop("open", inset, false, os)).toBeGreaterThanOrEqual(inset);
   }

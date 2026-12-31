@@ -1345,7 +1345,7 @@ standIn("expo-router", () => ({
   DefaultTheme: { colors: {} },
 }));
 standIn("expo-router/react-navigation", () => ({
-  CommonActions: { navigate: (name: string) => ({ type: "NAVIGATE", payload: { name } }) },
+  TabActions: { jumpTo: (name: string) => ({ type: "JUMP_TO", payload: { name } }) },
   useFocusEffect,
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
@@ -1764,6 +1764,7 @@ standIn("react-native-gesture-handler", () => ({
   useLongPressGesture: (hold: Props) => ({ hold }),
   usePinchGesture: (pinch: Props) => ({ pinch }),
   useManualGesture: gesture,
+  useNativeGesture: gesture,
   useExclusiveGestures: together,
   useSimultaneousGestures: together,
   useCompetingGestures: together,
