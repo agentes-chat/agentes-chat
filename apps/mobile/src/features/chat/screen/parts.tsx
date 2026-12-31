@@ -37,7 +37,6 @@ import {
 } from "@/ui";
 import type { ComposerWords } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
-import { usePane } from "@/ui/pane";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useDirectory } from "../../shared/hooks";
 import { useVoiceComposer } from "../../voice/useVoiceComposer";
@@ -57,14 +56,12 @@ const useDockHeight = (dock: DockHeight) => useSyncExternalStore(dock.subscribe,
  * The keyboard's gesture area around the conversation and its dock, its offset the dock's room above the keys: on
  * Android the keyboard starts following a drag there. No `textInputNativeID`: with it the composer could stay down while
  * the keyboard was up (iOS 26); without it iOS takes no offset (the keyboard follows the finger from its own top edge).
- * The offset is whole points: a fractional one made the overscroll glitch. In a pane whose foot stands above the
- * window's (ADR 0212), `lift` holds that distance too, which is no part of the dock.
+ * The offset is whole points: a fractional one made the overscroll glitch.
  */
 export function DockGestureArea({ dock, lift, children }: { dock: DockHeight; lift: number; children: ReactNode }) {
   const height = useDockHeight(dock);
-  const below = usePane()?.below ?? 0;
   return (
-    <KeyboardGestureArea style={styles.grow} interpolator="ios" offset={Math.round(Math.max(0, height - lift + below))}>
+    <KeyboardGestureArea style={styles.grow} interpolator="ios" offset={Math.round(Math.max(0, height - lift))}>
       {children}
     </KeyboardGestureArea>
   );

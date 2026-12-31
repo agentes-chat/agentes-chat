@@ -1,6 +1,6 @@
 import { useIsPreview } from "expo-router";
 import { memo, type ReactNode, useEffect, useState } from "react";
-import { type LayoutChangeEvent, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -27,7 +27,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { usePane } from "@/ui/pane";
+import { useContentWidth } from "@/ui/area";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";
 import { WordCutText } from "@/ui/WordCutText";
@@ -37,12 +37,10 @@ import { StatusWordsText } from "../status/StatusWords";
 import {
   centredRoom,
   materialBarTitleRoom,
-  materialPanePill,
   NAME_MARK,
   NAME_MARK_ROOM,
   PILL,
   PILL_INSET,
-  panePillRoom,
   pillChrome,
   pillRoom,
 } from "./pill-room";
@@ -122,8 +120,7 @@ export interface HeaderPillProps {
    * How many of the bar's items stand on each side, the back button and "…" included (iOS): the slot is then the room
    * UIKit centres a title view in (`centredRoom`), so the pill stands in the middle of the screen whatever its width.
    * A conversation's bar has one a side (back · pill · "…"). Without it, the room between the back button and the
-   * right buttons (`pillRoom`: a computer's bar), which UIKit lays after the back button when the sides differ. A
-   * pane's bar (ADR 0212), ours, centres it by itself from `extraActions` and `leadRoom`.
+   * right buttons (`pillRoom`: a computer's bar), which UIKit lays after the back button when the sides differ.
    */
   sides?: BarSides | undefined;
   onHold?: () => void;
@@ -204,16 +201,12 @@ function GlassPill({
 }: HeaderPillProps) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const { width: screen } = useWindowDimensions();
+  const screen = useContentWidth();
   const inset = useSafeAreaInsets();
-  // In a pane (ADR 0212) the bar is the pane's: as wide as the pane, with no back button.
-  const pane = usePane();
-  const room = pane
-    ? panePillRoom(pane.width, extraActions, leadRoom)
-    : sides
-      ? // The bar's own width: the window's, less the side insets it keeps clear (a landscape notch, an iPad's edge).
-        centredRoom(screen - inset.left - inset.right, sides.left, sides.right, LIQUID, sides.back)
-      : pillRoom(screen, extraActions, leadRoom, LIQUID);
+  const room = sides
+    ? // The bar's own width: the page's, less the side insets it keeps clear (a landscape notch, an iPad's edge).
+      centredRoom(screen - inset.left - inset.right, sides.left, sides.right, LIQUID, sides.back)
+    : pillRoom(screen, extraActions, leadRoom, LIQUID);
 
   const [nameWidth, setNameWidth] = useState<number | null>(null);
   const [lineWidth, setLineWidth] = useState(0);
@@ -242,7 +235,7 @@ function GlassPill({
     set(Math.ceil(e.nativeEvent.layout.width));
 
   return (
-    <View style={[styles.slot, { width: room }, pane && styles.centred]} pointerEvents="box-none">
+    <View style={[styles.slot, { width: room }]} pointerEvents="box-none">
       {/* What the words measure, whole, with no room limit. */}
       <View
         style={styles.measure}
@@ -329,8 +322,7 @@ function GlassPill({
  * members, as tall as a name and its line, 12 off them), 16 of room (a list item's, from its avatar to its words), then
  * the name in Title Large (22/28, regular; its `mark` after it) over its line in Label Medium (12/16, medium, +0.5,
  * muted), each on one line, the name cut after its last whole word (`WordCutText`), before the bar's buttons
- * (`materialBarTitleRoom`: the native bar laid a long title, a thread's first words, out under "⋮"); in a pane it
- * stands in the pane's middle (`materialPanePill`). One ripple over the whole block answers a tap, and a hold (the
+ * (`materialBarTitleRoom`: the native bar laid a long title, a thread's first words, out under "⋮"). One ripple over the whole block answers a tap, and a hold (the
  * conversation switcher) with the system's long-press tick; a tap gives none. A line that rolls in stays on iOS.
  */
 function BarTitle({
@@ -348,19 +340,12 @@ function BarTitle({
   leadRoom = 0,
 }: HeaderPillProps) {
   const { colors } = useTheme();
-  // In a pane (ADR 0212) there is no back button beside it: the pane's bar holds it centred on the pane, by Material's
-  // numbers (its keyline, its 48-point icon buttons), and clear of the buttons when the pane is short of room.
-  const pane = usePane();
-  const { width: screen } = useWindowDimensions();
+  const screen = useContentWidth();
   const inset = useSafeAreaInsets();
-  const box = pane ? materialPanePill(pane.width, extraActions, leadRoom) : null;
-  const room = pane ? null : materialBarTitleRoom(screen - inset.left - inset.right, extraActions, leadRoom);
-  const words = (box ? box.room : (room ?? 0)) - (lead ? leadSize + leadGap : 0) - (mark ? NAME_MARK_ROOM : 0);
+  const room = materialBarTitleRoom(screen - inset.left - inset.right, extraActions, leadRoom);
+  const words = room - (lead ? leadSize + leadGap : 0) - (mark ? NAME_MARK_ROOM : 0);
   return (
-    <View
-      style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : { maxWidth: room ?? undefined }}
-      pointerEvents="box-none"
-    >
+    <View style={{ maxWidth: room }} pointerEvents="box-none">
       <Pressable
         onPress={onPress}
         disabled={!onPress && !onHold}
@@ -497,7 +482,6 @@ function SlidingText({
 const styles = StyleSheet.create({
   slot: { alignItems: "center" },
   // In a pane (ADR 0212) the pill stands in the middle of the bar on every platform: there is no back button beside it.
-  centred: { alignItems: "center" },
   measure: { position: "absolute", top: 0, left: 0, width: 1000, alignItems: "flex-start", opacity: 0 },
   pill: {
     flexDirection: "row",

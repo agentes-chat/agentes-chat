@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   backGrows,
   centredRoom,
   materialBarTitleRoom,
-  materialPanePill,
   NAME_MARK_ROOM,
   PILL,
   PILL_INSET,
@@ -82,24 +79,6 @@ describe("the room UIKit centres a title in: the wider side mirrored, 2 points o
     // The wider side counts, whichever it is.
     expect(centredRoom(402, 1, 2, true, backGrows("3"))).toBe(centredRoom(402, 1, 2));
   });
-});
-
-test("Android's title in a pane stands in the pane's middle, by Material's numbers, and clear of the buttons when short of room", () => {
-  // "…" alone (a 48-point button 4 from the edge, the title's 4 before it: 56 at the end): 368 wide, 40 past the
-  // 16-point keyline, so 56 from either edge.
-  expect(materialPanePill(480, 0, 0)).toEqual({ room: 368, shift: 40 });
-  // The computer and "…", then with the agent's tasks counted first (a 57-point view).
-  expect(materialPanePill(480, 1, 0)).toEqual({ room: 272, shift: 88 });
-  expect(materialPanePill(480, 1, 57)).toEqual({ room: 158, shift: 145 });
-  // A narrow pane with everything in the bar: its face and a few letters, ending where the buttons' room starts
-  // (360 - 161) rather than centred under them.
-  expect(materialPanePill(360, 1, 57)).toEqual({ room: 96, shift: 87 });
-  const pill = readFileSync(join(import.meta.dir, "../src/features/chat/HeaderPill.tsx"), "utf8");
-  const bar = pill.slice(pill.indexOf("function BarTitle("), pill.indexOf("const styles = StyleSheet.create("));
-  expect(bar).toContain("const box = pane ? materialPanePill(pane.width, extraActions, leadRoom) : null;");
-  expect(bar).toContain(
-    "style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : { maxWidth: room ?? undefined }}",
-  );
 });
 
 test("Android's title in its own bar ends before the bar's buttons, however long its words", () => {
