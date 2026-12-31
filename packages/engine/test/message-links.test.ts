@@ -404,6 +404,57 @@ describe("read_conversation", () => {
       expect(await read(ctx, input)).toEqual({ content: missing, isError: true });
   });
 
+  test("a private channel the agent is in says it is read only from inside it, where everyone here is in it too", async () => {
+    f = await setup({ contextTools: true });
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const say = (channelId: string, body: string, userId = f.owner.id) =>
+      insertMessage(f.db, { orgId: f.org.id, channelId, author: { type: "person", userId }, body });
+    const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "diretoria", visibility: "private" });
+    await addChannelMember(f.db, f.owner.id, f.org.id, secret.id, { agentId: f.agent.id });
+    const inside = await say(secret.id, "fechado");
+    const everyWay = [
+      { channel: "#Diretoria" },
+      { message: inside.id },
+      { message: messageLink(f.org.id, inside) },
+      { thread_id: inside.id },
+      { thread_id: secret.id },
+    ];
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const mine = await runOn(dm.id, (await say(dm.id, "lê a diretoria")).id);
+    for (const input of everyWay) {
+      const out = await read(mine, input);
+      expect(out.isError).toBe(true);
+      expect(out.content).toContain("You are in #diretoria, but it is a private channel");
+      expect(out.content).not.toContain("fechado");
+    }
+
+    // Someone who isn't in it, or a conversation others read, never hears of it.
+    const missing = (await read(mine, { channel: "nada" })).content;
+    expect(missing).toStartWith("Not found");
+    const herDm = await openDm(f.db, bia.id, f.org.id, { agentId: f.agent.id });
+    const hers = await runOn(herDm.id, (await say(herDm.id, "lê a diretoria", bia.id)).id);
+    const open = await runOn(f.general.id, (await say(f.general.id, "@dev lê a diretoria")).id);
+    for (const ctx of [hers, open])
+      for (const input of everyWay) expect(await read(ctx, input)).toEqual({ content: missing, isError: true });
+
+    // A run started in the channel reads it, as the refusal says.
+    const there = await runOn(secret.id, (await say(secret.id, "@dev lê aqui")).id);
+    expect((await read(there, { channel: "diretoria" })).content).toContain("fechado");
+  });
+
+  test("a channel's name is found in any case, a personal workspace's kept as written too", async () => {
+    f = await setup({ contextTools: true });
+    const trip = await createChannel(f.db, f.owner.id, f.org.id, { name: "viagem" });
+    await f.db.update(schema.channels).set({ name: "Viagem pra Lisboa" }).where(eq(schema.channels.id, trip.id));
+    await addChannelMember(f.db, f.owner.id, f.org.id, trip.id, { agentId: f.agent.id });
+    const say = (channelId: string, body: string) =>
+      insertMessage(f.db, { orgId: f.org.id, channelId, author: { type: "person", userId: f.owner.id }, body });
+    await say(trip.id, "o voo sai às nove");
+    const ctx = await runOn(f.general.id, (await say(f.general.id, "@dev que horas é o voo?")).id);
+    for (const channel of ["Viagem pra Lisboa", "#viagem pra lisboa"])
+      expect((await read(ctx, { channel })).content).toContain("o voo sai às nove");
+  });
+
   test("thread_id takes the id of a DM the agent may read here", async () => {
     f = await setup({ contextTools: true });
     const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
