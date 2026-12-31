@@ -2449,7 +2449,7 @@
       "ends": "Bezahlt bis {{date}}. Er verlängert sich danach nicht mehr.",
       "unknown": "Er verlängert sich weiterhin, es sei denn, du hast ihn gekündigt oder die letzte Zahlung ist fehlgeschlagen.",
       "late": "Die letzte Zahlung ist nicht durchgegangen, deshalb endet er mit diesem Workspace.",
-      "lateMove": "Die letzte Zahlung ist nicht durchgegangen. Er endet mit diesem Workspace, wenn du ihn nicht vorher verschiebst.",
+      "lateMove": "Die letzte Zahlung ist nicht durchgegangen. Nutze ihn vorher woanders, sonst endet er mit diesem Workspace.",
       "onWeb": "Um die Verlängerung zu kündigen, nutze das Web.",
       "move": "Tarif in {{name}} nutzen",
       "short": {
