@@ -148,7 +148,8 @@ place read kept across sizes. The rest of this ADR stands.
    what is opened comes. A picture, a presentation and the usage's story take the whole window.
 4. **What is picked in the list takes the page's place**, with no slide, and the row of what is open stays marked. What
    the page itself opens is pushed over it, as on a phone, and its bar has the way back. Which of the two a press meant
-   is where the finger came down (`columns.touched`). A form not saved asks before it is left, as it does going back.
+   is where the finger came down (`columns.touched`). A sheet asked for on either side comes over the window, the page
+   under it as it was. A form not saved asks before it is left, as it does going back.
 5. **Folding, opening and turning move nothing.** The page's stack keeps its place in the app's tree in all three
    layouts, so what is open stays as it was: the scroll, what is being typed, what stands over it. Closed, the page is
    the phone's screen and the way back leads to the places. Only the column is drawn again.
