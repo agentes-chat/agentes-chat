@@ -166,7 +166,12 @@ async function world(
       if (request.op === "brain.warm") {
         warms.push(request);
         const end = request.voice?.end === true;
-        if (startEach.has(request.kind)) return { open: false, started: false, startsEach: true };
+        if (startEach.has(request.kind))
+          return {
+            open: false,
+            started: false,
+            ...(status.protocol >= VOICE_OPEN_PROTOCOL ? { startsEach: true } : {}),
+          };
         const started = !end && !processes.has(request.session.id);
         if (end) processes.delete(request.session.id);
         else processes.add(request.session.id);
@@ -1046,14 +1051,24 @@ test("a computer that says its CLI can't stay open: the next agent decides, and 
   for (let i = 0; i < 2; i++) expect((await w.ask()).said).toBe("On it.");
 });
 
-test("a decision its computer refuses goes by the rule at once, and that agent isn't asked again", async () => {
-  const w = await world();
-  await onCodex(w, MACHINE_PROTOCOL_VERSION);
-  w.startEach.add("codex");
-  await w.join(w.bia.id);
-  expect(await w.who("is it out")).toMatchObject({ reason: "rule", failed: "unsupported" });
-  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
-});
+for (const [protocol, minutes] of [
+  [VOICE_CODEX_PROTOCOL, 1],
+  [VOICE_OPEN_PROTOCOL - 1, 1],
+  [VOICE_OPEN_PROTOCOL, 10],
+] as const)
+  test(`a decision a computer at ${protocol} refuses goes by the rule at once, and that agent isn't asked again for ${minutes} min`, async () => {
+    const w = await world();
+    await onCodex(w, protocol);
+    w.startEach.add("codex");
+    await w.join(w.bia.id);
+    const refused = { reason: "rule", failed: "unsupported" };
+    expect(await w.who("is it out")).toMatchObject(refused);
+    expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+    setSystemTime(Date.now() + minutes * 60_000 - 5_000);
+    expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+    setSystemTime(Date.now() + 10_000);
+    expect(await w.who("is it out")).toMatchObject(refused);
+  });
 
 test("a computer whose program starts Codex for each answer opens nothing for it, and never decides", async () => {
   const w = await world();

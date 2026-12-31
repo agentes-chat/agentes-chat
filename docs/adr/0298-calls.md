@@ -506,7 +506,8 @@ plan never leaves its computer.
   `startsEach` where one can't, a decision about who answers is refused there at once (`unsupported`), and an answer that
   had to start its CLI says `cold: "exec"`. That agent isn't asked to decide for 10 minutes, and the next one is. A start
   that only failed says neither, and is tried again. Below 132 the server asks only the CLIs it knows stay open there, as
-  an older runner would start any other for a decision.
+  an older runner would start any other for a decision, and one that refuses is asked again after a minute: that runner says
+  the same of a start that only failed.
 - **Codex's process** (`brain-voice-codex.ts`) is a `codex app-server` with one ephemeral thread, a Codex turn per
   answer. Codex isolates the thread (`isolatedDynamicTools`, experimental in codex-cli 0.180.0): the model is given our
   text and no tool at all, no MCP server and no instructions of the person's. The runner goes on only where Codex says it

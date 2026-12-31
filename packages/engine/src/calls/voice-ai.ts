@@ -1523,7 +1523,9 @@ export async function decideOnOwnAi(
     if ("failed" in told) {
       const { code } = told.failed;
       const moment = code === "busy" || code === "machine_offline";
-      passOver(deps, call, s, moment ? CALL_READY_EVERY_MS : code === "unsupported" ? STARTS_EACH_MS : REFUSED_MS);
+      // An older runner says so of a start that only failed too.
+      const never = code === "unsupported" && ai.on === "computer" && ai.protocol >= VOICE_OPEN_PROTOCOL;
+      passOver(deps, call, s, moment ? CALL_READY_EVERY_MS : never ? STARTS_EACH_MS : REFUSED_MS);
       return { ...(await byRule()), failed: code };
     }
     const aside = parseAside(told.text);
