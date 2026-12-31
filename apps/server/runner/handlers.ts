@@ -2650,8 +2650,9 @@ export class RequestRunner {
     if (this.closed) return;
     if (room && !controller.signal.aborted) {
       await this.run(id, req, controller);
-      // Its CLI is gone with its answer: the room is there again.
-      if (oneTurn) this.admitted = this.admitted.filter((a) => a !== taken);
+      // Gone with its answer, its CLI gives the room back. One that may stay open starts for each answer where it can't.
+      if (oneTurn || !(await warmBrain?.(key).catch(() => false)))
+        this.admitted = this.admitted.filter((a) => a !== taken);
       return;
     }
     this.inflight.delete(id);

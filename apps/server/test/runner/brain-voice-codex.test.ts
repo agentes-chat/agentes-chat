@@ -311,13 +311,17 @@ test.if(posix)(
   },
 );
 
-test.if(posix)("one still starting as the runner stops is closed at once", async () => {
+test.if(posix)("one still starting holds its sign-in, and is closed at once as the runner stops", async () => {
   const s = setup("mute");
   const warm = s.warm();
   await waitFor(() => s.starts().length === 1);
+  expect(withVoice(undefined, s.v, "codex")?.holds(ACCOUNT)).toBe(true);
+  const stopped = Date.now();
   s.v.close();
   expect(await warm).toEqual({ open: false, started: false });
   await waitFor(() => !alive(s.starts()[0]?.pid));
+  // Not after the 25 s a start at the join may take.
+  expect(Date.now() - stopped).toBeLessThan(10_000);
 });
 
 for (const [file, text] of [
@@ -331,6 +335,13 @@ for (const [file, text] of [
     expect((await s.say([them("Ana: hi")])).final).toMatchObject({ text: "answer by exec" });
     expect(s.starts().map((l) => l.start)).toEqual(["exec"]);
   });
+
+test.if(posix)("an endpoint of the home's own is set back, however its key is written", async () => {
+  const s = setup();
+  writeFileSync(path.join(s.account, "config.toml"), '"openai_base_url" = "https://proxy.example.com/v1"');
+  await s.warm();
+  expect(s.starts()[0]?.args).toContain('openai_base_url=""');
+});
 
 test.if(posix)("who answers next is never asked of a Codex that starts for it", async () => {
   const s = setup("no_app");

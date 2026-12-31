@@ -390,6 +390,25 @@ test("an answer by a CLI that starts for each takes a coding CLI's room, and onl
   expect(t.sent.filter((f) => f.ok)).toHaveLength(3);
 });
 
+test("a process that didn't stay open gives its room back with its answer; one that did still counts", async () => {
+  const open = { now: false };
+  const t = admission({ now: VOICE_MIN_FREE_BYTES }, open);
+  const say = async (id: string, opens = false) => {
+    const before = t.release.length;
+    const done = t.runner.start(id, answer());
+    await waitFor(() => t.release.length === before + 1);
+    open.now = opens;
+    t.release[before]?.();
+    await done;
+  };
+  for (let i = 0; i < 3; i++) await say(`x${i}`);
+  await say("o", true);
+  expect(t.sent.filter((f) => f.ok)).toHaveLength(4);
+  open.now = false;
+  await t.runner.start("over", answer());
+  expect(t.sent.at(-1)).toMatchObject({ id: "over", ok: false, error: { code: "no_slot" } });
+});
+
 test("a dropped link stops an answer at once, while the agent's own turn runs on", async () => {
   const t = admission({ now: 64e9 }, { now: true });
   void t.runner.start("work", { op: "brain.turn", runId: "run-work", agent: ANA } as unknown as MachineRequest);
