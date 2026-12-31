@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
 import { needsHeaderBlur } from "@/lib/nav";
 import { coverTransform, progress } from "@/lib/parallax";
 import { CoverContext } from "@/sky/clock";
@@ -27,11 +28,20 @@ import { useReducedMotion, useTheme } from "./theme";
 export function useCoverScroll(rest = 0) {
   const y = useSharedValue(0);
   const restOffset = useSharedValue(rest);
+  const offset = useSharedValue(-rest);
+  // A bar measured late (the iPhone Duo's, open) moves where the list rests, and the list with it, which may tell of
+  // its move before this does: counted from the old place, a page at rest stayed "pulled" until the next scroll.
   useEffect(() => {
-    restOffset.value = rest;
-  }, [rest, restOffset]);
+    scheduleOnUI(() => {
+      "worklet";
+      if (restOffset.get() === rest) return;
+      restOffset.set(rest);
+      y.set(offset.get() + rest);
+    });
+  }, [rest, restOffset, offset, y]);
   const onScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
+      offset.value = e.contentOffset.y;
       y.value = e.contentOffset.y + restOffset.value;
     },
   });
