@@ -1,5 +1,6 @@
 import { expect, mock, test } from "bun:test";
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
+import { notification } from "../../web/test/fakes/notifications";
 import { ENG_ID, ORG_ID, on, press, seedState, settle, show, words } from "./render";
 
 const nothing = () => null;
@@ -90,6 +91,7 @@ mock.module("expo-router", () => ({
 const { default: RootLayout } = await import("../app/_layout");
 const { default: AppLayout } = await import("../app/(app)/_layout");
 const { PushProvider } = await import("../src/providers/push");
+const { island } = await import("../src/features/island/island");
 const { noteLaunched } = await import("../src/lib/after-launch");
 
 /**
@@ -171,4 +173,27 @@ test("what breaks outside the signed-in screens says so and draws again, instead
   broken = false;
   await press("Try again");
   expect(words()).not.toContain("Something went wrong");
+});
+
+test("a notice stands over the app, and not over the screen of a suspended workspace", async () => {
+  const shown = async (standing?: object) => {
+    const state = seedState();
+    Object.assign(state.me?.organizations[0] ?? {}, { standing });
+    await show(
+      <>
+        <RootLayout />
+        <AppLayout />
+      </>,
+      { state },
+    );
+    firstFrameUp();
+    await settle(8);
+    await act(async () => island.arrive(notification({ id: "n1", kind: "mention" })));
+    const over = document.querySelector("[data-over-sheets]") !== null;
+    await act(async () => island.dismiss("n1"));
+    return over;
+  };
+  expect(await shown()).toBe(true);
+  expect(await shown({ state: "suspended", reason: null })).toBe(false);
+  expect(words()).toContain("is unavailable");
 });

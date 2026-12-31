@@ -2,7 +2,7 @@ import { type ReconnectCause, reconnectCause, useApi, useReconnectCause } from "
 import { useNetworkState } from "expo-network";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRealtime } from "@/providers/realtime";
 import { CHROME_MAX_SCALE, FADE_IN, LineIcon, Pressable, Text, TextCap, useTheme, weights } from "@/ui";
@@ -45,6 +45,7 @@ export function ReconnectPill() {
 export function ReconnectLine({ style }: { style?: ViewStyle }) {
   const { t } = useTranslation();
   const { colors, reducedMotion: reduced } = useTheme();
+  const { width } = useWindowDimensions();
   const now = useReconnecting();
   if (!now) return null;
   const { cause, retry } = now;
@@ -52,7 +53,7 @@ export function ReconnectLine({ style }: { style?: ViewStyle }) {
     <Animated.View entering={reduced ? undefined : FADE_IN} accessibilityRole="alert" style={[styles.line, style]}>
       <TextCap max={CHROME_MAX_SCALE}>
         <View style={styles.why}>
-          <LineIcon variant="footnote" name={ICON[cause]} size={16} color={colors.muted} />
+          {width < ROOM ? null : <LineIcon variant="footnote" name={ICON[cause]} size={16} color={colors.muted} />}
           <Text variant="footnote" tone="muted" style={styles.words}>
             {t(`reconnect.${cause}`)}
           </Text>
@@ -74,6 +75,8 @@ export function ReconnectLine({ style }: { style?: ViewStyle }) {
 }
 
 const LINE = TOOL_H;
+/** On a narrower phone the longest languages need the icon's room to stay on one line, most of all in a short sheet. */
+const ROOM = 390;
 /** A finger's target, past the line. */
 const SLOP = { top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2, left: SPACE[2], right: SCREEN_X };
 

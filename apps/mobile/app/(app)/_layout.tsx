@@ -39,6 +39,7 @@ import { useVoiceOutbox } from "@/features/voice/useVoiceOutbox";
 import { useWatchLink } from "@/features/watch/link";
 import { afterLaunch } from "@/lib/after-launch";
 import { warmHaptics } from "@/lib/app-perf";
+import { suspendedOf } from "@/lib/org-choice";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
@@ -98,8 +99,9 @@ export default function AppLayout() {
       <LiveActivityWork />
       {/* The agents' and people's faces, which the phone's pushes show in place of the app's icon. */}
       <PushFacesWork />
-      {/* What reaches me while the app is open, out of the camera's island (ADR 0071 §9). */}
-      <NoticeIsland />
+      {/* What reaches me while the app is open, out of the camera's island (ADR 0071 §9). Its layer is over the app's
+          root too, where a suspended workspace's screen covers the rest. */}
+      {suspendedOf(org.state.orgs, org.state.orgId) ? null : <NoticeIsland />}
       {/* The live connection down for two minutes: why, and one way out. */}
       <ReconnectPill />
       {/* What other apps share through the system's share sheet opens "Compartilhar com…". */}
