@@ -2,7 +2,7 @@ import { dayLabel } from "@agenteschat/client/lib/format";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import { Text, useFoldRoom, useTheme } from "@/ui";
+import { Text, usePageFoldRoom, useTheme } from "@/ui";
 
 /**
  * Android draws no ring around a raised surface (`appShadows`), and in its dark theme the raised tone is the bubbles' own:
@@ -25,7 +25,7 @@ export function DatePill({ day, shown, top }: { day: string | null; shown: Share
   const { t, i18n } = useTranslation();
   const { colors, shadows } = useTheme();
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));
-  const room = useFoldRoom();
+  const room = usePageFoldRoom();
   if (!day) return null;
   return (
     <Animated.View

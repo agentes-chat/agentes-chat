@@ -19,7 +19,7 @@ import {
   insetPastFold,
   padPastFold,
   Text,
-  useFoldRoom,
+  usePageFoldRoom,
   useReducedMotion,
   useTheme,
 } from "@/ui";
@@ -236,7 +236,7 @@ export function ChannelWelcome({
   const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: y.get() }] }));
   // Over a whole window folded like a book (ADR 0212), the card and its buttons drop into the half past the fold, as
   // what comes and goes does; in a column it stays where it is.
-  const room = useFoldRoom();
+  const room = usePageFoldRoom();
 
   if (!shows || !me) return null;
 

@@ -4,9 +4,11 @@ import {
   besideFold,
   FOLD_GAP,
   foldRoom,
+  footSides,
   insetPastFold,
   NO_FOLD,
   padPastFold,
+  roomInPage,
   sameWindowFold,
   sidesPastFold,
   TOAST_SIDE,
@@ -92,6 +94,26 @@ describe("what keeps clear of the fold (ADR 0212)", () => {
     expect(sidesPastFold(insets, null)).toBe(insets);
     expect(sidesPastFold({ left: 47, right: 47 }, trailing)).toEqual({ left: 500, right: 47 });
     expect(sidesPastFold({ left: 47, right: 300 }, leading)).toEqual({ left: 47, right: 300 });
+  });
+});
+
+describe("a page clear of the system's sides (ADR 0212)", () => {
+  // The clock and the bar's buttons take 100 at one side of the window, the page the rest.
+  const trailing = { left: 500, right: 0, side: "trailing" as const };
+  const leading = { left: 0, right: 260, side: "leading" as const };
+
+  test("the fold is as far from the page's side as from the window's, less what the system keeps there", () => {
+    expect(roomInPage(trailing, { left: 0, right: 100 })).toEqual(trailing);
+    expect(roomInPage(trailing, { left: 100, right: 0 })).toEqual({ ...trailing, left: 400 });
+    expect(roomInPage(leading, { left: 0, right: 100 })).toEqual({ ...leading, right: 160 });
+    // What the system keeps reaches past the fold: nothing left to clear.
+    expect(roomInPage(leading, { left: 0, right: 300 })).toEqual({ ...leading, right: 0 });
+  });
+
+  test("what floats at a page's foot starts at its column or at the fold, the further in, never past both", () => {
+    expect(footSides(20, 60, null)).toEqual({ left: 80, right: 80 });
+    expect(footSides(20, 60, trailing)).toEqual({ left: 520, right: 80 });
+    expect(footSides(20, 0, leading)).toEqual({ left: 20, right: 280 });
   });
 });
 

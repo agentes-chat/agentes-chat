@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
-import { Button, Filters, Icon, IconButton, insetPastFold, Segmented, Text, useFoldRoom, useTheme } from "@/ui";
+import { Button, Filters, Icon, IconButton, insetPastFold, Segmented, Text, usePageFoldRoom, useTheme } from "@/ui";
 import { barTitleStyle } from "@/ui/navigation";
 import { ThemeSchemeOverride } from "@/ui/theme";
 import { Constellation } from "../constellation/Constellation";
@@ -122,7 +122,7 @@ function NightMap() {
   const { height } = useWindowDimensions();
   // Folded like a book (ADR 0212), the line that opens the page (a button as wide as the screen) keeps to the half
   // past the fold; the night passes under it.
-  const foldSide = useFoldRoom();
+  const foldSide = usePageFoldRoom();
   const [filter, setFilter] = useState<MapFilter>("all");
   const [alone, setAlone] = useState(false);
   // Only while the map is on top: a page pushed over it keeps the system's back for itself.

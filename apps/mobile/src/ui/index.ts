@@ -266,4 +266,4 @@ export { createTray, type Tray, trayInFront, useSheetWay } from "./tray";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";
 export { useChanges } from "./useChanges";
 export { useLeaving } from "./useLeaving";
-export { DuoProvider, useFoldRoom, useWide, useWindowFold } from "./WindowShape";
+export { DuoProvider, useFoldRoom, usePageFoldRoom, useWide, useWindowFold } from "./WindowShape";

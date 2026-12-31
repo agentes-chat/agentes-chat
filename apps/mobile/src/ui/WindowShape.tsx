@@ -1,12 +1,15 @@
 import { requireNativeView, requireOptionalNativeModule } from "expo";
 import { type ComponentType, createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { Platform, StyleSheet, useWindowDimensions, type ViewProps } from "react-native";
-import { AreaContext } from "./area";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AreaContext, useReadableSide } from "./area";
 import {
   activeWindowFold,
   type FoldRoom,
   foldRoom,
+  footSides,
   NO_FOLD,
+  roomInPage,
   sameWindowFold,
   type WindowFold,
   windowFoldOf,
@@ -67,6 +70,16 @@ export function useFoldRoom(): FoldRoom | null {
   const fold = inColumn ? null : activeWindowFold(windowFold);
   return useMemo(() => foldRoom(width, fold), [width, fold]);
 }
+
+/** `useFoldRoom` for what stands in a page, as insets from the page's own sides (`roomInPage`). */
+export function usePageFoldRoom(): FoldRoom | null {
+  const room = useFoldRoom();
+  const { left, right } = useSafeAreaInsets();
+  return useMemo(() => room && roomInPage(room, { left, right }), [room, left, right]);
+}
+
+/** Where what floats at the page's foot stands, `side` in (`footSides`). */
+export const useFootSides = (side: number) => footSides(side, useReadableSide(), usePageFoldRoom());
 
 /**
  * Reads the window's size class (`useWide`) and its fold (`useWindowFold`) once for the whole app, through a hidden

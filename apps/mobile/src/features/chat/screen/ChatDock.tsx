@@ -25,8 +25,8 @@ import {
   motion,
   padPastFold,
   Text,
-  useFoldRoom,
   useLeaving,
+  usePageFoldRoom,
   useReducedMotion,
   useTheme,
 } from "@/ui";
@@ -292,7 +292,7 @@ export function ChatDock({
     [onQuote],
   );
   const answered = useMemo(() => composerQuote(onQuote), [composerQuote, onQuote]);
-  const room = useFoldRoom();
+  const room = usePageFoldRoom();
   const rise = useAnimatedStyle(() => ({
     transform: [{ translateY: -composerLift(keyboardAt.height.get(), keyboardAt.progress.get(), lift) }],
   }));

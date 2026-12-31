@@ -2,7 +2,6 @@ import { type ReactNode, useMemo } from "react";
 import { Platform, StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useReadableSide } from "./area";
 import { useFootRide } from "./Dock";
 import { DOCK, footGround, footOver } from "./dock-shape";
 import { FootGround } from "./TabFoot";
@@ -10,7 +9,7 @@ import { os } from "./Text";
 import { ToastAnchorInView } from "./Toast";
 import { useTheme } from "./theme";
 import { LEAVES } from "./useFieldSurface";
-import { useFoldRoom } from "./WindowShape";
+import { useFootSides } from "./WindowShape";
 
 /**
  * A page's one action (ADR 0339), its ink button at the page's foot: where its glass would stand (`Dock`), between the
@@ -34,8 +33,7 @@ export function PageFoot({
 }) {
   const { colors, reducedMotion } = useTheme();
   const insets = useSafeAreaInsets();
-  const side = DOCK.side + useReadableSide();
-  const fold = useFoldRoom();
+  const sides = useFootSides(DOCK.side);
   const rest = footOver(os, insets.bottom);
   const lift = useFootRide(rest, bar);
   const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
@@ -45,7 +43,7 @@ export function PageFoot({
       <FootGround bar={ground} color={colors.bg} />
       <Animated.View
         onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
-        style={[styles.foot, { bottom: rest, left: side + (fold?.left ?? 0), right: side + (fold?.right ?? 0) }, rides]}
+        style={[styles.foot, { bottom: rest, ...sides }, rides]}
       >
         <Animated.View
           collapsable={false}

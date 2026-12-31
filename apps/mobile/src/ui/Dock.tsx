@@ -10,7 +10,7 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useContentWidth, useReadableSide } from "./area";
+import { useContentWidth } from "./area";
 import { DOCK, dockCorner, dockLift, footGround, footOver } from "./dock-shape";
 import { composerGlass } from "./field-surface";
 import { liquidHere, useShown } from "./Glass";
@@ -21,7 +21,7 @@ import { ToastAnchorInView } from "./Toast";
 import { motion, useTheme } from "./theme";
 import { LEAVES, Rises } from "./useFieldSurface";
 import { useLeaving } from "./useLeaving";
-import { useFoldRoom } from "./WindowShape";
+import { useFootSides } from "./WindowShape";
 
 export interface DockShape {
   /** Names it: under the same name the glass only grows with what it holds, under another it turns into this one. */
@@ -74,10 +74,7 @@ function Floating({
   const { colors } = theme;
   const insets = useSafeAreaInsets();
   const width = useContentWidth();
-  const edge = (shape.side ?? DOCK.side) + useReadableSide();
-  const fold = useFoldRoom();
-  const left = edge + (fold?.left ?? 0);
-  const right = edge + (fold?.right ?? 0);
+  const { left, right } = useFootSides(shape.side ?? DOCK.side);
   const glass = composerGlass(liquidHere, theme);
   const rest = footOver(os, insets.bottom);
   const lift = useFootRide(rest);

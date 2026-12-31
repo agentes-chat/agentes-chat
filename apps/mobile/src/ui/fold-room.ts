@@ -93,6 +93,23 @@ export function sidesPastFold(sides: { left: number; right: number }, room: Fold
   return room ? { left: Math.max(sides.left, room.left), right: Math.max(sides.right, room.right) } : sides;
 }
 
+/**
+ * The room as a page has it: a page is laid out clear of the system's sides (`useSideInsets`), which the window's room
+ * counts in.
+ */
+export function roomInPage(room: FoldRoom, system: { left: number; right: number }): FoldRoom {
+  return { ...room, left: Math.max(0, room.left - system.left), right: Math.max(0, room.right - system.right) };
+}
+
+/**
+ * How far from its page's sides what floats at the foot stands: `side` in from the readable column's (`margin` from the
+ * page's), or from the fold where that is further in, never from both. `room`: the page's (`roomInPage`).
+ */
+export function footSides(side: number, margin: number, room: FoldRoom | null): { left: number; right: number } {
+  const { left, right } = sidesPastFold({ left: margin, right: margin }, room);
+  return { left: side + left, right: side + right };
+}
+
 /** The toast's distance from the window's sides. */
 export const TOAST_SIDE = 12;
 
