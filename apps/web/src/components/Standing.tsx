@@ -11,7 +11,7 @@ import {
   useRestoreAccount,
   useRestoreWorkspace,
 } from "@agenteschat/client";
-import { billingHoldOf, type SparePlan, sparePlanText } from "@agenteschat/client/lib/billing";
+import { billingHoldOf } from "@agenteschat/client/lib/billing";
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import {
   accountDeletingText,
@@ -34,19 +34,18 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, cx, HintLine, Icon, InfoHint, Spinner } from "@agenteschat/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, Suspense } from "react";
+import { type ComponentProps, cloneElement, type ReactElement, type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { useOrg } from "@/components/org-context";
-import { PlanKept, PlanMoveButtons } from "@/components/PlanMove";
+import { PlanMoveButtons } from "@/components/PlanMove";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useSignOut } from "@/hooks/useSignOut";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { useOpenParam } from "@/lib/open-param";
 import { usePaidReturn } from "@/lib/paid-return";
-import { useSparePlan } from "@/lib/plan-offer";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -106,7 +105,7 @@ export function useFirstRunPowers(): FirstRunPowers {
 }
 
 export function HoldBanner() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { org } = useOrg();
   const authConfig = useAuthConfig().data;
   const billingUrl = authConfig?.billingUrl;
@@ -115,10 +114,6 @@ export function HoldBanner() {
   const matchRoute = useMatchRoute();
   const billing = billingHoldOf(org.standing);
   const paid = usePaidReturn(org.id, billing !== null);
-  const admin = can(org, "manage_billing");
-  // With no plan here, one they already paid for comes before a new one.
-  const noPlan = billing === "payment" || billing === "ended";
-  const spare = useSparePlan(org.id, i18n.language, admin && noPlan && !paid);
   // Back from paying, the billing service lifts the hold on its next pass: until `org.standing` says so, that's all.
   // An `org.standing` sent before this tab's socket opened is gone, so `/me` is asked again meanwhile.
   useQuery({ ...meQuery(useApi()), refetchInterval: billing && paid ? PAID_POLL_MS : false });
@@ -136,8 +131,7 @@ export function HoldBanner() {
       </section>
     );
   }
-  // Its words wait unseen for the billing service's: they never change under the person.
-  const pending = spare.loading ? "" : undefined;
+  const admin = can(org, "manage_billing");
   const fix = admin && billingUrl ? billing : null;
   if (billing === "payment") {
     // Waiting for its first plan, nothing is lost: with only the right hand here, its own words say it.
@@ -151,10 +145,9 @@ export function HoldBanner() {
       matchRoute({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: hand.id } })
     )
       return null;
-    if (spare.plan) return <SparePlanBanner org={org} plan={spare.plan} />;
-    return (
+    const own = (
       <section className="outages" aria-label={t("standing.label")}>
-        <div className="outage hold-banner" role="status" data-pending={pending}>
+        <div className="outage hold-banner" role="status">
           <span className="outage__text">
             {/* Why the Cloud costs, and that a computer connected to it isn't the free way: behind the ⓘ, as on the plan step. */}
             {authConfig?.cloud ? (
@@ -176,11 +169,11 @@ export function HoldBanner() {
         </div>
       </section>
     );
+    return fix ? <OrSparePlan org={org}>{own}</OrSparePlan> : own;
   }
-  if (spare.plan) return <SparePlanBanner org={org} plan={spare.plan} />;
-  return (
+  const own = (
     <section className="outages" aria-label={t("standing.label")}>
-      <div className="outage hold-banner" role="status" data-pending={pending}>
+      <div className="outage hold-banner" role="status">
         <Icon name="pause" size={20} className="outage__icon" />
         <span className="outage__text">
           <b>{text}</b>
@@ -200,26 +193,34 @@ export function HoldBanner() {
       </div>
     </section>
   );
+  return fix === "ended" ? <OrSparePlan org={org}>{own}</OrSparePlan> : own;
 }
 
-/** In the hold's place, to whoever manages billing here and already paid for a plan no workspace uses (ADR 0079). */
-function SparePlanBanner({ org, plan }: { org: OrgSummary; plan: SparePlan & { name: string } }) {
-  const { t, i18n } = useTranslation();
-  const { title, text } = sparePlanText(t, i18n.language, plan);
+// Both ask the billing service, for the few who read them: their code stays out of the first load. Without it, what
+// stood there before stays.
+const SparePlanFirst = lazyDialog(() =>
+  import("./SparePlanFirst").then(
+    (m) => m.SparePlanFirst,
+    () => WithoutSparePlan,
+  ),
+);
+const WithoutSparePlan = ({ children }: { org: OrgSummary; children: ReactElement }) => children;
+const PlanKept = lazyDialog(() =>
+  import("./PlanKept").then(
+    (m) => m.PlanKept,
+    () => (_: { orgId: string }) => null,
+  ),
+);
+
+/** In its place and unseen: what stands there next takes the same room. */
+export const UNSEEN = { style: { visibility: "hidden" } } as const;
+
+/** `children`, a hold with no plan in force, or in its place the plan its reader already paid for. */
+function OrSparePlan({ org, children }: { org: OrgSummary; children: ReactElement<ComponentProps<"section">> }) {
   return (
-    <section className="outages" aria-label={t("standing.label")}>
-      <div className="outage hold-banner" role="status">
-        <span className="outage__text">
-          <b>{title}</b>
-          <span>{text}</span>
-        </span>
-        <span className="outage__acts">
-          <BillingLinkButton orgId={org.id} from="hold" size="sm" variant="primary">
-            {t("sparePlan.use")}
-          </BillingLinkButton>
-        </span>
-      </div>
-    </section>
+    <Suspense fallback={cloneElement(children, UNSEEN)}>
+      <SparePlanFirst org={org}>{children}</SparePlanFirst>
+    </Suspense>
   );
 }
 
@@ -253,7 +254,11 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
           <b>{deletingText(t, i18n.language, org.name, deletion)}</b>
           {by && <span>{by}</span>}
           {due && !owner && <span>{t("deleting.membersOnly")}</span>}
-          {due && org.paysPlan && !plan.movedTo && <PlanKept orgId={org.id} />}
+          {due && org.paysPlan && !plan.movedTo && (
+            <Suspense fallback={<span style={{ flexBasis: "100%", height: "2lh" }} />}>
+              <PlanKept orgId={org.id} />
+            </Suspense>
+          )}
           {plan.movedTo && <span>{t("planMove.moving", { name: plan.movedTo })}</span>}
         </span>
         {(owner || moves) && (

@@ -8251,9 +8251,6 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
     margin-bottom: calc(var(--cap-top) - 2 * var(--cap-mid) - 0.5lh);
   }
 }
-.hold-banner[data-pending] {
-  visibility: hidden;
-}
 /* A hold says why and where to ask, whole: it wraps instead of cutting the line. */
 .hold-banner .outage__text {
   flex-wrap: wrap;

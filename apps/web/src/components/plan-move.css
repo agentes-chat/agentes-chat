@@ -1,8 +1,0 @@
-/* What becomes of a deleted workspace's plan: its day, then the renewal and the way to cancel it on a line of their own. */
-.plan-kept,
-.plan-kept__renews {
-  display: block;
-}
-.plan-kept[data-pending] {
-  visibility: hidden;
-}
