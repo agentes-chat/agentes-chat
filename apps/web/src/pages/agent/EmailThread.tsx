@@ -123,6 +123,7 @@ export function EmailThread({
   row,
   writers,
   folder,
+  fromSpam,
   onBack,
 }: {
   id: string;
@@ -130,6 +131,8 @@ export function EmailThread({
   writers: AgentEmailWriters | undefined;
   /** Where it was opened from, and goes back to; null: where it belongs. */
   folder: EmailFolder | null;
+  /** Its row in Spam was just pressed. */
+  fromSpam: boolean;
   onBack: (folder: EmailFolder) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -170,6 +173,11 @@ export function EmailThread({
   // Settled as it opens: an email that comes in meanwhile is added under what is being read, and hides none of it.
   const [firstId, setFirstId] = useState<string>();
   if (firstId === undefined && items.length > 0) setFirstId(items[firstShown(items, from)]?.id);
+  // Pressed in Spam, one alone in its conversation opens by itself: that press was for it. Once, and settled by the first
+  // read since: nothing that comes in later opens, nor what is held only then.
+  const [opens, setOpens] = useState(fromSpam);
+  const lone = items.length === 1 && !thread.data?.more && items[0]?.state === "held";
+  if (opens && !lone && items.length > 0 && thread.isFetchedAfterMount) setOpens(false);
   const older = whole
     ? 0
     : Math.max(
@@ -277,6 +285,7 @@ export function EmailThread({
                     nameOf={nameOf}
                     names={names}
                     mixed={mixed}
+                    onOpened={opens && lone ? () => setOpens(false) : undefined}
                   />
                 ),
               )}
@@ -343,6 +352,7 @@ function EmailItem({
   nameOf,
   names,
   mixed,
+  onOpened,
 }: {
   threadId: string;
   item: AgentEmailItem;
@@ -355,6 +365,8 @@ function EmailItem({
   names: EmailNames;
   /** The conversation has emails that aren't in Spam: one that is says so. */
   mixed: boolean;
+  /** Given, one in Spam opens by itself, and says so once it has. */
+  onOpened: (() => void) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -394,6 +406,7 @@ function EmailItem({
         agent={agent}
         who={who}
         mixed={mixed}
+        onOpened={onOpened}
         onReleased={() => setReleased(true)}
       />
     );
@@ -534,8 +547,9 @@ function ReceivedFile({
 
 /**
  * An email in Spam: one line of a list. Pressed, it says why it is there and what it says, and "Not spam", which lets the
- * agent at it, stands under both. That press is what asks for its text, never the opening of the conversation: each
- * reading of it is on record. It is asked for once, and goes with the screen.
+ * agent at it, stands under both. That press is what asks for its text, never the opening of the conversation, but for one
+ * alone in it, pressed in Spam (`onOpened`): each reading of it is on record. It is asked for once, and goes with the
+ * screen.
  */
 function HeldEmail({
   threadId,
@@ -543,6 +557,7 @@ function HeldEmail({
   agent,
   who,
   mixed,
+  onOpened,
   onReleased,
 }: {
   threadId: string;
@@ -550,19 +565,31 @@ function HeldEmail({
   agent: Agent;
   who: string;
   mixed: boolean;
+  onOpened: (() => void) | undefined;
   onReleased: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const { release, heldText } = useAgentEmailActions(org.id, agent.id);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(onOpened));
   const insideId = useId();
   const email = { threadId, itemId: item.id };
   const address = visibleText(item.fromAddress);
   const words = heldText.data?.text;
   const gone = isGone(heldText.error);
   const read = () => heldText.mutate(email);
+  // About to be asked for counts too: open from its first draw, nothing under it moves, and nobody lets it out unread.
+  const coming = heldText.isPending || (open && heldText.isIdle && hasHeldText(item));
+  // A second run of the effect finds it done.
+  const opening = useRef(Boolean(onOpened));
+  const opened = useEffectEvent(() => {
+    if (!opening.current) return;
+    opening.current = false;
+    onOpened?.();
+    if (hasHeldText(item)) read();
+  });
+  useEffect(() => opened(), []);
   const more = <Icon name="chevronDown" size={14} inline className="agp-mail__more" />;
   const spam = mixed && <span className="agp-mail__to">{t("agentEmail.folder.spam")}</span>;
   return (
@@ -611,8 +638,7 @@ function HeldEmail({
         {heldText.isError && !gone ? (
           <ErrorState error={heldText.error} onRetry={read} />
         ) : (
-          !heldText.isIdle &&
-          !gone && (
+          (coming || words !== undefined) && (
             <section className="agp-mail__held" aria-label={t("agentEmail.spam.textLabel")}>
               {words === undefined ? (
                 <LoadingLine />
@@ -629,7 +655,7 @@ function HeldEmail({
             <Button
               size="sm"
               loading={release.isPending}
-              disabled={heldText.isPending}
+              disabled={coming}
               onClick={() =>
                 release.mutate(email, {
                   onSuccess: () => {
