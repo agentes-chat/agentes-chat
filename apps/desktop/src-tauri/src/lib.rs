@@ -1259,6 +1259,13 @@ pub fn run() {
                 begin_quit(app.clone());
             }
         }
+        // The system ends the app (the Dock's Quit, the end of the session): it asks nothing first (no `ExitRequested`)
+        // and the process goes as this returns, so the children stop here.
+        RunEvent::Exit => {
+            if !app.state::<Runners>().is_shut_down() {
+                stop_children(app);
+            }
+        }
         // A click on the Dock icon: bring the app's window back.
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => {
