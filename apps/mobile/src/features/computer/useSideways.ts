@@ -2,6 +2,7 @@ import * as ScreenOrientation from "expo-screen-orientation";
 import { useEffect, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { holdOrientation, lockHome } from "@/lib/orientation";
+import { useContentWidth } from "@/ui/area";
 
 const { OrientationLock } = ScreenOrientation;
 
@@ -19,7 +20,8 @@ const lock = (to: ScreenOrientation.OrientationLock) => {
  * the phone back can't. While it shows, the app's own way leaves this screen's alone (`holdOrientation`).
  */
 export function useSideways(allowed: boolean) {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useContentWidth();
   const [turn, setTurn] = useState<"free" | "wide" | "tall">("free");
 
   useEffect(() => {

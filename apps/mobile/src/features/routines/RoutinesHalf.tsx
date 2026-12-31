@@ -27,10 +27,11 @@ import {
   SkeletonList,
   Text,
 } from "@/ui";
+import { useReadableSide } from "@/ui/area";
 import { DRAG_DISMISS } from "@/ui/auth/AuthScaffold";
 import { DOCK, dockRoom } from "@/ui/dock-shape";
 import { router } from "@/ui/navigation";
-import { ReadableColumn, useReadableSide } from "@/ui/pane";
+import { ReadableColumn } from "@/ui/ReadableColumn";
 import { useRowSize } from "@/ui/RoomyPage";
 import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";

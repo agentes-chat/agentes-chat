@@ -7,8 +7,8 @@ import { type FlatList, type ListRenderItemInfo, Platform, Text as RNText, Style
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CHROME_MAX_SCALE, Glass, Icon, PictureEdge, Pressable, PressScale, SCREEN_X, systemText, Text } from "@/ui";
+import { useContentWidth, useReadableSide } from "@/ui/area";
 import { NavBarScrim, router } from "@/ui/navigation";
-import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { ThemeSchemeOverride } from "@/ui/theme";

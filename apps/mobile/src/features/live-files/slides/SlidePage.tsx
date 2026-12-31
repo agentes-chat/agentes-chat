@@ -29,8 +29,8 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { useContentWidth, useReadableSide } from "@/ui/area";
 import { router } from "@/ui/navigation";
-import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { TakesOver } from "@/ui/TakesOver";

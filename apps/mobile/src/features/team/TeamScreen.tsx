@@ -38,8 +38,8 @@ import {
   Text,
   weights,
 } from "@/ui";
+import { useContentWidth, useReadableSide } from "@/ui/area";
 import { router } from "@/ui/navigation";
-import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";

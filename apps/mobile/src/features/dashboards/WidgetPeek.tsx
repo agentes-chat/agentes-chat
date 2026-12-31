@@ -3,8 +3,9 @@ import type { WidgetBoardMode } from "@agenteschat/ui/widgets/look";
 import { Link } from "expo-router";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import type { HeaderMenuItem } from "@/ui";
+import { useContentWidth } from "@/ui/area";
 import { router } from "@/ui/navigation";
 import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
@@ -42,7 +43,7 @@ export const WidgetPeek = memo(function WidgetPeek({
   compact?: boolean;
 }) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const surface = useWidgetSurface();
   const acts = useWidgetActs();
   useBuildOnceAi(useOrgId(), w, canEdit);

@@ -16,7 +16,7 @@ import { closeToHome, router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { SPACE, TOOL_H } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
-import { useWide } from "@/ui/TwoPane";
+import { useWide } from "@/ui/WindowShape";
 import { leaveHeldScreens } from "../shared/hold-screen";
 import { useMeId } from "../shared/hooks";
 import { CALL_BAR, holdCallBar, useCallBarOff } from "./bar";
