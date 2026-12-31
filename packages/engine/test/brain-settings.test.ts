@@ -319,6 +319,25 @@ describe("brain settings", () => {
     ).toEqual({ value: "opus", label: "Fable 5.2", modelId: "claude-fable-5-2" });
   });
 
+  test("Codex choices carry the reported inputs for catalog and newly listed models only", () => {
+    const models = brainModelOptions("codex", {
+      executors: {
+        codex: {
+          version: "codex-cli 0.180.0",
+          models: [
+            { id: "gpt-6.2-sol", inputModalities: ["text", "image"] },
+            { id: "gpt-9", inputModalities: ["text", "image", "audio"] },
+          ],
+        },
+      },
+    });
+    const inputs = (value: string) => models.find((m) => m.value === value)?.inputModalities;
+    expect(inputs("gpt-6.2-sol")).toEqual(["text", "image"]);
+    expect(inputs("gpt-9")).toEqual(["text", "image", "audio"]);
+    expect(models.find((m) => m.value === "gpt-6-luna")).toBeDefined();
+    expect(inputs("gpt-6-luna")).toBeUndefined();
+  });
+
   test("a Codex model offers the efforts its CLI lists for it, one the catalog has or not", () => {
     const efforts = ["low", "medium", "high", "xhigh", "max", "ultra"];
     const codex = {

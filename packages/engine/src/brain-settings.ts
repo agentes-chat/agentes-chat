@@ -11,6 +11,7 @@ import {
   CLI_COPIES_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CURSOR_PROTOCOL,
+  type CursorModelInfo,
   DEVIN_PROTOCOL,
   GROK_PROTOCOL,
   GROK_WINDOWS_PROTOCOL,
@@ -193,6 +194,8 @@ export interface BrainModelOption {
    * absent: up to high).
    */
   efforts?: BrainEffort[];
+  /** Inputs reported by the runner's Codex catalog, if known. A session can support fewer. */
+  inputModalities?: CursorModelInfo["inputModalities"];
   /** Devin: it has a faster variant, which Velocidade's "Rápida" runs. */
   fast?: boolean;
 }
@@ -382,13 +385,16 @@ export const codexModels = (): BrainModelOption[] =>
  */
 export function withListed(
   reserve: readonly BrainModelOption[],
-  listed: readonly { id: string; label?: string; resolved?: string; overflow?: boolean; efforts?: string[] }[] = [],
+  listed: readonly CursorModelInfo[] = [],
   current?: string | null,
 ): BrainModelOption[] {
-  // The levels the CLI says a model takes (protocol 110 and later), in the apps' words: its picker shows only those.
-  const levelsOf = (value: string) => {
-    const efforts = listed.find((m) => m.id === value)?.efforts?.filter(isBrainEffort) ?? [];
-    return efforts.length ? { efforts } : {};
+  const capabilitiesOf = (value: string) => {
+    const model = listed.find((m) => m.id === value);
+    const efforts = model?.efforts?.filter(isBrainEffort) ?? [];
+    return {
+      ...(efforts.length ? { efforts } : {}),
+      ...(model?.inputModalities ? { inputModalities: model.inputModalities } : {}),
+    };
   };
   const out: BrainModelOption[] = [];
   /** The model each choice runs now. */
@@ -396,7 +402,7 @@ export function withListed(
   for (const r of reserve) {
     const resolved = listed.find((m) => m.id === r.value)?.resolved;
     if (!resolved || !r.modelId || (catalogModelOf(resolved) ?? resolved) === r.modelId) {
-      out.push({ ...r, ...levelsOf(r.value) });
+      out.push({ ...r, ...capabilitiesOf(r.value) });
       runs.push(r.modelId ?? r.value);
       continue;
     }
@@ -406,7 +412,7 @@ export function withListed(
     const said = listed.find((m) => m.id === r.value)?.label;
     const label = modelLabelOf(resolved, said && said.toLowerCase() !== r.value ? said : undefined);
     out.push(
-      { ...alias, label, ...(now ? { modelId: now } : {}), ...levelsOf(r.value) },
+      { ...alias, label, ...(now ? { modelId: now } : {}), ...capabilitiesOf(r.value) },
       { value: before, label: r.label, modelId: before },
     );
     runs.push(resolved, before);
@@ -430,7 +436,7 @@ export function withListed(
       : !bare && m.label && /\d/.test(m.label)
         ? m.label
         : name;
-    out.push({ value: m.id, label, ...(modelId ? { modelId } : {}), ...levelsOf(m.id) });
+    out.push({ value: m.id, label, ...(modelId ? { modelId } : {}), ...capabilitiesOf(m.id) });
   }
   return out;
 }

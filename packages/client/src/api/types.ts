@@ -8647,6 +8647,8 @@ export interface BrainModelOption {
   free?: boolean;
   /** The effort levels its CLI lists for it: Devin (absent: every level the apps offer), Codex (absent: up to high). */
   efforts?: BrainEffort[];
+  /** Inputs reported by the runner's Codex catalog, if known. A session can support fewer. */
+  inputModalities?: ("text" | "image" | "audio")[];
   /** Devin: it has a faster variant, which Velocidade's "Rápida" runs. */
   fast?: boolean;
 }

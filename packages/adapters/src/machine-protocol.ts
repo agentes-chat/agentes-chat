@@ -3143,10 +3143,12 @@ export interface RunnerExecutorInfo {
   mcpServers?: LocalMcpServerInfo[];
 }
 
-/** A model Cursor's CLI (`agent models`) or OpenCode's (`opencode models`) lists. */
+/** A model listed by a runner's CLI. */
 export interface CursorModelInfo {
   id: string;
   label?: string;
+  /** Codex model/list on this runner. Missing means unknown, not text-only. */
+  inputModalities?: ("text" | "image" | "audio")[];
   /** Cursor: the CLI said the plan includes it (absent: it didn't say; other models are billed at API prices). */
   inPlan?: boolean;
   /**
@@ -5476,6 +5478,13 @@ function devinModelFields(m: Record<string, unknown>): Pick<CursorModelInfo, "ef
   };
 }
 
+/** Keep the same bounded set at discovery and on receipt of the runner's model list. */
+export function modelInputFields(value: unknown): Pick<CursorModelInfo, "inputModalities"> {
+  if (!Array.isArray(value) || !value.length || value.length > 3) return {};
+  if (!value.every((v) => v === "text" || v === "image" || v === "audio")) return {};
+  return { inputModalities: [...new Set(value)] };
+}
+
 /** `cursor`'s `models` (protocol 36), cut to `CURSOR_MODEL_LIMITS`; ids are short words only. */
 export function parseCursorModels(v: unknown): CursorModelInfo[] {
   if (!Array.isArray(v)) return [];
@@ -5490,6 +5499,7 @@ export function parseCursorModels(v: unknown): CursorModelInfo[] {
       ...(m.inPlan === true ? { inPlan: true } : {}),
       ...(m.free === true ? { free: true } : {}),
       ...devinModelFields(m),
+      ...modelInputFields(m.inputModalities),
       ...(isString(m.resolved) && /^[\w.:/-]{1,80}$/.test(m.resolved) ? { resolved: m.resolved } : {}),
       ...(m.overflow === true ? { overflow: true } : {}),
     });
