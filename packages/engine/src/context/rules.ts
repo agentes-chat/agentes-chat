@@ -11,7 +11,7 @@ const { contextItems, users } = schema;
 
 /**
  * One rule's text in the prompt, at most (characters); `expand` gives the rest. What a person wrote for their own right
- * hand goes whole, up to `OWN_INSTRUCTIONS_MAX` together, as an agent's instructions do.
+ * hand goes whole and on its own lines, up to `OWN_INSTRUCTIONS_MAX` together, as an agent's instructions do.
  */
 const RULE_CHARS = 600;
 /** Rules in the prompt in full, the newest; older ones are named, to open with `expand`. */
@@ -118,6 +118,8 @@ export async function rulesForRun(
   type Rule = (typeof rules)[number];
   const flat = (r: Rule) => r.content.replace(/\s+/g, " ");
   const own = (r: Rule) => r.scopeType === "person";
+  // Under their own bullet, so a list or a heading in it never reads as one of the prompt's.
+  const whole = (r: Rule) => r.content.replace(/\s*\n/g, "\n  ");
   // The newest first: how much of the room is left once each is in.
   let room = OWN_INSTRUCTIONS_MAX;
   const inFull = new Set<string>();
@@ -129,7 +131,7 @@ export async function rulesForRun(
     .filter((r) => inFull.has(r.id))
     .map((r) => {
       const said = `${r.name ? quotedName(r.name) : "A person"}, ${r.at.toISOString().slice(0, 10)}`;
-      return `- ${said}: ${own(r) ? flat(r) : cutExpandable(flat(r), RULE_CHARS)} (id ${r.id})`;
+      return `- ${said}: ${own(r) ? whole(r) : cutExpandable(flat(r), RULE_CHARS)} (id ${r.id})`;
     });
   const older = rules.filter((r) => !inFull.has(r.id)).slice(-RULES_NAMED);
   return {

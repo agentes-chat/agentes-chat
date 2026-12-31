@@ -151,6 +151,9 @@ const missingText = (names: readonly string[], part: AgentPagePart, { handle, fa
 /** The right hand's two kinds of instructions (ADR 0137): one person's, and the workspace's, which has a tab too. */
 const OWN_INSTRUCTIONS = "rightHand.instructions.mine";
 const EVERYONES_INSTRUCTIONS = "rightHand.instructions.everyone";
+/** Rules people gave an agent, a card of its Memory: on the right hand's page the asking person's are that first row. */
+const GIVEN_RULES = "agentPage.memory.rules";
+const OWN_ROW = SETTINGS_MAP.find((e) => e.title === OWN_INSTRUCTIONS);
 const everyones = (e: SettingsMapEntry, page: HelpPage | null) =>
   e.title === EVERYONES_INSTRUCTIONS ||
   (!!page?.facts.rightHand && (e.screen === "agent:instructions" || e.screen === "agent:skills"));
@@ -270,8 +273,9 @@ export function productHelp(
     }),
     ...(settings ? SETTINGS_MAP : [])
       .filter((e) => !e.edition || e.edition === edition)
-      .map((e, i) => ({
-        key: `setting#${i}`,
+      .map((e) => ({ e, entry: (whose?.facts.rightHand && e.card === GIVEN_RULES && OWN_ROW) || e }))
+      .map(({ e, entry }) => ({
+        key: `setting#${SETTINGS_MAP.indexOf(entry)}`,
         kind: "setting" as const,
         // A role's permission is the answer to who may do something. Where it's done comes first otherwise.
         heading: e.title?.startsWith("permissions.") && !who ? [] : nameWords(words(at, nameOf(e))),
@@ -285,9 +289,9 @@ export function productHelp(
           : e.screen.startsWith("agent:")
             ? { of: "agent" as const }
             : {}),
-        entry: e,
+        entry,
         // As their screen reads, whichever language the question matched it in.
-        render: () => settingText(locale, e, whose),
+        render: () => settingText(locale, entry, whose),
       })),
   ]);
   // A word few candidates hold says more about which one is meant ("VPS" more than "agent").

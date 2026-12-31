@@ -555,9 +555,12 @@ describe("what it remembers is each person's, kept in their own DM with it", () 
   test("the prompt gives them whole and says where they win and where the workspace's instructions stand", async () => {
     f = await setup({ rightHand: true });
     const long = `Answer in English. ${"Use short sentences. ".repeat(100)}Sign as Lodi.`;
+    await addOwnInstruction(f.db, f.owner.id, f.org.id, "Reports have:\n1. what changed\n2. who did it");
     await addOwnInstruction(f.db, f.owner.id, f.org.id, long);
     const text = await rulesIn(f.owner.id);
     expect(text).toContain(long);
+    // Its own lines, under its bullet.
+    expect(text).toContain("Reports have:\n  1. what changed\n  2. who did it (id ");
     expect(text).toContain("theirs decide how you answer and work for this person");
     expect(text).toContain("What your instructions forbid, require or keep for an approval stands");
   });

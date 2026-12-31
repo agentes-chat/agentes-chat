@@ -97,9 +97,9 @@ import { useToast } from "@/lib/toast";
 /**
  * The right hand's page (ADR 0137): its computer when it has one and how it works (a dialog), then its settings in
  * three groups. "Só para você": the viewer's own instructions, the AI their conversation thinks with, and what it
- * creates and adjusts for them without asking. What it does by itself, each with its switch. "Para todo o workspace", only for who manages
- * agents: its name and look, the instructions everyone's follows (on their own tab, as any agent's), the AI of people
- * with no plan of their own, and who may use it.
+ * creates and adjusts for them without asking. What it does by itself, each with its switch. "Para todo o workspace",
+ * only for who manages agents: its name and look, the instructions everyone's follows (on their own tab, as any
+ * agent's), the AI of people with no plan of their own, and who may use it.
  */
 export function RightHandSettingsSection({ agent }: { agent: Agent }) {
   const { t } = useTranslation();

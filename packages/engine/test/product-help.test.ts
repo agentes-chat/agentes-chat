@@ -497,6 +497,28 @@ describe("a place on an agent's page is said only when it is there", () => {
     expect(text).not.toContain(en.rightHand.instructions.mine);
   });
 
+  test("asked for the rules a person gave it, the right hand answers with their own instructions", async () => {
+    const { fx, lodi, ask } = await world();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    for (const [locale, query] of [
+      ["en", "where are the rules I gave you?"],
+      ["en", "rules people gave"],
+      ["pt-BR", "onde estão as regras que eu te dei?"],
+      ["de", "Wo sind die Regeln, die ich dir gegeben habe?"],
+    ] as const) {
+      await fx.db.update(schema.users).set({ locale });
+      for (const person of [fx.owner.id, bia.id]) {
+        const { text, paths } = await ask(query, {}, lodi, person);
+        expect(paths[0]).toEndWith(` › ${serverText(locale, "rightHand.instructions.mine")}`);
+        expect(text).not.toContain(serverText(locale, "agentPage.memory.rulesNote"));
+      }
+    }
+    // Another agent's stay in its Memory.
+    await fx.db.update(schema.users).set({ locale: "en" });
+    const { paths } = await ask("rules people gave", { agent: fx.agent.handle });
+    expect(paths[0]).toEndWith(` › ${en.agentPage.memory.rules}`);
+  });
+
   test("the right hand's own row is for who has servers there, and says nothing of another agent's", async () => {
     const { fx, lodi, ask, on } = await world();
     await on();

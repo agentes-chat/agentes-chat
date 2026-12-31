@@ -980,5 +980,5 @@ and could take it for their own.
   conversation can add past the limit, is named, to open with `expand`. Other agents' rules keep their 600 each.
 - **Asked to change its instructions**, it keeps the person's wish as theirs, an administrator's too, and changes the
   workspace's only when an administrator says it is for everyone. `product_help` leads with the person's own place on the
-  right hand's page and says that only administrators change the other.
+  right hand's page, asked for the rules they gave it too, and says that only administrators change the other.
 - **Not in calls yet.** A spoken call reads the workspace's instructions and none of a person's: others may hear it.

@@ -12,8 +12,8 @@ import { openAgentView } from "../view-link";
 import { Part } from "./Part";
 
 /**
- * What only the right hand's page says (ADR 0137): the person's own instructions and AI for it, then how it works, its model and what
- * it keeps for whoever looks, theirs to see and take back.
+ * What only the right hand's page says (ADR 0137): the person's own instructions and AI for it, then how it works, its
+ * model and what it keeps for whoever looks, theirs to see and take back.
  */
 export function RightHandRows({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
