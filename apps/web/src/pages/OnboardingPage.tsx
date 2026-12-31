@@ -69,10 +69,12 @@ import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { DeleteAccountDialog } from "@/components/DeleteAccount";
 import { DeleteWorkspaceDialog } from "@/components/DeleteWorkspace";
 import { useDesktopLocale, useDesktopOrgs } from "@/components/DesktopMenus";
+import { useLiftingOf } from "@/components/HoldPlanButton";
 import { ErrorState } from "@/components/Loading";
 import { OrgProvider } from "@/components/org-context";
 import { ImageCropDialog, OrgMark } from "@/components/ProfilePhoto";
 import { BootSplash } from "@/components/Sky";
+import { UNSEEN } from "@/components/Standing";
 import { ZonePicker } from "@/components/ZoneSelect";
 import { useSignOut } from "@/hooks/useSignOut";
 import { analytics } from "@/lib/analytics";
@@ -682,7 +684,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
         {unpaidElsewhere && (
           <UnpaidNote
             orgId={unpaidElsewhere}
-            name={me.data?.organizations.find((o) => o.id === unpaidElsewhere)?.name}
+            org={me.data?.organizations.find((o) => o.id === unpaidElsewhere)}
             billing={Boolean(authConfig?.billingUrl)}
           />
         )}
@@ -1246,16 +1248,19 @@ function StepHost({
 
 /**
  * Owning a workspace that waits for its first plan: said in place, with the way into that workspace (someone who came
- * back to this page after making it was looking for it, not for another) and the way to its plan.
+ * back to this page after making it was looking for it, not for another) and the way to its plan. With that plan there
+ * and its hold still lifting, that it has one.
  */
-function UnpaidNote({ orgId, name, billing }: { orgId: string; name: string | undefined; billing: boolean }) {
+function UnpaidNote({ orgId, org, billing }: { orgId: string; org: OrgSummary | undefined; billing: boolean }) {
   const { t } = useTranslation();
+  const { words: lifting, loading } = useLiftingOf(org);
+  const name = org?.name;
   const navigate = useNavigate();
   return (
     <>
       <p className="onb__status ac-iconline" role="alert">
         <Icon name="pause" size={14} />
-        <span>{t("standing.createUnpaid")}</span>
+        <span>{lifting ? t("surface.view.plan.has", { org: name }) : t("standing.createUnpaid")}</span>
       </p>
       {(name || billing) && (
         <div className="row">
@@ -1264,8 +1269,8 @@ function UnpaidNote({ orgId, name, billing }: { orgId: string; name: string | un
               {t("standing.createUnpaidOpen", { name })}
             </Button>
           )}
-          {billing && (
-            <BillingLinkButton orgId={orgId} from="new_workspace" icon="external">
+          {billing && !lifting && (
+            <BillingLinkButton orgId={orgId} from="new_workspace" icon="external" {...(loading && UNSEEN)}>
               {t("standing.billing.cta.payment")}
             </BillingLinkButton>
           )}

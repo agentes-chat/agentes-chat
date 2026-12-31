@@ -588,6 +588,40 @@ describe("the workspace already has its plan, until the hold lifts", () => {
       expect(within(paid).queryByRole("button", { name: WAY })).toBeNull();
     });
 
+  /** The texts a person reads there: what only keeps its room is unseen. */
+  const seen = (el: HTMLElement) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    while (walk.nextNode())
+      if (!walk.currentNode.parentElement?.closest("[style*=hidden]")) texts.push(walk.currentNode.textContent ?? "");
+    return texts;
+  };
+
+  const ROOM = "O plano agentes.chat já está neste workspace. Os agentes começam em instantes.";
+  for (const [name, waits] of [
+    ["the invite dialog", "Os convites abrem com o plano do agentes.chat."],
+    ["the welcome wizard's last step", "Ligue o time"],
+    ["the right hand's first rows", "Com um plano do agentes.chat, os agentes começam a trabalhar."],
+  ] as const)
+    test(`${name}: the words, their room kept from the start, come over what they replace, which keeps its own`, async () => {
+      let answer = (_: unknown) => {};
+      restoreBilling();
+      restoreBilling = fakeBillingService(new Promise((done) => (answer = done)));
+      const at = await (places[name] as (typeof places)[string])(paying(HOLD), "");
+      const buttons = () => at.querySelectorAll("button").length;
+      const before = buttons();
+      expect(seen(at)).toContain(waits);
+      expect(at.textContent).toContain(ROOM);
+      expect(seen(at)).not.toContain(ROOM);
+      await act(async () => answer({ name: "Equipe" }));
+      await settle(4);
+      expect(seen(at)).toContain(HERE);
+      expect(seen(at)).not.toContain(waits);
+      expect(at.textContent).toContain(waits);
+      expect(at.textContent).toContain(ROOM);
+      expect(buttons()).toBe(before);
+    });
+
   test("a voice message's toast says so too, with nothing to press", async () => {
     restoreBilling();
     restoreBilling = fakeBillingService({ name: "Equipe" });
@@ -619,8 +653,9 @@ describe("the workspace already has its plan, until the hold lifts", () => {
     expect(way()?.style.visibility).toBe("hidden");
     await act(async () => answer({ name: "Equipe" }));
     await settle(4);
-    expect(way()).toBeUndefined();
-    expect(card().querySelector(".rq__foot")?.textContent).toBe(HERE);
+    expect(way()?.style.visibility).toBe("hidden");
+    // The words alone, over the sentence that still asked for a plan.
+    expect(seen(card().querySelector(".rq__note") as HTMLElement)).toEqual([HERE]);
     cleanup();
     restoreBilling();
     restoreBilling = fakeBillingService({ name: "Equipe", late: {} });

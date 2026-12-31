@@ -54,7 +54,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { OnlyYouNote } from "@/components/AgentAudience";
 import { usePlanHold } from "@/components/ai/plan-hold";
-import { HoldPlanButton, useHoldLifting } from "@/components/HoldPlanButton";
+import { HoldOver, HoldPlanButton, useHoldLifting } from "@/components/HoldPlanButton";
 import { MembersFull } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { InviteModeQuestion } from "@/components/WorkspaceModeDialog";
@@ -306,13 +306,12 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
         size="sm"
       >
         <DialogBody>
-          <p>{t("standing.billing.invites")}</p>
-          {lifting && <p>{lifting}</p>}
+          <HoldOver>{t("standing.billing.invites")}</HoldOver>
         </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>{t("common.close")}</Button>
-          {can(org, "manage_billing") && !lifting && (
-            <HoldPlanButton orgId={org.id} variant="primary">
+          {can(org, "manage_billing") && (
+            <HoldPlanButton orgId={org.id} variant="primary" className={lifting ? "hold-way--gone" : undefined}>
               {t("standing.billing.cta.payment")}
             </HoldPlanButton>
           )}

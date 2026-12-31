@@ -18,7 +18,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { useAppStore } from "@/components/app-store-context";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { useFirstRun } from "@/components/FirstRun";
-import { HoldPlanButton, useHoldLifting } from "@/components/HoldPlanButton";
+import { HoldOver, HoldPlanButton } from "@/components/HoldPlanButton";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { useOrg } from "@/components/org-context";
 import { useFirstRunPowers } from "@/components/Standing";
@@ -198,7 +198,7 @@ interface BoardRow {
   done: boolean;
   /** Opens with the plan: said, with no button. */
   dim: boolean;
-  text: string;
+  text: ReactNode;
   action: ReactNode;
 }
 
@@ -217,7 +217,6 @@ function useBoard(lead: Agent | undefined, own: Agent | undefined, leave: (then:
   const status = useAiStatus(org.id);
   const catalog = useCatalog();
   const billingUrl = useAuthConfig().data?.billingUrl;
-  const { words: lifting } = useHoldLifting();
   const bought = usePaidPlan(org.id, org.standing);
   const named = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
   const connect = useConnectAi();
@@ -240,13 +239,19 @@ function useBoard(lead: Agent | undefined, own: Agent | undefined, leave: (then:
         key: "plan",
         done: false,
         dim: false,
-        text: lifting ?? t(modeKey(org, "arrival.welcome.ready.rows.planTodo")),
-        action:
-          powers.pay && !lifting ? (
-            <HoldPlanButton orgId={org.id} size="sm">
-              {t("arrival.welcome.ready.rows.planAction")}
-            </HoldPlanButton>
-          ) : null,
+        text: (
+          <HoldOver>
+            <span className="wiz-board__plan">
+              <span>{t(modeKey(org, "arrival.welcome.ready.rows.planTodo"))}</span>
+              {powers.pay && (
+                <HoldPlanButton orgId={org.id} size="sm">
+                  {t("arrival.welcome.ready.rows.planAction")}
+                </HoldPlanButton>
+              )}
+            </span>
+          </HoldOver>
+        ),
+        action: null,
       });
     else if (standingActive(org.standing))
       rows.push({

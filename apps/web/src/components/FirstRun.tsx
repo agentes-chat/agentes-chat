@@ -57,7 +57,7 @@ import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
 import { useConnectAi } from "@/components/connect-ai-context";
-import { HoldPlanButton } from "@/components/HoldPlanButton";
+import { HoldOver, HoldPlanButton } from "@/components/HoldPlanButton";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -223,7 +223,7 @@ export function FirstRunCard({ agent, channelId }: { agent: Agent; channelId: st
       icon: ROW_ICON[s],
       done: state === "done",
       title: words.title,
-      desc: words.desc,
+      desc: s === "plan" && state === "open" ? <HoldOver spill="narrow">{words.desc}</HoldOver> : words.desc,
       dim: state === "afterPlan",
       saying: said && beatRow(said.step) === s ? said.text : null,
       ...(words.action && !inline && s !== "plan" && (s !== "ai" || connect) && (s !== "people" || invite)
