@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
 import { StartsEach, VOICE_ANSWERS, VoiceBrains, voiceSystem, withVoice } from "../../runner/brain-voice";
+import { plainHome } from "../../runner/brain-voice-codex";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
@@ -340,6 +341,7 @@ for (const [file, text, by] of [
   ["config.toml", `"chatgpt\\u005fbase_url" = "${PROXY}"`, "exec"],
   ["config.toml", `profile = "a"\nprofiles.a.chatgpt_base_url = "${PROXY}"`, "exec"],
   ["config.toml", `profile = "a"\nprofiles = { a = { "chatgpt_base_url" = "${PROXY}" } }`, "exec"],
+  ["config.toml", `\uFEFFopenai_base_url = "${PROXY}"`, "exec"],
   // One that can't be read could hold one.
   ["config.toml", "model = ", "exec"],
   [
@@ -355,6 +357,21 @@ for (const [file, text, by] of [
     expect((await s.say([them("Ana: hi")])).final).toMatchObject({ type: "done" });
     expect(s.starts().map((l) => l.start)).toEqual([by]);
   });
+
+test("a home with no config is plain where nothing parses TOML, as on Node; one with a config isn't", () => {
+  const home = tempDir("codex-home-");
+  dirs.push(home);
+  const bun = Bun as { TOML?: typeof Bun.TOML };
+  const { TOML } = bun;
+  try {
+    bun.TOML = undefined;
+    expect(plainHome(home, home)).toBe(true);
+    writeFileSync(path.join(home, "config.toml"), 'model = "gpt-fake"');
+    expect(plainHome(home, home)).toBe(false);
+  } finally {
+    bun.TOML = TOML;
+  }
+});
 
 test.if(posix)("who answers next is never asked of a Codex that starts for it", async () => {
   const s = setup("no_app");
