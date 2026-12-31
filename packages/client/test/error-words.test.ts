@@ -602,6 +602,7 @@ const PLAIN_LINE = new Set([
   // A name an agent was asked aloud to invite: only the voice service meets these, and the agent says the line.
   "call.invitee_ambiguous",
   "call.invitee_not_found",
+  "call.not_named",
   "call.already_in",
   // Recording a call: the recorder and the voice service meet the token, upload, size and agent-computer codes on
   // their own routes; `recording.already` is adopted by the app as the live recording; a stopped one is gone from the
@@ -863,7 +864,12 @@ const PLAIN_LINE = new Set([
   "skill.auto_update_owner_gone",
   "skill.duplicate_path",
   "skill.no_dismissed_update",
+  // The apps let only who made a change take it back, and offer no access list on a personal skill.
+  "skill.not_author",
   "skill.nothing_to_undo",
+  "skill.personal_access",
+  // One list picks who approves: an agent or a role.
+  "skill.two_approvers",
   "speech_key_invalid",
   "stale_cursor",
   "start.channel_unknown",

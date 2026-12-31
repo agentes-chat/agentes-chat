@@ -218,6 +218,7 @@ import {
   parseMissionCommand,
   taskNoticeOf,
 } from "@agenteschat/client/lib/missions";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { noAiCardOf } from "@agenteschat/client/lib/no-ai";
 import {
   isSystemLine,
@@ -314,6 +315,7 @@ import {
   FORMAT_KINDS,
   type FormatKind,
   focusAtEnd,
+  holdFoot,
   Icon,
   Input,
   isIdHandle,
@@ -1141,7 +1143,7 @@ export function ChannelSkeleton({
           <div className="channel__spacer" aria-hidden="true" />
           <SkeletonConversationRows />
         </div>
-        <div className="channel__composer">
+        <div ref={holdFoot} className="channel__composer">
           <div className="ac-composer channel__composer-skeleton" aria-hidden="true">
             <span className="channel__composer-skeleton-line" />
             <div className="ac-composer__tools">
@@ -1193,11 +1195,12 @@ function ChannelView({
   const messages = thread ? threadMessages : channelMessages;
   // A coding task enriches its own thread in the normal panel. A task posted as a reply
   // in an existing discussion must leave that discussion's header and root alone.
-  const session = useMemo(
+  const openedFor = useMemo(
     () =>
       thread && chrome?.openThread && readable ? codingRoot(threadMessages.data ?? [], channel.id, thread.id) : null,
     [thread, chrome?.openThread, readable, threadMessages.data, channel.id],
   );
+  const session = openedFor?.shared ? null : openedFor;
   // Our notifications ask, under the message it follows in the channel's own list (never a thread's, never read only).
   const topLevel = useMemo(() => channelMessages.data?.filter((m) => !m.threadId), [channelMessages.data]);
   const pushAsk = usePushAsk(thread || !isMember ? undefined : topLevel);
@@ -2748,8 +2751,10 @@ function ChannelView({
       setPanel({ id: threadId, reply: false, focus: messageId });
     } else openNotification(waitingOpen(item), org.id);
   };
+  const dmAgent = chrome?.dmAgentId ? dir.agentById.get(chrome.dmAgentId) : undefined;
   // A DM with an agent: its tasks (ADR 0128), a pill in the header while it has any, opening them in the side panel.
-  const tasksAgentId = chrome?.dmAgentId && !thread ? chrome.dmAgentId : null;
+  // None for an archived agent, whose DM only opens to read.
+  const tasksAgentId = dmAgent && !thread ? dmAgent.id : null;
   // Run events here update the pill live. Poll every 15 s for changes elsewhere: each read covers the
   // workspace's tasks, and an agent's DM is the screen most often left open.
   const taskView = useTaskManager(org.id, {
@@ -2772,7 +2777,6 @@ function ChannelView({
 
   // `[[` in the composer links wiki pages.
   const wikiPages = useWikiTree(org.id);
-  const dmAgent = chrome?.dmAgentId ? dir.agentById.get(chrome.dmAgentId) : undefined;
   const conversationLook = useConversationLook(
     Boolean(chrome?.dmAgentId || chrome?.dmPersonId || thread?.channelKind === "dm"),
     dmAgent ? colorOf(dmAgent) : undefined,
@@ -2838,10 +2842,10 @@ function ChannelView({
         },
       ]
     : [];
-  // Mission commands (English, like the server's): `/mission` anywhere with an agent; the rest in a mission's thread.
+  // Mission commands (English, like the server's), in the thread of an open one; none starts since they were retired.
   const threadMission = useThreadMission(org.id, thread?.id);
   const homeMission = threadMission.data && isOpenMission(threadMission.data) ? threadMission.data : null;
-  if (commandAgent && !homeMission) {
+  if (!MISSIONS_RETIRED && commandAgent && !homeMission) {
     commands.push({
       key: "mission",
       label: "/mission",
@@ -3270,7 +3274,7 @@ function ChannelView({
       edit.save(text, (message) => changeOlder(message, false));
       return;
     }
-    if (attached.length === 0 && parseMissionCommand(text)) {
+    if (attached.length === 0 && (threadMission.data || !MISSIONS_RETIRED) && parseMissionCommand(text)) {
       void runCommand(text);
       return;
     }
@@ -3577,6 +3581,11 @@ function ChannelView({
       ? greetingSuggestions(t, a.role).map((s) => ({ label: `@${a.name} ${s}`, text: `@${a.handle} ${s}` }))
       : [];
   }, [chrome?.suggestions, suggestedAgent, t]);
+
+  // An empty channel with no agent in it: nobody answers there, so it says so and offers an agent, not a hello alone.
+  const noAgentHere =
+    !chrome && !groupConversation && channel.can?.post !== false && members.data !== undefined && !channelAgents.length;
+  const aloneHere = channelPeople.every((p) => p.userId === me.user.id);
 
   // "Ajustar trecho": the channel's messages that can be in the range (and the moved ones, back in
   // their place), with the selection band in place of the timeline and its bar in place of the composer.
@@ -4016,6 +4025,7 @@ function ChannelView({
                           dock={dockOn ? requestDock : null}
                           stop={stopTarget?.runId}
                           drawn={rowDrawn}
+                          sharedRoot={openedFor?.shared ? openedFor.threadId : null}
                           seat={{
                             orgId: org.id,
                             channelId: channel.id,
@@ -4143,10 +4153,18 @@ function ChannelView({
                                     title={
                                       channel.can?.post === false
                                         ? t("chat.readOnlyEmpty")
-                                        : (chrome?.emptyTitle ?? t("chat.sayHiChannel", { channel: channel.name }))
+                                        : (chrome?.emptyTitle ??
+                                          t(noAgentHere && aloneHere ? "chat.noAgentChannel" : "chat.sayHiChannel", {
+                                            channel: channel.name,
+                                          }))
                                     }
                                     actions={
-                                      emptySuggestions.length > 0 && channel.can?.post !== false ? (
+                                      noAgentHere ? (
+                                        <NoAgentActions
+                                          rightHandId={rightHandId}
+                                          {...(addsMembers ? { onAdd: addMembers } : {})}
+                                        />
+                                      ) : emptySuggestions.length > 0 && channel.can?.post !== false ? (
                                         <fieldset className="channel__suggestions">
                                           <legend className="ac-visually-hidden">{t("chat.suggestions")}</legend>
                                           {emptySuggestions.map((s) => (
@@ -4167,7 +4185,11 @@ function ChannelView({
                                   >
                                     {channel.can?.post === false
                                       ? undefined
-                                      : (chrome?.emptyText ?? (chrome?.dmPersonId ? undefined : t("chat.sayHiText")))}
+                                      : noAgentHere
+                                        ? addsMembers
+                                          ? t("chat.noAgentText")
+                                          : undefined
+                                        : (chrome?.emptyText ?? (chrome?.dmPersonId ? undefined : t("chat.sayHiText")))}
                                   </EmptyState>
                                 </div>
                               )}
@@ -4203,7 +4225,7 @@ function ChannelView({
                                     consultGroups={consultGroups}
                                     seenId={thread ? null : seenId}
                                     from={repliesPending || introPending || seeking ? 0 : firstRow}
-                                    codingRoot={session}
+                                    codingRoot={openedFor}
                                     codingAction={codingAction}
                                     openThreadId={panel?.id ?? null}
                                   />
@@ -4243,7 +4265,7 @@ function ChannelView({
                             )}
                           </section>
                         </RowsProvider>
-                        <div className="channel__composer">
+                        <div ref={holdFoot} className="channel__composer">
                           {/* Over its top edge, stacked up from there and taking no room in the conversation: the
                               day's greeting stands on it, the ways down to the latest messages float over that. */}
                           <div className="channel__floor">
@@ -5013,14 +5035,16 @@ const Timeline = memo(function Timeline({
       />
     );
   };
-  // A row after a consulted agent's words folded into its asker's quote doesn't group under them.
+  // A row after a consulted agent's folded words doesn't group under them.
   let afterRelayed = false;
+  // Who spoke last here, when an agent: a DM names no one, so its agent is named again after a colleague's message.
+  let agentBefore: string | null = null;
   for (const [at, item] of items.entries()) {
     if (at < from) continue;
     const blocks = blocksBefore.get(at);
     for (const slot of blocks ?? []) rows.push(blockRow(slot));
-    // A consulted agent's words: the quote at the top of its asker's message right below, else its question's pair
-    // row in their place (agents' talk never takes a row of its own here).
+    // A consulted agent's words: its question's pair row in their place, or nothing (agents' talk never takes a row of
+    // its own here; the report of handed work isn't among them).
     if (item.kind === "message" && consultGroups.relayed.has(item.message.id)) {
       const standIn = consultGroups.standIns.get(item.message.id);
       if (standIn) rows.push(<ConsultAnswerLine key={item.key} message={item.message} consultation={standIn} />);
@@ -5084,11 +5108,11 @@ const Timeline = memo(function Timeline({
       );
       continue;
     }
-    // Keep the agent's acknowledgement in the conversation. Legacy roots only restate the header.
+    // Keep the agent's acknowledgement in the conversation. Legacy roots only restate the header, or are the card.
     if (m.id === codingRoot?.threadId) {
       rows.push(<CodingOrigin key={`request-${item.key}`} root={m} requestId={codingRoot.requestId} />);
       afterRelayed = true;
-      if (!codingAcknowledged(m)) continue;
+      if (!codingAcknowledged(m) && !codingRoot.shared) continue;
     }
     const special = threadRow(item.key, m);
     if (special) {
@@ -5101,6 +5125,9 @@ const Timeline = memo(function Timeline({
     }
     const entering = initial !== null && entersWithMotion(item.key, m.createdAt, initial, mountedAt);
     const blockKey = m.agentRunId && blockRows.get(m.agentRunId) === item.key ? runKeys.get(m.agentRunId) : undefined;
+    const speaker = m.author.type === "agent" ? m.author.id : null;
+    const named = dm && speaker !== null && agentBefore !== null && agentBefore !== speaker;
+    agentBefore = speaker;
     rows.push(
       blockKey && m.agentRunId ? (
         // Seen live: the same block, grouped as it was while it worked.
@@ -5113,6 +5140,7 @@ const Timeline = memo(function Timeline({
           modelLabels={modelLabels}
           replyContext={item.context}
           lastOfRun={lastByRun.get(m.agentRunId) === item.key}
+          named={named}
           run={run}
           answer={answers.has(m.id)}
         />
@@ -5131,6 +5159,7 @@ const Timeline = memo(function Timeline({
           codingAction={codingAction?.messageId === m.id ? codingAction.content : null}
           helping={m.agentRunId && !isMediaAfterReply(m.meta) ? consultGroups.helping.get(m.agentRunId) : undefined}
           wordless={dm && consultGroups.wordless.has(m.id)}
+          named={named}
           run={run}
           answer={answers.has(m.id)}
         />
@@ -5233,6 +5262,7 @@ function RunBlock({
   modelLabels: Map<string, string>;
   replyContext?: ReplyRef;
   lastOfRun?: boolean;
+  named?: boolean;
   run?: RunPosition;
   answer?: boolean;
 }) {
@@ -5357,6 +5387,8 @@ function RunClock({ run }: { run: LiveRun }) {
 const RowStopContext = createContext<string | undefined>(undefined);
 /** Told when a run's live row is drawn, so the view measures which blocks are in view again. */
 const RowDrawnContext = createContext<(() => void) | undefined>(undefined);
+/** The root of a thread opened for a coding session that holds others too: its card shows there, as theirs do. */
+const SharedRootContext = createContext<string | null>(null);
 
 /**
  * Rows share the request registry and dock, emoji labels, the run they can stop and a callback to report a draw.
@@ -5369,6 +5401,7 @@ function RowsProvider({
   dock,
   stop,
   drawn,
+  sharedRoot,
   seat,
   code,
   children,
@@ -5379,6 +5412,7 @@ function RowsProvider({
   dock: RequestDock | null;
   stop: string | undefined;
   drawn: () => void;
+  sharedRoot: string | null;
   seat: Omit<Parameters<typeof ConversationSeat>[0], "children">;
   code: boolean;
   children: ReactNode;
@@ -5390,7 +5424,9 @@ function RowsProvider({
           <RequestDockProvider value={dock}>
             <RowDrawnContext.Provider value={drawn}>
               <RowStopContext.Provider value={stop}>
-                <ConversationEmojiLabels.Provider value={emoji}>{children}</ConversationEmojiLabels.Provider>
+                <SharedRootContext.Provider value={sharedRoot}>
+                  <ConversationEmojiLabels.Provider value={emoji}>{children}</ConversationEmojiLabels.Provider>
+                </SharedRootContext.Provider>
               </RowStopContext.Provider>
             </RowDrawnContext.Provider>
           </RequestDockProvider>
@@ -6052,6 +6088,7 @@ const MessageLine = memo(function MessageLine({
   codingAction,
   helping,
   wordless = false,
+  named = false,
   readOnly = false,
   run = "solo",
   answer = false,
@@ -6080,6 +6117,8 @@ const MessageLine = memo(function MessageLine({
   helping?: RunConsultation;
   /** In a DM, its files alone: its words stay in the two agents' conversation (`ConsultPlaces.wordless`). */
   wordless?: boolean;
+  /** In a DM, right after another agent's message: its name, which the DM leaves out otherwise. */
+  named?: boolean;
   /** Shown where the person can't act on it (a question opened in the panel): no feedback, reactions or menu. */
   readOnly?: boolean;
   /** Its place in its author’s run (`runPosition`), for the corners on the speaker’s side. */
@@ -6105,6 +6144,7 @@ const MessageLine = memo(function MessageLine({
   const dir = useDirectory(org.id);
   const actions = useChannelActions();
   const pushAsk = useContext(PushAskContext);
+  const sharedRoot = useContext(SharedRootContext) === m.id;
   // Its own thread only: a reply landing in another thread doesn't draw this row again.
   const threadLine = useChannelThread((view) => view?.lines.get(m.id));
   const inChannel = useChannelThread((view) => view !== null);
@@ -6146,8 +6186,9 @@ const MessageLine = memo(function MessageLine({
   const choiceReply = Boolean(m.meta?.choiceReply);
   // My own message with a code block or a table: the bubble takes the row's whole width.
   const wide = useMemo(() => own && hasWideBlock(body), [own, body]);
-  // A long message from one agent to another (ADR 0034): its first paragraph and "Ver mais", which opens the rest in
-  // place. In a thread view (no panel), where it is already read, it stays whole.
+  // A long message from one agent to another, or the report of work another agent handed it (ADR 0034): how it starts
+  // and "Ver mais", which opens the rest in place. In a thread view (no panel), where it is already read, it stays
+  // whole.
   const foldsTalk = !live && !m.local && !readOnly && Boolean(actions?.openThread);
   const talk = useMemo(
     () =>
@@ -6286,6 +6327,8 @@ const MessageLine = memo(function MessageLine({
   const coding = m.author.type === "agent" && !m.local ? codingTaskId(meta) : null;
   const acknowledgement = codingAcknowledged(m);
   const codingCard = coding && !acknowledgement;
+  // Its thread's header stands for the card, but for one that holds other sessions.
+  const cardUnder = acknowledgement && (inChannel || sharedRoot);
   const codingEntry = coding && (
     <CodingTaskCard key={coding} id={coding} message={m} fallback={body} readOnly={readOnly} />
   );
@@ -6323,11 +6366,12 @@ const MessageLine = memo(function MessageLine({
   const over = pair !== null || missedCall !== null;
   // My words that asked for that call, over its own.
   const askedWords = missedCall?.to?.id === me.user.id ? missedCall.words : undefined;
-  // Another agent's message in an agent's DM (it helps that agent): its name on its first line, the DM names only one.
+  // Another agent's message in an agent's DM (it helps that agent), and that agent's own right after it: the name on
+  // its first line, the DM names only one.
   const look = useContext(MessageLookContext);
   const helpingLook = useMemo(
-    () => ((helping || forwarded !== null) && look && !look.names ? { ...look, names: true } : null),
-    [helping, forwarded, look],
+    () => ((helping || named || forwarded !== null) && look && !look.names ? { ...look, names: true } : null),
+    [helping, named, forwarded, look],
   );
   // Nobody called it: it joined the conversation on its own (`meta.joined`).
   const joined = m.author.type === "agent" && meta.joined === true;
@@ -6932,19 +6976,13 @@ const MessageLine = memo(function MessageLine({
               {actionCard && <ActionCard message={m} />}
               {filesFix && m.author.id && <FailedRunFix code={filesFix} agentId={m.author.id} />}
               {m.author.type === "agent" && !m.local && m.meta?.replyChips ? <ReplyChips message={m} /> : null}
-              {!(acknowledgement && inChannel) && pushOffer}
+              {!cardUnder && pushOffer}
               {usageWait?.closed ? (
                 <UsageWaitClosed message={m} wait={{ ...usageWait, closed: usageWait.closed }} />
               ) : (
                 usageWait && !usageWait.canceled && !usageWait.ended && <UsageWaitCancel message={m} wait={usageWait} />
               )}
-              {question && (
-                <QuestionCard
-                  question={question}
-                  asker={helping ? name : undefined}
-                  why={typeof meta.why === "string" ? meta.why : undefined}
-                />
-              )}
+              {question && <QuestionCard question={question} asker={helping ? name : undefined} meta={meta} />}
               {secretRequest &&
                 (secretRequest.items ? (
                   <SecretItemsCard request={secretRequest} runId={m.agentRunId} />
@@ -6973,7 +7011,7 @@ const MessageLine = memo(function MessageLine({
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
               {!m.local && !m.deleted && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
-              {acknowledgement && inChannel && (
+              {cardUnder && (
                 <>
                   {codingEntry}
                   {pushOffer}
@@ -7695,6 +7733,35 @@ function ChannelDetails({
         onAdded={refresh}
       />
     </>
+  );
+}
+
+/** An empty channel with no agent: add one (who may), or go to the right hand's own conversation. */
+function NoAgentActions({ rightHandId, onAdd }: { rightHandId: string | undefined; onAdd?: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const navigate = useNavigate();
+  const rightHand = dir.agentById.get(rightHandId ?? "");
+  if (!onAdd && !rightHand) return null;
+  return (
+    <div className="channel__suggestions">
+      {onAdd && (
+        <Button variant="primary" onClick={onAdd}>
+          {t("invites.addAgent")}
+        </Button>
+      )}
+      {rightHand && (
+        <Button
+          onClick={() =>
+            void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: rightHand.id } })
+          }
+        >
+          <AgentAvatar agent={rightHand} name={rightHand.name} size="xs" />
+          {t("members.arrival.talkTo", { name: rightHand.name })}
+        </Button>
+      )}
+    </div>
   );
 }
 

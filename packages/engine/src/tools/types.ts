@@ -49,9 +49,10 @@ export const SCRIPT_RESULT_CHARS = 256_000;
 
 /**
  * Why a connection listed no tools for a run: its sign-in stopped working, a GitHub App connection has no installation
- * that gives a token, or its server failed to list them.
+ * that gives a token, its server failed to list them, or it is for some people only and the run works for others
+ * (`closedToRun`).
  */
-export type UnlistedWhy = "sign_in" | "github_app" | "unreachable";
+export type UnlistedWhy = "sign_in" | "github_app" | "unreachable" | "audience";
 
 /** A call's input while its agent is still writing it (`ToolDefinition.live`): what is there is final, more may come. */
 export interface LiveInput {
@@ -109,9 +110,10 @@ export interface ToolContext {
    * computer brain (Claude Code, Codex) on this machine. `taskId`: a mission
    * task's executor (its tools are the mission's, bound to that task). Tools
    * only for computer brains (`permission_prompt`) look at this. `tokenId`: a run's, checked again as the call goes on
-   * record.
+   * record. `startedByRunId`: only on a background task outside a mission, the run that started it, whose bounds it
+   * keeps; "" when that run is gone. `firstTaskId`: with it, the first of the tasks it resumes, itself when none.
    */
-  bridge?: { machineId: string; taskId?: string; tokenId?: string };
+  bridge?: { machineId: string; taskId?: string; tokenId?: string; startedByRunId?: string; firstTaskId?: string };
   /**
    * The run waits on a card its computer brain's call posted this turn (`BridgeIdentity.askOnly`): a call that needs an
    * approval joins that card, and the notebook, memory and follow-up tools still run (`keepsPlan` in gateway.ts); any

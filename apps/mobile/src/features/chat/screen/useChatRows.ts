@@ -68,6 +68,7 @@ export function useChatRows({
     | "list"
     | "live"
     | "making"
+    | "openedFor"
     | "readable"
     | "rowLook"
     | "runs"
@@ -89,6 +90,7 @@ export function useChatRows({
     list,
     live,
     making,
+    openedFor,
     readable,
     rowLook,
     runs,
@@ -114,7 +116,7 @@ export function useChatRows({
   // #eng"). Its count, not the lists' objects: the DM and channel lists are read again with each message, and the rows
   // were all built again with them.
   const replyCount = thread.data?.replyCount;
-  const requestId = coding?.requestId ?? null;
+  const requestId = openedFor?.requestId ?? null;
   // A new message in the parent chat should not rebuild the thread's rows.
   const cached = requestId ? top.data?.find((m) => m.id === requestId) : undefined;
   const request = useMemo(() => codingRequest(cached, channelId, requestId), [cached, channelId, requestId]);
@@ -122,10 +124,10 @@ export function useChatRows({
   const style = rowLook.style;
   const pauses = pausesSaid(rowLook);
   // Questions agents asked other agents from here, and work they handed over: each is one card in the conversation
-  // (`placeConsults`), and the consulted agents' words draw nothing of their own. An asker at work that posted nothing
-  // yet shows none: the line says them, and its reply brings the card. Out of the rows themselves, so what groups
-  // around them groups as if they weren't there; worked out again with the messages, the rows built again only when a
-  // fold changes.
+  // (`placeConsults`), and the consulted agents' words draw nothing of their own but the report of handed work. An asker
+  // at work that posted nothing yet shows none: the line says them, and its reply brings the card. Out of the rows
+  // themselves, so what groups around them groups as if they weren't there; worked out again with the messages, the rows
+  // built again only when a fold changes.
   const consultations = useConsultations(orgId, channelId);
   const consultData = consultations.data;
   const consultList = consultData ?? NO_CONSULTATIONS;
@@ -160,8 +162,7 @@ export function useChatRows({
   // The messages' rows, built again only when the messages (or the thread's head) change: an agent's run events, many a
   // second while it works, touch only the live rows after them.
   const messageRows = useMemo<Row[]>(() => {
-    // The asker's message that passes another agent's words on carries them, for its quote; words no message of
-    // its asker quotes carry their question, for the pair row drawn in their place.
+    // A consulted agent's folded words carry their question, for the pair row drawn in their place.
     const withRelays = (rows: Row[]): Row[] =>
       relays.standIns.size === 0 && relays.wordless.size === 0
         ? rows
@@ -176,6 +177,19 @@ export function useChatRows({
               ? { ...row, grouped: false, above: undefined }
               : row;
           });
+    // A DM names no one: its agent is named again right after another agent's message.
+    const withNames = (rows: Row[]): Row[] => {
+      if (!convoDm) return rows;
+      let before: string | null = null;
+      return rows.map((row) => {
+        if (row.kind !== "message" || row.standIn || row.talk || relays.folds.has(row.message.id)) return row;
+        const { type, id } = row.message.author;
+        const speaker = type === "agent" ? id : null;
+        const named = speaker !== null && before !== null && before !== speaker;
+        before = speaker;
+        return named ? { ...row, named: true } : row;
+      });
+    };
     const folded = (m: Message) => relays.relayed.has(m.id) && !relays.standIns.has(m.id);
     // Agents asking one another, row after row with an agent in common: one line ("Theo and Iris ⇄ Atlas"), as on
     // the web. Any other row between two breaks the run; a notice that draws nothing doesn't.
@@ -206,7 +220,7 @@ export function useChatRows({
       const file = root ? fileConversationOf(root.meta) : null;
       const code = root ? codeSessionOf(root.meta) : null;
       // Keep the agent's own acknowledgement after the request. Older generated roots repeat the session header.
-      const acknowledgement = coding && root && codingAcknowledged(root) ? root : null;
+      const acknowledgement = openedFor && root && codingAcknowledged(root) ? root : null;
       const codingIntro = !!acknowledgement || !!(coding && replies.length);
       const showRoot = root && !taskConversationOf(root.meta) && !codeSessionOf(root.meta) && !codingIntro;
       const head: Row[] = request
@@ -232,14 +246,20 @@ export function useChatRows({
                 ]
               : [];
       if (acknowledgement)
-        head.push({ kind: "message", key: acknowledgement.id, message: acknowledgement, grouped: false });
+        head.push({
+          kind: "message",
+          key: acknowledgement.id,
+          message: acknowledgement,
+          grouped: false,
+          ...(openedFor?.shared && { sharedRoot: true }),
+        });
       const hidden = (m: Message) => superseded.has(m.id) || folded(m);
-      return withTalks(withRelays([...head, ...buildRows(replies, hidden, style, pauses)]));
+      return withNames(withTalks(withRelays([...head, ...buildRows(replies, hidden, style, pauses)])));
     }
     // A thread's replies live in the thread; the channel shows its link.
     const hidden = (m: Message) => superseded.has(m.id) || Boolean(m.threadId) || folded(m);
-    return withTalks(withRelays(buildRows(list, hidden, style, pauses)));
-  }, [isThread, threadId, list, replyCount, superseded, style, pauses, relays, convoDm, t, coding, request]);
+    return withNames(withTalks(withRelays(buildRows(list, hidden, style, pauses))));
+  }, [isThread, threadId, list, replyCount, superseded, style, pauses, relays, convoDm, t, coding, openedFor, request]);
   // The thread header refreshes this task. Observe that same cache only while the dedicated thread is open.
   const api = useApi();
   const [session] = useQueries({
