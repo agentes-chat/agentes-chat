@@ -11756,6 +11756,10 @@ html:not([data-pointer]) .sidebar__section-toggle:focus-visible {
 :is(.sidebar__section-add, .sidebar__unread) + .sidebar__section-add {
   margin-inline-start: calc(var(--space-2) - 2px);
 }
+/* That room comes out of the air after the chevron, never out of the section's name. */
+.sidebar__section-toggle:has(+ .sidebar__unread) {
+  padding-inline-end: var(--space-half);
+}
 /*
  * Channel categories (ADR 0080). Closed, a category also keeps in sight its unread channels and agents and the agents
  * that wait on me, not only the open one (the rule above hides the rest).

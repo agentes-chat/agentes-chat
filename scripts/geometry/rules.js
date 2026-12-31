@@ -4067,9 +4067,11 @@
         }
         return null;
       };
-      // A button is never `inline`, though it is a word of its sentence (a link to a page not written yet).
+      // A button is never `inline`, though it may be a word of its sentence (a link to a page not written yet, a
+      // mention). The kit's button stands beside the words, whatever it says.
       const inSentence = (el) =>
-        (style(el).display === "inline" || (style(el).display === "inline-block" && ownText(el))) &&
+        (style(el).display === "inline" ||
+          (/^inline-/.test(style(el).display) && ownText(el) && !el.matches(".ac-btn"))) &&
         (ownText(el.parentElement) || inSentence(el.parentElement));
       // Some show only while their row is pointed at: what is out of sight now is looked at too.
       const idle = [...document.querySelectorAll(CONTROL)].filter(
