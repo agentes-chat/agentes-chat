@@ -1,0 +1,96 @@
+import { useSyncExternalStore } from "react";
+import { readValueSync, STORED, writeValue } from "@/lib/storage";
+import { type ColumnsKind, type ColumnsNow, listInSight } from "./logic";
+
+let now: ColumnsNow = { kind: "one", page: null, above: [], whole: false, shown: true, over: false };
+let read = false;
+const listeners = new Set<() => void>();
+
+function set(next: Partial<ColumnsNow>) {
+  const keys = Object.keys(next) as (keyof ColumnsNow)[];
+  if (keys.every((key) => Object.is(now[key], next[key]))) return;
+  now = { ...now, ...next };
+  for (const hear of [...listeners]) hear();
+}
+
+/** Where the finger last came down, on the list or on the page: what opens next is that side's. */
+let finger: "list" | "page" = "page";
+/** The main stack, as far as whoever opens something from the list asks: whether no sheet stands over it. */
+let stack: { isFocused(): boolean } | null = null;
+
+/** What the window's columns are now (`Columns`), for what opens a page, draws a row or puts the list away. */
+export const columns = {
+  get: () => now,
+  subscribe(hear: () => void) {
+    listeners.add(hear);
+    return () => void listeners.delete(hear);
+  },
+  /** The window's own, told by `Columns`. A list called over the page is not there once the window changed. */
+  window(kind: ColumnsKind) {
+    if (!read) {
+      read = true;
+      set({ shown: readValueSync(STORED.listColumn) !== "0" });
+    }
+    if (kind !== now.kind) set({ kind, over: false });
+  },
+  /** What the stack holds over the places, told by `Columns` before the frame that shows it. */
+  opened({ page, above, whole }: Pick<ColumnsNow, "page" | "above" | "whole">) {
+    const samePage = page?.key === now.page?.key && page?.address === now.page?.address;
+    const sameAbove = above.length === now.above.length && above.every((key, i) => key === now.above[i]);
+    set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole });
+  },
+  stands(on: { isFocused(): boolean }) {
+    stack = on;
+    return () => {
+      if (stack === on) stack = null;
+    };
+  },
+  inSight: () => listInSight(now),
+  /** The list called or put away, by its button or a finger. */
+  show(on: boolean) {
+    if (now.kind === "over") set({ over: on });
+    if (now.kind !== "beside" || now.shown === on) return;
+    set({ shown: on });
+    void writeValue(STORED.listColumn, on ? null : "0");
+  },
+  /** The list over the page goes, as something was picked in it; one beside it stays. */
+  leave() {
+    if (now.kind === "over") set({ over: false });
+  },
+  touched(side: "list" | "page") {
+    finger = side;
+  },
+  /** Whether what opens now was asked for in the list, with a page beside it or under it to open in. */
+  fromList: () => now.kind !== "one" && finger === "list",
+  /** Whether nothing stands over the stack the page is in: a sheet closes first, and what it opens comes over the page. */
+  inFront: () => stack?.isFocused() ?? false,
+  /**
+   * Whether the screen `key` is the page right over the places, which the list stands beside and nothing goes back
+   * from. One the stack is only now bringing is, with nothing open yet or picked in the list.
+   */
+  isPage(key: string | undefined): boolean {
+    if (now.kind === "one" || key === undefined) return false;
+    if (now.page?.key === key) return true;
+    return !now.above.includes(key) && (now.page === null || finger === "list");
+  },
+};
+
+/** What of the columns a part reads: drawn again only as that changes. */
+export function useColumns<T>(select: (now: ColumnsNow) => T): T {
+  const get = () => select(now);
+  return useSyncExternalStore(columns.subscribe, get, get);
+}
+
+/** Whether the list is in sight. */
+export const useListInSight = () => useColumns(listInSight);
+
+/** Whether this address is the page open beside its list: its row stays lit. Never on a phone. */
+export const useOpenBeside = (address: string | null): boolean =>
+  useColumns((n) => n.kind !== "one" && address !== null && n.page?.address === address);
+
+/** The address of the page open beside the list; null with none, and on a phone. */
+export const useOpenPage = (): string | null =>
+  useColumns((n) => (n.kind === "one" ? null : (n.page?.address ?? null)));
+
+/** The conversation open beside the list, by its channel. */
+export const useOpenChat = (): string | null => /^\/chat\/([^/?]+)/.exec(useOpenPage() ?? "")?.[1] ?? null;

@@ -4,13 +4,11 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, IconButton, LIST_PREVIEW, ListRow, PixelOrbit, Text, useRowSize } from "@/ui";
-import { withAlpha } from "@/ui/palette";
 import { SPACE } from "@/ui/rhythm";
 import { FileThumb } from "../files/FileThumb";
 import { wrappingName } from "../files/file-row";
 import { PresentFaces } from "../live-files/shared/HereFaces";
 import { useColors } from "../shared/hooks";
-import { CHOSEN_TINT } from "../shared/SplitPanes";
 import { useFileSays } from "./file-says";
 import type { Uploading } from "./useDriveUpload";
 
@@ -48,7 +46,7 @@ export const DriveRow = memo(function DriveRow({
       accessibilityLabel={says.said}
       accessibilityActions={[says.more]}
       onAccessibilityAction={() => doors.hold(a)}
-      {...(marked ? { background: withAlpha(c.ink, CHOSEN_TINT), accessibilityState: { selected: true } } : {})}
+      lit={marked}
       leading={<FileThumb artifact={a} size={avatar} radius={portrait.borderRadius} />}
       title={a.kind === "file" ? wrappingName(a.title) : a.title}
       titleLines={2}

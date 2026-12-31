@@ -20,7 +20,7 @@ import { blowSky, PixelPictureView, StaticAvatarView } from "@/lib/app-perf";
 import { cloudSize, FROM_LEFT, SkyCloud, useCloudPicture, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
 import { placesOn, WIND_MARKS } from "@/sky/pixel-sky";
 import type { PullPlace } from "@/ui";
-import { useContentWidth } from "@/ui/pane";
+import { useContentWidth } from "@/ui/area";
 import { useReducedMotion, useTheme } from "@/ui/theme";
 import { LOGO_LOOK } from "../launch/logic";
 import { whenFree } from "../launch/tab-root";

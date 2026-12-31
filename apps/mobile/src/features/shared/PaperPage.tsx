@@ -13,10 +13,10 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
+import { useReadableSide } from "@/ui/area";
 import { BarGround } from "@/ui/BarFade";
 import { BAR_MAX_SCALE, CoverBarBackdrop, useCoverScroll } from "@/ui/cover";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
-import { usePane, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { type HeaderWordAction, PushedHeader } from "./parts";
 import { usePageBar } from "./usePageBar";
@@ -142,9 +142,7 @@ export function PaperHead({
  * iOS 26: the page's bar stands on its own ground (`BarGround`) and not on the system's, which this keeps off. In what
  * scrolls: the head has it, and a page with none (`always`) places it there itself.
  */
-export function PaperAnchor() {
-  return usePane() ? null : chatScrollAnchor;
-}
+export const PaperAnchor = () => chatScrollAnchor;
 
 /** What a page's bar holds at its end (`PushedHeader`): its buttons, the word that saves it, a view of its own. */
 export interface PaperBarEnd {

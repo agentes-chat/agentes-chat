@@ -15,11 +15,11 @@ import type { SkyLook } from "@/sky/PixelSky";
 import { PlaceSky, PlaceSkyBar } from "@/sky/PlaceSky";
 import { FOLDS } from "@/sky/pixel-sky";
 import { type ArtPlace, type HeaderAction, LivePause, useReducedMotion } from "@/ui";
+import { useReadableSide } from "@/ui/area";
 import { DRAG_DISMISS } from "@/ui/auth/AuthScaffold";
 import { useCoverScroll } from "@/ui/cover";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
 import { ListGlide, useListGlide } from "@/ui/list-glide";
-import { usePane, useReadableSide } from "@/ui/pane";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { useColors, usePushEnded } from "./hooks";
@@ -54,14 +54,13 @@ export interface SkyPageProps {
 /**
  * The page of someone (an agent, you): they stand large in a sky of their own, which goes with the page and melts into it,
  * and once the page has taken them under the bar the bar says who, small. The bar's own sky comes in only then, so it
- * never covers what the page is about while that is still there. In a pane of a large screen (ADR 0212) the sky runs edge
- * to edge and the content keeps to the readable column.
+ * never covers what the page is about while that is still there. On a large screen (ADR 0212) the sky runs edge to edge
+ * and the content keeps to the readable column.
  */
 export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop = 0, children }: SkyPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { bar, row } = usePageBar();
-  const inPane = usePane() !== null;
   const side = useReadableSide();
   const list = useAnimatedRef<Animated.ScrollView>();
   const glide = useListGlide(list);
@@ -111,7 +110,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
         contentContainerStyle={{ paddingBottom: insets.bottom + FOOT }}
       >
         <ListGlide.Provider value={glide}>
-          {inPane ? null : chatScrollAnchor}
+          {chatScrollAnchor}
           <LivePause paused={!arrived || away}>
             <View pointerEvents="none" style={[styles.sky, { height: bar + tall }]}>
               <PlaceSky at={at} look={look} head={tall} melt={melt} />

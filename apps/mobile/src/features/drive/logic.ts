@@ -124,18 +124,13 @@ export function driveKinds(type: DriveType): ArtifactKind[] | undefined {
   }
 }
 
-/** What the Drive asks the server for: the words searched and the kinds the type narrows to. */
-export function driveFilters(q: string, type: DriveType): ArtifactFilters {
-  const kinds = driveKinds(type);
-  return { ...(q ? { q } : {}), ...(kinds ? { kinds } : {}) };
-}
-
 /**
- * What a Drive screen lists (`useArtifacts`, whose key they are): the words and the type (`driveFilters`), which look
- * through the whole Drive, or with neither, the folder it shows (`folderId`, null: the top level).
+ * What a Drive screen lists (`useArtifacts`, whose key they are): the files of a type (`driveKinds`), looked for through
+ * the whole Drive, or of every type, those of the folder it shows (`folderId`, null: the top level).
  */
-export function driveListFilters(q: string, type: DriveType, folderId: string | null): ArtifactFilters {
-  return { ...driveFilters(q, type), ...(q === "" && type === "all" ? { folderId } : {}) };
+export function driveListFilters(type: DriveType, folderId: string | null): ArtifactFilters {
+  const kinds = driveKinds(type);
+  return kinds ? { kinds } : { folderId };
 }
 
 /**

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glass, haptics, Pressable, useTheme } from "@/ui";
+import { useContentWidth } from "@/ui/area";
 import { SlidingPlate, type TabBox } from "@/ui/GlassTabs";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
@@ -37,7 +38,7 @@ export function BarTabs<K extends string>({
   onChange: (key: K) => void;
 }) {
   const { colors } = useTheme();
-  const { width: screen } = useWindowDimensions();
+  const screen = useContentWidth();
   const inset = useSafeAreaInsets();
   const liquid = useFieldGlass();
   const still = useBarStill();

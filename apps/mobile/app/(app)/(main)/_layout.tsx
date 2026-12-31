@@ -1,15 +1,21 @@
 import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack } from "expo-router";
-import { type ReactElement, useMemo, useRef } from "react";
+import { type ComponentProps, type ReactElement, useMemo, useRef } from "react";
 import { Platform } from "react-native";
 import { slideListeners } from "@/agent/live";
 import { CallTop } from "@/features/calls/CallBar";
 import { CONVERSATION, conversationSlide } from "@/features/chats/home-push";
+import { Columns } from "@/features/columns/Columns";
+import { PlacesSeat } from "@/features/columns/Ground";
+import { useListButton } from "@/features/columns/ListButton";
+import { takesWindow } from "@/features/columns/logic";
+import { columns, useColumns } from "@/features/columns/store";
 import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useTheme } from "@/ui";
+import { useHeaderActionOptions } from "@/ui/headerActions";
 import { AndroidTabsShown, chatBarOptions } from "@/ui/navigation";
 import { Paper } from "@/ui/theme";
 import { noteTransitionEnd } from "@/ui/transition";
@@ -71,8 +77,21 @@ const OWN_GROUND: ReadonlySet<string> = new Set([
 ]);
 
 /** Around each screen as the stack draws it (its bar, the system's own, is outside). */
-const screenLayout = ({ route, children }: { route: { name: string }; children: ReactElement }) =>
-  OWN_GROUND.has(route.name) ? children : <Paper>{children}</Paper>;
+const screenLayout = ({
+  route,
+  navigation,
+  children,
+}: {
+  route: { name: string };
+  navigation: object;
+  children: ReactElement;
+}) => {
+  if (route.name === "(tabs)") return <PlacesSeat navigation={navigation}>{children}</PlacesSeat>;
+  return OWN_GROUND.has(route.name) ? children : <Paper>{children}</Paper>;
+};
+
+/** The stack in the window's columns (ADR 0212). */
+const layout = (stack: ComponentProps<typeof Columns>) => <Columns {...stack} />;
 
 /**
  * The app's screens: the tabs, and the screens pushed over them and over the bar at their foot with the platform's push
@@ -109,7 +128,12 @@ export default function AppScreens() {
   return (
     <AndroidTabsShown.Provider value={tabsShown}>
       <CallTop inside>
-        <Stack screenOptions={screenOptions} screenListeners={stackListeners} screenLayout={screenLayout}>
+        <Stack
+          screenOptions={screenOptions}
+          screenListeners={stackListeners}
+          screenLayout={screenLayout}
+          layout={layout}
+        >
           <Stack.Screen name="(tabs)" />
         </Stack>
       </CallTop>
@@ -119,9 +143,20 @@ export default function AppScreens() {
 
 const iosVersion = Platform.OS === "ios" ? Number.parseInt(Platform.Version, 10) : 0;
 
+/** The bar of the page beside a large window's list, until the page says its own: the list's button, no way back. */
+function usePageOptions(): NativeStackNavigationOptions {
+  const button = useListButton();
+  const bar = useHeaderActionOptions({ leftActions: useMemo(() => [button], [button]) });
+  return useMemo(() => ({ ...bar, headerBackVisible: false, gestureEnabled: false, animation: "none" }), [bar]);
+}
+
 function useScreenOptions() {
   const { colors, reducedMotion } = useTheme();
   const pushed = usePushedOptions();
+  const first = usePageOptions();
+  // Which page stands beside the list: read again as another one does, or the window is a phone's.
+  const beside = useColumns((n) => (n.kind === "one" ? null : (n.page?.key ?? "")));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `columns.isPage` answers by what `beside` hears
   return useMemo(() => {
     const base: NativeStackNavigationOptions = {
       headerShown: false,
@@ -188,8 +223,10 @@ function useScreenOptions() {
       // A coding app's session (ADR 0320): its trace stays under an opaque bar, its field at the bottom.
       "session/[id]/index": solid,
     };
-    return ({ route }: { route: { name: string; params?: object } }): NativeStackNavigationOptions => {
+    return ({ route }: { route: NativeStackRoute }): NativeStackNavigationOptions => {
       const options = own[route.name] ?? page;
+      if (columns.isPage(route.key) && route.name !== "(tabs)" && !takesWindow(route.name))
+        return { ...options, ...first };
       if (isStill(route.params)) return { ...options, animation: "none" };
       if (route.name === CONVERSATION) {
         const slide = conversationSlide(iosVersion, reducedMotion, route.params);
@@ -197,5 +234,5 @@ function useScreenOptions() {
       }
       return options;
     };
-  }, [colors, pushed, reducedMotion]);
+  }, [colors, pushed, reducedMotion, first, beside]);
 }

@@ -51,6 +51,8 @@ export const STORED = {
   homeSectorsCollapsed: "home-sectors-collapsed",
   /** Which of Conversas' parts show and in what order (JSON `HomeLayout`, Você › Personalizar Conversas); none: all. */
   homeLayout: "home-layout",
+  /** "0": on a large screen, the column with the app's places is put away beside the page (ADR 0212); shown by default. */
+  listColumn: "list-column",
   /** The phone's Home Screen choices by place, person and workspace. No card data (ADR 0307). */
   homeWidgets: "home-widgets",
   /** The place (server and account) whose agents the phone's Home Screen widget reads (ADR 0307). */

@@ -1,13 +1,11 @@
 import { useMe } from "@agenteschat/client";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet } from "react-native";
-import { type HeaderAction, PersonAvatar, useOwnFoot } from "@/ui";
+import { PersonAvatar } from "@/ui";
 import { router } from "@/ui/navigation";
 import { PAGE_X } from "@/ui/page";
 import { TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
-import { tabCreateAction } from "../tabs/logic";
 import { useColors, useDirectory, useMeId } from "./hooks";
 import { usePersonPhoto } from "./photo";
 
@@ -18,10 +16,6 @@ const PHOTO = ANDROID ? 32 : 36;
 const RIPPLE_RADIUS = 20;
 /** How far in from the screen's edge Android's bar ends what it holds. */
 const BAR_END = 4;
-const NOTHING: HeaderAction[] = [];
-
-/** The tabs' "New" (start a conversation or create something): the "+" of the bar at their foot, or of the top bar. */
-export const openNew = () => router.push("/new");
 
 /**
  * Your name and photo as the directory has them (as Você shows them): `me` comes from the session, which the server
@@ -37,18 +31,10 @@ export function useMyFace(): { name: string; photo: ReturnType<typeof usePersonP
 }
 
 /**
- * What ends a tab root's bar: the tab's own filter or selection first, "New", then you, whose photo opens Você. On a
- * phone "New" is in the bar at the tabs' foot (`features/tabs`), under the thumb.
+ * What ends a tab root's bar, past the tab's own filter or selection: you, whose photo opens Você. It ends where the bar
+ * at the tabs' foot does, on every tab: changing tabs never moves it.
  */
-export function useTabHeader(): { actions: HeaderAction[]; tail: ReactNode } {
-  const { t } = useTranslation();
-  const atFoot = useOwnFoot();
-  const create = tabCreateAction({ label: t("mobile.new.title"), onPress: openNew });
-  return { actions: atFoot ? NOTHING : [create], tail: <You /> };
-}
-
-/** It ends where the bar at the tabs' foot does, on every tab: changing tabs never moves it. */
-function You() {
+export function You() {
   const { t } = useTranslation();
   const c = useColors();
   const face = useMyFace();

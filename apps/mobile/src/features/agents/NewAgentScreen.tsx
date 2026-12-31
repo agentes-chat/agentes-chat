@@ -94,12 +94,12 @@ import {
   useToast,
   weights,
 } from "@/ui";
+import { useReadableSide } from "@/ui/area";
 import { DRAG_DISMISS } from "@/ui/auth/AuthScaffold";
 import { BUTTON_SIZES } from "@/ui/Button";
 import { CoverParallax, useScrollFade } from "@/ui/cover";
 import { router } from "@/ui/navigation";
 import { PageFoot } from "@/ui/PageFoot";
-import { useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { os } from "@/ui/Text";

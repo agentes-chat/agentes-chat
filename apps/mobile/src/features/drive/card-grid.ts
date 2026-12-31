@@ -1,5 +1,5 @@
 import { PAGE_X, useFontScale } from "@/ui";
-import { useContentWidth, useReadableSide } from "@/ui/pane";
+import { useContentWidth, useReadableSide } from "@/ui/area";
 import { SPACE } from "@/ui/rhythm";
 import { cardColumns } from "./logic";
 
