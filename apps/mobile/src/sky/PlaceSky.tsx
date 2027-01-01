@@ -2,7 +2,7 @@ import { type ComponentRef, memo, type ReactNode, type RefObject, useMemo } from
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import type { ArtPlace } from "@/ui";
-import { useAreaWidth } from "@/ui/area";
+import { useGroundWidth } from "@/ui/area";
 import { BarHold } from "@/ui/BarFade";
 import { BAR_FADE } from "@/ui/bar-fade";
 import { useScrollFade } from "@/ui/cover";
@@ -68,7 +68,7 @@ export const PlaceSky = memo(function PlaceSky({
   const workspace = useSkyLook();
   const look = own ?? workspace;
   const moving = useSkyMoves();
-  const width = useAreaWidth();
+  const width = useGroundWidth();
   const pull = PULLED_OPEN * useWindowDimensions().height;
   // Drawn for a header as tall as it usually is, and moved by what it measures.
   const tall = pull + at.bar + head + SKY_FOOT;
@@ -148,7 +148,7 @@ export const PlaceSkyBar = memo(function PlaceSkyBar({
   const workspace = useSkyLook();
   const look = own ?? workspace;
   const moving = useSkyMoves();
-  const width = useAreaWidth();
+  const width = useGroundWidth();
   const { y, head, bar } = at;
   const clouds = useMemo(
     () => placesOn(BAR_CLOUDS, width).filter((place) => look.hour === "day" || place.depth !== "far"),

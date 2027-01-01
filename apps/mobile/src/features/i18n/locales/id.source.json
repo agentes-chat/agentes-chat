@@ -299,6 +299,9 @@
   "menu.unreadElsewhere": {
     "value": "Unread in other workspaces"
   },
+  "columns.width": {
+    "value": "List width"
+  },
   "columns.show": {
     "value": "Show the list"
   },

@@ -2,23 +2,26 @@ import type { Href } from "expo-router";
 import { useSyncExternalStore } from "react";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
 import {
-  type ColumnsKind,
   type ColumnsNow,
+  type ColumnsShape,
   hrefWords,
   isScreenOf,
+  keptIn,
+  type ListKept,
   listInSight,
   pageAddress,
-  readSizes,
+  readLists,
 } from "./logic";
 
 let now: ColumnsNow = {
   kind: "one",
+  way: "upright",
   page: null,
   above: [],
   whole: false,
   leaving: null,
-  carried: false,
-  sizes: {},
+  taken: false,
+  lists: {},
 };
 let read = false;
 const listeners = new Set<() => void>();
@@ -49,19 +52,20 @@ export const columns = {
     return () => void listeners.delete(hear);
   },
   /** The window's own, told by `Columns`. */
-  window(kind: ColumnsKind) {
+  window(shape: ColumnsShape) {
     if (!read) {
       read = true;
-      set({ sizes: readSizes(readValueSync(STORED.listColumn)) });
+      set({ lists: readLists(readValueSync(STORED.listColumn)) });
     }
-    set({ kind });
+    set(shape.kind === "one" ? { kind: "one" } : { kind: shape.kind, way: shape.way });
   },
   /** What the stack holds over the places, told by `Columns` before the frame that shows it. */
   opened({ page, above, whole }: Pick<ColumnsNow, "page" | "above" | "whole">) {
     const samePage = page?.key === now.page?.key && page?.address === now.page?.address;
     const sameAbove = above.length === now.above.length && above.every((key, i) => key === now.above[i]);
     const leaving = now.leaving === page?.key ? now.leaving : null;
-    set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole, leaving });
+    const taken = now.taken && leaving !== null;
+    set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole, leaving, taken });
   },
   stands(on: MainStack) {
     stack = on;
@@ -69,18 +73,22 @@ export const columns = {
       if (stack === on) stack = null;
     };
   },
-  inSight: () => listInSight(now),
-  /** That screen starts to go, or stays after all (a swipe let go of): the page's going brings the places back. */
+  /**
+   * That screen starts to go, or stays after all (a swipe let go of, which comes back): the places come back as the page
+   * leaves. One that something opened over goes nowhere.
+   */
   leaves(key: string, goes: boolean) {
-    if (goes ? now.page?.key === key : now.leaving === key) set({ leaving: goes ? key : null });
+    if (!goes) {
+      if (now.leaving === key) set({ leaving: null });
+    } else if (now.page?.key === key && now.above.length === 0) set({ leaving: key });
   },
-  /** The page goes with the divider from now on, or is the system's to move again. */
-  carry: (carried: boolean) => set({ carried }),
-  /** The list beside the page that wide from now on, in a window like this one; 0 puts it away. */
-  resize(size: number) {
-    if (now.kind === "one" || now.sizes[now.kind] === size) return;
-    set({ sizes: { ...now.sizes, [now.kind]: size } });
-    void writeValue(STORED.listColumn, JSON.stringify(now.sizes));
+  /** The divider takes the page away, to where nothing of it is in sight. */
+  takesAway: () => set({ leaving: now.page?.key ?? null, taken: true }),
+  /** What the person makes of the list beside the page, in a window that stands like this one. */
+  keep(list: Partial<ListKept>) {
+    if (now.kind === "one") return;
+    set({ lists: { ...now.lists, [now.way]: { ...keptIn(now.lists, now.way), ...list } } });
+    void writeValue(STORED.listColumn, JSON.stringify(now.lists));
   },
   touched(side: "list" | "page") {
     finger = side;

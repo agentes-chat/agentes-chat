@@ -6,7 +6,7 @@ import { controls, on, phone, press, show, words } from "../render";
 const { MenuHost } = await import("../../src/features/menu/MenuHost");
 const { useMenu } = await import("../../src/features/menu/control");
 const { BarContext, createBarControl } = await import("../../src/features/tabs/control");
-const { AreaContext } = await import("../../src/ui/area");
+const { ListContext } = await import("../../src/ui/area");
 const { columns } = await import("../../src/features/columns/store");
 
 test("a notice that opens another place, or a link to the search, comes whole over the open menu", async () => {
@@ -101,11 +101,11 @@ test("open in a large window's column, it closes as a finger lands on the page b
   }
   await show(
     <BarContext.Provider value={bar}>
-      <AreaContext.Provider value={{ width: 360, list: true }}>
+      <ListContext.Provider value={true}>
         <MenuHost>
           <Title />
         </MenuHost>
-      </AreaContext.Provider>
+      </ListContext.Provider>
     </BarContext.Provider>,
   );
   await press("Open the menu");

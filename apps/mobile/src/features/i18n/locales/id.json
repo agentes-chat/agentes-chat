@@ -121,6 +121,7 @@
     "unreadElsewhere": "Belum dibaca di ruang kerja lain"
   },
   "columns": {
+    "width": "Lebar daftar",
     "show": "Tampilkan daftar",
     "hide": "Sembunyikan daftar",
     "empty": "Yang kamu buka muncul di sini."

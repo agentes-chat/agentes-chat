@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import { Pressable, useTheme } from "@/ui";
-import { useContentWidth } from "@/ui/area";
+import { useAreaWidth } from "@/ui/area";
 import { dockCorner } from "@/ui/dock-shape";
 import { type GlassBox, GlassShape } from "@/ui/GlassShape";
 import { withAlpha } from "@/ui/palette";
@@ -20,7 +20,7 @@ import { WRITE_KINDS, type WriteKind } from "../new/write";
 import { useDirectory } from "../shared/hooks";
 import { useConversations } from "../shared/queries";
 import { BarField } from "./BarField";
-import { BAR, type BarParts } from "./bar";
+import { BAR, type BarParts, barWidth } from "./bar";
 import { type BarControl, type MakeItem, useBarState } from "./control";
 import { type BarMotion, SEARCH_MOVES } from "./use-bar-motion";
 
@@ -61,7 +61,7 @@ export const BarGlass = memo(function BarGlass({
   parts: BarParts;
   glass: boolean;
 }) {
-  const width = useContentWidth();
+  const width = barWidth(useAreaWidth());
   const make = useBarState(control, (s) => s.make);
   const all = make === "all";
   const writing = useWriting({

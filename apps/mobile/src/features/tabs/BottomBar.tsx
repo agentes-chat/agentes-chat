@@ -10,7 +10,7 @@ import { stage } from "../preview/stage";
 import { useOrgId } from "../shared/hooks";
 import { BarGlass, BarVeil } from "./BarGlass";
 import { BarPlaces } from "./BarPlaces";
-import type { BarParts } from "./bar";
+import { BAR_BOX, type BarParts } from "./bar";
 import { type BarControl, useBarState } from "./control";
 import { SearchLayer } from "./SearchLayer";
 import type { BarMotion } from "./use-bar-motion";
@@ -46,8 +46,8 @@ export const BottomBar = memo(function BottomBar({ control, motion, parts, glass
       {searching ? <SearchLayer control={control} motion={motion} parts={parts} /> : null}
       <BarPlaces control={control} motion={motion} parts={parts} chats={chats} waiting={waiting} />
       <BarVeil control={control} motion={motion} />
-      {/* As large as the screen: Android hears no press past the box of what holds it. */}
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rides]}>
+      {/* As tall as the screen: Android hears no press past the box of what holds it. */}
+      <Animated.View pointerEvents="box-none" style={[BAR_BOX, styles.tall, rides]}>
         <BarGlass control={control} motion={motion} parts={parts} glass={glass} />
       </Animated.View>
       <BarEnds control={control} />
@@ -98,3 +98,5 @@ function BarEnds({ control }: { control: BarControl }) {
   }, [control]);
   return null;
 }
+
+const styles = StyleSheet.create({ tall: { top: 0 } });

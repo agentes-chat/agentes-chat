@@ -140,7 +140,8 @@ export const featureKeysPtBR = {
   },
   /** A large screen's two columns (the iPhone Duo open, a tablet): the app's places on the left, the open page beside. */
   columns: {
-    /** The button at the start of a page's bar, by what it does next. */
+    /** The divider between the two, for a screen reader, and what a tap on it does next. */
+    width: "Largura da lista",
     show: "Mostrar a lista",
     hide: "Esconder a lista",
     /** The page beside the list while nothing is open. */

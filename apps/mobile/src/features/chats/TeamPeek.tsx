@@ -14,6 +14,7 @@ import { useAreaWidth } from "@/ui/area";
 import { usePullPastEnd } from "../chat/ChatPeek";
 import { armedAfter, PEEK_SIZE } from "../chat/peek";
 import { AgentFace } from "../shared/Face";
+import { barWidth } from "../tabs/bar";
 import { TEAM_PEEK_GAP, teamFacePose, teamPeekSpan, teamRow } from "./team-peek";
 
 /** The tap as the last face arrives: once per pull, from the UI thread. */
@@ -36,7 +37,7 @@ export const TeamPeek = memo(function TeamPeek({
   agents: string;
 }) {
   const foot = useContext(TabFoot);
-  const width = useAreaWidth();
+  const width = barWidth(useAreaWidth());
   // Across the screen on the tab bar; on the field of our bar, as many faces as its straight top holds.
   const span = teamPeekSpan(width, foot?.bar !== undefined);
   const row = useMemo(() => teamRow(agents ? agents.split(" ").slice(0, span.faces) : []), [agents, span.faces]);

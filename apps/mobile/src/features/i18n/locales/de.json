@@ -128,6 +128,7 @@
     "unreadElsewhere": "Ungelesenes in anderen Workspaces"
   },
   "columns": {
+    "width": "Breite der Liste",
     "show": "Liste einblenden",
     "hide": "Liste ausblenden",
     "empty": "Was du öffnest, erscheint hier."

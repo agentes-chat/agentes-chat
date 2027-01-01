@@ -135,6 +135,7 @@
     "unreadElsewhere": "Non letti in altri spazi di lavoro"
   },
   "columns": {
+    "width": "Larghezza dell'elenco",
     "show": "Mostra l'elenco",
     "hide": "Nascondi l'elenco",
     "empty": "Quello che apri appare qui."

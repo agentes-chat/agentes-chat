@@ -1,0 +1,188 @@
+import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { EdgeGrip } from "@/ui/EdgeGrip";
+import { haptics } from "@/ui/haptics";
+import { withAlpha } from "@/ui/palette";
+import { useTheme } from "@/ui/theme";
+import { landsAt, type Parted } from "./logic";
+import { columns } from "./store";
+import type { Stand } from "./useStand";
+
+/** What a finger finds of it: the line from top to bottom, and around its bar much more. */
+const LINE = 12;
+const GRIP = { width: 32, height: 120 } as const;
+const BAR = { width: 5, height: 46, held: 64, ring: 3 } as const;
+/** At the window's edge, with the list away, the bar stands this far in. */
+const BAR_IN = 8;
+/** It is there once the page has slid in. */
+const COMES = FadeIn.delay(380).duration(180);
+const HOLDS = { duration: 160 } as const;
+const LANDS = { duration: 340, dampingRatio: 1 } as const;
+/** How much further a flick takes it: its speed for that many seconds. */
+const CARRIES = 0.12;
+/** What a screen reader's step makes the list wider or narrower by. */
+const STEP = 32;
+
+/**
+ * The line between the list and the page beside it (ADR 0212), the person's to drag: the list goes with the finger, as
+ * wide as it is let go of, put away under the page towards the window's side, or the page closed towards the other. A tap
+ * on its bar puts the list away and brings it back. The page is laid out again once, where it ends up: as the list gets
+ * narrower it stays where it is, and as the list gets wider it goes along, as wide as it was.
+ */
+export function Divider({
+  shape,
+  start,
+  column,
+  stand,
+  onClosed,
+}: {
+  shape: Parted;
+  /** Where the page starts; 0: the list is away. */
+  start: number;
+  /** How wide the list is beside it. */
+  column: number;
+  stand: Stand;
+  /** The page is out of sight: it closes. */
+  onClosed: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const { edge, end, at, takes, lands, there, drops } = stand;
+  const away = start === 0;
+  const rest = shape.kind === "parts" ? width : column;
+  const from = useSharedValue(0);
+  const held = useSharedValue(0);
+  // What letting go there comes to, told under the finger as it changes: the page closed, the list away, a column.
+  const comes = useSharedValue(1);
+  useEffect(() => drops, [drops]);
+
+  const drag = usePanGesture(
+    useMemo((): PanGestureConfig => {
+      const { kind, least, most } = shape;
+      return {
+        activeOffsetX: [-5, 5],
+        failOffsetY: [-20, 20],
+        onActivate: () => {
+          "worklet";
+          from.set(edge.get());
+          comes.set(away ? 0 : 1);
+          held.set(withTiming(1, HOLDS));
+          scheduleOnRN(takes);
+        },
+        onUpdate: (e) => {
+          "worklet";
+          const x = Math.max(0, Math.min(width, from.get() + e.translationX));
+          edge.set(x);
+          end.set(kind === "beside" ? Math.min(most, x) : x);
+          at.set(Math.max(x, start));
+          const to = landsAt({ least, most }, width, x);
+          const now = to === null ? -1 : Math.min(1, to);
+          if (now === comes.get()) return;
+          comes.set(now);
+          scheduleOnRN(haptics.selection);
+        },
+        onDeactivate: (e) => {
+          "worklet";
+          held.set(withTiming(0, HOLDS));
+          const to = e.canceled ? start : landsAt({ least, most }, width, edge.get() + CARRIES * e.velocityX);
+          const closes = to === null;
+          edge.set(withSpring(to ?? width, LANDS));
+          end.set(
+            to === 0
+              ? withSpring(0, LANDS, () => {
+                  "worklet";
+                  end.set(rest);
+                })
+              : withSpring(to ?? rest, LANDS),
+          );
+          at.set(
+            withSpring(to ?? width, LANDS, () => {
+              "worklet";
+              scheduleOnRN(closes ? onClosed : there);
+            }),
+          );
+          scheduleOnRN(lands, to);
+        },
+      };
+    }, [shape, width, start, away, rest, edge, end, at, from, held, comes, takes, lands, there, onClosed]),
+  );
+  const stands = useAnimatedStyle(() => ({
+    transform: [{ translateX: Math.max(0, edge.get() - GRIP.width / 2) }],
+  }));
+  const bar = useAnimatedStyle(() => {
+    const x = edge.get();
+    const now = held.get();
+    return {
+      opacity: 1,
+      transform: [
+        { translateX: Math.max(BAR_IN, x) - Math.max(0, x - GRIP.width / 2) - BAR.width / 2 - BAR.ring },
+        { scaleY: 1 + (BAR.held / BAR.height - 1) * now },
+      ],
+    };
+  });
+  const lit = useAnimatedStyle(() => ({ opacity: held.get() }));
+
+  const keep = (size: number) => columns.keep({ size: Math.max(shape.least, Math.min(shape.most, size)), away: false });
+  const toggle = () => {
+    haptics.light();
+    columns.keep({ away: !away });
+  };
+  const turn = t(away ? "mobile.columns.show" : "mobile.columns.hide");
+  return (
+    <Animated.View entering={COMES} pointerEvents="box-none" style={[styles.grip, stands]}>
+      <GestureDetector gesture={drag}>
+        <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          <View collapsable={false} style={styles.line} />
+          <Pressable
+            style={styles.around}
+            onPress={toggle}
+            accessibilityRole="adjustable"
+            accessibilityLabel={t("mobile.columns.width")}
+            accessibilityValue={{ min: shape.least, max: shape.most, now: away ? 0 : column }}
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }, { name: "activate", label: turn }]}
+            onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+              if (actionName === "activate") toggle();
+              else if (actionName === "increment") keep(away ? column : column + STEP);
+              else if (column > shape.least) keep(column - STEP);
+              else columns.keep({ away: true });
+            }}
+          >
+            <Animated.View style={[styles.bar, { backgroundColor: colors.bg }, bar]}>
+              <View style={[styles.ink, { backgroundColor: withAlpha(colors.ink, 0.24) }]} />
+              <Animated.View style={[styles.ink, { backgroundColor: colors.ink }, lit]} />
+            </Animated.View>
+            <EdgeGrip />
+          </Pressable>
+        </View>
+      </GestureDetector>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grip: { position: "absolute", top: 0, bottom: 0, left: 0, width: GRIP.width },
+  line: { position: "absolute", top: 0, bottom: 0, left: (GRIP.width - LINE) / 2, width: LINE },
+  around: { position: "absolute", top: "50%", left: 0, right: 0, height: GRIP.height, marginTop: -GRIP.height / 2 },
+  // A ring of the page's own color parts it from the line it stands on.
+  bar: {
+    position: "absolute",
+    left: 0,
+    top: (GRIP.height - BAR.height) / 2 - BAR.ring,
+    width: BAR.width + 2 * BAR.ring,
+    height: BAR.height + 2 * BAR.ring,
+    borderRadius: BAR.width / 2 + BAR.ring,
+  },
+  ink: {
+    position: "absolute",
+    top: BAR.ring,
+    bottom: BAR.ring,
+    left: BAR.ring,
+    right: BAR.ring,
+    borderRadius: BAR.width / 2,
+  },
+});

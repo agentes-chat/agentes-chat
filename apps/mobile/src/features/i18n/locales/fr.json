@@ -135,6 +135,7 @@
     "unreadElsewhere": "Non lus dans d'autres espaces de travail"
   },
   "columns": {
+    "width": "Largeur de la liste",
     "show": "Afficher la liste",
     "hide": "Masquer la liste",
     "empty": "Ce que vous ouvrez s'affiche ici."

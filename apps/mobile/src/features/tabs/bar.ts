@@ -39,7 +39,20 @@ export const BAR = {
   step: 80,
   /** Between the field and the places, and between the field and the keyboard. */
   gap: DOCK.keys.gap,
+  /** The most it takes of a large window, in its middle: a large phone's width, under two thumbs. */
+  most: 480,
 } as const;
+
+/** What holds the bar's parts: as wide as the screen, or as `BAR.most` in the middle of a wider one. */
+export const BAR_BOX = {
+  position: "absolute",
+  bottom: 0,
+  alignSelf: "center",
+  width: "100%",
+  maxWidth: BAR.most,
+} as const;
+/** How wide that is on a screen `width` wide. */
+export const barWidth = (width: number): number => Math.min(width, BAR.most);
 
 /** How far the field comes down once the places step aside: onto their own place. */
 export const TRAVEL = BAR.plate.height + BAR.gap;

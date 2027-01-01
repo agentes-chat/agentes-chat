@@ -4,7 +4,6 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { ScrollToTopGuard } from "react-native-screens/experimental";
-import { useListAction } from "@/features/columns/ListButton";
 import { columns } from "@/features/columns/store";
 import { needsHeaderBlur } from "@/lib/nav";
 import { useScreenReaderOn } from "@/lib/screen-reader";
@@ -190,7 +189,7 @@ export function useHeaderActionOptions({
   lead,
   tail,
   left,
-  leftActions: asked,
+  leftActions,
 }: {
   right?: HeaderAction[] | undefined;
   /** Our own view first among the right actions, in their group (see above). */
@@ -206,9 +205,6 @@ export function useHeaderActionOptions({
 }): NativeStackNavigationOptions {
   const { i18n } = useTranslation();
   const { colors } = useTheme();
-  // The page beside a large window's list has the list's own button first (ADR 0212), where a phone's has the way back.
-  const list = useListAction();
-  const leftActions = list ? [list, ...(asked ?? [])] : asked;
   const side = useInList() ? "list" : "page";
   const latest = useRef(right);
   const latestLeft = useRef(leftActions);
@@ -217,7 +213,7 @@ export function useHeaderActionOptions({
     latestLeft.current = leftActions;
   });
   const leftSlot = useHeaderSlot(left ?? null);
-  const hasLeft = left != null && !asked?.length;
+  const hasLeft = left != null;
   const leadSlot = useHeaderSlot(lead ?? null);
   const hasLead = lead != null;
   const tailSlot = useHeaderSlot(tail ?? null);

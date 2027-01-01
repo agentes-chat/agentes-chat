@@ -121,6 +121,7 @@
     "unreadElsewhere": "其他工作区有未读消息"
   },
   "columns": {
+    "width": "列表宽度",
     "show": "显示列表",
     "hide": "隐藏列表",
     "empty": "你打开的内容会显示在这里。"

@@ -142,6 +142,7 @@
     "unreadElsewhere": "Nieprzeczytane w innych przestrzeniach roboczych"
   },
   "columns": {
+    "width": "Szerokość listy",
     "show": "Pokaż listę",
     "hide": "Ukryj listę",
     "empty": "To, co otworzysz, pojawi się tutaj."

@@ -6,8 +6,6 @@ import { CallTop } from "@/features/calls/CallBar";
 import { CONVERSATION, conversationSlide } from "@/features/chats/home-push";
 import { Columns } from "@/features/columns/Columns";
 import { PlacesSeat } from "@/features/columns/Ground";
-import { useListButton } from "@/features/columns/ListButton";
-import { takesWindow } from "@/features/columns/logic";
 import { columns, useColumns } from "@/features/columns/store";
 import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
@@ -15,7 +13,6 @@ import { ScreenError } from "@/features/shared/ScreenError";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useTheme } from "@/ui";
-import { useHeaderActionOptions } from "@/ui/headerActions";
 import { AndroidTabsShown, chatBarOptions } from "@/ui/navigation";
 import { Paper } from "@/ui/theme";
 import { noteTransitionEnd } from "@/ui/transition";
@@ -30,8 +27,8 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 
 /**
  * The stack's listeners: the slide's hold on the shared clock (`slideListeners`), the lightbox told as a screen
- * starts to come or go (`noteScreenMove`: it comes back as the screen it opened over slides back in), and a screen
- * opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A
+ * starts to come or go (`noteScreenMove`: it comes back as the screen it opened over slides back in), a large window's
+ * list told as the page beside it goes (`columns.leaves`), and a screen opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A
  * conversation drops it itself too (`useSettleStill`); any other page opened beside a large window's list (ADR 0212)
  * and a start screen that isn't a conversation have only this.
  */
@@ -46,8 +43,12 @@ const stackListeners = ({
     if (PERF_BENCH && !e.data?.closing && route.name === CONVERSATION) markChatOpening("transitionStart");
     slideListeners.transitionStart();
     noteScreenMove(route.key, e.data?.closing ? "disappear" : "appear");
+    columns.leaves(route.key, e.data?.closing === true);
   },
-  gestureCancel: () => noteScreenMove(route.key, "cancel"),
+  gestureCancel: () => {
+    noteScreenMove(route.key, "cancel");
+    columns.leaves(route.key, false);
+  },
   transitionEnd: (e: { data?: { closing?: boolean } }) => {
     slideListeners.transitionEnd();
     // What the screen holds back for its slide (`useTransitionDone`) comes at once from now on, even in a part that
@@ -90,8 +91,9 @@ const screenLayout = ({
   return OWN_GROUND.has(route.name) ? children : <Paper>{children}</Paper>;
 };
 
-/** The stack in the window's columns (ADR 0212). */
+/** The stack in the window's columns (ADR 0212), and there nothing of its own behind its screens: the places are. */
 const layout = (stack: ComponentProps<typeof Columns>) => <Columns {...stack} />;
+const SEEN_THROUGH = { nativeContainerStyle: { backgroundColor: "transparent" } } as const;
 
 /**
  * The app's screens: the tabs, and the screens pushed over them and over the bar at their foot with the platform's push
@@ -105,6 +107,7 @@ const layout = (stack: ComponentProps<typeof Columns>) => <Columns {...stack} />
  */
 export default function AppScreens() {
   const defaults = useScreenOptions();
+  const inColumns = useColumns((n) => n.kind !== "one");
   const tabsShown = useRef(false);
   const opaque = useRef(new Set<string>());
   const screenOptions = useMemo(() => {
@@ -133,6 +136,7 @@ export default function AppScreens() {
           screenListeners={stackListeners}
           screenLayout={screenLayout}
           layout={layout}
+          unstable_nativeProps={inColumns ? SEEN_THROUGH : undefined}
         >
           <Stack.Screen name="(tabs)" />
         </Stack>
@@ -143,20 +147,12 @@ export default function AppScreens() {
 
 const iosVersion = Platform.OS === "ios" ? Number.parseInt(Platform.Version, 10) : 0;
 
-/** The bar of the page beside a large window's list, until the page says its own: the list's button, no way back. */
-function usePageOptions(): NativeStackNavigationOptions {
-  const button = useListButton();
-  const bar = useHeaderActionOptions({ leftActions: useMemo(() => [button], [button]) });
-  return useMemo(() => ({ ...bar, headerBackVisible: false, gestureEnabled: false, animation: "none" }), [bar]);
-}
-
 function useScreenOptions() {
   const { colors, reducedMotion } = useTheme();
   const pushed = usePushedOptions();
-  const first = usePageOptions();
-  // Which page stands beside the list: read again as another one does, or the window is a phone's.
-  const beside = useColumns((n) => (n.kind === "one" ? null : (n.page?.key ?? "")));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `columns.isPage` answers by what `beside` hears
+  const inColumns = useColumns((n) => n.kind !== "one");
+  // The page a large window's divider took out of sight: it closes there.
+  const taken = useColumns((n) => (n.taken ? n.leaving : null));
   return useMemo(() => {
     const base: NativeStackNavigationOptions = {
       headerShown: false,
@@ -173,7 +169,8 @@ function useScreenOptions() {
     // Screens that only find where to go and replace themselves: no bar, no slide.
     const bare = { ...base, animation: "none" as const };
     const own: Record<string, NativeStackNavigationOptions> = {
-      "(tabs)": base,
+      // In a large window's columns the places stand under the stack, seen through its root.
+      "(tabs)": inColumns ? { ...base, contentStyle: { backgroundColor: "transparent" } } : base,
       "chat/[channelId]": chat,
       "block/[id]": solid,
       // A message's table in full screen: its header row stands below an opaque bar as the rows scroll under it.
@@ -225,14 +222,12 @@ function useScreenOptions() {
     };
     return ({ route }: { route: NativeStackRoute }): NativeStackNavigationOptions => {
       const options = own[route.name] ?? page;
-      if (columns.isPage(route.key) && route.name !== "(tabs)" && !takesWindow(route.name))
-        return { ...options, ...first };
-      if (isStill(route.params)) return { ...options, animation: "none" };
+      if (isStill(route.params) || (taken !== null && route.key === taken)) return { ...options, animation: "none" };
       if (route.name === CONVERSATION) {
         const slide = conversationSlide(iosVersion, reducedMotion, route.params);
         if (slide) return { ...options, ...slide };
       }
       return options;
     };
-  }, [colors, pushed, reducedMotion, first, beside]);
+  }, [colors, pushed, reducedMotion, inColumns, taken]);
 }

@@ -14,10 +14,12 @@ import { useTheme } from "@/ui/theme";
 import { stage } from "../preview/stage";
 import {
   BAR,
+  BAR_BOX,
   BAR_ROUTE,
   BAR_TABS,
   type BarParts,
   type BarTab,
+  barWidth,
   litAt,
   nearestPlace,
   placesAcross,
@@ -74,7 +76,7 @@ export const BarPlaces = memo(function BarPlaces({
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
   // Under the field, which takes the screen from side to side.
-  const width = useAreaWidth();
+  const width = barWidth(useAreaWidth());
   const goTo = useGoToPlace();
   const draw = useRef<((place: BarTab) => void) | null>(null);
   const tab = useBarState(control, (s) => s.tab);
@@ -209,7 +211,8 @@ export const BarPlaces = memo(function BarPlaces({
         accessibilityRole="tablist"
         accessibilityElementsHidden={away}
         importantForAccessibility={away ? "no-hide-descendants" : "auto"}
-        style={[styles.strip, { height: parts.field }, row]}
+        // From the screen's edge to the field's foot: the finger's whole room, down to where nothing else is.
+        style={[BAR_BOX, { height: parts.field }, row]}
       >
         <PlaceDrawn control={control} goTo={goTo} draw={draw} />
         {on < 0 ? null : (
@@ -308,8 +311,6 @@ const PlaceGlyph = memo(function PlaceGlyph({
 const DOT = 9;
 
 const styles = StyleSheet.create({
-  // From the screen's edge to the field's foot: the finger's whole room, down to where nothing else is.
-  strip: { position: "absolute", left: 0, right: 0, bottom: 0 },
   plate: { position: "absolute", left: 0, width: PLATE_W, height: PLATE_H, borderRadius: PLATE_H / 2 },
   place: { position: "absolute", width: PLATE_W, height: PLATE_H },
   glyph: { ...StyleSheet.absoluteFill, pointerEvents: "none", alignItems: "center", justifyContent: "center" },

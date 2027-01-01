@@ -16,82 +16,99 @@ const PAGE_KEEPS = 368;
 /** The least either side keeps when the device folded like a book divides the window between them. */
 const FOLDED = { list: 280, page: 320 } as const;
 
-/** How the two share the window, in its own points: the list's width as it comes, its least and most, and the fold. */
+/** How the two share the window, in its own points. */
 export interface Parted {
   /**
    * `beside`: room for both, always: with nothing open the list is a column already, and what the place has to show
    * stands where the page comes. `parts`: the place has the whole window until something is opened in it.
    */
   kind: "beside" | "parts";
+  way: Way;
+  /** The list's width until it is given one, and the least and the most it may have. */
   list: number;
   least: number;
   most: number;
   /** Between the two: a fold's, or none. */
   gap: number;
 }
+/** How the window stands. The list keeps a width of its own in each. */
+export type Way = "upright" | "side";
 export type ColumnsShape = /** A phone's window: one thing at a time. */ { kind: "one" } | Parted;
 export type ColumnsKind = ColumnsShape["kind"];
 
-/** The window as the columns read it: its size class, its width, its side insets and the fold that divides it now. */
+/** The window as the columns read it: its size class and size, its side insets and the fold that divides it now. */
 export interface ColumnsWindow {
   wide: boolean;
   width: number;
+  height: number;
   left: number;
   right: number;
   fold: Fold | null;
 }
 
-export function columnsOf({ wide, width, left, right, fold }: ColumnsWindow): ColumnsShape {
+export function columnsOf({ wide, width, height, left, right, fold }: ColumnsWindow): ColumnsShape {
   if (!wide) return { kind: "one" };
+  const way = width > height ? "side" : "upright";
   if (foldInside(width, fold)) {
     const page = width - fold.x - fold.width - right;
     if (fold.x - left >= FOLDED.list && page >= FOLDED.page)
-      return { kind: "beside", list: fold.x, least: fold.x, most: fold.x, gap: fold.width };
+      return { kind: "beside", way, list: fold.x, least: fold.x, most: fold.x, gap: fold.width };
   }
   const room = width - left - right;
-  const most = Math.max(LIST.least, Math.min(LIST.most, room - PAGE_KEEPS));
-  const list = Math.max(LIST.least, Math.min(LIST.usual, most, Math.round(room * LIST.share)));
+  const most = between(LIST.least, room - PAGE_KEEPS, LIST.most);
+  const list = between(LIST.least, Math.round(room * LIST.share), Math.min(LIST.usual, most));
   const kind = room - list >= PAGE_MIN ? "beside" : "parts";
-  return { kind, list: left + list, least: left + LIST.least, most: left + most, gap: 0 };
+  return { kind, way, list: left + list, least: left + LIST.least, most: left + most, gap: 0 };
+}
+
+function between(least: number, x: number, most: number): number {
+  "worklet";
+  return Math.max(least, Math.min(most, x));
 }
 
 /** Whether the divider is the person's to drag: at a fold it stands there. */
 export const drags = (shape: ColumnsShape): shape is Parted => shape.kind !== "one" && shape.least < shape.most;
 
+/** What the person made of the list beside a page: how wide it is, null until it was given one, and whether it is away. */
+export interface ListKept {
+  size: number | null;
+  away: boolean;
+}
+export type ListsKept = Readonly<Partial<Record<Way, ListKept>>>;
+const NOT_GIVEN: ListKept = { size: null, away: false };
+export const keptIn = (kept: ListsKept, way: Way): ListKept => kept[way] ?? NOT_GIVEN;
+
+/** How wide the list is beside a page. */
+export const listWidth = ({ least, list, most }: Parted, size: number | null): number =>
+  between(least, size ?? list, most);
+
 /**
- * Where the page starts and how wide the list is, in a window that wide. `size`: the width given to the list beside a
- * page, null until then, 0 for a list put away: the page has the whole window, as one shown `whole` does. The page's
- * side is its own before there is one, for what opens next.
+ * Where the page starts and how wide the list is, in a window that wide. Put away (`kept.away`) the page has the whole
+ * window, over the list as on a phone, and so does one shown `whole`. The page's side is its own before there is one:
+ * what opens next slides in there.
  */
 export function standsOf(
   shape: ColumnsShape,
   width: number,
-  { size, open, whole }: { size: number | null; open: boolean; whole: boolean },
+  { kept, open, whole }: { kept: ListKept; open: boolean; whole: boolean },
 ): { start: number; list: number } {
   if (shape.kind === "one") return { start: 0, list: 0 };
-  const away = size === 0 && drags(shape);
-  const column = Math.max(shape.least, Math.min(shape.most, size || shape.list));
+  const away = kept.away && drags(shape);
+  const column = listWidth(shape, kept.size);
   return {
     start: whole || away ? 0 : column + shape.gap,
     list: shape.kind === "parts" && (!open || away) ? width : column,
   };
 }
 
-/** How wide the list is with the divider at `x`: a column at the least, and past its most only on its way to being all. */
-export function listAt({ kind, least, most }: Parted, x: number): number {
-  "worklet";
-  return Math.max(least, kind === "beside" ? Math.min(most, x) : x);
-}
-
-/** Past the list's most, how much further the page goes before it closes, less than half of what is left. */
+/** Past the list's most, how much sooner than halfway what is left the page closes. */
 const EARLY = 40;
 
 /** What letting go of the divider at `x` comes to: a list that wide, one put away (0) or the page closed (null). */
 export function landsAt({ least, most }: Pick<Parted, "least" | "most">, width: number, x: number): number | null {
   "worklet";
   if (x > (most + width) / 2 - EARLY) return null;
-  if (x < least / 2) return 0;
-  return Math.max(least, Math.min(most, x));
+  return x < least / 2 ? 0 : Math.round(between(least, x, most));
 }
 
 /** What takes the whole window while it is in front, with a way out of its own: no list beside it. */
@@ -103,24 +120,20 @@ export const opensWhole = (href: string): boolean => isScreenOf([...WHOLE], href
 /** What the columns hold now (`columns`, the store). */
 export interface ColumnsNow {
   kind: ColumnsKind;
+  way: Way;
   /** The page right over the places, by its address (`routeAddress`) and its key in the stack; null: nothing open. */
   page: { address: string; key: string } | null;
   /** The screens opened over that page, by their keys. */
   above: readonly string[];
   /** The screen in front takes the whole window (a picture, a presentation): no list beside it. */
   whole: boolean;
-  /** The page on its way out, by its key: the places are coming back whole under it. */
+  /** The page on its way out, by its key: the places are coming back under it. */
   leaving: string | null;
-  /** The divider is under a finger, or took the page away: the page goes with it, with no slide of the system's. */
-  carried: boolean;
-  /** How wide the person keeps the list beside a page, by how the window parts; kept on this phone. */
-  sizes: ListSizes;
+  /** The divider took the page away: it goes with it, with no slide of the system's. */
+  taken: boolean;
+  /** What the person made of the list, each way the window stands; kept on this phone. */
+  lists: ListsKept;
 }
-export type ListSizes = Readonly<Partial<Record<Parted["kind"], number>>>;
-
-/** The width kept for the list in a window of that kind; null: none given yet. */
-export const sizeIn = (sizes: ListSizes, kind: ColumnsKind): number | null =>
-  kind === "one" ? null : (sizes[kind] ?? null);
 
 /** Whether a page is open, and not on its way out. */
 export const isOpen = ({ page, leaving }: Pick<ColumnsNow, "page" | "leaving">): boolean =>
@@ -128,14 +141,18 @@ export const isOpen = ({ page, leaving }: Pick<ColumnsNow, "page" | "leaving">):
 
 /** Whether the list is in sight: always with nothing open, else unless it was put away or something is shown whole. */
 export const listInSight = (now: ColumnsNow): boolean =>
-  now.kind === "one" || (!now.whole && (!isOpen(now) || sizeIn(now.sizes, now.kind) !== 0));
+  now.kind === "one" || (!now.whole && (!isOpen(now) || !keptIn(now.lists, now.way).away));
 
-/** The widths as this phone kept them; anything else it finds there is none. */
-export function readSizes(kept: string | null): ListSizes {
+/** The lists as this phone kept them; anything else it finds there is none. */
+export function readLists(kept: string | null): ListsKept {
+  const list = (from: unknown): ListKept | undefined => {
+    const { size, away } = (from ?? {}) as Record<string, unknown>;
+    if (size !== null && !(typeof size === "number" && size > 0)) return undefined;
+    return { size, away: away === true };
+  };
   try {
-    const { beside, parts } = JSON.parse(kept ?? "{}") as Record<string, unknown>;
-    const size = (kind: string, of: unknown) => (typeof of === "number" && of >= 0 ? { [kind]: of } : {});
-    return { ...size("beside", beside), ...size("parts", parts) };
+    const { upright, side } = JSON.parse(kept ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(Object.entries({ upright: list(upright), side: list(side) }).filter(([, of]) => of));
   } catch {
     return {};
   }
