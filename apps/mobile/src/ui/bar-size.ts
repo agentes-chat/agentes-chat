@@ -51,15 +51,19 @@ export function barSides(
   return { start, end: clock > 0 ? BY_CLOCK : os === "ios" && right > 0 ? 0 : start };
 }
 
-/** From here on a window is a wide one's whole: an iPhone Duo open upright is 669, a list's column never more than 470. */
+/** From here on a bar is a wide window's whole: an iPhone Duo open upright is 669, a list's column never more than 470. */
 const WIDE = 600;
+/** And from here on the window is wide enough for its list to need a whole one's air beside a page too (a Duo's side: 951). */
+const WIDER = 700;
 /**
- * The air between the box of what starts a bar and that of what ends it, by the most that bar gets to be wide: a list is
- * the window's whole until something is opened beside it, and narrows with its bar drawn. With too little of it an iPhone
- * puts both away in a "…" of its own, which opens nothing, and keeps them there however much room comes back. Read off
- * the Simulator: up to a column's width 10 points are too few and 18 enough, on an open Duo 18 too few and 28 enough.
+ * The air between the box of what starts a bar that wide and that of what ends it. With too little of it an iPhone puts
+ * both away in a "…" of its own, which opens nothing, and keeps them there however much room comes back. Read off the
+ * Simulator: up to a column's width 10 points are too few and 18 enough, on an open Duo's whole window 18 too few and 28
+ * enough. `most`: as wide as that bar gets. A list that had the whole window narrows with its bar drawn: upright 18 are
+ * still enough beside the page, on its side too few.
  */
-export const barAir = (os: OS, most: number): number => (os === "android" ? 4 : most < WIDE ? 18 : 28);
+export const barAir = (os: OS, width: number, most = width): number =>
+  os === "android" ? 4 : width < WIDE && most < WIDER ? 18 : 28;
 
 /** Your photo at the end of a place's bar on an iPhone, and a finger's room around it. */
 export const BAR_PHOTO = 36;

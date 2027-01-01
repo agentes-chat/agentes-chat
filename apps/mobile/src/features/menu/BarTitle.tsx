@@ -39,7 +39,7 @@ export function useBarRoom({ end, led = true }: { end?: number; led?: boolean } 
   const width = useAreaWidth();
   const least = Math.min(width, useContext(TightContext) ?? width);
   const { at, kept } = useBarEnd();
-  const air = barAir(ANDROID ? "android" : "ios", useGroundWidth());
+  const air = barAir(ANDROID ? "android" : "ios", width, useGroundWidth());
   const bar = at - PAGE_X - air - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
   return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
 }

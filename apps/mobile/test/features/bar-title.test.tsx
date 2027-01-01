@@ -30,6 +30,15 @@ const WINDOWS = [
   { of: "a closed iPhone Duo", width: 466, height: 678, right: 84, top: 0, bar: [20, 382], photo: 362 },
   { of: "an iPhone Duo open upright", width: 669, height: 951, top: 82, bar: [20, 525], photo: 521, air: 28 },
   {
+    of: "an iPhone Duo open upright, beside a page",
+    width: 669,
+    height: 951,
+    top: 82,
+    list: { width: 284, most: 669 },
+    bar: [16, 268],
+    photo: 264,
+  },
+  {
     of: "an iPhone Duo open on its side, beside a page",
     width: 951,
     height: 669,
