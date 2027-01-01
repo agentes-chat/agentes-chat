@@ -28,14 +28,17 @@ public class CarLinkModule: Module {
       PhoneWindow.shared.state
     }
 
-    OnStartObserving("onPhone") {
-      PhoneWindow.shared.onChange = { [weak self] state in
-        self?.sendEvent("onPhone", ["state": state])
+    // Heard a moment after the app's code asked how it is, in which it may have changed: said once more.
+    OnStartObserving("onPhone") { [weak self] in
+      let tell: (String) -> Void = { state in self?.sendEvent("onPhone", ["state": state]) }
+      DispatchQueue.main.async {
+        PhoneWindow.shared.onChange = tell
+        if let state = PhoneWindow.shared.state { tell(state) }
       }
     }
 
     OnStopObserving("onPhone") {
-      PhoneWindow.shared.onChange = nil
+      DispatchQueue.main.async { PhoneWindow.shared.onChange = nil }
     }
   }
 }
@@ -80,6 +83,7 @@ final class PhoneWindow {
   static let shared = PhoneWindow()
   static let carRole = "CPTemplateApplicationSceneSessionRoleApplication"
 
+  /// On the main thread, where the window changes.
   var onChange: ((String) -> Void)?
 
   private let lock = NSLock()

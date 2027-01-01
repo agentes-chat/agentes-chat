@@ -9,7 +9,6 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { frameClock } from "@/agent/clock";
 import { AiSharingHost } from "@/features/ai-sharing/AiSharingHost";
-import { followPhoneWindow } from "@/features/car/native";
 import { WorkspaceRowData } from "@/features/chat/row-data";
 import { RowEnvProvider } from "@/features/chat/row-env";
 import { HomeWidgetWork } from "@/features/home-widgets/HomeWidgetWork";
@@ -36,7 +35,6 @@ import { RealtimeProvider } from "./realtime";
 import { SessionProvider } from "./session";
 
 const i18n = setupI18n();
-followPhoneWindow();
 
 /**
  * While the app is in use, the conversations snapshot is saved at most this often; as it leaves, whatever changed

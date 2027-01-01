@@ -9,16 +9,8 @@ const emitter = {
     else heard.push(event);
   },
 };
-mock.module("expo", () => ({ requireOptionalNativeModule: () => null }));
-mock.module("react-native", () => ({
-  Platform: { OS: "android" },
-  DeviceEventEmitter: emitter,
-  AppState: { currentState: "active" },
-}));
-const { followPhoneWindow } = await import("../../src/features/car/native");
-
 /** The phone's own window while a car shows the app; null with no car. */
-let phone: "active" | "inactive" | "background" | null = null;
+let phone: "active" | "inactive" | "background" | null = "background";
 let changed: ((event: { state: "active" | "inactive" | "background" }) => void) | null = null;
 const link = {
   phone: () => phone,
@@ -27,7 +19,16 @@ const link = {
     return { remove: () => {} };
   },
 } as unknown as CarLinkNative;
-followPhoneWindow(link);
+mock.module("expo", () => ({ requireOptionalNativeModule: (name: string) => (name === "CarLink" ? link : null) }));
+mock.module("react-native", () => ({
+  Platform: { OS: "ios" },
+  AppRegistry: {},
+  DeviceEventEmitter: emitter,
+  AppState: { currentState: "active" },
+}));
+// What the app starts with, before any screen: a call from the car, with the phone in a pocket.
+await import("../../src/features/car/headless");
+const atFirst = [...heard];
 /** The system says how the app is. */
 const system = (state: string) => emitter.emit("appStateDidChange", { app_state: state });
 
@@ -58,8 +59,6 @@ test("the phone is locked and opened again while the car shows the app, which th
   expect(heard).toEqual(["background", "active"]);
 });
 
-test("the app's code starts for a call from the car, with the phone locked: the app is behind from the first", () => {
-  phone = "background";
-  followPhoneWindow(link);
-  expect(heard).toEqual(["background"]);
+test("the app's code starts for a call from the car, with the phone in a pocket: the app is behind from the first", () => {
+  expect(atFirst).toEqual(["background"]);
 });

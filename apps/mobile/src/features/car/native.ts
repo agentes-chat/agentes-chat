@@ -31,7 +31,7 @@ export function followPhoneWindow(link = carLink) {
     else emit(event, ...args);
   };
   link.addListener("onPhone", ({ state }) => tell(state));
-  // Called from a car, this code starts with the phone locked, and with the system's word for how the app is.
+  // Started for a call from the car, with the phone in a pocket, this code has the system's word for how the app is.
   const now = link.phone();
   if (now && now !== AppState.currentState) tell(now);
 }
