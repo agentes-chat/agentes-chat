@@ -112,7 +112,7 @@ describe("in the agent's email settings", () => {
 
   test("where the workspace uses one for all it says so, and nobody changes it there or by its link", async () => {
     await open(signing(null, { locked: true }));
-    expect(words()).toContain("The workspace uses one for every agent");
+    expect(words()).toContain("The workspace chooses it for every agent");
     expect(pressable("Signature")).toBeNull();
     await show(<AgentSignatureScreen id={ADA_ID} />, { server: signing(null, { locked: true }) });
     expect(words()).toContain("This isn't here anymore");
@@ -181,7 +181,7 @@ describe("the editor", () => {
     );
     await type("Your own line", "Accounts");
     await press("Save");
-    expect(on().getByRole("alert").textContent).toContain("This workspace uses one signature for every agent");
+    expect(on().getByRole("alert").textContent).toContain("This workspace chooses the signature for every agent");
     expect(field("Your own line").value).toBe("Accounts");
     expect(pressable("Save")).not.toBeNull();
     expect(phone.back).toBe(0);
@@ -299,8 +299,11 @@ describe("the workspace's", () => {
     const { state } = await show(<EmailSettingsScreen />, { server: signing() });
     expect(on().getAllByRole("img", { name: /, Acme$/ }).length).toBeGreaterThan(1);
     expect(pressable("Every agent signs with")).not.toBeNull();
-    await press("Agents can have their own");
+    await press("Allow changing one agent's signature");
     expect(saved(state, "agentEmail.updateWorkspace")).toEqual({ signatureOwn: false });
+    expect(words()).not.toContain("When this is off");
+    await press("About Allow changing one agent's signature");
+    expect(words()).toContain("When this is off, every agent signs as set above.");
     await press("Every agent signs with");
     expect(phone.opened.at(-1)).toBe("/settings/email-signature");
   });

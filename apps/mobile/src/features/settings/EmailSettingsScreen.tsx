@@ -163,6 +163,10 @@ export function EmailSettingsScreen() {
               <GroupedRow
                 label={t("agentEmail.signature.ownAllowed")}
                 labelLines={0}
+                hint={{
+                  name: t("common.about", { label: t("agentEmail.signature.ownAllowed") }),
+                  text: t("agentEmail.signature.ownAllowedHelp"),
+                }}
                 toggle={ownAllowed}
                 onPress={() => update.mutate({ signatureOwn: !ownAllowed }, { onError: failed })}
               />

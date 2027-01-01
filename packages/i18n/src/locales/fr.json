@@ -4727,7 +4727,7 @@
       "picture": "Votre image",
       "text": "Texte seul",
       "workspaces": "Celle de l'espace de travail",
-      "locked": "L'espace de travail utilise la même pour tous les agents",
+      "locked": "L'espace de travail la choisit pour tous les agents",
       "sample": "Jeudi à 10 h nous convient. Les chaises arrivent la veille.",
       "sky": {
         "color": "La couleur de l'agent",
@@ -4749,7 +4749,8 @@
       "follows": "{{name}} signe comme l'espace de travail",
       "everyone": "Tous les agents signent avec",
       "madeForIt": "Une image faite pour chaque agent",
-      "ownAllowed": "Un agent peut avoir la sienne"
+      "ownAllowed": "Permettre de changer la signature d'un agent",
+      "ownAllowedHelp": "Sur la page de l'agent, ouvrez E-mail, puis Paramètres de l'e-mail. Si l'option est désactivée, tous les agents signent comme défini ci-dessus."
     },
     "addressStays": "L'adresse e-mail de {{name}} reste {{address}}.",
     "workspace": {
@@ -19959,7 +19960,7 @@
         "unsafe": "Ceci pourrait offenser ou nuire à quelqu'un et ne peut donc pas figurer dans une signature. Modifiez-le pour enregistrer."
       },
       "signatureUnchecked": "Nous n'avons pas pu vérifier ceci pour le moment, donc rien n'a changé. Réessayez dans une minute.",
-      "signatureLocked": "Cet espace de travail utilise la même signature pour tous les agents."
+      "signatureLocked": "Cet espace de travail choisit la signature de tous les agents."
     },
     "emailDomain": {
       "invalid": "Saisissez un domaine à vous, comme example.com.",

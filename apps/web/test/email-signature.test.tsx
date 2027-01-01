@@ -282,15 +282,17 @@ test("where the workspace keeps one for every agent, the agent's settings say so
     fake.signature = { default: { kind: "text", text: null }, own: false };
   });
   await press("Email settings");
-  expect(within(dialog()).getByText("The workspace uses one for every agent")).toBeTruthy();
+  expect(within(dialog()).getByText("The workspace chooses it for every agent")).toBeTruthy();
   expect(within(dialog()).queryByRole("button", { name: "Change" })).toBeNull();
 });
 
 test("Settings shows it on three agents, and saves it for all of them", async () => {
   const { sent } = await open("/settings/email");
   expect(document.querySelectorAll(".email-sign__samples img")).toHaveLength(3);
-  await click(screen().getByRole("switch", { name: "Agents can have their own" }));
+  await click(screen().getByRole("switch", { name: "Allow changing one agent's signature" }));
   expect(sent("updateWorkspace").at(-1)).toEqual([ORG_ID, { signatureOwn: false }]);
+  await press("About Allow changing one agent's signature");
+  expect(document.body.textContent).toContain("When this is off, every agent signs as set above.");
   await press("Change");
   await press("Light");
   await press("Save");

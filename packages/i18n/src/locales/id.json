@@ -4401,7 +4401,7 @@
       "picture": "Gambarmu",
       "text": "Hanya teks",
       "workspaces": "Milik ruang kerja",
-      "locked": "Ruang kerja memakai satu untuk semua agen",
+      "locked": "Ruang kerja memilihnya untuk semua agen",
       "sample": "Kamis pukul 10.00 cocok untuk kami. Kursinya tiba sehari sebelumnya.",
       "sky": {
         "color": "Warna agen",
@@ -4423,7 +4423,8 @@
       "follows": "{{name}} kini memakai tanda tangan ruang kerja",
       "everyone": "Semua agen memakai",
       "madeForIt": "Gambar yang dibuat untuk setiap agen",
-      "ownAllowed": "Agen boleh punya sendiri"
+      "ownAllowed": "Izinkan mengubah tanda tangan satu agen",
+      "ownAllowedHelp": "Di halaman agen, buka Email, lalu Pengaturan email. Jika ini mati, semua agen memakai yang diatur di atas."
     },
     "addressStays": "Alamat email {{name}} tetap {{address}}.",
     "workspace": {
@@ -18620,7 +18621,7 @@
         "unsafe": "Ini bisa menyinggung atau merugikan seseorang, jadi tidak bisa ada di tanda tangan. Ubah untuk menyimpan."
       },
       "signatureUnchecked": "Kami belum bisa memeriksanya sekarang, jadi tidak ada yang berubah. Coba lagi sebentar lagi.",
-      "signatureLocked": "Ruang kerja ini memakai satu tanda tangan untuk semua agen."
+      "signatureLocked": "Ruang kerja ini memilih tanda tangan untuk semua agen."
     },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",

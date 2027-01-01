@@ -181,7 +181,7 @@ function SignatureCard({
               {t("approvalsLevel.edit")}
             </Button>
           </SettingRow>
-          <SettingRow title={t("agentEmail.signature.ownAllowed")}>
+          <SettingRow title={t("agentEmail.signature.ownAllowed")} hint={t("agentEmail.signature.ownAllowedHelp")}>
             <Switch
               checked={pending ?? signature.own}
               aria-label={t("agentEmail.signature.ownAllowed")}

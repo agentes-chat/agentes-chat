@@ -5340,7 +5340,7 @@ export const en = {
       text: "Text only",
       /** The same line when the agent has none of its own, and when the workspace lets none have one. */
       workspaces: "The workspace's",
-      locked: "The workspace uses one for every agent",
+      locked: "The workspace chooses it for every agent",
       /** The end of a made-up email the signature is shown under. */
       sample: "Thursday at 10:00 works for us. The chairs arrive the day before.",
       /** What is behind the agent in the picture made for it. */
@@ -5364,7 +5364,11 @@ export const en = {
       /** Settings, Workspace, Agents' email: what comes after is `madeForIt`, `picture` or `text`. */
       everyone: "Every agent signs with",
       madeForIt: "A picture made for each agent",
-      ownAllowed: "Agents can have their own",
+      /** A switch under `everyone`: a person may give one agent something else than that. */
+      ownAllowed: "Allow changing one agent's signature",
+      /** Behind its ⓘ: where (`agentPage.tabs.email`, then `agentEmail.settings`), and that off all follow `everyone`. */
+      ownAllowedHelp:
+        "On the agent's page, open Email, then Email settings. When this is off, every agent signs as set above.",
     },
     /** After the agent's @ changed. */
     addressStays: "{{name}}'s email address stays {{address}}.",
@@ -20810,7 +20814,7 @@ export const en = {
         unsafe: "This could offend or harm someone, so it can't be in a signature. Change it to save.",
       },
       signatureUnchecked: "We couldn't check this right now, so nothing changed. Try again in a minute.",
-      signatureLocked: "This workspace uses one signature for every agent.",
+      signatureLocked: "This workspace chooses the signature for every agent.",
     },
     /** A workspace's own domain for its agents' email (ADR 0333). */
     emailDomain: {

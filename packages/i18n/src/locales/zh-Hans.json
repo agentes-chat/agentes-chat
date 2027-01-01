@@ -4386,7 +4386,7 @@
       "picture": "你的图片",
       "text": "仅文字",
       "workspaces": "工作区的签名",
-      "locked": "工作区让所有智能体使用同一个签名",
+      "locked": "工作区为所有智能体选择签名",
       "sample": "周四 10:00 可以。椅子会在前一天送到。",
       "sky": {
         "color": "智能体的颜色",
@@ -4408,7 +4408,8 @@
       "follows": "{{name}} 现在使用工作区的签名",
       "everyone": "所有智能体的签名使用",
       "madeForIt": "为每个智能体制作的图片",
-      "ownAllowed": "智能体可以有自己的签名"
+      "ownAllowed": "允许更改单个智能体的签名",
+      "ownAllowedHelp": "在智能体页面打开“邮件”，再打开“邮件设置”。关闭后，所有智能体都按上面的设置签名。"
     },
     "addressStays": "{{name}} 的邮箱地址仍是 {{address}}。",
     "workspace": {
@@ -18632,7 +18633,7 @@
         "unsafe": "这可能冒犯或伤害他人，不能放进签名。请修改后保存。"
       },
       "signatureUnchecked": "暂时无法检查，所以没有任何改动。请一分钟后再试。",
-      "signatureLocked": "此工作区让所有智能体使用同一个签名。"
+      "signatureLocked": "此工作区为所有智能体选择签名。"
     },
     "emailDomain": {
       "invalid": "请输入你自己的域名，例如 example.com。",

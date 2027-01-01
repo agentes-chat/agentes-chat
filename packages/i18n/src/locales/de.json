@@ -4573,7 +4573,7 @@
       "picture": "Dein Bild",
       "text": "Nur Text",
       "workspaces": "Die des Workspace",
-      "locked": "Der Workspace nutzt eine für alle Agenten",
+      "locked": "Der Workspace wählt sie für alle Agenten",
       "sample": "Donnerstag um 10:00 Uhr passt uns. Die Stühle kommen am Tag davor.",
       "sky": {
         "color": "Die Farbe des Agenten",
@@ -4595,7 +4595,8 @@
       "follows": "{{name}} signiert jetzt wie der Workspace",
       "everyone": "Alle Agenten signieren mit",
       "madeForIt": "Einem Bild für jeden Agenten",
-      "ownAllowed": "Ein Agent darf eine eigene haben"
+      "ownAllowed": "Ändern der Signatur eines Agenten erlauben",
+      "ownAllowedHelp": "Öffne auf der Seite des Agenten E-Mail und dann E-Mail-Einstellungen. Ist das aus, signieren alle Agenten wie oben festgelegt."
     },
     "addressStays": "Die E-Mail-Adresse von {{name}} bleibt {{address}}.",
     "workspace": {
@@ -19294,7 +19295,7 @@
         "unsafe": "Das könnte jemanden beleidigen oder ihm schaden und darf deshalb nicht in eine Signatur. Ändere es, um zu speichern."
       },
       "signatureUnchecked": "Wir konnten das gerade nicht prüfen, deshalb hat sich nichts geändert. Versuche es in einer Minute noch einmal.",
-      "signatureLocked": "Dieser Workspace nutzt eine Signatur für alle Agenten."
+      "signatureLocked": "Dieser Workspace wählt die Signatur für alle Agenten."
     },
     "emailDomain": {
       "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",

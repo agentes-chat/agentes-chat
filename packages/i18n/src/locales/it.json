@@ -4736,7 +4736,7 @@
       "picture": "La tua immagine",
       "text": "Solo testo",
       "workspaces": "Quella dello spazio di lavoro",
-      "locked": "Lo spazio di lavoro ne usa una per tutti gli agenti",
+      "locked": "Lo spazio di lavoro la sceglie per tutti gli agenti",
       "sample": "Giovedì alle 10:00 per noi va bene. Le sedie arrivano il giorno prima.",
       "sky": {
         "color": "Il colore dell'agente",
@@ -4758,7 +4758,8 @@
       "follows": "{{name}} firma come lo spazio di lavoro",
       "everyone": "Tutti gli agenti firmano con",
       "madeForIt": "Un'immagine fatta per ogni agente",
-      "ownAllowed": "Un agente può avere la sua"
+      "ownAllowed": "Consenti di cambiare la firma di un agente",
+      "ownAllowedHelp": "Nella pagina dell'agente, apri Email, poi Impostazioni email. Se è disattivato, tutti gli agenti firmano come definito sopra."
     },
     "addressStays": "L'indirizzo email di {{name}} resta {{address}}.",
     "workspace": {
@@ -19982,7 +19983,7 @@
         "unsafe": "Potrebbe offendere o danneggiare qualcuno, quindi non può stare in una firma. Modificala per salvare."
       },
       "signatureUnchecked": "Ora non siamo riusciti a controllare, quindi non è cambiato nulla. Riprova tra un minuto.",
-      "signatureLocked": "Questo spazio di lavoro usa una sola firma per tutti gli agenti."
+      "signatureLocked": "Questo spazio di lavoro sceglie la firma per tutti gli agenti."
     },
     "emailDomain": {
       "invalid": "Scrivi un tuo dominio, come example.com.",

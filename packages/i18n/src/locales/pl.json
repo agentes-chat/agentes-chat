@@ -4896,7 +4896,7 @@
       "picture": "Twój obraz",
       "text": "Tylko tekst",
       "workspaces": "Z przestrzeni roboczej",
-      "locked": "Przestrzeń robocza używa jednego dla wszystkich agentów",
+      "locked": "Przestrzeń robocza wybiera go dla wszystkich agentów",
       "sample": "Czwartek o 10:00 nam pasuje. Krzesła przyjadą dzień wcześniej.",
       "sky": {
         "color": "Kolor agenta",
@@ -4918,7 +4918,8 @@
       "follows": "{{name}} podpisuje się teraz jak przestrzeń robocza",
       "everyone": "Wszyscy agenci podpisują się przez",
       "madeForIt": "Obraz zrobiony dla każdego agenta",
-      "ownAllowed": "Agent może mieć własny"
+      "ownAllowed": "Zezwalaj na zmianę podpisu pojedynczego agenta",
+      "ownAllowedHelp": "Na stronie agenta otwórz E-mail, a potem Ustawienia e-maila. Gdy ta opcja jest wyłączona, wszyscy agenci podpisują się tak, jak ustawiono powyżej."
     },
     "addressStays": "Adres e-mail agenta {{name}} to nadal {{address}}.",
     "workspace": {
@@ -20666,7 +20667,7 @@
         "unsafe": "To może kogoś urazić lub mu zaszkodzić, więc nie może być w podpisie. Zmień to, aby zapisać."
       },
       "signatureUnchecked": "Nie udało się tego teraz sprawdzić, więc nic się nie zmieniło. Spróbuj ponownie za minutę.",
-      "signatureLocked": "Ta przestrzeń robocza używa jednego podpisu dla wszystkich agentów."
+      "signatureLocked": "Ta przestrzeń robocza wybiera podpis dla wszystkich agentów."
     },
     "emailDomain": {
       "invalid": "Wpisz własną domenę, na przykład example.com.",

@@ -4549,7 +4549,7 @@
       "picture": "Sizin resminiz",
       "text": "Yalnızca metin",
       "workspaces": "Çalışma alanınınki",
-      "locked": "Çalışma alanı tüm ajanlar için tek imza kullanıyor",
+      "locked": "Çalışma alanı bunu tüm ajanlar için seçiyor",
       "sample": "Perşembe 10.00 bize uyar. Sandalyeler bir gün önce geliyor.",
       "sky": {
         "color": "Ajanın rengi",
@@ -4571,7 +4571,8 @@
       "follows": "{{name}} artık çalışma alanının imzasını kullanıyor",
       "everyone": "Tüm ajanların imzası",
       "madeForIt": "Her ajan için yapılmış bir resim",
-      "ownAllowed": "Bir ajanın kendi imzası olabilir"
+      "ownAllowed": "Bir ajanın imzasını değiştirmeye izin ver",
+      "ownAllowedHelp": "Ajanın sayfasında E-posta'yı, ardından E-posta ayarları'nı açın. Kapalıyken tüm ajanların imzası yukarıda ayarlandığı gibi olur."
     },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
     "workspace": {
@@ -19219,7 +19220,7 @@
         "unsafe": "Bu, birini kırabilir veya ona zarar verebilir, bu yüzden imzada yer alamaz. Kaydetmek için değiştirin."
       },
       "signatureUnchecked": "Bunu şu anda denetleyemedik, bu yüzden hiçbir şey değişmedi. Bir dakika sonra yeniden deneyin.",
-      "signatureLocked": "Bu çalışma alanı tüm ajanlar için tek imza kullanıyor."
+      "signatureLocked": "Bu çalışma alanı, tüm ajanların imzasını seçiyor."
     },
     "emailDomain": {
       "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",

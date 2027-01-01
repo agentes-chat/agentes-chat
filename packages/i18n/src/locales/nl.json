@@ -4571,7 +4571,7 @@
       "picture": "Je eigen afbeelding",
       "text": "Alleen tekst",
       "workspaces": "Die van de werkruimte",
-      "locked": "De werkruimte gebruikt er één voor alle agents",
+      "locked": "De werkruimte kiest die voor alle agents",
       "sample": "Donderdag om 10:00 uur komt ons goed uit. De stoelen komen de dag ervoor.",
       "sky": {
         "color": "De kleur van de agent",
@@ -4593,7 +4593,8 @@
       "follows": "{{name}} ondertekent zoals de werkruimte",
       "everyone": "Alle agents ondertekenen met",
       "madeForIt": "Een afbeelding voor elke agent",
-      "ownAllowed": "Een agent mag een eigen handtekening hebben"
+      "ownAllowed": "Wijzigen van de handtekening van een agent toestaan",
+      "ownAllowedHelp": "Open op de pagina van de agent E-mail en dan E-mailinstellingen. Staat dit uit, dan ondertekenen alle agents zoals hierboven ingesteld."
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
     "workspace": {
@@ -19356,7 +19357,7 @@
         "unsafe": "Dit kan iemand kwetsen of schaden, dus het kan niet in een handtekening. Wijzig het om op te slaan."
       },
       "signatureUnchecked": "We konden dit nu niet controleren, dus er is niets gewijzigd. Probeer het over een minuut opnieuw.",
-      "signatureLocked": "Deze werkruimte gebruikt één handtekening voor alle agents."
+      "signatureLocked": "Deze werkruimte kiest de handtekening voor alle agents."
     },
     "emailDomain": {
       "invalid": "Typ een domein van jezelf, zoals example.com.",

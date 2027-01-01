@@ -4994,7 +4994,7 @@ export const ptBR = {
       picture: "Sua imagem",
       text: "Só texto",
       workspaces: "A do workspace",
-      locked: "O workspace usa uma só para todos os agentes",
+      locked: "O workspace escolhe para todos os agentes",
       sample: "Quinta às 10h está ótimo para nós. As cadeiras chegam na véspera.",
       sky: { color: "A cor do agente", light: "Claro", day: "Dia", night: "Noite" },
       line: "Sua linha",
@@ -5011,7 +5011,9 @@ export const ptBR = {
       follows: "{{name}} assina como o workspace",
       everyone: "Todos os agentes assinam com",
       madeForIt: "Uma imagem feita para cada agente",
-      ownAllowed: "Um agente pode ter a própria",
+      ownAllowed: "Permitir mudar a assinatura de um agente",
+      ownAllowedHelp:
+        "Na página do agente, abra E-mail e depois Configurações de e-mail. Desligado, todos os agentes assinam como definido acima.",
     },
     /** After the agent's @ changed. */
     addressStays: "O endereço de e-mail de {{name}} continua sendo {{address}}.",
@@ -20177,7 +20179,7 @@ export const ptBR = {
         unsafe: "Isto pode ofender ou prejudicar alguém, então não pode ir na assinatura. Mude para salvar.",
       },
       signatureUnchecked: "Não deu para verificar isto agora, então nada mudou. Tente de novo em um minuto.",
-      signatureLocked: "Este workspace usa uma assinatura só para todos os agentes.",
+      signatureLocked: "Este workspace escolhe a assinatura de todos os agentes.",
     },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",
