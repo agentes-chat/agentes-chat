@@ -107,20 +107,42 @@ describe("the wiki's visual editor", () => {
     );
   });
 
-  test("an edited table fills its short rows, one with mostly missing cells keeps them as short as they are", () => {
+  const shortRows = (columns: number, rows: number) =>
+    [`|${" a |".repeat(columns)}`, `|${" --- |".repeat(columns)}`, ...Array(rows).fill("| x |")].join("\n");
+
+  test("an edited table fills its short rows; one with mostly missing cells is one piece of text, kept as written", () => {
+    const { root, save } = open(shortRows(3, 2));
+    expect(root.querySelectorAll("td")).toHaveLength(6);
+    (root.querySelector("td") as HTMLElement).textContent = "y";
+    expect(save()).toBe("| a | a | a |\n| --- | --- | --- |\n| y |  |  |\n| x |  |  |");
+
+    const source = shortRows(2_000, 2_000);
+    const wide = open(`Intro\n\n${source}`);
+    // No table to add a column to, where its cell would land under another one.
+    expect(wide.root.querySelector("table, td")).toBeNull();
+    const piece = wide.root.querySelector("pre");
+    expect(piece?.textContent).toBe(source);
+    expect(piece?.getAttribute("contenteditable")).toBe("false");
+    (wide.root.querySelector("p") as HTMLElement).textContent = "Changed";
+    expect(wide.save()).toBe(`Changed\n\n${source}`);
+  }, 60_000);
+
+  test("the tables of a page fill in together no more than one may", () => {
+    const cells = (...tables: string[]) =>
+      Array.from(open(tables.join("\n\n")).root.children, (el) => el.querySelectorAll("td").length);
+    const wide = shortRows(100, 100);
+    expect(cells(wide)).toEqual([10_000]);
+    expect(cells(wide, shortRows(3, 2), wide)).toEqual([0, 6, 0]);
+  }, 60_000);
+
+  test("a pasted table fills its short rows, within what the paste's tables fill in together", () => {
     const table = (columns: number, rows: number) =>
-      [`|${" a |".repeat(columns)}`, `|${" --- |".repeat(columns)}`, ...Array(rows).fill("| x |")].join("\n");
-    const edit = (source: string) => {
-      const { root, save } = open(source);
-      (root.querySelector("td") as HTMLElement).textContent = "y";
-      return { cells: root.querySelectorAll("td").length, saved: save() };
-    };
-    expect(edit(table(3, 2))).toEqual({
-      cells: 6,
-      saved: "| a | a | a |\n| --- | --- | --- |\n| y |  |  |\n| x |  |  |",
-    });
-    const wide = table(2_000, 2_000);
-    expect(edit(wide)).toEqual({ cells: 2_000, saved: wide.replace("| x |", "| y |") });
+      `<table><tr>${"<th>a</th>".repeat(columns)}</tr>${"<tr><td>x</td></tr>".repeat(rows)}</table>`;
+    const cells = (html: string) => pastedHtml(html).split("<td").length - 1;
+    expect(cells(table(3, 2))).toBe(6);
+    expect(cells(table(100, 100))).toBe(10_000);
+    expect(cells(table(100, 100).repeat(2) + table(3, 2))).toBe(6);
+    expect(pastedHtml(table(100, 100).repeat(2)).length).toBeLessThan(20_000);
   }, 60_000);
 
   test("a document's paste: its wrapper isn't bold, its styles are marks, the rest is text", () => {

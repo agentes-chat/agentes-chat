@@ -92,10 +92,10 @@ export function linkedName(name: string, href: string): string {
  * sheet each value lands in its own cell. A tab or a line break inside a cell becomes a space. A header that says
  * nothing is no row of it.
  */
-export function tableTsv(header: readonly string[], rows: readonly (readonly string[])[]): string {
+export function tableTsv(header: readonly string[], rows: readonly (readonly string[])[], fill?: number): string {
   const clean = (cell: string) => cell.replace(/[\t\r\n]+/g, " ").trim();
   const named = header.some(clean);
-  const sparse = tableSparse(rows, header.length);
+  const sparse = tableSparse(rows, header.length, fill);
   return (named ? [header, ...rows] : rows)
     .map((r) => (sparse ? header.slice(0, r.length) : header).map((_, c) => clean(r[c] ?? "")).join("\t"))
     .join("\n");

@@ -2328,6 +2328,19 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .table-card__body tbody tr:last-child td {
   padding-bottom: 11px;
 }
+/* A cell spans 1,000 columns at most: where a row leaves out more, the hairline is the row's own, to the table's end. */
+.table-card__wide {
+  position: relative;
+}
+.table-card__wide > td:not(.table-card__stick) {
+  border-top-color: transparent;
+}
+.table-card__wide:not(:first-child)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px solid var(--line);
+}
 /* Each column by what it holds (`tableColumnKinds`): the rows' count as narrow as it is, faint, by its digits;
    numbers, short words and links on one line; only longer text wraps, never narrower than a few words. */
 .table-card__body [data-kind="index"] {

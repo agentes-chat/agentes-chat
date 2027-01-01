@@ -1,11 +1,17 @@
-import { expect, test } from "bun:test";
-import { show } from "../render";
+import { describe, expect, test } from "bun:test";
+import type { Inline } from "../../src/features/chat/logic";
+import { given } from "../native";
+import { press, show, tell } from "../render";
 
 const { Table } = await import("../../src/features/chat/MessageSpans");
+const { MessageText } = await import("../../src/features/chat/MessageText");
+const { WikiDoc } = await import("../../src/features/wiki/WikiDoc");
+
+const { fitTableColumns, tableColumnWidths } = await import("../../src/features/chat/logic");
 
 const cell = (text: string) => [{ kind: "text" as const, text }];
 
-async function drawn(columns: number, rows: ReturnType<typeof cell>[][], full = false) {
+async function drawn(columns: number, rows: Inline[][][], full = false) {
   const header = Array.from({ length: columns }, () => cell("a"));
   const table = <Table header={header} rows={rows} align={header.map(() => "left" as const)} full={full} />;
   await show(<div data-testid="table">{table}</div>, { seed: false });
@@ -28,3 +34,79 @@ test.each([false, true])(
   },
   60_000,
 );
+
+test("each column is as wide as it was measured, also when one measures again", async () => {
+  // A mention's name may load later: the unseen copy stays, and its columns can say another width.
+  const words = [cell("a"), cell("long enough"), [{ kind: "mention" as const, text: "@ada" }]];
+  const table = await drawn(3, [words]);
+  // The copy's columns, then the box.
+  const columns = Array.from(table.querySelectorAll("*"), (el) => given.get(el)).filter((p) => p?.onLayout);
+  expect(columns).toHaveLength(4);
+  const say = (at: number, width: number) => columns[at]?.onLayout({ nativeEvent: { layout: { width, height: 20 } } });
+  const widths = () => {
+    const box = table.querySelectorAll("*");
+    const sized = Array.from(box, (el) => given.get(el)?.style).filter((style) => Array.isArray(style));
+    return sized.flatMap((style) => style.flat().filter((s: { width?: number } | null) => s?.width)).slice(0, 3);
+  };
+  const fitted = (...sizes: number[]) =>
+    fitTableColumns(
+      tableColumnWidths([cell("a"), cell("a"), cell("a")], [words], { ...sizes }),
+      ["short", "short", "short"],
+      1_000,
+    ).widths.map((width) => ({ width }));
+  await tell(() => {
+    say(3, 1_000);
+    say(0, 40);
+    say(1, 120);
+    say(2, 60);
+  });
+  expect(widths()).toEqual(fitted(40, 120, 60));
+  await tell(() => say(1, 200));
+  expect(widths()).toEqual(fitted(40, 200, 60));
+});
+
+test("a table of nothing but columns costs what they are, not their square", async () => {
+  const began = performance.now();
+  await drawn(20_000, []);
+  expect(performance.now() - began).toBeLessThan(10_000);
+}, 60_000);
+
+describe("several tables in one text", () => {
+  const wide = [`|${"a|".repeat(1_000)}`, "|---|", ...Array(10).fill("|x|")].join("\n");
+  const small = "|b|b|b|\n|---|---|---|\n|y|";
+  const elements = async (text: string, page: boolean) => {
+    const drawn = page ? <WikiDoc body={text} pages={[]} /> : <MessageText body={text} />;
+    await show(<div data-testid="text">{drawn}</div>, { seed: false });
+    return document.querySelectorAll('[data-testid="text"] *').length;
+  };
+
+  test.each([false, true])(
+    "together they fill in no more than one may (page: %p)",
+    async (page) => {
+      // A header's cell is two elements; filled in, each table would be ten rows more of them, twice.
+      const four = await elements(Array(4).fill(wide).join("\n\n"), page);
+      expect(four).toBeLessThan(4 * 3 * 1_000);
+    },
+    60_000,
+  );
+
+  test.each([false, true])(
+    "ordinary ones are each as they are alone (page: %p)",
+    async (page) => {
+      const one = await elements(small, page);
+      const two = await elements(`${small}\n\n${small}`, page);
+      const three = await elements(`${small}\n\n${small}\n\n${small}`, page);
+      expect(three - two).toBe(two - one);
+    },
+    60_000,
+  );
+
+  test("one in a collapsed block counts with the others", async () => {
+    await show(<MessageText body={`${wide}\n\n<details>\n<summary>More</summary>\n\n${wide}\n\n</details>`} />, {
+      seed: false,
+    });
+    expect(document.querySelectorAll("*").length).toBeLessThan(3 * 1_000);
+    await press("More");
+    expect(document.querySelectorAll("*").length).toBeLessThan(2 * 3 * 1_000);
+  }, 60_000);
+});

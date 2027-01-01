@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { TABLE_FILL_MAX, tableSparse } from "../src/lib/markdown";
+import { parseMarkdown, TABLE_FILL_MAX, tableFill, tableSparse } from "../src/lib/markdown";
 import {
   linkedName,
   linkSite,
@@ -43,7 +43,10 @@ describe("a table's columns by what they hold", () => {
     const counted = table.map(
       (row) =>
         new Proxy(row, {
-          get: (cells, at) => (typeof at === "string" && /^\d+$/.test(at) && read++, Reflect.get(cells, at)),
+          get: (cells, at) => {
+            if (typeof at === "string" && /^\d+$/.test(at)) read++;
+            return Reflect.get(cells, at);
+          },
         }),
     );
     const kinds = tableColumnKinds(counted, 2_000);
@@ -108,6 +111,41 @@ describe("a table copied", () => {
         3,
       ),
     ).toBe(false);
+  });
+
+  describe("what the tables of one text may fill in", () => {
+    const table = (columns: number, rows: number) =>
+      [`|${"a|".repeat(columns)}`, "|---|", ...Array(rows).fill("|1|")].join("\n");
+    const fillOf = (...texts: string[]) => tableFill(texts, (text) => parseMarkdown(text, { details: true }));
+
+    test("the whole of it while together they stay under it, an equal share past it", () => {
+      expect(fillOf("words")).toBe(TABLE_FILL_MAX);
+      expect(fillOf(Array(20).fill(table(5, 20)).join("\n\n"))).toBe(TABLE_FILL_MAX);
+      const wide = table(1_000, 10);
+      expect(fillOf(wide)).toBe(TABLE_FILL_MAX);
+      expect(fillOf(`${wide}\n\n${wide}`)).toBe(TABLE_FILL_MAX / 2);
+      expect(fillOf(wide, wide)).toBe(TABLE_FILL_MAX / 2);
+      // A full table takes no share.
+      expect(fillOf([wide, "|a|b|\n|---|---|\n|1|2|", wide].join("\n\n"))).toBe(TABLE_FILL_MAX / 2);
+    });
+
+    test("collapsed blocks count, one inside another too", () => {
+      const wide = table(1_000, 10);
+      const inside = `<details>\n<summary>s</summary>\n\n${wide}\n\n</details>`;
+      const nested = `<details>\n\n${inside}\n\n</details>`;
+      expect(fillOf([wide, inside, nested, wide].join("\n\n"))).toBe(TABLE_FILL_MAX / 4);
+    });
+
+    test("collapsed blocks nested without end are not all read", () => {
+      let read = 0;
+      const source = `${"<details>\n".repeat(2_000)}${table(3, 1)}`;
+      const fill = tableFill([source], (text) => {
+        read += text.length;
+        return parseMarkdown(text, { details: true });
+      });
+      expect(fill).toBe(0);
+      expect(read).toBeLessThanOrEqual(10 * source.length);
+    });
   });
 
   test("a long table shows its first rows only when more than two are left out", () => {
