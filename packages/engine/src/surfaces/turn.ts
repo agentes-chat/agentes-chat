@@ -13,7 +13,6 @@ import { readOutside, surfaceOfRun } from "./deliveries";
  */
 
 const CARD_TOOLS = new Set([
-  SHOW_BLOCK_TOOL,
   "offer_connect_ai",
   "propose_agent",
   "propose_remove_agents",
@@ -32,7 +31,8 @@ const CARD_TOOLS = new Set([
 ]);
 
 /** Whether the tool shows a card, which a surface can't. */
-export const surfaceRefuses = (tool: Pick<ToolDefinition, "name">) => CARD_TOOLS.has(tool.name);
+export const surfaceRefuses = (tool: Pick<ToolDefinition, "name">) =>
+  tool.name === SHOW_BLOCK_TOOL || CARD_TOOLS.has(tool.name);
 
 /** Card tools that, on the surface turn itself, send a page of ours with the reply instead (`surfaceConnectView`). */
 const PAGE_TOOLS = new Set(["offer_connect_ai", "offer_connect_app"]);

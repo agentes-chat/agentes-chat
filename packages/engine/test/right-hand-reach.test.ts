@@ -1496,11 +1496,14 @@ describe("what the app lets a person use, their right hand can", () => {
   /** Scopes and tool sources with no line yet: they still ask what was given to the agent, or hold nothing of a person's. */
   const later = [
     "agentStyle",
+    "app",
+    "appAgent",
     "approvalRequest",
     "artifact",
     "askAgent",
     "askLocation",
     "askUser",
+    "assignment",
     "block",
     "browser",
     "browserHandoff",
@@ -1536,6 +1539,7 @@ describe("what the app lets a person use, their right hand can", () => {
     "missionRun",
     "nativeConnector",
     "notebook",
+    "page",
     "pass",
     "permission",
     "personApps",

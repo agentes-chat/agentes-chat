@@ -182,7 +182,7 @@ export function pageSurface(
 
 export interface PageToolDeps {
   /** The agent's own. */
-  browser: Pick<BrowserToolSource, "name" | "tools" | "parts">;
+  browser: Pick<BrowserToolSource, "name" | "serves" | "tools" | "parts">;
   /** Null: this server's apps open no browser. */
   pages: AgentPages | null;
   judge?: Judge;
@@ -326,6 +326,7 @@ export function createPageToolSource({ browser, pages, judge = NO_JUDGE, now = D
 
   return {
     name: browser.name,
+    serves: browser.serves,
     async tools(ctx, run) {
       // Read off whoever is behind the run where that is known: hardly any has a page.
       const isPlain = run && !assignedTo(await run.authority)?.visitId;

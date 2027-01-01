@@ -442,12 +442,19 @@ async function walkRoot(
   return null;
 }
 
-/** The Assignment whose run a message started, if it is one's. */
-async function assignmentStarted(db: Executor, orgId: string, messageId: string) {
-  const [m] = await db
-    .select({ authorType: messages.authorType, meta: messages.meta })
-    .from(messages)
-    .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
+/** The Assignment whose run a message started, if it is one's. `read`: the message, where the caller has it. */
+async function assignmentStarted(
+  db: Executor,
+  orgId: string,
+  messageId: string,
+  read?: Pick<MessageLink, "authorType" | "meta">,
+) {
+  const [m] = read
+    ? [read]
+    : await db
+        .select({ authorType: messages.authorType, meta: messages.meta })
+        .from(messages)
+        .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
   return m?.authorType === "app" ? assignmentMarkOf(m.meta) : null;
 }
 
@@ -708,15 +715,9 @@ async function steeredAuthority(
 /** Who is behind a run (see `RunAuthority`). `trigger`: its trigger message, when the caller has read it. */
 export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: MessageLink): Promise<RunAuthority> {
   if (run.background) {
-    const [brief] = trigger
-      ? [trigger]
-      : await db
-          .select({ authorType: messages.authorType, meta: messages.meta })
-          .from(messages)
-          .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)));
-    const mark = brief?.authorType === "app" ? assignmentMarkOf(brief.meta) : null;
-    if (mark) return assignedAuthority(db, run.orgId, mark);
-    return { kind: "routine", personId: null, brief: routineBriefOf(brief?.meta) };
+    const brief = trigger ? routineBriefOf(trigger.meta) : await briefOfMessage(db, run.orgId, run.triggerMessageId);
+    const mark = brief ? null : await assignmentStarted(db, run.orgId, run.triggerMessageId, trigger);
+    return mark ? assignedAuthority(db, run.orgId, mark) : { kind: "routine", personId: null, brief };
   }
   const root = await messageRoot(db, run.orgId, run.triggerMessageId, trigger);
   if (root.kind === "person") {

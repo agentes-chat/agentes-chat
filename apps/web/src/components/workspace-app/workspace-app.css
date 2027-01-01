@@ -197,3 +197,7 @@ html:not([data-pointer]) .app-listed__name:focus-visible::after {
   align-items: center;
   gap: var(--space-2);
 }
+/* Its plate as far from the row's side as from its top. */
+.app-notice__end > button {
+  margin-inline-end: calc(-1 * var(--ghost-plate));
+}

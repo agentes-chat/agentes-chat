@@ -318,6 +318,10 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   z-index: var(--z-raised);
   margin-inline-start: auto;
 }
+/* A ghost that leads them reaches out by its plate: the words before it keep 8 from that. */
+.app-item > :has(+ .app-item__actions > .ac-acts > .ac-btn--ghost:first-child) {
+  margin-inline-end: var(--space-1);
+}
 /* It is set for a sentence's line; in a row it stands on the row's middle. */
 .app-row > .app-hint {
   translate: 0 calc(-1 * var(--cap-mid));
