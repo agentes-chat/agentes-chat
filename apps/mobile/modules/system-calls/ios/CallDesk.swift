@@ -64,6 +64,8 @@ final class CallDesk {
   static let sendSeconds: TimeInterval = 20
   /// How long a call is asked for again where the system takes none yet.
   static let earlySeconds: TimeInterval = 4
+  /// What the system is asked first has gone by then.
+  static let leadSeconds: TimeInterval = 0.1
 
   private(set) var calls: [Call] = [] {
     didSet { if Self.on(oldValue) != Self.on(calls) { changed() } }
@@ -348,6 +350,11 @@ final class CallDesk {
       drop(id, .failed)
       // The system takes none now: the app calls without it.
       if here { tell("call", ["target": target, "name": name]) }
+    }
+    // The app's code makes the call once the system took it, and starts meanwhile: each takes about a second. A moment
+    // later, as what the system is asked, and what the car shows of it, leave by the thread it starts on.
+    system.after(Self.leadSeconds) { [weak self] in
+      if let self, hear == nil { wake() }
     }
   }
 

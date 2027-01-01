@@ -451,6 +451,20 @@ test("called from the system's screens, the phone calls first and the app's code
   expect(s.phone.log, ["calls Nora", "picked up"])
 }
 
+test("called with the app closed, its code starts while the system makes up its mind, and hears of the call after") {
+  let s = Setup(open: false)
+  s.phone.isSlow = true
+  s.desk.place(["orgId": "o1", "channelId": "ch1"], name: "Nora")
+  expect(s.woken, 0)
+  s.phone.pass(0.1)
+  expect(s.woken, 1)
+  var told: [String] = []
+  s.desk.listen { told.append($0["what"] as? String ?? "") }
+  expect(told, [])
+  s.phone.slow?()
+  expect(told, ["call"])
+}
+
 test("hung up there before the app called, or nobody could be called: the app finds no call to join") {
   let s = Setup()
   s.desk.place(["orgId": "o1", "channelId": "ch1"], name: "Nora")
