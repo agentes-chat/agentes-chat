@@ -1,10 +1,10 @@
 import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
 import { TightContext, useAreaNow, useAreaWidth, useBarEnd, useBarSides, useInList } from "@/ui/area";
-import { photoRoom } from "@/ui/bar-size";
+import { barAir, photoRoom } from "@/ui/bar-size";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
@@ -20,11 +20,6 @@ export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
-/**
- * The air before what ends the bar. An iPhone wants some 16 points between the box of what starts a bar and that of what
- * ends it, or it puts both away in a "…" of its own, which opens nothing.
- */
-const AIR = ANDROID ? 4 : 18;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -44,7 +39,8 @@ export function useBarRoom({ end, led = true }: { end?: number; led?: boolean } 
   const width = useAreaWidth();
   const least = Math.min(width, useContext(TightContext) ?? width);
   const { at, kept } = useBarEnd();
-  const bar = at - PAGE_X - AIR - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
+  const air = barAir(ANDROID ? "android" : "ios", width);
+  const bar = at - PAGE_X - air - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
   return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
 }
 
@@ -55,14 +51,24 @@ export function useBarStart() {
 }
 
 /** A place's name and what goes with it: they fold together, as the list goes under the bar and in a narrow list. */
-export function BarName({ y, room, children }: { y: SharedValue<number>; room: number; children: ReactNode }) {
+export function BarName({
+  y,
+  room,
+  style,
+  children,
+}: {
+  y: SharedValue<number>;
+  room: number;
+  style?: ViewStyle;
+  children: ReactNode;
+}) {
   const inList = useInList();
   const now = useAreaNow();
   const folds = useAnimatedStyle(
     () => ({ transform: [{ scale: titleScale(y.get(), inList ? now.get() : undefined) }] }),
     [inList],
   );
-  return <Animated.View style={[barTitle.place, { maxWidth: room }, folds]}>{children}</Animated.View>;
+  return <Animated.View style={[barTitle.place, { maxWidth: room }, style, folds]}>{children}</Animated.View>;
 }
 
 const openWorkspaces = () => router.push("/workspaces-sheet");

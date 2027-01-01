@@ -48,6 +48,15 @@ export function barSides(os: OS, width: number, right: number, clock: number): {
   return { start, end: clock > 0 ? BY_CLOCK : os === "ios" && right > 0 ? 0 : start };
 }
 
+/** From here on a window is a wide one's whole: an iPhone Duo open upright is 669, a list's column never more than 470. */
+const WIDE = 600;
+/**
+ * The air between the box of what starts a bar that wide and that of what ends it. With too little of it an iPhone puts
+ * both away in a "…" of its own, which opens nothing, and keeps them there however much room comes back. Read off the
+ * Simulator: up to a column's width 10 points are too few and 18 enough, on a Duo open upright 18 too few and 28 enough.
+ */
+export const barAir = (os: OS, width: number): number => (os === "android" ? 4 : width < WIDE ? 18 : 28);
+
 /** Your photo at the end of a place's bar on an iPhone, and a finger's room around it. */
 export const BAR_PHOTO = 36;
 const PHOTO_ROOM = 44;

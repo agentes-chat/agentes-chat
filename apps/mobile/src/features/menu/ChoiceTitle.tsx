@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next";
 import Animated, { type SharedValue } from "react-native-reanimated";
 import { Icon, Pressable, TakesOver, Text, useTheme } from "@/ui";
-import { lettersOf } from "@/ui/button-sizes";
 import { SPACE, TOUCH } from "@/ui/rhythm";
+import { widthOf } from "@/ui/word-width";
 import { BAR_NAME, BarName, barTitle, GLYPH, useBarRoom, useBarStart } from "./BarTitle";
 
 /** What the system's button that ends the bar takes around its word ("Change"). */
 const BUTTON = 36;
-/** The most a letter of it takes, in the system's 17-point type. */
-const LETTER = 10;
+/** How large the system writes that word. */
+const WORD = 17;
 /** What the glyph lacks of a finger's room, on each side of it. */
 const AROUND = (TOUCH - GLYPH) / 2;
 
@@ -30,7 +30,7 @@ export function ChoiceTitle({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const room = useBarRoom({ end: BUTTON + LETTER * lettersOf(action) });
+  const room = useBarRoom({ end: BUTTON + WORD * widthOf(action) });
   const starts = useBarStart();
   return (
     <TakesOver>
@@ -44,8 +44,16 @@ export function ChoiceTitle({
         >
           <Icon name="x" size={GLYPH} color={colors.ink} />
         </Pressable>
-        <BarName y={y} room={room.name}>
-          <Text variant="display2" numberOfLines={1} accessibilityRole="header" style={[BAR_NAME, { flexShrink: 1 }]}>
+        <BarName y={y} room={room.name} style={WORDS}>
+          <Text
+            variant="display2"
+            numberOfLines={1}
+            // Beside a long word it gets a little smaller before it is cut.
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            accessibilityRole="header"
+            style={[BAR_NAME, { flexShrink: 1 }]}
+          >
             {title}
           </Text>
         </BarName>
@@ -54,4 +62,6 @@ export function ChoiceTitle({
   );
 }
 
+/** Nothing stands past them, as the dot past a name's arrow does. */
+const WORDS = { paddingRight: 0 };
 const PRESSED = { opacity: 0.5 };
