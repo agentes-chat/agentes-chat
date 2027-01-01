@@ -160,3 +160,15 @@ test("a page never holds what is fixed to the window: a list at the cursor, a ca
   );
   expect(holding).toEqual([]);
 });
+
+test("in a browser the room itself moves with the reconnecting band, and with it all that starts under it", async () => {
+  const css = await web("layout.css");
+  // Only a registered length can move.
+  expect(css).toMatch(/@property --reconnect-room \{\s*syntax: "<length>";\s*inherits: true;/);
+  const moving = rules(css).filter((r) =>
+    r.declarations.some(([p, v]) => p === "transition" && /--reconnect-room|padding-top/.test(v)),
+  );
+  expect(moving.map((r) => [r.selectors, r.declarations])).toEqual([
+    [["html:not([data-desktop])"], [["transition", "--reconnect-room var(--dur-panel) var(--out)"]]],
+  ]);
+});

@@ -14151,6 +14151,12 @@ html:not([data-pointer]) .store-back:focus-visible {
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   pointer-events: auto;
 }
+/* A length the browser can move: the page, a side pane and a dialog, all placed by it, keep to the band's edge. */
+@property --reconnect-room {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 html:not([data-desktop]) {
   --window-top: var(--reconnect-room, 0px);
   --shell-top: var(--reconnect-room, 0px);
@@ -14169,8 +14175,8 @@ html:not([data-desktop]) .shell {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-desktop]) .shell {
-    transition: padding-top var(--dur-panel) var(--out);
+  html:not([data-desktop]) {
+    transition: --reconnect-room var(--dur-panel) var(--out);
   }
   .reconnect-band,
   html[data-desktop][data-reconnecting] .titlebar::after {
