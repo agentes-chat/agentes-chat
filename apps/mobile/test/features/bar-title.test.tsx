@@ -1,9 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { styleOf } from "../native";
-import { controls, pressable, seedState, show } from "../render";
+import { controls, on, pressable, seedState, show } from "../render";
 
+const { Platform } = await import("react-native");
 const { useSharedValue } = await import("react-native-reanimated");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
+const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
 const { ChoiceTitle } = await import("../../src/features/menu/ChoiceTitle");
 const { barParts } = await import("../../src/features/tabs/bar");
 const { createBarControl } = await import("../../src/features/tabs/control");
@@ -56,6 +58,18 @@ describe("a workspace's name longer than the bar", () => {
       expect(width - side - Number(you.width) - starts - Number(maxWidth)).toBeGreaterThanOrEqual(16);
       expect(side + Number(you.paddingEnd)).toBe(EDGE);
     });
+});
+
+describe("on an iPad, whose bar keeps 10 at each side", () => {
+  afterEach(() => void Object.assign(Platform, { isPad: false }));
+
+  test("a place's name and your photo stand as far from its sides as on an iPhone", async () => {
+    Object.assign(Platform, { isPad: true });
+    await show(<DriveScreen />, { width: 744 });
+    const name = styleOf(on().getByRole("heading", { name: "Drive" }));
+    expect(10 + Number(name.marginLeft)).toBe(EDGE);
+    expect(10 + Number(styleOf(pressable("You") as HTMLElement).paddingEnd)).toBe(EDGE);
+  });
 });
 
 describe("the count of what is picked", () => {

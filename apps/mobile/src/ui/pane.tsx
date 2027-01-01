@@ -11,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { type LayoutChangeEvent, Platform, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "./Button";
@@ -199,7 +199,7 @@ export function useContentWidth(): number {
 export function useBarSide(): number {
   const pane = usePane();
   const { width } = useWindowDimensions();
-  return pane ? SCREEN_X : barSide(os, width);
+  return pane ? SCREEN_X : barSide(os, width, Platform.OS === "ios" && Platform.isPad);
 }
 
 /** The margin each side of a screen's content gets on a large screen (`readableSide` of its width): 0 on a phone. */

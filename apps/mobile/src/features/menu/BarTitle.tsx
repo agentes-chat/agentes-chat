@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useOwnFoot, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useBarSide, useContentWidth } from "@/ui/pane";
+import { useBarSide, useContentWidth, usePane } from "@/ui/pane";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
@@ -26,6 +26,8 @@ const DOT = 8;
  */
 const YOU = ANDROID ? 52 : 62;
 const YOU_AND_NEW = ANDROID ? 96 : 114;
+/** What a pane's bar, which is ours and puts nothing away, needs less of that air. */
+const IN_PANE = ANDROID ? 0 : 10;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -40,7 +42,7 @@ export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.
 export function useBarRoom(end?: number): { marginLeft: number; maxWidth: number } {
   const atFoot = useOwnFoot();
   const side = useBarSide();
-  const room = useContentWidth() - PAGE_X - side;
+  const room = useContentWidth() - PAGE_X - side + (usePane() ? IN_PANE : 0);
   return { marginLeft: PAGE_X - side, maxWidth: room - (end ?? (atFoot ? YOU : YOU_AND_NEW)) };
 }
 

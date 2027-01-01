@@ -53,8 +53,8 @@ function You() {
   const { t } = useTranslation();
   const c = useColors();
   const face = useMyFace();
-  const side = useBarSide();
-  const ends = ANDROID ? styles.inBar : { paddingEnd: PAGE_X - side };
+  const past = PAGE_X - useBarSide();
+  const ends = ANDROID ? styles.inBar : { paddingEnd: past, minWidth: PHOTO + past };
   return (
     <Pressable
       onPress={() => router.push("/me")}
