@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useOwnFoot, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -13,15 +13,17 @@ import { useWorkspacesAcross } from "../me/WorkspacesPages";
 import { useMenu } from "./control";
 import { TITLE, titleScale } from "./logic";
 
-const ANDROID = Platform.OS === "android";
 /** The menu's glyph: its box, and the air its drawing leaves at the box's side. */
 export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
-/** What the bar's end takes of its width, with the air before it: you, and beside you the "+" of a wide window. */
-const YOU = 68;
-const YOU_AND_NEW = ANDROID ? 112 : 120;
+/**
+ * What the bar's end takes of its width, with the air before it: you, and beside you the "+" of a wide window. The air is
+ * 22 points: with less than 20 between what starts a bar and what ends it, an iPhone puts both away in a "…" of its own.
+ */
+const YOU = 78;
+const YOU_AND_NEW = 130;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 

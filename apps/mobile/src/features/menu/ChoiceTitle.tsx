@@ -6,19 +6,36 @@ import { SPACE, TOUCH } from "@/ui/rhythm";
 import { BAR_NAME, barTitle, GLYPH, useBarRoom } from "./BarTitle";
 import { titleScale } from "./logic";
 
-/** What the bar's end takes with a word in it ("Change"), and the air before that. */
-const ACTION = 128;
+/** What the bar's end takes beside its word ("Change"): the system's button around that, and the air before it. */
+const BUTTON = 70;
+/** The most a letter of it takes in the system's 17-point type, and one of a wide script. */
+const LETTER = 10;
+const WIDE_LETTER = 18;
+const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/;
+const wordRoom = (word: string) =>
+  [...word].reduce((room, letter) => room + (WIDE.test(letter) ? WIDE_LETTER : LETTER), 0);
 /** What the glyph lacks of a finger's room, on each side of it. */
 const AROUND = (TOUCH - GLYPH) / 2;
 
 /**
  * A place's bar while its rows are being picked, in the place of its name: how many are, and the way out where the
- * menu's glyph stood. It folds as the name does, so a choice begun down the list keeps the bar it had.
+ * menu's glyph stood. It folds as the name does, so a choice begun down the list keeps the bar it had. `action` is what
+ * the bar's end says can be done with them.
  */
-export function ChoiceTitle({ y, title, onClose }: { y: SharedValue<number>; title: string; onClose: () => void }) {
+export function ChoiceTitle({
+  y,
+  title,
+  action,
+  onClose,
+}: {
+  y: SharedValue<number>;
+  title: string;
+  action: string;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const room = useBarRoom(ACTION);
+  const room = useBarRoom(BUTTON + wordRoom(action));
   const folds = useAnimatedStyle(() => ({ transform: [{ scale: titleScale(y.get()) }] }));
   return (
     <TakesOver>
