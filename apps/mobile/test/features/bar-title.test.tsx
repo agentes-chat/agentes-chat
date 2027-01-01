@@ -23,9 +23,9 @@ function Home() {
   );
 }
 
-/** Two agents picked to come back, in German: the word that ends the bar is as long as it gets. */
-function Picked() {
-  return <ChoiceTitle y={useSharedValue(0)} title="2 ausgewählt" action="Wiederherstellen" onClose={() => {}} />;
+/** Two agents picked to come back, and the word that ends the bar. */
+function Picked({ action }: { action: string }) {
+  return <ChoiceTitle y={useSharedValue(0)} title="2 selecionados" action={action} onClose={() => {}} />;
 }
 
 /** How wide an iPhone is, and what its bar keeps at each side: read off the Simulator. */
@@ -58,10 +58,31 @@ describe("a workspace's name longer than the bar", () => {
     });
 });
 
-test("the count of what is picked leaves a long word at the bar's end its room", async () => {
-  await show(<Picked />, { width: 375 });
-  const { maxWidth, marginLeft } = styleOf(pressable("Cancel")?.parentElement as HTMLElement);
-  // Sixteen letters of some 8 points each, and the 24 that the system's button has around a word.
-  const button = 16 * 8 + 24;
-  expect(375 - 16 - button - (16 + Number(marginLeft) + Number(maxWidth))).toBeGreaterThanOrEqual(16);
+describe("the count of what is picked", () => {
+  /** The narrowest iPhone's bar ends here. */
+  const END = 375 - 16;
+  /** The × and the gap after it. */
+  const LEAD = 32;
+  /** Where the count may end beside that word, and how wide it may be. */
+  const count = async (action: string) => {
+    await show(<Picked action={action} />, { width: 375 });
+    const close = pressable("Cancel");
+    const { marginLeft, maxWidth } = styleOf(close?.parentElement as HTMLElement);
+    const { paddingRight } = styleOf(close?.nextElementSibling as HTMLElement);
+    return { ends: 16 + Number(marginLeft) + Number(maxWidth), room: Number(maxWidth) - LEAD - Number(paddingRight) };
+  };
+
+  // As wide as the system draws the button around each: read off the Simulator, and worked out for the German one.
+  for (const [action, button] of [
+    ["Restaurar", 106],
+    ["Wiederherstellen", 158],
+  ] as const)
+    test(`leaves "${action}" its room at the bar's end`, async () => {
+      expect(END - button - (await count(action)).ends).toBeGreaterThanOrEqual(16);
+    });
+
+  test("is whole beside a short word on the narrowest iPhone", async () => {
+    // "2 selecionados" in the bar's type, read off the Simulator.
+    expect((await count("Restaurar")).room).toBeGreaterThanOrEqual(175);
+  });
 });
