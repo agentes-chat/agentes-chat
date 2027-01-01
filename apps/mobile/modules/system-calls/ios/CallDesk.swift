@@ -212,11 +212,12 @@ final class CallDesk {
     calls.append(Call(id: id, callId: callId, push: nil, target: target, line: line, stage: .began))
     askToBegin(id, until: system.now.addingTimeInterval(Self.earlySeconds)) { [weak self] done in
       guard let self else { return then(false) }
-      let here = calls.contains { $0.id == id }
+      let call = calls.first { $0.id == id }
       if !done { drop(id, .failed) }
-      // Left before the system had it.
-      if done, !here { system.over(id, .ended) }
-      then(done && here)
+      // Left before the system had it, or muted.
+      if done, call == nil { system.over(id, .ended) }
+      if done, call?.muted == true { system.mute(id, true) }
+      then(done && call != nil)
     }
   }
 

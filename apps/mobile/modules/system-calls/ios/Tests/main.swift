@@ -86,6 +86,7 @@ final class Phone: CallSystem {
   }
 
   func mute(_ id: UUID, _ on: Bool) {
+    if !known.contains(id) { return }
     log.append(on ? "mutes" : "unmutes")
     desk?.muted(id, on)
   }
@@ -574,6 +575,17 @@ test("hung up while the system takes none yet, a call never reaches it; where it
   for _ in 1...10 { s.phone.pass(0.5) }
   expect(s.told, ["call"])
   expect(s.desk.calls.count, 0)
+}
+
+test("muted in the app while the system takes none yet, a call is muted there as it is taken") {
+  let s = Setup()
+  s.phone.opens = s.phone.now.addingTimeInterval(0.5)
+  s.desk.begin(callId: "c1", name: "Nora", target: nil) { _ in }
+  s.desk.show(callId: "c1", name: "Nora", since: nil, mic: false)
+  s.phone.pass(0.5)
+  expect(s.phone.log, ["calls Nora", "mutes"])
+  s.desk.show(callId: "c1", name: "Nora", since: nil, mic: true)
+  expect(s.phone.log.last, "unmutes")
 }
 
 test("a call that learns its name later is found by that name") {
