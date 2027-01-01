@@ -1594,7 +1594,7 @@ describe("Android push (FCM)", () => {
   test.each([
     ["is gone", { unregistered: true }],
     ["is refused, as by a key that can't send one", { unregistered: false, retryable: false, status: 403 }],
-  ])("an iPhone whose address for its own rings %s rings as the others at once, and from then on", async (_, answer) => {
+  ])("an iPhone whose address for rings %s rings as the others at once, and from then on", async (_, answer) => {
     const { bia, push, drain, start, invite } = await called();
     const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
     await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: VOIP_BIA });
@@ -1609,7 +1609,7 @@ describe("Android push (FCM)", () => {
     expect((await pushJobs()).filter((p) => p.ring)).toHaveLength(1);
   });
 
-  test("an iPhone given another address for its own rings as one was on its way to the old one rings there", async () => {
+  test("an iPhone that gives another address for rings as one is on its way to the old one rings there", async () => {
     const { bia, push, drain, start, invite } = await called();
     const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
     await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: VOIP_BIA });

@@ -316,6 +316,12 @@ final class CallDesk {
     }
   }
 
+  /// That account signed out of this phone: whom it called is forgotten, and the phone's list leads to none of them.
+  func forget(server: String, user: String) {
+    targets.forget(server: server, user: user)
+    keep(targets)
+  }
+
   // MARK: The book
 
   private func change(_ id: UUID, _ edit: (inout Call) -> Void) {

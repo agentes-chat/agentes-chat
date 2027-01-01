@@ -37,6 +37,7 @@ interface SystemCallsNative {
   answer(ringId: string): Promise<void>;
   hangUp(callId: string): Promise<void>;
   over(call: string, why: string, onlyRinging: boolean): Promise<void>;
+  forget(server: string, user: string): Promise<void>;
   addListener(event: "onCall", hear: (said: SystemSaid) => void): { remove(): void };
 }
 
@@ -106,3 +107,8 @@ export function endInSystem(call: string, end: CallEnd) {
   if (end === "left" || end === "idle") ask(native?.hangUp(call));
   else ask(native?.over(call, ENDS[end], false));
 }
+
+/** That account signed out of this phone: whom it called is forgotten, and the phone's own list leads to none of them. */
+export const forgetCallsOf = (server: string, user: string) => {
+  if (systemCalls) ask(native?.forget(server, user));
+};

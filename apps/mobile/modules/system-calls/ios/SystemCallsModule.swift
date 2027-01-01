@@ -55,6 +55,10 @@ public class SystemCallsModule: Module {
       AsyncFunction("over") { (call: String, why: String, onlyRinging: Bool) in
         SystemCalls.shared?.desk.over(call, CallEnding(rawValue: why) ?? .ended, onlyRinging: onlyRinging)
       }.runOnQueue(.main)
+
+      AsyncFunction("forget") { (server: String, user: String) in
+        SystemCalls.shared?.desk.forget(server: server, user: user)
+      }.runOnQueue(.main)
     #else
       Constant("on") { false }
     #endif

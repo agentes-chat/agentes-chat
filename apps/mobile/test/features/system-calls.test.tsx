@@ -37,6 +37,7 @@ const native = {
   hangUp: async (call: string) => void told.push(["hang up", call]),
   over: async (call: string, why: string, onlyRinging: boolean) =>
     void told.push([onlyRinging ? "ring over" : "over", call, why]),
+  forget: async (server: string, user: string) => void told.push(["forget", server, user]),
   addListener: (_: "onCall", hear: typeof say) => {
     say = hear;
     return { remove: () => undefined };
@@ -94,6 +95,7 @@ mock.module(require.resolve("@livekit/react-native-webrtc"), () => ({
 }));
 
 await import("../../src/features/calls/lock-screen");
+const { signOutOf } = await import("../../src/features/account");
 const { default: CallRoute } = await import("../../app/(app)/call/[callId]");
 const { useCallRings } = await import("../../src/features/calls/entry");
 const { forgetRings, isRinging } = await import("../../src/features/calls/rings");
@@ -422,4 +424,9 @@ test("a ring the phone has, opened in the app, makes no second sound, and its An
   await press("Answer");
   expect(told.at(-1)).toEqual(["answer", ring.ringId]);
   expect(asked.filter(([what]) => what === "token")).toEqual([]);
+});
+
+test("signed out, the phone forgets whom that account called, and nobody else's", async () => {
+  await signOutOf(placeKey());
+  expect(of("forget")).toEqual([["forget", serverOf(placeKey()), ME]]);
 });

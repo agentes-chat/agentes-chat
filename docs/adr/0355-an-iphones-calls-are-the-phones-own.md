@@ -27,7 +27,8 @@ opens the audio of such a call. And mainland China's App Store takes no app that
 2. **A ring is one push to the phone's system** (`voip`, to the device's `voip_token`, topic `<app id>.voip`), not one
    every five seconds. A push can't say that a ring is over, as each has to ring, so the phone asks the server for as
    long as it rings. The push relay passes it on. An older relay sends it as an ordinary push, which Apple refuses for
-   that token. Where Apple says the token is gone, that same call rings as a notification at once, and the next ones too.
+   that token. Where Apple refuses a ring for good, that same call rings as a notification at once, and so do the next
+   ones until the phone gives its address again.
 3. **The phone gives its address only once the person allowed the microphone**: behind the lock screen nobody can be
    asked. Until then, and in any build without this, a call rings as before.
 4. **Swift answers first.** `CallDesk` takes the push and rings before any of the app's JavaScript runs, starts it with no
@@ -38,7 +39,7 @@ opens the audio of such a call. And mainland China's App Store takes no app that
 6. **The audio is the system's to open.** The app sets the session before it answers and keeps the call's audio engine
    off until the system says the audio is open. Apple's doesn't always say so: after four seconds the call opens it alone.
 7. **The Phone app's list gives back only the words it shows.** The phone keeps which conversation each of them was, for
-   its last 200 calls. Two people by the same name get different words.
+   its last 200 calls, until that account signs out. Two people by the same name get different words.
 8. **Off unless a build is told** (`SYSTEM_CALLS=1`), until it was tried on real phones. Never on a Mac, nor on a phone
    set to mainland China: there the app rings by itself.
 

@@ -121,12 +121,16 @@ final class Setup {
   let desk: CallDesk
   var told: [String] = []
   var woken = 0
+  /// What the phone keeps of whom it called, for its next start.
+  var kept = CallTargets()
 
   init(open: Bool = true) {
     var wake: () -> Void = {}
-    desk = CallDesk(system: phone) { wake() }
+    var keep: (CallTargets) -> Void = { _ in }
+    desk = CallDesk(system: phone, keep: { keep($0) }) { wake() }
     phone.desk = desk
     wake = { [weak self] in self?.woken += 1 }
+    keep = { [weak self] in self?.kept = $0 }
     if open { listen() }
   }
 
@@ -411,6 +415,17 @@ test("a call pressed in the phone's list goes back to its conversation, two by t
     s.desk.calls.forEach { s.desk.hungUp($0.id) }
   }
   expect(to, [["orgId": "o1", "channelId": "ch1"], ["orgId": "o2", "channelId": "ch2"]])
+}
+
+test("an account signed out of the phone leaves none of whom it called there, and another's stay") {
+  let s = Setup()
+  for user in ["u1", "u2"] {
+    let target = ["server": "https://example.com", "user": user, "orgId": "o1", "channelId": "ch-\(user)"]
+    s.desk.begin(callId: user, name: "Nora of \(user)", target: target) { _ in }
+    s.desk.hangUp(user)
+  }
+  s.desk.forget(server: "https://example.com", user: "u1")
+  expect(s.kept.kept.map(\.label), ["Nora of u2"])
 }
 
 test("called from the system's screens, the phone calls first and the app's code after it") {

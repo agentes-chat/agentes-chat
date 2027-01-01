@@ -23,6 +23,10 @@ struct CallTargets: Codable, Equatable {
 
   func target(of label: String) -> CallTarget? { kept.last { $0.label == label }?.target }
 
+  mutating func forget(server: String, user: String) {
+    kept.removeAll { $0.target["server"] == server && $0.target["user"] == user }
+  }
+
   /// The words the list shows for a conversation called `name`.
   mutating func label(for target: CallTarget, name: String) -> String {
     var label = name
