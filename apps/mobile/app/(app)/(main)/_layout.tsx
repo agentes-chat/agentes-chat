@@ -6,6 +6,7 @@ import { CallTop } from "@/features/calls/CallBar";
 import { CONVERSATION, conversationSlide } from "@/features/chats/home-push";
 import { Columns } from "@/features/columns/Columns";
 import { PlacesSeat } from "@/features/columns/Ground";
+import { takesWindow } from "@/features/columns/logic";
 import { columns, useColumns } from "@/features/columns/store";
 import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
@@ -227,6 +228,9 @@ function useScreenOptions() {
       if (route.key === taken) return { ...options, animation: "none" };
       // In a large window's columns the places stand under the stack, seen through its root.
       if (inColumns && route.name === "(tabs)") return { ...options, contentStyle: NOTHING };
+      // A picture opened before the device was: the stack's own, which an iPhone squeezed into the page's part as it
+      // faded out. One opened in columns is no screen of the stack there (`Over`).
+      if (inColumns && Platform.OS === "ios" && takesWindow(route.name)) return { ...options, animation: "none" };
       if (route.name === CONVERSATION) {
         const slide = conversationSlide(iosVersion, reducedMotion, route.params);
         if (slide) return { ...options, ...slide };

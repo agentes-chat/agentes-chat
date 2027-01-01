@@ -1,5 +1,13 @@
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
-import { Dimensions, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  Dimensions,
+  Platform,
+  type StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AreaContext, ListContext, TightContext } from "@/ui/area";
@@ -21,16 +29,23 @@ import {
   standsOf,
   takesWindow,
 } from "./logic";
-import { columns, useColumns, useListInSight } from "./store";
+import { hiddenToReaders, Over, stackWithout, useOver } from "./Over";
+import { columns, heard, useColumns, useListInSight } from "./store";
 import { type Stand, useStand } from "./useStand";
 import { useWindowColumns } from "./window";
 
+/** What is read here of a screen's options. */
+interface ScreenOptions {
+  contentStyle?: StyleProp<ViewStyle>;
+}
 /** What the main stack hands whoever lays it out (its `layout`): its screens, and the stack drawn as on a phone. */
 interface StackLayout {
   state: { index: number; routes: readonly StackRoute[] };
-  descriptors: Readonly<Record<string, { render: () => ReactNode } | undefined>>;
+  descriptors: Readonly<Record<string, { render: () => ReactNode; options?: ScreenOptions } | undefined>>;
   navigation: {
     dispatch: (action: { type: string; payload: object; source?: string; target?: string }) => void;
+    /** Tells a screen what its stack tells it. The router types it for one of no kind, which has nothing to tell. */
+    emit: (event: never) => unknown;
     isFocused: () => boolean;
     getState: () => StackNow<StackRoute> & { key: string; routeNames: readonly string[] };
   };
@@ -63,14 +78,18 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
   const tabs = routes[0]?.name === TABS ? routes[0] : undefined;
   // A stack with no places under it (a link's first moment) is a phone's.
   const shape = tabs ? window : ONE;
-  const page = tabs ? routes[1] : undefined;
-  const whole = takesWindow(routes.at(-1)?.name);
+  const front = routes.at(-1);
+  const over = useOver(routes, shape.kind !== "one");
+  const covered = front !== undefined && over.has(front.key);
+  // Opened in a phone's window, it is the stack's own, which takes the large one whole for it.
+  const whole = !covered && takesWindow(front?.name);
+  const page = tabs ? routes.slice(1).find((r) => !over.has(r.key)) : undefined;
   useLayoutEffect(() => columns.window(shape), [shape]);
   useLayoutEffect(() => {
     columns.opened({
       page: page ? { address: routeAddress(page), key: page.key } : null,
-      above: routes.slice(2).map((r) => r.key),
-      whole,
+      pushed: routes.slice(1).map((r) => r.key),
+      whole: covered || whole,
     });
   });
   useLayoutEffect(() => columns.stands(navigation), [navigation]);
@@ -107,24 +126,44 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
       )}
       {shape.kind === "beside" ? (
         <Beside shape={shape} list={list} end={stand.end}>
-          <Ground covered={open} />
+          <Ground covered={open || covered} />
         </Beside>
       ) : null}
-      <Pages start={stand.laid} at={stand.at} inColumns={shape.kind !== "one"} empty={page === undefined}>
-        {children}
+      <Pages
+        start={stand.laid}
+        at={stand.at}
+        inColumns={shape.kind !== "one"}
+        empty={page === undefined}
+        covered={covered}
+      >
+        {stackWithout(children, over)}
       </Pages>
       {drags(shape) && open && !whole ? (
-        <Divider shape={shape} start={start} column={listWidth(shape, kept.size)} stand={stand} onClose={close} />
+        <Divider
+          shape={shape}
+          start={start}
+          column={listWidth(shape, kept.size)}
+          stand={stand}
+          covered={covered}
+          onClose={close}
+        />
       ) : null}
+      {routes.map((r) =>
+        over.has(r.key) ? (
+          <Over
+            key={r.key}
+            front={r === front}
+            ground={descriptors[r.key]?.options?.contentStyle}
+            onIn={() => navigation.emit({ type: "transitionEnd", data: { closing: false }, target: r.key } as never)}
+          >
+            {descriptors[r.key]?.render()}
+          </Over>
+        ) : null,
+      )}
     </ColumnsContext.Provider>
   );
 }
 
-/** Which side hears a press: the one a finger landed on, or TalkBack's, which no finger makes. */
-const heard = (side: "list" | "page") => {
-  const touched = () => columns.touched(side);
-  return { onTouchStart: touched, onClickCapture: touched };
-};
 const IN_LIST = heard("list");
 const IN_PAGE = heard("page");
 
@@ -164,8 +203,7 @@ function List({
       collapsable={false}
       style={[styles.side, styles.end, { backgroundColor: colors.bg }]}
       pointerEvents={inSight ? "auto" : "none"}
-      accessibilityElementsHidden={!inSight}
-      importantForAccessibility={inSight ? "auto" : "no-hide-descendants"}
+      {...hiddenToReaders(!inSight)}
       {...IN_LIST}
     >
       <Animated.View collapsable={false} style={[styles.side, fits]}>
@@ -211,19 +249,21 @@ function Beside({
 /**
  * The stack, over the whole window or what the list leaves of it, from `at`, laid out as from `start`. Drawn towards the
  * list, it covers what it leaves bare on the window's other side. With nothing open (`empty`) it is there for what opens
- * next, seen and touched through.
+ * next, seen and touched through. `covered`: something takes the whole window over it.
  */
 function Pages({
   start,
   at,
   inColumns,
   empty,
+  covered,
   children,
 }: {
   start: number;
   at: Stand["at"];
   inColumns: boolean;
   empty: boolean;
+  covered: boolean;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -238,6 +278,7 @@ function Pages({
       collapsable={false}
       style={[styles.side, inColumns ? { width } : styles.end, stands]}
       pointerEvents={inColumns && empty ? "none" : "auto"}
+      {...hiddenToReaders(covered)}
       {...(inColumns ? IN_PAGE : null)}
     >
       <View collapsable={false} style={[styles.side, inColumns ? [styles.clip, { width: wide }] : styles.end]}>

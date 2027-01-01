@@ -17,7 +17,7 @@ let now: ColumnsNow = {
   kind: "one",
   way: "upright",
   page: null,
-  above: [],
+  pushed: [],
   whole: false,
   leaving: null,
   taken: false,
@@ -61,12 +61,12 @@ export const columns = {
     set(shape.kind === "one" ? { kind: "one" } : { kind: shape.kind, way: shape.way });
   },
   /** What the stack holds over the places, told by `Columns` before the frame that shows it. */
-  opened({ page, above, whole }: Pick<ColumnsNow, "page" | "above" | "whole">) {
+  opened({ page, pushed, whole }: Pick<ColumnsNow, "page" | "pushed" | "whole">) {
     const samePage = page?.key === now.page?.key && page?.address === now.page?.address;
-    const sameAbove = above.length === now.above.length && above.every((key, i) => key === now.above[i]);
+    const samePushed = pushed.length === now.pushed.length && pushed.every((key, i) => key === now.pushed[i]);
     const leaving = now.leaving === page?.key ? now.leaving : null;
     const taken = now.taken && leaving !== null;
-    set({ page: samePage ? now.page : page, above: sameAbove ? now.above : above, whole, leaving, taken });
+    set({ page: samePage ? now.page : page, pushed: samePushed ? now.pushed : pushed, whole, leaving, taken });
   },
   stands(on: MainStack) {
     stack = on;
@@ -76,12 +76,12 @@ export const columns = {
   },
   /**
    * That screen starts to go, or stays after all (a swipe let go of, which comes back): the places come back as the page
-   * leaves. One that something opened over goes nowhere.
+   * leaves. One that something opened over goes nowhere, and one opened from a picture goes back to it.
    */
   leaves(key: string, goes: boolean) {
     if (!goes) {
       if (now.leaving === key) set({ leaving: null });
-    } else if (now.page?.key === key && now.above.length === 0) set({ leaving: key });
+    } else if (now.page?.key === key && now.pushed.length === 1) set({ leaving: key });
   },
   /** The divider takes the page away, to where nothing of it is in sight. */
   takesAway: () => set({ leaving: now.page?.key ?? null, taken: true }),
@@ -121,6 +121,12 @@ export const columns = {
   },
 };
 
+/** Which side hears a press: the one a finger landed on, or TalkBack's, which no finger makes. */
+export const heard = (side: "list" | "page") => {
+  const touched = () => columns.touched(side);
+  return { onTouchStart: touched, onClickCapture: touched };
+};
+
 /** What of the columns a part reads: drawn again only as that changes. */
 export function useColumns<T>(select: (now: ColumnsNow) => T): T {
   const get = () => select(now);
@@ -130,8 +136,11 @@ export function useColumns<T>(select: (now: ColumnsNow) => T): T {
 /** Whether the list is in sight. */
 export const useListInSight = () => useColumns(listInSight);
 
-/** Whether the page has the list in sight beside it: what that one shows isn't said again there. Never on a phone. */
-export const useBesideList = () => useColumns((n) => n.kind !== "one" && listInSight(n));
+/**
+ * Whether the page has the list in sight beside it: what that one shows isn't said again there. Never on a phone. What
+ * is shown whole over the two changes nothing of them.
+ */
+export const useBesideList = () => useColumns((n) => n.kind !== "one" && listInSight({ ...n, whole: false }));
 
 /** Whether the page open beside the list is what `href` opens: its row stays lit. Never on a phone. */
 export const useOpenBeside = (href: Href | null): boolean =>

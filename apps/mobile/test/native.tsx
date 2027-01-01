@@ -7,7 +7,7 @@ import { mock } from "bun:test";
 import { readFileSync } from "node:fs";
 import { plugin } from "bun";
 import { resolveHref } from "expo-router/build/link/href";
-import type { ComponentType, ReactNode, RefObject } from "react";
+import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import app from "../package.json";
 import { m4a } from "./m4a";
 
@@ -1068,9 +1068,9 @@ const useFocus = () => {
 };
 /** Heard, as the navigation's own is: nothing is drawn as the focus comes and goes. */
 const useFocusEffect = (effect: () => (() => void) | undefined) => {
-  const top = useOnTop();
   // A part of the app that says by itself when it is in front: the list beside its page, in columns.
   const own = React.useContext(NavigationContext);
+  const top = useOnTop() || Boolean(own);
   useEffect(() => {
     let undo: (() => void) | undefined;
     let on = false;
@@ -1133,10 +1133,22 @@ interface StackedLayout {
   descriptors: Record<string, { render: () => ReactNode }>;
   navigation: {
     dispatch: (action: { type: string; payload: object; source?: string; target?: string }) => void;
+    emit: (event: { type: string; target?: string }) => void;
     isFocused: () => boolean;
     getState: () => StackedLayout["state"] & { key: string; routeNames: readonly string[] };
   };
   children: ReactNode;
+}
+/** The stack as the system has it: the screens it is handed, each covering the one before. */
+function Handed({ state, descriptors }: Pick<StackedLayout, "state" | "descriptors">) {
+  return state.routes.map(({ key }, i) => {
+    const screen = descriptors[key]?.render() as ReactElement;
+    return (
+      <div key={screen.key} hidden={i < state.index}>
+        {screen}
+      </div>
+    );
+  });
 }
 
 /**
@@ -1182,16 +1194,18 @@ export function Stacked({
     return [{ key: `${i} ${route}`, at: i + 1, params, to, is, ui: <Screen /> }];
   });
   const tabs = { key: "first", name: "(tabs)" };
-  const all = [{ key: "first", at: 0, is: tabs, ui: first, params: undefined }, ...drawn].map(
-    ({ key, ui, is, at, params }, i) => (
-      <Placed key={key} value={{ at, params, top: i === drawn.length }}>
-        <NavigationRouteContext value={layout && is}>
-          <div hidden={i < drawn.length}>{ui}</div>
-        </NavigationRouteContext>
-      </Placed>
+  const descriptors = Object.fromEntries(
+    [{ key: "first", at: 0, is: tabs, ui: first, params: undefined }, ...drawn].map(
+      ({ key, ui, is, at, params }, i) => {
+        const screen = (
+          <Placed key={key} value={{ at, params, top: i === drawn.length }}>
+            <NavigationRouteContext value={layout && is}>{ui}</NavigationRouteContext>
+          </Placed>
+        );
+        return [is.key, { render: () => screen }];
+      },
     ),
   );
-  if (!layout) return all;
   const state = {
     stale: false,
     key: "main",
@@ -1199,6 +1213,8 @@ export function Stacked({
     routes: [tabs, ...drawn.map((d) => d.is)],
     routeNames: [tabs.name, ...Object.keys(screens).map((route) => route.slice(1))],
   };
+  const handed = <Handed state={state} descriptors={descriptors} />;
+  if (!layout) return handed;
   // As the router's: a state given in parts is left out.
   const reset = (to: Partial<typeof state>) => {
     if (to.stale !== false || to.key !== state.key || !to.routeNames) return;
@@ -1213,13 +1229,14 @@ export function Stacked({
   };
   return layout({
     state,
-    descriptors: { first: { render: () => first } },
+    descriptors,
     navigation: {
       dispatch: ({ type, payload, source }) => (type === "POP" ? drop(source) : reset(payload)),
+      emit: ({ type, target }) => tell(`${type} ${drawn.find((d) => d.is.key === target)?.at}`),
       isFocused: () => now.focused,
       getState: () => state,
     },
-    children: all,
+    children: handed,
   });
 }
 

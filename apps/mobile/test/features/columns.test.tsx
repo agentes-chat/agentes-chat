@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { fakeDashboardsOf } from "../../../web/test/fake-api";
 import { drag } from "../chat";
 import { AtFoot } from "../foot";
-import { busy, motion, spokenActions, styleOf } from "../native";
+import { busy, motion, now, resizeWindow, spokenActions, styleOf } from "../native";
 import {
   ADA_ID,
   ENG_ID,
@@ -24,7 +24,7 @@ import {
 import { notification } from "./fixtures";
 
 const { useFocusEffect } = await import("expo-router/react-navigation");
-const { useLocalSearchParams } = await import("expo-router");
+const { useLocalSearchParams, useNavigation } = await import("expo-router");
 const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
 const { columns } = await import("../../src/features/columns/store");
@@ -39,6 +39,8 @@ const { closeToHome, router } = await import("../../src/ui/navigation");
 /** The iPhone Duo open: on its side both fit always, upright the place has the whole window until something is opened. */
 const SIDE = 951;
 const UPRIGHT = 669;
+/** And closed: a phone. */
+const CLOSED = 466;
 
 /** What the places heard of being in sight or not, in order. */
 let heard: string[] = [];
@@ -106,7 +108,22 @@ function Note() {
   );
 }
 
-const Photo = () => <Text>The photo</Text>;
+/** What of a photo waits for it to have come in. */
+type Arrives = { addListener: (event: "transitionEnd", hear: () => void) => () => void };
+function Photo() {
+  const [near, setNear] = useState(false);
+  const [isIn, setIn] = useState(false);
+  const navigation = useNavigation() as unknown as Arrives;
+  useEffect(() => navigation.addListener("transitionEnd", () => setIn(true)), [navigation]);
+  return (
+    <>
+      <Text>{`The photo, ${near ? "near" : "whole"}.`}</Text>
+      {isIn ? <Text>Its comments.</Text> : null}
+      <Button variant="secondary" label="Look closer" onPress={() => setNear(true)} />
+      <Button variant="secondary" label="Talk about it" onPress={() => router.push("/chat/Photo")} />
+    </>
+  );
+}
 
 const alone = { isFocused: () => true, addListener: () => () => {} };
 
@@ -133,7 +150,7 @@ async function open(
       screens={SCREENS}
       layout={(stack) => <Columns {...stack} />}
     />,
-    { state, width, height: width === SIDE ? 669 : 951, ...(server ? { server } : {}) },
+    { state, width, height: width === UPRIGHT ? 951 : 669, ...(server ? { server } : {}) },
   );
 }
 /** The conversation the page shows; null with nothing open, or something over it. */
@@ -155,10 +172,13 @@ const pull = async (by: number) => {
   await held?.lift();
 };
 const say = (action: string) => act(async () => spokenActions.get(divider() as HTMLElement)?.run(action));
-/** Where the page starts in the window: what each thing around it is moved by. */
-function starts() {
+/** The photo in front, as near as the person went; null: it isn't there, or something is over it. */
+const photo = () => (pressable("Look closer") ? /The photo, (\w+)/.exec(words())?.[1] : null);
+/** Where the page starts in the window, or the photo: what each thing around it is moved by. */
+function starts(what: "page: " | "photo" = "page: ") {
   let x = 0;
-  for (let at = on().getByText(/^The page: /).parentElement; at; at = at.parentElement) x += styleOf(at).left ?? 0;
+  const words = on().getByText(new RegExp(`^The ${what}`));
+  for (let at = words.parentElement; at; at = at.parentElement) x += styleOf(at).left ?? 0;
   return x;
 }
 
@@ -328,15 +348,83 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(page()).toBe("Eng");
   });
 
-  test("a photo opened from the list fills the window, and the page is there again once it closes", async () => {
+  for (const [over, width] of [
+    ["the page and the list", SIDE],
+    ["the places alone", UPRIGHT],
+  ] as const)
+    test(`a photo fills the window over ${over}, which stay as they were under it`, async () => {
+      await open(width);
+      if (width === SIDE) await press("Open Eng");
+      const under = () => ({ page: wide("page"), places: wide("places"), line: divider() !== null });
+      const was = under();
+      laid = [];
+      await press("Look at the photo");
+      expect(photo()).toBe("whole");
+      expect(starts("photo")).toBe(0);
+      expect(words()).toContain("Its comments.");
+      // Seen no more, and out of a finger's and a screen reader's reach.
+      expect(list()).toBe(false);
+      for (const text of on().getAllByText(/^The (page|places): /))
+        expect(text.closest("[data-unread]")).not.toBeNull();
+      await swipeBack();
+      expect(photo()).toBeNull();
+      expect(list()).toBe(true);
+      expect(under()).toEqual(was);
+      expect(laid).toEqual([]);
+    });
+
+  test("a photo over a page being written in puts the keyboard away", async () => {
     await open(SIDE);
-    await press("Open Eng");
+    await press("Write a note");
+    now.keyboard = true;
     await press("Look at the photo");
-    expect(list()).toBe(false);
+    expect(photo()).toBe("whole");
+    expect(now.keyboard).toBe(false);
+  });
+
+  test("what a photo opens comes beside the list, and going back finds the photo as it was left", async () => {
+    await open(UPRIGHT);
+    await press("Look at the photo");
+    await press("Look closer");
+    await press("Talk about it");
+    expect(page()).toBe("Photo");
+    expect(photo()).toBeNull();
+    expect(list()).toBe(true);
+    expect(wide("places") + wide("page")).toBe(UPRIGHT);
     await swipeBack();
-    expect(page()).toBe("Eng");
+    expect(photo()).toBe("near");
+    await swipeBack();
+    expect(list()).toBe(true);
+    expect(wide("places")).toBe(UPRIGHT);
+  });
+
+  test("what is picked in the list closes the page and the photo it was opened from", async () => {
+    await open(SIDE);
+    await press("Look at the photo");
+    await press("Talk about it");
+    await press("Open Design");
+    expect(page()).toBe("Design");
+    await swipeBack();
+    expect(photo()).toBeNull();
+    expect(page()).toBeNull();
     expect(list()).toBe(true);
   });
+
+  for (const [does, from, to] of [
+    ["opens", CLOSED, UPRIGHT],
+    ["closes", UPRIGHT, CLOSED],
+  ] as const)
+    test(`as the device ${does}, a photo fills the window as it was left`, async () => {
+      await open(from);
+      await press("Look at the photo");
+      await press("Look closer");
+      await act(async () => resizeWindow(to));
+      expect(photo()).toBe("near");
+      expect(starts("photo")).toBe(0);
+      await swipeBack();
+      expect(photo()).toBeNull();
+      expect(list()).toBe(true);
+    });
 
   test("what opens as all the rest closes, a notification of another workspace, comes over the places", async () => {
     await open(SIDE);

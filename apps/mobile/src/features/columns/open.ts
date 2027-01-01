@@ -16,15 +16,16 @@ export function openBeside(router: Pick<ImperativeRouter, "push">, asked: Href):
   if (!columns.fromList()) return false;
   const href = hrefWords(asked);
   if (landsOnRoot(href) || opensWhole(href) || !columns.takes(href)) return false;
-  const { page, above } = columns.get();
+  const { page, pushed } = columns.get();
   if (!page) router.push(asked);
-  else if (page.address === pageAddress(href) && !asksMore(href)) columns.drops(above);
+  else if (page.address === pageAddress(href) && !asksMore(href))
+    columns.drops(pushed.filter((key) => key !== page.key));
   else
     leaveHeldScreens(() => {
       // As they are once they let go: one being saved took its time.
-      const open = columns.get();
+      const open = columns.get().pushed;
       router.push(stillHref(href) as Href);
-      columns.drops([...(open.page ? [open.page.key] : []), ...open.above]);
+      columns.drops(open);
     });
   return true;
 }

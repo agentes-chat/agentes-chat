@@ -114,8 +114,8 @@ export function landsAt({ least, most }: Pick<Parted, "least" | "most">, width: 
   return x < least / 2 ? 0 : Math.round(between(least, x, most));
 }
 
-/** What takes the whole window while it is in front, with a way out of its own: no list beside it. */
-const WHOLE: ReadonlySet<string> = new Set(["images", "slides-show/[id]", "usage-recap", "me/scan"]);
+/** What takes the whole window while it is in front, with a way out of its own and no bar of the system's (`Over`). */
+const WHOLE: ReadonlySet<string> = new Set(["images", "slides-show/[id]", "usage-recap"]);
 export const takesWindow = (route: string | undefined): boolean => route !== undefined && WHOLE.has(route);
 /** The same of an address: it opens over what is there, and takes no page's place. */
 export const opensWhole = (href: string): boolean => isScreenOf([...WHOLE], href);
@@ -126,9 +126,9 @@ export interface ColumnsNow {
   way: Way;
   /** The page right over the places, by its address (`routeAddress`) and its key in the stack; null: nothing open. */
   page: { address: string; key: string } | null;
-  /** The screens opened over that page, by their keys. */
-  above: readonly string[];
-  /** The screen in front takes the whole window (a picture, a presentation): no list beside it. */
+  /** All that is open over the places, by its keys: that page, what was opened over it and a picture it came from. */
+  pushed: readonly string[];
+  /** The screen in front takes the whole window (a picture, a presentation): neither the list nor the page is in sight. */
   whole: boolean;
   /** The page on its way out, by its key: the places are coming back under it. */
   leaving: string | null;

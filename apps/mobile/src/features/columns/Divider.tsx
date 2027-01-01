@@ -11,6 +11,7 @@ import { holdFrom } from "@/ui/swipe";
 import { useTheme } from "@/ui/theme";
 import { somethingHeld } from "../shared/hold-screen";
 import { landsAt, type Parted } from "./logic";
+import { hiddenToReaders } from "./Over";
 import { columns } from "./store";
 import { MOVES, type Stand } from "./useStand";
 
@@ -41,6 +42,7 @@ export function Divider({
   start,
   column,
   stand,
+  covered,
   onClose,
 }: {
   shape: Parted;
@@ -49,6 +51,8 @@ export function Divider({
   /** How wide the list is beside it. */
   column: number;
   stand: Stand;
+  /** Something takes the whole window over it. */
+  covered: boolean;
   /** The page is to close: it is out of sight, or still in its place to be asked about. */
   onClose: () => void;
 }) {
@@ -152,7 +156,12 @@ export function Divider({
   };
   const turn = t(away ? "mobile.columns.show" : "mobile.columns.hide");
   return (
-    <Animated.View entering={reducedMotion ? undefined : COMES} pointerEvents="box-none" style={[styles.grip, stands]}>
+    <Animated.View
+      entering={reducedMotion ? undefined : COMES}
+      pointerEvents="box-none"
+      style={[styles.grip, stands]}
+      {...hiddenToReaders(covered)}
+    >
       <GestureDetector gesture={drag}>
         <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           <View collapsable={false} style={styles.line} />

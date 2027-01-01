@@ -109,7 +109,7 @@ describe("a large window in columns (ADR 0212)", () => {
     kind: "beside",
     way: "side",
     page: { address: "/chat/c1", key: "k1" },
-    above: [],
+    pushed: ["k1"],
     whole: false,
     leaving: null,
     taken: false,

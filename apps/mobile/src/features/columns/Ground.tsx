@@ -16,6 +16,7 @@ import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ColumnsContext } from "./context";
 import { ListFocus } from "./focus";
+import { hiddenToReaders } from "./Over";
 
 /**
  * The places in the app's stack (ADR 0212): drawn there on a phone, under what is pushed over them. In columns they
@@ -43,11 +44,7 @@ export function Ground({ covered }: { covered: boolean }) {
   const hand = rightHandOf(useDirectory().agents);
   const agent = useMemo(() => (hand ? agentLook(hand) : true), [hand]);
   return (
-    <View
-      style={[styles.fill, { backgroundColor: colors.bg }]}
-      accessibilityElementsHidden={covered}
-      importantForAccessibility={covered ? "no-hide-descendants" : "auto"}
-    >
+    <View style={[styles.fill, { backgroundColor: colors.bg }]} {...hiddenToReaders(covered)}>
       <LivePause paused={covered}>
         <View pointerEvents="none" style={[styles.bar, { height: bar }]}>
           <PlaceSky at={at} under={SKY_HEAD} />

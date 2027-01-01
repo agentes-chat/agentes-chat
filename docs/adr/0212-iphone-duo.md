@@ -144,7 +144,10 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
      goes on to the window's end, and the page's side says in one line that what is opened comes there.
    - **One**: compact width, a phone's app as it was.
 
-   A picture, a presentation and the usage's story take the whole window from beside the list, and give it back.
+   A picture, a presentation and the usage's story take the whole window, and give it back. The stack has the page's
+   part alone there, so they are drawn outside it, over the list and the page (`Over`): these stay as they were under
+   them, and nothing moves as one fades in or out. What is opened from one comes beside the list, and going back finds it
+   as it was left. One opened on the closed device is the stack's own, as on a phone, and stays so as the device opens.
 3. **The divider between the two is the person's.** The list goes with the finger and stays as wide as it is let go of,
    from 284 to 470 points while the page keeps 368. Towards the window's side it is put away under the page, which has
    the whole window then, and towards the other side the page closes; one with something not saved goes back to its place
