@@ -304,6 +304,7 @@ describe("the refresh run", () => {
     });
     await drainOutbox(f.db, f.handlers);
     expect(results[0]).toContain("numeric `value`");
+    expect(results[0]).toContain("The shape of kpi");
     expect(results[0]).toContain("call update_widget again");
     expect(await widgetOf(w.id)).toMatchObject({ status: "ok", kind: "kpi" });
     expect((await f.db.select().from(schema.routineRuns))[0]).toMatchObject({ status: "reported", code: null });

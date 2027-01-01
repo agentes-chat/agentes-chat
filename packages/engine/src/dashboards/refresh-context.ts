@@ -50,6 +50,12 @@ const CHART_UNIT = `A bars or line \`unit\` (at most ${WIDGET_LIMITS.unit} chara
 const NOTE = `A \`note\` is what you say about the data, shown beside your name on one line of the widget's foot: one short sentence of at most ${WIDGET_LIMITS.noteSmall} characters on a widget a quarter of the board wide and ${WIDGET_LIMITS.note} on one half the board wide or more (a longer one is refused: shorten it, never cut it). Don't repeat the number or the delta in it.`;
 export const WIDGET_KIND_MANUAL = [...Object.values(SHAPES), CHART_UNIT, NOTE].join("\n");
 
+/** The shape refused data should have had, by its kind. A custom widget's refusal already names the part and its field. */
+export function shapeOfData(data: unknown): string {
+  const kind = (data as { kind?: unknown } | null | undefined)?.kind;
+  return isWidgetKind(kind) && kind !== "custom" ? ` The shape of ${SHAPES[kind].slice(2)}` : "";
+}
+
 /** A refresh with a fixed shape never needs the examples for all the other kinds. */
 function manualFor(kind: WidgetKind | null) {
   if (!kind) return [WIDGET_KIND_MANUAL, KEPT].join("\n");

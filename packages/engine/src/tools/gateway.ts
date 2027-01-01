@@ -2540,8 +2540,8 @@ export function createToolGateway(deps: {
         repeatWhy = typeof given === "string" ? given : null;
         call = { ...call, input: rest };
       }
-      // A key for a service we connect natively opens no card: the agent gets the way in. `person_said` is only ever
-      // offered by that answer, so the tool's schema doesn't carry it.
+      // A key for a service we connect natively opens no card: the agent gets the way in. `person_said` answers
+      // that, and the tool never sees it.
       if (tool.name === REQUEST_SECRET_TOOL && !tool.connectionId) {
         const { person_said: said, ...asked } = call.input;
         call = { ...call, input: asked };

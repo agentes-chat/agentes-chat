@@ -410,6 +410,7 @@ describe("create_widget", () => {
     );
     await ask("mostra a meta do mês");
     expect(results[0]).toContain("The data isn't a widget's");
+    expect(results[0]).toContain("The shape of goal");
     expect(await widgets()).toHaveLength(0);
   });
 });

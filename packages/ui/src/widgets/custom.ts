@@ -299,6 +299,77 @@ export function countdownDelay(ms: number): number | null {
   return (ms % (ms >= DAY_MS ? 60_000 : 1000)) + 1;
 }
 
+// ── The fields, as a tool declares them ──────────────────────────────────────
+
+/*
+ * A model host may hold a tool call to the fields its schema declares: every field the checks below read is declared
+ * here. Only types: what a value must be is the checks' to say.
+ */
+export type FieldSchema = Record<string, unknown>;
+type KeysOf<T> = T extends unknown ? keyof T : never;
+
+/** An object with every field of `T` (of every member, when it is a union): one left out doesn't compile. */
+export const fieldsOf = <T extends object>(properties: Record<KeysOf<T>, FieldSchema>, required: KeysOf<T>[]) => ({
+  type: "object",
+  properties,
+  ...(required.length > 0 ? { required } : {}),
+});
+export const oneOf = (...values: readonly string[]): FieldSchema => ({ type: "string", enum: values });
+export const listOf = (items: FieldSchema): FieldSchema => ({ type: "array", items });
+export const TEXT: FieldSchema = { type: "string" };
+export const NUMBER: FieldSchema = { type: "number" };
+export const BOOLEAN: FieldSchema = { type: "boolean" };
+/** Named values under keys the agent picks. */
+const OPEN: FieldSchema = { type: "object", additionalProperties: true };
+
+export const LIST_ROWS = listOf(
+  fieldsOf<CustomListRow>({ text: TEXT, meta: TEXT, tone: oneOf("ok", "warn") }, ["text"]),
+);
+
+export const CUSTOM_FIELDS = fieldsOf<CustomWidgetSpec>(
+  {
+    kind: oneOf("custom"),
+    parts: listOf(
+      fieldsOf<CustomPart>(
+        {
+          type: oneOf(...CUSTOM_PART_TYPES),
+          value: NUMBER,
+          key: TEXT,
+          prefix: TEXT,
+          unit: TEXT,
+          text: TEXT,
+          to: TEXT,
+          done: TEXT,
+          max: NUMBER,
+          values: listOf(NUMBER),
+          labels: listOf(TEXT),
+          columns: NUMBER,
+          rows: LIST_ROWS,
+          names: listOf(TEXT),
+          caption: TEXT,
+        },
+        ["type"],
+      ),
+    ),
+    buttons: listOf(
+      fieldsOf<CustomButton>(
+        {
+          label: TEXT,
+          primary: BOOLEAN,
+          action: fieldsOf<CustomAction>(
+            { open: TEXT, go: TEXT, ask: TEXT, text: TEXT, set: OPEN, add: OPEN, pick: TEXT, into: TEXT },
+            [],
+          ),
+        },
+        ["label", "action"],
+      ),
+    ),
+    data: OPEN,
+    note: TEXT,
+  },
+  ["kind", "parts"],
+);
+
 // ── Checking a spec ──────────────────────────────────────────────────────────
 
 type Check<T> = { ok: true; value: T } | { ok: false; error: string };

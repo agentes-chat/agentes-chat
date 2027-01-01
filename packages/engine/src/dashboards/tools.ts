@@ -18,8 +18,8 @@ import {
   sizeToLayout,
   TALL_KINDS,
   validateWidgetSpec,
+  WIDGET_FIELDS,
   WIDGET_FORMATS,
-  WIDGET_KINDS,
   WIDGET_SCHEDULES,
   WIDGET_SIZES,
   type WidgetFormat,
@@ -40,7 +40,7 @@ import { dashboardRights, dashboardSeerSql, viewerOf } from "./access";
 import { proposeDashboardAudience } from "./proposals";
 import { recipeSchema, type WidgetRecipeRequest } from "./recipe-field";
 import { applyWidgetUpdate, refreshWidgetNow, UPDATE_WIDGET_TOOL, WIDGET_SUMMARY_MAX } from "./refresh";
-import { WIDGET_KIND_MANUAL } from "./refresh-context";
+import { shapeOfData, WIDGET_KIND_MANUAL } from "./refresh-context";
 import { widgetNeedsAi } from "./refresh-ledger";
 import {
   updateWidget as changeWidget,
@@ -319,10 +319,9 @@ async function refreshCantUse(ctx: ToolContext): Promise<string[]> {
 export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
   const depsOf = (ctx: ToolContext): DashboardDeps => ({ ...deps, db: ctx.db });
   const dataSchema = {
-    type: "object",
     description: `The widget's data now, when you already have it (it shows at once, no build run). One of:\n${WIDGET_KIND_MANUAL}`,
-    properties: { kind: { type: "string", enum: [...WIDGET_KINDS] } },
-    required: ["kind"],
+    // No `type` beside it: some providers refuse a schema with both.
+    anyOf: Object.values(WIDGET_FIELDS),
   };
 
   const listDashboards: ToolDefinition = {
@@ -540,7 +539,9 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
             : defaultSize(format !== "auto" ? format : isWidgetKind(dataKind) ? dataKind : null);
           const check = validateWidgetSpec(input.data, { noteMax: noteLimitFor(sizeToLayout(size).w) });
           if (!check.ok) {
-            return refusal(`The data isn't a widget's: ${check.error} Fix it and call create_widget again.`);
+            return refusal(
+              `The data isn't a widget's: ${check.error}${shapeOfData(input.data)} Fix it and call create_widget again.`,
+            );
           }
           if (format !== "auto" && check.spec.kind !== format) {
             return refusal(`\`kind\` is ${format} but \`data\` is a ${check.spec.kind}: send one kind.`);

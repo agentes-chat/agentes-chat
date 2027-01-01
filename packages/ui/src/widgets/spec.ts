@@ -5,7 +5,20 @@
  * parts and buttons are in `custom.ts`, a widget's look in `look.ts` (ADR 0324).
  */
 
-import { type CustomWidgetSpec, checkCustom, customHeadline } from "./custom";
+import {
+  BOOLEAN,
+  CUSTOM_FIELDS,
+  type CustomWidgetSpec,
+  checkCustom,
+  customHeadline,
+  type FieldSchema,
+  fieldsOf,
+  LIST_ROWS,
+  listOf,
+  NUMBER,
+  oneOf,
+  TEXT,
+} from "./custom";
 
 export type {
   CustomAction,
@@ -358,6 +371,96 @@ export function defaultSize(kind: WidgetKind | null): WidgetSize {
 
 /** Columns a widget takes on the phone's 2-column board: one half the board wide or more takes the whole row. */
 export const phoneSpan = (w: number): 1 | 2 => (w >= 4 ? 2 : 1);
+
+// ── The fields, as a tool declares them ──────────────────────────────────────
+
+const DELTA = fieldsOf<WidgetDelta>({ text: TEXT, up: BOOLEAN }, ["text", "up"]);
+const NAMED_VALUES = listOf(
+  fieldsOf<FunnelWidgetSpec["steps"][number]>({ label: TEXT, value: NUMBER }, ["label", "value"]),
+);
+
+/** Each kind's data as JSON Schema: every field `validateWidgetSpec` reads, in the order its manual writes them. */
+export const WIDGET_FIELDS: Record<WidgetKind, FieldSchema> = {
+  kpi: fieldsOf<KpiWidgetSpec>(
+    {
+      kind: oneOf("kpi"),
+      value: NUMBER,
+      prefix: TEXT,
+      suffix: TEXT,
+      delta: DELTA,
+      note: TEXT,
+      spark: listOf(NUMBER),
+      sparkLabels: listOf(TEXT),
+    },
+    ["kind", "value"],
+  ),
+  goal: fieldsOf<GoalWidgetSpec>({ kind: oneOf("goal"), pct: NUMBER, line: TEXT, note: TEXT }, ["kind", "pct", "line"]),
+  bars: fieldsOf<BarsWidgetSpec>(
+    {
+      kind: oneOf("bars"),
+      labels: listOf(TEXT),
+      values: listOf(NUMBER),
+      unit: TEXT,
+      note: TEXT,
+      alertIndex: NUMBER,
+    },
+    ["kind", "labels", "values"],
+  ),
+  line: fieldsOf<LineWidgetSpec>(
+    { kind: oneOf("line"), labels: listOf(TEXT), values: listOf(NUMBER), unit: TEXT, note: TEXT },
+    ["kind", "labels", "values"],
+  ),
+  list: fieldsOf<ListWidgetSpec>({ kind: oneOf("list"), rows: LIST_ROWS }, ["kind", "rows"]),
+  text: fieldsOf<TextWidgetSpec>({ kind: oneOf("text"), items: listOf(TEXT) }, ["kind", "items"]),
+  stats: fieldsOf<StatsWidgetSpec>(
+    {
+      kind: oneOf("stats"),
+      items: listOf(
+        fieldsOf<StatsWidgetSpec["items"][number]>(
+          { label: TEXT, value: NUMBER, prefix: TEXT, suffix: TEXT, delta: DELTA, spark: listOf(NUMBER) },
+          ["label", "value"],
+        ),
+      ),
+      note: TEXT,
+    },
+    ["kind", "items"],
+  ),
+  rank: fieldsOf<RankWidgetSpec>(
+    {
+      kind: oneOf("rank"),
+      rows: listOf(
+        fieldsOf<RankWidgetSpec["rows"][number]>({ label: TEXT, value: NUMBER, delta: DELTA }, ["label", "value"]),
+      ),
+      unit: TEXT,
+      note: TEXT,
+    },
+    ["kind", "rows"],
+  ),
+  days: fieldsOf<DaysWidgetSpec>({ kind: oneOf("days"), end: TEXT, values: listOf(NUMBER), unit: TEXT, note: TEXT }, [
+    "kind",
+    "end",
+    "values",
+  ]),
+  status: fieldsOf<StatusWidgetSpec>(
+    {
+      kind: oneOf("status"),
+      rows: listOf(
+        fieldsOf<StatusWidgetSpec["rows"][number]>(
+          { label: TEXT, state: oneOf("ok", "warn", "down"), value: TEXT, checks: listOf(NUMBER) },
+          ["label", "state"],
+        ),
+      ),
+      note: TEXT,
+    },
+    ["kind", "rows"],
+  ),
+  funnel: fieldsOf<FunnelWidgetSpec>({ kind: oneOf("funnel"), steps: NAMED_VALUES, note: TEXT }, ["kind", "steps"]),
+  share: fieldsOf<ShareWidgetSpec>({ kind: oneOf("share"), parts: NAMED_VALUES, unit: TEXT, note: TEXT }, [
+    "kind",
+    "parts",
+  ]),
+  custom: CUSTOM_FIELDS,
+};
 
 // ── Checking a spec ──────────────────────────────────────────────────────────
 
