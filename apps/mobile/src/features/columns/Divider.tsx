@@ -122,9 +122,8 @@ export function Divider({
       };
     }, [shape, width, start, away, rest, edge, end, at, down, from, held, comes, takes, lands, there, onClosed]),
   );
-  const stands = useAnimatedStyle(() => ({
-    transform: [{ translateX: Math.max(0, edge.get() - GRIP.width / 2) }],
-  }));
+  // Where it is, never a transform: that one is drawn ahead of where the two beside it are laid out.
+  const stands = useAnimatedStyle(() => ({ left: Math.max(0, edge.get() - GRIP.width / 2) }));
   const bar = useAnimatedStyle(() => {
     const x = edge.get();
     const now = held.get();
@@ -175,7 +174,7 @@ export function Divider({
 }
 
 const styles = StyleSheet.create({
-  grip: { position: "absolute", top: 0, bottom: 0, left: 0, width: GRIP.width },
+  grip: { position: "absolute", top: 0, bottom: 0, width: GRIP.width },
   line: { position: "absolute", top: 0, bottom: 0, left: (GRIP.width - LINE) / 2, width: LINE },
   around: { position: "absolute", top: "50%", left: 0, right: 0, height: GRIP.height, marginTop: -GRIP.height / 2 },
   // A ring of the page's own color parts it from the line it stands on.

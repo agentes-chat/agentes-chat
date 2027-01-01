@@ -98,7 +98,7 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
         </List>
       )}
       {shape.kind === "beside" ? (
-        <Beside stand={stand} gap={shape.gap}>
+        <Beside end={stand.end} gap={shape.gap}>
           <Ground covered={open} />
         </Beside>
       ) : null}
@@ -131,9 +131,10 @@ const IN_LIST = heard("list");
 const IN_PAGE = heard("page");
 
 /**
- * The places, `width` wide, cut at `end`, which a divider going under the least they take goes on over them. What of
- * them is laid out by a number is laid out once, and the rest goes with their end; what the system lays out in their bar
- * is given their least (`tight`).
+ * The places, `width` wide at rest, up to `end` on their way: what of them is laid out by a number is laid out once, and
+ * the rest goes with their end; what the system lays out in their bar is given their least (`tight`). Their own ground
+ * runs under the page too, so nothing else shows between the two as they part. What goes on past the least they take is
+ * covered by the page.
  */
 function List({
   shape,
@@ -158,12 +159,12 @@ function List({
   const { least } = shape;
   const now = useDerivedValue(() => Math.max(least, end.get()), [least]);
   const area = useMemo(() => ({ width, most, now }), [width, most, now]);
-  const cut = useAnimatedStyle(() => ({ width: end.get() }));
   const fits = useAnimatedStyle(() => ({ width: now.get() }));
+  const ends = useAnimatedStyle(() => ({ left: end.get(), opacity: end.get() < window ? 1 : 0 }), [window]);
   return (
-    <Animated.View
+    <View
       collapsable={false}
-      style={[styles.side, styles.clip, { backgroundColor: colors.bg }, cut]}
+      style={[styles.side, styles.end, { backgroundColor: colors.bg }]}
       pointerEvents={inSight ? "auto" : "none"}
       accessibilityElementsHidden={!inSight}
       importantForAccessibility={inSight ? "auto" : "no-hide-descendants"}
@@ -180,32 +181,22 @@ function List({
       </Animated.View>
       {/* Parted at a fold, nothing else has to say where the list ends. */}
       {shape.gap > 0 ? null : (
-        <View pointerEvents="none" style={[styles.line, { backgroundColor: colors.separator }]} />
+        <Animated.View pointerEvents="none" style={[styles.line, { backgroundColor: colors.separator }, ends]} />
       )}
-    </Animated.View>
+    </View>
   );
 }
 
-/**
- * What stands past the list's end. Out of sight while a page drawn towards the list leaves the window's other side bare:
- * it says there is nothing open.
- */
-function Beside({
-  stand: { end, at, laid },
-  gap,
-  children,
-}: {
-  stand: Pick<Stand, "end" | "at" | "laid">;
-  gap: number;
-  children: ReactNode;
-}) {
-  const stands = useAnimatedStyle(() => ({ left: end.get() + gap, opacity: at.get() < laid ? 0 : 1 }), [gap, laid]);
+/** What stands past the list's end. */
+function Beside({ end, gap, children }: { end: Stand["end"]; gap: number; children: ReactNode }) {
+  const stands = useAnimatedStyle(() => ({ left: end.get() + gap }), [gap]);
   return <Animated.View style={[styles.side, styles.end, stands]}>{children}</Animated.View>;
 }
 
 /**
- * The stack, over the whole window or what the list leaves of it, from `at`, laid out as from `start`. With nothing open
- * (`empty`) it is there for what opens next, seen and touched through.
+ * The stack, over the whole window or what the list leaves of it, from `at`, laid out as from `start`. Drawn towards the
+ * list, it covers what it leaves bare on the window's other side. With nothing open (`empty`) it is there for what opens
+ * next, seen and touched through.
  */
 function Pages({
   start,
@@ -220,21 +211,28 @@ function Pages({
   empty: boolean;
   children: ReactNode;
 }) {
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const area = useMemo(() => (start > 0 ? { width: width - start } : null), [start, width]);
   const around = useMemo(() => (start > 0 ? { ...insets, left: 0 } : insets), [start, insets]);
   const stands = useAnimatedStyle(() => ({ left: at.get() }));
+  const wide = width - start;
   return (
     <Animated.View
       collapsable={false}
-      style={[styles.side, inColumns ? styles.clip : null, inColumns ? { width: width - start } : styles.end, stands]}
+      style={[styles.side, inColumns ? { width } : styles.end, stands]}
       pointerEvents={inColumns && empty ? "none" : "auto"}
       {...(inColumns ? IN_PAGE : null)}
     >
-      <AreaContext.Provider value={area}>
-        <SafeAreaInsetsContext.Provider value={around}>{children}</SafeAreaInsetsContext.Provider>
-      </AreaContext.Provider>
+      <View collapsable={false} style={[styles.side, inColumns ? [styles.clip, { width: wide }] : styles.end]}>
+        <AreaContext.Provider value={area}>
+          <SafeAreaInsetsContext.Provider value={around}>{children}</SafeAreaInsetsContext.Provider>
+        </AreaContext.Provider>
+      </View>
+      {start > 0 && !empty ? (
+        <View pointerEvents="none" style={[styles.side, styles.end, { left: wide, backgroundColor: colors.bg }]} />
+      ) : null}
     </Animated.View>
   );
 }
@@ -245,5 +243,11 @@ const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
   // Over what it holds, never a border: that took a third of a point, and two cards of half its width stood in one row
   // each.
-  line: { position: "absolute", top: 0, bottom: 0, right: 0, width: StyleSheet.hairlineWidth },
+  line: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    marginLeft: -StyleSheet.hairlineWidth,
+    width: StyleSheet.hairlineWidth,
+  },
 });

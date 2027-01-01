@@ -7,6 +7,8 @@ import { columns } from "./store";
 
 /** How the list and the page come to stand another way: in the time and on the curve of a page's slide. */
 export const MOVES = { duration: 380, easing: Easing.bezier(0.32, 0.72, 0, 1) } as const;
+/** The list as the page leaves it, by the system's own slide, which starts before the app hears of it: soon under it. */
+const OPENS = { ...MOVES, duration: 240 } as const;
 const AT_ONCE = { duration: 0 } as const;
 
 /** Where the list and the page stand in the window, on the UI thread, and who takes them where. */
@@ -98,7 +100,7 @@ export function useStand({
       const covered = glides && start === 0;
       const moves = glides && !covered && from.at !== 0;
       if (covered) end.set(withDelay(MOVES.duration, withTiming(list, AT_ONCE, arrives)));
-      else end.set(moves ? withTiming(list, MOVES, arrives) : list);
+      else end.set(moves ? withTiming(list, open ? MOVES : OPENS, arrives) : list);
       if (!covered && !moves) setTight(list);
     }
   });
