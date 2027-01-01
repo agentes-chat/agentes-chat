@@ -88,10 +88,6 @@ export function useConversationActions({
   channelId: string;
   threadId: string | null;
   focusId: string | null;
-  /**
-   * `focusId` is where the conversation was being read on the other display (ADR 0212): gone to at once, at the top of
-   * the view, not lit, and quietly given up when it can't be reached.
-   */
   /** The list is mounted (a moment after the screen, `ChatScreen`'s `listUp`): a message found is scrolled to then. */
   listUp: boolean;
   orgId: string;

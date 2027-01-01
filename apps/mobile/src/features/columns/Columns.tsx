@@ -4,7 +4,8 @@ import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanim
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AreaContext, ListContext, TightContext } from "@/ui/area";
 import { useTheme } from "@/ui/theme";
-import { isStill, resetTo, routesUp, type StackRoute } from "../links/landing";
+import { isStill, resetTo, routesUp, type StackNow, type StackRoute } from "../links/landing";
+import { leaveHeldScreens, somethingHeld } from "../shared/hold-screen";
 import { useLatest } from "../shared/parts";
 import { ColumnsContext } from "./context";
 import { Divider } from "./Divider";
@@ -29,9 +30,9 @@ interface StackLayout {
   state: { index: number; routes: readonly StackRoute[] };
   descriptors: Readonly<Record<string, { render: () => ReactNode } | undefined>>;
   navigation: {
-    dispatch: (action: { type: string; payload: object }) => void;
+    dispatch: (action: { type: string; payload: object; source?: string; target?: string }) => void;
     isFocused: () => boolean;
-    getState: () => { routeNames: readonly string[] };
+    getState: () => StackNow<StackRoute> & { key: string; routeNames: readonly string[] };
   };
   children: ReactNode;
 }
@@ -73,7 +74,6 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
     });
   });
   useLayoutEffect(() => columns.stands(navigation), [navigation]);
-  usePicked(routes, navigation);
 
   const going = useColumns((n) => n.leaving) === page?.key;
   const open = page !== undefined && !going;
@@ -82,7 +82,15 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
   const kept = useColumns((n) => keptIn(n.lists, way));
   const { start, list } = standsOf(shape, width, { kept, open, whole });
   const stand = useStand({ shape, width, start, list, open, whole, taken, still: isStill(page?.params) });
-  const close = useLatest(() => navigation.dispatch(resetTo(navigation.getState(), 0, routes.slice(0, 1))));
+  // What holds something not saved is asked first, in its place: held only since the finger took the divider, it is out
+  // of sight by now and comes back.
+  const close = useLatest(() => {
+    if (somethingHeld()) columns.stays();
+    leaveHeldScreens(() => {
+      const now = navigation.getState();
+      navigation.dispatch(resetTo(now, 0, routesUp(now).slice(0, 1)));
+    });
+  });
   // One element for as long as they are the same: where the two stand is not theirs to be drawn again for.
   const places = useMemo(() => (tabs && descriptors[tabs.key]?.render()) ?? null, [tabs, descriptors]);
   return (
@@ -106,20 +114,10 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
         {children}
       </Pages>
       {drags(shape) && open && !whole ? (
-        <Divider shape={shape} start={start} column={listWidth(shape, kept.size)} stand={stand} onClosed={close} />
+        <Divider shape={shape} start={start} column={listWidth(shape, kept.size)} stand={stand} onClose={close} />
       ) : null}
     </ColumnsContext.Provider>
   );
-}
-
-/** What was picked in the list takes the place of what was open: whatever stood over that goes, with nobody seeing it. */
-function usePicked(routes: readonly StackRoute[], navigation: StackLayout["navigation"]) {
-  const top = routes.at(-1)?.key;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each screen that comes to the top
-  useLayoutEffect(() => {
-    if (routes.length < 3 || !columns.fromList()) return;
-    navigation.dispatch(resetTo(navigation.getState(), 1, [...routes.slice(0, 1), ...routes.slice(-1)]));
-  }, [top]);
 }
 
 /** Which side hears a press: the one a finger landed on, or TalkBack's, which no finger makes. */

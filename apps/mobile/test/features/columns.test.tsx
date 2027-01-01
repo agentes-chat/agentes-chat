@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { useCallback, useLayoutEffect } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { fakeDashboardsOf } from "../../../web/test/fake-api";
 import { drag } from "../chat";
 import { AtFoot } from "../foot";
-import { busy, motion, spokenActions } from "../native";
+import { busy, motion, spokenActions, styleOf } from "../native";
 import {
+  ADA_ID,
   ENG_ID,
   type FakeState,
+  field,
   on,
   phone,
   press,
@@ -15,6 +18,7 @@ import {
   seedState,
   show,
   swipeBack,
+  type,
   words,
 } from "../render";
 import { notification } from "./fixtures";
@@ -24,11 +28,13 @@ const { useLocalSearchParams } = await import("expo-router");
 const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
 const { columns } = await import("../../src/features/columns/store");
+const { useUnsavedGuard } = await import("../../src/features/settings/parts");
 const { PushedHeader } = await import("../../src/features/shared/parts");
 const { useBarRun, useContentWidth } = await import("../../src/ui/area");
 const { Button } = await import("../../src/ui/Button");
 const { Text } = await import("../../src/ui/Text");
-const { router } = await import("../../src/ui/navigation");
+const { TextField } = await import("../../src/ui/TextField");
+const { closeToHome, router } = await import("../../src/ui/navigation");
 
 /** The iPhone Duo open: on its side both fit always, upright the place has the whole window until something is opened. */
 const SIDE = 951;
@@ -51,6 +57,8 @@ function Places() {
         <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
       ))}
       <Button variant="secondary" label="Read what Ada asks" onPress={() => router.push("/approval/a1")} />
+      <Button variant="secondary" label="Write a note" onPress={() => router.push("/note")} />
+      <Button variant="secondary" label="Look at the photo" onPress={() => router.push("/images?ids=p1")} />
     </>
   );
 }
@@ -79,22 +87,53 @@ function Files() {
     <>
       <PushedHeader title="Files" />
       <Button variant="secondary" label="Upload" onPress={() => {}} />
+      <Button variant="secondary" label="Open the folder" onPress={() => router.push("/folder/f1")} />
     </>
   );
 }
 
+/** A page that asks before it goes, once something was written in it. */
+function Note() {
+  const [note, setNote] = useState("");
+  useUnsavedGuard(note !== "");
+  return (
+    <>
+      <PushedHeader title="Note" />
+      <Text>{`The page: ${useContentWidth()}.`}</Text>
+      <TextField label="Note" value={note} onChangeText={setNote} />
+      <Button variant="secondary" label="See the files of the note" onPress={() => router.push("/files")} />
+    </>
+  );
+}
+
+const Photo = () => <Text>The photo</Text>;
+
 const alone = { isFocused: () => true, addListener: () => () => {} };
 
-async function open(width: number, places = <Places />, state: FakeState = seedState()) {
+const SCREENS = {
+  "/chat/[channelId]": Chat,
+  "/files": Files,
+  "/folder/[id]": Files,
+  "/widget/[id]": Files,
+  "/note": Note,
+  "/images": Photo,
+};
+
+async function open(
+  width: number,
+  places = <Places />,
+  state: FakeState = seedState(),
+  server?: NonNullable<Parameters<typeof show>[1]>["server"],
+) {
   heard = [];
   laid = [];
   await show(
     <Stacked
       first={<PlacesSeat navigation={alone}>{places}</PlacesSeat>}
-      screens={{ "/chat/[channelId]": Chat, "/files": Files, "/folder/[id]": Files }}
+      screens={SCREENS}
       layout={(stack) => <Columns {...stack} />}
     />,
-    { state, width, height: width === SIDE ? 669 : 951 },
+    { state, width, height: width === SIDE ? 669 : 951, ...(server ? { server } : {}) },
   );
 }
 /** The conversation the page shows; null with nothing open, or something over it. */
@@ -116,6 +155,12 @@ const pull = async (by: number) => {
   await held?.lift();
 };
 const say = (action: string) => act(async () => spokenActions.get(divider() as HTMLElement)?.run(action));
+/** Where the page starts in the window: what each thing around it is moved by. */
+function starts() {
+  let x = 0;
+  for (let at = on().getByText(/^The page: /).parentElement; at; at = at.parentElement) x += styleOf(at).left ?? 0;
+  return x;
+}
 
 afterEach(() => {
   motion.less = true;
@@ -229,6 +274,97 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(list()).toBe(true);
     await press("Open Design");
     expect(wide("places")).toBe(given);
+  });
+
+  for (const [when, width] of [
+    ["before", SIDE],
+    ["while", SIDE],
+    ["before", UPRIGHT],
+  ] as const)
+    test(`written in ${when} the divider is taken, ${width} wide, a page let go of where it closes is in its place and asks`, async () => {
+      await open(width);
+      await press("Write a note");
+      const stand = () => ({ page: wide("page"), places: wide("places"), at: starts(), kept: columns.get().lists });
+      const was = stand();
+      const write = () => type("Note", "Ship on Friday");
+      if (when === "before") await write();
+      const held = await drag(divider() as HTMLElement, width / 2);
+      if (when === "while") await write();
+      await held?.lift();
+      expect(stand()).toEqual(was);
+      await press("Cancel");
+      expect(field("Note").value).toBe("Ship on Friday");
+      await pull(width / 2);
+      await press("Discard");
+      expect(on().queryByText(/^The page: /)).toBeNull();
+      expect(divider()).toBeNull();
+      expect(list()).toBe(true);
+    });
+
+  test("what is picked in the list while something under the page isn't saved asks once, then is the only page", async () => {
+    await open(SIDE);
+    await press("Write a note");
+    await type("Note", "Ship on Friday");
+    await press("See the files of the note");
+    await press("Open Eng");
+    await press("Cancel");
+    expect(pressable("Upload")).not.toBeNull();
+    expect(page()).toBeNull();
+    await press("Open Design");
+    await press("Discard");
+    expect(page()).toBe("Design");
+    await swipeBack();
+    expect(divider()).toBeNull();
+  });
+
+  test("going back step by step ends at the first page, though the last touch was in the list", async () => {
+    await open(SIDE);
+    await press("Open Eng");
+    await press("See the files of Eng");
+    await press("Open the folder");
+    await act(async () => columns.touched("list"));
+    await swipeBack();
+    await swipeBack();
+    expect(page()).toBe("Eng");
+  });
+
+  test("a photo opened from the list fills the window, and the page is there again once it closes", async () => {
+    await open(SIDE);
+    await press("Open Eng");
+    await press("Look at the photo");
+    expect(list()).toBe(false);
+    await swipeBack();
+    expect(page()).toBe("Eng");
+    expect(list()).toBe(true);
+  });
+
+  test("what opens as all the rest closes, a notification of another workspace, comes over the places", async () => {
+    await open(SIDE);
+    await press("Open Eng");
+    await act(async () => {
+      closeToHome();
+      columns.touched("list");
+      router.push("/chat/Design");
+    });
+    expect(page()).toBe("Design");
+    await swipeBack();
+    expect(list()).toBe(true);
+    expect(divider()).toBeNull();
+  });
+
+  test("a widget pressed on the home's strip takes the page's place, as a row does", async () => {
+    const { HomeWidgets } = await import("../../src/features/chats/HomeWidgets");
+    await open(SIDE, <HomeWidgets collapsed={false} onToggle={() => {}} />, seedState(), (api) => {
+      const boards = fakeDashboardsOf.get(api);
+      if (!boards) return;
+      boards.addBoard({ id: "sales", title: "Sales" });
+      boards.homeDashboardId = "sales";
+      const spec = { kind: "kpi", value: 12 } as never;
+      boards.addWidget("sales", { id: "sold", title: "Sold today", agentId: ADA_ID, spec });
+    });
+    await press(/Sold today/);
+    expect(phone.opened).toEqual(["/widget/sold"]);
+    expect(divider()).not.toBeNull();
   });
 
   test("what stands in the list's bar fits at its narrowest while a finger has the divider", async () => {

@@ -998,6 +998,8 @@ let stack: ((over: Href[]) => void) | null = null;
 let up = true;
 /** The routes `Stacked` draws. */
 let routes: string[] = [];
+/** Its first screen is the tabs (`layout`). */
+let tabbed = false;
 const put = (next: Href[]) => {
   if (!stack) return;
   over = next;
@@ -1010,11 +1012,15 @@ interface Hold {
   ask: (leaving: { repeat: () => void }) => void;
 }
 const holds = new Set<Hold>();
-/** Takes the screens from this place up down, once each of them that is held lets go: any way out asks them. */
-const leaving = (from: number, go: () => void, freed = new Set<Hold>()) => {
-  const held = [...holds].filter((hold) => hold.at >= from && !freed.has(hold));
+/**
+ * Takes those screens down, by their places or from one up, once each of them that is held lets go: any way out asks
+ * them.
+ */
+const leaving = (which: number | readonly number[], go: () => void, freed = new Set<Hold>()) => {
+  const goes = (at: number) => (typeof which === "number" ? at >= which : which.includes(at));
+  const held = [...holds].filter((hold) => goes(hold.at) && !freed.has(hold));
   if (!held.length) return go();
-  for (const hold of held) hold.ask({ repeat: () => leaving(from, go, freed.add(hold)) });
+  for (const hold of held) hold.ask({ repeat: () => leaving(which, go, freed.add(hold)) });
 };
 const open = (to: Href, under: Href[]) => {
   phone.opened.push(to);
@@ -1026,7 +1032,13 @@ export const back = (screens = 1) =>
     phone.back++;
     put(over.slice(0, -screens));
   });
-const replace = (to: Href) => leaving(over.length, () => open(to, over.slice(0, -1)));
+const replace = (to: Href) => {
+  if (tabbed && !over.some((held) => routed(held, routes)))
+    throw new Error(
+      `with nothing over the tabs, ${resolveHref(to)} takes their own place, and nothing is left under it`,
+    );
+  leaving(over.length, () => open(to, over.slice(0, -1)));
+};
 /**
  * Down to the last screen of this link's route, which gets its parameters. One the stack doesn't hold takes the top
  * one's place; one the test doesn't draw is a tab's root, under them all.
@@ -1038,6 +1050,8 @@ const dismissTo = (to: Href) => {
   leaving(at < 0 ? 0 : at + 2, () => open(to, over.slice(0, Math.max(at, 0))));
 };
 
+/** What the router knows a screen of `Stacked` by. */
+const keyOf = (to: Href, i: number) => `${i} ${resolveHref(to)}`;
 /** A screen in `Stacked`: its place, whether it is the one on top, and its own address parameters. */
 const Placed = React.createContext<{ at: number; top: boolean; params?: Record<string, string> } | null>(null);
 const useOnTop = () => React.useContext(Placed)?.top ?? true;
@@ -1118,9 +1132,9 @@ interface StackedLayout {
   state: { index: number; routes: StackedRoute[] };
   descriptors: Record<string, { render: () => ReactNode }>;
   navigation: {
-    dispatch: (action: { type: string; payload: object }) => void;
+    dispatch: (action: { type: string; payload: object; source?: string; target?: string }) => void;
     isFocused: () => boolean;
-    getState: () => { routeNames: readonly string[] };
+    getState: () => StackedLayout["state"] & { key: string; routeNames: readonly string[] };
   };
   children: ReactNode;
 }
@@ -1146,11 +1160,13 @@ export function Stacked({
   useLayoutEffect(() => {
     stack = setLinks;
     routes = Object.keys(screens);
+    tabbed = layout !== undefined;
     over = starts;
     up = starts.length === 0;
     return () => {
       stack = null;
       routes = [];
+      tabbed = false;
       over = [];
     };
   }, []);
@@ -1162,7 +1178,7 @@ export function Stacked({
     const Screen = route && screens[route];
     if (!Screen) return [];
     // As the router's: another link opened in its place is another screen of the stack.
-    const is = { key: `${i} ${resolveHref(to)}`, name: route.slice(1), params };
+    const is = { key: keyOf(to, i), name: route.slice(1), params };
     return [{ key: `${i} ${route}`, at: i + 1, params, to, is, ui: <Screen /> }];
   });
   const tabs = { key: "first", name: "(tabs)" };
@@ -1186,13 +1202,20 @@ export function Stacked({
   // As the router's: a state given in parts is left out.
   const reset = (to: Partial<typeof state>) => {
     if (to.stale !== false || to.key !== state.key || !to.routeNames) return;
-    put(drawn.filter((d) => to.routes?.some((r) => r.key === d.is.key)).map((d) => d.to));
+    const stays = (d: (typeof drawn)[number]) => to.routes?.some((r) => r.key === d.is.key) ?? false;
+    const gone = drawn.filter((d) => !stays(d)).map((d) => d.at);
+    leaving(gone, () => put(drawn.filter(stays).map((d) => d.to)));
+  };
+  // One screen by its key, wherever it is in the stack by now; one that is gone is nothing to take.
+  const drop = (key: string | undefined) => {
+    const at = over.findIndex((to, i) => keyOf(to, i) === key);
+    if (at >= 0) leaving([at + 1], () => put(over.toSpliced(at, 1)));
   };
   return layout({
     state,
     descriptors: { first: { render: () => first } },
     navigation: {
-      dispatch: ({ payload }) => reset(payload),
+      dispatch: ({ type, payload, source }) => (type === "POP" ? drop(source) : reset(payload)),
       isFocused: () => now.focused,
       getState: () => state,
     },

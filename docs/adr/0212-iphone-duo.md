@@ -147,15 +147,19 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
    A picture, a presentation and the usage's story take the whole window from beside the list, and give it back.
 3. **The divider between the two is the person's.** The list goes with the finger and stays as wide as it is let go of,
    from 284 to 470 points while the page keeps 368. Towards the window's side it is put away under the page, which has
-   the whole window then, and towards the other side the page closes. A tap on the divider's bar puts the list away and
-   brings it back, and a screen reader makes it wider and narrower in steps. The window upright and on its side keep a
-   width each, on this phone. The page is laid out again once, where the finger leaves it, never on the way.
-4. **A page opens and goes as on a phone**: the system's own slide, its back button, its swipe and Android's back. What is
-   picked in the list next takes its place, with no slide, and the row of what is open stays marked. What the page itself
-   opens is pushed over it, and its bar has the way back. Which of the two a press meant is where the finger came down
-   (`columns.touched`). A sheet asked for on either side comes over the window, the page under it as it was. A form not
-   saved asks before it is left, as it does going back. The menu or "New" open in the list closes with a touch on the
-   page.
+   the whole window then, and towards the other side the page closes; one with something not saved goes back to its place
+   and asks first. A tap on the divider's bar puts the list away and brings it back, and a screen reader makes it wider
+   and narrower in steps. The window upright and on its side keep a width each, on this phone. The page is laid out again
+   once, where the finger leaves it, never on the way.
+4. **A page opens and goes as on a phone**: the system's own slide, its back button, its swipe and Android's back. What
+   is picked in the list next takes its place, and that of whatever stood over it, with no slide, and the row of what is
+   open stays marked. The app's router does it as the screen is asked for (`openBeside`): the new one comes over what is
+   open and each of those leaves by its own key, in one change of the stack, so the places are never taken with them.
+   Nothing else takes a page away: going back, or a picture shown over the window, leaves what was under it. What the
+   page itself opens is pushed over it, and its bar has the way back. Which of the two a press meant is where the finger
+   came down (`columns.touched`). A sheet asked for on either side comes over the window, the page under it as it was. A
+   form not saved asks before it is left, as it does going back. The menu or "New" open in the list closes with a touch
+   on the page.
 5. **Folding, opening and turning move nothing.** The page's stack keeps its place in the app's tree in all three
    layouts, so what is open stays as it was: the scroll, what is being typed, what stands over it. Closed, the page is
    the phone's screen and the way back leads to the places. Only the places are drawn again in their column.

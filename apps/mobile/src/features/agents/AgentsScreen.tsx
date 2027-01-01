@@ -58,7 +58,6 @@ import { useTeam } from "./useTeam";
 const LIVE_ROWS = 8;
 /** A list up to this long glides its rows to their new places, as Conversas'; a longer one jumps. */
 const MOVING_ROWS = 30;
-/** An agent's page. */
 
 /**
  * Agentes (ADR 0339): the team, whoever is doing something first. Who is at work is at its top, a card each with what

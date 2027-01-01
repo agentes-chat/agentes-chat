@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
@@ -9,6 +9,7 @@ import { haptics } from "@/ui/haptics";
 import { withAlpha } from "@/ui/palette";
 import { holdFrom } from "@/ui/swipe";
 import { useTheme } from "@/ui/theme";
+import { somethingHeld } from "../shared/hold-screen";
 import { landsAt, type Parted } from "./logic";
 import { columns } from "./store";
 import { MOVES, type Stand } from "./useStand";
@@ -31,16 +32,16 @@ const STEP = 32;
 
 /**
  * The line between the list and the page beside it (ADR 0212), the person's to drag: the list goes with the finger, as
- * wide as it is let go of, put away under the page towards the window's side, or the page closed towards the other. A tap
- * on its bar puts the list away and brings it back. The page goes along as wide as it was, and is laid out again once,
- * where it is let go of.
+ * wide as it is let go of, put away under the page towards the window's side, or the page closed towards the other, where
+ * one that holds something not saved goes back to its place and asks first. A tap on its bar puts the list away and
+ * brings it back. The page goes along as wide as it was, and is laid out again once, where it is let go of.
  */
 export function Divider({
   shape,
   start,
   column,
   stand,
-  onClosed,
+  onClose,
 }: {
   shape: Parted;
   /** Where the page starts; 0: the list is away. */
@@ -48,8 +49,8 @@ export function Divider({
   /** How wide the list is beside it. */
   column: number;
   stand: Stand;
-  /** The page is out of sight: it closes. */
-  onClosed: () => void;
+  /** The page is to close: it is out of sight, or still in its place to be asked about. */
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
@@ -62,6 +63,12 @@ export function Divider({
   const held = useSharedValue(0);
   // What letting go there comes to, told under the finger as it changes: the page closed, the list away, a column.
   const comes = useSharedValue(1);
+  /** Something not saved would go with the page. */
+  const asks = useSharedValue(false);
+  const grabs = useCallback(() => {
+    asks.set(somethingHeld());
+    takes();
+  }, [asks, takes]);
   useEffect(() => drops, [drops]);
 
   const drag = usePanGesture(
@@ -79,7 +86,7 @@ export function Divider({
           from.set(holdFrom(edge.get(), e.absoluteX - down.get(), e.translationX, HOLDS_AT));
           comes.set(away ? 0 : 1);
           held.set(withTiming(1, HOLDS));
-          scheduleOnRN(takes);
+          scheduleOnRN(grabs);
         },
         onUpdate: (e) => {
           "worklet";
@@ -96,10 +103,12 @@ export function Divider({
         onDeactivate: (e) => {
           "worklet";
           held.set(withTiming(0, HOLDS));
-          const to = e.canceled ? start : landsAt({ least, most }, width, edge.get() + CARRIES * e.velocityX);
-          const closes = to === null;
+          const left = e.canceled ? start : landsAt({ least, most }, width, edge.get() + CARRIES * e.velocityX);
+          const stays = left === null && asks.get();
+          const to = stays ? start : left;
           // Told first: where they end up is known before they are there.
           scheduleOnRN(lands, to);
+          if (stays) scheduleOnRN(onClose);
           edge.set(withTiming(to ?? width, MOVES));
           end.set(
             to === 0
@@ -115,12 +124,12 @@ export function Divider({
               // Taken again on its way, it gets where the finger leaves it.
               if (!done) return;
               scheduleOnRN(there);
-              if (closes) scheduleOnRN(onClosed);
+              if (to === null) scheduleOnRN(onClose);
             }),
           );
         },
       };
-    }, [shape, width, start, away, rest, edge, end, at, down, from, held, comes, takes, lands, there, onClosed]),
+    }, [shape, width, start, away, rest, edge, end, at, down, from, held, comes, asks, grabs, lands, there, onClose]),
   );
   // Where it is, never a transform: that one is drawn ahead of where the two beside it are laid out.
   const stands = useAnimatedStyle(() => ({ left: Math.max(0, edge.get() - GRIP.width / 2) }));

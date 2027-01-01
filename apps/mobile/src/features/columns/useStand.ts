@@ -143,9 +143,10 @@ export function useStand({
         return;
       }
       goes.current = { at: to, end: to === 0 ? back : to };
-      columns.keep(to === 0 ? { away: true } : { size: to, away: false });
+      // Back where it stood, the person made nothing of it.
+      if (to !== start) columns.keep(to === 0 ? { away: true } : { size: to, away: false });
     },
-    [shape, width, list],
+    [shape, width, start, list],
   );
   return {
     edge,

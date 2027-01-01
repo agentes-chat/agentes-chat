@@ -40,7 +40,8 @@ const pageHeard = new Set<() => void>();
 /** The main stack, as far as whoever opens something from the list asks. */
 interface MainStack {
   isFocused(): boolean;
-  getState(): { routeNames: readonly string[] } | undefined;
+  getState(): { key: string; routeNames: readonly string[] } | undefined;
+  dispatch(action: { type: string; payload: object; source?: string; target?: string }): void;
 }
 let stack: MainStack | null = null;
 
@@ -84,6 +85,8 @@ export const columns = {
   },
   /** The divider takes the page away, to where nothing of it is in sight. */
   takesAway: () => set({ leaving: now.page?.key ?? null, taken: true }),
+  /** It stays after all, and comes back beside the list. */
+  stays: () => set({ leaving: null, taken: false }),
   /** What the person makes of the list beside the page, in a window that stands like this one. */
   keep(list: Partial<ListKept>) {
     if (now.kind === "one") return;
@@ -106,6 +109,16 @@ export const columns = {
    * sheet comes over the page, and closes before what it opens.
    */
   takes: (href: string) => stack?.isFocused() === true && isScreenOf(stack.getState()?.routeNames ?? [], href),
+  /**
+   * Takes those screens of the stack away, each by its own key, the ones over the others first. One that is gone by then
+   * takes nothing else with it, where a step counted from the screen in front takes the one under it, the places too.
+   */
+  drops(keys: readonly string[]) {
+    // The router reads the screen's key only with the stack's own beside it.
+    const target = stack?.getState()?.key;
+    if (target === undefined) return;
+    for (const source of [...keys].reverse()) stack?.dispatch({ type: "POP", payload: { count: 1 }, source, target });
+  },
 };
 
 /** What of the columns a part reads: drawn again only as that changes. */

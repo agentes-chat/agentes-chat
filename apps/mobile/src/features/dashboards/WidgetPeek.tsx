@@ -5,7 +5,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import type { HeaderMenuItem } from "@/ui";
-import { useContentWidth } from "@/ui/area";
+import { useContentWidth, useInList } from "@/ui/area";
 import { router } from "@/ui/navigation";
 import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
@@ -24,8 +24,9 @@ const PREVIEW_HEIGHT = 360;
  * A widget's card on a board or the home's strip: a tap opens its screen, and a hold what is done to it. Readers can
  * change this card's colors locally, who edits also gets the shared actions. On iOS both are the system's own gestures
  * (ADR 0135): the tap zooms the card into its screen (iOS 18+), the hold lifts it into a preview with the widget drawn
- * big, and a tap on that opens it too. The board mode is the card's alone: the preview shows the widget's own look, and
- * the strip stays clean (ADR 0324 §3). `board`: its board in the app's routes (`home` for My Home).
+ * big, and a tap on that opens it too. In a large window's list (ADR 0212) the widget opens beside it, as what a row
+ * opens does: no zoom, no preview. The board mode is the card's alone: the preview shows the widget's own look, and the
+ * strip stays clean (ADR 0324 §3). `board`: its board in the app's routes (`home` for My Home).
  */
 export const WidgetPeek = memo(function WidgetPeek({
   widget: w,
@@ -44,6 +45,7 @@ export const WidgetPeek = memo(function WidgetPeek({
 }) {
   const { t } = useTranslation();
   const width = useContentWidth();
+  const beside = useInList();
   const surface = useWidgetSurface();
   const acts = useWidgetActs();
   useBuildOnceAi(useOrgId(), w, canEdit);
@@ -86,7 +88,7 @@ export const WidgetPeek = memo(function WidgetPeek({
       : []),
     ...(canEdit ? Object.values(acts.items(w, { board })) : []),
   ];
-  if (Platform.OS !== "ios") {
+  if (Platform.OS !== "ios" || beside) {
     const open = () =>
       chooseAction(
         shownWidgetTitle(w.title, w.kind, (k) => t(k)),
