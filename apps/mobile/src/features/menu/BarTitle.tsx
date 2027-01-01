@@ -6,7 +6,7 @@ import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
 import { TightContext, useAreaNow, useAreaWidth, useBarWidth, useInList } from "@/ui/area";
 import { router } from "@/ui/navigation";
 import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
-import { os, systemText } from "@/ui/Text";
+import { systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
 import { useAfterLaunch } from "../launch/after-launch";
 import { useWorkspacesAcross } from "../me/WorkspacesPages";
@@ -42,10 +42,7 @@ export function useBarRoom({ end = YOU, led = true }: { end?: number; led?: bool
   const width = useAreaWidth();
   const least = Math.min(width, useContext(TightContext) ?? width);
   const bar = useBarWidth() - PAGE_X - end;
-  const lead = led ? LEAD : 0;
-  const name = (bar - lead) / titleScale(0, useInList() ? least : undefined);
-  // An iPhone's bar measures it and lets the name past it on its way to being small; Android cuts a press at its edge.
-  return { bar: os === "ios" ? bar : lead + name, name };
+  return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
 }
 
 /** A place's name and what goes with it: they fold together, as the list goes under the bar and in a narrow list. */
