@@ -134,7 +134,7 @@ export function requestSecretTool(opts: {
   } as const;
   const person_said = {
     type: "string",
-    description: "Only when this tool's answer asks for it: the person's exact words",
+    description: "Only if an answer asks for it",
   } as const;
   const purpose = {
     type: "string",

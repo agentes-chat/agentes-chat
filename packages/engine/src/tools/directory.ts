@@ -43,7 +43,7 @@ const EVERY_INPUTS = 3;
 /** Another tool's input. Declared open: a host that holds the model to the schema takes a bare object as an empty one. */
 const TOOL_ARGUMENTS = {
   type: "object",
-  description: "The tool's input, as its schema says.",
+  description: "As its schema says.",
   additionalProperties: true,
 };
 
@@ -742,7 +742,7 @@ function onDemandTools(
     inputSchema: {
       type: "object",
       properties: {
-        tool: { type: "string", description: "The tool's exact name." },
+        tool: { type: "string", description: "Its exact name." },
         arguments: TOOL_ARGUMENTS,
       },
       required: ["tool", "arguments"],

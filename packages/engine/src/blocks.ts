@@ -693,7 +693,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
         subtitle: { type: "string", maxLength: 120, description: "A short line: where the data comes from and when" },
         spec: {
           type: "object",
-          description: "The block: data, state, compute, parts and send (see the manual)",
+          description: "data, state, compute, parts and send",
           additionalProperties: true,
         },
         html: {
