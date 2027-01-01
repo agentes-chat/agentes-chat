@@ -163,12 +163,12 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
    beside it that nobody sees them: they hear the list come and go as focus instead (`ListFocus`).
 7. **A screen reads the width it has** (`useContentWidth`, `useReadableSide`), its column's or the window's, less what
    the system keeps at its sides. A sky runs under that too (`useAreaWidth`, `useBleed`): open on its side, the iPhone
-   Duo keeps its clock and the bar's buttons in a strip on the right. What floats at a page's foot starts at its
-   readable column or past the fold, whichever is further in (`footSides`). What floats over the whole app has its words
-   and buttons clear of that strip, which holds the camera too, closed: a toast (`toastInsets`), a notice, whose glass
-   runs on under it (`islandSides`). What a request leaves as it waits stands over the page alone. Closed, a place's
-   words come before its cards (`PlaceTop`): the words end before the clock, and the cards, which run to the window's
-   edge, begin under it.
+   Duo keeps its clock and the bar's buttons in a strip on the right. What is said in a conversation keeps to the
+   readable column as any page does, and what floats at a page's foot starts at that column or past the fold, whichever
+   is further in (`footSides`). What floats over the whole app has its words and buttons clear of that strip, which holds
+   the camera too, closed: a toast (`toastInsets`), a notice, whose glass runs on under it (`islandSides`). What a
+   request leaves as it waits stands over the page alone. Closed, a place's words come before its cards (`PlaceTop`): the
+   words end before the clock, and the cards, which run to the window's edge, begin under it.
 8. **A page's bar keeps its title.** Left to the system, an iPhone Duo (iOS 27, closed or open on its side) puts the
    bar's title away as the page scrolls down and leaves its buttons in their strip. A conversation opens at its end, so
    it had no name, and what the pages draw under the bar follows the bar's height. Our patch of react-native-screens

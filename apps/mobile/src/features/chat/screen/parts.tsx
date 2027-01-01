@@ -77,8 +77,8 @@ export function DockRoom({ dock, children }: { dock: DockHeight; children: (heig
  * What stands where the messages will, scrolling: under the clear bar and over the dock, its buttons answering the first
  * tap while the keyboard is up, the keyboard going with a drag and the last of it reachable above it.
  */
-export const overDock = (top: number, bottom: number) => ({
-  contentContainerStyle: { paddingTop: top, paddingBottom: bottom },
+export const overDock = (top: number, bottom: number, side = 0) => ({
+  contentContainerStyle: { paddingTop: top, paddingBottom: bottom, paddingHorizontal: side },
   scrollIndicatorInsets: { top, bottom },
   keyboardShouldPersistTaps: "handled" as const,
   keyboardDismissMode: "interactive" as const,

@@ -28,7 +28,7 @@ import { hydrateSavedChat } from "@/lib/snapshot";
 import { useOrg } from "@/providers/org";
 import { usePush } from "@/providers/push";
 import { EmptyState, TextCap, useToast } from "@/ui";
-import { AreaContext } from "@/ui/area";
+import { AreaContext, useReadableSide } from "@/ui/area";
 import { BarFade, BarHold } from "@/ui/BarFade";
 import { BAR_FADE, barFade } from "@/ui/bar-fade";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
@@ -206,6 +206,8 @@ function Chat({
   const insets = useSafeAreaInsets();
   // Where the keyboard is, as the keyboard library says: the composer rides it, and nothing else writes it.
   const keyboardAt = useReanimatedKeyboardAnimation();
+  // In the middle of a wide page what is said, and the field under it, keep to the readable column.
+  const wide = useReadableSide();
   // The capsule at rest floats narrower and opens to the dock's sides with the keyboard (`DOCK_REST`), and under a
   // request's card, as wide as it (`AskDock`); the picker over it and the way back to the latest messages (over its last
   // button) move with it.
@@ -213,7 +215,7 @@ function Chat({
   const restSide = useDerivedValue(() => DOCK_REST * (1 - keyboardAt.progress.get()) * (1 - askOpen.get()));
   const capsuleRest = useAnimatedStyle(() => ({ marginHorizontal: restSide.get() }));
   const floatRest = useAnimatedStyle(() => ({ paddingHorizontal: DOCK_SIDE + restSide.get() }));
-  const jumpRest = useAnimatedStyle(() => ({ marginRight: DOCK_SIDE + JUMP_END + restSide.get() }));
+  const jumpRest = useAnimatedStyle(() => ({ marginRight: wide + DOCK_SIDE + JUMP_END + restSide.get() }));
   // The day's greeting is on the composer: whether it has anything to say, and until when, only it knows.
   const [greeted] = useState(() => createValueStore(false));
   // The working line docked over the field: the field's sides, at rest narrower with it.
@@ -781,9 +783,11 @@ function Chat({
   // is one, already holds that room). iOS's automatic inset made keyboard moves land short at the end.
   const hasPin = pinned !== null || codePlan !== null;
   band.current = { top: hasPin ? 0 : headerHeight, lift };
+  // A peek is as wide as its plate, which the window doesn't say.
+  const margin = peeking ? 0 : wide;
   const listPad = useMemo(
-    () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + BAR_FADE }]),
-    [hasPin, headerHeight],
+    () => [styles.listPad, { paddingHorizontal: margin }, hasPin ? null : { paddingTop: headerHeight + BAR_FADE }],
+    [hasPin, headerHeight, margin],
   );
 
   const {
@@ -950,11 +954,11 @@ function Chat({
               // messages have no bar here: they wait above the first message, revealed by pulling down (`PinnedLines`).
               <View style={{ backgroundColor: walled ? "transparent" : c.bg, paddingTop: headerHeight }}>
                 {pinned ? (
-                  <View style={styles.pin}>
+                  <View style={[styles.pin, { marginHorizontal: margin }]}>
                     <MissionCardView mission={pinned} pinned />
                   </View>
                 ) : codePlan ? (
-                  <View style={styles.pin}>
+                  <View style={[styles.pin, { marginHorizontal: margin }]}>
                     <CodePlanCard session={codePlan} />
                   </View>
                 ) : null}
@@ -1066,7 +1070,7 @@ function Chat({
                     <DockRoom dock={dock}>
                       {(dockHeight) => {
                         // A DM's intro before its first message: the right hand's greeting, a new agent's checklist.
-                        const introScroll = overDock(headerHeight, dockHeight);
+                        const introScroll = overDock(headerHeight, dockHeight, margin);
                         return (
                           <View style={StyleSheet.absoluteFill}>
                             {!readable ? (
@@ -1092,6 +1096,7 @@ function Chat({
                                 agent={dmAgent}
                                 topInset={headerHeight}
                                 bottomInset={dockHeight}
+                                side={margin}
                                 keyboardLift={lift}
                                 onAsk={onSend}
                                 channelId={channelId}
@@ -1136,6 +1141,7 @@ function Chat({
                       look={rowLook}
                       top={hasPin ? 0 : headerHeight}
                       bottom={dockHeight}
+                      side={margin}
                       shown={showList ? listShown : undefined}
                     />
                     {unanswered ? (
