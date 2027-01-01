@@ -113,9 +113,9 @@ export function lift(x: number): number {
 export const TITLE = { size: 0.9, folded: 0.76 } as const;
 const TITLE_FOLD = 40;
 const NARROW = { folded: 304, whole: 352 } as const;
-export function titleScale(y: number, list: number = NARROW.whole): number {
+export function titleScale(y: number, list?: number): number {
   "worklet";
-  const narrow = (NARROW.whole - list) / (NARROW.whole - NARROW.folded);
+  const narrow = list === undefined ? 0 : (NARROW.whole - list) / (NARROW.whole - NARROW.folded);
   const p = Math.max(0, Math.min(1, Math.max(y / TITLE_FOLD, narrow)));
   return 1 + (TITLE.folded - 1) * p;
 }
