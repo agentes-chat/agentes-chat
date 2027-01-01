@@ -159,12 +159,12 @@ export function readLists(kept: string | null): ListsKept {
 }
 
 /**
- * Whether a phone with that screen can ever hold two columns. An ordinary iPhone, much taller than it is wide, never
- * does: its stack is drawn with no view of ours around it. A Duo's two displays and a tablet are closer to a square, and
- * an Android phone may open into a large one.
+ * Whether a device with that screen can ever hold two columns. An ordinary iPhone, much taller than it is wide, never
+ * does: its stack is drawn with no view of ours around it. An iPhone Duo's two displays are closer to a square, an iPad's
+ * window is as wide as it is made, and an Android phone may open into a large one.
  */
-export const canPart = (os: string, { width, height }: { width: number; height: number }): boolean =>
-  os !== "ios" || Math.max(width, height) < 1.7 * Math.min(width, height);
+export const canPart = (iphone: boolean, { width, height }: { width: number; height: number }): boolean =>
+  !iphone || Math.max(width, height) < 1.7 * Math.min(width, height);
 
 /** An address in words, whichever way it was given: a route's own name with its params in it. */
 export function hrefWords(href: Href): string {

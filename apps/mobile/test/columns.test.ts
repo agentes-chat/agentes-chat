@@ -131,20 +131,21 @@ describe("a large window in columns (ADR 0212)", () => {
       expect(readLists(old)).toEqual({});
   });
 
-  test("an ordinary iPhone never has two columns, an iPhone Duo and a tablet may", () => {
+  test("an ordinary iPhone never has two columns, an iPhone Duo, a tablet and an Android phone may", () => {
     for (const [width, height] of [
       [402, 874],
       [375, 667],
       [440, 956],
     ] as const)
-      expect(canPart("ios", { width, height })).toBe(false);
+      expect(canPart(true, { width, height })).toBe(false);
     for (const [width, height] of [
       [466, 678],
       [951, 669],
-      [1024, 1366],
     ] as const)
-      expect(canPart("ios", { width, height })).toBe(true);
-    expect(canPart("android", { width: 412, height: 915 })).toBe(true);
+      expect(canPart(true, { width, height })).toBe(true);
+    // The iPad's app on a Mac with a very wide display, and an Android phone that opens.
+    expect(canPart(false, { width: 2560, height: 1080 })).toBe(true);
+    expect(canPart(false, { width: 412, height: 915 })).toBe(true);
   });
 });
 

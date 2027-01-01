@@ -37,6 +37,7 @@ interface StackLayout {
 }
 
 const TABS = "(tabs)";
+const IPHONE = Platform.OS === "ios" && !Platform.isPad;
 const ONE: ColumnsShape = { kind: "one" };
 
 /**
@@ -50,7 +51,7 @@ const ONE: ColumnsShape = { kind: "one" };
  * typed. The places are drawn again in their column.
  */
 export function Columns(stack: StackLayout) {
-  const [parts] = useState(() => canPart(Platform.OS, Dimensions.get("screen")));
+  const [parts] = useState(() => canPart(IPHONE, Dimensions.get("screen")));
   return parts ? <InColumns {...stack} /> : stack.children;
 }
 
