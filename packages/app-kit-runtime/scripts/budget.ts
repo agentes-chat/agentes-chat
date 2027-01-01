@@ -8,7 +8,7 @@
 import { type BuiltKit, buildKit } from "./build";
 
 /** In bytes. The font stands inside the styles and is counted apart from them. */
-export const BUDGET = { script: 500_000, styles: 120_000, font: 40_000 };
+export const BUDGET = { script: 502_000, styles: 124_000, font: 40_000 };
 export type Sizes = Record<keyof typeof BUDGET, number>;
 
 const bytes = (text: string) => Buffer.byteLength(text);

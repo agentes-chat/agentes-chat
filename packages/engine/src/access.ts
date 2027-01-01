@@ -30,7 +30,6 @@ import {
   ACCESS_AREAS,
   type AccessState,
   ALL_TOOLS,
-  APPS_BUILD_SCOPE,
   areAppsOn,
   areaOf,
   BUILTIN_SCOPES,
@@ -63,6 +62,7 @@ import {
   WORKSPACE_APP,
   workspaceAppIds,
 } from "./workspace-apps/offers";
+import { APPS_BUILD_SCOPE } from "./workspace-apps/on";
 
 const { agentScopes, connectorConnections, agents } = schema;
 

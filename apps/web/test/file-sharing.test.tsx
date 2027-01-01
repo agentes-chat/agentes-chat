@@ -334,7 +334,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Orders");
     // No other level is offered.
     expect(levelOf(dialog, "Orders")).toBe("Ver");
-    expect(levelBox(dialog, "Orders")).toHaveProperty("disabled", true);
+    expect(levelBox(dialog, "Orders")).toBeNull();
     expect(shares()).toEqual([]);
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
     await settle(4);

@@ -22,18 +22,19 @@ export const BUDGET = {
    * the card of a widget taken off it, ADR 0135, three lines on code that already filled 798; 801: the
    * English words of the tool servers a person's right hand uses, ADR 0137, over a KiB on code that already filled 799;
    * 802: the English words of a paid plan that outlives its workspace, ADR 0079, about fifteen lines on code that
-   * already filled 801).
+   * already filled 801; 805: Workspace apps' section of the sidebar, its rows and the count of what waits in one, ADR
+   * 0401 §8, and the sealed frame every page that isn't ours is drawn in, ADR 0410 §1, on code that already filled 802).
    */
-  startJs: 802,
+  startJs: 805,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
    * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer;
    * 121: what changed in an edited message, read in one flow, ADR 0336, beside a Workspace app's page and its row in the
    * sidebar, ADR 0410; 122: the dark theme's three tones, ADR 0339, a list of who has access told in sections, a text
    * with its changes marked in place, a settings row whose control goes under its words from their edge, and an offer
-   * taken that keeps its card as one line, ADR 0061).
+   * taken that keeps its card as one line, ADR 0061; 123: those and a Workspace app's own parts together).
    */
-  startCss: 122,
+  startCss: 123,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
@@ -119,9 +120,9 @@ export const BUDGET = {
    * steps of a call's recap become tasks, ADR 0298, two-step sign-in, ADR 0352, the wiki's folders with their access and
    * their own Git repositories, ADR 0023 and 0319, who sees and edits a skill and the way of a change to it, ADR 0348,
    * who may use each connected app, ADR 0350, whose notifications a person gets, the phone's widget with the agents at
-   * work, and the tool servers a person's right hand uses, ADR 0137.
+   * work, and the tool servers a person's right hand uses, ADR 0137; 457: all of those beside Workspace apps' words.
    */
-  locale: 455,
+  locale: 457,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

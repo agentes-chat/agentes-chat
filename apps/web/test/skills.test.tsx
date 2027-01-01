@@ -1643,7 +1643,7 @@ describe("agent skills", () => {
     const { router } = await page("", state, api);
     expect(shown().at(-1)).toBe("Guia de construção");
     expect(within(row("Guia de construção")).getByRole("img", { name: "Ada" })).toBeTruthy();
-    expect(within(views()).getByRole("radio", { name: /^Tudo/ }).textContent).toBe("Tudo4");
+    expect(within(views()).getByRole("radio", { name: /^Todas/ }).textContent).toBe("Todas4");
     await click(within(list()).getByRole("link", { name: "Guia de construção" }));
     await settle(6);
     expect(one().querySelector("h1")?.textContent).toBe("Guia de construção");

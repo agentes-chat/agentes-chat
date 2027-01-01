@@ -736,7 +736,7 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 | Pages one tab's connection may speak for, each app's screen counted beside its page | 8 |
 | How often the host says it | every 500 ms at most |
 | Names of tables kept of what a Watch read, past which any change of the app's runs it again | 1,000 bytes |
-| The App kit's core | 500 KB of script, 120 KB of styles |
+| The App kit's core | 502 KB of script, 124 KB of styles |
 | The App kit's inlined font | 40 KB, outside the styles' budget |
 | How deep what a page sends to a tool nests lists and objects | 100 |
 | A route inside an app | 2,000 characters |

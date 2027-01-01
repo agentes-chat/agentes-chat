@@ -61,7 +61,7 @@
  */
 body:has(.ac-dialog__scrim, .ac-palette__scrim, .thread-panel__scrim) .ni-wrap,
 body:has(.shell__scrim, .members-sheet__scrim, .wiki__scrim) .ni-wrap,
-body:has(.search-sheet, .sl-present, .call-mini) .ni-wrap,
+body:has(.app-page__scrim, .search-sheet, .sl-present, .call-mini) .ni-wrap,
 body:has(.brw-ac.is-full, .code-sstage.is-full) .ni-wrap {
   --ni-veil: none;
   --ni-room: var(--space-1);

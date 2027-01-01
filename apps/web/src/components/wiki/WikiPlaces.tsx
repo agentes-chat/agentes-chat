@@ -524,7 +524,7 @@ export function WikiFolderPlace({ folder }: { folder: string }) {
           <span className="wiki-facts">
             <span>{t("wiki.pageCount", { count: all.length })}</span>
             {newest && (
-              <span className="wiki-by">
+              <span className="wiki-by ac-iconline">
                 <AuthorAvatar a={newest.updatedBy} />
                 <span>{t("wiki.editorWhen", { name: editor(newest), when: when(newest) })}</span>
               </span>

@@ -9,3 +9,6 @@ export const setAppsOn = (on: boolean | (() => boolean)) => {
   appsOn = typeof on === "function" ? on : () => on;
 };
 export const areAppsOn = () => appsOn();
+
+/** Building Workspace apps (ADR 0401 §2): off for new agents, and never covered by "all tools". */
+export const APPS_BUILD_SCOPE = "apps:build";

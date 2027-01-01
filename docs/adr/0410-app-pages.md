@@ -471,8 +471,8 @@ ways, is `{agentes: 1, type, …}`.
 - **A core for every page, and five opt-in pieces.** The chart, the table, the date picker, the parts for files and
   those for people and workspace things (`/chart`, `/table`, `/date`, `/files`, `/things`, on the same major) are written into a frame only when the page's build recorded their import.
 - **A stylesheet of its own,** cut to the App kit's parts.
-- **A budget held by a CI check,** each a starting value: 500 KB of script and 120 KB of styles for the core, and 40
-  KB for the inlined font, which sits outside the styles' budget. One page's own script has a Guard of its own (ADR
+- **A budget held by a CI check,** each a starting value: 502 KB of script and 124 KB of styles for the core (500 and
+  120 until the shared components it is made of grew), and 40 KB for the inlined font, which sits outside the styles' budget. One page's own script has a Guard of its own (ADR
   0413).
 - **The product's portrait and sky engines stay out of the App kit's build.**
 - **The host fetches the kit once by its hash and keeps it.** The phone app keeps it on disk.

@@ -23,7 +23,7 @@ import { fullToolScope } from "../connectors/catalog";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { requirePermission } from "../organizations";
 import { isRightHand, isRightHandId, RIGHT_HAND_GRANTS } from "../right-hand";
-import { areAppsOn, setAppsOn } from "../workspace-apps/on";
+import { APPS_BUILD_SCOPE, areAppsOn, setAppsOn } from "../workspace-apps/on";
 import type { ToolDefinition } from "./types";
 
 const { agentScopes, agents, connectorConnections, mailAccounts, dbConnections, users } = schema;
@@ -227,10 +227,7 @@ export const VAULT_LIST_TOOL = "vault_list";
 /** The tool whose grant stands for keeping things in the Vault: a password an agent makes checks it. */
 export const VAULT_SAVE_TOOL = "vault_save";
 
-/** Building Workspace apps (ADR 0401 §2): off for new agents, and never covered by "all tools". */
-export const APPS_BUILD_SCOPE = "apps:build";
-
-export { areAppsOn, setAppsOn };
+export { APPS_BUILD_SCOPE, areAppsOn, setAppsOn };
 /** The built-in scopes that give something on this server, with what they say. */
 export const offeredScopes = () =>
   Object.entries(BUILTIN_SCOPES).filter(([scope]) => areAppsOn() || scope !== APPS_BUILD_SCOPE);
