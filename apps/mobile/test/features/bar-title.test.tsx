@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { styleOf } from "../native";
-import { controls, on, pressable, seedState, show } from "../render";
+import { barOptions, resizeWindow, styleOf } from "../native";
+import { controls, on, pressable, seedState, show, tell, until } from "../render";
 
 const { Platform } = await import("react-native");
 const { useSharedValue } = await import("react-native-reanimated");
@@ -80,6 +80,19 @@ test("on an iPad's whole screen, whose bar keeps 10 at each side, both stand as 
   const name = styleOf(on().getByRole("heading", { name: "Drive" }));
   expect(10 + Number(name.marginLeft)).toBe(EDGE);
   expect(10 + Number(styleOf(pressable("You") as HTMLElement).paddingEnd)).toBe(EDGE);
+});
+
+// An iPad lays its bar out before the app hears that the window is narrower, and leaves what had no room for a moment in
+// its "…" until it is given the bar again, which any change of what it was told of it does.
+test("a window made narrower has its bar given again at rest, and so has one taken back to the width it had", async () => {
+  Object.assign(Platform, { isPad: true });
+  await show(<Home />, { width: 507, screen: IPAD });
+  const told = () => JSON.stringify(barOptions());
+  for (const widths of [[375], [507, 375]]) {
+    const before = told();
+    for (const width of widths) await tell(() => resizeWindow(width));
+    await until(() => expect(told()).not.toBe(before));
+  }
 });
 
 describe("the count of what is picked", () => {
