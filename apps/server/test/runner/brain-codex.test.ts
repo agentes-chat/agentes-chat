@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, jest, setSystemTime, test } from "bun:test";
 import { spawn } from "node:child_process";
 import {
   chmodSync,
@@ -713,7 +713,7 @@ function fastRefusingCodex(dir: string, refusal: string) {
 
 async function fastTurn(
   refusal: string,
-  o: { login?: string; failAlways?: boolean; account?: { id: string; home: string } } = {},
+  o: { model?: string; login?: string; failAlways?: boolean; account?: { id: string; home: string } } = {},
 ) {
   const root = tempDir("brain-codex-");
   dirs.push(root);
@@ -733,6 +733,7 @@ async function fastTurn(
       mcp: { token: "t" },
       speed: "fast",
       ...(o.account ? { account: o.account } : {}),
+      ...(o.model ? { model: o.model, codexStartFallback: true } : {}),
     },
     {
       threads: new CodexThreads(path.join(root, "threads.json")),
@@ -764,6 +765,96 @@ test.skipIf(!posix)(
     expect(note).toEqual({ type: "speed_fallback", message: refusal });
     expect(parseBrainEvent(note)).toEqual(note as never);
     expect(events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+  },
+);
+
+test("a silent Codex start can switch models, but work in progress and a person's stop never do", async () => {
+  const root = tempDir("brain-codex-");
+  dirs.push(root);
+  jest.useFakeTimers();
+  try {
+    for (const scenario of ["silent", "working", "stop", "default"]) {
+      const events: CodexBrainEvent[] = [];
+      const controller = new AbortController();
+      await runCodexTurn(
+        {
+          runId: RUN,
+          sessionId: SESSION,
+          cwd: root,
+          system: "",
+          prompt: "hi",
+          mcp: { token: "t" },
+          account: { id: "a1", home: root },
+          codexStartFallback: true,
+          ...(scenario === "default" ? {} : { model: "gpt-example" }),
+        },
+        {
+          threads: new CodexThreads(path.join(root, "threads.json")),
+          usage: new CodexThreads(path.join(root, "usage.json")),
+          workDir: path.join(root, "turn"),
+          signal: controller.signal,
+          emit: (e) => events.push(e),
+          codexVersion: () => "codex-cli 0.166.0",
+          app: {
+            letGo: async () => {},
+            turn: async (_, opts) => {
+              opts.mark?.("sentMs");
+              jest.advanceTimersByTime(10_000);
+              expect(opts.signal.aborted).toBe(false);
+              if (scenario === "working") opts.mark?.("firstTokenMs");
+              if (scenario === "stop") controller.abort();
+              jest.advanceTimersByTime(60_000);
+              if (opts.signal.aborted) opts.emit({ type: "error", code: "canceled", message: "Stopped" });
+              else opts.emit({ type: "done", text: "pong" });
+            },
+          },
+        },
+      );
+      if (scenario === "silent" || scenario === "stop")
+        expect(events).toMatchObject([
+          { type: "error", code: scenario === "stop" ? "canceled" : "codex_start_timeout" },
+        ]);
+      else expect(events).toEqual([{ type: "done", text: "pong" }]);
+    }
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test.skipIf(!posix)(
+  "a refused model skips the Fast retry and stays out of that account's next turn across workers",
+  async () => {
+    const root = tempDir("brain-codex-");
+    dirs.push(root);
+    const refusal = "The 'gpt-example' model is not supported when using Codex with a ChatGPT account.";
+    const ask = (id: string) => fastTurn(refusal, { account: { id, home: root }, model: "gpt-example" });
+    const first = await ask("a1");
+    expect(first.events).toMatchObject([{ type: "error", code: "codex_failed", message: refusal }]);
+    expect(first.argv(1)).toBeNull();
+    const next = await ask("a1");
+    expect(next.events).toMatchObject([{ type: "error", code: "codex_model_cooling" }]);
+    expect(next.argv(0)).toBeNull();
+    expect((await ask("a2")).argv(0)).toContain("gpt-example");
+  },
+);
+
+test.skipIf(!posix)(
+  "a temporary model refusal leaves other models usable and expires without being extended by further requests",
+  async () => {
+    const root = tempDir("brain-codex-");
+    dirs.push(root);
+    const ask = (model: string) => fastTurn("model_not_found", { account: { id: "a1", home: root }, model });
+    const now = Date.now();
+    try {
+      expect((await ask("gpt-example")).argv(0)).toContain("gpt-example");
+      setSystemTime(new Date(now + 8 * 60_000));
+      expect((await ask("gpt-example")).argv(0)).toBeNull();
+      expect((await ask("gpt-other")).argv(0)).toContain("gpt-other");
+      setSystemTime(new Date(now + 12 * 60_000));
+      expect((await ask("gpt-example")).argv(0)).toContain("gpt-example");
+    } finally {
+      setSystemTime();
+    }
   },
 );
 

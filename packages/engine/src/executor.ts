@@ -8589,12 +8589,16 @@ async function executeRunInner(
           // In this order: a call that ends between the two is in both, never in neither.
           const unended = await openSince(turnStepSeq, ownOpen.values());
           executed = await executedSince(db, run.id, turnStepSeq, executedNow);
+          // A silent Codex start uses the same single retry, without marking the model unavailable.
           // The sign-in or its endpoint refused the agent's model before anything ran (Codex's ChatGPT list, a model
           // the account can't use, one that doesn't exist there): the rest of the run goes on the CLI's default, once,
           // in a fresh session, the conversation so far in its first prompt (`modelUnavailable`).
           if (
             error instanceof BrainFailure &&
-            modelUnavailable({ message: error.message, cause: error.provider.cause }) &&
+            (modelUnavailable({ message: error.message, cause: error.provider.cause }) ||
+              (plan.kind === "codex" &&
+                unended.length === 0 &&
+                (error.code === "codex_start_timeout" || error.code === "codex_model_cooling"))) &&
             executed.length === 0 &&
             plan.model &&
             plan.session &&
@@ -10554,6 +10558,15 @@ function brainTurnOf(
     ...(options.code ? { code: options.code } : {}),
     ...(options.personId ? { personId: options.personId } : {}),
     ...(options.personWaiting ? { personWaiting: true } : {}),
+    ...(plan.kind === "codex" &&
+    model &&
+    plan.session &&
+    !plan.missionId &&
+    options.personWaiting &&
+    !options.inCall &&
+    !options.reattach
+      ? { codexStartFallback: true }
+      : {}),
     ...(options.inCall ? { inCall: true } : {}),
     ...(plan.kind !== "model" && t.scriptAsked ? { scriptAnswer: true as const } : {}),
   };
