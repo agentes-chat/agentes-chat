@@ -24,6 +24,7 @@ import { useCallEntry } from "../../calls/entry";
 import { threadTitle } from "../../chats/logic";
 import { sessionBranch, sessionCodeHref, sessionStateKey } from "../../coding/logic";
 import { useSessionMenu } from "../../coding/menu";
+import { useBesideList } from "../../columns/store";
 import { useAgentsQueue, useOpenQueue } from "../../queue/QueueSheet";
 import { type Directory, useOrgId } from "../../shared/hooks";
 import { previewOf } from "../../shared/logic";
@@ -236,10 +237,12 @@ export function ChatHeader({
   const { t } = useTranslation();
   const orgId = useOrgId();
   // iOS, over the lists: how many other conversations have something new, beside the back arrow. Not in a thread, whose
-  // way back is its conversation, nor over a profile or another screen the conversation was opened from.
+  // way back is its conversation, nor over a profile or another screen the conversation was opened from, nor beside the
+  // list on a large window (ADR 0212), which shows them.
   const overTabs = useOverTabs();
+  const beside = useBesideList();
   const elsewhere = useUnreadElsewhere(channelId);
-  const back = IOS && !isThread && overTabs && elsewhere > 0 ? badgeCount(elsewhere) : null;
+  const back = IOS && !isThread && overTabs && !beside && elsewhere > 0 ? badgeCount(elsewhere) : null;
   // A code session's conversation (ADR 0215): the session's name and its state and branch in the pill, which opens its
   // code (its mark the code's); its agent's computer (where it shows what it builds) leads the session's "…".
   const codeQuery = useCodeSession(orgId, codeId);

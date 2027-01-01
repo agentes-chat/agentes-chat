@@ -117,6 +117,9 @@ export function useColumns<T>(select: (now: ColumnsNow) => T): T {
 /** Whether the list is in sight. */
 export const useListInSight = () => useColumns(listInSight);
 
+/** Whether the page has the list in sight beside it: what that one shows isn't said again there. Never on a phone. */
+export const useBesideList = () => useColumns((n) => n.kind !== "one" && listInSight(n));
+
 /** Whether the page open beside the list is what `href` opens: its row stays lit. Never on a phone. */
 export const useOpenBeside = (href: Href | null): boolean =>
   useColumns((n) => n.page !== null && n.kind !== "one" && isAt(n.page.address, href));
