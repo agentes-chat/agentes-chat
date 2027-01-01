@@ -7,6 +7,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { EdgeGrip } from "@/ui/EdgeGrip";
 import { haptics } from "@/ui/haptics";
 import { withAlpha } from "@/ui/palette";
+import { holdFrom } from "@/ui/swipe";
 import { useTheme } from "@/ui/theme";
 import { landsAt, type Parted } from "./logic";
 import { columns } from "./store";
@@ -18,6 +19,8 @@ const GRIP = { width: 32, height: 120 } as const;
 const BAR = { width: 5, height: 46, held: 64, ring: 3 } as const;
 /** At the window's edge, with the list away, the bar stands this far in. */
 const BAR_IN = 8;
+/** How far a finger goes sideways before it holds the line, and up or down before it can't. */
+const HOLDS_AT = 5;
 /** It is there once the page has slid in. */
 const COMES = FadeIn.delay(380).duration(180);
 const HOLDS = { duration: 160 } as const;
@@ -55,6 +58,7 @@ export function Divider({
   const { edge, end, at, takes, lands, there, drops } = stand;
   const away = start === 0;
   const rest = shape.kind === "parts" ? width : column;
+  const down = useSharedValue(0);
   const from = useSharedValue(0);
   const held = useSharedValue(0);
   // What letting go there comes to, told under the finger as it changes: the page closed, the list away, a column.
@@ -65,11 +69,15 @@ export function Divider({
     useMemo((): PanGestureConfig => {
       const { kind, least, most } = shape;
       return {
-        activeOffsetX: [-5, 5],
-        failOffsetY: [-20, 20],
-        onActivate: () => {
+        activeOffsetX: [-HOLDS_AT, HOLDS_AT],
+        failOffsetY: [-4 * HOLDS_AT, 4 * HOLDS_AT],
+        onBegin: (e) => {
           "worklet";
-          from.set(edge.get());
+          down.set(e.absoluteX);
+        },
+        onActivate: (e) => {
+          "worklet";
+          from.set(holdFrom(edge.get(), e.absoluteX - down.get(), e.translationX, HOLDS_AT));
           comes.set(away ? 0 : 1);
           held.set(withTiming(1, HOLDS));
           scheduleOnRN(takes);
@@ -110,7 +118,7 @@ export function Divider({
           );
         },
       };
-    }, [shape, width, start, away, rest, edge, end, at, from, held, comes, takes, lands, there, onClosed]),
+    }, [shape, width, start, away, rest, edge, end, at, down, from, held, comes, takes, lands, there, onClosed]),
   );
   const stands = useAnimatedStyle(() => ({
     transform: [{ translateX: Math.max(0, edge.get() - GRIP.width / 2) }],

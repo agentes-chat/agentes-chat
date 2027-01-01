@@ -1,6 +1,6 @@
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { Dimensions, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AreaContext, ListContext } from "@/ui/area";
 import { useTheme } from "@/ui/theme";
@@ -147,10 +147,11 @@ function List({
   const column = width < window;
   const around = useMemo(() => (column ? { ...insets, right: 0 } : insets), [insets, column]);
   const most = shape.kind === "parts" ? window : shape.most;
-  const area = useMemo(() => ({ width, most }), [width, most]);
   const { least } = shape;
+  const now = useDerivedValue(() => Math.max(least, end.get()), [least]);
+  const area = useMemo(() => ({ width, most, now }), [width, most, now]);
   const cut = useAnimatedStyle(() => ({ width: end.get() }));
-  const fits = useAnimatedStyle(() => ({ width: Math.max(least, end.get()) }), [least]);
+  const fits = useAnimatedStyle(() => ({ width: now.get() }));
   return (
     <Animated.View
       collapsable={false}

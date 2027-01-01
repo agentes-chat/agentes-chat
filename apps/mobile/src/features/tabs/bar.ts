@@ -52,7 +52,10 @@ export const BAR_BOX = {
   maxWidth: BAR.most,
 } as const;
 /** How wide that is on a screen `width` wide. */
-export const barWidth = (width: number): number => Math.min(width, BAR.most);
+export function barWidth(width: number): number {
+  "worklet";
+  return Math.min(width, BAR.most);
+}
 
 /** How far the field comes down once the places step aside: onto their own place. */
 export const TRAVEL = BAR.plate.height + BAR.gap;
@@ -91,6 +94,7 @@ export interface Places {
 
 /** On a narrow screen they come closer, the outer ones never past the field's ends. */
 export function placesAcross(width: number): Places {
+  "worklet";
   const step = Math.min(BAR.step, (width - 2 * BAR.side - BAR.plate.width) / LAST);
   return { first: width / 2 - (step * LAST) / 2, step };
 }

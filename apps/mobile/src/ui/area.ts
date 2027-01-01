@@ -1,5 +1,6 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo } from "react";
 import { useWindowDimensions } from "react-native";
+import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { readableSide } from "./readable";
 
@@ -8,6 +9,8 @@ export interface Area {
   width: number;
   /** As wide as it gets while it is there (the list, whole until something is opened beside it). */
   most?: number;
+  /** As wide as it is on each frame, as it opens, closes and goes with a finger: `width` is where that ends. */
+  now?: SharedValue<number>;
 }
 
 /**
@@ -30,6 +33,14 @@ export function useAreaWidth(): number {
   const area = useContext(AreaContext);
   const { width } = useWindowDimensions();
   return area ? area.width : width;
+}
+
+/** The same width on the UI thread, on its way too: for what is placed by a number and goes with the middle of it. */
+export function useAreaNow(): SharedValue<number> {
+  const width = useAreaWidth();
+  const still = useSharedValue(width);
+  useLayoutEffect(() => still.set(width), [still, width]);
+  return useContext(AreaContext)?.now ?? still;
 }
 
 /**

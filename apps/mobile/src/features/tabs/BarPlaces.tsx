@@ -1,12 +1,18 @@
 import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useTransition } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable, type PressableProps, StyleSheet, type ViewStyle } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
-import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, {
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { PERF_BENCH } from "@/lib/perf-bench";
-import { useAreaWidth } from "@/ui/area";
+import { useAreaNow, useAreaWidth } from "@/ui/area";
 import { haptics } from "@/ui/haptics";
 import { rippleOf } from "@/ui/ripple";
 import { tabGlyphSvg } from "@/ui/tabGlyphs";
@@ -22,6 +28,7 @@ import {
   barWidth,
   litAt,
   nearestPlace,
+  type Places,
   placesAcross,
   placesShow,
   placeUnder,
@@ -75,14 +82,15 @@ export const BarPlaces = memo(function BarPlaces({
 }) {
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
-  // Under the field, which takes the screen from side to side.
-  const width = barWidth(useAreaWidth());
+  // Under the field, which takes the screen from side to side, and goes with its ends.
+  const { step } = placesAcross(barWidth(useAreaWidth()));
+  const across = useAreaNow();
+  const at = useDerivedValue(() => placesAcross(barWidth(across.get())), [across]);
   const goTo = useGoToPlace();
   const draw = useRef<((place: BarTab) => void) | null>(null);
   const tab = useBarState(control, (s) => s.tab);
   // Aside for the search or for a list being read, or under what "New" opened.
   const away = useBarState(control, (s) => s.searching || s.folded || s.make !== null);
-  const at = useMemo(() => placesAcross(width), [width]);
   const on = tab === null ? -1 : BAR_TABS.indexOf(tab);
 
   // Where the plate is, in places, and between which two it goes.
@@ -162,7 +170,7 @@ export const BarPlaces = memo(function BarPlaces({
       },
       onUpdate: (e) => {
         "worklet";
-        const under = placeUnder(e.x, at);
+        const under = placeUnder(e.x, at.get());
         from.set(under);
         to.set(under);
         aim.set(reducedMotion ? nearestPlace(under) : withSpring(under, FOLLOWS));
@@ -174,7 +182,7 @@ export const BarPlaces = memo(function BarPlaces({
       onDeactivate: (e) => {
         "worklet";
         held.set(withSpring(0, FOLLOWS));
-        const goes = nearestPlace(placeUnder(e.x, at));
+        const goes = nearestPlace(placeUnder(e.x, at.get()));
         from.set(aim.get());
         to.set(goes);
         aim.set(reducedMotion ? goes : withSpring(goes, GOES));
@@ -194,14 +202,14 @@ export const BarPlaces = memo(function BarPlaces({
     const grown = 1 + HELD * held.get();
     return {
       transform: [
-        { translateX: at.first + now * at.step - PLATE_W / 2 },
+        { translateX: leftOf(now, at.get()) },
         { scaleX: grown * stretchAt(now, from.get(), to.get()) },
         { scaleY: grown },
       ],
     };
-  }, [at]);
+  });
 
-  const beside = Math.max(0, (at.step - PLATE_W) / 2);
+  const beside = Math.max(0, (step - PLATE_W) / 2);
   const reach = { left: beside, right: beside, top: BAR.gap, bottom: parts.places };
   const counts: Partial<Record<BarTab, number>> = { chats, activity: waiting };
   return (
@@ -225,24 +233,45 @@ export const BarPlaces = memo(function BarPlaces({
           const count = counts[place] ?? 0;
           const label = t(LABEL[place]);
           return (
-            <Pressable
+            <Place
               key={place}
+              i={i}
+              at={at}
               onPress={() => pick(i)}
               accessibilityRole="tab"
               accessibilityState={{ selected: i === on }}
               accessibilityLabel={count > 0 ? t("mobile.tabs.withCount", { label, count }) : label}
               android_ripple={rippleOf(colors.ripple, { borderless: true, radius: PLATE_W / 2 })}
               hitSlop={reach}
-              style={[styles.place, { left: at.first + i * at.step - PLATE_W / 2, bottom: parts.places }]}
+              style={{ bottom: parts.places }}
             >
               <PlaceGlyph place={place} i={i} aim={aim} dot={count > 0} />
-            </Pressable>
+            </Place>
           );
         })}
       </Animated.View>
     </GestureDetector>
   );
 });
+
+/** Where what stands on the place `i` starts, a plate wide; between two of them too. */
+function leftOf(i: number, at: Places): number {
+  "worklet";
+  return at.first + i * at.step - PLATE_W / 2;
+}
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** A place where the finger finds it, as the bar gets wider and narrower under a large window's divider too. */
+function Place({
+  i,
+  at,
+  style,
+  ...press
+}: { i: number; at: SharedValue<Places>; style: ViewStyle } & Omit<PressableProps, "style">) {
+  const stands = useAnimatedStyle(() => ({ left: leftOf(i, at.get()) }), [i]);
+  return <AnimatedPressable {...press} style={[styles.place, style, stands]} />;
+}
 
 /**
  * Goes to a place in a transition, and tells the bar once the tabs are done with it. In a leaf that draws nothing: the
