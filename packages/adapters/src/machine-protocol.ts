@@ -1194,6 +1194,13 @@ export const CERTIFICATE_PROTOCOL = 127;
  */
 export const VOICE_CODEX_PROTOCOL = 128;
 /**
+ * Cursor turns on Windows (ADR 0114 §4). Cursor's own sandbox doesn't exist there, so a turn runs under Cursor's
+ * permission rules instead: edits in the turn's folder, no shell of its own, commands through our tools. A Windows
+ * runner before it starts every `work` and chat turn with that sandbox, which ends them at once, so the server reads it
+ * as too old for Cursor there.
+ */
+export const CURSOR_WINDOWS_PROTOCOL = 129;
+/**
  * From this protocol on the computer says which of its CLIs keep a process open to speak, so the server asks any of
  * them: `brain.warm` with `voice` answers `startsEach` for one that starts for each answer, a decision (`voice.yields`)
  * is refused there at once (`unsupported`), and its answer says `cold: "exec"`. The Antigravity CLI is the first beside
