@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanim
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FADE_IN, FADE_OUT, PAGE_X, RefreshControl, RoomyPage, Text, useTheme } from "@/ui";
 import { BarFade } from "@/ui/BarFade";
+import { useCoverScroll } from "@/ui/cover";
 import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { StartPullContext } from "@/ui/start-pull";
@@ -77,6 +78,9 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
   );
 
   const head = top + HEAD;
+  // A bar of the app's over the page or gone leaves the list where the person has it.
+  const { y, onScroll } = useCoverScroll(IOS ? head : 0);
+  const contentOffset = useMemo(() => ({ x: 0, y: y.get() - head }), [y, head]);
   const title = t("mobile.tabs.search");
   return (
     <Animated.View
@@ -87,6 +91,8 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
       <FocusLive>
         <Animated.ScrollView
           style={styles.list}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={SCROLL_BARS}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
@@ -99,7 +105,7 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
             />
           }
           {...(IOS
-            ? { contentInset: { top: head }, scrollIndicatorInsets: { top: head }, contentOffset: { x: 0, y: -head } }
+            ? { contentInset: { top: head }, scrollIndicatorInsets: { top: head }, contentOffset }
             : { contentContainerStyle: { paddingTop: head } })}
         >
           {/* Its shelves keep every drag: a pull there is nobody's (`features/menu`). */}

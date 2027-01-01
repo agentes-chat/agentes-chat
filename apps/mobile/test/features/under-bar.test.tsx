@@ -29,6 +29,10 @@ const { CALL_BAR, holdTopRoom } = await import("../../src/features/calls/bar");
 const { PhoneLive } = await import("../../src/features/devices/PhoneLive");
 const { UnderBar, useSystemBar } = await import("../../src/features/shared/UnderBar");
 const { usePageBar } = await import("../../src/features/shared/usePageBar");
+const { barParts } = await import("../../src/features/tabs/bar");
+const { createBarControl } = await import("../../src/features/tabs/control");
+const { SearchLayer } = await import("../../src/features/tabs/SearchLayer");
+const { useBarMotion } = await import("../../src/features/tabs/use-bar-motion");
 const { LargeTitleScreen } = await import("../../src/ui/LargeTitleScreen");
 
 /** A page under a call's bar and the connection's, with the system's bar measured at `height`. */
@@ -79,26 +83,34 @@ test("a page is in its place at once as a bar comes or goes, before the system's
   expect(heights.at(-1)).toBe(90);
 });
 
-test("a list scrolled down stays where the person has it as a bar comes or goes", async () => {
-  await show(
-    <App>
-      <LargeTitleScreen title="Home" drawnTitle />
-    </App>,
-  );
-  const list = () => [...document.querySelectorAll("*")].map((el) => given.get(el)).find((p) => p?.contentOffset);
-  expect(list()?.contentOffset.y).toBe(-UNDER_STATUS);
+/** The bottom bar's search, over the page. */
+function Search() {
+  const parts = barParts("ios", WINDOW.bottom);
+  const [control] = useState(createBarControl);
+  const motion = useBarMotion(control, parts, false);
+  return <SearchLayer control={control} motion={motion} parts={parts} />;
+}
+
+test.each([
+  ["Home", <LargeTitleScreen key="home" title="Home" drawnTitle />, UNDER_STATUS, ALONE],
+  ["the search", <Search key="search" />, WINDOW.top + 44, 44],
+])("%s scrolled down stays where the person has it as a bar comes or goes", async (_, page, UNDER, FREE) => {
+  await show(<App>{page}</App>);
+  const list = () =>
+    [...document.querySelectorAll("*")].map((el) => given.get(el)).find((p) => p?.contentOffset && p.contentInset);
+  expect(list()?.contentOffset.y).toBe(-UNDER);
   const scrolled = (y: number) =>
     tell(() => {
       list()?.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } });
       animate();
     });
-  await scrolled(200 - UNDER_STATUS);
+  await scrolled(200 - UNDER);
   await tell(() => set({ band: true }));
-  expect(list()?.contentInset.top).toBe(ALONE);
-  expect(list()?.contentOffset.y).toBe(200 - ALONE);
-  await scrolled(300 - ALONE);
+  expect(list()?.contentInset.top).toBe(FREE);
+  expect(list()?.contentOffset.y).toBe(200 - FREE);
+  await scrolled(300 - FREE);
   await tell(() => set({ band: false }));
-  expect(list()?.contentOffset.y).toBe(300 - UNDER_STATUS);
+  expect(list()?.contentOffset.y).toBe(300 - UNDER);
 });
 
 test("the window a phone is controlled in keeps clear of the clock, which reads on it, under any bar", async () => {
