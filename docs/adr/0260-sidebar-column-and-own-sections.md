@@ -275,3 +275,34 @@ Code: engine `sidebar-items.ts` (`hiddenAgents`, `SIDEBAR_HIDDEN_LIMIT`); server
 `lib/sidebar-view.ts` (`hideAgent`, `showAgent`); web `Sidebar.tsx` (`useChannelSections`), `hooks/useSidebarPins.ts`
 (`hiddenEntry`), `SidebarSetup.tsx`; phone `features/chats/logic.ts` (`onMyList`, `sectorSections`), `useMyList.ts`,
 `features/channel-sectors/PickSectorScreen.tsx`.
+
+## Addendum (2026-12-31): the phone opens on Seções, a channel on one line
+
+A team's phone opened on Recentes: channels and direct messages in one list by latest activity, both led by faces and
+both with a preview under the name. Which of the two a row was could only be told by opening it. Seções already parted
+them, two taps away in the menu, and there a channel still took a conversation's 76 points.
+
+1. **Seções is where a team starts.** Without a choice made on the phone, Conversas lists the person's sections, Canais
+   and Mensagens diretas, as the web's sidebar does. Recentes and Setores stay in the same menu, and what is picked there
+   is kept (`homeViewOf`). Recentes used to be the absence of a choice and was stored as nothing, so someone who had
+   gone back to it by hand can't be told from someone who never chose: they start on Seções once, and picking Recentes
+   again is now saved. A personal workspace has only Recentes, as before.
+2. **A channel is one line in Seções**: its `#` (ADR 0159, amendment of the same day) and its name, 48 points tall
+   (`LINE_ROW`), so its name starts where the names beside the faces do. Its last message is one line of many people's
+   talk, and rarely says whether to open it. With no preview to say what is new, the name does, by §7's rule: bold in the
+   ink while unread, quieter once read, and a count, in red, only for what is for the person. Direct messages keep the
+   face, the time and the last message.
+3. **The second line comes back when it has something to say**: someone waits on the person's ok, a call is on, words
+   were left in the field or a message of theirs waits for the connection. A channel never hides what needs them.
+4. **It grows as Recentes does** (ADR 0035, addendum of 2026-12-22), twelve rows at a time across its parts
+   (`heldSections`), since it is now the first thing drawn. It reaches the last unread row from the start, for the hint
+   over the list points only at rows that are drawn, and has every row from 60 on: no "See all" stands under it.
+
+In Recentes, "See all" and the search, a channel keeps its two lines, led by its `#`: there it stands among the
+conversations by what was said last.
+
+Web: nothing changes. Its sidebar already has one line per channel, apart from the direct messages.
+
+Code: phone `features/chats/logic.ts` (`homeViewOf`, `heldSections`), `ChatsScreen.tsx`, `ConversationRowView.tsx`
+(`oneLine`), `src/ui/list-row.ts` (`LINE_ROW`), `ListRow.tsx` (`short`); tests `apps/mobile/test/features/chats.test.ts`,
+`home-rows.test.tsx`, `apps/mobile/test/list-row.test.ts`.

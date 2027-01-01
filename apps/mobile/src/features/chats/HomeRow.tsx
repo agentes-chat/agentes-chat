@@ -25,6 +25,8 @@ export interface HomeRowProps {
   onStart?: (agentId: string) => void;
   /** One of Favoritos leading the list (their strip is off): a small pin at its end. */
   pinned?: boolean;
+  /** In Seções: a channel on one line. */
+  oneLine?: boolean;
 }
 
 const ANDROID = Platform.OS === "android";
@@ -46,6 +48,7 @@ export const HomeRow = memo(function HomeRow({
   holdLabel,
   onStart,
   pinned = false,
+  oneLine = false,
 }: HomeRowProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -78,6 +81,7 @@ export const HomeRow = memo(function HomeRow({
       holdLabel={holdLabel}
       holdActions={holdActions}
       pinned={pinned}
+      oneLine={oneLine}
       {...(onStart ? { onStart } : {})}
     />
   );

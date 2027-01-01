@@ -1,13 +1,16 @@
-import { afterAll, expect, setSystemTime, test } from "bun:test";
+import { afterAll, afterEach, expect, setSystemTime, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
+import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { focusManager } from "@tanstack/react-query";
 import { startTransition, use, useReducer, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { seedDm } from "../../../web/test/fake-api";
 import {
   ATLAS_ID,
   actionsOf,
   asked,
   controls,
+  ENG_ID,
   on,
   press,
   pressAction,
@@ -26,6 +29,8 @@ const { ConversationListScreen } = await import("../../src/features/chats/Conver
 const { DEFAULT_LAYOUT, setShown } = await import("../../src/features/chats/home-layout");
 const { setHomeLayout } = await import("../../src/features/chats/useHomeLayout");
 const { noteLaunched } = await import("../../src/lib/after-launch");
+const { drafts } = await import("../../src/lib/drafts");
+const { STORED, writeValueSync } = await import("../../src/lib/storage");
 const { ActionList } = await import("../../src/features/shared/parts");
 const { Button } = await import("../../src/ui/Button");
 const { ListRow } = await import("../../src/ui/ListRow");
@@ -34,6 +39,7 @@ const { Sheet } = await import("../../src/ui/Sheet");
 const { Text } = await import("../../src/ui/Text");
 const { noteWaitingRow } = await import("../../src/ui/swipe-open");
 const { useChanges } = await import("../../src/ui/useChanges");
+afterEach(() => writeValueSync(STORED.homeView, null));
 afterAll(() => {
   setSystemTime();
   focusManager.setFocused(undefined);
@@ -170,6 +176,7 @@ test("a hold that a busy phone hears only as the finger lifts is a hold: on a ro
 test("a favorite leads the list, one never talked to too, until their strip of faces is asked for", async () => {
   const state = seedState();
   state.sidebarView = { agentSort: "workspace", pins: null, favorites: [`agent:${ATLAS_ID}`] };
+  writeValueSync(STORED.homeView, "recent");
   await show(<ChatsScreen />, { state });
   /** The rows from the top, each named twice: what its finger holds and swipes, and what it presses there. */
   const rows = () => controls().flatMap((c) => /^(Atlas|eng|general)\b/.exec(c)?.[0] ?? []);
@@ -181,6 +188,48 @@ test("a favorite leads the list, one never talked to too, until their strip of f
   await act(async () => setHomeLayout(setShown(DEFAULT_LAYOUT, "pinned", true)));
   expect(on().getByLabelText("Favorites")).toBeTruthy();
   expect(controls().some((c) => c.includes("Favorite"))).toBe(false);
+});
+
+test("a team's channel is its name on one line, apart from the direct messages, until it says more than its last message", async () => {
+  const state = seedState();
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (!eng) throw new Error("no #eng in the seed");
+  eng.lastMessage = {
+    id: "m-last",
+    preview: "The build is green.",
+    createdAt: "2026-10-20T10:00:00.000Z",
+    authorType: "agent",
+    authorId: ATLAS_ID,
+    authorName: "Atlas",
+  };
+  seedDm(state, { type: "agent", id: ATLAS_ID }, { body: "The 500 errors are gone." });
+  // Something there waits for my ok: the channel says so under its name.
+  await show(<ChatsScreen />, { state });
+  expect(words()).toContain("Atlas needs your OK");
+  state.approvals = [];
+  await show(<ChatsScreen />, { state });
+  const said = words();
+  expect(said.indexOf("Channels")).toBeLessThan(said.indexOf("eng"));
+  expect(said.indexOf("eng")).toBeLessThan(said.indexOf("Direct messages"));
+  // The conversation with the agent keeps its preview; the channel's is only read aloud.
+  expect(said).toContain("The 500 errors are gone.");
+  expect(said).not.toContain("The build is green.");
+  expect(controls().find((c) => c.startsWith("eng, "))).toContain("The build is green.");
+  // The words left in its field bring its second line, and go with it.
+  const leaves = (text: string) =>
+    act(async () => {
+      drafts.set(draftKeyOf(ENG_ID), text);
+      drafts.left();
+    });
+  await leaves("ship it");
+  expect(words()).toContain("ship it");
+  await leaves("");
+  expect(words()).not.toContain("ship it");
+  // By the latest first, a channel among the conversations says its last message as they do.
+  writeValueSync(STORED.homeView, "recent");
+  await show(<ChatsScreen />, { state });
+  expect(words()).toContain("The build is green.");
+  expect(words()).not.toContain("Direct messages");
 });
 
 test("a finger that moved the favorites aside opens none of them, one that taps a favorite does", async () => {

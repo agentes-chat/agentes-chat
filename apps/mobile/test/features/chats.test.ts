@@ -10,6 +10,7 @@ import {
   closedUnread,
   favoritesFirst,
   hasUnreadMark,
+  heldSections,
   hiddenAgentIds,
   homeViewChoiceOf,
   homeViewChoices,
@@ -18,6 +19,7 @@ import {
   isListKind,
   isQuietGeneral,
   keptWhenClosed,
+  LIST_MAX,
   listedSectors,
   missionsWaiting,
   missionWaitingItems,
@@ -135,7 +137,7 @@ describe("the list", () => {
   });
 });
 
-describe("a channel's face: who is in it (ADR 0159, amendments of 2026-11-26 and 2026-11-29)", () => {
+describe("a channel's picture: who is in a personal group, a team's \"#\" (ADR 0159, amendment of 2026-12-31)", () => {
   const rows = (personal: boolean, c: Partial<Channel>) =>
     buildConversations({ channels: [{ ...channel("c1", "Viagem pra Lisboa"), ...c }], dms: [], threads: [], personal });
   const face = (personal: boolean, c: Partial<Channel>) => {
@@ -152,17 +154,24 @@ describe("a channel's face: who is in it (ADR 0159, amendments of 2026-11-26 and
     expect(face(true, { agentIds: [], agentCount: 0 })).toEqual({ agentIds: [], personIds: [], count: 0 });
   });
 
-  test("a team's channel too, its people after its agents: never a #", () => {
-    expect(face(false, { agentIds: ["a1"], agentCount: 1, personIds: ["p1", "p2"], personCount: 3 })).toEqual({
+  test("its people come after its agents", () => {
+    expect(face(true, { agentIds: ["a1"], agentCount: 1, personIds: ["p1", "p2"], personCount: 3 })).toEqual({
       agentIds: ["a1"],
       personIds: ["p1", "p2"],
       count: 4,
     });
-    expect(face(false, { agentIds: [], agentCount: 0, personIds: ["p1"], personCount: 1 })).toEqual({
-      agentIds: [],
-      personIds: ["p1"],
-      count: 1,
-    });
+  });
+
+  test("a team's channel has no face, whoever is in it: a #, or its lock or its speaker", () => {
+    const mark = (c: Partial<Channel>, personal = false) => {
+      const row = rows(personal, { agentIds: ["a1"], agentCount: 1, personIds: ["p1"], personCount: 1, ...c })[0];
+      return row?.kind === "channel" ? [row.face, row.mark] : "not a channel";
+    };
+    expect(mark({})).toEqual([undefined, undefined]);
+    expect(mark({ visibility: "private" })).toEqual([undefined, "lock"]);
+    expect(mark({ visibility: "private", voice: true })).toEqual([undefined, "sound"]);
+    // A personal group is who is in it, private or not.
+    expect(mark({ visibility: "private" }, true)[1]).toBeUndefined();
   });
 
   test("an older server (no agentIds): no face, the quiet tile", () => {
@@ -734,9 +743,42 @@ describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
       ["dms", ["dm:atlas", "dm:bruno"]],
     ]);
     expect(sections[0]?.group).toEqual({ id: "s1", name: "Go-to-market" });
+  });
+
+  test("a team opens on its sections until the person asks for the latest first", () => {
+    expect(homeViewOf(null)).toBe("sectors");
     expect(homeViewOf("sectors")).toBe("sectors");
-    expect(homeViewOf(null)).toBe("recent");
-    expect(homeViewOf("anything")).toBe("recent");
+    expect(homeViewOf("anything")).toBe("sectors");
+    expect(homeViewOf("recent")).toBe("recent");
+  });
+
+  test("a long list grows across its parts, never short of its last unread row", () => {
+    const some = (from: number, n: number) => Array.from({ length: n }, (_, i) => channel(`ch${from + i}`, "1"));
+    const mine = { id: "s1", name: "Mine", channelIds: some(0, 10).map((r) => r.channelId) };
+    const drawn = (rows: Parameters<typeof sectorSections>[0], held: number, closed: string[] = []) =>
+      heldSections(sectorSections(rows, [mine]), held, closed).map((s) => [s.key, s.rows.length]);
+    const quiet = [...some(0, 30), dm("bruno", "person", "1")];
+    expect(drawn(quiet, 12)).toEqual([
+      ["section:s1", 10],
+      ["channels", 2],
+    ]);
+    // A closed part is a line of its own, whatever it has: its rows take nobody's place.
+    expect(drawn(quiet, 12, ["section:s1"])).toEqual([
+      ["section:s1", 10],
+      ["channels", 12],
+    ]);
+    // One unread further down is what the hint over the list points at: the list reaches it.
+    expect(drawn([...some(0, 30), dm("bruno", "person", "1", { unread: 1 })], 12)).toEqual([
+      ["section:s1", 10],
+      ["channels", 20],
+      ["dms", 1],
+    ]);
+    // Nothing left out: the very same parts, which is how the screen knows its end.
+    const whole = sectorSections(quiet, [mine]);
+    expect(heldSections(whole, 40, [])).toBe(whole);
+    const long = sectorSections([...some(0, 90), dm("bruno", "person", "1")], [mine]);
+    expect(heldSections(long, LIST_MAX, [])).toBe(long);
+    expect(heldSections(long, LIST_MAX - 12, [])).not.toBe(long);
   });
 
   test("the favorites lead in a part of their own, in the person's order, and leave the one they would sit in", () => {

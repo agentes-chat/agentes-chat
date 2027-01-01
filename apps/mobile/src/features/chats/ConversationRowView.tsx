@@ -27,7 +27,7 @@ import { chatHref } from "../links/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
-import { ChannelTile, PickMark } from "../shared/parts";
+import { CHANNEL_MARK, ChannelTile, PickMark } from "../shared/parts";
 import { CHOSEN_TINT } from "../shared/SplitPanes";
 import type { ConversationRow } from "./logic";
 import { chatPress, openChatRow, startChatPush } from "./push";
@@ -71,11 +71,16 @@ export interface ConversationItemProps {
   /** "Selecionar": a press picks the row instead of opening it, its end says whether it is picked. */
   onPick?: (row: ConversationRow) => void;
   picked?: boolean;
+  /**
+   * Among its section's channels (Seções): a channel is its "#" and its name on one line, as in the web's sidebar. Its
+   * second line is back when it says more than the last message.
+   */
+  oneLine?: boolean;
 }
 
 /**
  * One conversation in the list, in the shared `ListRow`: the agent's living body (moving while it works), a person's
- * face, or who is in a channel; the name and the time; then one line that says one thing, cut where it runs out: the
+ * face, or a channel's quiet "#" (a personal group's faces); the name and the time; then one line that says one thing, cut where it runs out: the
  * conversation has the rest, and the list stays one row per conversation. That line is the last message ("Nome: …"),
  * or what matters more (`facts`): something there waits on you ("**Tito espera seu ok:** fazer o merge do PR #131"),
  * its agent waits for its offline computer (dozing, "Esperando o MacBook Air"), or what it is doing, its face in its
@@ -107,6 +112,7 @@ export const ConversationItem = memo(function ConversationItem({
   pinned = false,
   onPick,
   picked = false,
+  oneLine = false,
 }: ConversationItemProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -123,9 +129,10 @@ export const ConversationItem = memo(function ConversationItem({
   // with the row's other facts, never by the row itself. The row's one badge: its status under it is words.
   const role = facts.role;
   // At work, an agent's face wears its aura (`AgentFace` in "run", the web's lists' too), the one sign of work on a row
-  // (ADR 0084 §26): a DM's and a mission's agent, a thread's worker in its last reply's place, a channel's agents in
-  // its group's face, each its own.
+  // (ADR 0084 §26): a DM's and a mission's agent, a thread's worker in its last reply's place, a personal group's agents
+  // in its face, each its own. A team's channel has no face to wear one.
   const worker = r.kind === "thread" ? (facts.working[0] ?? null) : null;
+  const alone = oneLine && r.kind === "channel" && !r.face && facts.line.kind === "last";
   const leading =
     r.kind === "dm" ? (
       agentDm ? (
@@ -140,10 +147,15 @@ export const ConversationItem = memo(function ConversationItem({
     ) : r.kind === "thread" || r.kind === "mission" ? (
       <Face who={r.face} size={avatar} live={live} />
     ) : r.kind === "channel" && r.face ? (
-      // Who is in it, agents first, in place of a # (ADR 0159, amendment of 2026-11-29).
+      // A personal workspace's group: who is in it, agents first (ADR 0159).
       <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={avatar} working={facts.working} />
     ) : (
-      <ChannelTile size={avatar} />
+      <ChannelTile
+        bare
+        lit={r.unread > 0}
+        icon={r.kind === "channel" ? r.mark : undefined}
+        size={alone ? CHANNEL_MARK : avatar}
+      />
     );
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const name = r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title || t("mobile.chat.thread");
@@ -203,10 +215,11 @@ export const ConversationItem = memo(function ConversationItem({
               }
             : {})}
           roomy={roomy}
+          {...(alone ? { short: true, leadingSize: CHANNEL_MARK } : {})}
           leading={leading}
           title={name}
           {...(muted ? { titleAside: <MutedMark /> } : role && !roomy ? { titleAside: <Tag label={role} /> } : {})}
-          time={meta ?? facts.time}
+          time={alone ? meta : (meta ?? facts.time)}
           pinned={pinned}
           dot={fresh && badge === 0}
           over={
@@ -217,7 +230,7 @@ export const ConversationItem = memo(function ConversationItem({
               </Text>
             ) : null
           }
-          sub={(lines) => <SecondLine line={facts.line} fresh={r.unread > 0} lines={lines} />}
+          sub={alone ? null : (lines) => <SecondLine line={facts.line} fresh={r.unread > 0} lines={lines} />}
           trailing={
             onPick ? (
               <PickMark on={picked} />

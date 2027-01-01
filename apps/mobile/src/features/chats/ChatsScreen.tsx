@@ -89,6 +89,7 @@ import {
   favoritesFirst,
   type HomeSectorSection,
   hasUnreadMark,
+  heldSections,
   keptWhenClosed,
   LIST_MAX,
   onMyList,
@@ -160,9 +161,9 @@ export function useHidesQuietGeneral(): boolean {
  * it (no greeting: the home stays clean). Under the field, the workspace's own computer while it is being
  * prepared, and a notice per computer that went offline with agents waiting for it. Then Início's widgets (the way to
  * Dashboards, ADR 0135 §15), a strip that scrolls sideways and says by itself what it is, and the conversations: under
- * three words that choose which of them show (`ListFilters`: all, unread, waiting on me), every one by its latest
- * activity with no grouping, the favorites the person chose leading, or by the person's sections or sectors (the menu
- * at the words' end). The list opens with a screen of rows and grows as its end comes near. Which parts show, in what
+ * three words that choose which of them show (`ListFilters`: all, unread, waiting on me), a team's by the person's
+ * sections, its channels one line each and apart from the direct messages, or every one by its latest activity with no
+ * grouping, the favorites the person chose leading (the menu at the words' end; a personal workspace has only this). The list opens with a screen of rows and grows as its end comes near. Which parts show, in what
  * order, whether the favorites stand on a strip of faces instead, and whether the right hand's field stands under the
  * title are the person's (Você › Personalizar Conversas, `useHomeLayout`). An agent's row and face say it waits on
  * your ok, waits for its computer, or what it is doing. A row swiped left pins it (or takes it off), the long press's
@@ -268,7 +269,7 @@ function Home() {
   const pullToMenu = useMenuFrame();
   const dir = useDirectory();
   const toast = useToast();
-  // A team's conversations by latest activity, by the person's sections, or by sector: the menu at the end of the words
+  // A team's conversations by the person's sections, by latest activity, or by sector: the menu at the end of the words
   // over the list.
   const views = useHomeViews();
   // Which conversations show, by the words over them, and how many rows of them so far.
@@ -458,7 +459,7 @@ function Home() {
   // ones it passes move down.
   const rowsOf = (aside: boolean) => {
     let faces = live;
-    return (r: ConversationRow, index: number, { closed = false, moves = true } = {}) => (
+    return (r: ConversationRow, index: number, { closed = false, moves = true, oneLine = false } = {}) => (
       <LandRow
         key={r.key}
         land={load.landing}
@@ -477,16 +478,19 @@ function Home() {
           holdLabel={holdLabel}
           holdActions={menus.rowActionsOf}
           pinned={pinMark(r)}
+          oneLine={oneLine}
           {...(r.channelId ? {} : { onStart: startDm })}
         />
       </LandRow>
     );
   };
   const rowOf = rowsOf(some !== null);
+  // Seções' rows so far: the list grows as its end comes near, as Recentes does.
+  const drawn = heldSections(sectors, held.all, sectorsFold.collapsed);
   // One part of Seções, under its name.
   const sectorOf = (section: HomeSectorSection) => {
     const closed = sectorsFold.collapsed.includes(section.key);
-    const place = { closed, moves: section.rows.length <= MOVING_ROWS };
+    const place = { closed, moves: section.rows.length <= MOVING_ROWS, oneLine: true };
     return (
       <CollapsibleSection
         key={section.key}
@@ -581,7 +585,7 @@ function Home() {
               onPress={() => router.push("/new-chat")}
             />
           ) : grouped ? (
-            sectors.map(sectorOf)
+            drawn.map(sectorOf)
           ) : (
             inList("all", recent, rowOf)
           )}
@@ -657,7 +661,7 @@ function Home() {
             {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
           </>
         )}
-        {(grouped || holdsAll("all", recent)) && others.length > 0 && shows(layout, LAST_PART) ? (
+        {(grouped ? drawn === sectors : holdsAll("all", recent)) && others.length > 0 && shows(layout, LAST_PART) ? (
           <StepsAside aside={some !== null}>
             <CollapsibleSection
               title={t(modeKey(org, "shell.otherChannels"))}
@@ -666,12 +670,12 @@ function Home() {
               onToggle={() => toggle("otherChannels")}
               hold={holdFor(LAST_PART, t(modeKey(org, "shell.otherChannels")))}
             >
-              {/* In the list's own rows, as every channel of the home: the tile, the name, the chevron to open it. */}
+              {/* In the list's own rows, as every channel of the home: the lock, the name, the chevron to open it. */}
               {others.map((o) => (
                 <ListRow
                   key={o.id}
                   roomy
-                  leading={<ChannelTile channelId={o.id} icon="lock" size={ROOMY_ROW.avatar} />}
+                  leading={<ChannelTile bare icon="lock" size={ROOMY_ROW.avatar} />}
                   title={`#${o.name}`}
                   {...(o.topic ? { sub: o.topic, subLines: 1 } : {})}
                   chevron

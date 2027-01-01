@@ -33,8 +33,8 @@ function team() {
   return state;
 }
 
-for (const view of [null, "sectors"])
-  test(`Conversas opens on what the phone kept, and the server's answer moves nothing (${view ?? "recent"})`, async () => {
+for (const view of [null, "recent"])
+  test(`Conversas opens on what the phone kept, and the server's answer moves nothing (${view ?? "sectors"})`, async () => {
     await writeValue(STORED.homeView, view);
     const { client } = await show(<ChatsScreen />, { state: team() });
     const answered = words();

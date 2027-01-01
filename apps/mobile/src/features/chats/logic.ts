@@ -19,7 +19,7 @@ import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
 import { toggleFavorite } from "@agenteschat/client/lib/sidebar-view";
 import { looksUnread, unreadTotal } from "@agenteschat/client/lib/unread";
-import { previewOf } from "../shared/logic";
+import { channelIcon, previewOf } from "../shared/logic";
 
 /**
  * Conversas: channels, direct messages, threads and missions in one list (newest activity first): the home's pinned
@@ -56,9 +56,12 @@ export type ConversationRow =
       mentions: number;
       /** I muted it (it never looks unread): the swipe offers to turn it back on. Only set when true. */
       muted?: boolean;
+      /** Its mark where it isn't the plain "#": a private channel's lock, a voice channel's speaker (`channelIcon`). */
+      mark?: "lock" | "sound";
       /**
-       * Who is in it (ADR 0159, amendments of 2026-11-26 and 2026-11-29): its first agents, then its first people other
-       * than me, as its face in place of a #, in both modes. Absent from an older server, which doesn't list them.
+       * A personal workspace's group (ADR 0159): its first agents, then its first people other than me, as its face.
+       * Absent in a team, whose channels stand by their name after a "#" (amendment of 2026-12-31), and from an older
+       * server, which doesn't list them.
        */
       face?: GroupFaceMembers;
     }
@@ -213,8 +216,8 @@ export function buildConversations(input: {
   for (const c of input.channels) {
     if (!c.isMember) continue;
     const last = c.lastMessage ?? null;
-    // Who is in it, as its face in place of a # (ADR 0159, amendment of 2026-11-29): every channel, both modes.
-    const face = groupFaceOf(c);
+    const face = input.personal ? groupFaceOf(c) : null;
+    const mark = input.personal ? "hash" : channelIcon(c);
     rows.push({
       kind: "channel",
       key: `c:${c.id}`,
@@ -235,6 +238,7 @@ export function buildConversations(input: {
       unread: looksUnread(c) ? Math.max(0, c.unreadCount ?? 0) : 0,
       mentions: Math.max(0, c.mentionCount ?? 0),
       ...(c.muted ? { muted: true } : {}),
+      ...(mark === "hash" ? {} : { mark }),
       ...(face ? { face } : {}),
     });
   }
@@ -621,12 +625,13 @@ export function serverTrouble(input: {
 }
 
 /**
- * Conversas' two ways to list a team's conversations: by latest activity, or by the person's own sections (ADR 0260).
- * Stored as before (`sectors`), so the choice made on this phone stays.
+ * Conversas' two ways to list a team's conversations: by the person's own sections, as the web's sidebar, until they
+ * choose the other, by latest activity (ADR 0260, addendum of 2026-12-31). Stored as before (`sectors`), so the choice
+ * made on this phone stays.
  */
 export type HomeView = "recent" | "sectors";
 
-export const homeViewOf = (stored: string | null): HomeView => (stored === "sectors" ? "sectors" : "recent");
+export const homeViewOf = (stored: string | null): HomeView => (stored === "recent" ? "recent" : "sectors");
 
 /**
  * What Conversas' view menu offers a team: Recentes, Seções and, once the person sees a sector, Setores. Setores is
@@ -755,6 +760,33 @@ export function sectorSections(
 
 /** The row shows an unread mark: something new, or a mention of me in a channel (muted too). */
 export const hasUnreadMark = (r: ConversationRow) => r.unread > 0 || (r.kind === "channel" && r.mentions > 0);
+
+/**
+ * The parts of Seções the list draws so far: their first `held` rows, as Recentes holds its own, a closed part (`closed`,
+ * by key) taking none of them. Down to the last unread one at least, which the hint over the list only finds where it is
+ * drawn; and every one from `LIST_MAX` on, since no "See all" here has the rest. The same `sections` once none is left
+ * out.
+ */
+export function heldSections(
+  sections: HomeSectorSection[],
+  held: number,
+  closed: readonly string[],
+): HomeSectorSection[] {
+  const isOpen = (s: HomeSectorSection) => !closed.includes(s.key);
+  const rows = sections.filter(isOpen).flatMap((s) => s.rows);
+  let left = Math.max(held, rows.findLastIndex(hasUnreadMark) + 1);
+  if (held >= LIST_MAX || left >= rows.length) return sections;
+  const parts: HomeSectorSection[] = [];
+  for (const s of sections) {
+    if (!isOpen(s)) parts.push(s);
+    else if (left === 0) break;
+    else {
+      parts.push({ ...s, rows: s.rows.slice(0, left) });
+      left = Math.max(0, left - s.rows.length);
+    }
+  }
+  return parts;
+}
 
 /**
  * Closed, a section stays one line but keeps in sight what calls on the person (ADR 0260): its unread channels, an

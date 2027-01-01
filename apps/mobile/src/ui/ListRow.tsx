@@ -1,7 +1,15 @@
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
-import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW, timeUnderTitle } from "./list-row";
+import {
+  LINE_ROW,
+  LIST_ROW,
+  listRowAccessories,
+  listRowBand,
+  pastTwoLines,
+  ROOMY_ROW,
+  timeUnderTitle,
+} from "./list-row";
 import { useRowSize } from "./RoomyPage";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
@@ -43,6 +51,11 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
    * Unsaid, its page's (`RoomyPage`).
    */
   roomy?: boolean;
+  /**
+   * A conversation's row on one line (`LINE_ROW`: a channel by its "#"): no `sub`, and its count, its pin or its dot on
+   * the name's line. With no preview to say what is new, the name does: bold in the ink until read, then quieter.
+   */
+  short?: boolean;
   /** The avatar column's content. None: no column, the words start at the list's edge (the tasks of the agent named above). */
   leading?: ReactNode;
   /**
@@ -115,6 +128,7 @@ export const DIMMED = 0.45;
 export function ListRow({
   leading,
   roomy: asked,
+  short = false,
   leadingSize,
   title,
   titleLines = 1,
@@ -137,8 +151,9 @@ export function ListRow({
 }: ListRowProps) {
   const { colors: c } = useTheme();
   const { fontScale, fullWidth } = useRowType();
-  const size = useRowSize(asked);
-  const roomy = size === ROOMY_ROW;
+  const pageSize = useRowSize(asked);
+  const size = short ? LINE_ROW : pageSize;
+  const roomy = short || size === ROOMY_ROW;
   const { showDivider, showChevron } = listRowAccessories(os, { fullWidth, chevron, divider: divider && !roomy });
   // The badge or state stays on the preview's first line: centred on a two-line preview it sat between lines. It takes
   // that line's height, no more: as tall as itself it made an unread row's words 2 taller than a read one's.
@@ -162,10 +177,10 @@ export function ListRow({
   const dotMark = dot ? <View style={[styles.dot, { backgroundColor: c.ink }]} /> : null;
   // A conversation's pin stands where its count would, so the line of its name holds the name and the time alone.
   const pinMark = pinned ? <Icon name="pin" filled size={roomy ? 15 : 14} color={c.faint} /> : null;
-  const end = trailing ?? (sub ? (dotMark ?? (roomy ? pinMark : null)) : null);
+  const end = short ? null : (trailing ?? (sub ? (dotMark ?? (roomy ? pinMark : null)) : null));
   // A row with no second line has the dot on its title's line instead, before the time (a line of its own for it made
-  // the row taller; after the time it moved that time off the list's right edge).
-  const dotOnTitle = end === null ? dotMark : null;
+  // the row taller; after the time it moved that time off the list's right edge). A one-line row has all of it there.
+  const onTitle = short ? (trailing ?? dotMark ?? pinMark) : end === null ? dotMark : null;
   const clock =
     time && roomy ? (
       <Text variant="footnote" tone={timeTone} style={LIST_TIME}>
@@ -182,8 +197,9 @@ export function ListRow({
       </Text>
     ) : null;
   const clockUnder = timeUnderTitle(fullWidth, time);
-  // Read or not, a conversation's name keeps one weight: a list of bold and lighter names reads as noise.
-  const name = roomy ? styles.roomyName : unread ? styles.unreadName : null;
+  // Read or not, a conversation's name over its preview keeps one weight: a list of bold and lighter names reads as noise.
+  const name = roomy && !short ? styles.roomyName : unread ? styles.unreadName : short ? styles.readName : null;
+  const nameTone = short && !unread ? "ink2" : "ink";
   return (
     <RowPressable
       android_ripple={rippleOf(c.ripple)}
@@ -204,7 +220,7 @@ export function ListRow({
           <View style={styles.l1}>
             {typeof title === "string" && titleAside ? (
               <View style={[styles.shrink, styles.titleRow, { height: titleLine }]}>
-                <Text variant={TITLE_VARIANT} numberOfLines={1} style={[styles.titleFirst, name]}>
+                <Text variant={TITLE_VARIANT} tone={nameTone} numberOfLines={1} style={[styles.titleFirst, name]}>
                   {title}
                 </Text>
                 {titleAside}
@@ -212,6 +228,7 @@ export function ListRow({
             ) : typeof title === "string" ? (
               <Text
                 variant={TITLE_VARIANT}
+                tone={nameTone}
                 numberOfLines={rowLines(fontScale, titleLines)}
                 style={[styles.shrink, name]}
               >
@@ -220,9 +237,9 @@ export function ListRow({
             ) : (
               <View style={styles.shrink}>{title}</View>
             )}
-            {(clock && !clockUnder) || (pinMark && !roomy) || dotOnTitle ? (
-              <View style={[styles.time, styles.timeRow, { minHeight: titleLine }]}>
-                {dotOnTitle}
+            {(clock && !clockUnder) || (pinMark && !roomy) || onTitle ? (
+              <View style={[styles.time, styles.timeRow, short ? { height: titleLine } : { minHeight: titleLine }]}>
+                {onTitle}
                 {roomy ? null : pinMark}
                 {clockUnder ? null : clock}
               </View>
@@ -288,6 +305,7 @@ const styles = StyleSheet.create({
   titleFirst: { flexShrink: 1 },
   unreadName: { fontWeight: weights.bold },
   roomyName: { fontWeight: weights.semibold },
+  readName: { fontWeight: weights.medium },
   time: { flexShrink: 0, marginLeft: "auto", justifyContent: "center" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   unreadTime: { fontWeight: weights.medium },

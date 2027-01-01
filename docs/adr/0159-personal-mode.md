@@ -185,6 +185,9 @@ A personal workspace's group conversations read as conversations with people and
 
 ## Amendment (2026-11-29): every channel's face on the phone, its people too
 
+Changed on 2026-12-31 for a team's channels, which are a quiet `#` again (the last amendment). A personal workspace's
+groups keep what follows.
+
 On the phone a channel no longer stands as a `#`: a blue tile with a big `#` was the loudest thing on the list and
 said nothing about the channel. Every channel, in both modes, shows who is in it in the group's face (`GroupFace`): its
 agents first, then its people, four at most and "+N" past them. The channel list carries each channel's first four
@@ -261,3 +264,28 @@ Myanmar. A word of any other script, Latin or Russian, is never cut.
 On this device has one more choice right under the theme, **Dark theme color**: Graphite, Dark graphite (the default) or
 Black (ADR 0339, amendment of the same day). With the light theme picked it stays in sight and can't be changed. With
 the system's it can: that may turn dark at any time. The phone's Appearance has no such row, its dark page is black.
+
+## Amendment (2026-12-31): a team's channel is a quiet `#` on the phone again
+
+The amendment of 2026-11-29 put who is in a channel in the place of its `#`, in both modes. In a team it didn't do what
+a picture in a list is for:
+
+- **It didn't say which channel.** An agent in it is a block of colour with two eyes (amendment of 2026-12-22), 24
+  points wide beside another, without the hat or the headphones it may wear. Nobody reads from that which agents they
+  are: there are eight preset colours, so agents share them. And the same few agents sit in most of a team's channels,
+  so many rows had nearly the same picture.
+- **It said "someone" where there is a place.** A direct message leads with a face. A channel led with faces too, and
+  one with a single agent had the color and the eyes of the conversation with that agent: only the tile's edge and a small
+  status square set them apart, too little to tell a place from someone at a glance.
+
+So in a team a channel is its `#` on the phone too, a lock when it is private and a speaker for voice (`channelIcon`),
+as on the web. A face now always means who you talk to. It is not the tile of before 2026-11-29, which was blue and the
+loudest thing on the list: in a list of conversations the mark stands bare in the faces' column, in the muted gray, and
+in the ink while something there is unread. Where it stands among round faces (Favoritos' strip, the switcher, a menu's
+heading) it has a quiet tile cornered like a face (`ChannelTile`).
+
+A channel's row no longer wears its agents' auras, having no face to wear them: an agent at work shows it in the row of
+their own conversation, as in the web's sidebar (ADR 0260 §7).
+
+A personal workspace's groups keep their picture: they are a handful, each made of who the person put in it, and they
+have no `#` on the web either.

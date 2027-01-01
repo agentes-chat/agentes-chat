@@ -89,7 +89,8 @@ export interface RowFacts {
   /**
    * The agents at work whose faces wear their aura on the row (ADR 0084 §26), where `face` doesn't say it: a thread's
    * longest worker, whose face leads its row while it works, or a channel's agents at work in it, each in its group's
-   * face. Empty for a DM and a mission (their face is the agent's).
+   * face (a personal workspace's; a team's channel has no faces). Empty for a DM and a mission (their face is the
+   * agent's).
    */
   working: readonly string[];
   /** The faint line over the name ("Missão · #canal"). */

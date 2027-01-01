@@ -21,11 +21,11 @@ const LOOK = {
 } as const;
 
 /**
- * How Conversas lists a team's conversations (`HomeView`), remembered on this phone: Recentes, or Seções, the person's
- * own sections as the web's sidebar has them (ADR 0260), and in Setores the agents apart by sector (`sectors`), the
- * person's own on every device, as the web's "Agentes na lista: Separados". `menu`: the ways to see them with the
- * system's check on the one in effect, then the way to arrange Conversas. A personal workspace has none: always
- * Recentes.
+ * How Conversas lists a team's conversations (`HomeView`), remembered on this phone: Seções, the person's own sections
+ * as the web's sidebar has them (ADR 0260), until they choose Recentes; and in Setores the agents apart by sector
+ * (`sectors`), the person's own on every device, as the web's "Agentes na lista: Separados". `menu`: the ways to see
+ * them with the system's check on the one in effect, then the way to arrange Conversas. A personal workspace has none:
+ * always Recentes.
  */
 export function useHomeViews() {
   const { t } = useTranslation();
@@ -40,7 +40,7 @@ export function useHomeViews() {
   const [stored, setStored] = useState<HomeView>(() => homeViewOf(readValueSync(STORED.homeView)));
   const choose = useCallback((next: HomeView) => {
     setStored(next);
-    void writeValue(STORED.homeView, next === "recent" ? null : next);
+    void writeValue(STORED.homeView, next);
   }, []);
   const menu = useMemo<RowMenuItem[]>(() => {
     if (personal) return [];

@@ -4,6 +4,7 @@
  * the keys into words).
  */
 
+import type { Channel } from "@agenteschat/client";
 import { isFeminineName } from "@agenteschat/client/lib/grammar";
 import { plainLine } from "@agenteschat/client/lib/markdown";
 import { type AgentColorName, isHexColor } from "@agenteschat/ui/agent/engine";
@@ -110,6 +111,10 @@ export const saidOnce = (...words: readonly (string | null | undefined | false)[
 
 /** Ids that are safe to put in a route. */
 export const isSafeId = (id: unknown): id is string => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id);
+
+/** What stands for a channel where a face would: a voice one's speaker, a private one's lock, else its "#" (the web's). */
+export const channelIcon = (c: Pick<Channel, "voice" | "visibility">): "sound" | "lock" | "hash" =>
+  c.voice ? "sound" : c.visibility === "private" ? "lock" : "hash";
 
 /** One line of text for previews: no Markdown marks, spaces collapsed. */
 export const previewOf = plainLine;

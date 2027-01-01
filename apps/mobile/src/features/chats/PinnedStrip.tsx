@@ -120,7 +120,7 @@ const PinnedFace = memo(function PinnedFace({
   const { t } = useTranslation();
   const c = useColors();
   const name = r.kind === "channel" ? r.name : r.kind === "dm" ? r.with.name : r.title;
-  // At work, an agent's face wears its aura, as its row's does (a channel's agents each in its group's face).
+  // At work, an agent's face wears its aura, as its row's does (a personal group's agents each in the group's face).
   const face =
     r.kind === "dm" ? (
       r.with.type === "agent" ? (
@@ -131,7 +131,7 @@ const PinnedFace = memo(function PinnedFace({
     ) : r.kind === "channel" && r.face ? (
       <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={FACE} working={facts.working} />
     ) : (
-      <ChannelTile size={FACE} />
+      <ChannelTile icon={r.kind === "channel" ? r.mark : undefined} size={FACE} />
     );
   const mark = faceMark(facts.line);
   const unread = r.unread > 0;

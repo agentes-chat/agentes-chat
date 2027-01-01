@@ -29,6 +29,11 @@ export const LIST_ROW = rowSize(40, 72, SIDE, GAP);
  * own margins, so the list and what it opens share one edge; 26 from one face to the next, with no hairline between.
  */
 export const ROOMY_ROW = rowSize(50, 76, PAGE_X, 14);
+/**
+ * A channel alone on one line (ADR 0260, addendum of 2026-12-31): as tall as a finger needs, its "#" in the middle of
+ * the faces' column, so its name starts where the others' do.
+ */
+export const LINE_ROW = { ...ROOMY_ROW, row: { ...ROOMY_ROW.row, minHeight: 48 } };
 
 /** A line of words as `textLineOf` gives it: its height and where the eye reads it, from its top. */
 export interface LineBox {

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   buttonUnder,
   fieldWordFits,
+  LINE_ROW,
   LIST_ROW,
   type LineBox,
   listRowBand,
@@ -41,6 +42,12 @@ test("a conversation's row stands on the conversation's margins, its face a step
     const band = listRowBand(os, ROOMY_ROW.avatar, { title: line(os, "title"), twoLine: 44, lines: 2 });
     expect(listRowPlaces(ROOMY_ROW.avatar, 44, band)).toEqual({ lead: 0, words: 3, end: 25 });
   }
+});
+
+test("a channel on one line is as tall as a finger needs, its name in line with the names beside the faces", () => {
+  expect(LINE_ROW.row.minHeight).toBe(48);
+  expect(LINE_ROW.inset).toBe(ROOMY_ROW.inset);
+  expect(LINE_ROW.row.paddingHorizontal).toBe(PAGE_X);
 });
 
 test("the other lists keep their own row: a 40 face on the screen's margins", () => {

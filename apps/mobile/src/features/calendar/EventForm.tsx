@@ -1,7 +1,6 @@
 import {
   type Actor,
   type CalendarEvent,
-  type Channel,
   type SeriesScope,
   useCalendarAction,
   useChannels,
@@ -38,7 +37,6 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  type IconName,
   PressScale,
   SkeletonList,
   Text,
@@ -57,6 +55,7 @@ import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../sett
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
+import { channelIcon } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
 import { successHaptic } from "../shared/parts";
 import { sameActor } from "../shared/pick-options";
@@ -251,14 +250,13 @@ export function EventForm({
     );
   const pickGuests = useGuestsPick(event?.createdBy ?? null);
   const pickCall = async () => {
-    const icon = (ch: Channel): IconName => (ch.voice ? "sound" : ch.visibility === "private" ? "lock" : "hash");
     const picked = await pickOne({
       title: t("mobile.calendar.callInChannel"),
       value: callIn,
       options: [
         ...(channels ?? [])
           .filter((ch) => ch.isMember && ch.can?.post !== false)
-          .map((ch) => ({ key: ch.id, label: ch.name, leading: { kind: "icon" as const, name: icon(ch) } })),
+          .map((ch) => ({ key: ch.id, label: ch.name, leading: { kind: "icon" as const, name: channelIcon(ch) } })),
         ...(dms ?? []).map((dm) => ({
           key: dm.channelId,
           label: dm.with.name,

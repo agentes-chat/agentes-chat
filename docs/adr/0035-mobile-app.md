@@ -517,6 +517,9 @@ heading a step larger than the names over each group. What it needs to say is wh
 
 Web: its sidebar is one line per conversation, a different list with its own density.
 
+Since 2026-12-31 a team's channel in Seções is one line of 48 on the phone too, its name bold only while unread
+(`LINE_ROW`; ADR 0260, addendum of that day). Every row with a preview stays as above.
+
 Code: `src/ui/list-row.ts`, `ListRow.tsx`, `Count.tsx` (`inRow`), `PeekPlate.tsx`, `src/features/chats/HomeSection.tsx`;
 tests `apps/mobile/test/list-row.test.ts`, `features/home-rows.test.ts`.
 
@@ -553,7 +556,8 @@ name, and let it scroll.
   elsewhere the same fill, edge and shadow (`liftedSurface` in `src/ui/field-surface.ts`), which lift it off the sky.
 - **The ways to see the list** (Recentes, Seções, Setores) and Personalizar Conversas moved from the bar to a menu beside
   those words (`useHomeViews`), a circle of the same glass as tall as their capsule, or a row's quiet button where there
-  is none: they change the list, so they stand by it, and the bar keeps to where I am.
+  is none: they change the list, so they stand by it, and the bar keeps to where I am. Since 2026-12-31 a team starts on
+  Seções (ADR 0260, addendum of that day).
 - **The same menu reads everything.** With two conversations unread or more it opens on "Marcar tudo como lido"
   (`useReadAll`), as the web's Não lidas has it. The phone had it for threads only, and reading a list left behind for a
   few days was one swipe per row.

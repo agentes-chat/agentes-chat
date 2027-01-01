@@ -65,7 +65,7 @@ export function ConversationSwitcher({
       r.face ? (
         <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={GROUPED_ROW.lead} />
       ) : (
-        <ChannelTile channelId={r.channelId} size={GROUPED_ROW.lead} />
+        <ChannelTile icon={r.mark} size={GROUPED_ROW.lead} />
       )
     ) : r.with.type === "agent" ? (
       <AgentFace agentId={r.with.id} size={GROUPED_ROW.lead} mode={r.working ? "run" : "idle"} live={false} />

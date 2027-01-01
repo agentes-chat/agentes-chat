@@ -1,5 +1,6 @@
 import { useChannelsPick } from "@agenteschat/client";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
+import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import { Platform, StyleSheet, type TextLayoutEvent, useWindowDimensions, View }
 import Animated, { FadeIn } from "react-native-reanimated";
 import { needsHeaderBlur, TAB_BADGE } from "@/lib/nav";
 import { useScreenReaderOn } from "@/lib/screen-reader";
+import { useOrg } from "@/providers/org";
 import {
   BarPressable,
   Button,
@@ -45,7 +47,8 @@ import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
 import { useBubblePart } from "./bubble-part";
 import { GroupFace } from "./GroupFace";
-import { useColors, useOrgId } from "./hooks";
+import { useColors } from "./hooks";
+import { channelIcon } from "./logic";
 
 /**
  * Small pieces the screens share that the design system doesn't have as
@@ -70,32 +73,56 @@ export function UnreadDot({ said }: { said: string }) {
   return <View accessible accessibilityLabel={said} style={[styles.unreadDot, { backgroundColor: c.ink }]} />;
 }
 
+/** A channel's mark in a list of conversations, in the middle of the faces' column. */
+export const CHANNEL_MARK = 24;
+
 /**
- * A channel standing where a face would (Conversas' rows and pinned strip, Search, the conversation switcher, a
- * channel's menu): who is in it, its agents first and then its people (`GroupFace`, ADR 0159, amendment of
- * 2026-11-29), read off the channel list when `channelId` is given. Never a "#": a blue tile with a big "#" was the
- * loudest thing on the list and said nothing about the channel. Until the list knows it (an older server, a channel it
- * doesn't hold), a quiet tile cornered like a face (30%) with the people mark, or `icon` (a lock for a channel I'm not
- * in), in faint.
+ * A channel standing where a face would (Conversas' rows and pinned strip, the conversation switcher, a channel's menu).
+ * In a team, its quiet "#", or its lock or speaker (`channelIcon`, or `icon` where the caller knows it): a face says who
+ * you talk to, and a few small faces never said which channel it was (ADR 0159, amendment of 2026-12-31). `bare` in the
+ * rows of a list of conversations, in the ink while something there is unread (`lit`); elsewhere on a tile cornered like
+ * a face (30%). A personal workspace's group: who is in it (`GroupFace`), read off the channel list by `channelId`, or
+ * the tile with the people mark until the list knows.
  */
-export function ChannelTile({ channelId, icon, size = 36 }: { channelId?: string; icon?: IconName; size?: number }) {
+export function ChannelTile({
+  channelId,
+  icon,
+  size = 36,
+  bare = false,
+  lit = false,
+}: {
+  channelId?: string;
+  icon?: IconName | undefined;
+  size?: number;
+  bare?: boolean;
+  lit?: boolean;
+}) {
   const c = useColors();
-  const orgId = useOrgId();
-  const face = useChannelsPick(orgId, (list) => {
+  const { orgId, org } = useOrg();
+  const personal = isPersonal(org);
+  const found = useChannelsPick(orgId, (list) => {
     const channel = channelId ? list.find((ch) => ch.id === channelId) : undefined;
-    return channel ? groupFaceOf(channel) : null;
+    if (!channel) return null;
+    return personal ? groupFaceOf(channel) : channelIcon(channel);
   });
-  if (face) return <GroupFace agentIds={face.agentIds} personIds={face.personIds} size={size} />;
+  if (found && typeof found === "object")
+    return <GroupFace agentIds={found.agentIds} personIds={found.personIds} size={size} />;
+  const plain = bare && !personal;
   return (
     <View
       style={[
         styles.channelTile,
-        { width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: c.sunken },
+        { width: size, height: size },
+        plain ? null : { borderRadius: Math.round(size * 0.3), backgroundColor: c.sunken },
       ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Icon name={icon ?? "members"} size={Math.round(size * 0.4)} color={c.faint} />
+      <Icon
+        name={icon ?? found ?? (personal ? "members" : "hash")}
+        size={plain ? CHANNEL_MARK : Math.round(size * 0.4)}
+        color={lit ? c.ink : c.muted}
+      />
     </View>
   );
 }

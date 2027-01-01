@@ -16,7 +16,7 @@ const KIND_ICON = { task: "issue", file: "file", code: "code", dm: "message" } a
 
 /**
  * A place I was, on any device (`GET …/recents`), in the list's own row: its face (the DM's other one, else whoever
- * else wrote there last; else the channel's faces or the kind's tile), its name and when I was there, where it lives
+ * else wrote there last; else the channel's "#" or the kind's tile), its name and when I was there, where it lives
  * and what I did, and its last line. Unread when someone wrote after me. Beside an open conversation (ADR 0212) a
  * conversation opens in the split's pane; a task, a file or a code session on its own screen. `roomy`: over a list of
  * conversations, in their own row's measures (unsaid, its page's).
@@ -44,7 +44,7 @@ export function RecentPlaceRow({
   const leading = face ? (
     <Face who={face} size={size} live={false} />
   ) : p.kind === "channel" || p.kind === "thread" ? (
-    <ChannelTile channelId={p.channelId} size={size} />
+    <ChannelTile channelId={p.channelId} size={size} bare={roomy ?? false} />
   ) : (
     <Tile icon={KIND_ICON[p.kind]} size={size} />
   );
