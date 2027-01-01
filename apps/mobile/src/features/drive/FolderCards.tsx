@@ -24,7 +24,7 @@ export function FolderCards({
 }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { width, gap } = useCardGrid();
+  const { width, gap } = useCardGrid("folder");
   const [whole, setWhole] = useState(false);
   const moves = useReducedMotion() ? null : AMONG_OTHERS;
   if (folders.length === 0) return null;

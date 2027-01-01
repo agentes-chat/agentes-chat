@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { PAGE_X, SectionHeader, STRIP_GAP, usePulse, useReducedMotion } from "@/ui";
+import { PAGE_X, SectionHeader, usePulse, useReducedMotion } from "@/ui";
 import { AMONG_OTHERS } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
 import { useColors, useOverTime } from "../shared/hooks";
@@ -56,7 +56,7 @@ export function DriveList({
   const { t, i18n } = useTranslation();
   const today = useOverTime(dayOf, Object.is);
   const sections = useMemo(() => driveSections(files, order, new Date(today)), [files, order, today]);
-  const { width, gap } = useCardGrid(STRIP_GAP);
+  const { width, gap } = useCardGrid("file");
   const moves = useReducedMotion() ? null : AMONG_OTHERS;
   let place = 0;
   const motion = () => (place++ < MOVING ? moves : null);
@@ -104,7 +104,7 @@ export function DriveList({
 /** The cards' shape while they load. */
 export function CardBones() {
   const c = useColors();
-  const { width, gap } = useCardGrid(STRIP_GAP);
+  const { width, gap } = useCardGrid("file");
   const pulse = usePulse();
   const bone = [styles.bone, { width, backgroundColor: c.plate }];
   return (

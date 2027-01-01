@@ -229,12 +229,19 @@ const FOLDERS_FIRST = 6;
 export const foldersShown = <T>(folders: readonly T[]): readonly T[] =>
   folders.length <= FOLDERS_FIRST + 2 ? folders : folders.slice(0, FOLDERS_FIRST);
 
-/** The least a folder's or a file's card takes, at the text's normal size. */
-const CARD_LEAST = 130;
+/**
+ * The least a card takes, by how large the text is. A folder's holds its icon and the air around its name as they are,
+ * and a word of some nine letters beside them: in less than that, one was broken in its middle ("Campanh as").
+ */
+const CARD_LEAST = {
+  file: (fontScale: number) => 130 * fontScale,
+  folder: (fontScale: number) => 61 + 86 * fontScale,
+} as const;
+export type CardOf = keyof typeof CARD_LEAST;
 
 /** How many cards stand side by side in this width: two on a phone, one where large text leaves no room for a name. */
-export const cardColumns = (width: number, gap: number, fontScale: number): number =>
-  Math.max(1, Math.floor((width + gap) / (CARD_LEAST * fontScale + gap)));
+export const cardColumns = (of: CardOf, width: number, gap: number, fontScale: number): number =>
+  Math.max(1, Math.floor((width + gap) / (CARD_LEAST[of](fontScale) + gap)));
 
 /** What a file is, in a word (`mobile.drive.kind.<key>`): for who hears its row, where its page is only seen. */
 export function kindKey(
