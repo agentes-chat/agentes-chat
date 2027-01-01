@@ -36,11 +36,11 @@ const SCHEMA_CHARS = 1_500;
  * that never saw them finds them out by failing (`browser_do`'s steps, 4,000 characters, took it five calls).
  */
 const BEST_SAID_CHARS = 3_000;
-export const WHOLE_SCHEMA_CHARS = 11_000;
+export const WHOLE_SCHEMA_CHARS = 11_500;
 /** Listed tools whose input an `EVERY_TOOL` search shows: the best matches only, so an answer stays small. */
 const EVERY_INPUTS = 3;
 
-/** Another tool's input. Declared open: a host that holds the model to the schema takes a bare object as an empty one. */
+/** Another tool's input. Declared open: some hosts that hold the model to the schema take a bare object as an empty one. */
 const TOOL_ARGUMENTS = {
   type: "object",
   description: "As its schema says.",

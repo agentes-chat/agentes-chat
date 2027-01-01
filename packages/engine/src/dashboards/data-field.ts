@@ -3,6 +3,8 @@ import {
   type CustomAction,
   type CustomButton,
   type CustomPart,
+  type ListTone,
+  type StatusState,
   WIDGET_KINDS,
   type WidgetDelta,
   type WidgetKind,
@@ -25,7 +27,8 @@ const fieldsOf = <T extends object>(
   properties: Record<KeysOf<T>, JsonSchema>,
   rest: { required?: KeysOf<T>[]; additionalProperties?: true } = {},
 ): JsonSchema => ({ type: "object", properties, ...rest });
-const oneOf = (values: readonly string[]): JsonSchema => ({ type: "string", enum: [...values] });
+/** Every word of `T`: one left out doesn't compile. */
+const wordOf = <T extends string>(words: Record<T, true>): JsonSchema => ({ type: "string", enum: Object.keys(words) });
 const listOf = (items: JsonSchema): JsonSchema => ({ type: "array", items });
 const either = (...anyOf: JsonSchema[]): JsonSchema => ({ anyOf });
 const TEXT: JsonSchema = { type: "string" };
@@ -34,12 +37,13 @@ const BOOLEAN: JsonSchema = { type: "boolean" };
 /** Named values under keys the agent picks. */
 const OPEN: JsonSchema = { type: "object", additionalProperties: true };
 
+const TONE = wordOf<ListTone>({ ok: true, warn: true });
 const DELTA = fieldsOf<WidgetDelta>({ text: TEXT, up: BOOLEAN });
 
 /** In one order every kind's example in the manual follows: such a host also writes the fields in the order declared. */
 export const WIDGET_DATA_FIELDS = fieldsOf<WidgetSpec>(
   {
-    kind: oneOf(WIDGET_KINDS),
+    kind: { type: "string", enum: [...WIDGET_KINDS] },
     value: NUMBER,
     prefix: TEXT,
     suffix: TEXT,
@@ -54,9 +58,9 @@ export const WIDGET_DATA_FIELDS = fieldsOf<WidgetSpec>(
         {
           text: TEXT,
           meta: TEXT,
-          tone: oneOf(["ok", "warn"]),
+          tone: TONE,
           label: TEXT,
-          state: oneOf(["ok", "warn", "down"]),
+          state: wordOf<StatusState>({ ok: true, warn: true, down: true }),
           value: either(NUMBER, TEXT),
           delta: DELTA,
           checks: listOf(NUMBER),
@@ -78,7 +82,7 @@ export const WIDGET_DATA_FIELDS = fieldsOf<WidgetSpec>(
       fieldsOf<Kind<"share">["parts"][number] | CustomPart>(
         {
           label: TEXT,
-          type: oneOf(CUSTOM_PART_TYPES),
+          type: { type: "string", enum: [...CUSTOM_PART_TYPES] },
           value: NUMBER,
           key: TEXT,
           text: TEXT,
@@ -91,7 +95,7 @@ export const WIDGET_DATA_FIELDS = fieldsOf<WidgetSpec>(
           values: listOf(NUMBER),
           labels: listOf(TEXT),
           columns: NUMBER,
-          rows: listOf(fieldsOf<CustomListRow>({ text: TEXT, meta: TEXT, tone: oneOf(["ok", "warn"]) })),
+          rows: listOf(fieldsOf<CustomListRow>({ text: TEXT, meta: TEXT, tone: TONE })),
           caption: TEXT,
         },
         { additionalProperties: true },

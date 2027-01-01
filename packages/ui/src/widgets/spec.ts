@@ -361,7 +361,7 @@ export const phoneSpan = (w: number): 1 | 2 => (w >= 4 ? 2 : 1);
 
 // ── Checking a spec ──────────────────────────────────────────────────────────
 
-/** `limit`: the shape was right and only a limit was passed (a long note, a list of too many). */
+/** `limit`: nothing is wrong with the shape, a note is only too long. */
 export type SpecCheck = { ok: true; spec: WidgetSpec } | { ok: false; error: string; limit?: true };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -386,10 +386,6 @@ function str(v: unknown, max: number): string | null {
   const t = v.replace(/\s+/g, " ").trim();
   return t ? clipText(t, max) : null;
 }
-
-/** On a refusal of a list: `limit` when it holds too many. */
-const over = (list: unknown, max: number): { limit?: true } =>
-  Array.isArray(list) && list.length > max ? { limit: true } : {};
 
 const noteTooLong = (max: number): SpecCheck => ({
   ok: false,
@@ -500,12 +496,7 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
       put(spec, "note", note);
       if (raw.spark !== undefined && raw.spark !== null) {
         const spark = numbers(raw.spark, WIDGET_LIMITS.spark);
-        if (spark === null)
-          return {
-            ok: false,
-            error: `\`spark\` is at most ${WIDGET_LIMITS.spark} numbers.`,
-            ...over(raw.spark, WIDGET_LIMITS.spark),
-          };
+        if (spark === null) return { ok: false, error: `\`spark\` is at most ${WIDGET_LIMITS.spark} numbers.` };
         if (spark.length >= 2) spec.spark = spark;
       }
       if (spec.spark && raw.sparkLabels !== undefined && raw.sparkLabels !== null) {
@@ -538,7 +529,6 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
         return {
           ok: false,
           error: `A ${kind} widget needs \`labels\` and \`values\` of one length (at most ${WIDGET_LIMITS.points}).`,
-          ...over(raw.values, WIDGET_LIMITS.points),
         };
       }
       const note = noteOf(raw.note, clip, noteMax);
@@ -558,11 +548,7 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
     }
     case "list": {
       if (!Array.isArray(raw.rows) || raw.rows.length === 0 || raw.rows.length > WIDGET_LIMITS.rows) {
-        return {
-          ok: false,
-          error: `A list needs 1 to ${WIDGET_LIMITS.rows} \`rows\`.`,
-          ...over(raw.rows, WIDGET_LIMITS.rows),
-        };
+        return { ok: false, error: `A list needs 1 to ${WIDGET_LIMITS.rows} \`rows\`.` };
       }
       const rows: ListWidgetSpec["rows"] = [];
       for (const r of raw.rows) {
@@ -579,11 +565,7 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
     }
     case "text": {
       if (!Array.isArray(raw.items) || raw.items.length === 0 || raw.items.length > WIDGET_LIMITS.items) {
-        return {
-          ok: false,
-          error: `A summary needs 1 to ${WIDGET_LIMITS.items} \`items\`.`,
-          ...over(raw.items, WIDGET_LIMITS.items),
-        };
+        return { ok: false, error: `A summary needs 1 to ${WIDGET_LIMITS.items} \`items\`.` };
       }
       const items: string[] = [];
       for (const x of raw.items) {
@@ -600,7 +582,6 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
         return {
           ok: false,
           error: `A stats widget needs ${statsMin} to ${statsMax} \`items\` of \`{ label, value }\`.`,
-          ...over(raw.items, statsMax),
         };
       }
       const items: StatsWidgetSpec["items"] = [];
@@ -614,11 +595,7 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
         if (r.spark !== undefined && r.spark !== null) {
           const spark = numbers(r.spark, WIDGET_LIMITS.spark);
           if (spark === null)
-            return {
-              ok: false,
-              error: `An item's \`spark\` is at most ${WIDGET_LIMITS.spark} numbers.`,
-              ...over(r.spark, WIDGET_LIMITS.spark),
-            };
+            return { ok: false, error: `An item's \`spark\` is at most ${WIDGET_LIMITS.spark} numbers.` };
           if (spark.length >= 2) item.spark = spark;
         }
         items.push(item);
@@ -632,11 +609,7 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
     case "rank": {
       const named = namedValues(raw.rows, 1, WIDGET_LIMITS.rows);
       if (named === null) {
-        return {
-          ok: false,
-          error: `A rank widget needs 1 to ${WIDGET_LIMITS.rows} \`rows\` of \`{ label, value }\`.`,
-          ...over(raw.rows, WIDGET_LIMITS.rows),
-        };
+        return { ok: false, error: `A rank widget needs 1 to ${WIDGET_LIMITS.rows} \`rows\` of \`{ label, value }\`.` };
       }
       const rows: RankWidgetSpec["rows"] = [];
       for (const { label, value, raw: r } of named) {
@@ -659,7 +632,6 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
         return {
           ok: false,
           error: `A days widget needs \`end\` (its last day, "YYYY-MM-DD") and \`values\` (one number per day, oldest first, at most ${WIDGET_LIMITS.days}).`,
-          ...over(raw.values, WIDGET_LIMITS.days),
         };
       }
       const note = noteOf(raw.note, clip, noteMax);
@@ -672,11 +644,7 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
     case "status": {
       const { statusRows, checks: checksMax, statusValue } = WIDGET_LIMITS;
       if (!Array.isArray(raw.rows) || raw.rows.length === 0 || raw.rows.length > statusRows) {
-        return {
-          ok: false,
-          error: `A status widget needs 1 to ${statusRows} \`rows\`.`,
-          ...over(raw.rows, statusRows),
-        };
+        return { ok: false, error: `A status widget needs 1 to ${statusRows} \`rows\`.` };
       }
       const rows: StatusWidgetSpec["rows"] = [];
       for (const r of raw.rows) {
@@ -710,7 +678,6 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
         return {
           ok: false,
           error: `A funnel needs ${stepsMin} to ${stepsMax} \`steps\` of \`{ label, value }\` (how many reached each one, first step first).`,
-          ...over(raw.steps, stepsMax),
         };
       }
       const note = noteOf(raw.note, clip, noteMax);
@@ -726,7 +693,6 @@ export function validateWidgetSpec(raw: unknown, options: { clipNotes?: boolean;
         return {
           ok: false,
           error: `A share widget needs ${partsMin} to ${partsMax} \`parts\` of \`{ label, value }\` (each part's size, not all zero).`,
-          ...over(raw.parts, partsMax),
         };
       }
       const note = noteOf(raw.note, clip, noteMax);

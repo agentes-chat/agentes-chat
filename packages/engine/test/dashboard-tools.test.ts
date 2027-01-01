@@ -432,7 +432,8 @@ describe("create_widget", () => {
         kind: "kpi",
         value: 1,
         prefix: null,
-        suffix: 5,
+        // With a character Postgres refuses.
+        suffix: "5\u0000",
         delta: null,
         note: 2024,
         spark: null,

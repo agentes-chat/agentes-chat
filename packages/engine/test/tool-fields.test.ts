@@ -12,12 +12,13 @@ import { createScheduleToolSource } from "../src/schedule-tools";
 import { requestSecretTool } from "../src/secret-request-tool";
 import { compactSchema, WHOLE_SCHEMA_CHARS } from "../src/tools/directory";
 import { type JsonSchema, validateJson } from "../src/tools/json-schema";
+import { withWhy } from "../src/tools/run-policy";
 import { toBrainSchema } from "../src/tools/schema-compat";
 import { workspaceActionTool } from "../src/workspace-actions";
 
 /*
  * Some hosts of open models hold the model to a tool's schema while it writes the call (guided decoding): a field the
- * schema doesn't declare can't be written at all, at any depth, and a bare `{ type: "object" }` is always `{}`.
+ * schema doesn't declare can't be written at all, at any depth, and some take a bare `{ type: "object" }` as an empty one.
  */
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -245,7 +246,8 @@ test("a widget's data is one plain object, and an `anyOf` inside it stands alone
 });
 
 test("find_tools shows create_widget's input whole", () => {
-  expect(compactSchema(createWidget, WHOLE_SCHEMA_CHARS)).not.toEndWith("…");
+  // As an agent that always asks sees it, with the `why` its card shows.
+  expect(compactSchema(withWhy(createWidget), WHOLE_SCHEMA_CHARS)).not.toEndWith("…");
 });
 
 test("update_widget's input is small enough for the Codex CLI to pass on whole", () => {
