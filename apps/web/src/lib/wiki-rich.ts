@@ -6,6 +6,7 @@ import {
   parseWikiToken,
   SAFE_URL,
   TASK_ITEM as TASK,
+  tableSparse,
 } from "@agenteschat/client/lib/markdown";
 
 /**
@@ -137,9 +138,13 @@ function blockHtml(b: MdRangedBlock, at: number, breaks: boolean): string {
     case "table": {
       const align = (i: number) => (b.align[i] && b.align[i] !== "left" ? ` data-align="${b.align[i]}"` : "");
       const head = b.header.map((h, i) => `<th${align(i)}>${inlineHtml(h)}</th>`).join("");
+      // A sparse table's rows stay as short as written: a cell standing in for the missing ones would be saved as one.
+      const sparse = tableSparse(b.rows, b.header.length);
       const rows = b.rows
         .map((r) => {
-          const cells = b.header.map((_, i) => `<td${align(i)}>${inlineHtml(r[i] ?? "") || "<br>"}</td>`);
+          const cells = (sparse ? b.header.slice(0, r.length) : b.header).map(
+            (_, i) => `<td${align(i)}>${inlineHtml(r[i] ?? "") || "<br>"}</td>`,
+          );
           return `<tr>${cells.join("")}</tr>`;
         })
         .join("");
@@ -265,8 +270,10 @@ const cell = (el: Element | undefined) => (el ? inlineMarkdown(el).trim().replac
 function tableMarkdown(table: HTMLTableElement): string {
   const rows = Array.from(table.rows);
   if (!rows.length) return "";
-  const head = Array.from((rows[0] as HTMLTableRowElement).cells);
-  const width = Math.max(...rows.map((r) => r.cells.length));
+  const cells = rows.map((r) => Array.from(r.cells));
+  const width = cells.reduce((most, r) => Math.max(most, r.length), 0);
+  const sparse = tableSparse(cells, width);
+  const head = cells[0] ?? [];
   const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
   const pad = (cells: string[]) => [...cells, ...Array(Math.max(0, width - cells.length)).fill("")];
   const align = Array.from({ length: width }, (_, i) => {
@@ -276,7 +283,10 @@ function tableMarkdown(table: HTMLTableElement): string {
   return [
     line(pad(head.map((c) => cell(c)))),
     line(align),
-    ...rows.slice(1).map((r) => line(pad(Array.from(r.cells).map((c) => cell(c))))),
+    ...cells.slice(1).map((r) => {
+      const own = r.map((c) => cell(c));
+      return line(sparse ? own : pad(own));
+    }),
   ].join("\n");
 }
 

@@ -728,7 +728,7 @@ function contentFromFile(path: string, text: string): unknown {
   if (ext === "md" || ext === "markdown") return { kind: "document", markdown: text };
   if (ext === "csv") {
     const [columns = [], ...rows] = parseCsv(text);
-    return { kind: "table", columns, rows: rows.map((r) => columns.map((_, i) => r[i] ?? "")) };
+    return { kind: "table", columns, rows: rows.map((r) => r.slice(0, columns.length)) };
   }
   if (ext === "html" || ext === "htm") return { kind: "html", html: text };
   if (ext === "mmd" || ext === "mermaid") return { kind: "diagram", mermaid: text };

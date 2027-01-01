@@ -95,6 +95,22 @@ export function tableAt(
 }
 
 /**
+ * The most cells a table fills in for rows shorter than its header. A full row leaves none out, so it takes a thousand
+ * rows each ten cells short to pass it: more than people or agents write, and still few enough to draw at once.
+ */
+export const TABLE_FILL_MAX = 10_000;
+
+/**
+ * Whether a table's rows leave out more cells than that: each row then holds only the cells it has, so what is drawn
+ * grows with the table's text, not with its columns times its rows.
+ */
+export function tableSparse(rows: readonly { readonly length: number }[], columns: number): boolean {
+  let missing = 0;
+  for (const row of rows) missing += Math.max(0, columns - row.length);
+  return missing > TABLE_FILL_MAX;
+}
+
+/**
  * `<details>`, an optional `<summary>…</summary>`, then the start of the body, all on the line that opens it. The body
  * takes whatever is left: a `.` stops at a line separator, and going back over the spaces before it takes time
  * quadratic in a long line.

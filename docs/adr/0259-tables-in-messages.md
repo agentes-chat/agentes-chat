@@ -25,6 +25,7 @@ A message's text had one gap for everything on the phone (8 points between a par
 
 - A three-column table reads whole on a phone; a wide one keeps its first column in view, and any table goes to a spreadsheet in one tap.
 - Kinds are read from the cells, so a column of short names written as text stays on one line even when a longer header wraps above it; a column of mixed long and short text wraps as text.
+- A row shorter than the header is filled in with empty cells. When the rows of one table leave out more than `TABLE_FILL_MAX` cells (`packages/ui/src/markdown.ts`), each keeps only the cells it has (on the web one empty cell stands for the rest), so drawing, copying and saving a table cost what its text holds.
 - The chart's table view keeps its own box (`TableBox` on the web) but, on the phone, shares the fitted columns and the standing column of `Table`.
 
 ## Amendment (2026-12-10): reading in a bubble

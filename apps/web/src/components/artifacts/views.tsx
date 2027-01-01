@@ -1,5 +1,6 @@
 import type { ArtifactContent, ArtifactDiffFile } from "@agenteschat/client";
 import { parsePatch, patchCounts, sideBySide, sortRows } from "@agenteschat/client/lib/artifacts";
+import { tableSparse } from "@agenteschat/client/lib/markdown";
 import { can } from "@agenteschat/client/lib/permissions";
 import { Button, CloseButton, Icon, Input, Segmented } from "@agenteschat/ui";
 import { useMemo, useState } from "react";
@@ -79,6 +80,7 @@ export function TableView({ columns, rows, editAs }: { columns: string[]; rows: 
     () => (sort ? sortRows(rows, sort.col, sort.dir, i18n.language) : rows),
     [rows, sort, i18n.language],
   );
+  const sparse = tableSparse(rows, columns.length);
   return (
     <>
       {editAs && <TableEditAs artifactId={editAs} />}
@@ -120,15 +122,19 @@ export function TableView({ columns, rows, editAs }: { columns: string[]; rows: 
             </tr>
           </thead>
           <tbody>
-            {shown.map((r, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id
-              <tr key={i}>
-                {columns.map((_, j) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: cells by column
-                  <td key={j}>{r[j] ?? ""}</td>
-                ))}
-              </tr>
-            ))}
+            {shown.map((r, i) => {
+              const drawn = sparse ? columns.slice(0, r.length) : columns;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id
+                <tr key={i}>
+                  {drawn.map((_, j) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: cells by column
+                    <td key={j}>{r[j] ?? ""}</td>
+                  ))}
+                  {drawn.length < columns.length && <td colSpan={columns.length - drawn.length} />}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

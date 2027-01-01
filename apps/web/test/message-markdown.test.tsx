@@ -11,6 +11,7 @@ import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { Glob } from "bun";
 import { MessageBody } from "@/chat/MessageBody";
 import { setMermaidRenderer } from "@/components/artifacts/Mermaid";
+import { TableView } from "@/components/artifacts/views";
 import { createI18n } from "@/i18n";
 import { inlineWords, Markdown, renderInline } from "@/lib/markdown";
 import { appCss } from "./app-css";
@@ -525,6 +526,42 @@ describe("Markdown tables", () => {
     expect(short.querySelectorAll(".table-card tbody tr")).toHaveLength(10);
     expect(short.querySelector(".table-card__more")).toBeNull();
   });
+
+  test("a row short of a cell keeps its empty one, with its column's look", () => {
+    const el = body(
+      "| # | Nome | Site | Total |\n|---|---|---|---:|\n| 1 | Ana | https://a.example | 10 |\n| 2 | Bia |",
+    );
+    const last = el.querySelector(".table-card tbody tr:last-child");
+    expect(last?.innerHTML).toBe(
+      [
+        '<td class="table-card__stick" data-kind="index" style="text-align: right;">2</td>',
+        '<td class="table-card__stick table-card__edge" data-kind="short" style="text-align: left;">Bia</td>',
+        '<td data-kind="link" style="text-align: left;"></td>',
+        '<td data-kind="number" style="text-align: right;"></td>',
+      ].join(""),
+    );
+  });
+
+  test("2,000 columns over 2,000 rows of one cell draw the cells there are", () => {
+    const columns = 2_000;
+    const source = [`|${"a|".repeat(columns)}`, `|${"---|".repeat(columns)}`, ...Array(2_000).fill("|1|")].join("\n");
+    const doc = render(<Markdown source={source} />).container;
+    expect(doc.querySelectorAll("th")).toHaveLength(columns);
+    const row = doc.querySelector("tbody tr");
+    // The count and the column standing with it, then one cell for the rest.
+    expect(row?.children).toHaveLength(3);
+    expect(row?.lastElementChild?.getAttribute("colspan")).toBe(String(columns - 2));
+    expect(doc.querySelectorAll("td")).toHaveLength(3 * 2_000);
+  }, 60_000);
+
+  test("an old table file fills its short rows too, unless most of its cells are missing", () => {
+    const cells = (columns: number, rows: number) => {
+      const el = render(<TableView columns={Array(columns).fill("a")} rows={Array(rows).fill(["x"])} />).container;
+      return el.querySelectorAll("td").length;
+    };
+    expect(cells(4, 3)).toBe(4 * 3);
+    expect(cells(100, 1_000)).toBe(2 * 1_000);
+  }, 60_000);
 });
 
 describe("```mermaid fences", () => {

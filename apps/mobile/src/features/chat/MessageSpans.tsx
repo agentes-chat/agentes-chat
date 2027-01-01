@@ -1,5 +1,6 @@
 import { everyoneWord, isEveryoneWord } from "@agenteschat/client/lib/everyone";
 import { linkPill, sitePill } from "@agenteschat/client/lib/link-pills";
+import { tableSparse } from "@agenteschat/client/lib/markdown";
 import { parseFileLink, parseMessageLink } from "@agenteschat/client/lib/message-links";
 import { linkSite, type TableCellRead, tableColumnKinds } from "@agenteschat/client/lib/table";
 import { mixHex } from "@agenteschat/ui/agent/engine";
@@ -325,8 +326,10 @@ export function Table({
   // The unseen copy only until every column has its width: a table coming back has them all, and drew each of its
   // cells twice on every mount for nothing. Kept while a cell's pill or name loads after it mounts (wider then): its
   // column measures again and widens, where measured once at the icon the title wrapped in it.
-  const unmeasured = header.some((_, col) => drawn[col] === undefined);
-  const late = useMemo(() => tableResolvesLate(header, rows), [header, rows]);
+  // A sparse table has no copy, which holds a cell for every row of every column: it stays at the letters' guess.
+  const sparse = useMemo(() => tableSparse(rows, header.length), [header.length, rows]);
+  const unmeasured = !sparse && header.some((_, col) => drawn[col] === undefined);
+  const late = useMemo(() => !sparse && tableResolvesLate(header, rows), [header, rows, sparse]);
   const kinds = useMemo(
     () =>
       tableColumnKinds(
@@ -443,7 +446,9 @@ export function Table({
   ) : null;
   const row = (r: Inline[][], j: number) => (
     <View key={j} style={[styles.tr, j > 0 && styles.trLine, { borderTopColor: bare ? edge : c.line }]}>
-      {header.map((_, col) => cell(r[col] ?? [], col, false))}
+      {(sparse ? header.slice(0, Math.max(r.length, standing)) : header).map((_, col) =>
+        cell(r[col] ?? [], col, false),
+      )}
     </View>
   );
   const fadeOut = scrolls ? (

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { TABLE_FILL_MAX, tableSparse } from "../src/lib/markdown";
 import {
   linkedName,
   linkSite,
@@ -34,6 +35,21 @@ describe("a table's columns by what they hold", () => {
   test("a column of links with a word or two among them is still a column of links; an empty one is short", () => {
     const table = rows(["https://a.example", ""], ["—", ""], ["https://b.example", ""]);
     expect(tableColumnKinds(table, 2)).toEqual(["link", "short"]);
+  });
+
+  test("2,000 columns over 2,000 rows of one cell are read from the cells there are", () => {
+    const table = rows(...Array.from({ length: 2_000 }, () => ["x"]));
+    let read = 0;
+    const counted = table.map(
+      (row) =>
+        new Proxy(row, {
+          get: (cells, at) => (typeof at === "string" && /^\d+$/.test(at) && read++, Reflect.get(cells, at)),
+        }),
+    );
+    const kinds = tableColumnKinds(counted, 2_000);
+    expect(kinds).toHaveLength(2_000);
+    expect(new Set(kinds)).toEqual(new Set(["short"]));
+    expect(read).toBe(2_000);
   });
 
   test("a cell is only a link when nothing else is in it", () => {
@@ -73,6 +89,25 @@ describe("a table copied", () => {
 
   test("columns with no names bring no empty row on top", () => {
     expect(tableTsv(["", " "], [["Aurora", "a.example"], ["Vale"]])).toBe("Aurora\ta.example\nVale\t");
+  });
+
+  test("a row of a table with mostly missing cells ends at its last one", () => {
+    const header = Array.from({ length: 2_000 }, (_, c) => `c${c}`);
+    const lines = tableTsv(header, Array(2_000).fill(["x"])).split("\n");
+    expect(lines[0]).toBe(header.join("\t"));
+    expect(new Set(lines.slice(1))).toEqual(new Set(["x"]));
+  });
+
+  test("a table long as a page of rows, each a few cells short, is filled in as ever", () => {
+    const short = (rows: number) => Array.from({ length: rows }, () => ["x"]);
+    expect(tableSparse(short(TABLE_FILL_MAX / 4), 5)).toBe(false);
+    expect(tableSparse(short(TABLE_FILL_MAX / 4 + 1), 5)).toBe(true);
+    expect(
+      tableSparse(
+        Array.from({ length: TABLE_FILL_MAX }, () => ["a", "b", "c"]),
+        3,
+      ),
+    ).toBe(false);
   });
 
   test("a long table shows its first rows only when more than two are left out", () => {

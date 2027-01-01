@@ -1,5 +1,5 @@
 import { linkPill } from "@agenteschat/client/lib/link-pills";
-import { plainInline, type TableAlign } from "@agenteschat/client/lib/markdown";
+import { plainInline, type TableAlign, tableSparse } from "@agenteschat/client/lib/markdown";
 import { parseFileLink, parseMessageLink } from "@agenteschat/client/lib/message-links";
 import {
   ADDRESS_ONLY,
@@ -229,6 +229,7 @@ function TableScroll({
 
   const cell = (j: number) => cx(j < stick && "table-card__stick", j === stick - 1 && "table-card__edge") || undefined;
   const side = (j: number) => (kinds[j] === "index" ? "right" : align[j]);
+  const sparse = tableSparse(rows, header.length);
 
   return (
     <div ref={box} className="table-card__body" data-more={more}>
@@ -245,21 +246,26 @@ function TableScroll({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static table
-              <tr key={i}>
-                {header.map((_, j) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: static table
-                  <td key={j} className={cell(j)} data-kind={kinds[j]} style={{ textAlign: side(j) }}>
-                    {kinds[j] === "link" ? (
-                      <LinkCell raw={r[j] ?? ""} inline={inline} k={`${i}-${j}`} />
-                    ) : (
-                      inline(r[j] ?? "", `${i}-${j}`)
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {rows.map((r, i) => {
+              // A standing column has its cell in every row: it covers what passes under it.
+              const drawn = sparse ? header.slice(0, Math.max(r.length, stick)) : header;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: static table
+                <tr key={i}>
+                  {drawn.map((_, j) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: static table
+                    <td key={j} className={cell(j)} data-kind={kinds[j]} style={{ textAlign: side(j) }}>
+                      {kinds[j] === "link" ? (
+                        <LinkCell raw={r[j] ?? ""} inline={inline} k={`${i}-${j}`} />
+                      ) : (
+                        inline(r[j] ?? "", `${i}-${j}`)
+                      )}
+                    </td>
+                  ))}
+                  {drawn.length < header.length && <td colSpan={header.length - drawn.length} />}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

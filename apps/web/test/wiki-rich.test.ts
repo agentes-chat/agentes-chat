@@ -107,6 +107,22 @@ describe("the wiki's visual editor", () => {
     );
   });
 
+  test("an edited table fills its short rows, one with mostly missing cells keeps them as short as they are", () => {
+    const table = (columns: number, rows: number) =>
+      [`|${" a |".repeat(columns)}`, `|${" --- |".repeat(columns)}`, ...Array(rows).fill("| x |")].join("\n");
+    const edit = (source: string) => {
+      const { root, save } = open(source);
+      (root.querySelector("td") as HTMLElement).textContent = "y";
+      return { cells: root.querySelectorAll("td").length, saved: save() };
+    };
+    expect(edit(table(3, 2))).toEqual({
+      cells: 6,
+      saved: "| a | a | a |\n| --- | --- | --- |\n| y |  |  |\n| x |  |  |",
+    });
+    const wide = table(2_000, 2_000);
+    expect(edit(wide)).toEqual({ cells: 2_000, saved: wide.replace("| x |", "| y |") });
+  }, 60_000);
+
   test("a document's paste: its wrapper isn't bold, its styles are marks, the rest is text", () => {
     const html =
       '<meta charset="utf-8"><b style="font-weight:normal" id="docs-internal"><p><span style="font-weight:700">Negrito</span> e <i>itálico</i></p><ul><li>item</li></ul><script>x()</script></b>';
