@@ -129,8 +129,8 @@ test("with several workspaces each line says which, somebody in two is there onc
   const dm = await openDm(f.db, f.owner.id, other.id, { userId: bia.id }, { pubsub: f.pubsub });
 
   const both = await car(f.owner.id, [bia.id]);
-  expect(both.people.map((r) => [r.name, r.line, r.orgId, r.channelId])).toEqual([
-    ["Bia", "Online · Beta", other.id, dm.id],
+  expect(both.people.map((r) => [r.name, r.line, r.orgId, r.orgName, r.channelId])).toEqual([
+    ["Bia", "Online · Beta", other.id, "Beta", dm.id],
   ]);
   expect(both.agents.find((r) => r.id === f.agent.id)?.line).toBe(`${f.agent.role} · ${f.org.name}`);
 

@@ -8,10 +8,10 @@ import { askSiri, type CallName, leaveNames, siriCalls } from "./system-call";
 
 /** Whom Siri can call: each by name, and where that call goes. A call going on has nobody's name. */
 export function namesOf(rows: readonly CarRow[], from: { server: string; user: string }): CallName[] {
-  return rows.flatMap(({ kind, whoId, orgId, channelId, name }) => {
+  return rows.flatMap(({ kind, whoId, orgId, orgName, channelId, name }) => {
     if (!whoId) return [];
     const whom = channelId ? { channelId } : kind === "agent" ? { agentId: whoId } : { userId: whoId };
-    return [{ id: whoId, name, target: { ...from, orgId, ...whom } }];
+    return [{ id: whoId, name, org: orgName, target: { ...from, orgId, ...whom } }];
   });
 }
 

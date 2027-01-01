@@ -72,7 +72,7 @@ public class SystemCallsModule: Module {
 
       // Whom Siri can call by name, whoever they talk to most first: it may learn to hear only the first ones.
       AsyncFunction("names") { (people: [CallName]) in
-        let names = CallNames(people: people.map { CallNames.Someone(id: $0.id, name: $0.name, target: $0.target) })
+        let names = CallNames(people: people.map { .init(id: $0.id, name: $0.name, org: $0.org, target: $0.target) })
         names.leave()
         INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: names.people.map(\.name)), of: .contactName)
       }
@@ -86,6 +86,7 @@ public class SystemCallsModule: Module {
   struct CallName: Record {
     @Field var id = ""
     @Field var name = ""
+    @Field var org = ""
     @Field var target: [String: String] = [:]
   }
 #endif

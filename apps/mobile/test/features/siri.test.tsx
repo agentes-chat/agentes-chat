@@ -34,6 +34,7 @@ const me = seedState().me?.user.id ?? "";
 const row = (kind: CarRow["kind"], whoId: string | null, name: string, channelId: string | null = null): CarRow => ({
   kind,
   orgId: ORG_ID,
+  orgName: "Acme",
   channelId,
   whoId,
   name,
@@ -85,10 +86,10 @@ test("with their leave, Siri has everyone they can call by name and where each c
   const at = { server: serverUrl(), user: me, orgId: ORG_ID };
   expect(left).toEqual([
     [
-      { id: "a-iris", name: "Iris", target: { ...at, channelId: "dm-iris" } },
+      { id: "a-iris", name: "Iris", org: "Acme", target: { ...at, channelId: "dm-iris" } },
       // No conversation with them yet: calling opens it.
-      { id: "a-otto", name: "Otto", target: { ...at, agentId: "a-otto" } },
-      { id: "u-rita", name: "Rita Alves", target: { ...at, userId: "u-rita" } },
+      { id: "a-otto", name: "Otto", org: "Acme", target: { ...at, agentId: "a-otto" } },
+      { id: "u-rita", name: "Rita Alves", org: "Acme", target: { ...at, userId: "u-rita" } },
     ],
   ]);
   forgetNames("https://other.example.com");

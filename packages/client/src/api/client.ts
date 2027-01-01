@@ -534,6 +534,7 @@ export interface OpenedWorkspace {
 export interface CarRow {
   kind: "call" | "agent" | "person";
   orgId: string;
+  orgName: string;
   channelId: string | null;
   whoId: string | null;
   name: string;

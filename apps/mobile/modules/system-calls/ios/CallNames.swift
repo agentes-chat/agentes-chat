@@ -7,6 +7,8 @@ struct CallNames: Codable, Equatable {
     /// The agent or the person.
     let id: String
     let name: String
+    /// Their workspace's name.
+    let org: String
     let target: CallTarget
   }
 
@@ -31,6 +33,14 @@ struct CallNames: Codable, Equatable {
     }
     let near = named.filter { name in words.allSatisfy { word in name.words.contains { Self.sounds($0, word) } } }
     return (near.map(\.who), false)
+  }
+
+  /// How Siri says each of these, for the person to pick one: by name, with the workspace where another has the same.
+  static func titles(_ who: [Someone]) -> [String] {
+    who.map { one in
+      let same = who.filter { words($0.name) == words(one.name) }.count > 1
+      return same && !one.org.isEmpty ? "\(one.name) (\(one.org))" : one.name
+    }
   }
 
   private static func words(_ text: String) -> [String] {

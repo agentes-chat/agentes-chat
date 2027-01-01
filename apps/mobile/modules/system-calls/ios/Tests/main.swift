@@ -582,7 +582,7 @@ test("the list of who was called keeps the newest, and no more than the phone sh
 test("whom Siri is asked to call is found by all of a name, a part of it, or how it sounds") {
   let names = CallNames(
     people: ["Iris", "João Prado", "João Lima", "Bia", "Otto Kern", "田中 太郎"].map {
-      CallNames.Someone(id: $0, name: $0, target: ["orgId": "o1", "userId": $0])
+      CallNames.Someone(id: $0, name: $0, org: "Acme", target: ["orgId": "o1", "userId": $0])
     })
   let sure = { (said: String) in names.called(said).sure ? names.called(said).who.map(\.name) : [] }
   expect(sure("iris"), ["Iris"])
@@ -602,6 +602,15 @@ test("whom Siri is asked to call is found by all of a name, a part of it, or how
   // Bia, but any name of three letters is that close to another.
   expect(maybe("Mia"), [])
   expect(maybe("Aires"), [])
+}
+
+test("Siri tells two by the same name apart by where they work, and says anybody else by name alone") {
+  let names = CallNames(
+    people: [("Iris", "Acme"), ("iris", "Northwind"), ("Bia", "Acme")].enumerated().map { n, who in
+      CallNames.Someone(id: "\(n)", name: who.0, org: who.1, target: [:])
+    })
+  expect(CallNames.titles(names.called("Iris").who), ["Iris (Acme)", "iris (Northwind)"])
+  expect(CallNames.titles(names.called("Bia").who), ["Bia"])
 }
 
 if failed > 0 {

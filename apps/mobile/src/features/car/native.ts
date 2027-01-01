@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
-import { type AppStateStatus, DeviceEventEmitter, Platform } from "react-native";
+import { AppState, type AppStateStatus, DeviceEventEmitter, Platform } from "react-native";
 
 /**
  * CarPlay (ADR 0356) is native and runs with none of this JavaScript (apps/mobile/carplay): what the two need of each
@@ -31,4 +31,7 @@ export function followPhoneWindow(link = carLink) {
     else emit(event, ...args);
   };
   link.addListener("onPhone", ({ state }) => tell(state));
+  // Called from a car, this code starts with the phone locked, and with the system's word for how the app is.
+  const now = link.phone();
+  if (now && now !== AppState.currentState) tell(now);
 }

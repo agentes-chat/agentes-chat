@@ -148,6 +148,11 @@ Two parts of the iPhone app are in a build only when told, by a repository varia
   carries it before that can't be signed. To try it in a car before anyone else has it, run the workflow as above with
   `in_car`.
 
+Before the first build with either, register Siri's extension by hand on Apple's developer site: the identifier
+`chat.agentes.app.CallIntents`, with **App Groups** on and the app's group, `group.chat.agentes.app`, picked. Automatic
+signing registers no identifier that shares a group: the archive stops at "No profiles for
+'chat.agentes.app.CallIntents' were found".
+
 The Simulator tries them only in part. It has no phone's call screen and ends every call for lack of one, unless
 `carplay/Demo/PhoneScreen` is installed there; it takes no push made for calls, and it has no Siri to talk to. Run with
 **carplay** (instead of a build), the workflow opens the car's screens on the Simulator's CarPlay with a made-up team,

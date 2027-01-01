@@ -33,10 +33,11 @@ export type SystemSaid =
   /** Somebody is called from there, the phone's list or a car. `id`: the system calls already; none, it took no call. */
   | { what: "call"; id?: string; target: CallTarget; name?: string };
 
-/** Somebody Siri can call, by name. */
+/** Somebody Siri can call, by name. `org`: their workspace's name, which tells two by the same name apart. */
 export interface CallName {
   id: string;
   name: string;
+  org: string;
   target: CallTarget;
 }
 

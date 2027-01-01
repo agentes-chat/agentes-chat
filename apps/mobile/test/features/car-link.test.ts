@@ -10,7 +10,11 @@ const emitter = {
   },
 };
 mock.module("expo", () => ({ requireOptionalNativeModule: () => null }));
-mock.module("react-native", () => ({ Platform: { OS: "android" }, DeviceEventEmitter: emitter }));
+mock.module("react-native", () => ({
+  Platform: { OS: "android" },
+  DeviceEventEmitter: emitter,
+  AppState: { currentState: "active" },
+}));
 const { followPhoneWindow } = await import("../../src/features/car/native");
 
 /** The phone's own window while a car shows the app; null with no car. */
@@ -52,4 +56,10 @@ test("the phone is locked and opened again while the car shows the app, which th
   phone = "active";
   changed?.({ state: "active" });
   expect(heard).toEqual(["background", "active"]);
+});
+
+test("the app's code starts for a call from the car, with the phone locked: the app is behind from the first", () => {
+  phone = "background";
+  followPhoneWindow(link);
+  expect(heard).toEqual(["background"]);
 });

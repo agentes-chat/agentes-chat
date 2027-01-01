@@ -31,6 +31,7 @@ export interface CarRow {
   id: string;
   kind: "call" | "agent" | "person";
   orgId: string;
+  orgName: string;
   /** The conversation the call is in; null: they have none yet, and calling opens it. */
   channelId: string | null;
   /** Whom it calls; null: a call going on. */
@@ -57,7 +58,7 @@ const clip = (s: string, max: number) => {
 
 type Membership = Awaited<ReturnType<typeof listMemberships>>[number];
 /** A row and where it goes among the others. */
-type Placed = { row: CarRow; calling: boolean; at: number };
+type Placed = { row: Omit<CarRow, "orgName">; calling: boolean; at: number };
 
 export interface CarOptions {
   now?: Date;
@@ -103,6 +104,7 @@ export async function carSnapshotOf(
       .slice(0, options.rows ?? CAR_ROWS)
       .map(({ row, org }) => ({
         ...row,
+        orgName: org,
         name: clip(row.name, NAME_MAX),
         line: clip(several ? [row.line, org].filter(Boolean).join(" · ") : row.line, LINE_MAX),
       }));
@@ -151,7 +153,7 @@ async function placeRows(
       .filter((call) => call.kind === "dm" && !call.guest)
       .flatMap((call) => call.participants.filter((p) => !p.guest).map((p) => [p.id, call.channelId] as const)),
   );
-  const placed = (row: Omit<CarRow, "orgId" | "channelId">): Placed => {
+  const placed = (row: Omit<CarRow, "orgId" | "orgName" | "channelId">): Placed => {
     const talk: DmSummary | undefined = talks.get(row.id);
     const calling = withMe.get(row.id);
     return {

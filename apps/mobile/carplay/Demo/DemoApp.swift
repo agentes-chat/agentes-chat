@@ -91,7 +91,7 @@ enum DemoSiri {
       $0 is CPTemplateApplicationScene && $0.activationState == .foregroundActive
     }) { try? await Task.sleep(nanoseconds: 500_000_000) }
     CallNames(
-      people: (team.agents + team.people).map { .init(id: $0.id, name: $0.name, target: $0.target(session)) }
+      people: (team.agents + team.people).map { .init(id: $0.id, name: $0.name, org: "", target: $0.target(session)) }
     ).leave()
     guard let who = CallNames.left()?.called(name).who.first else { return NSLog("AGENTES Siri knows no %@", name) }
     let person = INPerson(

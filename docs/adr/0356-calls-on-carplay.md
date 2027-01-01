@@ -56,5 +56,8 @@ nothing of people. A communication app has to place its calls through the phone'
   way out was there again at the first press in 10 of 11, and at the second in the other. A real car may do otherwise.
 - Whether Siri calls with the phone locked is the system's to say: some developers report that it asks to unlock first.
   A tap on the list needs no unlocking.
+- The names Siri is told go to Apple alone, once the person lets Siri use the app, and the phone forgets them as they
+  sign out. The store's privacy answers stay as they are: an app says what it and its partners collect, and isn't
+  [responsible for what Apple does](https://developer.apple.com/app-store/app-privacy-details/).
 - Android Auto reads messages (ADR 0354) and has no calls yet: Google takes calling apps only in internal and closed
   tests ([distribution](https://developer.android.com/training/cars/distribute)).

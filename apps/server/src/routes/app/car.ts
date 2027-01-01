@@ -7,6 +7,7 @@ const CarRow = z
     id: z.string().openapi({ description: "The same while the row is about the same thing." }),
     kind: z.enum(["call", "agent", "person"]),
     orgId: z.uuid(),
+    orgName: z.string().openapi({ description: "The workspace it is in." }),
     channelId: z.uuid().nullable().openapi({
       description: "The conversation the call is in. Null: you have none with them yet, and calling opens it.",
     }),

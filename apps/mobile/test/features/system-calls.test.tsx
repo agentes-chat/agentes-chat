@@ -38,6 +38,7 @@ const native = {
   over: async (call: string, why: string, onlyRinging: boolean) =>
     void told.push([onlyRinging ? "ring over" : "over", call, why]),
   forget: async (server: string, user: string) => void told.push(["forget", server, user]),
+  names: async () => undefined,
   addListener: (_: "onCall", hear: typeof say) => {
     say = hear;
     return { remove: () => undefined };
