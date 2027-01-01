@@ -4,12 +4,10 @@ import { questionWorkTitle, workIsOver, worksBelow } from "@agenteschat/client/l
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import { useQueryClient } from "@tanstack/react-query";
-import { HeaderHeightContext } from "expo-router/react-navigation";
 import {
   type ComponentRef,
   startTransition,
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -48,6 +46,7 @@ import { FirstUse } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { useSystemBar } from "../shared/UnderBar";
 import { useUnanswered } from "../shared/unanswered";
 import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore, DOCK_STAYS } from "./ask-store";
@@ -698,8 +697,8 @@ function Chat({
   // Only a floating header needs an inset in the list. The native Android header already laid the
   // entire screen out below it, including the wallpaper and pinned messages.
   // Peeked at from the list (iOS's long press): no bar and no composer, only its title at the top of the plate (no
-  // stack's header there to measure: read without `useHeaderHeight`, which throws where there is none).
-  const barHeight = useContext(HeaderHeightContext) ?? 0;
+  // stack's header there to measure).
+  const barHeight = useSystemBar().height ?? 0;
   const headerHeight = peeking ? PEEK_BAR : OPAQUE_BAR && pane === null ? 0 : barHeight;
   const { band: topBand, hold: topHold } = barFade(headerHeight);
   // Android: the bar's own band, exactly its height, in the page's color: the bar and the conversation are one ground,

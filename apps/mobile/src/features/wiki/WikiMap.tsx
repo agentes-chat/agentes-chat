@@ -11,13 +11,12 @@ import {
   wikiViewOf,
 } from "@agenteschat/client/lib/wiki-scene";
 import { Stack, useIsFocused } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { PageStatusBar } from "@/features/shared/UnderBar";
+import { PageStatusBar, useSystemBar } from "@/features/shared/UnderBar";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import { Button, Filters, Icon, IconButton, insetPastFold, Segmented, Text, useFoldRoom, useTheme } from "@/ui";
@@ -118,7 +117,7 @@ function NightMap() {
   const dir = useDirectory();
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useSystemBar().height ?? 0;
   const { height } = useWindowDimensions();
   // Folded like a book (ADR 0212), the line that opens the page (a button as wide as the screen) keeps to the half
   // past the fold; the night passes under it.

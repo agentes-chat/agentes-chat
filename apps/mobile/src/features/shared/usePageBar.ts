@@ -1,9 +1,9 @@
-import { HeaderHeightContext } from "expo-router/react-navigation";
-import { useContext, useMemo } from "react";
+import { useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { needsHeaderBlur } from "@/lib/nav";
 import { usePane } from "@/ui/pane";
+import { useSystemBar } from "./UnderBar";
 
 /** The bar's height where no stack measures one (a peek, which has no bar): the iPhone's. */
 const PEEK_BAR = 44;
@@ -40,15 +40,20 @@ export function usePageBar(): {
   end: (buttons: number, word?: string) => number;
 } {
   const { top } = useSafeAreaInsets();
-  // The stack's own measure (Android's toolbar is taller than iOS's bar, a pane's bar is its own), read without
-  // `useHeaderHeight`, which throws where no stack's header is.
-  const measured = useContext(HeaderHeightContext);
+  // The stack's own measure: Android's toolbar is taller than iOS's bar, a pane's bar is its own.
+  const { height: measured, lowered } = useSystemBar();
   const inPane = usePane() !== null;
   const bar = measured || top + PEEK_BAR;
-  const under = measured && !inPane ? UNDER_BUTTONS : 0;
+  const inStack = Boolean(measured) && !inPane;
+  const under = inStack ? UNDER_BUTTONS : 0;
+  const from = top + (inStack ? lowered : 0);
   const { fontScale } = useWindowDimensions();
   return useMemo(
-    () => ({ bar, row: { top, height: bar - top - under }, end: under ? capsuleRoom(fontScale) : endRoom }),
-    [bar, top, under, fontScale],
+    () => ({
+      bar,
+      row: { top: from, height: bar - from - under },
+      end: under ? capsuleRoom(fontScale) : endRoom,
+    }),
+    [bar, from, under, fontScale],
   );
 }
