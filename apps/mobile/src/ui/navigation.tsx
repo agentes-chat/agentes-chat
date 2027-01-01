@@ -30,6 +30,8 @@ import {
   isStill,
   landsOnRoot,
   overTabs,
+  resetTo,
+  routesUp,
   STILL_PARAM,
   type StackRoute,
   withConversationUnder,
@@ -309,16 +311,19 @@ function usePutUnder(put: ((routes: readonly StackRoute[], key: string) => objec
   const route = useRoute();
   const done = useRef(false);
   const ready = put !== null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as soon as it is known
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as soon as it is known and the screen is up
   useEffect(() => {
     if (!put || done.current) return;
-    done.current = true;
     const state = navigation.getState();
-    const routes = state && put(state.routes, route.key);
+    // A screen made ready for a tap on an iPhone's preview is not up yet. Once it is, its `navigation` is another.
+    if (!state || !routesUp(state).some((r) => r.key === route.key)) return;
+    done.current = true;
+    const routes = put(state.routes, route.key);
     if (!routes) return;
-    // No `stale: false`: the navigator gives the new route its key and keeps the others as they are.
-    navigation.dispatch({ type: "RESET", payload: { index: state.index + 1, routes } });
-  }, [ready]);
+    // At once: put off, it would land after a Back pressed meanwhile and bring the screen up again. The navigator gives
+    // the new route its key and keeps the others as they are.
+    navigation.dispatchSync(resetTo(state, state.index + 1, routes));
+  }, [ready, navigation]);
 }
 
 /**
