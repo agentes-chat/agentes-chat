@@ -6,7 +6,7 @@ import { controls, pressable, seedState, show, tell, until } from "../render";
 const { Platform } = await import("react-native");
 const { useSharedValue } = await import("react-native-reanimated");
 const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
-const { AreaContext, ListContext } = await import("../../src/ui/area");
+const { AreaContext, ListContext, TightContext } = await import("../../src/ui/area");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { ChoiceTitle } = await import("../../src/features/menu/ChoiceTitle");
 const { MenuHost } = await import("../../src/features/menu/MenuHost");
@@ -135,6 +135,30 @@ describe("a workspace's name longer than the bar", () => {
       });
       expect(end - Number(you.width) - (starts + Number(maxWidth))).toBeGreaterThanOrEqual(air);
     });
+});
+
+// The list that a page leaves has the window's width at once, while its bar still stands in the least of it. The name was
+// given less room there than beside the page, and lost its last letters until the list came to rest.
+test("a name keeps its room as the list takes the window back from a page", async () => {
+  const room = async (width: number) => {
+    await show(
+      <SafeAreaInsetsContext.Provider value={{ top: 82, left: 0, right: 0, bottom: 34 }}>
+        <AreaContext.Provider value={{ width, most: 669 }}>
+          <TightContext.Provider value={284}>
+            <ListContext.Provider value={true}>
+              <Home />
+            </ListContext.Provider>
+          </TightContext.Provider>
+        </AreaContext.Provider>
+      </SafeAreaInsetsContext.Provider>,
+      { width: 669, height: 951 },
+    );
+    const title = controls().find((c) => c.includes(", Menu")) ?? "";
+    return styleOf(pressable(title)?.parentElement as HTMLElement).maxWidth;
+  };
+  const beside = await room(284);
+  expect(Number(beside)).toBeGreaterThan(0);
+  expect(await room(669)).toBe(beside);
 });
 
 // An iPad lays its bar out before the app hears that the window is narrower, and leaves what had no room for a moment in

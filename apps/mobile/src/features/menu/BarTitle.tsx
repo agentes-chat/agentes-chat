@@ -1,9 +1,9 @@
-import { type ReactNode, useContext } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
-import { TightContext, useAreaNow, useAreaWidth, useBarRun, useBarSides, useGroundWidth, useInList } from "@/ui/area";
+import { useAreaNow, useBarRun, useBarSides, useGroundWidth, useInList } from "@/ui/area";
 import { barAir, photoRoom } from "@/ui/bar-size";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH } from "@/ui/rhythm";
@@ -36,12 +36,10 @@ const LEAD = GLYPH - GLYPH_AIR + SPACE[3];
  * as a narrow list has it: it is given as many letters as fit then.
  */
 export function useBarRoom({ end, led = true }: { end?: number; led?: boolean } = {}) {
-  const width = useAreaWidth();
-  const least = Math.min(width, useContext(TightContext) ?? width);
-  const { from, to, kept } = useBarRun();
+  const { width, from, to, kept } = useBarRun();
   const air = barAir(ANDROID ? "android" : "ios", width, useGroundWidth());
   const bar = to - from - air - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
-  return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
+  return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? width : undefined) };
 }
 
 /** What names the bar starts over the list's pictures, whatever the bar keeps at its side, or past a window's buttons. */

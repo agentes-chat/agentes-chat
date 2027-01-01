@@ -95,9 +95,9 @@ function useWindowButtons(): boolean {
  * Where the system's bar over the screen starts and ends for what is put in it, from the screen's own start: over what
  * the list holds or past the window's own buttons, and before what it keeps at its end (`kept`, `barSides`). The system
  * lays it out again on every frame, and what it has no room for, were it for one, goes into a "…" of its own: it has to
- * fit at its narrowest.
+ * fit at its narrowest (`width`).
  */
-export function useBarRun(): { from: number; to: number; kept: number } {
+export function useBarRun(): { width: number; from: number; to: number; kept: number } {
   const { left, right } = useSafeAreaInsets();
   const part = useAreaWidth();
   const tight = Math.min(part, useContext(TightContext) ?? part);
@@ -105,7 +105,7 @@ export function useBarRun(): { from: number; to: number; kept: number } {
   const buttons = useWindowButtons();
   const run = (width: number, clock: number) => {
     const { start, end } = barSides(OS, { width, right, clock, pad: isPad(), buttons });
-    return { from: Math.max(PAGE_X, start), to: width - left - right - clock - end, kept: end };
+    return { width, from: Math.max(PAGE_X, start), to: width - left - right - clock - end, kept: end };
   };
   const whole = run(part, clock);
   const narrow = run(tight, 0);
