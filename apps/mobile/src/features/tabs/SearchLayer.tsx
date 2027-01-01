@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FADE_IN, FADE_OUT, PAGE_X, RefreshControl, RoomyPage, Text, useTheme } from "@/ui";
 import { useBleed } from "@/ui/area";
 import { BarFade } from "@/ui/BarFade";
+import { ReadableColumn } from "@/ui/ReadableColumn";
 import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { StartPullContext } from "@/ui/start-pull";
@@ -120,7 +121,9 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
           <StartPullContext value={null}>
             <RoomyPage>
               <Paper>
-                <SearchBody model={model} />
+                <ReadableColumn>
+                  <SearchBody model={model} />
+                </ReadableColumn>
               </Paper>
             </RoomyPage>
           </StartPullContext>
