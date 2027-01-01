@@ -255,7 +255,12 @@ async function shownAt(width: () => number) {
     const words = [...(text.lastElementChild?.children ?? [])].filter((el) => !hidden(el));
     return { icon: !hidden(text), words: words.map((el) => el.textContent).join(""), out: out.textContent ?? "" };
   };
-  Object.defineProperty(proto, "clientWidth", { ...client, get: width });
+  Object.defineProperty(proto, "clientWidth", {
+    ...client,
+    get(this: HTMLElement) {
+      return this === band() ? width() : client.get?.call(this);
+    },
+  });
   proto.getBoundingClientRect = function (this: HTMLElement) {
     if (!this.closest(".reconnect-band")) return rect.call(this);
     const { icon, words, out } = parts();
@@ -263,9 +268,12 @@ async function shownAt(width: () => number) {
     return this.matches(".reconnect-band__out") ? box(text, 0, out.length * 7, 18) : box(0, 0, text, 18);
   };
   globalThis.ResizeObserver = class extends Observer {
-    constructor(seen: ResizeObserverCallback) {
+    constructor(private readonly seen: ResizeObserverCallback) {
       super(seen);
-      told.push(() => seen([], this));
+    }
+    // The band's alone: the rest of the page would measure a page with no layout.
+    override observe(el: Element) {
+      if (el.matches(".reconnect-band")) told.push(() => this.seen([], this));
     }
   };
   await down(`/org/${ORG_ID}/c/${ENG_ID}`);
