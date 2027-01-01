@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet } from "react-native";
 import { type HeaderAction, PersonAvatar, useOwnFoot } from "@/ui";
 import { router } from "@/ui/navigation";
-import { PAGE_X } from "@/ui/page";
+import { BAR_PHOTO, PAGE_X, photoRoom } from "@/ui/page";
 import { useBarSide } from "@/ui/pane";
 import { TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
@@ -14,7 +14,7 @@ import { usePersonPhoto } from "./photo";
 
 const ANDROID = Platform.OS === "android";
 /** Your photo at the bar's end: Material 3's bar avatar on Android (AppBarTokens.AvatarSize). */
-const PHOTO = ANDROID ? 32 : 36;
+const PHOTO = ANDROID ? 32 : BAR_PHOTO;
 /** Android's ripple around it, an icon button's. */
 const RIPPLE_RADIUS = 20;
 /** How far in from the screen's edge Android's bar ends what it holds. */
@@ -53,8 +53,8 @@ function You() {
   const { t } = useTranslation();
   const c = useColors();
   const face = useMyFace();
-  const past = PAGE_X - useBarSide();
-  const ends = ANDROID ? styles.inBar : { paddingEnd: past, minWidth: PHOTO + past };
+  const side = useBarSide();
+  const ends = ANDROID ? styles.inBar : photoRoom(side);
   return (
     <Pressable
       onPress={() => router.push("/me")}

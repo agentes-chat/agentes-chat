@@ -14,3 +14,15 @@ export function barSide(os: OS, width: number, pad: boolean): number {
   if (pad) return 10;
   return width >= LARGE_IPHONE ? 20 : 16;
 }
+
+/** What the buttons of an iPad's window take at the start of its bar, where it has them (`useBarStart`). */
+export const WINDOW_BUTTONS = 68;
+
+/** Your photo at the end of a place's bar on an iPhone, and a finger's room around it. */
+export const BAR_PHOTO = 36;
+const PHOTO_ROOM = 44;
+/** That room, by what the bar keeps past it: the photo ends over the end of what the list holds. */
+export function photoRoom(side: number): { width: number; paddingEnd: number } {
+  const paddingEnd = PAGE_X - side;
+  return { width: Math.max(PHOTO_ROOM, BAR_PHOTO + paddingEnd), paddingEnd };
+}

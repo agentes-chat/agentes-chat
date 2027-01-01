@@ -4,7 +4,8 @@ import { Platform, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useOwnFoot, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useBarSide, useContentWidth, usePane } from "@/ui/pane";
+import { photoRoom } from "@/ui/page";
+import { useBarSide, useBarStart, useContentWidth, usePane } from "@/ui/pane";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
@@ -20,9 +21,9 @@ const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
 /**
- * What ends the bar, with the air before it: you, and beside you the "+" of a wide window. An iPhone wants some 16 points
- * between the box of what starts a bar and that of what ends it, or it puts both away in a "…" of its own, which opens
- * nothing: here they are 18 apart.
+ * What ends the bar, with the air before it: you, and beside you the "+" of a wide window. An iPhone, or an iPad, wants
+ * some 16 points between the box of what starts a bar and that of what ends it, or it puts both away in a "…" of its own,
+ * which opens nothing: here they are 18 apart.
  */
 const YOU = ANDROID ? 52 : 62;
 const YOU_AND_NEW = ANDROID ? 96 : 114;
@@ -36,14 +37,18 @@ const LARGE = systemText("title1", weights.bold);
 export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.lineHeight ?? 34, TITLE.size) };
 
 /**
- * The room of what names the bar: from over the list's pictures, whatever the bar keeps at its sides, to what ends it
- * (you, unless said).
+ * The room of what names the bar: from over the list's pictures, whatever the bar keeps at its sides, or from past the
+ * window's own buttons, to what ends it (you, unless said).
  */
 export function useBarRoom(end?: number): { marginLeft: number; maxWidth: number } {
   const atFoot = useOwnFoot();
   const side = useBarSide();
-  const room = useContentWidth() - PAGE_X - side + (usePane() ? IN_PANE : 0);
-  return { marginLeft: PAGE_X - side, maxWidth: room - (end ?? (atFoot ? YOU : YOU_AND_NEW)) };
+  const start = useBarStart();
+  const begins = Math.max(PAGE_X, start);
+  const room = useContentWidth() - begins - side + (usePane() ? IN_PANE : 0);
+  // Where a bar keeps less at its end, your photo's room is more than a finger's.
+  const photo = ANDROID ? 0 : photoRoom(side).width - TOUCH;
+  return { marginLeft: begins - start, maxWidth: room - (end ?? (atFoot ? YOU : YOU_AND_NEW) + photo) };
 }
 
 const openWorkspaces = () => router.push("/workspaces-sheet");

@@ -30,46 +30,56 @@ function Picked({ action }: { action: string }) {
   return <ChoiceTitle y={useSharedValue(0)} title="2 selecionados" action={action} onClose={() => {}} />;
 }
 
-/** How wide an iPhone is, and what its bar keeps at each side: read off the Simulator. */
-const IPHONES = [
-  [375, 16],
-  [402, 16],
-  [420, 20],
-  [440, 20],
-] as const;
 /** Where the list's pictures start and its controls end. */
 const EDGE = 20;
+/** What an iPad's window keeps at the start of its bar for its own buttons, past the bar's side. */
+const PAD_START = 78;
+const IPAD = { width: 1032, height: 1376 };
+/**
+ * A window, the screen it is on where that is larger, and where its bar starts and ends for what stands in it: read off
+ * the Simulator.
+ */
+const WINDOWS = [
+  { of: "an iPhone 375 wide", width: 375, bar: [16, 359] },
+  { of: "an iPhone 402 wide", width: 402, bar: [16, 386] },
+  { of: "an iPhone Air", width: 420, bar: [20, 400] },
+  { of: "an iPhone Pro Max", width: 440, bar: [20, 420] },
+  { of: "an iPad, in a window as narrow as it gets", screen: IPAD, width: 375, bar: [PAD_START, 365] },
+  { of: "an iPad, in a window half the screen", screen: IPAD, width: 507, bar: [PAD_START, 497] },
+];
+
+afterEach(() => void Object.assign(Platform, { isPad: false }));
 
 // With less than some 16 points between the two, an iPhone puts what starts a bar and what ends it away in a "…" of its
 // own: the menu, the workspace's name and the way to Você were gone, and the "…" opened nothing.
 describe("a workspace's name longer than the bar", () => {
-  for (const [width, side] of IPHONES)
-    test(`on a screen ${width} wide it starts on the list's edge and leaves your photo its room`, async () => {
+  for (const { of, screen, width, bar } of WINDOWS)
+    test(`on ${of} it starts on the list's edge or past the window's buttons, and leaves your photo its room`, async () => {
+      const [start = 0, end = 0] = bar;
+      Object.assign(Platform, { isPad: screen !== undefined });
       const state = seedState();
       const org = state.me?.organizations[0];
       if (!org) throw new Error("no workspace in the seed");
       org.name = "Construtora Andrade e Filhos Engenharia";
-      await show(<Home />, { state, width });
+      await show(<Home />, { state, width, ...(screen ? { screen } : {}) });
       const name = controls().find((c) => c.startsWith(org.name)) ?? "";
       const { maxWidth, marginLeft } = styleOf(pressable(name)?.parentElement as HTMLElement);
-      const starts = side + Number(marginLeft);
-      expect(starts).toBe(EDGE);
       const you = styleOf(pressable("You") as HTMLElement);
-      expect(width - side - Number(you.width) - starts - Number(maxWidth)).toBeGreaterThanOrEqual(16);
-      expect(side + Number(you.paddingEnd)).toBe(EDGE);
+      const starts = start + Number(marginLeft);
+      expect(end - Number(you.width) - (starts + Number(maxWidth))).toBeGreaterThanOrEqual(16);
+      expect({ starts, photo: end - Number(you.paddingEnd) }).toEqual({
+        starts: Math.max(EDGE, start),
+        photo: width - EDGE,
+      });
     });
 });
 
-describe("on an iPad, whose bar keeps 10 at each side", () => {
-  afterEach(() => void Object.assign(Platform, { isPad: false }));
-
-  test("a place's name and your photo stand as far from its sides as on an iPhone", async () => {
-    Object.assign(Platform, { isPad: true });
-    await show(<DriveScreen />, { width: 744 });
-    const name = styleOf(on().getByRole("heading", { name: "Drive" }));
-    expect(10 + Number(name.marginLeft)).toBe(EDGE);
-    expect(10 + Number(styleOf(pressable("You") as HTMLElement).paddingEnd)).toBe(EDGE);
-  });
+test("on an iPad's whole screen, whose bar keeps 10 at each side, both stand as far from its sides as on an iPhone", async () => {
+  Object.assign(Platform, { isPad: true });
+  await show(<DriveScreen />, { width: 744 });
+  const name = styleOf(on().getByRole("heading", { name: "Drive" }));
+  expect(10 + Number(name.marginLeft)).toBe(EDGE);
+  expect(10 + Number(styleOf(pressable("You") as HTMLElement).paddingEnd)).toBe(EDGE);
 });
 
 describe("the count of what is picked", () => {
