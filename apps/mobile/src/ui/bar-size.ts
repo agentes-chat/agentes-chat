@@ -42,9 +42,12 @@ const BY_CLOCK = 16;
  * on its line (`clockOnBar`): `barSide`, but before that clock, and nothing more by the side of an iPhone Duo that has
  * the clock and the bar's own buttons (`right`, the window's inset there).
  */
-export function barSides(os: OS, width: number, right: number, clock: number): { start: number; end: number } {
+export function barSides(
+  os: OS,
+  { width, right, clock, pad }: { width: number; right: number; clock: number; pad: boolean },
+): { start: number; end: number } {
   "worklet";
-  const start = barSide(os, width);
+  const start = barSide(os, width, pad);
   return { start, end: clock > 0 ? BY_CLOCK : os === "ios" && right > 0 ? 0 : start };
 }
 

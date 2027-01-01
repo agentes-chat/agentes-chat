@@ -1,8 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { AtFoot } from "../foot";
 import { styleOf } from "../native";
 import { controls, pressable, seedState, show } from "../render";
 
+const { Platform } = await import("react-native");
 const { useSharedValue } = await import("react-native-reanimated");
 const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
@@ -26,18 +27,22 @@ const WINDOWS = [
   { of: "an iPhone Pro Max", width: 440, bar: [20, 420], photo: 420 },
   { of: "a closed iPhone Duo", width: 466, height: 678, right: 84, top: 0, bar: [20, 382], photo: 362 },
   { of: "an iPhone Duo open upright", width: 669, height: 951, top: 82, bar: [20, 525], photo: 521, air: 28 },
+  { of: "an iPad mini", isPad: true, width: 744, height: 1133, top: 32, bar: [10, 734], photo: 724, air: 28 },
 ];
 
 // With too little air between the two, an iPhone puts what starts a bar and what ends it away in a "…" of its own: the
 // menu, the workspace's name and the way to Você were gone, and the "…" opened nothing.
 describe("a workspace's name longer than the bar", () => {
-  for (const { of, width, height = 874, right = 0, top = 62, bar, photo, air = 16 } of WINDOWS)
+  afterEach(() => void Object.assign(Platform, { isPad: false }));
+
+  for (const { of, isPad = false, width, height = 874, right = 0, top = 62, bar, photo, air = 16 } of WINDOWS)
     test(`on ${of} it starts on the list's edge and leaves your photo its room`, async () => {
       const [start = 0, end = 0] = bar;
       const state = seedState();
       const org = state.me?.organizations[0];
       if (!org) throw new Error("no workspace in the seed");
       org.name = "Construtora Andrade e Filhos Engenharia";
+      Object.assign(Platform, { isPad });
       await show(
         <SafeAreaInsetsContext.Provider value={{ top, left: 0, right, bottom: 34 }}>
           <AtFoot>

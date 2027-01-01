@@ -6,6 +6,7 @@ import { barSides, clockOnBar } from "./bar-size";
 import { readableSide } from "./readable";
 
 const OS = Platform.OS === "android" ? "android" : "ios";
+const isPad = () => Platform.OS === "ios" && Platform.isPad;
 
 /** A column of a large window (ADR 0212, `features/columns`). */
 export interface Area {
@@ -87,7 +88,7 @@ export function useBarEnd(): { at: number; kept: number } {
   const tight = Math.min(part, useContext(TightContext) ?? part);
   const clock = useClockOnBar();
   const ends = (width: number, clock: number) => {
-    const kept = barSides(OS, width, right, clock).end;
+    const kept = barSides(OS, { width, right, clock, pad: isPad() }).end;
     return { at: width - left - right - clock - kept, kept };
   };
   const whole = ends(part, clock);
@@ -100,7 +101,8 @@ export function useBarSides(): SharedValue<{ start: number; end: number }> {
   const { right } = useSafeAreaInsets();
   const clock = useClockOnBar();
   const now = useAreaNow();
-  return useDerivedValue(() => barSides(OS, now.get(), right, clock), [right, clock]);
+  const pad = isPad();
+  return useDerivedValue(() => barSides(OS, { width: now.get(), right, clock, pad }), [right, clock, pad]);
 }
 
 /**

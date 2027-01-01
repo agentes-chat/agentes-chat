@@ -1,14 +1,18 @@
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import Animated, { type SharedValue } from "react-native-reanimated";
-import { Icon, Pressable, TakesOver, Text, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, Pressable, TakesOver, Text, useTheme } from "@/ui";
 import { SPACE, TOUCH } from "@/ui/rhythm";
+import { useFontScale } from "@/ui/text-scale";
 import { widthOf } from "@/ui/word-width";
 import { BAR_NAME, BarName, barTitle, GLYPH, useBarRoom, useBarStart } from "./BarTitle";
 
-/** What the system's button that ends the bar takes around its word ("Change"). */
-const BUTTON = 36;
-/** How large the system writes that word. */
-const WORD = 17;
+const ANDROID = Platform.OS === "android";
+/** What the button that ends the bar takes around its word ("Change"). */
+const BUTTON = ANDROID ? 12 : 36;
+/** How large that word is written, and the most it grows with the text size: in an iPhone's own button, never. */
+const WORD = ANDROID ? 14 : 17;
+const GROWS = ANDROID ? CHROME_MAX_SCALE : 1;
 /** What the glyph lacks of a finger's room, on each side of it. */
 const AROUND = (TOUCH - GLYPH) / 2;
 
@@ -30,7 +34,8 @@ export function ChoiceTitle({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const room = useBarRoom({ end: BUTTON + WORD * widthOf(action) });
+  const word = WORD * Math.min(GROWS, Math.max(1, useFontScale())) * widthOf(action);
+  const room = useBarRoom({ end: BUTTON + word });
   const starts = useBarStart();
   return (
     <TakesOver>

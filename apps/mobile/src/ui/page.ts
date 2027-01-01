@@ -8,8 +8,10 @@ export const PAGE_X = 20;
 
 /** As wide as the narrowest of the large iPhones (Plus, Max, Air). */
 const LARGE_IPHONE = 414;
-/** What the system keeps at each side of a bar that wide before what stands in it: an iPhone more in a large one. */
-export function barSide(os: OS, width: number): number {
+/** What the system keeps at each side of a bar that wide before what stands in it: an iPhone more in a large one, an iPad less. */
+export function barSide(os: OS, width: number, pad: boolean): number {
   "worklet";
-  return os === "ios" && width >= LARGE_IPHONE ? 20 : 16;
+  if (os === "android") return 16;
+  if (pad) return 10;
+  return width >= LARGE_IPHONE ? 20 : 16;
 }
