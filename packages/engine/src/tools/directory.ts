@@ -36,7 +36,7 @@ const SCHEMA_CHARS = 1_500;
  * that never saw them finds them out by failing (`browser_do`'s steps, 4,000 characters, took it five calls).
  */
 const BEST_SAID_CHARS = 3_000;
-export const WHOLE_SCHEMA_CHARS = 14_000;
+export const WHOLE_SCHEMA_CHARS = 11_000;
 /** Listed tools whose input an `EVERY_TOOL` search shows: the best matches only, so an answer stays small. */
 const EVERY_INPUTS = 3;
 

@@ -12,6 +12,7 @@ import { createScheduleToolSource } from "../src/schedule-tools";
 import { requestSecretTool } from "../src/secret-request-tool";
 import { compactSchema, WHOLE_SCHEMA_CHARS } from "../src/tools/directory";
 import { type JsonSchema, validateJson } from "../src/tools/json-schema";
+import { toBrainSchema } from "../src/tools/schema-compat";
 import { workspaceActionTool } from "../src/workspace-actions";
 
 /*
@@ -21,31 +22,37 @@ import { workspaceActionTool } from "../src/workspace-actions";
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The one branch of an `anyOf` a value is written under, by its `kind`; any other schema as it is. */
-const branchOf = (schema: JsonSchema, value: unknown): JsonSchema =>
-  ((schema.anyOf as JsonSchema[] | undefined) ?? []).find((branch) => {
-    const kind = (branch.properties as Record<string, JsonSchema>).kind?.enum as unknown[];
-    return isObject(value) && kind.includes(value.kind);
-  }) ?? schema;
+/** The member of an `anyOf` a value is written under; any other schema as it is. */
+const memberFor = (schema: JsonSchema, value: unknown): JsonSchema =>
+  (schema.anyOf as JsonSchema[] | undefined)?.find((s) => validateJson(s, value).length === 0) ?? schema;
 
-/** What is left of `value` once such a host wrote it. */
+/** A map under keys the model picks. An open object that names fields has to name them all: not every host reads "open". */
+const isFreeMap = (schema: JsonSchema) => schema.additionalProperties === true && !schema.properties;
+
+/** What is left of `value` once such a host wrote it: nothing of another type than its schema's, nor out of its order. */
 function asStrictHost(given: JsonSchema, value: unknown): unknown {
-  const schema = branchOf(given, value);
+  const schema = memberFor(given, value);
+  if (schema.anyOf || validateJson(schema, value).length > 0) return undefined;
   if (Array.isArray(value)) return value.map((v) => asStrictHost((schema.items ?? {}) as JsonSchema, v));
-  if (!isObject(value)) return value;
+  if (!isObject(value) || isFreeMap(schema)) return value;
   const declared = (schema.properties ?? {}) as Record<string, JsonSchema>;
+  const order = Object.keys(declared);
+  let last = -1;
   return Object.fromEntries(
-    Object.entries(value).flatMap(([key, v]) =>
-      declared[key] ? [[key, asStrictHost(declared[key], v)]] : schema.additionalProperties === true ? [[key, v]] : [],
-    ),
+    Object.entries(value).flatMap(([key, v]) => {
+      const at = order.indexOf(key);
+      if (at <= last) return [];
+      last = at;
+      return [[key, asStrictHost(declared[key] ?? {}, v)]];
+    }),
   );
 }
 
 /** `value` as an object that notes in `missing` each field read from it that its schema doesn't declare. */
 function watched(given: JsonSchema, value: unknown, missing: Set<string>, path: string): unknown {
   if (typeof value !== "object" || value === null) return value;
-  const schema = branchOf(given, value);
-  if (schema.additionalProperties === true) return value;
+  const schema = memberFor(given, value);
+  if (isFreeMap(schema)) return value;
   return new Proxy(value, {
     get(target, key) {
       const v = Reflect.get(target, key);
@@ -183,40 +190,67 @@ const named = (tools: readonly ToolDefinition[], name: string) => {
   return tool;
 };
 const nobody = {} as ToolContext;
-const createWidget = named(await createDashboardToolSource({} as never).tools(nobody), "create_widget").inputSchema;
+const dashboards = createDashboardToolSource({} as never);
+/** The run of a widget's own update, which lists `update_widget` alone. */
+const widgetRun = {
+  orgId: "org",
+  triggerMessageId: "message",
+  background: true,
+  db: {
+    select: () => ({
+      from: () => ({
+        where: async () => [
+          {
+            meta: {
+              routineBrief: {
+                routineId: "routine",
+                routineRunId: "run",
+                deliverTo: { channelId: "channel" },
+                widget: { widgetId: "widget", dashboardId: "board" },
+              },
+            },
+          },
+        ],
+      }),
+    }),
+  },
+} as unknown as ToolContext;
+const createWidget = named(await dashboards.tools(nobody), "create_widget").inputSchema;
+const updateWidget = named(await dashboards.tools(widgetRun), "update_widget").inputSchema;
 const field = (schema: JsonSchema, name: string) => (schema.properties as Record<string, JsonSchema>)[name] ?? {};
-const widgetData = field(createWidget, "data");
 
 for (const [kind, specs] of Object.entries(FULL)) {
   test(`a ${kind} widget can be written whole by a host that holds the model to the schema`, () => {
-    for (const spec of specs) {
-      expect(validateWidgetSpec(asStrictHost(widgetData, spec))).toEqual({ ok: true, spec });
-      const missing = new Set<string>();
-      expect(validateWidgetSpec(watched(widgetData, spec, missing, kind)).ok).toBe(true);
-      expect([...missing]).toEqual([]);
+    for (const data of [field(createWidget, "data"), field(updateWidget, "data")]) {
+      for (const spec of specs) {
+        expect(validateWidgetSpec(asStrictHost(data, spec))).toEqual({ ok: true, spec });
+        const missing = new Set<string>();
+        expect(validateWidgetSpec(watched(data, spec, missing, kind)).ok).toBe(true);
+        expect([...missing]).toEqual([]);
+      }
     }
-    // The kind alone is not a whole value: such a host goes on writing.
-    expect(validateJson(branchOf(widgetData, { kind }), { kind })).not.toEqual([]);
   });
 }
 
-test("the declared fields refuse nothing the widget's own check takes", () => {
-  const loose = [
-    { kind: "kpi", value: 1, prefix: null, suffix: 5, delta: null, note: 2024, spark: null, rows: null },
-    { kind: "bars", labels: [2024, 2025], values: [1, 2], alertIndex: "0", unit: null },
-    { kind: "goal", pct: 140, line: 5 },
-    { kind: "list", rows: ["Order 12", { text: "Order 13", meta: null, tone: "late" }] },
-    { kind: "status", rows: [{ label: "API", state: "ok", value: 99, checks: null }] },
-    { kind: "text", items: [1, "two"], mood: "calm" },
-  ];
-  for (const given of loose) {
-    expect(validateWidgetSpec(given).ok).toBe(true);
-    expect(validateJson(createWidget, { title: "x", prompt: "x", schedule: "day", data: given })).toEqual([]);
-  }
+test("a widget's data is one plain object, and an `anyOf` inside it stands alone", () => {
+  // Hosts read a parameter's own `type` to turn its text into JSON, and some providers refuse a field beside an `anyOf`.
+  const data = field(createWidget, "data");
+  expect(data).toMatchObject({ type: "object", required: ["kind"] });
+  expect(data.anyOf).toBeUndefined();
+  const alone = (v: unknown): boolean =>
+    typeof v !== "object" ||
+    v === null ||
+    ((!("anyOf" in v) || Object.keys(v).length === 1) && Object.values(v).every(alone));
+  expect(alone(data)).toBe(true);
 });
 
 test("find_tools shows create_widget's input whole", () => {
   expect(compactSchema(createWidget, WHOLE_SCHEMA_CHARS)).not.toEndWith("…");
+});
+
+test("update_widget's input is small enough for the Codex CLI to pass on whole", () => {
+  // Over 5,000 bytes it drops every description, then empties deep objects (`json_schema/compaction.rs`).
+  expect(Buffer.byteLength(JSON.stringify(toBrainSchema(updateWidget)))).toBeLessThan(5_000);
 });
 
 test("a tool that carries another's input, or a free map, leaves it open", async () => {
@@ -243,7 +277,7 @@ test("a tool that carries another's input, or a free map, leaves it open", async
     [metaAds.tools.create_ad_set?.input, "targeting"],
     [metaAds.tools.create_ad?.input, "creative"],
   ] as [JsonSchema, string][])
-    expect(asStrictHost(schema, { [name]: inside })).toEqual({ [name]: inside });
+    expect(asStrictHost(field(schema, name), inside)).toEqual(inside);
 });
 
 test("request_secret can be called again with the words its answer asks for", () => {

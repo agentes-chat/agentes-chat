@@ -412,6 +412,38 @@ describe("notes and text are never cut mid-word (ADR 0135 §17)", () => {
     expect(validateWidgetSpec({ kind: "kpi", value: 1, note: "x".repeat(WIDGET_LIMITS.note) }).ok).toBe(true);
   });
 
+  test("a refusal says whether only a limit was passed: a long note or a list of too many, never a wrong shape", () => {
+    const many = <T>(x: T) => Array.from({ length: 200 }, () => x);
+    const named = many({ label: "a", value: 1 });
+    for (const data of [
+      { kind: "goal", pct: 1, line: "x", note: long },
+      { kind: "kpi", value: 1, spark: many(1) },
+      { kind: "line", labels: many("a"), values: many(1) },
+      { kind: "list", rows: many("a") },
+      { kind: "text", items: many("a") },
+      { kind: "stats", items: named },
+      {
+        kind: "stats",
+        items: [
+          { label: "a", value: 1, spark: many(1) },
+          { label: "b", value: 1 },
+        ],
+      },
+      { kind: "rank", rows: named },
+      { kind: "days", end: "2027-01-01", values: many(1) },
+      { kind: "status", rows: many({ label: "a", state: "ok" }) },
+      { kind: "funnel", steps: named },
+      { kind: "share", parts: named },
+    ])
+      expect(validateWidgetSpec(data)).toMatchObject({ ok: false, limit: true });
+    for (const data of [
+      { kind: "goal", note: long },
+      { kind: "list", rows: [] },
+      { kind: "line", labels: ["a"], values: [1, 2] },
+    ])
+      expect(validateWidgetSpec(data)).not.toHaveProperty("limit");
+  });
+
   test("data read back, and a chat chart's subtitle, end at a whole word", () => {
     const spec = widgetSpecOf({ kind: "line", labels: ["a", "b"], values: [1, 2], note: long });
     const note = spec?.kind === "line" ? (spec.note ?? "") : "";
