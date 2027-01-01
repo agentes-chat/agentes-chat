@@ -575,9 +575,9 @@ describe("Markdown tables", () => {
     test("together they fill in no more than one may, whichever stands first", () => {
       const alone = 1_000 * 10;
       expect(cells(body(wide))).toEqual([alone]);
-      expect(cells(body([wide, small, closed, wide].join("\n\n")))).toEqual([20, 3, 20, 20]);
+      expect(cells(body([wide, small, wide, closed].join("\n\n")))).toEqual([20, 3, 20, 20]);
       cleanup();
-      expect(cells(render(<Markdown source={[closed, small, wide].join("\n\n")} />).container)).toEqual([20, 3, 20]);
+      expect(cells(render(<Markdown source={[small, wide, closed].join("\n\n")} />).container)).toEqual([3, 20, 20]);
     }, 60_000);
 
     test("ordinary ones are each as they are alone", () => {
