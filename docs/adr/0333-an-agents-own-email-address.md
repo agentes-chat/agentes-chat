@@ -365,9 +365,10 @@ address is on for every agent.
 - An app from before `mail_unanswered` shows the server's sentence in `latest.text`, the phone the agent's name too, and
   opens nothing.
 - Migration 0565 adds `signature` to `agent_addresses` and `agent_mail_items`, and `mail_signature` and
-  `mail_signature_own` to `organization_settings`. The last one is unused, to be dropped once no release reads it: where
-  it was off, an agent's own signature that waited is used again. The pictures are in the platform's storage under the
-  workspace's folder until it is deleted, those nothing uses any more too.
+  `mail_signature_own` to `organization_settings`. The last one is unused: where it was off, an agent's own signature
+  that waited is used again. Queries still name it, so it leaves the schema a release before the column is dropped. The
+  pictures are in the platform's storage under the workspace's folder until it is deleted, those nothing uses any more
+  too.
 - The mailbox's list has `waits` beside `asks`: an app from before questions opens a request by its id, so `asks` goes on
   counting approvals alone. Such an app still shows the clock on a conversation that waits for an answer.
 

@@ -552,7 +552,7 @@ export const organizationSettings = pgTable("organization_settings", {
   mailNewAgents: boolean().notNull().default(true),
   /** What an agent signs with until it has its own; null: a picture made for it, on its color with the workspace's logo. */
   mailSignature: jsonb().$type<AgentSignature>(),
-  /** Unused: an agent may always have its own. Kept while a release that reads it can still be running. */
+  /** Unused: an agent may always have its own. It leaves this schema a release before its column is dropped. */
   mailSignatureOwn: boolean().notNull().default(true),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

@@ -12027,7 +12027,7 @@ export interface SignatureShown {
   ai: string;
 }
 
-/** Whose signature it is: one agent's, or every agent's (`everyone`), shown as `agentId` has it. */
+/** Whose signature it is: one agent's, or the workspace's default (`everyone`), shown as `agentId` has it. */
 export interface SignatureOf {
   agentId: string;
   everyone: boolean;
