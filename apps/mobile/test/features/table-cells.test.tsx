@@ -67,9 +67,25 @@ test("each column is as wide as it was measured, also when one measures again", 
 });
 
 test("a table of nothing but columns costs what they are, not their square", async () => {
-  const began = performance.now();
-  await drawn(20_000, []);
-  expect(performance.now() - began).toBeLessThan(10_000);
+  const cost = async (draw: Promise<unknown>) => {
+    const began = performance.now();
+    await draw;
+    return performance.now() - began;
+  };
+  // One more column each time: the widths of a table seen before are kept, and nothing measures again.
+  const table = (columns: number) => drawn(columns, []);
+  const list = (boxes: number) => {
+    const names = Array.from({ length: boxes }, (_, i) => `box ${i}`);
+    return show(
+      names.map((name) => <div key={name}>a</div>),
+      { seed: false },
+    );
+  };
+  await table(8_000);
+  await list(8_000);
+  const ratio = (await cost(table(8_001))) / (await cost(list(8_001)));
+  // Against as many plain boxes, which a busy machine slows as much: some 10 to 30 times them, and the square near 150.
+  expect(ratio).toBeLessThan(80);
 }, 60_000);
 
 describe("several tables in one text", () => {
