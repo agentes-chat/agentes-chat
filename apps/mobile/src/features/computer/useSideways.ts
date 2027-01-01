@@ -1,7 +1,7 @@
 import * as ScreenOrientation from "expo-screen-orientation";
 import { useEffect, useState } from "react";
-import { useWindowDimensions } from "react-native";
-import { holdOrientation, lockHome } from "@/lib/orientation";
+import { Dimensions, useWindowDimensions } from "react-native";
+import { holdOrientation, isLargeScreen, lockHome } from "@/lib/orientation";
 import { useContentWidth } from "@/ui/area";
 
 const { OrientationLock } = ScreenOrientation;
@@ -18,6 +18,9 @@ const lock = (to: ScreenOrientation.OrientationLock) => {
  * as that ends the app takes its own way again (`lockHome`: upright, or free on a large screen, ADR 0212). Turning the
  * phone does it; `lieDown` does it with the phone's own rotation lock on, and `standUp` undoes that, since then turning
  * the phone back can't. While it shows, the app's own way leaves this screen's alone (`holdOrientation`).
+ *
+ * A large screen is turned by whoever holds it, never by the app (`turns`): an iPhone Duo asked to turn goes white for a
+ * moment and stays as it was.
  */
 export function useSideways(allowed: boolean) {
   const { height } = useWindowDimensions();
@@ -47,6 +50,8 @@ export function useSideways(allowed: boolean) {
     wide: allowed && width > height,
     /** Lying down by the button, so only the button stands it up. */
     forced: turn === "wide",
+    /** Whether the app turns this screen by itself, so a button may offer it. */
+    turns: !isLargeScreen(Dimensions.get("screen")),
     lieDown: () => setTurn("wide"),
     standUp: () => setTurn("tall"),
   };

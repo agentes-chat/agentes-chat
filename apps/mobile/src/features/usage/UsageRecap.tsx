@@ -2,6 +2,7 @@ import { useUsageOverview } from "@agenteschat/client";
 import { USAGE_PERIODS } from "@agenteschat/client/lib/person-usage";
 import { posterAlt } from "@agenteschat/client/lib/usage-parts";
 import { POSTER_SIZES, type PosterData, type PosterId, postersOf } from "@agenteschat/ui/usage/posters";
+import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,10 +45,11 @@ export function UsageRecap({ period: asked }: { period: string | undefined }) {
   const view = useUsageOverview(useOrgId(), period, null).data;
   const data = usePosterData(view);
   useNoCallBar(true);
+  const inFront = useIsFocused();
   const [sharing, setSharing] = useState<PosterId | null>(null);
   return (
     <View style={styles.screen}>
-      <StatusBar hidden animated style="light" />
+      {inFront ? <StatusBar hidden animated style="light" /> : null}
       {view && data ? (
         <>
           <ThemeSchemeOverride scheme="dark">

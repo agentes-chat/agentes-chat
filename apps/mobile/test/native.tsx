@@ -144,6 +144,8 @@ export const phone = {
   params: {} as Record<string, string>,
   /** The clock's color a screen asks for over what is under it (`StatusBar`); null: the app's own. */
   clock: null as "light" | "dark" | "auto" | null,
+  /** How a screen asked the phone to be held (`lockAsync`), in order. */
+  turns: [] as string[],
 };
 
 /** What the phone tells the app as it happens, by name: a listener a test calls with `tell`. */
@@ -307,6 +309,7 @@ export function resetPhone() {
     fontScale: 1,
     params: {},
     clock: null,
+    turns: [],
   });
   Object.assign(session, { asked: [], answer: null, says: null });
   Object.assign(audio, {
@@ -2119,8 +2122,8 @@ standIn("expo-status-bar", () => ({
   },
 }));
 standIn("expo-screen-orientation", () => ({
-  OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
-  lockAsync: async () => {},
+  OrientationLock: { DEFAULT: "any way", PORTRAIT_UP: "upright", LANDSCAPE: "lying down" },
+  lockAsync: async (way: string) => void phone.turns.push(way),
 }));
 standIn("expo-network", () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
@@ -2250,10 +2253,6 @@ standIn("react-native-pager-view", () => ({
       return <div>{this.props.children}</div>;
     }
   },
-}));
-standIn("expo-screen-orientation", () => ({
-  OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
-  lockAsync: async () => {},
 }));
 /** A web page inside the app: nothing of it runs here. */
 standIn("react-native-webview", () => ({ WebView: ({ ref: _, ...p }: Props) => <div ref={useNative(null, p)} /> }));
