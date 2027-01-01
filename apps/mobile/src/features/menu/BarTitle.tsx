@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
-import { TightContext, useAreaNow, useAreaWidth, useBarEnd, useBarSides, useInList } from "@/ui/area";
+import { TightContext, useAreaNow, useAreaWidth, useBarEnd, useBarSides, useGroundWidth, useInList } from "@/ui/area";
 import { barAir, photoRoom } from "@/ui/bar-size";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH } from "@/ui/rhythm";
@@ -39,7 +39,7 @@ export function useBarRoom({ end, led = true }: { end?: number; led?: boolean } 
   const width = useAreaWidth();
   const least = Math.min(width, useContext(TightContext) ?? width);
   const { at, kept } = useBarEnd();
-  const air = barAir(ANDROID ? "android" : "ios", width);
+  const air = barAir(ANDROID ? "android" : "ios", useGroundWidth());
   const bar = at - PAGE_X - air - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
   return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
 }

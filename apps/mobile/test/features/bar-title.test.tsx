@@ -6,6 +6,7 @@ import { controls, pressable, seedState, show } from "../render";
 const { Platform } = await import("react-native");
 const { useSharedValue } = await import("react-native-reanimated");
 const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
+const { AreaContext, ListContext } = await import("../../src/ui/area");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { ChoiceTitle } = await import("../../src/features/menu/ChoiceTitle");
 const { MenuHost } = await import("../../src/features/menu/MenuHost");
@@ -18,7 +19,8 @@ function Picked({ action }: { action: string }) {
 /**
  * A window, what the system keeps of it, and where its bar starts and ends for what stands in it: read off the
  * Simulator. `photo`: where yours ends, over the end of what the list holds, or by the clock on the bar's own line.
- * `air`: what it was seen to need between the two (16 unless said).
+ * `air`: what it was seen to need between the two (16 unless said). `list`: how wide that is beside an open page, and
+ * the most it gets.
  */
 const WINDOWS = [
   { of: "an iPhone 375 wide", width: 375, bar: [16, 359], photo: 355 },
@@ -27,6 +29,16 @@ const WINDOWS = [
   { of: "an iPhone Pro Max", width: 440, bar: [20, 420], photo: 420 },
   { of: "a closed iPhone Duo", width: 466, height: 678, right: 84, top: 0, bar: [20, 382], photo: 362 },
   { of: "an iPhone Duo open upright", width: 669, height: 951, top: 82, bar: [20, 525], photo: 521, air: 28 },
+  {
+    of: "an iPhone Duo open on its side, beside a page",
+    width: 951,
+    height: 669,
+    top: 0,
+    list: { width: 364, most: 951 },
+    bar: [16, 348],
+    photo: 344,
+    air: 28,
+  },
   { of: "an iPad mini", isPad: true, width: 744, height: 1133, top: 32, bar: [10, 734], photo: 724, air: 28 },
 ];
 
@@ -35,7 +47,18 @@ const WINDOWS = [
 describe("a workspace's name longer than the bar", () => {
   afterEach(() => void Object.assign(Platform, { isPad: false }));
 
-  for (const { of, isPad = false, width, height = 874, right = 0, top = 62, bar, photo, air = 16 } of WINDOWS)
+  for (const {
+    of,
+    isPad = false,
+    width,
+    height = 874,
+    right = 0,
+    top = 62,
+    list = null,
+    bar,
+    photo,
+    air = 16,
+  } of WINDOWS)
     test(`on ${of} it starts on the list's edge and leaves your photo its room`, async () => {
       const [start = 0, end = 0] = bar;
       const state = seedState();
@@ -45,11 +68,15 @@ describe("a workspace's name longer than the bar", () => {
       Object.assign(Platform, { isPad });
       await show(
         <SafeAreaInsetsContext.Provider value={{ top, left: 0, right, bottom: 34 }}>
-          <AtFoot>
-            <MenuHost>
-              <ChatsScreen />
-            </MenuHost>
-          </AtFoot>
+          <AreaContext.Provider value={list}>
+            <ListContext.Provider value={list !== null}>
+              <AtFoot>
+                <MenuHost>
+                  <ChatsScreen />
+                </MenuHost>
+              </AtFoot>
+            </ListContext.Provider>
+          </AreaContext.Provider>
         </SafeAreaInsetsContext.Provider>,
         { state, width, height },
       );

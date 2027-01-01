@@ -54,8 +54,8 @@ export function useAreaNow(): SharedValue<number> {
 }
 
 /**
- * What a sky that runs from side to side is drawn by: as wide as its part of the window ever gets, so one that opens and
- * closes under a finger is not drawn again on the way.
+ * As wide as the screen's part of the window ever gets: what a sky that runs from side to side is drawn by, so one that
+ * opens and closes under a finger is not drawn again on the way.
  */
 export function useGroundWidth(): number {
   const area = useContext(AreaContext);
