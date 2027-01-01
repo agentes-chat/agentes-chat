@@ -1288,8 +1288,9 @@ function Install-AgentesRunner {
   Info "Downloading the runner from $Server"
   Invoke-WebRequest -UseBasicParsing -Uri "$Server/runner/agentes-runner.mjs" -OutFile "$Bundle.download"
   Move-Item -Force "$Bundle.download" $Bundle
+  # Each file written below finds its folder by itself: a user's name in the path can have letters ASCII lacks.
   $Launcher = Join-Path $Bin 'agentes-runner.cmd'
-  Set-Content -Path $Launcher -Encoding ASCII -Value @('@echo off', "set ""AGENTES_RUNNER_HOME=$RunnerHome""", 'set "NODE_USE_SYSTEM_CA=1"', """$Bun"" ""$Bundle"" %*")
+  Set-Content -Path $Launcher -Encoding ASCII -Value @('@echo off', 'for %%I in ("%~dp0..") do set "AGENTES_RUNNER_HOME=%%~fI"', 'set "NODE_USE_SYSTEM_CA=1"', '"%AGENTES_RUNNER_HOME%\\runtime\\bun.exe" "%AGENTES_RUNNER_HOME%\\agentes-runner.mjs" %*')
   Step "The runner, from $Server"
   Gap
 
@@ -1309,7 +1310,7 @@ function Install-AgentesRunner {
     try { Stop-Process -Id ((Get-Content -Raw $Lock | ConvertFrom-Json).pid) -Force -ErrorAction SilentlyContinue } catch { }
   }
   $Start = Join-Path $Bin 'agentes-runner-start.ps1'
-  Set-Content -Path $Start -Encoding ASCII -Value @("\`$env:AGENTES_RUNNER_HOME = $(Q $RunnerHome)", "\`$env:NODE_USE_SYSTEM_CA = '1'", "& $(Q $Bun) $(Q $Bundle) start")
+  Set-Content -Path $Start -Encoding ASCII -Value @('$env:AGENTES_RUNNER_HOME = Split-Path -Parent $PSScriptRoot', '$env:NODE_USE_SYSTEM_CA = "1"', '& "$env:AGENTES_RUNNER_HOME\\runtime\\bun.exe" "$env:AGENTES_RUNNER_HOME\\agentes-runner.mjs" start')
   $Run = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $Start + '"'
   try {
     # The signed-in account as Windows itself names it: on a workgroup computer USERDOMAIN can hold the workgroup's
@@ -1327,7 +1328,7 @@ function Install-AgentesRunner {
   } catch {
     # Some computers don't let a user add tasks: the Startup folder starts it at sign-in instead.
     $Startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'agentes-runner.cmd'
-    Set-Content -Path $Startup -Encoding ASCII -Value @('@echo off', "start """" /min powershell.exe $Run")
+    Set-Content -Path $Startup -Encoding ASCII -Value @('@echo off', "start """" /min powershell.exe $($Run.Replace($env:USERPROFILE, '%USERPROFILE%'))")
     Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $Run
     Step 'Runs in the background from sign-in (Startup folder)'
   }

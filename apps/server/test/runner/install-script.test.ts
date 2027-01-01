@@ -1540,6 +1540,15 @@ const FRAMEWORK_TYPES = [
 ];
 const PS_PRIMITIVES = ["char", "string", "int", "math", "TimeSpan"];
 
+test("the files the Windows installer writes name no folder: ASCII has no letter for some people's own", () => {
+  const written = installScriptPowerShell("https://agentes.test", { link: "7KQ2-M9XD" })
+    .split("\n")
+    .filter((line) => line.includes("-Encoding ASCII"));
+  expect(written.map((line) => /-Path (\$\w+)/.exec(line)?.[1])).toEqual(["$Launcher", "$Start", "$Startup"]);
+  for (const line of written) expect(line).not.toMatch(/\$\(?(RunnerHome|Bundle|Bun|Bin|Q )\b/);
+  expect(written[2]).toContain("$Run.Replace($env:USERPROFILE, '%USERPROFILE%')");
+});
+
 test.skipIf(!PWSH)(
   "the PowerShell installer parses as PowerShell 5.1 and calls only what Windows has, as it has it",
   () => {
