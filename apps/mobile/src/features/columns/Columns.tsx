@@ -98,7 +98,7 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
         </List>
       )}
       {shape.kind === "beside" ? (
-        <Beside end={stand.end} gap={shape.gap}>
+        <Beside shape={shape} list={list} end={stand.end}>
           <Ground covered={open} />
         </Beside>
       ) : null}
@@ -187,10 +187,27 @@ function List({
   );
 }
 
-/** What stands past the list's end. */
-function Beside({ end, gap, children }: { end: Stand["end"]; gap: number; children: ReactNode }) {
+/** What stands past the end of a list `list` wide at rest. */
+function Beside({
+  shape,
+  list,
+  end,
+  children,
+}: {
+  shape: Parted;
+  list: number;
+  end: Stand["end"];
+  children: ReactNode;
+}) {
+  const { width } = useWindowDimensions();
+  const { least, gap } = shape;
+  const area = useMemo(() => ({ width: width - list - gap, most: width - least - gap }), [width, list, least, gap]);
   const stands = useAnimatedStyle(() => ({ left: end.get() + gap }), [gap]);
-  return <Animated.View style={[styles.side, styles.end, stands]}>{children}</Animated.View>;
+  return (
+    <Animated.View style={[styles.side, styles.end, stands]}>
+      <AreaContext.Provider value={area}>{children}</AreaContext.Provider>
+    </Animated.View>
+  );
 }
 
 /**
