@@ -1159,15 +1159,25 @@ export function Stacked({
     ),
   );
   if (!layout) return all;
-  const reset = (kept: StackedRoute[]) =>
-    put(drawn.filter((d) => kept.some((r) => r.key === d.is.key)).map((d) => d.to));
+  const state = {
+    stale: false,
+    key: "main",
+    index: drawn.length,
+    routes: [tabs, ...drawn.map((d) => d.is)],
+    routeNames: [tabs.name, ...Object.keys(screens).map((route) => route.slice(1))],
+  };
+  // As the router's: a state given in parts is left out.
+  const reset = (to: Partial<typeof state>) => {
+    if (to.stale !== false || to.key !== state.key || !to.routeNames) return;
+    put(drawn.filter((d) => to.routes?.some((r) => r.key === d.is.key)).map((d) => d.to));
+  };
   return layout({
-    state: { index: drawn.length, routes: [tabs, ...drawn.map((d) => d.is)] },
+    state,
     descriptors: { first: { render: () => first } },
     navigation: {
-      dispatch: ({ payload }) => reset((payload as StackedLayout["state"]).routes),
+      dispatch: ({ payload }) => reset(payload),
       isFocused: () => now.focused,
-      getState: () => ({ routeNames: [tabs.name, ...Object.keys(screens).map((route) => route.slice(1))] }),
+      getState: () => state,
     },
     children: all,
   });

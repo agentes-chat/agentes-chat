@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanim
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AreaContext, ListContext } from "@/ui/area";
 import { useTheme } from "@/ui/theme";
-import { isStill, routesUp, type StackRoute } from "../links/landing";
+import { isStill, resetTo, routesUp, type StackRoute } from "../links/landing";
 import { useLatest } from "../shared/parts";
 import { ColumnsContext } from "./context";
 import { Divider } from "./Divider";
@@ -82,9 +82,7 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
   const kept = useColumns((n) => keptIn(n.lists, way));
   const { start, list } = standsOf(shape, width, { kept, open, whole });
   const stand = useStand({ shape, width, start, list, open, whole, taken, still: isStill(page?.params) });
-  const close = useLatest(() =>
-    navigation.dispatch({ type: "RESET", payload: { index: 0, routes: routes.slice(0, 1) } }),
-  );
+  const close = useLatest(() => navigation.dispatch(resetTo(navigation.getState(), 0, routes.slice(0, 1))));
   return (
     <ColumnsContext.Provider value={shape.kind !== "one"}>
       {shape.kind === "one" ? null : (
@@ -112,8 +110,8 @@ function usePicked(routes: readonly StackRoute[], navigation: StackLayout["navig
   const top = routes.at(-1)?.key;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each screen that comes to the top
   useLayoutEffect(() => {
-    if (routes.length > 2 && columns.fromList())
-      navigation.dispatch({ type: "RESET", payload: { index: 1, routes: [routes[0], routes.at(-1)] } });
+    if (routes.length < 3 || !columns.fromList()) return;
+    navigation.dispatch(resetTo(navigation.getState(), 1, [...routes.slice(0, 1), ...routes.slice(-1)]));
   }, [top]);
 }
 
