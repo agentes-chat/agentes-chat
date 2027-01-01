@@ -68,7 +68,11 @@ export function BarName({
     () => ({ transform: [{ scale: titleScale(y.get(), inList ? now.get() : undefined) }] }),
     [inList],
   );
-  return <Animated.View style={[barTitle.place, { maxWidth: room }, style, folds]}>{children}</Animated.View>;
+  return (
+    <View style={barTitle.holds}>
+      <Animated.View style={[barTitle.place, { maxWidth: room }, style, folds]}>{children}</Animated.View>
+    </View>
+  );
 }
 
 const openWorkspaces = () => router.push("/workspaces-sheet");
@@ -152,6 +156,17 @@ export const barTitle = StyleSheet.create({
   row: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: SPACE[3] },
   // Its lines, not its box, stand over the list's pictures.
   glyph: { marginLeft: -GLYPH_AIR },
+  // A name drawn small is laid out wider than the bar it fits in, and a row measures what it holds no wider than itself,
+  // unless it scrolls: in this one the name is measured by its own most alone. It scrolls nowhere, and what it would cut
+  // is past the name at its whole size.
+  holds: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    overflow: "scroll",
+    paddingRight: SPACE[8],
+    marginRight: -SPACE[8],
+  },
   place: {
     flexDirection: "row",
     alignItems: "center",

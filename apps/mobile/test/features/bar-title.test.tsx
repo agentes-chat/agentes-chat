@@ -153,15 +153,16 @@ test("a window made narrower has its bar given again at rest, and so has one tak
 describe("the count of what is picked", () => {
   /** The narrowest iPhone's bar ends here. */
   const END = 375 - 16;
-  /** The × and the gap after it. */
-  const LEAD = 32;
   /** Where the count may end beside that word, and how wide it may be. */
   const count = async (action: string) => {
     await show(<Picked action={action} />, { width: 375 });
     const close = pressable("Cancel");
     const { marginLeft, maxWidth } = styleOf(close?.parentElement as HTMLElement);
-    const { paddingRight } = styleOf(close?.nextElementSibling as HTMLElement);
-    return { ends: 16 + Number(marginLeft) + Number(maxWidth), room: Number(maxWidth) - LEAD - Number(paddingRight) };
+    const words = styleOf(close?.nextElementSibling?.firstElementChild as HTMLElement);
+    return {
+      ends: 16 + Number(marginLeft) + Number(maxWidth),
+      room: Number(words.maxWidth) - Number(words.paddingRight),
+    };
   };
 
   // As wide as the system draws the button around each: read off the Simulator.
