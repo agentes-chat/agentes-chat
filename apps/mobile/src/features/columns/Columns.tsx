@@ -93,7 +93,7 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
         </List>
       )}
       {shape.kind === "beside" ? (
-        <Beside end={stand.end} gap={shape.gap}>
+        <Beside stand={stand} gap={shape.gap}>
           <Ground covered={open} />
         </Beside>
       ) : null}
@@ -176,10 +176,21 @@ function List({
   );
 }
 
-/** What stands past the list's end. */
-function Beside({ end, gap, children }: { end: Stand["end"]; gap: number; children: ReactNode }) {
-  const starts = useAnimatedStyle(() => ({ left: end.get() + gap }), [gap]);
-  return <Animated.View style={[styles.side, styles.end, starts]}>{children}</Animated.View>;
+/**
+ * What stands past the list's end. Out of sight while a page drawn towards the list leaves the window's other side bare:
+ * it says there is nothing open.
+ */
+function Beside({
+  stand: { end, at, laid },
+  gap,
+  children,
+}: {
+  stand: Pick<Stand, "end" | "at" | "laid">;
+  gap: number;
+  children: ReactNode;
+}) {
+  const stands = useAnimatedStyle(() => ({ left: end.get() + gap, opacity: at.get() < laid ? 0 : 1 }), [gap, laid]);
+  return <Animated.View style={[styles.side, styles.end, stands]}>{children}</Animated.View>;
 }
 
 /**

@@ -33,8 +33,8 @@ const STEP = 32;
 /**
  * The line between the list and the page beside it (ADR 0212), the person's to drag: the list goes with the finger, as
  * wide as it is let go of, put away under the page towards the window's side, or the page closed towards the other. A tap
- * on its bar puts the list away and brings it back. The page is laid out again once, where it ends up: as the list gets
- * narrower it stays where it is, and as the list gets wider it goes along, as wide as it was.
+ * on its bar puts the list away and brings it back. The page goes along as wide as it was, and is laid out again once,
+ * where it is let go of.
  */
 export function Divider({
   shape,
@@ -87,7 +87,7 @@ export function Divider({
           const x = Math.max(0, Math.min(width, from.get() + e.translationX));
           edge.set(x);
           end.set(kind === "beside" ? Math.min(most, x) : x);
-          at.set(Math.max(x, start));
+          at.set(x);
           const to = landsAt({ least, most }, width, x);
           const now = to === null ? -1 : Math.min(1, to);
           if (now === comes.get()) return;
