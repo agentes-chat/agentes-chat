@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { spawn } from "node:child_process";
 import {
   chmodSync,
@@ -767,59 +767,6 @@ test.skipIf(!posix)(
     expect(events.at(-1)).toMatchObject({ type: "done", text: "pong" });
   },
 );
-
-test("a silent Codex start can switch models, but work in progress and a person's stop never do", async () => {
-  const root = tempDir("brain-codex-");
-  dirs.push(root);
-  jest.useFakeTimers();
-  try {
-    for (const scenario of ["silent", "working", "stop", "default"]) {
-      const events: CodexBrainEvent[] = [];
-      const controller = new AbortController();
-      await runCodexTurn(
-        {
-          runId: RUN,
-          sessionId: SESSION,
-          cwd: root,
-          system: "",
-          prompt: "hi",
-          mcp: { token: "t" },
-          account: { id: "a1", home: root },
-          codexStartFallback: true,
-          ...(scenario === "default" ? {} : { model: "gpt-example" }),
-        },
-        {
-          threads: new CodexThreads(path.join(root, "threads.json")),
-          usage: new CodexThreads(path.join(root, "usage.json")),
-          workDir: path.join(root, "turn"),
-          signal: controller.signal,
-          emit: (e) => events.push(e),
-          codexVersion: () => "codex-cli 0.166.0",
-          app: {
-            letGo: async () => {},
-            turn: async (_, opts) => {
-              opts.mark?.("sentMs");
-              jest.advanceTimersByTime(10_000);
-              expect(opts.signal.aborted).toBe(false);
-              if (scenario === "working") opts.mark?.("firstTokenMs");
-              if (scenario === "stop") controller.abort();
-              jest.advanceTimersByTime(60_000);
-              if (opts.signal.aborted) opts.emit({ type: "error", code: "canceled", message: "Stopped" });
-              else opts.emit({ type: "done", text: "pong" });
-            },
-          },
-        },
-      );
-      if (scenario === "silent" || scenario === "stop")
-        expect(events).toMatchObject([
-          { type: "error", code: scenario === "stop" ? "canceled" : "codex_start_timeout" },
-        ]);
-      else expect(events).toEqual([{ type: "done", text: "pong" }]);
-    }
-  } finally {
-    jest.useRealTimers();
-  }
-});
 
 test.skipIf(!posix)(
   "a refused model skips the Fast retry and stays out of that account's next turn across workers",

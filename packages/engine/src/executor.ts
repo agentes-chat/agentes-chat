@@ -5882,7 +5882,7 @@ async function executeRunInner(
   /** The session last told what the run already did (`movedSessionNote`). */
   let notedFor: string | null = null;
   /** Each fresh session reads what the run already did first, when it did anything, once. */
-  const noteMoved = async () => {
+  const noteMoved = async (reason: "account" | "model" = "account") => {
     const session = plan.session?.id;
     if (plan.kind === "model" || !session || notedFor === session) return;
     const done = await doneInRun();
@@ -5892,7 +5892,11 @@ async function executeRunInner(
     const before = nextPrompt?.startsWith(MOVED_NOTE_HEAD)
       ? nextPrompt.slice(nextPrompt.indexOf("\n\n") + 2) || null
       : nextPrompt;
-    nextPrompt = [movedSessionNote(done), before ?? triggerText].join("\n\n");
+    const note =
+      reason === "account"
+        ? movedSessionNote(done)
+        : `# Your session\nThe selected model could not start. Continue this run in a fresh session on the default model.${alreadyDone(done)} Check existing work before continuing.`;
+    nextPrompt = [note, before ?? triggerText].join("\n\n");
   };
   if (transcript.freshSession !== undefined && plan.kind !== "model" && transcript.freshSession === plan.session?.id)
     await noteMoved();
@@ -8607,6 +8611,7 @@ async function executeRunInner(
             const fresh = Bun.randomUUIDv7();
             await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
             plan = { ...plan, model: undefined, session: { ...plan.session, id: fresh, resume: false } };
+            await noteMoved("model");
             continue;
           }
           // The folder its session works in isn't on the computer anymore: every later turn would be refused the

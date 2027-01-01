@@ -1129,7 +1129,6 @@ const codexVersion = cachedCodexVersion();
 // A managed sign-in lives on one runner, even when successive turns come from different workers.
 // A cached refusal doesn't renew the worker's refusal window. A slow start never enters this map.
 const refusedUntil = new Map<string, number>();
-const CODEX_START_MS = 45_000;
 
 /** Runs one Codex turn and emits its events; ends with exactly one `done` or `error`. Never throws. */
 export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions): Promise<void> {
@@ -1144,45 +1143,17 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
     return;
   }
 
-  // Start counting at turn/start, after CLI initialization. Stop at the first model item, even reasoning
-  // or a tool whose output won't arrive for minutes. Wait for cancellation to settle before retrying.
-  const deadline = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let started = false;
-  const progress = () => {
-    started = true;
-    clearTimeout(timer);
-  };
-  try {
-    await runCodexAttempts(input, {
-      ...opts,
-      signal: AbortSignal.any([opts.signal, deadline.signal]),
-      mark(mark) {
-        if (mark === "firstTokenMs") progress();
-        if (mark === "sentMs" && !started && !timer) timer = setTimeout(() => deadline.abort(), CODEX_START_MS);
-        opts.mark?.(mark);
-      },
-      emit(event) {
-        if (event.type !== "session_fresh") progress();
-        if (event.type === "error" && deadline.signal.aborted && !opts.signal.aborted && event.code === "canceled") {
-          opts.emit({
-            type: "error",
-            code: "codex_start_timeout",
-            message: "Codex gave no first item after 45 seconds.",
-          });
-          return;
-        }
-        if (key && event.type === "error" && event.code === "codex_failed" && MODEL_UNAVAILABLE.test(event.message)) {
-          const now = Date.now();
-          for (const [id, until] of refusedUntil) if (until <= now) refusedUntil.delete(id);
-          refusedUntil.set(key, now + (codexModelRefused(event.message) ? CHATGPT_REFUSED_MODEL_MS : REFUSED_MODEL_MS));
-        }
-        opts.emit(event);
-      },
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+  await runCodexAttempts(input, {
+    ...opts,
+    emit(event) {
+      if (key && event.type === "error" && event.code === "codex_failed" && MODEL_UNAVAILABLE.test(event.message)) {
+        const now = Date.now();
+        for (const [id, until] of refusedUntil) if (until <= now) refusedUntil.delete(id);
+        refusedUntil.set(key, now + (codexModelRefused(event.message) ? CHATGPT_REFUSED_MODEL_MS : REFUSED_MODEL_MS));
+      }
+      opts.emit(event);
+    },
+  });
 }
 
 async function runCodexAttempts(input: CodexTurnInput, opts: CodexTurnOptions): Promise<void> {

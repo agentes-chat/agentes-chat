@@ -1379,6 +1379,62 @@ test("a session too full for its work: the run goes on once in a fresh one, told
   expect(seen.slice(0, 4).map((t) => t.session?.id)).not.toContain(seen[4]?.session?.id);
 });
 
+for (const code of ["codex_start_timeout", "codex_failed"]) {
+  test(`Codex ${code} after approval: the default session knows the earlier command and the decision`, async () => {
+    const gh = fakeGithub();
+    f = await setup({ toolSources: [gh.source] });
+    await grantScopes(f.db, f.org.id, f.agent.id, ALL_GITHUB_SCOPES);
+    const machineId = await computerAgent(f, { brain: "codex", brainModel: "gpt-6.1-sol" });
+    const { brain, seen } = scriptedComputerBrain(async function* (n, turn): AsyncGenerator<BrainEvent> {
+      if (n === 0) {
+        yield {
+          type: "tool_call",
+          id: "own-1",
+          name: "Bash",
+          input: { command: "./send-invoices.sh" },
+          executed: { content: "sent" },
+        };
+        const result = await executeToolForRun(
+          f.jobDeps,
+          { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId },
+          {
+            id: "call-1",
+            name: "github_merge_pr",
+            input: { repo: "acme/app", pr: 42, why: "CI passed on the PR and it was reviewed: merging ships the fix." },
+          },
+        );
+        yield { type: "tool_call", id: "call-1", name: "github_merge_pr", input: {}, executed: result };
+        yield { type: "done", text: "Pedi aprovação." };
+      } else if (n === 1) {
+        yield { type: "error", code, message: code === "codex_failed" ? "model_not_found" : "Silent start" };
+      } else yield { type: "done", text: "Feito." };
+    });
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { codex: () => ({ ...brain, kind: "codex" }) },
+      machines: {
+        status: async (id) =>
+          statusOf(id, {
+            protocol: MACHINE_PROTOCOL_VERSION,
+            executors: { codex: { version: "codex-cli 0.166.0" }, detectedAt: new Date().toISOString() },
+          }),
+      },
+    });
+    await post(f, "@dev envie as faturas e faça o merge do PR 42");
+    await drainOutbox(f.db, handlers);
+    const [approval] = await listApprovals(f.db, f.owner.id, f.org.id, { status: "pending" });
+    await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, approval?.id ?? "", {
+      decision: "approve",
+    });
+    await drainOutbox(f.db, handlers);
+    expect(seen).toHaveLength(3);
+    expect(seen[2]?.model).toBeUndefined();
+    expect(seen[2]?.trigger).toContain("./send-invoices.sh");
+    expect(seen[2]?.trigger).toContain("github_merge_pr ok: acme/app#42");
+    expect(gh.executed).toHaveLength(1);
+  });
+}
+
 for (const code of ["codex_failed", "codex_start_timeout", "codex_model_cooling"]) {
   test(`Codex ${code}: the turn goes again with no model in a fresh session, which later runs keep`, async () => {
     f = await setup({});

@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { type ChildProcess, spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { MACHINE_PROTOCOL_VERSION, type RunnerAccess } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
+import { CodexAppServers } from "../runner/brain-codex-app";
 import { connectUrl } from "../runner/config";
 import { RunnerConnection } from "../runner/connection";
 import { type Browser, browser, createTestServer, listen, pairComputer, seedOrg, signUp } from "./harness";
@@ -16,6 +19,29 @@ test.skipIf(process.platform === "win32")(
     const server = listen(t);
     const workspace = tempDir("codex-start-");
     let runner: RunnerConnection | undefined;
+    const home = process.env.CODEX_HOME;
+    process.env.CODEX_HOME = path.join(workspace, "codex-home");
+    const model = "gpt-6.1-sol";
+    const log = path.join(workspace, "rpc.jsonl");
+    const runs = new Map();
+    let previous: ChildProcess | undefined;
+    let overlap = false;
+    const app = new CodexAppServers({
+      runs,
+      firstActivityMs: 1_000,
+      spawn: (_, args, options) => {
+        if (previous && previous.exitCode === null && previous.signalCode === null) overlap = true;
+        previous = spawn(process.execPath, [path.join(import.meta.dir, "runner/fake-codex-app.mjs"), ...args], {
+          ...options,
+          env: {
+            ...options.env,
+            FAKE_CODEX_LOG: log,
+            FAKE_SILENT_MODEL: model,
+          },
+        });
+        return previous;
+      },
+    });
     try {
       const owner = browser(t);
       await signUp(owner, "owner@example.com");
@@ -24,7 +50,7 @@ test.skipIf(process.platform === "win32")(
         owner(`/api/app/organizations/${org.orgId}${route}`, init);
       const computer = { os: "linux" as const, arch: "x64", hostname: "box", version: "0.1.0" };
       const machine = await pairComputer(t, api, computer);
-      const model = "gpt-6.1-sol";
+
       await t.db
         .update(schema.agents)
         .set({ machineId: machine.machineId, brain: "codex", brainModel: model })
@@ -34,8 +60,7 @@ test.skipIf(process.platform === "win32")(
         tools: { claude: false, codex: true, commands: true, desktop: false, terminal: false },
       };
       const version = "codex-cli 0.166.0";
-      const attempts: string[] = [];
-      let selected: ChildProcess | undefined;
+
       runner = new RunnerConnection({
         url: connectUrl(`http://127.0.0.1:${server.port}`),
         token: machine.token,
@@ -54,24 +79,11 @@ test.skipIf(process.platform === "win32")(
           access: () => access,
           codex: {
             runnerHome: workspace,
-            runs: new Map(),
+            runs,
+            app,
             codexVersion: () => version,
-            spawn: (_, args, options) => {
-              const first = args.includes(model);
-              const stopped = selected?.signalCode != null;
-              attempts.push(first ? "selected" : args.includes("resume") ? "resumed" : stopped ? "default" : "overlap");
-              const script = [
-                "cat >/dev/null",
-                `echo '{"type":"thread.started","thread_id":"01a1463b-6712-7b53-9f12-2499fb614d2d"}'`,
-                `echo '{"type":"turn.started"}'`,
-                first
-                  ? "exec sleep 120"
-                  : `echo '{"type":"item.completed","item":{"type":"agent_message","id":"answer","text":"Bom dia!"}}'`,
-                `echo '{"type":"turn.completed","usage":{"input_tokens":5,"cached_input_tokens":0,"output_tokens":3}}'`,
-              ];
-              const child = spawn("sh", ["-c", script.join("\n")], options);
-              if (first) selected = child;
-              return child;
+            spawn: () => {
+              throw new Error("Unexpected exec fallback");
             },
           },
         },
@@ -82,14 +94,26 @@ test.skipIf(process.platform === "win32")(
       expect((await api(messages, { json: { body: "@dev oi" } })).status).toBe(201);
       await t.drain();
       const listed = (await (await api(messages)).json()) as { messages: { author: { type: string }; body: string }[] };
-      expect(attempts).toEqual(["selected", "default"]);
-      expect(listed.messages.filter((m) => m.author.type === "agent").map((m) => m.body)).toEqual(["Bom dia!"]);
+      expect(overlap).toBe(false);
+      const calls = readFileSync(log, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      expect(calls.filter((c) => c.rpc === "turn/start").map((c) => c.params.model)).toEqual([model, undefined]);
+      expect(calls.filter((c) => c.rpc === "thread/start" || c.rpc === "thread/resume").map((c) => c.rpc)).toEqual([
+        "thread/start",
+        "thread/start",
+      ]);
+      expect(listed.messages.filter((m) => m.author.type === "agent").map((m) => m.body)).toEqual(["pong"]);
     } finally {
       runner?.stop();
+      app.close();
+      if (home === undefined) delete process.env.CODEX_HOME;
+      else process.env.CODEX_HOME = home;
       await Promise.race([server.stop(true), Bun.sleep(500)]);
       await t.close();
       removeDirs([workspace]);
     }
   },
-  75000,
+  20_000,
 );
