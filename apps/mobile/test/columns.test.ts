@@ -38,7 +38,7 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(stands(false).list).toBe(669);
     const { start, list } = stands(true);
     expect(start).toBe(list);
-    expect(list).toBeGreaterThanOrEqual(264);
+    expect(list).toBeGreaterThanOrEqual(284);
     // No less than a phone's own width for the page.
     expect(669 - start).toBeGreaterThanOrEqual(368);
     // What opens next slides in where it will stand.

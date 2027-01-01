@@ -6,22 +6,12 @@ import { useFocusEffect } from "expo-router/react-navigation";
 import { type ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, View } from "react-native";
-import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
+import { LayoutAnimationConfig } from "react-native-reanimated";
 import type { Gaze } from "@/agent/AgentAvatar";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
-import {
-  type HeaderAction,
-  Locked,
-  SkeletonList,
-  SkeletonOver,
-  StepsAside,
-  TakesOver,
-  useFirstLoad,
-  useReducedMotion,
-} from "@/ui";
-import { MOVES_WITH } from "@/ui/entrances";
+import { type HeaderAction, Locked, SkeletonList, SkeletonOver, StepsAside, TakesOver, useFirstLoad } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openConnectAi } from "../ai/NoAiCard";
 import { CollapsibleSection, LandRow, useCollapsedSections } from "../chats/HomeSection";
@@ -38,6 +28,7 @@ import { BackClears } from "../shared/BackClears";
 import { FirstUse, LoadFailed, NoneHere } from "../shared/FirstUse";
 import { useDirectory, useGrowingList, useOrgId, usePullRefresh, useSavedTab } from "../shared/hooks";
 import { PlaceScreen } from "../shared/PlaceScreen";
+import { PlaceTop } from "../shared/PlaceTop";
 import { useLatest } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { RetryLine } from "../shared/TeamSkyEmpty";
@@ -196,7 +187,6 @@ function AgentsList() {
     return came;
   });
   const load = useFirstLoad(team.loading);
-  const reduced = useReducedMotion();
   // A server without the task manager shows no way into it.
   const [noManager, setNoManager] = useState(false);
   const [folded, setFolded] = useState(true);
@@ -269,22 +259,22 @@ function AgentsList() {
           ) : null}
         </>
       ) : (
-        <>
-          {/* While agents are picked, only what is picked from answers. */}
-          <Locked when={allPicks !== null}>
-            <AtWorkStrip
-              key={orgId}
-              states={states}
-              work={team.work}
-              ready={team.ready}
-              afresh={pull.refreshing}
-              onMissing={setNoManager}
-              doors={doors}
-            />
-          </Locked>
-          {/* The words and their list go up as the last card over them leaves, and down as the first one comes. By time,
-              as in the inbox: what comes is timed to find its place free. */}
-          <Animated.View layout={reduced ? undefined : MOVES_WITH}>
+        <PlaceTop
+          cards={
+            // While agents are picked, only what is picked from answers.
+            <Locked when={allPicks !== null}>
+              <AtWorkStrip
+                key={orgId}
+                states={states}
+                work={team.work}
+                ready={team.ready}
+                afresh={pull.refreshing}
+                onMissing={setNoManager}
+                doors={doors}
+              />
+            </Locked>
+          }
+          words={
             <AgentsFilters
               value={filter}
               onChange={(next) => {
@@ -302,45 +292,46 @@ function AgentsList() {
               }
               archived={picks || archived.length === 0 ? null : archivedTitle}
             />
-            {team.failed ? <RetryLine onRetry={() => void team.refetch()} /> : null}
-            <View>
-              {load.skeleton ? (
-                <SkeletonOver leaving={load.landing}>
-                  <SkeletonList rows={6} />
-                </SkeletonOver>
-              ) : null}
-              {team.loading ? null : (
-                <StepsAside aside={listed !== "all"}>
-                  <TeamRows
-                    key={orgId}
-                    sections={whole.sections}
-                    land={load.landing}
-                    folded={folds.collapsed}
-                    onFold={folds.toggle}
-                    onHeld={can(org, "manage_agents") && !picks ? sectorMenu : undefined}
-                  >
-                    {rowOf}
-                  </TeamRows>
-                </StepsAside>
-              )}
-              {listed === "all" ? null : (
-                <TakesOver key={listed}>
-                  {!part ? (
-                    <Locked when={bringBack.busy}>
-                      <ArchivedAgents agents={archived.slice(0, some.rows)} picks={back} onPick={pick} />
-                    </Locked>
-                  ) : part.sections.length > 0 ? (
-                    <TeamRows sections={part.sections}>{rowOf}</TeamRows>
-                  ) : (
-                    <NoneHere
-                      title={t(listed === "working" ? "taskManager.empty.title" : "mobile.agents.filter.noneFree")}
-                    />
-                  )}
-                </TakesOver>
-              )}
-            </View>
-          </Animated.View>
-        </>
+          }
+        >
+          {team.failed ? <RetryLine onRetry={() => void team.refetch()} /> : null}
+          <View>
+            {load.skeleton ? (
+              <SkeletonOver leaving={load.landing}>
+                <SkeletonList rows={6} />
+              </SkeletonOver>
+            ) : null}
+            {team.loading ? null : (
+              <StepsAside aside={listed !== "all"}>
+                <TeamRows
+                  key={orgId}
+                  sections={whole.sections}
+                  land={load.landing}
+                  folded={folds.collapsed}
+                  onFold={folds.toggle}
+                  onHeld={can(org, "manage_agents") && !picks ? sectorMenu : undefined}
+                >
+                  {rowOf}
+                </TeamRows>
+              </StepsAside>
+            )}
+            {listed === "all" ? null : (
+              <TakesOver key={listed}>
+                {!part ? (
+                  <Locked when={bringBack.busy}>
+                    <ArchivedAgents agents={archived.slice(0, some.rows)} picks={back} onPick={pick} />
+                  </Locked>
+                ) : part.sections.length > 0 ? (
+                  <TeamRows sections={part.sections}>{rowOf}</TeamRows>
+                ) : (
+                  <NoneHere
+                    title={t(listed === "working" ? "taskManager.empty.title" : "mobile.agents.filter.noneFree")}
+                  />
+                )}
+              </TakesOver>
+            )}
+          </View>
+        </PlaceTop>
       )}
     </PlaceScreen>
   );

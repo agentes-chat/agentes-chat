@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
-import { useContentWidth } from "@/ui/area";
+import { TightContext, useAreaNow, useAreaWidth, useBarWidth, useInList } from "@/ui/area";
 import { router } from "@/ui/navigation";
 import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
-import { systemText } from "@/ui/Text";
+import { os, systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
 import { useAfterLaunch } from "../launch/after-launch";
 import { useWorkspacesAcross } from "../me/WorkspacesPages";
@@ -18,8 +18,11 @@ export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
-/** What the bar's end takes of its width, with the air before it: you. */
-const YOU = 68;
+/**
+ * What the bar's end takes of its width: you, and the air before that. An iPhone keeps some 20 points between the two:
+ * with 12 it put both away in a "…" of its own.
+ */
+const YOU = 78;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -27,8 +30,34 @@ const LARGE = systemText("title1", weights.bold);
 /** A place's name in its bar: a step under a large title, as a mark beside it is a step under a row's picture. */
 export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.lineHeight ?? 34, TITLE.size) };
 
-/** How wide what names the bar may be: all of it but what its end takes (you, unless said). */
-export const useBarRoom = (end: number = YOU): number => useContentWidth() - PAGE_X - end;
+/** What leads the name: the glyph's box but the air at its side, and the gap after it. */
+const LEAD = GLYPH - GLYPH_AIR + SPACE[3];
+
+/**
+ * How wide what names the bar may be (`bar`: all of it but what its end takes, you unless said) and the name in it after
+ * what leads it (`BarName`), laid out at its whole size and drawn as small as a narrow list has it: it is given as many
+ * letters as fit then.
+ */
+export function useBarRoom({ end = YOU, led = true }: { end?: number; led?: boolean } = {}) {
+  const width = useAreaWidth();
+  const least = Math.min(width, useContext(TightContext) ?? width);
+  const bar = useBarWidth() - PAGE_X - end;
+  const lead = led ? LEAD : 0;
+  const name = (bar - lead) / titleScale(0, useInList() ? least : undefined);
+  // An iPhone's bar measures it and lets the name past it on its way to being small; Android cuts a press at its edge.
+  return { bar: os === "ios" ? bar : lead + name, name };
+}
+
+/** A place's name and what goes with it: they fold together, as the list goes under the bar and in a narrow list. */
+export function BarName({ y, room, children }: { y: SharedValue<number>; room: number; children: ReactNode }) {
+  const inList = useInList();
+  const now = useAreaNow();
+  const folds = useAnimatedStyle(
+    () => ({ transform: [{ scale: titleScale(y.get(), inList ? now.get() : undefined) }] }),
+    [inList],
+  );
+  return <Animated.View style={[barTitle.place, { maxWidth: room }, folds]}>{children}</Animated.View>;
+}
 
 const openWorkspaces = () => router.push("/workspaces-sheet");
 
@@ -63,16 +92,19 @@ export function BarTitle({
   const { colors } = useTheme();
   const menu = useMenu();
   const elsewhere = useUnreadElsewhere();
-  const room = useBarRoom();
-  const folds = useAnimatedStyle(() => ({ transform: [{ scale: titleScale(y.get()) }] }));
-  const name = <Animated.View style={[barTitle.place, folds]}>{children}</Animated.View>;
+  const room = useBarRoom({ led: menu !== null });
+  const name = (
+    <BarName y={y} room={room.name}>
+      {children}
+    </BarName>
+  );
   // Outside the tabs there is no menu: it is only read.
   if (!menu)
     return (
       <View
         accessibilityRole="header"
         accessibilityLabel={said}
-        style={[barTitle.press, barTitle.row, { maxWidth: room }]}
+        style={[barTitle.press, barTitle.row, { maxWidth: room.bar }]}
       >
         {name}
       </View>
@@ -88,7 +120,7 @@ export function BarTitle({
         ", ",
       )}
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
-      style={[barTitle.press, { maxWidth: room }]}
+      style={[barTitle.press, { maxWidth: room.bar }]}
     >
       <View style={barTitle.row}>
         <View style={barTitle.glyph}>
@@ -109,7 +141,6 @@ export const barTitle = StyleSheet.create({
   // Its lines, not its box, stand over the list's pictures.
   glyph: { marginLeft: -GLYPH_AIR },
   place: {
-    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[3],

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   backGrows,
   centredRoom,
+  duoRoom,
   materialBarTitleRoom,
   NAME_MARK_ROOM,
   PILL,
@@ -79,6 +80,17 @@ describe("the room UIKit centres a title in: the wider side mirrored, 2 points o
     // The wider side counts, whichever it is.
     expect(centredRoom(402, 1, 2, true, backGrows("3"))).toBe(centredRoom(402, 1, 2));
   });
+});
+
+test("an iPhone Duo upright: the pill ends before '…', which the clock at the line's end pushes in", () => {
+  // Measured on a page 388 wide beside the list: the back button ends at 65 and "…" starts at 195.
+  const beside = duoRoom(388, 128);
+  expect(beside).toBeLessThanOrEqual(195 - 65 - 2 * 8);
+  // A short name still fits with its face.
+  expect(beside).toBeGreaterThan(pillChrome({ lead: true, mark: false }) + 40);
+  // On a page with the whole window "…" starts at 476, and the pill stands in the middle of it.
+  expect(669 / 2 + duoRoom(669, 128) / 2).toBeLessThanOrEqual(476 - 8);
+  expect(duoRoom(669, 128, backGrows("99+"))).toBe(duoRoom(669, 128));
 });
 
 test("Android's title in its own bar ends before the bar's buttons, however long its words", () => {

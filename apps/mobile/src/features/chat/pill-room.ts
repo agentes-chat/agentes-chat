@@ -67,6 +67,25 @@ export function centredRoom(screen: number, left: number, right: number, liquid 
 }
 
 /**
+ * An iPhone Duo's bar held upright, whose line ends at the clock (`clockOnBar`), measured: 16 from the window's side and
+ * from the clock, the back button and "…" 49 wide, and a title no nearer to them than 8.
+ */
+const DUO_REACH = 16 + 49 + 8;
+/** The least a title is given to stand in the middle of the page there. */
+const DUO_MIDDLE = 200;
+
+/**
+ * The same room there (`centredRoom`), one item on each side: the middle of a page that has the whole window; beside the
+ * list, where the clock leaves too little around the middle, all there is between the two. A title view any wider went
+ * under "…".
+ */
+export function duoRoom(screen: number, clock: number, back = 0): number {
+  const middle = screen - 2 * (clock + DUO_REACH + CENTRED_AIR);
+  const between = screen - clock - back - 2 * (DUO_REACH + CENTRED_AIR);
+  return middle >= DUO_MIDDLE ? middle : Math.max(0, between);
+}
+
+/**
  * The conversation pill's room between the back button and the right buttons (`HeaderPill` on iOS): `extra` system
  * buttons besides "…" and `lead` points of our own views first in their group. `liquid`: iOS 26's glass bar; otherwise
  * 44-point buttons side by side (iOS before 26). Android's title has no pill to size: it takes the room its native bar

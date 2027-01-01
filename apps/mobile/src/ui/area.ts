@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useMemo } from "react";
-import { useWindowDimensions } from "react-native";
+import { Platform, useWindowDimensions } from "react-native";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { clockOnBar } from "./bar-size";
 import { readableSide } from "./readable";
 
 /** A column of a large window (ADR 0212, `features/columns`). */
@@ -21,6 +22,12 @@ export const AreaContext = createContext<Area | null>(null);
 
 /** Apart from its width, which every row of the list would be drawn again for. */
 export const ListContext = createContext(false);
+
+/**
+ * The least the list is wide until it has come to rest, as it opens, closes and goes with a finger. Apart too: only what
+ * stands in the system's own bar reads it (`useBarWidth`).
+ */
+export const TightContext = createContext<number | null>(null);
 
 /** Whether the screen is in the list's column: what it opens comes beside it, and covers nothing of it. */
 export const useInList = (): boolean => useContext(ListContext);
@@ -57,6 +64,25 @@ export function useGroundWidth(): number {
 export function useContentWidth(): number {
   const { left, right } = useSafeAreaInsets();
   return useAreaWidth() - left - right;
+}
+
+/** What the clock takes of the end of the bar over the screen (`clockOnBar`): over a list beside a page there is none. */
+export function useClockOnBar(): number {
+  const { top } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const part = useAreaWidth();
+  return useInList() && part < width ? 0 : clockOnBar(Platform.OS === "android" ? "android" : "ios", top);
+}
+
+/**
+ * The width the system's bar over the screen has for what is put in it. The system lays it out again on every frame, and
+ * what it has no room for, were it for one, goes into a "…" of its own: it has to fit at its narrowest.
+ */
+export function useBarWidth(): number {
+  const { left, right } = useSafeAreaInsets();
+  const part = useAreaWidth();
+  const tight = useContext(TightContext) ?? part;
+  return Math.min(part - useClockOnBar(), tight) - left - right;
 }
 
 /**

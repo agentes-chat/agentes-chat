@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { EdgeGrip } from "@/ui/EdgeGrip";
 import { haptics } from "@/ui/haptics";
@@ -11,7 +11,7 @@ import { holdFrom } from "@/ui/swipe";
 import { useTheme } from "@/ui/theme";
 import { landsAt, type Parted } from "./logic";
 import { columns } from "./store";
-import type { Stand } from "./useStand";
+import { MOVES, type Stand } from "./useStand";
 
 /** What a finger finds of it: the line from top to bottom, and around its bar much more. */
 const LINE = 12;
@@ -24,7 +24,6 @@ const HOLDS_AT = 5;
 /** It is there once the page has slid in. */
 const COMES = FadeIn.delay(380).duration(180);
 const HOLDS = { duration: 160 } as const;
-const LANDS = { duration: 340, dampingRatio: 1 } as const;
 /** How much further a flick takes it: its speed for that many seconds. */
 const CARRIES = 0.12;
 /** What a screen reader's step makes the list wider or narrower by. */
@@ -101,19 +100,22 @@ export function Divider({
           const closes = to === null;
           // Told first: where they end up is known before they are there.
           scheduleOnRN(lands, to);
-          edge.set(withSpring(to ?? width, LANDS));
+          edge.set(withTiming(to ?? width, MOVES));
           end.set(
             to === 0
-              ? withSpring(0, LANDS, () => {
+              ? withTiming(0, MOVES, () => {
                   "worklet";
                   end.set(rest);
                 })
-              : withSpring(to ?? rest, LANDS),
+              : withTiming(to ?? rest, MOVES),
           );
           at.set(
-            withSpring(to ?? width, LANDS, () => {
+            withTiming(to ?? width, MOVES, (done) => {
               "worklet";
-              scheduleOnRN(closes ? onClosed : there);
+              // Taken again on its way, it gets where the finger leaves it.
+              if (!done) return;
+              scheduleOnRN(there);
+              if (closes) scheduleOnRN(onClosed);
             }),
           );
         },

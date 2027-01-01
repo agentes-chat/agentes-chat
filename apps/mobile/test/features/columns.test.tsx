@@ -24,7 +24,7 @@ const { useLocalSearchParams } = await import("expo-router");
 const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
 const { PushedHeader } = await import("../../src/features/shared/parts");
-const { useContentWidth } = await import("../../src/ui/area");
+const { useBarWidth, useContentWidth } = await import("../../src/ui/area");
 const { Button } = await import("../../src/ui/Button");
 const { Text } = await import("../../src/ui/Text");
 const { router } = await import("../../src/ui/navigation");
@@ -45,6 +45,7 @@ function Places() {
   return (
     <>
       <Text>{`The places: ${useContentWidth()}.`}</Text>
+      <Text>{`The bar: ${useBarWidth()}.`}</Text>
       {["Eng", "Design"].map((name) => (
         <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
       ))}
@@ -100,8 +101,8 @@ const page = () =>
 const list = () => pressable("Open Eng") !== null;
 const divider = () => on().queryByRole("slider", { name: "List width" });
 const ground = () => words().includes("What you open shows up here.");
-/** How wide each has its part of the window. */
-const wide = (what: "places" | "page") => Number(new RegExp(`The ${what}: (\\d+)`).exec(words())?.[1]);
+/** How wide each has its part of the window, and the list's bar for what stands in it. */
+const wide = (what: "places" | "bar" | "page") => Number(new RegExp(`The ${what}: (\\d+)`).exec(words())?.[1]);
 /** The divider tapped, or under a finger that goes so far to the right and lets go, or told by a screen reader. */
 const tap = () => press(divider() as HTMLElement);
 const pull = async (by: number) => {
@@ -200,6 +201,17 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(list()).toBe(true);
     await press("Open Design");
     expect(wide("places")).toBe(given);
+  });
+
+  test("what stands in the list's bar fits at its narrowest while a finger has the divider", async () => {
+    await open(SIDE);
+    await press("Open Eng");
+    const was = wide("places");
+    expect(wide("bar")).toBe(was);
+    const held = await drag(divider() as HTMLElement, -60);
+    expect(wide("bar")).toBeLessThanOrEqual(was - 60);
+    await held?.lift();
+    expect(wide("bar")).toBe(wide("places"));
   });
 
   test("a screen reader makes the list wider and narrower, and puts it away past its least", async () => {

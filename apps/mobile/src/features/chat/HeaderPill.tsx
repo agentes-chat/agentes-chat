@@ -26,7 +26,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { useContentWidth } from "@/ui/area";
+import { useClockOnBar, useContentWidth } from "@/ui/area";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";
 import { WordCutText } from "@/ui/WordCutText";
@@ -35,6 +35,7 @@ import { type StatusWords, wordsOf } from "../status/logic";
 import { StatusWordsText } from "../status/StatusWords";
 import {
   centredRoom,
+  duoRoom,
   materialBarTitleRoom,
   NAME_MARK,
   NAME_MARK_ROOM,
@@ -58,6 +59,8 @@ const BAR_GAP = 16;
  * 28 and 16 grown by 1.2 is 53, inside its 56-point bar).
  */
 const PILL_MAX = 1.2;
+/** With less than this beside the clock, a name that doesn't fit with its face stands without it. */
+const FACE_ROOM = 150;
 /** The band a peek's title stands in, at the top of its plate. */
 export const PEEK_BAR = 60;
 /** The quiet line's height at the default text size. */
@@ -201,19 +204,25 @@ function GlassPill({
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const screen = useContentWidth();
-  const room = sides
-    ? centredRoom(screen, sides.left, sides.right, LIQUID, sides.back)
-    : pillRoom(screen, extraActions, leadRoom, LIQUID);
+  const clock = useClockOnBar();
+  const room = !sides
+    ? pillRoom(screen - clock, extraActions, leadRoom, LIQUID)
+    : clock > 0
+      ? duoRoom(screen, clock, sides.back)
+      : centredRoom(screen, sides.left, sides.right, LIQUID, sides.back);
 
   const [nameWidth, setNameWidth] = useState<number | null>(null);
   const [lineWidth, setLineWidth] = useState(0);
-  // The name's own room, its mark beside it; the line under both runs to the pill's end.
-  const ends = pillChrome({ lead: Boolean(lead), mark: false });
   const after = mark ? NAME_MARK_ROOM : 0;
+  // An iPhone Duo's page by the list, which shows whose it is.
+  const fits = (nameWidth ?? 0) + after + pillChrome({ lead: true, mark: false }) <= room;
+  const face = clock > 0 && room < FACE_ROOM && !fits ? null : lead;
+  // The name's own room, its mark beside it; the line under both runs to the pill's end.
+  const ends = pillChrome({ lead: Boolean(face), mark: false });
   const words = Math.max((nameWidth ?? 0) + after, subtitle ? lineWidth : 0);
   // While its line says each step of a work, the room's width whatever it says: the steps never move it.
   const target =
-    nameWidth === null ? null : working ? room : Math.min(room, Math.max(lead ? PILL.min : 0, ends + words));
+    nameWidth === null ? null : working ? room : Math.min(room, Math.max(face ? PILL.min : 0, ends + words));
 
   // -1 until the words are measured: the first width is set, not animated.
   const pillWidth = useSharedValue(-1);
@@ -281,9 +290,9 @@ function GlassPill({
           liquid
           interactive={still && nameWidth !== null}
           intensity={70}
-          style={[styles.pill, !lead && styles.pillWords, { borderColor: colors.line2 }]}
+          style={[styles.pill, !face && styles.pillWords, { borderColor: colors.line2 }]}
         >
-          {lead ? <View style={styles.lead}>{lead}</View> : null}
+          {face ? <View style={styles.lead}>{face}</View> : null}
           <View style={styles.text} aria-hidden pointerEvents="none">
             <View style={styles.nameRow}>
               <WordCutText

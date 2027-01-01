@@ -7,8 +7,8 @@ import { type Fold, foldInside } from "@/ui/window-shape";
  * drag: the list wider or narrower, put away, or the page closed. Pure, so it is tested without a phone.
  */
 
-/** The list's column: the least its names read in, the most it takes, and its share until it is given a width. */
-const LIST = { least: 264, usual: 380, most: 470, share: 0.42 } as const;
+/** The list's column: the least its names and its bar read in, the most it takes, its share until it is given a width. */
+const LIST = { least: 284, usual: 380, most: 470, share: 0.42 } as const;
 /** The page's least width for a list that is always a column: under this the window parts only as something opens. */
 const PAGE_MIN = 460;
 /** What a list made wider leaves the page, about a phone's own width. */

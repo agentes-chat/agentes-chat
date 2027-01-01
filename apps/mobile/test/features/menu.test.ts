@@ -117,6 +117,13 @@ describe("the home sliding off the menu", () => {
     // Folded it is still a bar's title (17 on iOS, 22 on Android) or a little over.
     expect(Math.round(28 * TITLE.size * TITLE.folded)).toBe(19);
   });
+
+  test("in the narrowest list beside a page the name is folded from the start, in one as wide as a phone it is whole", () => {
+    expect(titleScale(0, 284)).toBeCloseTo(TITLE.folded);
+    expect(titleScale(900, 284)).toBeCloseTo(TITLE.folded);
+    expect(titleScale(0, 364)).toBe(1);
+    expect(titleScale(900, 364)).toBeCloseTo(TITLE.folded);
+  });
 });
 
 describe("what the menu lists", () => {

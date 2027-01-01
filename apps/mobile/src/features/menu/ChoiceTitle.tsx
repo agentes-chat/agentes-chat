@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
 import { Icon, Pressable, TakesOver, Text, useTheme } from "@/ui";
 import { SPACE, TOUCH } from "@/ui/rhythm";
-import { BAR_NAME, barTitle, GLYPH, useBarRoom } from "./BarTitle";
-import { titleScale } from "./logic";
+import { BAR_NAME, BarName, barTitle, GLYPH, useBarRoom } from "./BarTitle";
 
 /** What the bar's end takes with a word in it ("Change"), and the air before that. */
 const ACTION = 128;
@@ -18,11 +17,10 @@ const AROUND = (TOUCH - GLYPH) / 2;
 export function ChoiceTitle({ y, title, onClose }: { y: SharedValue<number>; title: string; onClose: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const room = useBarRoom(ACTION);
-  const folds = useAnimatedStyle(() => ({ transform: [{ scale: titleScale(y.get()) }] }));
+  const room = useBarRoom({ end: ACTION });
   return (
     <TakesOver>
-      <View style={[barTitle.press, barTitle.row, { maxWidth: room }]}>
+      <View style={[barTitle.press, barTitle.row, { maxWidth: room.bar }]}>
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
@@ -32,11 +30,11 @@ export function ChoiceTitle({ y, title, onClose }: { y: SharedValue<number>; tit
         >
           <Icon name="x" size={GLYPH} color={colors.ink} />
         </Pressable>
-        <Animated.View style={[barTitle.place, folds]}>
+        <BarName y={y} room={room.name}>
           <Text variant="display2" numberOfLines={1} accessibilityRole="header" style={[BAR_NAME, { flexShrink: 1 }]}>
             {title}
           </Text>
-        </Animated.View>
+        </BarName>
       </View>
     </TakesOver>
   );

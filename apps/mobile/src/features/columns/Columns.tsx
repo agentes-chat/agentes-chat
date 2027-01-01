@@ -2,7 +2,7 @@ import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { Dimensions, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useDerivedValue } from "react-native-reanimated";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
-import { AreaContext, ListContext } from "@/ui/area";
+import { AreaContext, ListContext, TightContext } from "@/ui/area";
 import { useTheme } from "@/ui/theme";
 import { isStill, resetTo, routesUp, type StackRoute } from "../links/landing";
 import { useLatest } from "../shared/parts";
@@ -83,11 +83,18 @@ function InColumns({ state, descriptors, navigation, children }: StackLayout) {
   const { start, list } = standsOf(shape, width, { kept, open, whole });
   const stand = useStand({ shape, width, start, list, open, whole, taken, still: isStill(page?.params) });
   const close = useLatest(() => navigation.dispatch(resetTo(navigation.getState(), 0, routes.slice(0, 1))));
+  // One element for as long as they are the same: where the two stand is not theirs to be drawn again for.
+  const places = useMemo(() => (tabs && descriptors[tabs.key]?.render()) ?? null, [tabs, descriptors]);
   return (
     <ColumnsContext.Provider value={shape.kind !== "one"}>
       {shape.kind === "one" ? null : (
-        <List shape={shape} width={stand.dragged ? listWidth(shape, kept.size) : list} end={stand.end}>
-          {(tabs && descriptors[tabs.key]?.render()) || null}
+        <List
+          shape={shape}
+          width={stand.dragged ? listWidth(shape, kept.size) : list}
+          end={stand.end}
+          tight={stand.tight}
+        >
+          {places}
         </List>
       )}
       {shape.kind === "beside" ? (
@@ -125,17 +132,20 @@ const IN_PAGE = heard("page");
 
 /**
  * The places, `width` wide, cut at `end`, which a divider going under the least they take goes on over them. What of
- * them is laid out by a number is laid out once, and the rest goes with their end.
+ * them is laid out by a number is laid out once, and the rest goes with their end; what the system lays out in their bar
+ * is given their least (`tight`).
  */
 function List({
   shape,
   width,
   end,
+  tight,
   children,
 }: {
   shape: Parted;
   width: number;
   end: Stand["end"];
+  tight: number;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -162,7 +172,9 @@ function List({
       <Animated.View collapsable={false} style={[styles.side, fits]}>
         <ListContext.Provider value={true}>
           <AreaContext.Provider value={area}>
-            <SafeAreaInsetsContext.Provider value={around}>{children}</SafeAreaInsetsContext.Provider>
+            <TightContext.Provider value={tight}>
+              <SafeAreaInsetsContext.Provider value={around}>{children}</SafeAreaInsetsContext.Provider>
+            </TightContext.Provider>
           </AreaContext.Provider>
         </ListContext.Provider>
       </Animated.View>

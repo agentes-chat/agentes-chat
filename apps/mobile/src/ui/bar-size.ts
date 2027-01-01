@@ -31,6 +31,9 @@ export function barEnd(os: OS, inset: number): number {
 export const clockAtSide = (os: OS, { top, left, right }: { top: number; left: number; right: number }): boolean =>
   os === "ios" && top === 0 && left + right > 0;
 
+/** What the clock and the battery take of the end of the bar's own line on an iPhone Duo held upright, under that inset. */
+export const clockOnBar = (os: OS, inset: number): number => (os === "ios" && inset >= DUO_BAR.end ? 128 : 0);
+
 /** Where the camera, the clock and the battery end down the side of a closed iPhone Duo, a little air under them. */
 const DUO_CLOCK = 156;
 /** How far under its top a sheet begins to hold something: `SHEET_TOP`, a number so this module stays pure. */

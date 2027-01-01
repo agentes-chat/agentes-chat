@@ -32,6 +32,7 @@ import { FirstUse, LoadFailed, NoneHere } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh, useSavedTab } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { PlaceScreen } from "../shared/PlaceScreen";
+import { PlaceTop } from "../shared/PlaceTop";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 import { useBarCreate, useInFront } from "../tabs/use-bar";
@@ -100,7 +101,6 @@ function DrivePlace({ highlightId }: { highlightId: string | null }) {
   const presence = useWhoIsIn(orgId, [first ? [first] : NONE, latest.artifacts ?? NONE, list.drawn], inFront);
   const pull = usePullRefresh(() => Promise.all([latest.refetch(), list.refetch(), arrange.refetch()]));
   const top = useFirstLoad(!latest.artifacts && !latest.isError);
-  const reduced = useReducedMotion();
   useBarCreate(making.create);
   const bare = driveBare(list.shows, folders.length);
   return (
@@ -113,25 +113,26 @@ function DrivePlace({ highlightId }: { highlightId: string | null }) {
       onScrollEnd={noteCardsScrolled}
     >
       <BackClears filtered={type !== "all"} onWhole={whole} />
-      <View>
-        {top.skeleton ? (
-          <SkeletonOver leaving={top.landing}>
-            <RecentBones />
-          </SkeletonOver>
-        ) : null}
-        <RecentStrip
-          key={orgId}
-          files={latest.artifacts}
-          first={first}
-          presence={presence}
-          afresh={!inFront || pull.refreshing}
-          doors={stripDoors}
-        />
-      </View>
-      {/* The words and their list go up as the strip leaves, and down as it comes. By time, as in the inbox: what comes
-          is timed to find its place free. */}
-      <Animated.View layout={reduced ? undefined : MOVES_WITH}>
-        {bare ? null : <DriveFilters value={type} onChange={setType} counts={latest.counts} view={view.items} />}
+      <PlaceTop
+        cards={
+          <View>
+            {top.skeleton ? (
+              <SkeletonOver leaving={top.landing}>
+                <RecentBones />
+              </SkeletonOver>
+            ) : null}
+            <RecentStrip
+              key={orgId}
+              files={latest.artifacts}
+              first={first}
+              presence={presence}
+              afresh={!inFront || pull.refreshing}
+              doors={stripDoors}
+            />
+          </View>
+        }
+        words={bare ? null : <DriveFilters value={type} onChange={setType} counts={latest.counts} view={view.items} />}
+      >
         <DriveFiles
           list={list}
           kind={listed}
@@ -158,7 +159,7 @@ function DrivePlace({ highlightId }: { highlightId: string | null }) {
           // The word chosen over the list is the way back.
           noMatch={<NoneHere title={t("mobile.drive.noResults")} />}
         />
-      </Animated.View>
+      </PlaceTop>
     </PlaceScreen>
   );
 }
