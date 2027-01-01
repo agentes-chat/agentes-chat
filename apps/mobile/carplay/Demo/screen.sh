@@ -24,6 +24,14 @@ for service in apsd chronod PosterBoard; do
 done
 say "the Simulator is up"
 
+# Until the Mac has a third of itself to spare, for five minutes at most. A small one has nothing left while a Simulator
+# starts, and a finger pressed then may never be lifted: no later one is heard.
+rest() {
+  for _ in $(seq 60); do
+    [ "$(top -l 2 -s 2 -n 0 | awk '/CPU usage/ {idle = $7} END {print int(idle)}')" -ge 33 ] && return
+    sleep 3
+  done
+}
 of_simulator() { osascript -e "tell application \"System Events\" to tell process \"Simulator\" to $1" 2> /dev/null; }
 picture() { xcrun simctl io "$udid" screenshot --display=external "$1" > /dev/null 2>&1; }
 # Whether a picture has the words, at the end of a line of it.
@@ -32,6 +40,7 @@ on() { "$work/find-text" "$1" | grep -iE "$2\$" > /dev/null; }
 # open_car <the app's name>: the car's screen, from the Simulator's I/O menu once it has one, and where it is on the
 # Mac's: the same words, found on a picture of each.
 open_car() {
+  rest
   open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$udid"
   for _ in $(seq 60); do
     case "$(of_simulator 'get name of every menu bar item of menu bar 1')" in *I/O*) break ;; esac
@@ -75,6 +84,7 @@ PY
   read -r x y _ < <(grep -i " $1$" "$work/car.txt")
   icon="$x $((y - 88))"
   say "the car's screen: $aim"
+  rest
 }
 
 # press <x> <y> [for how long, in ms]: a finger on the car's screen, at a point of its picture. Short, as a slow Mac makes
@@ -104,13 +114,14 @@ press_till() {
   return 1
 }
 # Back to the car's own icons, by the key at the foot of its side. Where that called Siri, its notice of being nowhere in
-# the Simulator stays until it is dismissed.
+# the Simulator stays until it is dismissed. Fails where the Mac lost every finger.
 go_home() {
-  for _ in 1 2 3 4; do
+  for _ in 1 2 3 4 5 6 7 8; do
     picture "$work/now.png" && on "$work/now.png" " Settings" && return
     press_words Dismiss || press 53 443
     sleep 3
   done
+  return 1
 }
 # The app, from its icon among the car's own. Pressed again only long after: by then a slow Mac may have opened it, and
 # where the icon was somebody can be called.

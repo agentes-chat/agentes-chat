@@ -18,11 +18,7 @@ struct DemoBackend: CarBackend {
       photo: photo)
   }
 
-  /// How often the lists were read.
-  private static var asked = 0
-
   func snapshot() async throws -> CarSnapshot {
-    Self.asked += 1
     switch Demo.scene {
     case "offline": throw CarTrouble.offline
     case "old": throw CarTrouble.server(404)
@@ -34,8 +30,8 @@ struct DemoBackend: CarBackend {
     let standup = CarRow(
       id: "standup", kind: .call, orgId: Self.org, channelId: "c-standup", whoId: nil, name: "#standup",
       line: say("3 people in the call", "3 pessoas na chamada"), look: nil, photo: nil)
-    // There from the start, or begun with the lists already on the screen.
-    let goesOn = Demo.scene == "live" || (Demo.scene == "begins" && Self.asked > 1)
+    // There from the start, or begun while the person was on a call of their own.
+    let goesOn = Demo.scene == "live" || (Demo.scene == "begins" && DemoCalls.ended)
     return CarSnapshot(
       available: true, live: goesOn ? [standup] : [],
       agents: [

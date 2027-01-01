@@ -59,6 +59,8 @@ enum Demo {
 /// twelve later. What the phone's system said is in the log.
 final class DemoCalls {
   static let shared = DemoCalls()
+  /// One placed here is over.
+  private(set) static var ended = false
 
   let desk: CallDesk
   private let system = CallKitSystem()
@@ -76,7 +78,10 @@ final class DemoCalls {
     let target = said["target"] as? CallTarget
     desk.begin(callId: id, name: "", target: target, placed: id) { NSLog("AGENTES the system has it: \($0)") }
     system.after(3) { [desk] in desk.show(callId: id, name: "", since: Date(), mic: true) }
-    system.after(15) { [desk] in desk.over(id, .ended) }
+    system.after(15) { [desk] in
+      Self.ended = true
+      desk.over(id, .ended)
+    }
   }
 }
 

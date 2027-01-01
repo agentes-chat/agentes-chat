@@ -19,12 +19,13 @@ documents=$(xcrun simctl get_app_container "$udid" "$car" data)/Documents
 mkdir -p "$documents"
 open_car agentes || exit 1
 
-# scene <name> <language> [the name Siri heard]: a scene of the demo, opened from the car as a driver does, with no window
-# of it on the phone.
+# scene <name> <language>: a scene of the demo, opened from the car as a driver does, with no window of it on the phone.
+# `heard`: the name said to Siri there. Closed while the car shows it, CarPlay would open it again by itself, and empty.
+heard=
 scene() {
-  go_home
+  go_home || return
   xcrun simctl terminate "$udid" "$car" 2> /dev/null
-  printf '%s\n' "$@" > "$documents/demo"
+  printf '%s\n' "$@" ${heard:+"$heard"} > "$documents/demo"
   open_app
 }
 trouble=0
@@ -70,11 +71,12 @@ on "$out/call-3-after.png" "In a call" && wrong "The car's list goes on saying t
 press_till ".*standup" "In a call"
 settled call-4-joined "In a call" || wrong "The call going on wasn't joined"
 [ "$(clock "$out/call-4-joined.png")" = call ] || wrong "The phone's system never took the call going on"
-scene microphone en
-press_till Otto microphone
+for _ in 1 2; do
+  scene microphone en
+  press_till Otto microphone && break
+done
 settled call-5-no-microphone microphone || wrong "Nothing said why nobody can be called"
-scene list en "a Nína"
-settled call-6-asked-of-siri "In a call" || wrong "Whom Siri was asked to call wasn't called"
+heard="a Nína" shoot list en call-6-asked-of-siri "In a call"
 
 # Closed from the phone while the car shows it, CarPlay opens the app again by itself and leaves its screen empty. That
 # one is gone by the time anybody presses the icon, or by the time they press it again.
