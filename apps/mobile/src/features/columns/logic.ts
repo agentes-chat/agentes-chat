@@ -9,8 +9,11 @@ import { type Fold, foldInside } from "@/ui/window-shape";
 
 /** The list's column: the least its names and its bar read in, the most it takes, its share until it is given a width. */
 const LIST = { least: 284, usual: 380, most: 470, share: 0.42 } as const;
-/** The page's least width for a list that is always a column: under this the window parts only as something opens. */
-const PAGE_MIN = 460;
+/**
+ * The page's least width for a list that is always a column. Under this the window parts only as something opens: an
+ * iPhone Duo's does however it is held, and a small tablet's upright.
+ */
+const PAGE_MIN = 560;
 /** What a list made wider leaves the page, about a phone's own width. */
 const PAGE_KEEPS = 368;
 /** The least either side keeps when the device folded like a book divides the window between them. */

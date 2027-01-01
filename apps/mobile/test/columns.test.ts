@@ -32,26 +32,32 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(columnsOf({ ...window, wide: false, width: 466, height: 678 })).toEqual({ kind: "one" });
   });
 
-  test("the iPhone Duo upright is the place's alone until something is opened, and then each has its part", () => {
-    const shape = parted(UPRIGHT);
-    const stands = (open: boolean) => standsOf(shape, 669, { kept: AS_IT_COMES, open, whole: false });
-    expect(stands(false).list).toBe(669);
-    const { start, list } = stands(true);
-    expect(start).toBe(list);
-    expect(list).toBeGreaterThanOrEqual(284);
-    // No less than a phone's own width for the page.
-    expect(669 - start).toBeGreaterThanOrEqual(368);
-    // What opens next slides in where it will stand.
-    expect(stands(false).start).toBe(start);
+  test("the iPhone Duo open is the place's alone until something is opened, and then each has its part", () => {
+    for (const of of [UPRIGHT, SIDE]) {
+      const shape = parted(of);
+      const stands = (open: boolean) => standsOf(shape, of.width, { kept: AS_IT_COMES, open, whole: false });
+      expect(stands(false).list).toBe(of.width);
+      const { start, list } = stands(true);
+      expect(start).toBe(list);
+      expect(list).toBeGreaterThanOrEqual(284);
+      // No less than a phone's own width for the page.
+      expect(of.width - of.right - start).toBeGreaterThanOrEqual(368);
+      // What opens next slides in where it will stand.
+      expect(stands(false).start).toBe(start);
+    }
   });
 
-  test("on its side, and on a tablet, there is room for both always: the list a phone's width at most", () => {
-    for (const of of [SIDE, { ...window, width: 1366, height: 1024 }, { ...window, width: 820, height: 1180 }]) {
+  test("on a tablet there is room for both always: the list a phone's width at most", () => {
+    for (const of of [
+      { ...window, width: 1366, height: 1024 },
+      { ...window, width: 1024, height: 1366 },
+      { ...window, width: 1133, height: 744 },
+    ]) {
       const shape = parted(of);
       const { start, list } = standsOf(shape, of.width, { kept: AS_IT_COMES, open: false, whole: false });
       expect(start).toBe(list);
       expect(list).toBeLessThanOrEqual(380);
-      expect(of.width - of.right - start).toBeGreaterThanOrEqual(460);
+      expect(of.width - start).toBeGreaterThanOrEqual(560);
     }
   });
 

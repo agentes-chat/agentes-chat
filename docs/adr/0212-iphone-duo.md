@@ -138,10 +138,10 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
 2. **The window parts for what is open** (`columnsOf`), by its width and the fold, never by the device's pose:
    - **Parts**: the places have the whole window, as on a phone. As something is opened they narrow to a column, and the
      page slides in beside them, the system's own slide in its own part of the window. Once it goes, they have the window
-     back. The iPhone Duo open upright.
-   - **Beside**: where the page keeps 460 points beside the list, the list is a column always. The iPhone Duo open on its
-     side, an iPad, folded like a book: then they part at the fold, nothing in the curve. With nothing open, the page's
-     side says in one line that what is opened comes there.
+     back. The iPhone Duo open, upright or on its side, and a small tablet upright.
+   - **Beside**: where the page keeps 560 points beside the list, the list is a column always. A large tablet, and the
+     iPhone Duo folded like a book: then they part at the fold, nothing in the curve. With nothing open, the page's side
+     says in one line that what is opened comes there.
    - **One**: compact width, a phone's app as it was.
 
    A picture, a presentation and the usage's story take the whole window from beside the list, and give it back.

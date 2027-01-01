@@ -327,7 +327,7 @@ function SystemTitleScreen({
               {subtitle}
             </Text>
           ) : null}
-          {below}
+          {below ? <ReadableColumn>{below}</ReadableColumn> : null}
           {/* What is there as the screen opens doesn't fade in: a list already read came in on an empty screen. On a
               large one the content keeps to the readable column (ADR 0212). */}
           <LayoutAnimationConfig skipEntering>
@@ -470,7 +470,7 @@ function DrawnTitleScreen({
         {inBar ? null : (
           <LargeTitleHead y={y} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
         )}
-        {below}
+        {below ? <ReadableColumn>{below}</ReadableColumn> : null}
       </View>
       <LayoutAnimationConfig skipEntering>
         <ReadableColumn {...(moves ? { moves } : {})}>{children}</ReadableColumn>
