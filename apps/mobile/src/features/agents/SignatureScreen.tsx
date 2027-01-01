@@ -58,7 +58,7 @@ export const openAgentSignature = (id: string) =>
   router.push({ pathname: "/agent-email-signature/[id]", params: { id } });
 export const openWorkspaceSignature = () => router.push("/settings/email-signature");
 
-/** An agent's own signature, for who edits it, unless the workspace keeps one for every agent. */
+/** An agent's own signature, for who edits it. */
 export function AgentSignatureScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
@@ -78,7 +78,7 @@ export function AgentSignatureScreen({ id }: { id: string }) {
   const name = isolate(agent.name);
   const title = t("agentEmail.signature.of", { name });
   const signature = settings.data?.signature;
-  if (!signature || signature.locked) return <NoSignature title={title} loading={settings.isPending} read={settings} />;
+  if (!signature) return <NoSignature title={title} loading={settings.isPending} read={settings} />;
   const { own, used } = signature;
   const save = (next: AgentSignature | null) => update.mutateAsync({ agentId: id, signature: next });
   const follow = async () => {
@@ -93,7 +93,7 @@ export function AgentSignatureScreen({ id }: { id: string }) {
   );
 }
 
-/** What every agent signs with, shown as the first of them has it. For who configures the workspace. */
+/** What an agent signs with until it has its own, shown as the first of them has it. For who configures the workspace. */
 export function WorkspaceSignatureScreen() {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
