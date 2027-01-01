@@ -3,6 +3,7 @@ import { and, eq, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
   addChannelMember,
+  appPageLink,
   createChannel,
   createContextToolSource,
   drainOutbox,
@@ -416,17 +417,22 @@ describe("read_conversation", () => {
       { channel: "#Diretoria" },
       { message: inside.id },
       { message: messageLink(f.org.id, inside) },
+      { channel: secret.id },
+      { message: appPageLink(f.org.id, `/c/${secret.id}`) },
       { thread_id: inside.id },
       { thread_id: secret.id },
     ];
     const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
     const mine = await runOn(dm.id, (await say(dm.id, "lê a diretoria")).id);
-    for (const input of everyWay) {
-      const out = await read(mine, input);
-      expect(out.isError).toBe(true);
-      expect(out.content).toContain("You are in #diretoria, but it is a private channel");
-      expect(out.content).not.toContain("fechado");
-    }
+    const saysWhy = async (ctx: ToolContext) => {
+      for (const input of everyWay) {
+        const out = await read(ctx, input);
+        expect(out.isError).toBe(true);
+        expect(out.content).toContain("You are in #diretoria, but it is a private channel");
+        expect(out.content).not.toContain("fechado");
+      }
+    };
+    await saysWhy(mine);
 
     // Someone who isn't in it, or a conversation others read, never hears of it.
     const missing = (await read(mine, { channel: "nada" })).content;
@@ -434,8 +440,20 @@ describe("read_conversation", () => {
     const herDm = await openDm(f.db, bia.id, f.org.id, { agentId: f.agent.id });
     const hers = await runOn(herDm.id, (await say(herDm.id, "lê a diretoria", bia.id)).id);
     const open = await runOn(f.general.id, (await say(f.general.id, "@dev lê a diretoria")).id);
-    for (const ctx of [hers, open])
+    const group = await createChannel(f.db, f.owner.id, f.org.id, { name: "planos", visibility: "private" });
+    await addChannelMember(f.db, f.owner.id, f.org.id, group.id, { agentId: f.agent.id });
+    await addChannelMember(f.db, f.owner.id, f.org.id, group.id, { userId: bia.id });
+    const together = await runOn(group.id, (await say(group.id, "@dev lê a diretoria")).id);
+    // An administrator outside it opens it in the app, yet their agent doesn't bring it up.
+    const caio = await addMember(f.db, f.org.id, "admin", "caio");
+    const hisDm = await openDm(f.db, caio.id, f.org.id, { agentId: f.agent.id });
+    const his = await runOn(hisDm.id, (await say(hisDm.id, "lê a diretoria", caio.id)).id);
+    for (const ctx of [hers, open, together, his])
       for (const input of everyWay) expect(await read(ctx, input)).toEqual({ content: missing, isError: true });
+
+    // Once the other person in the group is in it too, nobody there learns of it from the answer.
+    await addChannelMember(f.db, f.owner.id, f.org.id, secret.id, { userId: bia.id });
+    await saysWhy(together);
 
     // A run started in the channel reads it, as the refusal says.
     const there = await runOn(secret.id, (await say(secret.id, "@dev lê aqui")).id);
