@@ -3356,6 +3356,12 @@
   "menu.goDrive": {
     "value": "Drive"
   },
+  "menu.nextWorkspace": {
+    "value": "Next workspace"
+  },
+  "menu.prevWorkspace": {
+    "value": "Previous workspace"
+  },
   "menu.window": {
     "value": "Window"
   },

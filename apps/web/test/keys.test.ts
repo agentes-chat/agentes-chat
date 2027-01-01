@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { composes, copies, isModifier, keyInit, macCopy, pastes } from "@/lib/keys";
+import { composes, copies, isModifier, keyInit, macCopy, pastes, workspaceStep } from "@/lib/keys";
 
 const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 
@@ -66,5 +66,32 @@ describe("the keys the computer dialog reads", () => {
       altKey: false,
       metaKey: false,
     });
+  });
+});
+
+describe("the keys that change workspace in the desktop app", () => {
+  const step = (init: KeyboardEventInit, mac = true) => workspaceStep(key(init), mac);
+
+  test("Ctrl+Tab everywhere, back with Shift; not Tab alone nor with another key held", () => {
+    const tab = { key: "Tab", code: "Tab" };
+    for (const mac of [true, false]) {
+      expect(step({ ...tab, ctrlKey: true }, mac)).toBe(1);
+      expect(step({ ...tab, ctrlKey: true, shiftKey: true }, mac)).toBe(-1);
+      expect(step(tab, mac)).toBeNull();
+      expect(step({ ...tab, shiftKey: true }, mac)).toBeNull();
+      expect(step({ ...tab, ctrlKey: true, altKey: true }, mac)).toBeNull();
+      expect(step({ ...tab, ctrlKey: true, metaKey: true }, mac)).toBeNull();
+    }
+  });
+
+  test("⌘` on a Mac, by its place or by what it types", () => {
+    expect(step({ key: "`", code: "Backquote", metaKey: true })).toBe(1);
+    expect(step({ key: "~", code: "Backquote", metaKey: true, shiftKey: true })).toBe(-1);
+    expect(step({ key: "₩", code: "Backquote", metaKey: true })).toBe(1);
+    // An ISO keyboard has the character by the left Shift.
+    expect(step({ key: "`", code: "IntlBackslash", metaKey: true })).toBe(1);
+    expect(step({ key: "`", code: "Backquote" })).toBeNull();
+    expect(step({ key: "`", code: "Backquote", ctrlKey: true })).toBeNull();
+    expect(step({ key: "`", code: "Backquote", metaKey: true }, false)).toBeNull();
   });
 });

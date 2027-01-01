@@ -1292,6 +1292,8 @@
     "goTasks": "任务",
     "goWiki": "Wiki",
     "goDrive": "Drive",
+    "nextWorkspace": "下一个工作区",
+    "prevWorkspace": "上一个工作区",
     "window": "窗口",
     "minimize": "最小化",
     "zoom": "缩放",

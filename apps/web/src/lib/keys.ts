@@ -17,6 +17,17 @@ export const macCopy = (e: KeyboardEvent, apple: boolean) =>
 export const copies = (e: KeyboardEvent) =>
   e.ctrlKey && !e.metaKey && !e.altKey && (letterOf(e) === "c" || e.key === "Insert");
 
+/**
+ * The keys that go to the next workspace (1) or, with Shift, the one before (-1) in the desktop app: Ctrl+Tab, and on
+ * the Mac ⌘` too, by the key's place on layouts that type something else there (₩ on a Korean one). Null for any other.
+ */
+export const workspaceStep = (e: KeyboardEvent, mac: boolean): 1 | -1 | null => {
+  const tab = e.key === "Tab" && e.ctrlKey && !e.metaKey;
+  const backquote = mac && (e.code === "Backquote" || e.key === "`") && e.metaKey && !e.ctrlKey;
+  if (e.altKey || (!tab && !backquote)) return null;
+  return e.shiftKey ? -1 : 1;
+};
+
 /** Shift, Control, Alt or Meta, left or right (`KeyboardEvent.code`). */
 export const isModifier = (code: string) => /^(Shift|Control|Alt|Meta)(Left|Right)$/.test(code);
 

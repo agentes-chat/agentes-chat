@@ -1292,6 +1292,8 @@
     "goTasks": "작업",
     "goWiki": "Wiki",
     "goDrive": "Drive",
+    "nextWorkspace": "다음 워크스페이스",
+    "prevWorkspace": "이전 워크스페이스",
     "window": "윈도우",
     "minimize": "최소화",
     "zoom": "확대/축소",

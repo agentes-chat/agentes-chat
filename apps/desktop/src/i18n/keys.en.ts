@@ -1484,6 +1484,8 @@ export const desktopEn = {
     goTasks: "Tasks",
     goWiki: "Wiki",
     goDrive: "Drive",
+    nextWorkspace: "Next workspace",
+    prevWorkspace: "Previous workspace",
     window: "Window",
     minimize: "Minimize",
     zoom: "Zoom",

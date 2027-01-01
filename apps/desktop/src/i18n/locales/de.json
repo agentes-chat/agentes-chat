@@ -1297,6 +1297,8 @@
     "goTasks": "Aufgaben",
     "goWiki": "Wiki",
     "goDrive": "Drive",
+    "nextWorkspace": "Nächster Workspace",
+    "prevWorkspace": "Vorheriger Workspace",
     "window": "Fenster",
     "minimize": "Im Dock ablegen",
     "zoom": "Zoomen",

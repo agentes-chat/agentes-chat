@@ -1359,6 +1359,8 @@ export const desktopPtBR = {
     goTasks: "Tarefas",
     goWiki: "Wiki",
     goDrive: "Drive",
+    nextWorkspace: "Próximo workspace",
+    prevWorkspace: "Workspace anterior",
     window: "Janela",
     minimize: "Minimizar",
     zoom: "Zoom",

@@ -27,6 +27,9 @@ const SITE_ACTIONS: &[(&str, Option<&str>)] = &[
     ("goTasks", Some("CmdOrCtrl+3")),
     ("goWiki", Some("CmdOrCtrl+4")),
     ("goDrive", Some("CmdOrCtrl+5")),
+    // ⌘` does the same as the page's own key: an item shows one, and a Korean layout types something else there.
+    ("nextWorkspace", Some("Ctrl+Tab")),
+    ("prevWorkspace", Some("Ctrl+Shift+Tab")),
     ("orgSettings", Some("CmdOrCtrl+Shift+,")),
     ("contactUs", None),
     ("helpCenter", None),
@@ -287,7 +290,10 @@ fn build_app_menu(
         .item(&site("goWaiting")?)
         .item(&site("goTasks")?)
         .item(&site("goWiki")?)
-        .item(&site("goDrive")?);
+        .item(&site("goDrive")?)
+        .item(&sep()?)
+        .item(&site("nextWorkspace")?)
+        .item(&site("prevWorkspace")?);
     // The person's organizations, ⌘⌥1–9 for the first nine (Slack's ⌘1–9 for workspaces; ⌘1–5 are sections).
     if !orgs.is_empty() {
         go = go.item(&sep()?);

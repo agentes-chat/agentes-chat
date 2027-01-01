@@ -1292,6 +1292,8 @@
     "goTasks": "タスク",
     "goWiki": "Wiki",
     "goDrive": "Drive",
+    "nextWorkspace": "次のワークスペース",
+    "prevWorkspace": "前のワークスペース",
     "window": "ウインドウ",
     "minimize": "しまう",
     "zoom": "拡大/縮小",

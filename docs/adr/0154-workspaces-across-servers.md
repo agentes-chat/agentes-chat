@@ -189,3 +189,25 @@ say the number.
 
 Not covered: the sounds a person turned off in another server's page are kept in that page, so the app's notification of
 that server is silent, a call's aside.
+
+## Addendum (2026-12-30): Ctrl+Tab and ⌘` go to the next workspace on the desktop
+
+⌘⌥1–9, in the Go menu, opens a workspace of the open server by its place. Nothing went to one on another server without
+the workspace menu, and nothing went back and forth between two.
+
+- **Ctrl+Tab** goes to the next workspace and **Ctrl+Shift+Tab** to the one before, as in Slack, on every system. On the
+  Mac **⌘`** and **⌘⇧`** do the same: the system's keys for an app's next window, and this app has one (ADR 0265). A
+  Korean layout types ₩ on that key, so it is told by its place too.
+- They go through what the workspace menu lists: every server and account signed in to. A server signed out of, or not
+  answering, is passed over, as its page would leave no way on.
+- **One order wherever you are**: agentes.chat, this computer's server, then the others by address and account, each
+  with its workspaces in their own order. The menu lists the open server first, so following it would go back and forth
+  between two servers and never reach a third. A second press while the first still loads counts from where that one
+  goes.
+- The page takes the keys before anything in it (Tab moves between a spreadsheet's cells and picks a mention), except on
+  a screen the person controls, whose own keys these are. The Mac's Go menu shows the two items with Ctrl+Tab. Where the
+  page and the menu both get a press, the menu's is dropped, as ⌘K's already is. In a browser they stay the browser's.
+
+Code: `apps/web/src/lib/workspaces.ts` (`workspaceBeside`), `lib/keys.ts` (`workspaceStep`),
+`hooks/useWorkspaceSwitch.ts`, `components/DesktopMenus.tsx`; `apps/desktop/src-tauri/src/menus.rs`. Tests
+`apps/web/test/workspace-shortcuts.test.tsx`, `workspaces.test.ts`, `keys.test.ts`.

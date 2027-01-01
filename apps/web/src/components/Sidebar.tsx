@@ -1,6 +1,5 @@
 import type {
   Agent,
-  ApiClient,
   Availability,
   Channel,
   DirectMessage,
@@ -55,7 +54,6 @@ import {
 } from "@agenteschat/client/lib/chat-look";
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { RECENT_SIGN_INS_OPEN } from "@agenteschat/client/lib/notifications";
@@ -151,6 +149,7 @@ import { useSidebarFavorites } from "@/hooks/useSidebarPins";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadTitle } from "@/hooks/useUnreadTitle";
 import { useWorkspaceGroups } from "@/hooks/useWorkspaceGroups";
+import { openElsewhere, useWorkspaceAction } from "@/hooks/useWorkspaceSwitch";
 import { switchAccount } from "@/lib/accounts";
 import { requestAgentPanel } from "@/lib/agent-panel-ask";
 import { requestChannelDetails } from "@/lib/channel-details";
@@ -2872,18 +2871,6 @@ function useWorkspaceLook() {
         };
 }
 
-/** Switching accounts or servers can fail after the menu closes. Keep the exact destination for a retry. */
-function useWorkspaceAction() {
-  const { t } = useTranslation();
-  const toast = useToast();
-  return (action: () => Promise<unknown>) => {
-    const run = () => {
-      void action().catch((error) => toast.show(errorText(t, error), "error", { label: t("common.retry"), run }));
-    };
-    return run;
-  };
-}
-
 /**
  * Your workspaces, in the workspace menu and in a personal workspace's account menu (ADR 0159): one line a workspace,
  * its mark and its name, the one you're in checked, another's unread count at its end, and under a name only what tells
@@ -3068,15 +3055,6 @@ function Address({ text, lead = "", className }: { text: string; lead?: string; 
 /** Another account of this browser with no workspace yet: its own row is the way to it. */
 const accountAlone = (g: WorkspaceGroup): g is WorkspaceGroup & { account: NonNullable<WorkspaceGroup["account"]> } =>
   g.sameServer && !g.here && g.account !== null && g.rows.length === 0;
-
-/**
- * Opens a workspace that isn't the open account's: another account of this browser on this server (the browser moves
- * to it, ADR 0183), or another server of the desktop app (the window goes there, as the account it belongs to).
- */
-function openElsewhere(api: ApiClient, g: WorkspaceGroup, orgId: string) {
-  if (g.sameServer && g.account) return switchAccount(api, g.account.userId, `/org/${orgId}`);
-  return thisMac.openWorkspace(g.server, orgId, g.account?.userId);
-}
 
 /**
  * Add workspace, each way saying what it does (ADR 0154, addendum of 2026-12-17): Create a workspace on the server open

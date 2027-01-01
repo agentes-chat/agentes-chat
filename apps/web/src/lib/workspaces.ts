@@ -196,3 +196,38 @@ export function workspaceGroups(input: {
     });
   return [mine, ...theirs, ...others];
 }
+
+/** A workspace and the group it is in: what opening it takes. */
+export interface WorkspacePlace {
+  group: WorkspaceGroup;
+  row: WorkspaceRow;
+}
+
+const samePlace = (a: WorkspacePlace, b: WorkspacePlace) =>
+  a.row.id === b.row.id && a.group.server === b.group.server && a.group.account?.userId === b.group.account?.userId;
+
+/** agentes.chat, then the server on this computer (its address can change), then the rest by address and account. */
+const serverOrder = (g: WorkspaceGroup) =>
+  `${g.cloud ? 0 : g.thisComputer ? 1 : 2} ${g.thisComputer ? "" : g.server} ${g.account?.email ?? ""}`;
+
+/**
+ * The workspace after (`by` 1) or before (-1) the open one, for the app's shortcuts (ADR 0154, addendum of 2026-12-30);
+ * null when there is no other. The menu lists the open server first, so its order starts over on each server and
+ * following it would go back and forth between two of them: here the servers keep one order wherever you are. A server
+ * signed out or not answering is passed over, since its page has no way on. `from`: where an earlier press is still
+ * going, so two quick ones pass a workspace by.
+ */
+export function workspaceBeside(
+  groups: WorkspaceGroup[],
+  by: 1 | -1,
+  from?: WorkspacePlace | null,
+): WorkspacePlace | null {
+  const places = groups
+    .filter((g) => g.state === "ok")
+    .sort((a, b) => (serverOrder(a) < serverOrder(b) ? -1 : 1))
+    .flatMap((group) => group.rows.map((row) => ({ group, row })));
+  const going = from ? places.findIndex((p) => samePlace(p, from)) : -1;
+  const at = going >= 0 ? going : places.findIndex((p) => p.row.current);
+  if (at < 0 || places.length < 2) return null;
+  return places[(at + by + places.length) % places.length] ?? null;
+}

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
-import { addWays, serverLabel, workspaceGroups } from "@/lib/workspaces";
+import { addWays, serverLabel, workspaceBeside, workspaceGroups } from "@/lib/workspaces";
 
 const OWN = "https://agentes.exemplo.com.br";
 
@@ -147,4 +147,69 @@ test("Add workspace: create one where the person may, another server only in the
   // On agentes.chat Cloud while sign-up is by invitation (ADR 0078): nothing to create there, the rest stays.
   expect(addWays(false, groups(false))).toEqual(["account"]);
   expect(addWays(false, groups(true))).toEqual(["server", "account"]);
+});
+
+/** Three servers with their workspaces, as the page of `here` lists them: the open server first, `open` the open one. */
+const listed = (here: string, open: string) => {
+  const servers: Record<string, string[]> = {
+    [CLOUD_SERVER]: ["acme", "norte"],
+    [OWN]: ["oficina"],
+    "https://chat.example.com": ["atelie", "loja"],
+  };
+  return workspaceGroups({
+    here,
+    orgs: (servers[here] ?? []).map((id) => ({ id, name: id })),
+    currentOrgId: open,
+    unread: null,
+    others: [
+      ...Object.entries(servers).map(([server, ids]) => ({
+        server,
+        signedIn: true,
+        orgs: ids.map((id) => ({ id, name: id, logo: null, unread: 0, waiting: 0 })),
+      })),
+      { server: "https://sem-login.example.com", signedIn: false, orgs: [] },
+      {
+        server: "https://desligado.example.com",
+        signedIn: true,
+        offlineSince: 1_700_000_000_000,
+        orgs: [{ id: "parado", name: "Parado", logo: null, unread: 0, waiting: 0 }],
+      },
+    ],
+  });
+};
+
+test("next, over and over, goes through every server's workspaces once and comes back; previous undoes it", () => {
+  let at = { here: CLOUD_SERVER, open: "acme" };
+  const seen: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const to = workspaceBeside(listed(at.here, at.open), 1);
+    if (!to) throw new Error("there is a next one");
+    const back = workspaceBeside(listed(to.group.server, to.row.id), -1);
+    expect(back).toMatchObject({ group: { server: at.here }, row: { id: at.open } });
+    at = { here: to.group.server, open: to.row.id };
+    seen.push(to.row.id);
+  }
+  // The server signed out of and the one not answering are passed over.
+  expect(seen.toSorted()).toEqual(["acme", "atelie", "loja", "norte", "oficina"]);
+  expect(at).toEqual({ here: CLOUD_SERVER, open: "acme" });
+});
+
+test("a press while another is still going counts from where that one goes", () => {
+  const groups = listed(CLOUD_SERVER, "acme");
+  const first = workspaceBeside(groups, 1);
+  const second = workspaceBeside(groups, 1, first);
+  expect(first?.row.id).toBe("norte");
+  expect(second?.group.server).not.toBe(CLOUD_SERVER);
+  expect(workspaceBeside(groups, -1, second)?.row.id).toBe("norte");
+});
+
+test("nowhere to go with one workspace alone", () => {
+  const alone = workspaceGroups({
+    here: OWN,
+    orgs: [{ id: "oficina", name: "Oficina" }],
+    currentOrgId: "oficina",
+    unread: null,
+    others: [],
+  });
+  expect(workspaceBeside(alone, 1)).toBeNull();
 });

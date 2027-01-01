@@ -6,6 +6,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NEW_AGENT_EVENT } from "@/components/new-agent/events";
+import { useWorkspaceCycle } from "@/hooks/useWorkspaceSwitch";
 import {
   copyText,
   keepsSystemMenu,
@@ -15,7 +16,8 @@ import {
   selectedTextAt,
   setMenuHost,
 } from "@/lib/context-menu";
-import { desktopFollowsLocale, inDesktopApp, thisMac } from "@/lib/desktop";
+import { desktopFollowsLocale, desktopPlatform, inDesktopApp, thisMac } from "@/lib/desktop";
+import { workspaceStep } from "@/lib/keys";
 import { useToast } from "@/lib/toast";
 import { useHelpActions } from "./help-actions";
 import { useNavDrawer } from "./NavDrawer";
@@ -146,6 +148,8 @@ function linkName(link: HTMLAnchorElement): string {
 /** The site's own keys for menu bar items: when both fire, the menu's echo is dropped. */
 const OWN_KEYS: Record<string, string> = { k: "search", "[": "back", "]": "forward" };
 const ECHO_MS = 400;
+/** A screen the person controls (a computer's, a browser's, a phone's): what they press there is for it. */
+const CONTROLLED = ".dsk-keys, .brw-ac__page.is-control, .dv-screen[data-control]";
 
 /**
  * The person's organizations, for the app: its Go menu lists them, and on the server the app runs here a new one has
@@ -190,9 +194,22 @@ export function MenuBarActions({ orgId }: { orgId: string }) {
   const helpActions = useHelpActions();
   const help = useRef(helpActions);
   help.current = helpActions;
+  const workspaceCycle = useWorkspaceCycle();
+  const cycle = useRef(workspaceCycle);
+  cycle.current = workspaceCycle;
+  // Kept when the workspace changes: the echo of the key that changed it comes after.
+  const keyed = useRef(new Map<string, number>()).current;
   useEffect(() => {
-    const keyed = new Map<string, number>();
+    // Before the page's own keys: a spreadsheet or a mention list would take the Tab.
     const onKey = (e: KeyboardEvent) => {
+      const step = workspaceStep(e, desktopPlatform() === "mac");
+      if (step && !(e.target instanceof Element && e.target.closest(CONTROLLED))) {
+        e.preventDefault();
+        e.stopPropagation();
+        keyed.set(step > 0 ? "nextWorkspace" : "prevWorkspace", performance.now());
+        if (!e.repeat) cycle.current(step);
+        return;
+      }
       const action = e.metaKey ? OWN_KEYS[e.key.toLowerCase()] : undefined;
       if (action) keyed.set(action, performance.now());
     };
@@ -211,6 +228,8 @@ export function MenuBarActions({ orgId }: { orgId: string }) {
       goTasks: to(`${org}/issues`),
       goWiki: to(`${org}/wiki`),
       goDrive: to(`${org}/drive`),
+      nextWorkspace: () => cycle.current(1),
+      prevWorkspace: () => cycle.current(-1),
       orgSettings: to(`${org}/settings`),
       contactUs: () => help.current.contactUs(),
       helpCenter: () => help.current.helpCenter(),
@@ -229,7 +248,7 @@ export function MenuBarActions({ orgId }: { orgId: string }) {
       delete w.__agentesMenu;
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [router, orgId]);
+  }, [router, orgId, keyed]);
 
   const { me } = useOrg();
   useDesktopOrgs(me.organizations);
