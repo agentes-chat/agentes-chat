@@ -88,13 +88,14 @@ export function useStand({
     return { page: open, list: start === 0 ? "covered" : from === 0 ? "at once" : "glides" };
   };
 
-  // Where the two last came to rest, known as they are drawn: told after that, a page on its way was drawn for a moment
-  // as it would be there. From a finger's first move until they are there again, `held`, it is as it was.
+  // Where the two last came to rest, or the least they were sent to since (one sent back on its way was never there),
+  // known as they are drawn: told after that, a page on its way was drawn for a moment as it would be there. From a
+  // finger's first move until they are there again, `held`, it is as it was.
   const [rest, setRest] = useState({ ...now, at: start, end: list, held: false });
   if (!taken && !(rest.held && isSame(rest, now))) {
     const comes = way(rest, rest.at);
-    const at = comes.page ? rest.at : start;
-    const end = comes.list === "at once" ? list : rest.end;
+    const at = comes.page ? Math.min(rest.at, start) : start;
+    const end = comes.list === "at once" ? list : Math.min(rest.end, list);
     if (at !== rest.at || end !== rest.end || !isSame(rest, now)) setRest({ ...now, at, end, held: false });
   }
   const there = useCallback(() => {

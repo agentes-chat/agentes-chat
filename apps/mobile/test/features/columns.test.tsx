@@ -467,19 +467,22 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(wide("places") - wide("bar")).toBeLessThan(40);
   });
 
-  test("as the page goes, what stands in the list's bar has its whole room back only once the list is whole", async () => {
-    motion.less = false;
-    await open(UPRIGHT);
-    await press("Open Eng");
-    const column = wide("bar");
-    expect(column).toBeLessThan(wide("places"));
-    const arrives = busy();
-    await act(async () => columns.leaves(columns.get().page?.key ?? "", true));
-    const onItsWay = { places: wide("places"), bar: wide("bar") };
-    await act(async () => arrives());
-    expect(onItsWay).toEqual({ places: UPRIGHT, bar: column });
-    expect(wide("bar")).toBeGreaterThan(UPRIGHT / 2);
-  });
+  for (const when of ["once", "before"] as const)
+    test(`as a page goes ${when} it was in, what stands in the list's bar has its whole room back only once the list is whole`, async () => {
+      motion.less = false;
+      await open(UPRIGHT);
+      const comesIn = busy();
+      await press("Open Eng");
+      if (when === "once") await act(async () => comesIn());
+      const column = wide("bar");
+      expect(column).toBeLessThan(wide("places"));
+      const arrives = when === "once" ? busy() : comesIn;
+      await act(async () => columns.leaves(columns.get().page?.key ?? "", true));
+      const onItsWay = { places: wide("places"), bar: wide("bar") };
+      await act(async () => arrives());
+      expect(onItsWay).toEqual({ places: UPRIGHT, bar: column });
+      expect(wide("bar")).toBeGreaterThan(UPRIGHT / 2);
+    });
 
   test("a screen reader makes the list wider and narrower, and puts it away past its least", async () => {
     await open(SIDE);

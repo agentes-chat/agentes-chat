@@ -24,7 +24,7 @@ export function FolderCards({
   onHold: (folder: DriveFolder) => void;
 }) {
   const { t } = useTranslation();
-  const { width, gap } = useCardGrid("folder");
+  const { width, gap, across } = useCardGrid("folder");
   const [whole, setWhole] = useState(false);
   const moves = useReducedMotion() ? null : AMONG_OTHERS;
   if (folders.length === 0) return null;
@@ -32,7 +32,7 @@ export function FolderCards({
   return (
     <LayoutAnimationConfig skipEntering skipExiting>
       <View collapsable={false} style={styles.folders}>
-        <View style={[styles.cards, { gap }]}>
+        <View style={[styles.cards, { gap, width: across }]}>
           {shown.map((folder) => (
             <Animated.View key={folder.id} {...moves} style={{ width }}>
               <FolderCard folder={folder} onHold={onHold} />
