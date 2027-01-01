@@ -1,11 +1,12 @@
 import { type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
-import { TightContext, useAreaNow, useAreaWidth, useBarWidth, useInList } from "@/ui/area";
+import { TightContext, useAreaNow, useAreaWidth, useBarEnd, useBarSides, useInList } from "@/ui/area";
+import { photoRoom } from "@/ui/bar-size";
 import { router } from "@/ui/navigation";
-import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
 import { useAfterLaunch } from "../launch/after-launch";
@@ -13,16 +14,17 @@ import { useWorkspacesAcross } from "../me/WorkspacesPages";
 import { useMenu } from "./control";
 import { TITLE, titleScale } from "./logic";
 
+const ANDROID = Platform.OS === "android";
 /** The menu's glyph: its box, and the air its drawing leaves at the box's side. */
 export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
 /**
- * What the bar's end takes of its width, with the air before it: you. The air is 22 points: with less than 20 between
- * what starts a bar and what ends it, an iPhone puts both away in a "…" of its own.
+ * The air before what ends the bar. An iPhone wants some 16 points between the box of what starts a bar and that of what
+ * ends it, or it puts both away in a "…" of its own, which opens nothing.
  */
-const YOU = 78;
+const AIR = ANDROID ? 4 : 18;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -34,15 +36,22 @@ export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.
 const LEAD = GLYPH - GLYPH_AIR + SPACE[3];
 
 /**
- * How wide what names the bar may be (`bar`: all of it but what its end takes, you unless said) and the name in it after
- * what leads it (`BarName`), laid out at its whole size and drawn as small as a narrow list has it: it is given as many
- * letters as fit then.
+ * How wide what names the bar may be (`bar`: from over the list's pictures to the air before what ends it, `end` wide,
+ * you unless said) and the name in it after what leads it (`BarName`), laid out at its whole size and drawn as small as
+ * a narrow list has it: it is given as many letters as fit then.
  */
-export function useBarRoom({ end = YOU, led = true }: { end?: number; led?: boolean } = {}) {
+export function useBarRoom({ end, led = true }: { end?: number; led?: boolean } = {}) {
   const width = useAreaWidth();
   const least = Math.min(width, useContext(TightContext) ?? width);
-  const bar = useBarWidth() - PAGE_X - end;
+  const { at, kept } = useBarEnd();
+  const bar = at - PAGE_X - AIR - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
   return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
+}
+
+/** What names the bar starts over the list's pictures, whatever the bar keeps at its side. */
+export function useBarStart() {
+  const sides = useBarSides();
+  return useAnimatedStyle(() => ({ marginLeft: PAGE_X - sides.get().start }));
 }
 
 /** A place's name and what goes with it: they fold together, as the list goes under the bar and in a narrow list. */
@@ -90,6 +99,7 @@ export function BarTitle({
   const menu = useMenu();
   const elsewhere = useUnreadElsewhere();
   const room = useBarRoom({ led: menu !== null });
+  const starts = useBarStart();
   const name = (
     <BarName y={y} room={room.name}>
       {children}
@@ -98,13 +108,13 @@ export function BarTitle({
   // Outside the tabs there is no menu: it is only read.
   if (!menu)
     return (
-      <View
+      <Animated.View
         accessibilityRole="header"
         accessibilityLabel={said}
-        style={[barTitle.press, barTitle.row, { maxWidth: room.bar }]}
+        style={[barTitle.press, barTitle.row, { maxWidth: room.bar }, starts]}
       >
         {name}
-      </View>
+      </Animated.View>
     );
   return (
     <PressScale
@@ -117,7 +127,7 @@ export function BarTitle({
         ", ",
       )}
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
-      style={[barTitle.press, { maxWidth: room.bar }]}
+      style={[barTitle.press, { maxWidth: room.bar }, starts]}
     >
       <View style={barTitle.row}>
         <View style={barTitle.glyph}>
@@ -132,8 +142,7 @@ export function BarTitle({
 
 /** Where the glyph and the name stand in the bar, the same whoever leads it. */
 export const barTitle = StyleSheet.create({
-  // The bar holds a view 16 in: 4 more, and what leads it stands over the list's pictures.
-  press: { marginLeft: PAGE_X - SCREEN_X, borderRadius: SPACE[3] },
+  press: { borderRadius: SPACE[3] },
   row: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: SPACE[3] },
   // Its lines, not its box, stand over the list's pictures.
   glyph: { marginLeft: -GLYPH_AIR },

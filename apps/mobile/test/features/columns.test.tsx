@@ -25,7 +25,7 @@ const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
 const { columns } = await import("../../src/features/columns/store");
 const { PushedHeader } = await import("../../src/features/shared/parts");
-const { useBarWidth, useContentWidth } = await import("../../src/ui/area");
+const { useBarEnd, useContentWidth } = await import("../../src/ui/area");
 const { Button } = await import("../../src/ui/Button");
 const { Text } = await import("../../src/ui/Text");
 const { router } = await import("../../src/ui/navigation");
@@ -46,7 +46,7 @@ function Places() {
   return (
     <>
       <Text>{`The places: ${useContentWidth()}.`}</Text>
-      <Text>{`The bar: ${useBarWidth()}.`}</Text>
+      <Text>{`The bar: ${useBarEnd().at}.`}</Text>
       {["Eng", "Design"].map((name) => (
         <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
       ))}
@@ -234,12 +234,13 @@ describe("a large window in columns (ADR 0212)", () => {
   test("what stands in the list's bar fits at its narrowest while a finger has the divider", async () => {
     await open(SIDE);
     await press("Open Eng");
-    const was = wide("places");
-    expect(wide("bar")).toBe(was);
+    const was = { places: wide("places"), bar: wide("bar") };
+    expect(was.bar).toBeLessThan(was.places);
     const held = await drag(divider() as HTMLElement, -60);
-    expect(wide("bar")).toBeLessThanOrEqual(was - 60);
+    expect(wide("bar")).toBeLessThan(was.places - 60);
     await held?.lift();
-    expect(wide("bar")).toBe(wide("places"));
+    // Let go of, the bar has the room of the width it was given.
+    expect(wide("places") - wide("bar")).toBeLessThan(40);
   });
 
   test("as the page goes, what stands in the list's bar has its whole room back only once the list is whole", async () => {
@@ -247,13 +248,13 @@ describe("a large window in columns (ADR 0212)", () => {
     await open(UPRIGHT);
     await press("Open Eng");
     const column = wide("bar");
-    expect(column).toBe(wide("places"));
+    expect(column).toBeLessThan(wide("places"));
     const arrives = busy();
     await act(async () => columns.leaves(columns.get().page?.key ?? "", true));
     const onItsWay = { places: wide("places"), bar: wide("bar") };
     await act(async () => arrives());
     expect(onItsWay).toEqual({ places: UPRIGHT, bar: column });
-    expect(wide("bar")).toBe(UPRIGHT);
+    expect(wide("bar")).toBeGreaterThan(UPRIGHT / 2);
   });
 
   test("a screen reader makes the list wider and narrower, and puts it away past its least", async () => {

@@ -1,3 +1,4 @@
+import { barSide, PAGE_X } from "./page";
 import type { OS } from "./type-scale";
 
 /** The navigation bar in numbers: pure, so what stands in it, under it, and the tests share them. */
@@ -33,6 +34,29 @@ export const clockAtSide = (os: OS, { top, left, right }: { top: number; left: n
 
 /** What the clock and the battery take of the end of the bar's own line on an iPhone Duo held upright, under that inset. */
 export const clockOnBar = (os: OS, inset: number): number => (os === "ios" && inset >= DUO_BAR.end ? 128 : 0);
+
+/** What a bar keeps before the clock on its own line. */
+const BY_CLOCK = 16;
+/**
+ * What the system keeps on each side of a bar that wide before what stands in it, past the window's insets and the clock
+ * on its line (`clockOnBar`): `barSide`, but before that clock, and nothing more by the side of an iPhone Duo that has
+ * the clock and the bar's own buttons (`right`, the window's inset there).
+ */
+export function barSides(os: OS, width: number, right: number, clock: number): { start: number; end: number } {
+  "worklet";
+  const start = barSide(os, width);
+  return { start, end: clock > 0 ? BY_CLOCK : os === "ios" && right > 0 ? 0 : start };
+}
+
+/** Your photo at the end of a place's bar on an iPhone, and a finger's room around it. */
+export const BAR_PHOTO = 36;
+const PHOTO_ROOM = 44;
+/** That room by what the bar keeps past it: the photo ends over the end of what the list holds. */
+export function photoRoom(kept: number): { width: number; paddingEnd: number } {
+  "worklet";
+  const paddingEnd = PAGE_X - kept;
+  return { width: Math.max(PHOTO_ROOM, BAR_PHOTO + paddingEnd), paddingEnd };
+}
 
 /** Where the camera, the clock and the battery end down the side of a closed iPhone Duo, a little air under them. */
 const DUO_CLOCK = 156;

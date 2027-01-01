@@ -1,9 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
-import { type SharedValue, useSharedValue } from "react-native-reanimated";
+import { type SharedValue, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { clockOnBar } from "./bar-size";
+import { barSides, clockOnBar } from "./bar-size";
 import { readableSide } from "./readable";
+
+const OS = Platform.OS === "android" ? "android" : "ios";
 
 /** A column of a large window (ADR 0212, `features/columns`). */
 export interface Area {
@@ -25,7 +27,7 @@ export const ListContext = createContext(false);
 
 /**
  * The least the list is wide until it has come to rest, as it opens, closes and goes with a finger. Apart too: only what
- * stands in the system's own bar reads it (`useBarWidth`).
+ * stands in the system's own bar reads it (`useBarEnd`).
  */
 export const TightContext = createContext<number | null>(null);
 
@@ -71,18 +73,34 @@ export function useClockOnBar(): number {
   const { top } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const part = useAreaWidth();
-  return useInList() && part < width ? 0 : clockOnBar(Platform.OS === "android" ? "android" : "ios", top);
+  return useInList() && part < width ? 0 : clockOnBar(OS, top);
 }
 
 /**
- * The width the system's bar over the screen has for what is put in it. The system lays it out again on every frame, and
- * what it has no room for, were it for one, goes into a "…" of its own: it has to fit at its narrowest.
+ * Where the system's bar over the screen ends for what is put in it, from the screen's own start, and what it keeps past
+ * that (`barSides`). The system lays it out again on every frame, and what it has no room for, were it for one, goes
+ * into a "…" of its own: it has to fit at its narrowest.
  */
-export function useBarWidth(): number {
+export function useBarEnd(): { at: number; kept: number } {
   const { left, right } = useSafeAreaInsets();
   const part = useAreaWidth();
-  const tight = useContext(TightContext) ?? part;
-  return Math.min(part - useClockOnBar(), tight) - left - right;
+  const tight = Math.min(part, useContext(TightContext) ?? part);
+  const clock = useClockOnBar();
+  const ends = (width: number, clock: number) => {
+    const kept = barSides(OS, width, right, clock).end;
+    return { at: width - left - right - clock - kept, kept };
+  };
+  const whole = ends(part, clock);
+  const narrow = ends(tight, 0);
+  return whole.at < narrow.at ? whole : narrow;
+}
+
+/** What the system keeps on each side of that bar (`barSides`), on the UI thread: it goes with the bar's own width. */
+export function useBarSides(): SharedValue<{ start: number; end: number }> {
+  const { right } = useSafeAreaInsets();
+  const clock = useClockOnBar();
+  const now = useAreaNow();
+  return useDerivedValue(() => barSides(OS, now.get(), right, clock), [right, clock]);
 }
 
 /**
